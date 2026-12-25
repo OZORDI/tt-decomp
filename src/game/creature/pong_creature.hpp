@@ -31,7 +31,7 @@ struct netCallback;
 struct pongBlender;
 
 namespace rage {
-struct cmMatrix34;
+struct Matrix34;
 class crIKBodyHumanoid;
 struct crIKSolverSet;
 struct phVerletCloth;
@@ -42,20 +42,20 @@ struct phVerletCloth;
 // ---------------------------------------------------------------------------
 
 /** One clip of a creature type (vtable @ 0x82027760). */
-struct pongAnimationInfo {
+struct pongAnimationInfo : rage::datBase {
     pongAnimationInfo() = default;
     /** For an object that was loaded as a resource. @ 0x820C8858 */
     explicit pongAnimationInfo(const rage::ResourceMap& map);
-    virtual ~pongAnimationInfo();  // [0] @ 0x820C3040
+    ~pongAnimationInfo() override;  // [0] @ 0x820C3040
     crAnimation* m_clip = nullptr;    // +0x04
 };
 
 /** Everything the creatures of one type share (vtable @ 0x8202776C). */
-struct pongCreatureType {
+struct pongCreatureType : rage::datBase {
     pongCreatureType() = default;
     /** For an object that was loaded as a resource. @ 0x820C30F8 */
     explicit pongCreatureType(const rage::ResourceMap& map);
-    virtual ~pongCreatureType();  // [0] @ 0x820C2DA0 (body 0x820C2E80)
+    ~pongCreatureType() override;  // [0] @ 0x820C2DA0 (body 0x820C2E80)
 
     int32_t             m_clipCount = 0;       // +0x04
     pongAnimationInfo*  m_clips = nullptr;     // +0x08
@@ -137,7 +137,7 @@ struct pongCreature : rage::datBase, phUpdateObject {
     uint16_t              m_clothObjectCount;  // +0x164
     uint16_t              m_clothObjectCapacity;  // +0x166  capacity of m_pClothObjects
 
-    void DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) const;
+    void DrawBody(pongDrawable& drawable, const rage::Matrix34& matrix, int bucket) const;
     /** Index in m_skinMatrices. */
     static constexpr int kLastDrawnMatrices = 2;
 

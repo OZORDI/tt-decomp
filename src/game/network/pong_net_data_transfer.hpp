@@ -17,6 +17,6 @@ void RefuseDataRequest(NetworkClient& client, int connection);
 /** Sends the block of the request that is being served and ends the request. */
 void SendRequestedData(NetworkClient& client, NetDataRequestQueue& requests);
 /** DataRequestFailedMessage has arrived. */
-void ReceiveDataFailure(NetDataQuery& query, rage::netBitBuffer& buffer);
+void ReceiveDataFailure(NetDataQuery& query, rage::datBitBuffer& buffer);
 /** DataSendMessage has arrived. It is ignored unless the query waits for data. */
-void ReceiveData(NetDataQuery& query, rage::netBitBuffer& buffer);
+void ReceiveData(NetDataQuery& query, rage::datBitBuffer& buffer);

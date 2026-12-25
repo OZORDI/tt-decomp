@@ -17,7 +17,7 @@ namespace {
 constexpr int kCompressionBufferSize = 0x4C8;
 
 /** Makes a buffer a view of `bitCount` bits that it cannot change. Inlined in the original. */
-void SetView(netBitBuffer& buffer, const uint8_t* data, int bitCount) {
+void SetView(datBitBuffer& buffer, const uint8_t* data, int bitCount) {
     buffer.Clear();
     buffer.m_pReadData = data;
     buffer.m_baseBit = 0;
@@ -26,7 +26,7 @@ void SetView(netBitBuffer& buffer, const uint8_t* data, int bitCount) {
 }
 
 /** Makes a buffer a view of a message, whose length is in its header. @ 0x824188F0 */
-void SetMessage(netBitBuffer& buffer, const uint8_t* data) {
+void SetMessage(datBitBuffer& buffer, const uint8_t* data) {
     constexpr int kHeaderBits = 8 * netPacket::kMinMessageSize;
     SetView(buffer, data, kHeaderBits);
     SetView(buffer, data, 8 * static_cast<int>(buffer.GetHeaderByteLength()));
@@ -37,12 +37,12 @@ void SetMessage(netBitBuffer& buffer, const uint8_t* data) {
 
 } // namespace
 
-bool netPacket::CanAdd(netBitBuffer& message) const {
+bool netPacket::CanAdd(datBitBuffer& message) const {
     const int length = static_cast<int>(message.GetHeaderByteLength());
     return length >= kMinMessageSize && length <= kMaxDataSize - m_dataSize && m_messageCount < kMaxMessages;
 }
 
-bool netPacket::Add(netBitBuffer& message) {
+bool netPacket::Add(datBitBuffer& message) {
     if (!CanAdd(message)) {
         return false;
     }
@@ -53,7 +53,7 @@ bool netPacket::Add(netBitBuffer& message) {
     return true;
 }
 
-bool netPacket::GetFirst(netBitBuffer& message) const {
+bool netPacket::GetFirst(datBitBuffer& message) const {
     if (m_messageCount == 0) {
         return false;
     }
@@ -61,7 +61,7 @@ bool netPacket::GetFirst(netBitBuffer& message) const {
     return true;
 }
 
-bool netPacket::GetNext(netBitBuffer& message) const {
+bool netPacket::GetNext(datBitBuffer& message) const {
     if (!Contains(message)) {
         return false;
     }
@@ -74,7 +74,7 @@ bool netPacket::GetNext(netBitBuffer& message) const {
     return true;
 }
 
-bool netPacket::Contains(netBitBuffer& message) const {
+bool netPacket::Contains(datBitBuffer& message) const {
     const uint8_t* const start = message.m_pReadData;
     const uint32_t length = message.GetHeaderByteLength();
     return start >= m_data && start + length <= m_data + m_dataSize;
@@ -101,7 +101,7 @@ bool netPacket::Validate(uint16_t protocolId, int receivedSize) const {
     bool isValid = true;
     int totalSize = 0;
     int count = 0;
-    netBitBuffer message;
+    datBitBuffer message;
     message.InitForMessage();
     for (bool isMessage = GetFirst(message); isMessage; isMessage = GetNext(message)) {
         const int length = static_cast<int>(message.GetHeaderByteLength());

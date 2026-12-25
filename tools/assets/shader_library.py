@@ -3,8 +3,8 @@
     python3 -m tools.assets.shader_library [macos] [ios] [simulator] [--jobs N] [--only TEXT]
 
 Writes converted/shaders/shaders-PLATFORM.metallib. The game's effects (.fxc in assets.rpf) have shaders for the graphics chip
-of the console. XenosRecomp (tools/XenosRecomp, an open-source program that is not part of this repository, with the changes in
-xenos_recomp.patch) translates each one to Metal's language, and Apple's compiler makes the library. Nothing is compiled while
+of the console. XenosRecomp (tools/XenosRecomp, an open-source program with changes for this game, see docs/apple/SHADERS.md)
+translates each one to Metal's language, and Apple's compiler makes the library. Nothing is compiled while
 the game runs. A function is called vs_HASH or ps_HASH, with the first 16 digits of the SHA-256 of the shader as it is in the
 effect. A shader is compiled again only if its text has changed.
 """

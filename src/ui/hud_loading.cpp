@@ -65,7 +65,7 @@ bool IsSignalled(void* event) {
 bool HasNetworkState(pongLiveManager::Gamer* gamer, int32_t state) {
     const int kStateBit = 38;
     const int kStateBits = 3;
-    rage::netBitBuffer& data = gamer->m_netData;
+    rage::datBitBuffer& data = gamer->m_netData;
     const int32_t readBit = data.m_readBit;
     int32_t value;
     data.m_readBit = kStateBit;

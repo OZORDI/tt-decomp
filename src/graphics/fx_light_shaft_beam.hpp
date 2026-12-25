@@ -55,7 +55,7 @@ public:
     fxLightProjection m_projection;         // +0x020
     float             m_reservedAfterProjection[4];  // +0x110  not used, purpose unknown
     float             m_reservedBeforeWorld[4];  // +0x120  0.75, 0.75, 1, 0.3; not read, purpose unknown
-    rage::cmMatrix34  m_world;              // +0x130  of the lamp; it shines along the third axis
+    rage::Matrix34  m_world;              // +0x130  of the lamp; it shines along the third axis
     rage::cmVec4      m_boundsMin;          // +0x170  of the beam, in the space of the camera
     rage::cmVec4      m_boundsMax;          // +0x180
     rage::cmVec4      m_sides[kSideCount];  // +0x190  planes: normal and distance
@@ -64,7 +64,7 @@ public:
     rage::cmVec4*     m_pNearCorners;       // +0x2D0  m_corners[0]
     rage::cmVec4*     m_pFarCorners;        // +0x2D4  m_corners[1]
     rage::cmVec4      m_center;             // +0x2E0
-    rage::cmMatrix34  m_camera;             // +0x2F0
+    rage::Matrix34  m_camera;             // +0x2F0
     bool              m_isVisible;          // +0x330
     bool              m_isCameraFrozen;     // +0x331
     bool              m_drawsEdges;         // +0x332
@@ -83,5 +83,5 @@ private:
     void DrawEdges() const;
     void UpdateBounds();                    // @ 0x8237B438
     /** Tells the shader where the light is, for a plane of the model. @ 0x8237B7E0 */
-    void SetMatrices(const rage::cmMatrix34& plane);
+    void SetMatrices(const rage::Matrix34& plane);
 };

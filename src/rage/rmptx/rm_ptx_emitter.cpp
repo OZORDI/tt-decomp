@@ -206,7 +206,7 @@ void rmPtxEmitter::Update(float seconds) {
         return;
     }
 
-    const rage::cmMatrix34& matrix = m_pMatrix != nullptr ? *m_pMatrix : m_matrix;
+    const rage::Matrix34& matrix = m_pMatrix != nullptr ? *m_pMatrix : m_matrix;
     const rage::cmVec4& position = m_pPosition != nullptr ? *m_pPosition : matrix.m_aRows[3];
     rage::cmVec4& lastPosition = m_lastMatrix.m_aRows[3];
     for (int i = 0; i < m_entries.GetCount(); ++i) {

@@ -67,7 +67,7 @@ void pongCreature::DrawDepth() const {
         return;
     }
     const pongDrawable* const drawable = m_type->m_drawable;
-    const auto* const matrices = reinterpret_cast<const rage::cmMatrix34*>(m_skinMatrices[g_phFrameCounter]);
+    const auto* const matrices = reinterpret_cast<const rage::Matrix34*>(m_skinMatrices[g_phFrameCounter]);
     const grmShaderGroup& shaders = *drawable->m_pShaders;
     const rmcLod* const models = drawable->m_lodGroup.m_pLods[0];
     g_grmForcedVariant = g_depthVariant;

@@ -20,10 +20,9 @@ struct hudListLine {
 };
 
 /**
- * What a hudList shows. The class is abstract in the original and its name is
- * not known.  [vtable @ 0x82041614]
+ * What a hudList shows. Abstract.  [vtable @ 0x82041614]
  */
-class hudListSource {
+class uiList {
 public:
     virtual int GetLineCount() = 0;                                                     // [0]
     /** Writes `count` lines from `firstLine` on. */
@@ -46,7 +45,7 @@ public:
     void OnEnter() override;        // [5] @ 0x82305050
 
     /** Fills the lines of the movie. Nothing happens once the movie is closing. @ 0x82305390 */
-    void SetLines(const char* title, hudListSource* source, int firstLine, int gamer);
+    void SetLines(const char* title, uiList* source, int firstLine, int gamer);
 
     hudListLine m_lines[kMaxLines];     // +0x0060
     char m_previousText[0x20];          // +0x1050

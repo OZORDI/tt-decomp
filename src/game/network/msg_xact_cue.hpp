@@ -28,7 +28,7 @@ struct TransitionCue;
 #pragma pack(push, 1)
 struct TrackData {
     uint8_t  m_volume;       // +0x00  index into the table at 0x820050A0
-    uint32_t m_eventOffset;  // +0x01
+    BigEndian<uint32_t> m_eventOffset;  // +0x01
 };
 #pragma pack(pop)
 
@@ -257,10 +257,10 @@ static_assert(sizeof(Sound) == 0x80, "Sound is overlaid on guest memory");
 #pragma pack(push, 1)
 // Event synthesised for sounds that have no track data of their own.
 struct SimpleEventData {
-    uint32_t m_header;     // +0x00
-    uint16_t m_time;       // +0x04
+    BigEndian<uint32_t> m_header;     // +0x00
+    BigEndian<uint16_t> m_time;       // +0x04
     uint8_t  m_separator;  // +0x06  always 0xFF
-    uint16_t m_waveIndex;  // +0x07
+    BigEndian<uint16_t> m_waveIndex;  // +0x07
     uint8_t  m_waveBank;   // +0x09
     uint8_t  m_loopCount;  // +0x0A  always 0
 };
@@ -387,10 +387,10 @@ Cue*  DeleteVariationCueFromLink(ListNode* link, uint32_t flags);    // @ 0x8244
 // ── TransitionCue ───────────────────────────────────────────────────────────
 
 struct VariationRange {
-    uint32_t m_soundOffset;  // +0x00
-    float    m_min;          // +0x04
-    float    m_max;          // +0x08
-    int32_t  m_stayInRange;  // +0x0C
+    BigEndian<uint32_t> m_soundOffset;  // +0x00
+    BigEndian<float>    m_min;          // +0x04
+    BigEndian<float>    m_max;          // +0x08
+    BigEndian<int32_t>  m_stayInRange;  // +0x0C
 };
 
 // How a VariationSelector chooses. The names follow what the code does.
@@ -403,9 +403,9 @@ enum SelectionMode : uint32_t {
 };
 
 struct VariationTableHeader {
-    uint32_t m_flags;      // +0x00  bits 0..15 number of entries, 16..18 SelectionMode, 19..21 layout of the entries
-    uint16_t m_lastEntry;  // +0x04  changes while the game runs
-    uint16_t m_variable;   // +0x06
+    BigEndian<uint32_t> m_flags;      // +0x00  bits 0..15 number of entries, 16..18 SelectionMode, 19..21 layout of the entries
+    BigEndian<uint16_t> m_lastEntry;  // +0x04  changes while the game runs
+    BigEndian<uint16_t> m_variable;   // +0x06
 
     uint32_t Mode() const { return (m_flags >> 16) & 7; }
     uint32_t Layout() const { return (m_flags >> 19) & 7; }
@@ -459,14 +459,14 @@ TransitionTable* DeleteTransitionTable(TransitionTable* table, uint32_t flags); 
 
 #pragma pack(push, 1)
 struct TransitionData {
-    uint32_t m_soundOffset;    // +0x00  sound played in between, -1 for none
-    uint32_t m_minMarker;      // +0x04
-    uint32_t m_maxMarker;      // +0x08
-    uint32_t m_nextMinMarker;  // +0x0C
-    uint32_t m_nextMaxMarker;  // +0x10
-    uint16_t m_fadeInTime;     // +0x14
-    uint16_t m_fadeOutTime;    // +0x16
-    uint16_t m_flags;          // +0x18
+    BigEndian<uint32_t> m_soundOffset;    // +0x00  sound played in between, -1 for none
+    BigEndian<uint32_t> m_minMarker;      // +0x04
+    BigEndian<uint32_t> m_maxMarker;      // +0x08
+    BigEndian<uint32_t> m_nextMinMarker;  // +0x0C
+    BigEndian<uint32_t> m_nextMaxMarker;  // +0x10
+    BigEndian<uint16_t> m_fadeInTime;     // +0x14
+    BigEndian<uint16_t> m_fadeOutTime;    // +0x16
+    BigEndian<uint16_t> m_flags;          // +0x18
 
     int32_t  Curve() const { return m_flags & 3; }
     uint32_t FadeMode() const { return (m_flags >> 2) & 7; }

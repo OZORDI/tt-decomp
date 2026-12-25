@@ -157,7 +157,7 @@ public:
     virtual ~rmPtxSystem();                                                     // [0] @ 0x8242A1C8, body @ 0x8242A218
     // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     /** The same with the birth's vectors turned by a matrix. @ 0x8242A610 */
-    virtual void Emit(int count, const rage::cmMatrix34& matrix, float seconds);  // [2]
+    virtual void Emit(int count, const rage::Matrix34& matrix, float seconds);  // [2]
     /** Makes particles that are `seconds` old. @ 0x8242A7B8 */
     virtual void Emit(int count, float seconds);                                // [1]
     virtual void Update(float seconds);                                         // [3] @ 0x8242AF50
@@ -252,9 +252,9 @@ public:
     void Update(float seconds);                                                 // @ 0x824288C0
 
     atArray<EntryPtr> m_entries;               // +0x00
-    rage::cmMatrix34  m_matrix;                // +0x10
-    rage::cmMatrix34  m_lastMatrix;            // +0x50  of the last update; only the position is up to date
-    const rage::cmMatrix34* m_pMatrix;         // +0x90  replaces m_matrix; may be null
+    rage::Matrix34  m_matrix;                // +0x10
+    rage::Matrix34  m_lastMatrix;            // +0x50  of the last update; only the position is up to date
+    const rage::Matrix34* m_pMatrix;         // +0x90  replaces m_matrix; may be null
     const rage::cmVec4*     m_pPosition;       // +0x94  replaces the position of the matrix; may be null
     char              m_name[40];              // +0x98
     float             m_time;                  // +0xC0  part of the cycle, from 0 to 1
