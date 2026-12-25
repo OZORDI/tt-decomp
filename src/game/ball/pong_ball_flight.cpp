@@ -260,7 +260,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
             const bool isInZ   = std::fabs(position.z) < halfZ;
             if ((wasOutX && isInX && (!wasOutZ || isInZ)) || (wasOutZ && isInZ && (!wasOutX || isInX))) {
                 flight->m_isUnderTable = 1;
-                flight->m_edgeEntry    = position;
+                flight->m_edgeEntry    = before;
                 isBesideTable = false;
                 continue;
             }
