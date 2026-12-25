@@ -11,6 +11,7 @@
 #pragma once
 
 #include "ph_bound_layout.hpp"
+#include "platform/layout.h"
 #include "ph_field_access.hpp"
 #include "rage/data/dat_base.hpp"
 
@@ -73,7 +74,7 @@ struct phArchetype : phArchetypeBase {
     uint16_t m_refCount;       // +0x1A
 };
 PH_CHECK_OFFSET32(phArchetype, m_pBound, 0x0C);
-static_assert(sizeof(void*) != 4 || sizeof(phArchetype) == 0x1C, "phArchetype");
+TT_ASSERT_SIZE(phArchetype, 0x1C);
 
 /** Relocates a pointer in a resource and restores the archetype it leads to. @ 0x82243DA0 */
 void phArchetype_PlacePointer(const ResourceMap& map, uint32_t& pointer);
@@ -106,7 +107,7 @@ struct phArchetypePhys : phArchetype {
     float    m_invAngInertia[4];  // +0x40
 };
 PH_CHECK_OFFSET32(phArchetypePhys, m_angInertia, 0x30);
-static_assert(sizeof(void*) != 4 || sizeof(phArchetypePhys) == 0x50, "phArchetypePhys");
+TT_ASSERT_SIZE(phArchetypePhys, 0x50);
 
 /** rage::phArchetypeDamp, vtable @ 0x82059BEC. */
 struct phArchetypeDamp : phArchetypePhys {
@@ -129,7 +130,7 @@ struct phArchetypeDamp : phArchetypePhys {
     uint16_t m_reservedAfterDampingEnabled[5];      // +0xB6  purpose unknown
 };
 PH_CHECK_OFFSET32(phArchetypeDamp, m_dampingEnabled, 0xB0);
-static_assert(sizeof(void*) != 4 || sizeof(phArchetypeDamp) == 0xC0, "phArchetypeDamp");
+TT_ASSERT_SIZE(phArchetypeDamp, 0xC0);
 
 /** Constructor for an archetype of any type in a resource. @ 0x822CA700 */
 void phArchetype_ResourceConstruct(const ResourceMap& map, phArchetype* archetype);
@@ -161,6 +162,6 @@ struct phArchetypeMgr : datBase {
     void         SetMassFromBound(phArchetype* archetype, const phBound* bound, float density);  // @ 0x822DE088
 };
 PH_CHECK_OFFSET32(phArchetypeMgr, m_default, 0x10);
-static_assert(sizeof(void*) != 4 || sizeof(phArchetypeMgr) == 0x2C, "phArchetypeMgr");
+TT_ASSERT_SIZE(phArchetypeMgr, 0x2C);
 
 } // namespace rage

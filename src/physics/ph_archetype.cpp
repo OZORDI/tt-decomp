@@ -15,7 +15,7 @@
 
 // Constructors of the two reference fields. They relocate the pointer while a
 // resource is being loaded and otherwise clear it.
-extern void FixupResourcePointer(void* reference);                  // @ 0x82121B00 (was snListNode_Init)
+extern void FixupResourcePointer(void* reference);                  // @ 0x82121B00
 
 extern uint16_t    g_phDefaultPropertyFlags;  // @ 0x826065E8
 extern const float g_phVectorOne[4];          // @ 0x825CB7C0  { 1, 1, 1, 0 }
@@ -58,7 +58,7 @@ phArchetype::~phArchetype() {
     m_pBound = 0;
 }
 
-/** phArchetype::Release @ 0x822C9D98 (was util_9D98) | size: 0xB8. Without reference counting it does nothing. */
+/** phArchetype::Release @ 0x822C9D98 | size: 0xB8. Without reference counting it does nothing. */
 int phArchetype::Release(bool destroy) {
     if (g_phBoundRefCounting == 0) {
         return 1;
@@ -80,7 +80,7 @@ const char* phArchetype::GetTypeName() const {
     return "BASE";
 }
 
-/** phArchetype_PlacePointer @ 0x82243DA0 | size: 0x80 (was SinglesNetworkClient_3DA0_w) */
+/** phArchetype_PlacePointer @ 0x82243DA0 | size: 0x80 */
 void phArchetype_PlacePointer(const ResourceMap& map, uint32_t& pointer) {
     Relocate(pointer, map);
     if (pointer != 0) {

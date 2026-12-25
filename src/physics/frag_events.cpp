@@ -61,32 +61,32 @@ template <uint32_t VTABLE, class Value> inline void Assign(uint32_t* any, const 
 
 }  // namespace
 
-/** phAny_SetVector @ 0x82121710 (was xe_1710) | size: 0xCC */
+/** phAny_SetVector @ 0x82121710 | size: 0xCC */
 void phAny_SetVector(uint32_t* any, const phVec4* value) {
     Assign<0x82032E34>(any, *value);
 }
 
-/** phAny_SetFloat @ 0x821217E0 (was xe_17E0) | size: 0xC4 */
+/** phAny_SetFloat @ 0x821217E0 | size: 0xC4 */
 void phAny_SetFloat(uint32_t* any, const float* value) {
     Assign<0x82032E48>(any, *value);
 }
 
-/** phAny_SetFragInst @ 0x821218A8 (was xe_18A8) | size: 0xC4 */
+/** phAny_SetFragInst @ 0x821218A8 | size: 0xC4 */
 void phAny_SetFragInst(uint32_t* any, const uint32_t* value) {
     Assign<0x82032E5C>(any, *value);
 }
 
-/** phAny_SetInt @ 0x82121970 (was xe_1970) | size: 0xC4 */
+/** phAny_SetInt @ 0x82121970 | size: 0xC4 */
 void phAny_SetInt(uint32_t* any, const int32_t* value) {
     Assign<0x82032E70>(any, *value);
 }
 
-/** phAny_SetInst @ 0x82121A38 (was xe_1A38) | size: 0xC4 */
+/** phAny_SetInst @ 0x82121A38 | size: 0xC4 */
 void phAny_SetInst(uint32_t* any, const uint32_t* value) {
     Assign<0x82032E84>(any, *value);
 }
 
-/** phAny_SetMatrix @ 0x8212ABC8 (was xe_ABC8) | size: 0xC8 */
+/** phAny_SetMatrix @ 0x8212ABC8 | size: 0xC8 */
 void phAny_SetMatrix(uint32_t* any, const uint32_t* value) {
     Assign<0x82033290>(any, *value);
 }

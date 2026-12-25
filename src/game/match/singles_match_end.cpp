@@ -62,9 +62,9 @@ void gmLogicSinglesMatch::statePostGame::SaveProfiles() {
     }
 }
 
-/** gmLogicSinglesMatch::statePostGame::OnEnter @ 0x8210B988 | size: 0x250 */
-void gmLogicSinglesMatch::statePostGame::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::statePostGame::onEnterState @ 0x8210B988 | size: 0x250 */
+void gmLogicSinglesMatch::statePostGame::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     m_isFinished = false;
     m_isUnlockShown = false;
     g_pGameData->m_bPauseAllowed = false;
@@ -87,8 +87,8 @@ void gmLogicSinglesMatch::statePostGame::OnEnter(int /*previousState*/) {
     }
 }
 
-/** gmLogicSinglesMatch::statePostGame::OnUpdate @ 0x8210BBD8 | size: 0x98 */
-void gmLogicSinglesMatch::statePostGame::OnUpdate() {
+/** gmLogicSinglesMatch::statePostGame::onUpdate @ 0x8210BBD8 | size: 0x98 */
+void gmLogicSinglesMatch::statePostGame::onUpdate() {
     const bool isUnlockDone = !m_isUnlockShown || g_pUnlockContext->m_bFinished;
     const bool isSaved = !g_pSaveFile->HasWork();
     if (m_isFinished && isUnlockDone && isSaved) {
@@ -135,10 +135,10 @@ void gmLogicSinglesMatch::statePostGame::Abort() {
 
 // ── from the last game to the results of the match ──────────────────────────
 
-/** gmLogicSinglesMatch::statePostPostGame::OnEnter @ 0x8210BED8 | size: 0xC0 */
-void gmLogicSinglesMatch::statePostPostGame::OnEnter(int /*previousState*/) {
+/** gmLogicSinglesMatch::statePostPostGame::onEnterState @ 0x8210BED8 | size: 0xC0 */
+void gmLogicSinglesMatch::statePostPostGame::onEnterState(int /*previousState*/) {
     constexpr float kExtraTime = 0.25f;         // a writable global @ 0x825C8080
-    stateBase::OnEnter(0);
+    stateBase::onEnterState(0);
     if (m_pLogic->m_isPeerGone) {
         m_pLogic->AskAboutPeer(kUnlockDialog);
     } else if (GetClient() != nullptr) {
@@ -148,16 +148,16 @@ void gmLogicSinglesMatch::statePostPostGame::OnEnter(int /*previousState*/) {
     }
 }
 
-/** gmLogicSinglesMatch::statePostPostGame::OnUpdate @ 0x8210BF98 | size: 0x68 */
-void gmLogicSinglesMatch::statePostPostGame::OnUpdate() {
+/** gmLogicSinglesMatch::statePostPostGame::onUpdate @ 0x8210BF98 | size: 0x68 */
+void gmLogicSinglesMatch::statePostPostGame::onUpdate() {
     if (GetClient() == nullptr || !GetClient()->IsSyncing()) {
         SetNextState(kPreGame);
     }
 }
 
-/** gmLogicSinglesMatch::statePostTourneyMovie::OnEnter @ 0x8210C048 | size: 0x58 */
-void gmLogicSinglesMatch::statePostTourneyMovie::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::statePostTourneyMovie::onEnterState @ 0x8210C048 | size: 0x58 */
+void gmLogicSinglesMatch::statePostTourneyMovie::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     g_pGameData->m_bPauseAllowed = false;
     SetNextState(kUnlockDialog);
 }
@@ -172,14 +172,14 @@ void gmLogicSinglesMatch::statePostTourneyMovie::OnMessage(const pongMessage* me
     }
 }
 
-/** gmLogicSinglesMatch::stateUnlockDialog::OnEnter @ 0x8210C150 | size: 0x48 */
-void gmLogicSinglesMatch::stateUnlockDialog::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::stateUnlockDialog::onEnterState @ 0x8210C150 | size: 0x48 */
+void gmLogicSinglesMatch::stateUnlockDialog::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     SetNextState(kSaveDialog);
 }
 
-/** gmLogicSinglesMatch::stateUnlockDialog::OnUpdate @ 0x8210C198 | size: 0xE0 */
-void gmLogicSinglesMatch::stateUnlockDialog::OnUpdate() {
+/** gmLogicSinglesMatch::stateUnlockDialog::onUpdate @ 0x8210C198 | size: 0xE0 */
+void gmLogicSinglesMatch::stateUnlockDialog::onUpdate() {
     if (!m_isUsed) {
         return;
     }
@@ -202,14 +202,14 @@ void gmLogicSinglesMatch::stateUnlockDialog::OnUpdate() {
     }
 }
 
-/** gmLogicSinglesMatch::stateSaveDialog::OnEnter @ 0x8210C2A0 | size: 0x48 */
-void gmLogicSinglesMatch::stateSaveDialog::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::stateSaveDialog::onEnterState @ 0x8210C2A0 | size: 0x48 */
+void gmLogicSinglesMatch::stateSaveDialog::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     SetNextState(kPostMatch);
 }
 
-/** gmLogicSinglesMatch::stateSaveDialog::OnUpdate @ 0x8210C2E8 | size: 0x58 */
-void gmLogicSinglesMatch::stateSaveDialog::OnUpdate() {
+/** gmLogicSinglesMatch::stateSaveDialog::onUpdate @ 0x8210C2E8 | size: 0x58 */
+void gmLogicSinglesMatch::stateSaveDialog::onUpdate() {
     if (!g_pSaveFile->HasWork()) {
         SetNextState(kPostMatch);
     }
@@ -217,11 +217,11 @@ void gmLogicSinglesMatch::stateSaveDialog::OnUpdate() {
 
 // ── statePostMatch ──────────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::statePostMatch::OnEnter @ 0x8210C368 | size: 0x1C8 */
-void gmLogicSinglesMatch::statePostMatch::OnEnter(int /*previousState*/) {
+/** gmLogicSinglesMatch::statePostMatch::onEnterState @ 0x8210C368 | size: 0x1C8 */
+void gmLogicSinglesMatch::statePostMatch::onEnterState(int /*previousState*/) {
     constexpr int32_t kQuitOnline = 4, kQuitOffline = 1;
 
-    stateBase::OnEnter(0);
+    stateBase::onEnterState(0);
     m_isFinished = false;
     m_isLeaving = false;
     const bool isOnline = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION ||
@@ -241,8 +241,8 @@ void gmLogicSinglesMatch::statePostMatch::OnEnter(int /*previousState*/) {
     }
 }
 
-/** gmLogicSinglesMatch::statePostMatch::OnUpdate @ 0x8210C530 | size: 0x28 */
-void gmLogicSinglesMatch::statePostMatch::OnUpdate() {
+/** gmLogicSinglesMatch::statePostMatch::onUpdate @ 0x8210C530 | size: 0x28 */
+void gmLogicSinglesMatch::statePostMatch::onUpdate() {
     if (m_isLeaving) {
         Leave();
     } else if (m_isFinished) {
@@ -298,9 +298,9 @@ void gmLogicSinglesMatch::statePostMatch::Leave() {
 
 // ── statePostTourney ────────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::statePostTourney::OnEnter @ 0x8210C870 | size: 0x88 */
-void gmLogicSinglesMatch::statePostTourney::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::statePostTourney::onEnterState @ 0x8210C870 | size: 0x88 */
+void gmLogicSinglesMatch::statePostTourney::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     m_isDialogShown = false;
     m_isFinished = false;
     if (g_pGameData->IsOnlineMatch()) {
@@ -311,8 +311,8 @@ void gmLogicSinglesMatch::statePostTourney::OnEnter(int /*previousState*/) {
     }
 }
 
-/** gmLogicSinglesMatch::statePostTourney::OnUpdate @ 0x8210C8F8 | size: 0x1B0 */
-void gmLogicSinglesMatch::statePostTourney::OnUpdate() {
+/** gmLogicSinglesMatch::statePostTourney::onUpdate @ 0x8210C8F8 | size: 0x1B0 */
+void gmLogicSinglesMatch::statePostTourney::onUpdate() {
     constexpr int32_t kDialogType = 1, kDialogId = 0x96, kPromptText = 3;
 
     if (m_isFinished) {

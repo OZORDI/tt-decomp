@@ -27,11 +27,11 @@ constexpr int kMaxMembers = 32;
 class SessionMessageRequester::stateBase : public fsmState {
 public:
     /** 0x823C9E98 for Idle, inlined in the others */
-    void OnEnter(int /*previousState*/) override {
+    void onEnterState(int /*previousState*/) override {
         rage_DebugLog("SessionMessageRequester: Entering state %s", GetName());
     }
     /** @ 0x823C9ED8 */
-    void OnExit(int /*nextState*/) override {
+    void onExitState(int /*nextState*/) override {
         rage_DebugLog("SessionMessageRequester: Exiting state %s", GetName());
     }
     virtual bool CanTransitionTo(int nextState) const = 0;    // [14]
@@ -49,8 +49,8 @@ public:
 /** Vtable @ 0x82070B44, 0x14 bytes */
 class SessionMessageRequester::stateRequestingMessage final : public stateBase {
 public:
-    void OnReset() override { m_askedMembers = 0; }           // @ 0x823C9F28
-    void OnEnter(int previousState) override;                 // @ 0x823C9F38
+    void onReset() override { m_askedMembers = 0; }           // @ 0x823C9F28
+    void onEnterState(int previousState) override;            // @ 0x823C9F38
     const char* GetName() const override { return "RequestingMessage"; }   // @ 0x823CA0E8
     bool CanTransitionTo(int nextState) const override {      // @ 0x823CA0D0
         return nextState == SessionMessageRequester::kAwaitingMessage;
@@ -67,8 +67,8 @@ private:
 /** Vtable @ 0x82070B8C, 0x0C bytes */
 class SessionMessageRequester::stateAwaitingMessage final : public stateBase {
 public:
-    void OnUpdate() override;                                 // @ 0x823CA158
-    void OnEnter(int previousState) override;                 // @ 0x823CA0F8
+    void onUpdate() override;                                 // @ 0x823CA158
+    void onEnterState(int previousState) override;            // @ 0x823CA0F8
     const char* GetName() const override { return "AwaitingMessage"; }   // @ 0x823CA1A0
     bool CanTransitionTo(int nextState) const override {      // @ 0x82103688
         return nextState == SessionMessageRequester::kRequestingMessage;
@@ -100,9 +100,9 @@ bool SessionMessageRequester::stateRequestingMessage::AskNextMember() {
     return false;
 }
 
-/** SessionMessageRequester::stateRequestingMessage::OnEnter @ 0x823C9F38 | size: 0x198 */
-void SessionMessageRequester::stateRequestingMessage::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** SessionMessageRequester::stateRequestingMessage::onEnterState @ 0x823C9F38 | size: 0x198 */
+void SessionMessageRequester::stateRequestingMessage::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     if (!AskNextMember()) {
         rage_DebugLog("SessionMessageRequester::stateRequestingMessage: "
                       "No peers left to query at present?");
@@ -110,16 +110,16 @@ void SessionMessageRequester::stateRequestingMessage::OnEnter(int previousState)
     m_pMachine->SetNextState(SessionMessageRequester::kAwaitingMessage);
 }
 
-/** SessionMessageRequester::stateAwaitingMessage::OnEnter @ 0x823CA0F8 | size: 0x60 */
-void SessionMessageRequester::stateAwaitingMessage::OnEnter(int previousState) {
+/** SessionMessageRequester::stateAwaitingMessage::onEnterState @ 0x823CA0F8 | size: 0x60 */
+void SessionMessageRequester::stateAwaitingMessage::onEnterState(int previousState) {
     constexpr uint32_t kAskAgainMs = 250;
-    stateBase::OnEnter(previousState);
+    stateBase::onEnterState(previousState);
     rage_DebugLog("SessionMessageRequester: Waiting for response");
     m_askAgainTime = GetTickCount() + kAskAgainMs;
 }
 
-/** SessionMessageRequester::stateAwaitingMessage::OnUpdate @ 0x823CA158 | size: 0x44 */
-void SessionMessageRequester::stateAwaitingMessage::OnUpdate() {
+/** SessionMessageRequester::stateAwaitingMessage::onUpdate @ 0x823CA158 | size: 0x44 */
+void SessionMessageRequester::stateAwaitingMessage::onUpdate() {
     if (GetTickCount() >= m_askAgainTime) {
         m_pMachine->SetNextState(SessionMessageRequester::kRequestingMessage);
     }

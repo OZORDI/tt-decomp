@@ -9,6 +9,8 @@
 
 #include <cstdint>
 
+#include "platform/layout.h"
+
 /**
  * Average of the last `Capacity` samples.
  *
@@ -49,8 +51,8 @@ private:
                                          // 20: inlined
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(FloatAverager<20>) == 0xC4, "FloatAverager layout");
-static_assert(sizeof(void*) != 4 || sizeof(FloatAverager<60>) == 0x204, "FloatAverager layout");
+TT_ASSERT_SIZE(FloatAverager<20>, 0xC4);
+TT_ASSERT_SIZE(FloatAverager<60>, 0x204);
 
 /**
  * The 20-sample averager of LogicNetworkClient, which holds clock differences.
