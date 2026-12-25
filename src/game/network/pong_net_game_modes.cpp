@@ -17,8 +17,6 @@
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_tuning.hpp"
 
-namespace pongnet {
-
 namespace {
 
 constexpr int32_t kNoNumber = -1;
@@ -143,5 +141,3 @@ void PongNetGameModeManager::CancelLobbyCountdown() {
         SendToMatchMembers(*message);
     }
 }
-
-} // namespace pongnet

@@ -20,9 +20,9 @@ constexpr int kRowSize = kGamesPerMatch + 1;        // of the scores; the last c
 constexpr const char* kQuitter = "Quitter";         // for a gamer who has left
 
 /** The coordinator of round robins, whether it is the one in use or not. */
-inline const pongnet::PongNetRoundRobinCoordinator& GetCoordinator() {
-    return *dynamic_cast<const pongnet::PongNetRoundRobinCoordinator*>(
-        pongnet::PongNet::Get()->m_pGameModes->m_pModes[pongnet::kRoundRobin]);
+inline const PongNetRoundRobinCoordinator& GetCoordinator() {
+    return *dynamic_cast<const PongNetRoundRobinCoordinator*>(
+        PongNet::Get()->m_pGameModes->m_pModes[kRoundRobin]);
 }
 
 /** The round robin that is being played. */

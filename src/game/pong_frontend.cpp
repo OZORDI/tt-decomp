@@ -80,7 +80,6 @@ const uint32_t kFrontendSelector = 0x16;            // see RegisterMessageSink
 const int kLoadedStream = 1;                        // stream the front end loads characters through
 const int kStartDelay = 30;                         // frames after the context got on top
 const int kSkippedFrames = 2;
-constexpr int kPageComplete = 4;                    // STATE_ACTION of the movie, a conclusion from the use
 
 /** Message targets for one player and the game. */
 int PlayerTargets(int slot) {
@@ -442,7 +441,7 @@ void pongFrontendContext::OnUpdate() {
     if (m_pHud->HasPageChanged()) {
         PageChanged(page);
     }
-    if (m_bMustAskToContinue && ReadVariable(m_pHud, "STATE_ACTION", 0) == kPageComplete) {
+    if (m_bMustAskToContinue && ReadVariable(m_pHud, "STATE_ACTION", TRANSITION_ON) == INPUT_READY_ON) {
         m_bMustAskToContinue = false;
         if (m_bInTournamentMenu) {
             AskToContinueTournament(g_pInputDataMgr->m_activeIndex);

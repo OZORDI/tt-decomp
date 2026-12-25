@@ -20,7 +20,6 @@
 #include "hud_match_internal.hpp"
 
 using namespace hudMatch;
-using pongnet::Field;
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
@@ -55,7 +54,7 @@ void PlaySelectSound() {
 /** Neither a replay nor a scene is shown and nothing is loaded. Expanded inline in the original. */
 bool IsQuiet() {
     return g_pReplayMgr->m_state != gdReplayMgr::kPlaying
-           && !g_pCutScenePlayer->m_isPlaying && !pongnet::PongNet::Get()->m_loadingThread.IsActive();
+           && !g_pCutScenePlayer->m_isPlaying && !PongNet::Get()->m_loadingThread.IsActive();
 }
 
 bool IsSystemUIOpen() {
@@ -97,7 +96,7 @@ void hudHUD::SetUpSpectator() {
     GetFlashContext()->SetInt("gamesPerMatch", gamesToWin);
     GetFlashContext()->SetInt("reset", 1);
 
-    if (pongnet::PongNet::Get()->m_clientIndex == pongnet::PongNet::kSpectator
+    if (PongNet::Get()->m_clientIndex == PongNet::kSpectator
         && g_pGameData->m_systemLinkRole != kNotInAMatch) {
         const netGamerId* const gamers = GetSpectatorClient()->m_gamers;
         const int session = g_pLiveManager->IsLocalGamerWatching() ? 1 : 0;
@@ -326,7 +325,7 @@ bool hudHUD::ShowGamerCard() {
     if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION) {
         const SpectatorNetworkClient* const client = GetSpectatorClient();
         const int session = g_pLiveManager->IsLocalGamerWatching() ? 1 : 0;
-        if (pongnet::PongNet::Get()->m_clientIndex != pongnet::PongNet::kSpectator
+        if (PongNet::Get()->m_clientIndex != PongNet::kSpectator
             || g_pGameData->m_systemLinkRole == kNotInAMatch) {
             return false;
         }
@@ -468,7 +467,7 @@ void hudHUD::ShowWaitingForPlayer(bool isShown) {
     char genericName[kLongTextSize];
     const char* name = nullptr;
     if (g_pGameData->IsInOnlineSession() && g_pGameData->m_systemLinkRole == 0
-        && pongnet::GetGamerRole(pongnet::GetLocalGamer()) == 0) {
+        && GetGamerRole(GetLocalGamer()) == 0) {
         const int32_t opponent = g_pLiveManager->m_opponentPlayer;
         if (Gamer* const gamer = g_pLiveManager->GetSessionGamer(0, opponent)) {
             name = gamer->GetName();
@@ -499,7 +498,7 @@ void hudHUD::UpdateWaiting() {
         if (!g_watchList.CanWatch()) {
             text = WAITING_TO_FINISH;
             stringId = "stxt_waiting_to_finish";
-        } else if (pongnet::IsSessionGamer(pongnet::GetLocalGamer())) {
+        } else if (IsSessionGamer(GetLocalGamer())) {
             text = WAITING_CHOOSE_INTERNAL;
             stringId = "stxt_choose_match_internal";
         } else {
@@ -562,12 +561,12 @@ void hudHUD::UpdateSpectatorCount() {
     m_bSpectatorsChanged = false;
 
     int count = 0;
-    const rage::snSession* const session = pongnet::GetSession(1);
+    const rage::snSession* const session = GetSession(1);
     if (session->GetFirstGamer() != nullptr) {
-        Gamer* const firstGamer = pongnet::ToGamer(session->GetFirstGamer());
-        for (Gamer* const gamer : pongnet::SessionGamers(session)) {
-            if (pongnet::GetGamerRole(gamer) != pongnet::kRolePlayer
-                && pongnet::GetTournamentMatch(firstGamer) == pongnet::GetTournamentMatch(gamer)) {
+        Gamer* const firstGamer = ToGamer(session->GetFirstGamer());
+        for (Gamer* const gamer : SessionGamers(session)) {
+            if (GetGamerRole(gamer) != kRolePlayer
+                && GetTournamentMatch(firstGamer) == GetTournamentMatch(gamer)) {
                 ++count;
             }
         }
@@ -583,17 +582,17 @@ void hudHUD::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, r
     if (code != rage::kSnGamerAdded && code != rage::kSnGamerRemoved) {
         return;
     }
-    if (session == pongnet::GetSession(1)) {
+    if (session == GetSession(1)) {
         m_bSpectatorsChanged = true;
         return;
     }
-    if (code != rage::kSnGamerRemoved || session != pongnet::GetSession(0)) {
+    if (code != rage::kSnGamerRemoved || session != GetSession(0)) {
         return;
     }
 
     // Tells who of the others has left. For the opponent there is a dialog.
     const auto* const event = dynamic_cast<rage::snNotifyGamerRemoved*>(notification);
-    Gamer* const gamer = pongnet::ToGamer(event->m_pGamer);
+    Gamer* const gamer = ToGamer(event->m_pGamer);
     const char* const name = gamer->GetName();
     if (gamer->IsLocal() || name[0] == '\0') {
         return;
