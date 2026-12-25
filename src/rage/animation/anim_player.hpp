@@ -5,6 +5,7 @@
 #pragma once
 
 #include "rage/animation/anim_frame.hpp"
+#include "platform/layout.h"
 #include "rage/net_callback.hpp"
 
 #include <cstddef>
@@ -136,8 +137,8 @@ struct crAnimPlayerGroup {
     bool          m_isUpdating;   // +0x2D  stops a group from updating itself again
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(crAnimPlayer) == 0x170, "crAnimPlayer size");
-static_assert(sizeof(void*) != 4 || offsetof(crAnimPlayerGroup, m_isUpdating) == 0x2D, "crAnimPlayerGroup layout");
+TT_ASSERT_SIZE(crAnimPlayer, 0x170);
+TT_ASSERT_OFFSET(crAnimPlayerGroup, m_isUpdating, 0x2D);
 
 }  // namespace rage
 

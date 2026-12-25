@@ -38,7 +38,7 @@ void SavedVector::Relocate(const ResourceMap& map) {
 
 }  // namespace rage
 
-/** FixupResourcePointer @ 0x82121B00 | size: 0xF4 (was snListNode_Init) */
+/** FixupResourcePointer @ 0x82121B00 | size: 0xF4 */
 void FixupResourcePointer(void* pointerField) {
     using rage::ResourceMap;
     uint32_t& address = *static_cast<uint32_t*>(pointerField);

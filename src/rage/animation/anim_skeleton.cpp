@@ -225,7 +225,7 @@ void AnimSkeleton_ApplyFrameToBones(const AnimFrame* frame, AnimSkeleton* skelet
 }
 
 /**
- * AnimSkeleton_CalcBoneMatrices @ 0x8214C8F8 (was LocomotionStateAnim_C8F8_g) | size: 0xD0
+ * AnimSkeleton_CalcBoneMatrices @ 0x8214C8F8 | size: 0xD0
  *
  * Bones are stored parents first, so one pass from the root is enough.
  */
@@ -246,7 +246,7 @@ void AnimSkeleton_CalcBoneMatrices(void* skeletonPtr) {
 }
 
 /**
- * AnimSkeleton_CalcLocalMatrices @ 0x8214CAA0 (was LocomotionStateAnim_CAA0_g) | size: 0x188
+ * AnimSkeleton_CalcLocalMatrices @ 0x8214CAA0 | size: 0x188
  */
 void AnimSkeleton_CalcLocalMatrices(void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
@@ -279,7 +279,7 @@ static int GetBranchEnd(const AnimSkeletonData* data, const AnimBone* bone) {
     return data->m_boneCount;
 }
 
-/** AnimSkeleton_CalcBoneMatricesFrom @ 0x8214C9C8 (was pongCreatureInst_C9C8_g) | size: 0xD8 */
+/** AnimSkeleton_CalcBoneMatricesFrom @ 0x8214C9C8 | size: 0xD8 */
 void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone) {
     if (bone->m_parent == nullptr) {
         AnimSkeleton_CalcBoneMatrices(skeleton);
@@ -294,7 +294,7 @@ void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* b
     }
 }
 
-/** AnimSkeleton_CalcLocalMatricesFrom @ 0x8214CC28 (was LocomotionStateAnim_CC28_g) | size: 0x140 */
+/** AnimSkeleton_CalcLocalMatricesFrom @ 0x8214CC28 | size: 0x140 */
 void AnimSkeleton_CalcLocalMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone) {
     if (bone->m_parent == nullptr) {
         AnimSkeleton_CalcLocalMatrices(skeleton);
@@ -312,7 +312,7 @@ void AnimSkeleton_CalcLocalMatricesFrom(AnimSkeleton* skeleton, const AnimBone* 
 }
 
 /**
- * AnimSkeleton_ResetLocalMatrices @ 0x8214C880 (was util_C880) | size: 0x74
+ * AnimSkeleton_ResetLocalMatrices @ 0x8214C880 | size: 0x74
  */
 void AnimSkeleton_ResetLocalMatrices(void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
@@ -383,7 +383,7 @@ static void CalcJointMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, 
 }
 
 /**
- * AnimSkeleton_SetJointMatrix @ 0x8214D170 (was pongCreatureInst_D170_g) | size: 0x310
+ * AnimSkeleton_SetJointMatrix @ 0x8214D170 | size: 0x310
  *
  * Finds the animated matrix L for a given local matrix M. J, pre and post are as
  * in CalcJointMatrix.
@@ -452,7 +452,7 @@ void AnimSkeleton_GetBoneMatrix(const AnimSkeleton* skeleton, const AnimBone* bo
 }
 
 /**
- * AnimSkeleton_CalcMatricesBelow @ 0x8214E618 (was pongCreatureInst_E618_w) | size: 0xFC
+ * AnimSkeleton_CalcMatricesBelow @ 0x8214E618 | size: 0xFC
  */
 void AnimSkeleton_CalcMatricesBelow(const AnimBone* bone, const float* parentMatrix, AnimLocalBone* localBones) {
     for (; bone; bone = bone->m_nextSibling) {
@@ -470,7 +470,7 @@ void AnimSkeleton_CalcMatricesBelow(const AnimBone* bone, const float* parentMat
 }
 
 /**
- * AnimBone_GetJointRotation @ 0x8214E718 (was LocomotionStateAnim_E718_fw) | size: 0x1D0
+ * AnimBone_GetJointRotation @ 0x8214E718 | size: 0x1D0
  */
 void AnimBone_GetJointRotation(const AnimBone* bone, float* matrix) {
     for (int row = 0; row < 3; row++) {
@@ -489,7 +489,7 @@ void AnimBone_GetJointRotation(const AnimBone* bone, float* matrix) {
 }
 
 /**
- * AnimBone_GetRestOffset @ 0x8214E8E8 (was LocomotionStateAnim_E8E8_fw) | size: 0x124
+ * AnimBone_GetRestOffset @ 0x8214E8E8 | size: 0x124
  */
 void AnimBone_GetRestOffset(const AnimBone* bone, float* offset) {
     memcpy(offset, bone->m_restTranslation, 3 * sizeof(float));

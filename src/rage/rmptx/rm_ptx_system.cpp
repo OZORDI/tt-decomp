@@ -45,7 +45,7 @@ void rmPtxParticle::Link(rmPtxParticle& particle, rmPtxParticle* pParticles) {
 }
 
 /**
- * rmPtxPool::Init @ 0x8242B620 | size: 0x140 (was xe_B620)
+ * rmPtxPool::Init @ 0x8242B620 | size: 0x140
  * Puts all but the first two particles in the list. It works on the pool of all systems, not on `this`, which is the
  * same one.
  */

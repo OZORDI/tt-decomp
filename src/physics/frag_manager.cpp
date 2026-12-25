@@ -10,12 +10,12 @@ extern void* rage_Alloc(uint32_t size);    // @ 0x820DEC88
 
 namespace rage {
 
-/** Lets the instance handle it itself, with its virtual function 55. @ 0x82122BF0 (was Holder_2BF0_p45) | size: 0x10 */
+/** Lets the instance handle it itself, with its virtual function 55. @ 0x82122BF0 | size: 0x10 */
 static void OnBreak(fragInst* inst, const uint32_t* childBits, fragInst* parts) {
     inst->OnBreak(childBits, parts);
 }
 
-/** fragManager::fragManager @ 0x82122910 (was xe_2910) | size: 0x2E0 */
+/** fragManager::fragManager @ 0x82122910 | size: 0x2E0 */
 fragManager::fragManager(phFunctor onNewInst, phFunctor onAdd, phFunctor onRemove, phFunctor onMove,
                          phFunctor onConstruct, phFunctor onDestruct, phFunctor reservedFunctor, phFunctor findClass)
     : m_reservedPool(80, 128), m_reservedCount(2), m_reservedIndex(-1), m_typeFlags(0), m_includeFlags(0xFFFFFFFF),

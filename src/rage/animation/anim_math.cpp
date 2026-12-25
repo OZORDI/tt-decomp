@@ -29,7 +29,7 @@ static inline const phMat44& AsMatrix(const void* rows) { return *static_cast<co
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Matrix_Multiply @ 0x820DEDC0 (was pongCreatureInst_EDC0_g) | size: 0x104
+ * Matrix_Multiply @ 0x820DEDC0 | size: 0x104
  *
  * Multiplies two 3x4 transforms: out = local * parent. The products are merged
  * into the old rows of `out`, which leaves the old x of each row in its w.
@@ -46,7 +46,7 @@ void Matrix_Multiply(void* out, void* local, void* parent) {
 }
 
 /**
- * Matrix_PostMultiply @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g) | size: 0xF0
+ * Matrix_PostMultiply @ 0x820C3AD8 | size: 0xF0
  *
  * Applies a further transform to a matrix in place: matrix = matrix * transform.
  */
@@ -63,7 +63,7 @@ void Matrix_PreMultiply(float* matrix, const float* transform) {
     Matrix_Multiply(matrix, (void*)transform, matrix);
 }
 
-/** Matrix_PreMultiplyRotation @ 0x82137A60 (was util_7A60) | size: 0xA4. The w lanes get the old x here too. */
+/** Matrix_PreMultiplyRotation @ 0x82137A60 | size: 0xA4. The w lanes get the old x here too. */
 void Matrix_PreMultiplyRotation(float* matrix, const float* transform) {
     phMat44& result = AsMatrix(matrix);
     const phMat44 old = result;
@@ -196,7 +196,7 @@ void Matrix_Orthonormalize(float* matrix) {
 }
 
 /**
- * Matrix_FromEulersXYZ @ 0x82118278 (was LocomotionStateAnim_8278_g) | size: 0x138
+ * Matrix_FromEulersXYZ @ 0x82118278 | size: 0x138
  *
  * Builds a 3x3 rotation from Euler angles. Row 3 is left alone.
  */
@@ -258,7 +258,7 @@ void Matrix_GetEulersXYZ(const float* matrix, float* eulers) {
 }
 
 /**
- * Matrix_GetEulersZYX @ 0x8211CE98 (was phBoundCapsule_CE98_g) | size: 0xF8
+ * Matrix_GetEulersZYX @ 0x8211CE98 | size: 0xF8
  */
 void Matrix_GetEulersZYX(const float* matrix, float* eulers) {
     alignas(16) float basis[16];
@@ -470,7 +470,7 @@ void Quat_Normalize(float* quat) {
     }
 }
 
-/** Quat_GetAngle @ 0x820C4340 (was util_4340) | size: 0x90 */
+/** Quat_GetAngle @ 0x820C4340 | size: 0x90 */
 float Quat_GetAngle(const float* quat) {
     const float w = quat[3];
     if (!(w > -1.0f)) {
@@ -653,7 +653,7 @@ void Quat_SlerpInPlace(float* a, float t, const float* b) {
     Quat_Normalize(a);
 }
 
-/** Quat_SlerpShort @ 0x82137CA8 (was phBoundCapsule_7CA8_fw) | size: 0xC4 */
+/** Quat_SlerpShort @ 0x82137CA8 | size: 0xC4 */
 void Quat_SlerpShort(float* out, float t, const float* a, const float* b) {
     const float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
     if (dot < 0.0f) {
@@ -744,7 +744,7 @@ float Angle_ClampToRange(float angle, float low, float high) {
 }
 
 /**
- * StaysAtLow @ 0x823DA3E0 (was LocomotionStateAnim_A3E0_w) | size: 0x12C
+ * StaysAtLow @ 0x823DA3E0 | size: 0x12C
  *
  * Which end an angle outside of a range goes to. The nearer one if the last
  * angle was inside, otherwise the last end with an advantage of 10 degrees.
@@ -763,7 +763,7 @@ static bool StaysAtLow(float angle, float low, float high, float last) {
     return fabsf(Angle_Wrap(angle - low)) + kAdvantage < fabsf(Angle_Wrap(angle - high));
 }
 
-/** Angle_ClampToRangeSteady @ 0x823DA2E0 (was LocomotionStateAnim_A2E0_w) | size: 0x100 */
+/** Angle_ClampToRangeSteady @ 0x823DA2E0 | size: 0x100 */
 float Angle_ClampToRangeSteady(float angle, float low, float high, float last, float /*tolerance*/) {
     const float kFullRange = 6.28318452835083f;  // @ 0x8207A08C - just under 2 PI
 
@@ -782,7 +782,7 @@ float Angle_ClampToRangeSteady(float angle, float low, float high, float last, f
     return StaysAtLow(angle, low, high, last) ? low : high;
 }
 
-/** Eulers_Clamp @ 0x82137FD8 (was LocomotionStateAnim_7FD8_w) | size: 0x138 */
+/** Eulers_Clamp @ 0x82137FD8 | size: 0x138 */
 void Eulers_Clamp(float* eulers, const float* low, const float* high, const float* last) {
     const float kSteadyAngle = 0.174532935f;  // 10 degrees; Angle_ClampToRangeSteady does not use it
     const float kPoleMargin = 0.0872664675f;  // 5 degrees
@@ -800,7 +800,7 @@ void Eulers_Clamp(float* eulers, const float* low, const float* high, const floa
 }
 
 /**
- * Quat_ClampEulers @ 0x82138110 (was LocomotionStateAnim_8110_g) | size: 0x8C
+ * Quat_ClampEulers @ 0x82138110 | size: 0x8C
  *
  * Goes through Euler angles: each is limited on its own, so the result can
  * be far from the input for rotations near the poles.
@@ -818,7 +818,7 @@ void Quat_ClampEulers(float* quat, const float* lowEulers, const float* highEule
 }
 
 /**
- * Angle_SoftenChange @ 0x8213C420 (was phBoundCapsule_C420_fw) | size: 0x118
+ * Angle_SoftenChange @ 0x8213C420 | size: 0x118
  *
  * Beyond the limit the speed is (1 + cos(x)) / 2, where x goes from 0 at the
  * limit to pi at an angle of pi. This is its integral.
