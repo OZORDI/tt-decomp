@@ -821,6 +821,8 @@ set(LIBRARY_SOURCES
     src/rage/audio/xact_api.cpp
     src/rage/audio/xaudio_api.cpp
     src/xam/voice_chat.c
+    src/xdk/xact/xact_effect_parameter.cpp
+    src/xdk/xact/xact_rpc_curve.cpp
 )
 add_library(tt_library_code STATIC ${LIBRARY_SOURCES})
 if(NOT MSVC)

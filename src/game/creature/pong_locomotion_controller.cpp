@@ -20,6 +20,7 @@
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/player/pong_player.hpp"
@@ -290,7 +291,7 @@ void pongLocomotionController::PredictStop(float maxTime, float* time, float* po
     const float* const velocity = &m_moverVelocity.x;
     float rest[4];
     for (int i = 0; i < 4; i++) {
-        rest[i] = start[i] + velocity[i] * 0.5f * *time;
+        rest[i] = start[i] + rage::RoundedProduct(velocity[i] * 0.5f, *time);
     }
     std::memcpy(position, rest, sizeof(rest));
 
