@@ -151,7 +151,7 @@ struct pcrAnimEventMsg_s : pcrAnimEventMsg {
 
 /** The events of one clip (vtable @ 0x82028354). */
 struct pcrAnimObserved : xmlDataNode {
-    bool           m_isExclusive = false;  // +0x10  XML "Mutex": stop at the first event that fires
+    bool           m_mutex = false;  // +0x10  XML "Mutex": stop at the first event that fires
     char*          m_animName = nullptr;   // +0x14  XML "AnimName"
     pcrAnimEvent** m_events = nullptr;     // +0x18
     uint16_t       m_eventCount = 0;       // +0x1C

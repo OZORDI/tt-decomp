@@ -63,6 +63,14 @@ swfINPUT::swfINPUT() {
     Create(kDeviceCount);
 }
 
+swfINPUT::~swfINPUT() {
+    g_pSwfInput = nullptr;
+    for (int device = 0; device < m_deviceCount; ++device) {
+        delete m_pMappers[device];
+        delete[] m_pButtons[device];
+    }
+}
+
 /** swfINPUT::Create @ 0x823FACA8 | size: 0x1F0. The original has the number of devices as a constant. */
 void swfINPUT::Create(int deviceCount) {
     m_deviceCount = deviceCount;

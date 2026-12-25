@@ -292,7 +292,7 @@ bool pongCameraState::FollowTransitions(pongCamGovernor* pGovernor, bool isFirst
 
         const gdCameraInst* const pTarget = dest.m_pTarget;
         const bool isAllowed = IsAllowedNow(pTarget);
-        const int32_t side = pTarget->m_shotDef ? pTarget->m_pShot->m_pCam->m_isSideNegZ : pTarget->m_pDef->m_playerSide;
+        const int32_t side = pTarget->m_shotDef ? pTarget->m_pShot->m_pCam->m_sideNegZ : pTarget->m_pDef->m_playerSide;
         const bool changesSide = pGovernor->m_side == -1 || side == -1 || pGovernor->m_side != side;
         const bool isNew = g_lastCameraCondition == nullptr || isFirst || std::strcmp(g_lastCameraCondition, conditions) != 0;
         const bool isPossible = isAllowed && isNew &&
@@ -361,7 +361,7 @@ void pongCameraState::StartShot(pongCamGovernor* pGovernor) {
     if (pCamera != nullptr && pGovernor->m_keepsShotInfo) {
         pGovernor->m_isTracking = pCamera->m_trackingType != 0;
         pGovernor->m_isAnimated = pCamera->m_animType != 0;
-        pGovernor->m_side = pCamera->m_isSideNegZ;
+        pGovernor->m_side = pCamera->m_sideNegZ;
     }
 
     const gdShotDataMgr* const pShots = static_cast<const gdShotDataMgr*>(g_pShotDataMgr);

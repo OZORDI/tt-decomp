@@ -374,6 +374,9 @@ struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderab
     void AddCreatureToLevel();                            // @ 0x8218E890
     void RemoveCreatureFromLevel();                       // @ 0x8218E920
     void InitCloth();                                     // @ 0x8218BAD0
+    // The same, but expanded inline in Deactivate (pong_player_setup.cpp).
+    void SetLocalRemoteStatus(bool isRemote) { m_isRemote = isRemote ? 1 : 0; }
+    void UnRegisterMessages();
 
     // ── State queries (pong_player_state.cpp) ──────────────────────────
     bool CanHitBall() const;                              // @ 0x82192578

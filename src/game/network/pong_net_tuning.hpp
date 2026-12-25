@@ -64,7 +64,7 @@ public:
     bool    m_allowSpectatorJoinOnTie = false;       // +0x138
     float   m_lobbyCountdownSeconds = 10.99f;        // +0x13C
     float   m_frameRateStallThreshold = 2.0f;        // +0x140
-    float   m_latencyToStartFrameDrop = 1.0f / 600.0f;   // +0x144
+    float   m_latancyAmountToStartFrameDrop = 1.0f / 600.0f;   // +0x144
     float   m_latencyToFrameDropFactor = 5.0f / 6.0f;    // +0x148
     float   m_loadingLockQueryResendTime = 1.0f;     // +0x14C
     float   m_playerMovementSamplesPerSecond = 15.0f;    // +0x150
