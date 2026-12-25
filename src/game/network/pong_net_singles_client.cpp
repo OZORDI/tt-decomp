@@ -244,37 +244,16 @@ void SinglesNetworkClient::ResetSpectatorConnections(bool viaForfeit) {
     for (int i = 0; i < m_spectators.m_count; ++i) {
         const int connection = pongnet::GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
         if (connection != kNoConnection) {
-            pongnet::SendMessage(connection, *message, pongnet::kSendReliable);
+            SendMessage(connection, *message, pongnet::kSendReliable);
         }
     }
     m_spectators.m_count = 0;
     pongnet::ClearSpectatorCount(pongnet::GetLocalGamer());
 }
 
-/*
- * Copies of SinglesNetworkClient::SendToSpectators in the original, one for each class of message:
- *   0x82397358  ServeReadyMessage           0x823981C8  SignalReadyToServeMessage
- *   0x82397528  ServeAbortMessage           0x823985B0  SkipReplayMessage
- *   0x823976F8  PlayerUpdateMessage         0x82398900  InternalMessageRelay
- *   0x823978D0  PlayerMovementMessage       0x82398AD0  UserRequestReplayMessage
- *   0x82397AA0  PlayerStopMessage           0x82398DB0  ScoreMessage
- *   0x82397C70  ServeStartedMessage         0x82399198  ServeUnlockMessage
- *   0x82397E38  SwingStartedMessage         0x82398000  JunkSwingStartedMessage
- */
-
 /** SinglesNetworkClient::IsConnected @ 0x82399998 | size: 0x48 */
 bool SinglesNetworkClient::IsConnected(SinglesNetworkClient* client, int connection) {
     return connection == client->m_connection || client->m_spectators.Find(connection) >= 0;
-}
-
-void SinglesNetworkClient::SendToPeer(PongNetMessage& message, int flags) {
-    if (m_connection != kNoConnection) {
-        pongnet::SendMessage(m_connection, message, flags);
-    }
-}
-
-void SinglesNetworkClient::SendToSpectators(PongNetMessage& message, int flags) {
-    m_spectators.SendToReady(message, flags);
 }
 
 // ── SinglesNetworkClient: state for others ──────────────────────────────────
@@ -336,7 +315,7 @@ void SinglesNetworkClient::SendMatchData() {
             if (spectator >= 0) {
                 m_spectators.m_entries[spectator].m_hasMatchData = true;
             }
-            pongnet::SendMessage(sync->m_connection, *message, pongnet::kSendReliable);
+            SendMessage(sync->m_connection, *message, pongnet::kSendReliable);
         }
         m_spectatorSyncs.Start(i);
     }
