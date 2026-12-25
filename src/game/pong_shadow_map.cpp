@@ -546,15 +546,15 @@ void pongShadowMap::GenerateShadowMaps() {
         g_pGrmOverrideShader = nullptr;
     } else {
         s_resolveFlags.m_color = 0xFFFFFFFF;
-        const auto clear = [](grcRenderTarget* pColor, grcRenderTarget* pDepth) {
+        const auto clear = [](grcRenderTarget* pColor, grcRenderTarget* pDepth, bool isDepth) {
             g_pGrcTextureFactory->LockRenderTarget(0, pColor, pDepth, 0, true);
-            grcClear(pColor != nullptr, 0xFFFFFFFF, pDepth != nullptr, 1.0f, 0);
+            grcClear(!isDepth, 0xFFFFFFFF, isDepth, 1.0f, 0);
             g_pGrcTextureFactory->UnlockRenderTarget(0, nullptr);
         };
-        clear(m_pTable, nullptr);
-        clear(m_pFloor, nullptr);
-        clear(nullptr, m_pSelfShadow[0][1]);
-        clear(nullptr, m_pSelfShadow[1][0]);
+        clear(m_pTable, nullptr, false);
+        clear(m_pFloor, nullptr, false);
+        clear(nullptr, m_pSelfShadow[0][1], true);
+        clear(nullptr, m_pSelfShadow[1][0], true);
         m_selfShadowCount = 2;
         m_nearestPlayer = -1;
     }
