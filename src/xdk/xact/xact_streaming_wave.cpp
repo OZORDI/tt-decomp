@@ -394,7 +394,7 @@ Result WaveInstance::StopStreaming(uint32_t mode) {
     if (mode == kWaveStopAfterLoop) {
         SetState(kWaveStopping);
         m_loopCount = 0;
-        CallSlot<Result>(m_pVoice, kVoiceFlush);
+        CallSlot<Result>(m_pVoice, kVoiceExitLoop);
     }
     return kOk;
 }

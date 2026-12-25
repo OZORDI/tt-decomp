@@ -385,7 +385,6 @@ struct WaveBank {
     Result GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loopMs);  // @ 0x82455F40
     void   GetWaveFormat(uint16_t index, uint32_t* format);            // @ 0x82455C10
     void   DestroyBase();                                              // @ 0x82456138
-    WaveBank* ConstructBase(Engine* engine);                           // @ 0x82456090
     Result Destroy();                                                  // @ 0x82455DC0
     Result GetState(uint32_t* state);                                  // @ 0x82455D50
     void   CheckWaveEnds();                                            // @ 0x82456030
