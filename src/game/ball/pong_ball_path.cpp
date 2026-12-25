@@ -320,24 +320,29 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
 
     alignas(16) gdBallPredictSample first;
     first.Clear();
+    float startTime;
+    vec3  startPosition;
+    vec3  startAngularVelocity;
     const auto& oldRing = CorrectedPath()->m_queue.m_ring;
     if (oldRing.m_count > 1 && !usesGivenTime && !(time >= 0.0f)) {
         const gdBallPredictSample& current = oldRing.At(0);
-        first.m_time            = current.m_time;
-        first.m_simulationTime  = current.m_time;
-        first.m_position        = current.m_position;
-        first.m_velocity        = current.m_velocity;
-        first.m_angularVelocity = current.m_angularVelocity;
+        startTime            = current.m_time;
+        startPosition        = current.m_position;
+        startAngularVelocity = current.m_angularVelocity;
+        first.m_velocity     = current.m_velocity;
     } else {
         if (usesGivenTime)
-            first.m_time = time >= 0.0f ? time : MatchTime();
+            startTime = time >= 0.0f ? time : MatchTime();
         else
-            first.m_time = hit->m_hitElapsedTime;
-        first.m_simulationTime  = first.m_time;
-        first.m_position        = hit->m_ballPos;
-        first.m_velocity        = *velocity;
-        first.m_angularVelocity = *spin;
+            startTime = hit->m_hitElapsedTime;
+        startPosition        = hit->m_ballPos;
+        startAngularVelocity = *spin;
+        first.m_velocity     = *velocity;
     }
+    first.m_time            = startTime;
+    first.m_simulationTime  = startTime;
+    first.m_position        = startPosition;
+    first.m_angularVelocity = startAngularVelocity;
     gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "ballPredict::ProcessHit");
 
     const float paceShare  = ClampToRange(pace, -1.0f, 1.0f);
@@ -347,24 +352,24 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     State()->m_sampleTime = 1.0f / static_cast<const pongShell*>(g_pShell)->m_fRefreshRate * timeFactor;
     CorrectedPath()->PushSample(first);
 
-    if (time < 0.0f && g_pReplayMgr->m_state == gdReplayMgr::kRecording && first.m_time != MatchTime()) {
+    if (time < 0.0f && g_pReplayMgr->m_state == gdReplayMgr::kRecording && startTime != MatchTime()) {
         gdReplayMgr* const replay = g_pReplayMgr;
         if (hit->m_flags & pongBallHitData::kFlagServe)
             replayBallRing_RemoveAt(&replay->m_ball.m_ring, replay->m_ball.m_ring.m_count - 1);
         alignas(16) replayBallSample point;
-        point.m_time    = first.m_time;
-        point.m_simulationTime = first.m_simulationTime;
-        point.m_position = first.m_position;
-        point.m_angularVelocity = first.m_angularVelocity;
+        point.m_time    = startTime;
+        point.m_simulationTime = startTime;
+        point.m_position = startPosition;
+        point.m_angularVelocity = startAngularVelocity;
         if (replay->m_state == gdReplayMgr::kRecording)
             replay->RecordBallPoint(&point);
     }
 
     alignas(16) gdBallPredictSample sample;
     sample.Clear();
-    sample.m_time            = first.m_time;
-    sample.m_simulationTime  = first.m_time;
-    sample.m_position        = first.m_position;
+    sample.m_time            = startTime;
+    sample.m_simulationTime  = startTime;
+    sample.m_position        = startPosition;
     sample.m_velocity        = *velocity;
     sample.m_angularVelocity = *spin;
     CorrectedPath()->PushSample(sample);

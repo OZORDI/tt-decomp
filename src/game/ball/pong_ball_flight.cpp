@@ -57,9 +57,10 @@ const pongBallInstance* Ball() {
 float Dot(const vec3& a, const vec3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
-/** With the unused fourth component of the vector unit, which is not always 0. */
+/** As the vector unit does it: the second product is not rounded, so the unused fourth component is not always 0. */
 vec3 Cross(const vec3& a, const vec3& b) {
-    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a.w * b.w - a.w * b.w };
+    return { __builtin_fmaf(-a.z, b.y, a.y * b.z), __builtin_fmaf(-a.x, b.z, a.z * b.x),
+             __builtin_fmaf(-a.y, b.x, a.x * b.y), __builtin_fmaf(-a.w, b.w, a.w * b.w) };
 }
 vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
     return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a.w + b.w * scale };
