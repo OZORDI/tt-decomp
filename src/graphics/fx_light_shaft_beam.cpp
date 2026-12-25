@@ -21,6 +21,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -447,7 +448,7 @@ void fxLightShaft::Draw() {
     g_pGrmOverrideShader = manager.m_pShader;
     const float distanceX = viewport.m_camera.m_aRows[3].x - m_center.x;
     const float distanceZ = viewport.m_camera.m_aRows[3].z - m_center.z;
-    const float distance = std::sqrt(distanceZ * distanceZ + distanceX * distanceX);
+    const float distance = std::sqrt(distanceZ * distanceZ + rage::RoundedProduct(distanceX, distanceX));
     const cmVec4& farSize = m_pTune->m_farSize;
     const float radius = std::sqrt(farSize.y * farSize.y + farSize.x * farSize.x);
     float opacity = (distance - (radius < 8.0f ? 8.0f : radius)) * (1.0f / 3.0f);
