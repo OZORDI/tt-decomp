@@ -85,6 +85,14 @@ struct ResourceMap {
             pointer = static_cast<T*>(HostPointer(address + GetOffset(address)));
         }
     }
+    /** Relocates a pointer and restores the object it leads to. @ 0x8222D398 for mfRegisteredRoot */
+    template <class T>
+    void RestoreObject(T*& pointer) const {
+        Fixup(pointer);
+        if (pointer != nullptr) {
+            new (pointer) T(*this);
+        }
+    }
     /** The name that the Flash code uses. */
     template <class T>
     void Fix(T*& pointer) const { Fixup(pointer); }
@@ -105,10 +113,7 @@ inline void Relocate(uint32_t& address, const ResourceMap& map) {
 /** Relocates a pointer and restores the object it leads to. */
 template <typename T>
 void RelocateObject(T*& pointer, const ResourceMap& map) {
-    Relocate(pointer, map);
-    if (pointer != nullptr) {
-        new (pointer) T(map);
-    }
+    map.RestoreObject(pointer);
 }
 
 /**
@@ -127,22 +132,22 @@ void RelocateHashMap(Node**& buckets, uint32_t bucketCount, const ResourceMap& m
     }
 }
 
-/**
- * The vector that was saved at the place of `saved`; to be used as the
- * initialiser of that same member. The original's vector, like that of the
- * port, consists of the pointers to begin, end and end of the storage.
- * @ 0x8222CCF8 | size: 0xA0
- */
+/** The three pointers of a vector: its begin, its end and the end of the storage. */
+struct SavedVector {
+    void* m_begin;
+    void* m_end;
+    void* m_storageEnd;
+
+    void Relocate(const ResourceMap& map);  // @ 0x8222CCF8
+};
+
+/** The vector that was saved at the place of `saved`; to be used as the initialiser of that same member. */
 template <typename T>
-std::vector<T> RestoreVector(const std::vector<T>& saved, const ResourceMap& map) {
-    static_assert(sizeof(std::vector<T>) == 3 * sizeof(T*), "std::vector");
-    T* pointers[3];
-    std::memcpy(static_cast<void*>(pointers), static_cast<const void*>(&saved), sizeof(pointers));
-    for (T*& pointer : pointers) {
-        Relocate(pointer, map);
-    }
+std::vector<T> RestoreVector(std::vector<T>& saved, const ResourceMap& map) {
+    static_assert(sizeof(std::vector<T>) == sizeof(SavedVector), "std::vector");
+    reinterpret_cast<SavedVector&>(saved).Relocate(map);
     std::vector<T> result;
-    std::memcpy(static_cast<void*>(&result), static_cast<const void*>(pointers), sizeof(pointers));
+    std::memcpy(static_cast<void*>(&result), static_cast<const void*>(&saved), sizeof(saved));
     return result;
 }
 
