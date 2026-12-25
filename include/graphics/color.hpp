@@ -21,3 +21,6 @@
  * The existing semantic symbol is retained to avoid a second implementation.
  */
 extern "C" std::uint32_t* util_PackColorRGBA(std::uint32_t* outColor, const float* rgba);
+
+/** The same for three floats, with alpha 255. @ 0x8223F758 */
+extern "C" std::uint32_t* util_PackColorRGB(std::uint32_t* outColor, const float* rgb);

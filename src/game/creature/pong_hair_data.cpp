@@ -14,6 +14,7 @@
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
@@ -48,10 +49,8 @@ void DrawBucket(pongDrawable& drawable, const rage::Matrix34& matrix, int bucket
 int GetShellCount(int count, const rage::Matrix34& matrix) {
     const rage::cmVec4& position = matrix.m_aRows[3];
     const rage::cmVec4& camera = static_cast<const cameraViewport*>(g_pHudOverlay)->m_camera.m_aRows[3];
-    const float x = camera.x - position.x;
-    const float y = camera.y - position.y;
-    const float z = camera.z - position.z;
-    const float distance = rage::RefinedLength(x * x + y * y + z * z);
+    const rage::cmVec4 way = camera - position;
+    const float distance = rage::RefinedLength(rage::DotProduct3(way, way));
     if (!(distance > kFullDetailDistance)) {
         return count;
     }
