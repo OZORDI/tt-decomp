@@ -279,7 +279,8 @@ const char* firstServeTipData::GetTypeName() const {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// reviewOnlyTipData. Nothing refers to 0x821F29E8, a deleting destructor for an xmlNodeStruct at +0x14 like the one here.
+// reviewOnlyTipData. All ten classes share one deleting destructor, 0x821F29E8; their tables lead there by way of the
+// thunk 0x821F2AB8, because the xmlNodeStruct is at +0x14.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** reviewOnlyTipData::PostLoadProperties @ 0x821F2A68 | size: 0x50 */

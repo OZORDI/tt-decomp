@@ -31,10 +31,11 @@ The code of the game is written for the Xbox 360 and stays as the original has i
 |`host_window.hpp`|window, events, end of a frame|SDL2 with a Metal layer|UIKit, not tested|SDL2 with OpenGL|
 |`host_audio.h`|sound output for the game's mixer|AVAudioEngine|same code, not tested|SDL2|
 |`host_xma.h`|decoder for the sounds|libavcodec|no decoder yet|libavcodec|
-|`host_input.h`|controllers, keyboard|GameController, CoreHaptics|same code, not tested; controls on the screen planned|SDL2|
+|`host_input.h`|controllers, keyboard|GameController, CoreHaptics|the same and controls on the screen, tested in the simulator|SDL2|
 |`host_files.h`|folders for the disc, the cache and saved data|yes|same code, not tested|yes|
 |`host_assets.h`|converted archives|yes|same code, not tested|no|
 |`host_player.h`|the account that counts as signed in to Xbox Live|Game Center, see below|same code, not tested|none|
+|`host_display.hpp`, `host_scene.hpp`, `host_shadows.hpp`, `host_graphics_page.hpp`|shape of the picture, effects, soft shadows and their page in the options, see [apple/GRAPHICS.md](apple/GRAPHICS.md)|yes|same code|empty|
 |`host_heap.h`, `host_thread.h`|memory in the 32-bit range, thread-local block|yes|not tested|yes|
 
 The replacement of the console's libraries that all hosts share is in `src/platform` (Direct3D, effects, resource files) and `src/xam` (kernel, network, profiles).
@@ -53,6 +54,7 @@ On Apple's systems the program reads only files that were converted ahead of tim
 |`TT_PICTURES`, `TT_PICTURE_PATH`|numbers of pictures to save, and where; for checks of the renderer|
 |`TT_SOUND_FILE`, `TT_SOUND_SECONDS`|a WAV file (six channels, 48000 Hz) that the mixed sound is written to, for 60 seconds or another time; the program itself is silent then; for checks of the sound|
 |`TT_BUTTONS`|buttons pressed at certain pictures, like `1500:start,1700:down,1750:a`. Keyboard and controllers do not count then, and the window stays in the background; for checks of the menus, see `src/platform/button_script.hpp`|
+|`TT_GRAPHICS`, `TT_WINDOW_SIZE`, `TT_TOUCH`|see [apple/GRAPHICS.md](apple/GRAPHICS.md)|
 
 An app that is not started in the folder of the project looks for the folders `gamefiles` and `converted` among its resources, then in `Library/Application Support/BUNDLE-ID`, where `saved` is as well; its cache is `Library/Caches/BUNDLE-ID`.
 
@@ -144,6 +146,6 @@ Open: whether a device maps a program with a segment of 768 MB without the first
 
 ## Oldest systems
 
-macOS 14 and iOS 17. The renderer needs addresses of buffers and identifiers of textures in shader memory (macOS 13, iOS 16). Pictures compressed as BC cannot be read by every iOS device; the program has to ask the device.
+macOS 14 and iOS 17. The renderer needs addresses of buffers and identifiers of textures in shader memory (macOS 13, iOS 16). Pictures compressed as BC cannot be read by every iOS device; the program asks the device and unpacks them itself if it must.
 
 The allocator of the original fills new memory with 0xCD (`FillNewMemory` @ 0x821862A0), the host's memory is not filled. Filling it in `operator new` alone already leaves the menu empty, for a reason not yet found, so the one flag that needs it is set through `include/platform/new_memory.hpp`.
