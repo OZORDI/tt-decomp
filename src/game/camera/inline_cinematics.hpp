@@ -76,7 +76,7 @@ private:
 
     // Expanded inline in the original.
     bool RequestTableEdge(float time);
-    bool RequestMiss(float time, int player, bool isNear, bool isBack);
+    bool RequestMiss(const pongMessage* pMessage, float time, bool isNear, bool isBack);
 };
 static_assert(sizeof(void*) != 4 || (offsetof(pongInlineCinematics, m_time) == 0x3094 &&
                                      sizeof(pongInlineCinematics) == 0x30E0),

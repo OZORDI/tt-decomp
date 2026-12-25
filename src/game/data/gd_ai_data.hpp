@@ -12,7 +12,7 @@
 #include "xml_data_node.hpp"
 
 /** Base of the two entry kinds listed in a gdaiComeBackLogic: gdaiDeficit and gdaiLead. */
-struct gdaiScoreGapNode : public xmlDataNode {
+struct gdaiScoreGapNode : public rage::xmlNodeStruct {
     int32_t m_currentGap = 4;                   // +0x10  "CurrentDeficit", "CurrentLead"
     int32_t m_previousGap = 3;                  // +0x14  "PreviousDeficit", "PreviousLead"
     float m_difficultyOffset = -1.0f;           // +0x18  "DifficultyOffset"
@@ -20,7 +20,7 @@ struct gdaiScoreGapNode : public xmlDataNode {
 };
 
 /** [vtable @ 0x8204215C] */
-struct gdaiComeBackLogic : public xmlDataNode {
+struct gdaiComeBackLogic : public rage::xmlNodeStruct {
     struct NodeList {
         gdaiScoreGapNode** m_ppNodes = nullptr;
         uint16_t m_count = 0;
@@ -46,7 +46,7 @@ struct gdaiComeBackLogic : public xmlDataNode {
 };
 
 /** How the computer player uses its focus meter.  [vtable @ 0x82041E84] */
-struct gdaiMeterLogic : public xmlDataNode {
+struct gdaiMeterLogic : public rage::xmlNodeStruct {
     float m_awareness = 0.0f;                   // +0x10  "Awareness"
     float m_chargeMeter = 0.0f;                 // +0x14  "ChargeMeter"
     float m_conserveMeter = 0.0f;               // +0x18  "ConserveMeter"
@@ -63,7 +63,7 @@ struct gdaiMeterLogic : public xmlDataNode {
 };
 
 /** Which entry of the difficulty list belongs to each setting.  [vtable @ 0x82041D4C] */
-struct gdaiData : public xmlDataNode {
+struct gdaiData : public rage::xmlNodeStruct {
     int32_t m_exhibitionEasy = 0;               // +0x10  "ExhibitionEasy"
     int32_t m_exhibitionMedium = 0;             // +0x14  "ExhibitionMedium"
     int32_t m_exhibitionHard = 0;               // +0x18  "ExhibitionHard"
@@ -89,7 +89,7 @@ struct gdaiData : public xmlDataNode {
 };
 
 /** Where the computer player stands while it defends.  [vtable @ 0x82041DB4] */
-struct gdaiDefPos : public xmlDataNode {
+struct gdaiDefPos : public rage::xmlNodeStruct {
     float m_awareness = 0.0f;                   // +0x10  "Awareness"
     float m_reservedAfterAwareness = 0.0f;      // +0x14  not in the file, purpose unknown
     float m_favorMyStrongHand = 0.0f;           // +0x18  "FavorMyStrongHand"
@@ -107,7 +107,7 @@ struct gdaiDefPos : public xmlDataNode {
 };
 
 /** Where the computer player stands while it attacks.  [vtable @ 0x82041E1C] */
-struct gdaiOffPos : public xmlDataNode {
+struct gdaiOffPos : public rage::xmlNodeStruct {
     float m_awareness = 0.0f;                   // +0x10  "Awareness"
     float m_favorMyStrongHand = 0.0f;           // +0x14  "FavorMyStrongHand"
     float m_spinAdjustment = 0.0f;              // +0x18  "SpinAdjustment"
@@ -122,7 +122,7 @@ struct gdaiOffPos : public xmlDataNode {
 };
 
 /** How the computer player chooses its shots.  [vtable @ 0x82041EEC] */
-struct gdaiShotSelection : public xmlDataNode {
+struct gdaiShotSelection : public rage::xmlNodeStruct {
     float m_awareness = 0.0f;                   // +0x10  "Awareness"
     float m_charging = 0.0f;                    // +0x14  "Charging"
     float m_useTargetCounter = 0.0f;            // +0x18  "UseTargetCounter"
@@ -149,7 +149,7 @@ struct gdaiShotSelection : public xmlDataNode {
 };
 
 /** What the computer player is able to do, 1 being perfect.  [vtable @ 0x82041F54] */
-struct gdaiSkillSet : public xmlDataNode {
+struct gdaiSkillSet : public rage::xmlNodeStruct {
     float m_shotTiming = 0.0f;                  // +0x10  "ShotTiming"
     float m_positioning = 0.0f;                 // +0x14  "Positioning"
     float m_reactionTime = 0.0f;                // +0x18  "ReactionTime"
@@ -168,7 +168,7 @@ struct gdaiSkillSet : public xmlDataNode {
 };
 
 /** One level of the computer player.  [vtable @ 0x82041FBC] */
-struct gdaiDifficulty : public xmlDataNode {
+struct gdaiDifficulty : public rage::xmlNodeStruct {
     gdaiDefPos* m_pDefPos = nullptr;            // +0x10
     gdaiOffPos* m_pOffPos = nullptr;            // +0x14
     gdaiMeterLogic* m_pMeterLogic = nullptr;    // +0x18
@@ -188,7 +188,7 @@ struct gdaiDifficulty : public xmlDataNode {
 };
 
 /** How far off the weakest computer player is; a skill of 1 takes the error away.  [vtable @ 0x82042024] */
-struct gdaiSkillStats : public xmlDataNode {
+struct gdaiSkillStats : public rage::xmlNodeStruct {
     float m_worstShotTiming = 0.0f;             // +0x10  "WorstShotTiming"
     float m_worstPositioning = 0.0f;            // +0x14  "WorstPositioning"
     float m_worstReactionTime = 0.0f;           // +0x18  "WorstReactionTime"

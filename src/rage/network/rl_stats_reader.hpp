@@ -97,7 +97,7 @@ public:
         kFailed = 3,
     };
     enum NotifyCode : int32_t { kStatusChanged = 0 };
-    using Notifier = rlNotifier<rlStatsReader, NotifyCode, void>;
+    using Notifier = rlNotifier<rlStatsReader, void>;
     static constexpr int kMaxViews = 10;
     static constexpr int kMaxGamers = 16;
 

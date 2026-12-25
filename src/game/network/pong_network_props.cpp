@@ -11,6 +11,7 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/resource_memory.hpp"
 
@@ -36,8 +37,8 @@ bool plrPropMgr::IsType(uint32_t typeId) const {
 
 /** plrPropMgr::AddValues @ 0x823D4730 | size: 0x6C */
 void plrPropMgr::AddValues() {
-    RegisterSerializedField(this, "BallBufferSize", &m_ballBufferSize, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "PaddleBufferSize", &m_paddleBufferSize, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "BallBufferSize", &m_ballBufferSize, &g_intFieldType, 0);
+    RegisterSerializedField(this, "PaddleBufferSize", &m_paddleBufferSize, &g_intFieldType, 0);
 }
 
 /** plrPropMgr::GetTypeName @ 0x823D4668 | size: 0xC */

@@ -21,7 +21,6 @@ struct pongCreatureInst;
 struct pongMover;
 struct vec3;
 struct pongHairData;
-struct grcTextureDictionary;
 class fxCloth;
 class pongDrawable;
 struct pcrAnimObserver;
@@ -33,6 +32,8 @@ struct pongBlender;
 namespace rage {
 struct Matrix34;
 class crIKBodyHumanoid;
+class grcTexture;
+template <class T> class pgDictionary;
 struct crIKSolverSet;
 struct phVerletCloth;
 }
@@ -64,7 +65,7 @@ struct pongCreatureType : rage::datBase {
     void*               m_fragType = nullptr;  // +0x18  the collision skeleton is only driven when this is set
     void*               m_pSkeletonData = nullptr;  // +0x1C
     uint8_t             m_reservedAfterSkeletonData[0x40];  // +0x20  purpose unknown
-    grcTextureDictionary* m_textures = nullptr;  // +0x60
+    rage::pgDictionary<rage::grcTexture>* m_textures = nullptr;  // +0x60
 };
 
 /** Finds a clip of a creature type by name, or nullptr. @ 0x820C2F80 */

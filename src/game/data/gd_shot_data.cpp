@@ -72,7 +72,7 @@ void gdCamData::PostLoadProperties() {
             rage_DebugLog("missing anim '%s' for CAM_ANIMATED*", m_pAnimName);
         }
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdCamData::IsType @ 0x822178D0 | size: 0x48 */
@@ -84,13 +84,13 @@ bool gdCamData::IsType(uint32_t typeId) const {
 void gdCamData::AddValues() {
     RegisterSerializedField(this, "CamName", &m_pCamName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_pAnimName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "AnimType", &m_animType, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "TrackingType", &m_trackingType, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "DOFTrackingType", &m_dofTrackingType, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AnimType", &m_animType, &g_intFieldType, 0);
+    RegisterSerializedField(this, "TrackingType", &m_trackingType, &g_intFieldType, 0);
+    RegisterSerializedField(this, "DOFTrackingType", &m_dofTrackingType, &g_intFieldType, 0);
     RegisterSerializedField(this, "DOFFocalPlaneDist", &m_dofFocalPlaneDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFFalloffRange", &m_dofFalloffRange, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFBlurMax", &m_dofBlurMax, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_intFieldType, 0);
     RegisterSerializedField(this, "SideNegZ", &m_sideNegZ, &g_boolFieldType, 0);
     RegisterSerializedField(this, "CamType", &m_camType, &g_camTypeFieldType, 0);
     RegisterSerializedField(this, "SubCamType", &m_subCamType, &g_subCamTypeFieldType, 0);
@@ -114,7 +114,7 @@ void gdViewData::PostLoadProperties() {
     if (IsEmpty(m_pViewName)) {
         rage_DebugLog("no name specified for view");
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdViewData::IsType @ 0x82217DC8 | size: 0x48 */
@@ -149,7 +149,7 @@ void gdShotData::PostLoadProperties() {
     if (IsEmpty(m_pCamName) || IsEmpty(m_pViewName)) {
         rage_DebugLog("empty name specified for either cam or view in shot %s", m_pName);
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdShotData::IsType @ 0x821DCB40 | size: 0x48 */

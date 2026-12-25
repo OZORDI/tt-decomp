@@ -8,6 +8,7 @@
 #include "camera/camera_viewport.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/grc_device.hpp"
+#include "rage/at_singleton.hpp"
 #include "screen_transition.hpp"
 
 extern void* g_pGrcDeviceAlt;               // @ 0x825EBA9C  the default cameraViewport
@@ -92,5 +93,5 @@ void pongScreenCapture::Update() {
 
 /** pongScreenCaptureMgr::Create @ 0x822BFAC8 | size: 0xFC */
 void pongScreenCaptureMgr::Create() {
-    g_pScreenCaptureMgr = new pongScreenCaptureMgr;
+    g_pScreenCaptureMgr = new atSingleton<pongScreenCaptureMgr>;
 }
