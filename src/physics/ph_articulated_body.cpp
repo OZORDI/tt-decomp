@@ -28,14 +28,14 @@ inline phLinkForce AddScaled(const phLinkForce& base, const phLinkForce& force, 
 inline void ComputeMotion(phArticulatedLink* link) {
     link->m_motion.m_angular = link->m_angVelocity;
     link->m_motion.m_linear = link->m_velocity;
-    phAdd3(&link->m_motion.m_linear, phCross3(link->m_matrix.row[3], link->m_angVelocity));
+    phAdd3(&link->m_motion.m_linear, phCross3Scalar(link->m_matrix.row[3], link->m_angVelocity));
 }
 
 /** The reverse of ComputeMotion. */
 inline void ComputeVelocity(phArticulatedLink* link) {
     link->m_angVelocity = link->m_motion.m_angular;
     link->m_velocity = link->m_motion.m_linear;
-    phAdd3(&link->m_velocity, phCross3(link->m_angVelocity, link->m_matrix.row[3]));
+    phAdd3(&link->m_velocity, phCross3Scalar(link->m_angVelocity, link->m_matrix.row[3]));
 }
 
 } // namespace
@@ -302,7 +302,7 @@ void phArticulatedBody::Rotate(const phVec4* rotation) {
         alignas(16) const phVec4 shift = phCross3(*rotation, link->m_matrix.row[3]);
         link->Rotate(rotation);
         link->m_matrix.row[3] = link->m_matrix.row[3] + shift;
-        phAdd3(&link->m_motion.m_linear, phCross3(shift, link->m_motion.m_angular));
+        phAdd3(&link->m_motion.m_linear, phCross3Scalar(shift, link->m_motion.m_angular));
     }
 }
 
