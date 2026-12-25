@@ -42,11 +42,8 @@ struct PointRange {
     cmVec4 m_min;
     cmVec4 m_max;
 
-    /** Empty. The w of both corners is not set. */
-    PointRange() {
-        m_min.x = m_min.y = m_min.z = FLT_MAX;
-        m_max.x = m_max.y = m_max.z = -FLT_MAX;
-    }
+    /** Empty. The original does not set the w of both corners. */
+    PointRange() : m_min{FLT_MAX, FLT_MAX, FLT_MAX, 0.0f}, m_max{-FLT_MAX, -FLT_MAX, -FLT_MAX, 0.0f} {}
     /** Empty, with `limit` in all four parts. */
     explicit PointRange(float limit) : m_min{limit, limit, limit, limit}, m_max{-limit, -limit, -limit, -limit} {}
 
@@ -352,8 +349,9 @@ bool pongShadowMap::AimCaster(pongShadowCaster& caster, const cmVec4& up) {
     rows[2] = Normalize(cmVec4() - direction);
     rows[1] = Normalize(rage::CrossProduct(rows[2], up));
     rows[0] = rage::CrossProduct(rows[2], rows[1]);
-    cmMatrix34 view;
-    grcInvert(view, caster.m_camera);
+    cmMatrix34 view = caster.m_camera;
+    const cmMatrix34 camera = view;
+    grcInvert(view, camera);
 
     // The view is as large as the box. It is larger for the shadows on the floor.
     pongGetBoxCorners(corners, bounds.m_center, bounds.m_size);
@@ -486,8 +484,9 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
         const float nearClip = kMaxNearClip - viewport.m_nearClip >= 0.0f ? viewport.m_nearClip : kMaxNearClip;
         GetViewPlanes(nearClip, viewport.m_farClip, viewport.m_fieldOfView, viewport.GetAspectRatio(), planes,
                       kPlaneOffset);
-        cmMatrix34 view;
-        grcInvert(view, camera);
+        cmMatrix34 view = camera;
+        const cmMatrix34 cameraCopy = view;
+        grcInvert(view, cameraCopy);
 
         for (const cmVec4 (&line)[2] : lines) {
             if (!isSelfShadow) {
@@ -508,7 +507,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
             if (visibleCount == 3) {
                 // Never happens: a line keeps two ends.
                 const cmVec4 difference = start - visible[1];
-                if (std::sqrt(cmDot3(difference, difference)) < 0.001f) {
+                if (rage::RefinedLength(rage::DotProduct3(difference, difference)) < 0.001f) {
                     visible[1] = visible[2];
                 }
             }
