@@ -26,8 +26,8 @@ int RoundUpToByte(int bitCount) {
 }
 
 // Drops one reference, freeing the block when it was the last.
-void ReleaseBlock(netBitBuffer& buffer) {
-    netBitBufferBlock* block = buffer.m_pBlock;
+void ReleaseBlock(datBitBuffer& buffer) {
+    datBitBufferBlock* block = buffer.m_pBlock;
     if (--block->m_refCount == 0) {
         buffer.m_pAllocator->Free(block);
     }
@@ -37,7 +37,7 @@ void ReleaseBlock(netBitBuffer& buffer) {
 // The original goes on with uninitialised registers in that case, which is
 // only reachable with a bit count of zero.
 template <typename Byte>
-Byte* Locate(const netBitBuffer& buffer, Byte* data, int cursor, int limit, int* bitOffset) {
+Byte* Locate(const datBitBuffer& buffer, Byte* data, int cursor, int limit, int* bitOffset) {
     if (data == nullptr || cursor >= limit) {
         return nullptr;
     }
@@ -49,7 +49,7 @@ Byte* Locate(const netBitBuffer& buffer, Byte* data, int cursor, int limit, int*
 // Shared body of ReadU32, ReadU16 and ReadU8. The original has one copy of
 // this per output width.
 template <typename T>
-bool ReadUnsignedAs(netBitBuffer& buffer, T* output, int bitCount) {
+bool ReadUnsignedAs(datBitBuffer& buffer, T* output, int bitCount) {
     if (bitCount < 0 || buffer.m_readBit + bitCount > buffer.m_numBits) {
         return false;
     }
@@ -85,12 +85,12 @@ bool ReadUnsignedAs(netBitBuffer& buffer, T* output, int bitCount) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * netBitBuffer::InitForMessage @ 0x82238678 | size: 0x74
+ * datBitBuffer::InitForMessage @ 0x82238678 | size: 0x74
  *
  * Constructs an empty buffer limited to 1016 bytes, on the shared message
  * allocator.
  */
-netBitBuffer* netBitBuffer::InitForMessage() {
+datBitBuffer* datBitBuffer::InitForMessage() {
     *this = {};
     m_pAllocator = g_pNetMessageBufferAllocator;
     m_maxBits = kMessageMaxBits;
@@ -98,9 +98,9 @@ netBitBuffer* netBitBuffer::InitForMessage() {
 }
 
 /**
- * netBitBuffer::InitCopy @ 0x82260128 | size: 0x60 — copy constructor
+ * datBitBuffer::InitCopy @ 0x82260128 | size: 0x60 — copy constructor
  */
-netBitBuffer* netBitBuffer::InitCopy(const netBitBuffer* other) {
+datBitBuffer* datBitBuffer::InitCopy(const datBitBuffer* other) {
     *this = {};
     m_pAllocator = other->m_pAllocator;
     Assign(other);
@@ -108,12 +108,12 @@ netBitBuffer* netBitBuffer::InitCopy(const netBitBuffer* other) {
 }
 
 /**
- * netBitBuffer::Assign @ 0x82260188 | size: 0xDC — assignment operator
+ * datBitBuffer::Assign @ 0x82260188 | size: 0xDC — assignment operator
  *
  * Shares the other buffer's block when both use the same allocator, and
  * copies the bits otherwise. Both cursors are rewound.
  */
-netBitBuffer* netBitBuffer::Assign(const netBitBuffer* other) {
+datBitBuffer* datBitBuffer::Assign(const datBitBuffer* other) {
     if (this == other) {
         return this;
     }
@@ -140,11 +140,11 @@ netBitBuffer* netBitBuffer::Assign(const netBitBuffer* other) {
 }
 
 /**
- * netBitBuffer::Clear @ 0x82260268 | size: 0x80
+ * datBitBuffer::Clear @ 0x82260268 | size: 0x80
  *
  * Releases the block and resets everything except the allocator.
  */
-void netBitBuffer::Clear() {
+void datBitBuffer::Clear() {
     if (m_pBlock != nullptr) {
         ReleaseBlock(*this);
     }
@@ -158,13 +158,13 @@ void netBitBuffer::Clear() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * netBitBuffer::Truncate @ 0x822602E8 | size: 0xE4
+ * datBitBuffer::Truncate @ 0x822602E8 | size: 0xE4
  *
  * Shortens the buffer to numBits; returns false if it is already shorter.
  * A shared block is replaced with a private copy of the bits that remain, and
  * numBits then also becomes the new limit.
  */
-bool netBitBuffer::Truncate(int numBits) {
+bool datBitBuffer::Truncate(int numBits) {
     if (m_numBits < numBits) {
         return false;
     }
@@ -176,7 +176,7 @@ bool netBitBuffer::Truncate(int numBits) {
     }
 
     if (m_pBlock != nullptr && m_pBlock->m_refCount > 1) {
-        netBitBuffer original;
+        datBitBuffer original;
         original.InitCopy(this);
         Clear();
         m_maxBits = numBits;
@@ -191,9 +191,9 @@ bool netBitBuffer::Truncate(int numBits) {
 }
 
 /**
- * netBitBuffer::SetNumBits @ 0x822603D0 | size: 0x78
+ * datBitBuffer::SetNumBits @ 0x822603D0 | size: 0x78
  */
-bool netBitBuffer::SetNumBits(int numBits) {
+bool datBitBuffer::SetNumBits(int numBits) {
     if (numBits < m_numBits) {
         return Truncate(numBits);
     }
@@ -208,18 +208,18 @@ bool netBitBuffer::SetNumBits(int numBits) {
 }
 
 /**
- * netBitBuffer::EnsureWritable @ 0x82260CE8 | size: 0x12C
+ * datBitBuffer::EnsureWritable @ 0x82260CE8 | size: 0x12C
  *
  * Makes sure the buffer owns an unshared block of at least numBits. Fails if
  * that is over the limit or if the allocation fails. Block sizes are multiples
  * of 64 bytes, including the reference count.
  */
-bool netBitBuffer::EnsureWritable(int numBits) {
+bool datBitBuffer::EnsureWritable(int numBits) {
     if (numBits > m_maxBits) {
         return false;
     }
 
-    netBitBufferBlock* oldBlock = m_pBlock;
+    datBitBufferBlock* oldBlock = m_pBlock;
     int neededBits = numBits;
     if (oldBlock != nullptr && oldBlock->m_refCount > 1) {
         neededBits = std::max(numBits, m_numBits);
@@ -233,7 +233,7 @@ bool netBitBuffer::EnsureWritable(int numBits) {
     const uint32_t neededBytes = static_cast<uint32_t>(neededBits + 7) >> 3;
     const uint32_t blockBytes = (neededBytes + sizeof(int32_t) + 63) & ~63u;
     auto* allocator = m_pAllocator;
-    auto* newBlock = static_cast<netBitBufferBlock*>(allocator->Allocate(blockBytes));
+    auto* newBlock = static_cast<datBitBufferBlock*>(allocator->Allocate(blockBytes));
     if (newBlock == nullptr) {
         return false;
     }
@@ -256,12 +256,12 @@ bool netBitBuffer::EnsureWritable(int numBits) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * netBitBuffer::WriteUnsigned @ 0x82260448 | size: 0x12C
+ * datBitBuffer::WriteUnsigned @ 0x82260448 | size: 0x12C
  *
  * Writes the low bitCount bits of value at the write cursor, leaving the
  * neighbouring bits alone.
  */
-bool netBitBuffer::WriteUnsigned(uint32_t value, int bitCount) {
+bool datBitBuffer::WriteUnsigned(uint32_t value, int bitCount) {
     if (!EnsureWritable(m_writeBit + bitCount)) {
         return false;
     }
@@ -293,11 +293,11 @@ bool netBitBuffer::WriteUnsigned(uint32_t value, int bitCount) {
 }
 
 /**
- * netBitBuffer::WriteSigned @ 0x822605F0 | size: 0x98
+ * datBitBuffer::WriteSigned @ 0x822605F0 | size: 0x98
  *
  * Sign bit first, then the magnitude in the remaining bits.
  */
-bool netBitBuffer::WriteSigned(int32_t value, int bitCount) {
+bool datBitBuffer::WriteSigned(int32_t value, int bitCount) {
     if (value < 0) {
         return WriteUnsigned(1, 1) && WriteUnsigned(0u - static_cast<uint32_t>(value), bitCount - 1);
     }
@@ -305,20 +305,20 @@ bool netBitBuffer::WriteSigned(int32_t value, int bitCount) {
 }
 
 /**
- * netBitBuffer::WriteU64 @ 0x82260578 | size: 0x78 — low word first
+ * datBitBuffer::WriteU64 @ 0x82260578 | size: 0x78 — low word first
  */
-bool netBitBuffer::WriteU64(uint64_t value) {
+bool datBitBuffer::WriteU64(uint64_t value) {
     return WriteUnsigned(static_cast<uint32_t>(value), 32) &&
            WriteUnsigned(static_cast<uint32_t>(value >> 32), 32);
 }
 
 /**
- * netBitBuffer::WriteBytes @ 0x82260738 | size: 0x18C
+ * datBitBuffer::WriteBytes @ 0x82260738 | size: 0x18C
  *
  * Returns the number of bytes written, which is less than byteCount when the
  * limit is reached.
  */
-int netBitBuffer::WriteBytes(const void* source, int byteCount) {
+int datBitBuffer::WriteBytes(const void* source, int byteCount) {
     if (byteCount == 0 || !EnsureWritable(m_writeBit + byteCount * kBitsPerByte)) {
         return 0;
     }
@@ -354,12 +354,12 @@ int netBitBuffer::WriteBytes(const void* source, int byteCount) {
 }
 
 /**
- * netBitBuffer::WriteString @ 0x82260688 | size: 0xAC
+ * datBitBuffer::WriteString @ 0x82260688 | size: 0xAC
  *
  * Writes at most 15 characters and a terminator. Returns the number of bytes
  * including the terminator, or 0 when not even one byte fits.
  */
-int netBitBuffer::WriteString(const char* text) {
+int datBitBuffer::WriteString(const char* text) {
     const int roomBytes = (m_maxBits - m_writeBit) >> 3;
     if (roomBytes <= 0) {
         return 0;
@@ -377,12 +377,12 @@ int netBitBuffer::WriteString(const char* text) {
 }
 
 /**
- * netBitBuffer::WriteBitRange @ 0x822608C8 | size: 0x124
+ * datBitBuffer::WriteBitRange @ 0x822608C8 | size: 0x124
  *
  * Copies bitCount bits starting at bit sourceBit of source. Returns the number
  * of bits accepted.
  */
-int netBitBuffer::WriteBitRange(const void* source, int sourceBit, int bitCount) {
+int datBitBuffer::WriteBitRange(const void* source, int sourceBit, int bitCount) {
     const int roomBits = m_maxBits != 0 ? m_maxBits - m_writeBit : 0;
     if (bitCount > roomBits) {
         if (roomBits <= 0) {
@@ -424,27 +424,27 @@ int netBitBuffer::WriteBitRange(const void* source, int sourceBit, int bitCount)
 // Reading. Nothing is consumed when fewer than bitCount bits are left.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** netBitBuffer::ReadU32 @ 0x82238DF8 | size: 0x130 */
-bool netBitBuffer::ReadU32(uint32_t* output, int bitCount) {
+/** datBitBuffer::ReadU32 @ 0x82238DF8 | size: 0x130 */
+bool datBitBuffer::ReadU32(uint32_t* output, int bitCount) {
     return ReadUnsignedAs(*this, output, bitCount);
 }
 
-/** netBitBuffer::ReadU16 @ 0x820D7830 | size: 0x13C */
-bool netBitBuffer::ReadU16(uint16_t* output, int bitCount) {
+/** datBitBuffer::ReadU16 @ 0x820D7830 | size: 0x13C */
+bool datBitBuffer::ReadU16(uint16_t* output, int bitCount) {
     return ReadUnsignedAs(*this, output, bitCount);
 }
 
-/** netBitBuffer::ReadU8 @ 0x820D7A08 | size: 0x128 */
-bool netBitBuffer::ReadU8(uint8_t* output, int bitCount) {
+/** datBitBuffer::ReadU8 @ 0x820D7A08 | size: 0x128 */
+bool datBitBuffer::ReadU8(uint8_t* output, int bitCount) {
     return ReadUnsignedAs(*this, output, bitCount);
 }
 
 /**
- * netBitBuffer::ReadS32 @ 0x82260E18 | size: 0x94
+ * datBitBuffer::ReadS32 @ 0x82260E18 | size: 0x94
  *
  * Counterpart of WriteSigned: a sign bit and bitCount - 1 magnitude bits.
  */
-bool netBitBuffer::ReadS32(int32_t* output, int bitCount) {
+bool datBitBuffer::ReadS32(int32_t* output, int bitCount) {
     uint32_t isNegative = 0;
     uint32_t magnitude = 0;
     if (!ReadU32(&isNegative, 1) || !ReadU32(&magnitude, bitCount - 1)) {
@@ -455,11 +455,11 @@ bool netBitBuffer::ReadS32(int32_t* output, int bitCount) {
 }
 
 /**
- * netBitBuffer::ReadS16 @ 0x820D7970 | size: 0x94
+ * datBitBuffer::ReadS16 @ 0x820D7970 | size: 0x94
  *
  * Always 16 bits. Callers pass a bit count as well, but it is not read.
  */
-bool netBitBuffer::ReadS16(int16_t* output) {
+bool datBitBuffer::ReadS16(int16_t* output) {
     uint32_t isNegative = 0;
     uint16_t magnitude = 0;
     if (!ReadU32(&isNegative, 1) || !ReadU16(&magnitude, 15)) {
@@ -470,11 +470,11 @@ bool netBitBuffer::ReadS16(int16_t* output) {
 }
 
 /**
- * netBitBuffer::ReadS8 @ 0x82101668 | size: 0x94
+ * datBitBuffer::ReadS8 @ 0x82101668 | size: 0x94
  *
  * Always 8 bits. Callers pass a bit count as well, but it is not read.
  */
-bool netBitBuffer::ReadS8(int8_t* output) {
+bool datBitBuffer::ReadS8(int8_t* output) {
     uint32_t isNegative = 0;
     uint8_t magnitude = 0;
     if (!ReadU32(&isNegative, 1) || !ReadU8(&magnitude, 7)) {
@@ -485,11 +485,11 @@ bool netBitBuffer::ReadS8(int8_t* output) {
 }
 
 /**
- * netBitBuffer::ReadU64 @ 0x822609F0 | size: 0x7C — low word first
+ * datBitBuffer::ReadU64 @ 0x822609F0 | size: 0x7C — low word first
  *
  * Output is written even on failure, with zero for the missing words.
  */
-bool netBitBuffer::ReadU64(uint64_t* output) {
+bool datBitBuffer::ReadU64(uint64_t* output) {
     uint32_t low = 0;
     uint32_t high = 0;
     const bool complete = ReadU32(&low, 32) && ReadU32(&high, 32);
@@ -498,11 +498,11 @@ bool netBitBuffer::ReadU64(uint64_t* output) {
 }
 
 /**
- * netBitBuffer::ReadBytes @ 0x82260AF0 | size: 0x11C
+ * datBitBuffer::ReadBytes @ 0x82260AF0 | size: 0x11C
  *
  * Reads up to byteCount whole bytes and returns how many were available.
  */
-int netBitBuffer::ReadBytes(void* output, int byteCount) {
+int datBitBuffer::ReadBytes(void* output, int byteCount) {
     const int availableBytes = (m_numBits - m_readBit) >> 3;
     if (byteCount > availableBytes) {
         byteCount = std::max(availableBytes, 0);
@@ -528,12 +528,12 @@ int netBitBuffer::ReadBytes(void* output, int byteCount) {
 }
 
 /**
- * netBitBuffer::ReadString @ 0x82260A70 | size: 0x7C
+ * datBitBuffer::ReadString @ 0x82260A70 | size: 0x7C
  *
  * Reads a string of at most 15 characters into a 16-byte buffer and leaves the
  * cursor just behind its terminator. Returns the number of bytes consumed.
  */
-int netBitBuffer::ReadString(char* output) {
+int datBitBuffer::ReadString(char* output) {
     int cursor = m_readBit;
     int consumed = 0;
     const int available = ReadBytes(output, kMaxStringBytes);
@@ -553,12 +553,12 @@ int netBitBuffer::ReadString(char* output) {
 }
 
 /**
- * netBitBuffer::ReadBitRange @ 0x82260C10 | size: 0xD8
+ * datBitBuffer::ReadBitRange @ 0x82260C10 | size: 0xD8
  *
  * Moves up to bitCount unread bits to the end of another buffer. The original
  * goes through a temporary view of the unread bits.
  */
-int netBitBuffer::ReadBitRange(netBitBuffer* output, int bitCount) {
+int datBitBuffer::ReadBitRange(datBitBuffer* output, int bitCount) {
     if (bitCount <= 0) {
         return 0;
     }

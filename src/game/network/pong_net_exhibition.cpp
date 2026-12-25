@@ -16,14 +16,13 @@
 #include "game/network/pong_net_message_requester.hpp"
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_session.hpp"
-#include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_statistics.hpp"
 #include "game/network/pong_network.hpp"
 #include "rage/debug_log.h"
 #include "rage/network/rl_gamer.hpp"
 #include "xam/xapi.h"
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 namespace {
 
@@ -128,7 +127,8 @@ void PongNetExhibitionCoordinator::Update() {
         }
         return;
     }
-    for (Gamer* gamer : SessionGamers(GetSession(kMatchSession))) {
+    for (int i = 0; i < g_pLiveManager->GetMemberCount(kMatchSession); ++i) {
+        Gamer* const gamer = g_pLiveManager->GetMember(kMatchSession, i);
         if (gamer != nullptr && gamer != GetLocalGamer()) {
             opponent = GetGamerValue(gamer, kMatchIndex);
             return;
@@ -210,7 +210,7 @@ bool PongNetExhibitionCoordinator::OnEvent(const pongGameEvent& event) {
 }
 
 /** PongNetExhibitionCoordinator::OnMessage @ 0x823A5598 | size: 0x328 */
-int PongNetExhibitionCoordinator::OnMessage(const rage::rlPeerDescriptor* from, int connection, netBitBuffer& buffer) {
+int PongNetExhibitionCoordinator::OnMessage(const rage::rlPeerDescriptor* from, int connection, datBitBuffer& buffer) {
     constexpr int kHeaderBits = 0x30;
     const int32_t type = buffer.GetMessageType();
     if (PongNetGameModeCoordinator::OnMessage(from, connection, buffer) == kHandled) {
@@ -265,7 +265,7 @@ void PongNetExhibitionCoordinator::RequestGameModeData() {
 
 /** PongNetExhibitionCoordinator::OnMatchData @ 0x823A5908 | size: 0x68 */
 void PongNetExhibitionCoordinator::OnMatchData(void* coordinator, bool isReceived, int /*connection*/,
-                                               netBitBuffer* buffer) {
+                                               datBitBuffer* buffer) {
     if (isReceived) {
         const PooledMessage<MatchDataMessage> message;
         message->Read(*buffer);

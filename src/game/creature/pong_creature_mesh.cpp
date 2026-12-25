@@ -5,7 +5,6 @@
 
 #include "pong_creature.hpp"
 
-#include <vector>
 
 #include "anim/pong_blend_shape_controller.hpp"
 #include "creature_internal.hpp"
@@ -27,12 +26,8 @@ void pongCreature::UpdateMesh() {
     }
     pongDrawable* const drawable = m_type->m_drawable;
     if (PARAM_cpuskin.IsSet()) {
-        struct Matrix {
-            alignas(16) float m_rows[16];
-        };
         const int boneCount = m_skeleton->m_boneCount;
-        std::vector<Matrix> storage(boneCount);    // was on the stack
-        auto* const matrices = reinterpret_cast<float(*)[16]>(storage.data());
+        auto* const matrices = static_cast<float (*)[16]>(__builtin_alloca(boneCount * sizeof(float[16])));
         AnimSkeleton_GetSkinMatrices(m_skeleton, matrices);
         for (int lod = 0; lod < rmcLodGroup::kLodCount; lod += 2) {    // not "med" and "vlow"
             const rmcLod* const models = drawable->m_lodGroup.m_pLods[lod];
@@ -67,7 +62,7 @@ void pongCreature::DrawDepth() const {
         return;
     }
     const pongDrawable* const drawable = m_type->m_drawable;
-    const auto* const matrices = reinterpret_cast<const rage::cmMatrix34*>(m_skinMatrices[g_phFrameCounter]);
+    const auto* const matrices = reinterpret_cast<const rage::Matrix34*>(m_skinMatrices[g_phFrameCounter]);
     const grmShaderGroup& shaders = *drawable->m_pShaders;
     const rmcLod* const models = drawable->m_lodGroup.m_pLods[0];
     g_grmForcedVariant = g_depthVariant;

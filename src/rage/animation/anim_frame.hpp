@@ -16,6 +16,7 @@
 
 #include "anim_dof.hpp"
 #include "rage/at_array.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/resource_pointer.hpp"
 
@@ -62,7 +63,7 @@ struct crAnimFrame {
 };
 
 /** rage::crAnimation (vtable @ 0x8204FCB0). Tracks are sorted by (type, id). */
-struct crAnimation {
+struct crAnimation : rage::datBase {
     enum Flags : uint32_t {
         kLoops    = 1 << 0,
         kHasMover = 1 << 4,  // dofs 5 and 6 hold the root motion
@@ -75,7 +76,7 @@ struct crAnimation {
     /** For an object that was loaded as a resource. @ 0x822484B8 */
     explicit crAnimation(const rage::ResourceMap& map);
     crAnimation& operator=(const crAnimation&) = delete;
-    virtual ~crAnimation();                        // [0] @ 0x82248438
+    ~crAnimation() override;                       // [0] @ 0x82248438
     void Clear();                               // @ 0x82248720
 
     void CopyFrom(const crAnimation* other);       // @ 0x82248588
@@ -356,12 +357,12 @@ using AnimDofFilterFn = bool (*)(void* filterObject, uint8_t type, uint16_t id,
 namespace rage {
 
 /** rage::crAnimWeightSet (vtable @ 0x8204FD14): one blend weight per bone. */
-struct crAnimWeightSet {
+struct crAnimWeightSet : rage::datBase {
     /** For an object that was loaded as a resource; part of 0x822480B0. */
     explicit crAnimWeightSet(const rage::ResourceMap& map);
     crAnimWeightSet(const crAnimWeightSet&) = delete;
     crAnimWeightSet& operator=(const crAnimWeightSet&) = delete;
-    virtual ~crAnimWeightSet();  // [0] @ 0x8224D3D8
+    ~crAnimWeightSet() override;  // [0] @ 0x8224D3D8
 
     char*    m_name;     // +0x04  owned; that it is the name is a guess
     uint32_t m_reservedAfterName;    // +0x08  purpose unknown

@@ -21,6 +21,7 @@ class datParser;
 class netPoliciesDerived : public rage::datBase {
 public:
     explicit netPoliciesDerived(const char* name);   // @ 0x823D0A50
+    ~netPoliciesDerived() override = default;        // [0] @ 0x823083F8, shared
     void RegisterFields(rage::datParser& parser);     // @ 0x823D0AE8
     /** Sets the callback and calls it. Inlined in the original. */
     void SetOnChanged(const netCallback& callback);

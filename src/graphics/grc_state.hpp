@@ -151,7 +151,8 @@ static_assert(sizeof(grcLight) == 0x40, "grcLight size");
 struct grcLightGroup {
     static constexpr int kMaxLights = 8;
 
-    /** Inlined in the original, except for four in a row: 0x821DC4F8, for the two arrays of gdLevelData. */
+    // Inlined in the original. The two arrays of gdLevelData, with four groups each, have a loop of the compiler over
+    // it, the function at 821DC4F8.
     grcLightGroup() : m_count(3), m_reservedCount(3) { Reset(-1); }
 
     /** Gives the used lights and the ambient light their defaults; the types of the lights stay. */

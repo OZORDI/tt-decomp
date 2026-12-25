@@ -25,9 +25,9 @@ public:
     void ApplyVertigo();
 
     uint32_t   m_reservedAtStart = 0;                       // +0x04  copied by CopyFrom, purpose unknown
-    cmMatrix34 m_debugHead;                                 // +0x10  not set by the constructor
-    cmMatrix34 m_camera;                                    // +0x50
-    cmMatrix34 m_finalCamera;                               // +0x90  with the vertigo effect
+    Matrix34 m_debugHead;                                 // +0x10  not set by the constructor
+    Matrix34 m_camera;                                    // +0x50
+    Matrix34 m_finalCamera;                               // +0x90  with the vertigo effect
     float      m_focusDistance;                             // +0xD0
     float      m_focusEdge;                                 // +0xD4  size of the view at the focus
     float      m_vertigoShift;                              // +0xD8  not set by the constructor

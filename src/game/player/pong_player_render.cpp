@@ -100,7 +100,7 @@ static void pongPlayer_DrawLights(const pongPlayer*, const grcLightGroup& lights
     grcState_SetTexture(0, 0, g_pNoneTexture);
     grcState_FlushIfNeeded();
     for (int i = 0; i < kLightCount; ++i) {
-        alignas(16) rage::cmMatrix34 matrix = {};
+        alignas(16) rage::Matrix34 matrix = {};
         matrix.m_aRows[0].x = 1.0f;
         matrix.m_aRows[1].y = 1.0f;
         matrix.m_aRows[2].z = 1.0f;

@@ -32,11 +32,15 @@ struct CleanupCallback {
     int32_t m_reserved;         // +0x0C  purpose unknown
 };
 
+constexpr int kMaxCleanupCallbacks = 32;
+CleanupCallback s_cleanupCallbacks[kMaxCleanupCallbacks];       // @ 0x8261A1D0
+
 /** Nothing in the game calls these. */
 struct {
-    CleanupCallback m_callbacks[32];        // @ 0x8261A1D0
-    uint16_t m_count = 0;                   // @ 0x825CB9A4
-} s_cleanup;
+    CleanupCallback* m_callbacks;       // +0x00
+    uint16_t m_count;                   // +0x04
+    uint16_t m_capacity;                // +0x06
+} s_cleanup = {s_cleanupCallbacks, 0, kMaxCleanupCallbacks};    // @ 0x825CB9A0
 
 txtFontTex* s_firstFont = nullptr;          // @ 0x826066E0
 
@@ -181,9 +185,9 @@ bool txtFontTex::Load(const char* name) {
 
     int32_t textureCount;
     readInt(textureCount);
-    m_textures.Resize(static_cast<uint16_t>(textureCount));
-    m_shadowTextures.Resize(static_cast<uint16_t>(textureCount));
-    m_glyphCounts.Resize(static_cast<uint16_t>(textureCount));
+    m_textures.Resize(textureCount);
+    m_shadowTextures.Resize(textureCount);
+    m_glyphCounts.Resize(textureCount);
     for (int i = 0; i < textureCount; ++i) {
         fiStream_ReadInts(stream, &m_glyphCounts[i], 1);
     }

@@ -159,7 +159,7 @@ void fxAmbAnimSet::AddAnimation(const char* pName, rage::fiBaseTokenizer& tokeni
 }
 
 /** fxAmbAnimSet::Play @ 0x8237FAB0 | size: 0x144 */
-bool fxAmbAnimSet::Play(const char* pName, rage::cmMatrix34& matrix, bool isImmediate) {
+bool fxAmbAnimSet::Play(const char* pName, rage::Matrix34& matrix, bool isImmediate) {
     if (isImmediate || (m_playsLastRequest && !m_playsRequestsInTurn)) {
         m_queue.Clear();
     }
@@ -182,7 +182,7 @@ bool fxAmbAnimSet::Play(const char* pName, rage::cmMatrix34& matrix, bool isImme
 }
 
 /** fxAmbAnimSet::Update @ 0x8237FBF8 | size: 0x394 */
-void fxAmbAnimSet::Update(AnimSkeleton* pSkeleton, rage::cmMatrix34& matrix, bool isTurnedAround) {
+void fxAmbAnimSet::Update(AnimSkeleton* pSkeleton, rage::Matrix34& matrix, bool isTurnedAround) {
     if (m_pCurrent == nullptr) {
         return;
     }
@@ -252,7 +252,7 @@ void fxAmbAnimSet::Update(AnimSkeleton* pSkeleton, rage::cmMatrix34& matrix, boo
 }
 
 /** fxAmbAnimSet::Start @ 0x82380268 | size: 0x258 */
-void fxAmbAnimSet::Start(rage::cmMatrix34& matrix) {
+void fxAmbAnimSet::Start(rage::Matrix34& matrix) {
     if (m_pCurrent == nullptr) {
         if (!m_playsLastRequest && !m_playsRequestsInTurn) {
             if (m_maxLoopCount != 0 && ++m_loopCount >= m_maxLoopCount) {
@@ -297,7 +297,7 @@ void fxAmbAnimSet::Start(rage::cmMatrix34& matrix) {
 }
 
 /** fxAmbAnimSet::StartQueued @ 0x823804C0 | size: 0x80 */
-void fxAmbAnimSet::StartQueued(rage::cmMatrix34& matrix) {
+void fxAmbAnimSet::StartQueued(rage::Matrix34& matrix) {
     m_pCurrent = m_queue.Pop();
     Start(matrix);
     if (m_state == kStopped) {

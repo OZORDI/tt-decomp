@@ -35,7 +35,7 @@ static cameraMatrix44 Multiply(const cameraMatrix44& a, const cameraMatrix44& b)
 }
 
 /** Adds the column (0, 0, 0, 1) to a 3x4 matrix. */
-static cameraMatrix44 To44(const rage::cmMatrix34& matrix) {
+static cameraMatrix44 To44(const rage::Matrix34& matrix) {
     cameraMatrix44 result;
     for (int row = 0; row < 4; ++row) {
         const rage::cmVec4& source = matrix.m_aRows[row];
@@ -138,11 +138,11 @@ void cameraViewport::SetPerspective(float fieldOfView, float aspectRatio, float 
 }
 
 /** cameraViewport::SetCameraMatrix @ 0x821539F0 | size: 0x204 */
-void cameraViewport::SetCameraMatrix(const rage::cmMatrix34* pMatrix) {
+void cameraViewport::SetCameraMatrix(const rage::Matrix34* pMatrix) {
     m_camera = *pMatrix;
     m_cameraToWorld = To44(*pMatrix);
 
-    rage::cmMatrix34 inverse;
+    rage::Matrix34 inverse;
     Matrix_InvertOrthonormal(&inverse.m_aRows[0].x, &pMatrix->m_aRows[0].x);
     m_view = To44(inverse);
     m_viewFlippedZ = m_view;

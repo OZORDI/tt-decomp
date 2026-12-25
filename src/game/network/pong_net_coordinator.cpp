@@ -28,7 +28,7 @@ extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — de
 
 
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 namespace {
 
@@ -48,7 +48,7 @@ bool& HasQuit(Gamer* gamer, int session) {
 
 /** Receives a message whose Use does all the work. */
 template <class Message>
-void UseMessage(netBitBuffer& buffer) {
+void UseMessage(datBitBuffer& buffer) {
     const PooledMessage<Message> message;
     message->Read(buffer);
     message->Use();
@@ -394,7 +394,7 @@ bool PongNetGameModeCoordinator::OnEvent(const pongGameEvent& event) {
 }
 
 /** The host passes the level on to everybody. */
-void PongNetGameModeCoordinator::OnLevelConfig(netBitBuffer& buffer) {
+void PongNetGameModeCoordinator::OnLevelConfig(datBitBuffer& buffer) {
     const PooledMessage<LevelConfigMessage> message;
     message->Read(buffer);
     message->Print();
@@ -408,7 +408,7 @@ void PongNetGameModeCoordinator::OnLevelConfig(netBitBuffer& buffer) {
 }
 
 /** An invitation waits for three seconds while the local gamer has no number in the first session. */
-void PongNetGameModeCoordinator::OnJoinSpectatorSession(netBitBuffer& buffer) {
+void PongNetGameModeCoordinator::OnJoinSpectatorSession(datBitBuffer& buffer) {
     constexpr float kDelay = 3.0f;   // @ 0x825C2EA0
     Gamer* gamer = GetLocalGamer();
     JoinSpectatorSessionMessage* message = JoinSpectatorSessionMessage::Allocate();
@@ -427,7 +427,7 @@ void PongNetGameModeCoordinator::OnJoinSpectatorSession(netBitBuffer& buffer) {
 }
 
 /** Messages about gamers and matches. True if it is one of them. */
-bool PongNetGameModeCoordinator::OnLobbyMessage(int32_t type, netBitBuffer& buffer) {
+bool PongNetGameModeCoordinator::OnLobbyMessage(int32_t type, datBitBuffer& buffer) {
     if (type == GamerUpdateMessage::s_type.m_id) {
         UseMessage<GamerUpdateMessage>(buffer);
     } else if (type == LevelConfigMessage::s_type.m_id) {
@@ -466,7 +466,7 @@ bool PongNetGameModeCoordinator::OnLobbyMessage(int32_t type, netBitBuffer& buff
 }
 
 /** The only message that can be asked for here is the player cache. */
-int PongNetGameModeCoordinator::OnRequestData(int connection, netBitBuffer& buffer) {
+int PongNetGameModeCoordinator::OnRequestData(int connection, datBitBuffer& buffer) {
     const PooledMessage<RequestDataMessage> request;
     request->Read(buffer);
     if (request->m_messageType != PlayerCacheMessage::s_type.m_id || g_pLiveManager->IsLocalGamerWatching()) {
@@ -480,7 +480,7 @@ int PongNetGameModeCoordinator::OnRequestData(int connection, netBitBuffer& buff
 
 /** PongNetGameModeCoordinator::OnMessage @ 0x8239ECA8 | size: 0x964 */
 int PongNetGameModeCoordinator::OnMessage(const rage::rlPeerDescriptor* /*from*/, int connection,
-                                          netBitBuffer& buffer) {
+                                          datBitBuffer& buffer) {
     const int32_t type = buffer.GetMessageType();
     if (OnLobbyMessage(type, buffer) || OnTimeMessage(type, connection, buffer)) {
         return kHandled;
@@ -493,8 +493,8 @@ int PongNetGameModeCoordinator::OnMessage(const rage::rlPeerDescriptor* /*from*/
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Messages about the session clock. Without a connection they are ignored. */
-bool PongNetGameModeCoordinator::OnTimeMessage(int32_t type, int connection, netBitBuffer& buffer) {
-    void (PongNetGameModeCoordinator::*handler)(int, netBitBuffer&);
+bool PongNetGameModeCoordinator::OnTimeMessage(int32_t type, int connection, datBitBuffer& buffer) {
+    void (PongNetGameModeCoordinator::*handler)(int, datBitBuffer&);
     if (type == ForceSessionTimeSyncMessage::s_type.m_id) {
         handler = &PongNetGameModeCoordinator::OnForceSessionTimeSync;
     } else if (type == SessionTimeSyncRequestMessage::s_type.m_id) {
@@ -510,7 +510,7 @@ bool PongNetGameModeCoordinator::OnTimeMessage(int32_t type, int connection, net
     return true;
 }
 
-void PongNetGameModeCoordinator::OnForceSessionTimeSync(int connection, netBitBuffer& buffer) {
+void PongNetGameModeCoordinator::OnForceSessionTimeSync(int connection, datBitBuffer& buffer) {
     const PooledMessage<ForceSessionTimeSyncMessage> message;
     message->Read(buffer);
     message->Print();
@@ -520,7 +520,7 @@ void PongNetGameModeCoordinator::OnForceSessionTimeSync(int connection, netBitBu
     g_pLiveManager->m_hasSessionTime = true;
 }
 
-void PongNetGameModeCoordinator::OnSessionTimeSyncRequest(int connection, netBitBuffer& buffer) {
+void PongNetGameModeCoordinator::OnSessionTimeSyncRequest(int connection, datBitBuffer& buffer) {
     const PooledMessage<SessionTimeSyncRequestMessage> request;
     request->Read(buffer);
     const PooledMessage<SessionTimeSyncMessage> message;
@@ -533,7 +533,7 @@ void PongNetGameModeCoordinator::OnSessionTimeSyncRequest(int connection, netBit
 }
 
 /** Like LogicNetworkClient::OnMatchTimeSync. An answer that took long is not used. */
-void PongNetGameModeCoordinator::OnSessionTimeSync(int connection, netBitBuffer& buffer) {
+void PongNetGameModeCoordinator::OnSessionTimeSync(int connection, datBitBuffer& buffer) {
     constexpr float kMillisecond = 0.001f;   // @ 0x8202D168
     constexpr float kHalf = 0.5f;            // @ 0x8202D10C
 

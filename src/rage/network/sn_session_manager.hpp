@@ -49,17 +49,17 @@ public:
     snGamer* FindGamer(const netGamerId& id) const;
     /** Null on failure. @ 0x823EC480 */
     snGamer* CreateRemoteGamer(const netGamerId& id, const char* name, const rlPeerDescriptor& address,
-                               const netBitBuffer* data);
+                               const datBitBuffer* data);
     void RemoveGamer(snGamer* gamer);               // inlined in 0x823ED098
 
 protected:
     /** The game makes and deletes the gamers, which are of a class of its own. */
     virtual snGamer* NewGamer(const netGamerId& id, const char* name, const rlPeerDescriptor& address,
-                              const netBitBuffer* data) = 0;   // [1]
+                              const datBitBuffer* data) = 0;   // [1]
     virtual void DeleteGamer(snGamer* gamer) = 0;              // [2]
 
 private:
-    using GamerMap = IntrusiveMap<snGamerRecord, netGamerId, &snGamerRecord::m_idLink>;
+    using GamerMap = atInBinTree<snGamerRecord, netGamerId, &snGamerRecord::m_idLink>;
 
     snSession* m_pSessions = nullptr;               // +0x004
     int32_t m_sessionCount = 0;                     // +0x008

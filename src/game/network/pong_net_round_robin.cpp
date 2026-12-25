@@ -30,7 +30,7 @@ sysParam g_optionAlwaysWriteStats("alwayswritestats");  // @ 0x825D0FC8
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 namespace {
 
@@ -124,9 +124,10 @@ void PongNetRoundRobinCoordinator::Update() {
     UpdateFinalize();
 
     // The next round begins when everybody who is left is ready for it.
-    const rage::snSession* const session = GetSession(kMatchSession);
+    pongLiveManager* const manager = g_pLiveManager;
     bool isEverybodyReady = true;
-    for (Gamer* gamer : SessionGamers(session)) {
+    for (int i = 0; i < manager->GetMemberCount(kMatchSession); ++i) {
+        const Gamer* const gamer = manager->GetMember(kMatchSession, i);
         if (gamer != nullptr && !gamer->m_isReady && gamer->m_sessions[0].m_isMember &&
             !gamer->m_sessions[0].m_hasQuit) {
             isEverybodyReady = false;
@@ -134,8 +135,8 @@ void PongNetRoundRobinCoordinator::Update() {
         }
     }
     if (isEverybodyReady) {
-        for (Gamer* gamer : SessionGamers(session)) {
-            if (gamer != nullptr) {
+        for (int i = 0; i < manager->GetMemberCount(kMatchSession); ++i) {
+            if (Gamer* const gamer = manager->GetMember(kMatchSession, i)) {
                 gamer->m_isReady = false;
             }
         }
@@ -396,7 +397,7 @@ void PongNetRoundRobinCoordinator::WatchPeer(int spectatorIndex) {
 }
 
 /** PongNetRoundRobinCoordinator::OnMessage @ 0x823A2370 | size: 0x408 */
-int PongNetRoundRobinCoordinator::OnMessage(const rage::rlPeerDescriptor* from, int connection, netBitBuffer& buffer) {
+int PongNetRoundRobinCoordinator::OnMessage(const rage::rlPeerDescriptor* from, int connection, datBitBuffer& buffer) {
     constexpr int kHeaderBits = 0x30;
     const int32_t type = buffer.GetMessageType();
     if (PongNetGameModeCoordinator::OnMessage(from, connection, buffer) == kHandled) {
@@ -455,7 +456,7 @@ void PongNetRoundRobinCoordinator::RequestGameModeData() {
 
 /** PongNetRoundRobinCoordinator::OnTournamentData @ 0x823A27C0 | size: 0x70 */
 void PongNetRoundRobinCoordinator::OnTournamentData(void* coordinator, bool isReceived, int /*connection*/,
-                                                    netBitBuffer* buffer) {
+                                                    datBitBuffer* buffer) {
     if (isReceived) {
         const PooledMessage<RoundRobinDataMessage> message;
         message->Read(*buffer);

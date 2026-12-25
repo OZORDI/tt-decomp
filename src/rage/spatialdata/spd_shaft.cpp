@@ -54,8 +54,8 @@ void spdApical::UpdateMatrices(const cameraViewport& viewport) {
 /** @ 0x821226A8 | size: 0x88 */
 void spdApical::SetCamera(const cameraViewport& viewport, const phMat44& camera) {
     m_camera = camera;
-    grcInvert(reinterpret_cast<cmMatrix34&>(m_worldToCamera),
-              reinterpret_cast<const cmMatrix34&>(m_camera));
+    grcInvert(reinterpret_cast<Matrix34&>(m_worldToCamera),
+              reinterpret_cast<const Matrix34&>(m_camera));
     UpdateMatrices(viewport);
 }
 

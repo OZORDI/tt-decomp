@@ -21,6 +21,7 @@
 
 #include "creature_internal.hpp"
 #include "locomotion_state.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 namespace rage {
@@ -169,11 +170,11 @@ struct LocomotionInput {
 };
 
 /** Vtable @ 0x8202E244. */
-struct LocomotionController {
+struct LocomotionController : rage::datBase {
     LocomotionController() = default;
     /** For an object that was loaded as a resource. @ 0x820E3B70 */
     explicit LocomotionController(const rage::ResourceMap& map);
-    virtual ~LocomotionController();                 // [0]  @ 0x820E3B20 (body 0x820E3CD0)
+    ~LocomotionController() override;                // [0]  @ 0x820E3B20 (body 0x820E3CD0)
     /** Returns true if this only started the controller. */
     virtual bool  Update(float timeStep);            // [1]  @ 0x820E3E48
     virtual void  GetMoverPosition(float* position) const;  // [2]  @ 0x820D3468
