@@ -22,6 +22,7 @@
 #include <cstdint>
 
 #include "xam/xapi.h"
+#include "platform/function_table.hpp"
 #include "platform/host_address.h"
 #include "rage/rage_allocator.h"
 
@@ -69,9 +70,13 @@ struct GuestPtr {
 template <typename Result = void, typename... Args>
 Result CallSlot(void* object, uint32_t slotOffset, Args... args) {
     const uint32_t vtable = *static_cast<uint32_t*>(object);
-    const uint32_t method = *FromGuest<uint32_t>(vtable + slotOffset);
-    return reinterpret_cast<Result (*)(void*, Args...)>(static_cast<uintptr_t>(method))(object,
-                                                                                        args...);
+    return reinterpret_cast<Result (*)(void*, Args...)>(FunctionInTable(vtable, slotOffset))(object, args...);
+}
+
+// A function whose 32-bit address is stored in guest memory.
+template <typename Function>
+Function FunctionFromGuest(uint32_t address) {
+    return reinterpret_cast<Function>(HostPointer(address));
 }
 
 constexpr uint32_t kMemTagGeneral = 0x20840001;
@@ -422,7 +427,7 @@ struct Engine {
     uint32_t                        m_vtable;          // +0x00
     uint32_t                        m_refCountVtable;  // +0x04
     int32_t                         m_refCount;        // +0x08
-    GuestPtr<void>                  m_pRenderer;       // +0x0C  creates the voices and the effect; deleted at the end of ShutDown
+    GuestPtr<struct Renderer>       m_pRenderer;       // +0x0C  see xdk/xact/xact_voice.hpp; deleted at the end of ShutDown
     uint32_t                        m_pNotificationCallback;  // +0x10
     volatile int32_t                m_callbackThread;  // +0x14  -1 outside the callback
     int32_t                         m_time;            // +0x18  ms, set once per update
@@ -502,7 +507,7 @@ private:
 struct GlobalSettings {
     uint32_t                m_vtable;            // +0x00
     GuestPtr<Engine>        m_pEngine;           // +0x04
-    uint32_t                m_pEffect;           // +0x08  made by the renderer when the settings have effect parameters
+    GuestPtr<struct SubmixVoice> m_pEffect;      // +0x08  the reverb, made by the renderer when the settings have effect parameters
     uint32_t                m_effectParameters[22];  // +0x0C  the last nine are floats
     uint16_t                m_effectRpcCount;    // +0x64  RPCs that set an effect parameter
     GuestPtr<int32_t>       m_pCategoryCounts;   // +0x68
