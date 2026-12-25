@@ -5,6 +5,39 @@
 
 #include "ph_polytree.hpp"
 
+// ── Work space ──────────────────────────────────────────────────────────────
+
+template <> uint32_t phPolytreeWork<phOctree>::bound = 0;                           // @ 0x8260659C
+template <> uint16_t* phPolytreeWork<phOctree>::indices = nullptr;                  // @ 0x826065B4
+template <> int32_t phPolytreeWork<phOctree>::indexCount = 0;                       // @ 0x826065B8
+template <> int32_t phPolytreeWork<phOctree>::loadPosition = -1;                    // @ 0x825C48DC
+template <> uint16_t* phPolytreeWork<phOctree>::polygons = nullptr;                 // @ 0x826065A4
+template <> int32_t phPolytreeWork<phOctree>::polygonCount = -1;                    // @ 0x825C48D0
+template <> uint8_t* phPolytreeWork<phOctree>::polygonIsListed = nullptr;           // @ 0x826065A8
+template <> uint16_t* phPolytreeWork<phOctree>::vertices = nullptr;                 // @ 0x826065AC
+template <> int32_t phPolytreeWork<phOctree>::vertexCount = -1;                     // @ 0x825C48D4
+template <> uint8_t* phPolytreeWork<phOctree>::vertexIsListed = nullptr;            // @ 0x826065B0
+template <> int32_t phPolytreeWork<phOctree>::depth = -1;                           // @ 0x825C48C8
+template <> float phPolytreeWork<phOctree>::radiusSq = 0.0f;                        // @ 0x825F5AB0
+template <> phVec4 phPolytreeWork<phOctree>::center = {};                           // @ 0x8261A740
+template <> phVec4 phPolytreeWork<phOctree>::boxCenter = {};                        // @ 0x8261A770
+template <> phMat44 phPolytreeWork<phOctree>::box = {};                             // @ 0x8261A910
+template <> phVec4 phPolytreeWork<phOctree>::cellMax[20] = {};                      // @ 0x8261A7D0
+template <> phVec4 phPolytreeWork<phOctree>::cellMin[20] = {};                      // @ 0x8261A950
+template <> phPolytreeCell* phPolytreeWork<phOctree>::walkCell = nullptr;           // @ 0x825F5AAC
+template <> float phPolytreeWork<phOctree>::walkT = 0.0f;                           // @ 0x825F5AB4
+template <> int32_t phPolytreeWork<phOctree>::walkBox = 0;                          // @ 0x826065A0
+template <> phVec4 phPolytreeWork<phOctree>::walkMin[2] = {};                       // @ 0x8261A7B0
+template <> phVec4 phPolytreeWork<phOctree>::walkMax[2] = {};                       // @ 0x8261A780
+template <> phVec4 phPolytreeWork<phOctree>::walkStart = {};                        // @ 0x8261A730
+template <> phVec4 phPolytreeWork<phOctree>::walkEnd = {};                          // @ 0x8261A7A0
+template <> int32_t phPolytreeWork<phOctree>::probeCount = 0;                       // @ 0x8271A7FC
+template <> int32_t phPolytreeWork<phOctree>::cellCount = 0;                        // @ 0x8271A800
+template <> int32_t phPolytreeWork<phOctree>::testCount = 0;                        // @ 0x8271A804
+template <> int32_t phPolytreeWork<phOctree>::hitCount = 0;                         // @ 0x8271A808
+int32_t phOctree::s_maxPolygons = -1;                                               // @ 0x825C48CC
+static int32_t s_maxVertices = -1;                                                  // @ 0x825C48D8  not used
+
 static phPolytreeArray<phOctree> s_unusedArray;    // @ 0x8261A750
 
 /** @ 0x82297128 | size: 0x7C. False if a number is not comparable. */
@@ -70,8 +103,8 @@ void phOctree::ListPolygons(const phPolytreeCell* cell, uint8_t withBox) {
 }
 
 /** @ 0x8229B208 | size: 0x128 */
-void phOctree::ListVertices(const phPolytree* tree, int vertexCount) {
-    Code::ListVertices(tree, vertexCount);
+void phOctree::ListVertices(const phPolytreeCell* root, int vertexCount) {
+    Code::ListVertices(root, vertexCount);
 }
 
 // ── Segments ────────────────────────────────────────────────────────────────
@@ -141,11 +174,11 @@ void phOctree_AllocateSearch() {
     const int kCapacity = 16000;
     Work::polygons = phGuestPtr<uint16_t>(phHeap_Allocate(kCapacity * 2));
     Work::polygonIsListed = phGuestPtr<uint8_t>(phHeap_Allocate(kCapacity / 8));
-    Work::maxPolygons = kCapacity;
+    phOctree::s_maxPolygons = kCapacity;
     Work::polygonCount = 0;
     Work::vertices = phGuestPtr<uint16_t>(phHeap_Allocate(kCapacity * 2));
     Work::vertexIsListed = phGuestPtr<uint8_t>(phHeap_Allocate(kCapacity / 8));
-    Work::maxVertices = kCapacity;
+    s_maxVertices = kCapacity;
     Work::vertexCount = 0;
     s_searchIsAllocated = true;
 }

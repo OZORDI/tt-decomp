@@ -92,7 +92,7 @@ struct grcVertexBuffer {
     bool                m_bLocked;        // +0xDB
     uint32_t            m_lockThreadId;   // +0xDC
     bool                m_bMemExport;     // +0xE0  every channel is a vector, for a shader that writes to memory
-    uint8_t             m_unkE1[3];       // +0xE1
+    uint8_t             m_padE1[3];       // +0xE1
 
     /** @ 0x82156E80 */
     grcVertexBuffer(int count, uint32_t usage, const grcFvf& format, bool isMemExport);
@@ -162,7 +162,7 @@ struct grcIndexBuffer {
     D3DBuffer* m_pBuffer;      // +0x0C
     void*      m_pLocked;      // +0x10
     bool       m_bLocked;      // +0x14
-    bool       m_unk15[3];     // +0x15
+    bool       m_pad15[3];     // +0x15
 
     /** @ 0x821589B8 */
     grcIndexBuffer(int count, int indexSize);

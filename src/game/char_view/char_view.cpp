@@ -84,7 +84,7 @@ void PlayMusic(const char* name) {
 
     audControl_SetGroup(control, GetSoundManager()->m_pMusicGroup);
     control->m_panTable = 5;
-    control->SetEffect(g_pAudioTuning->m_focusEffects[5]);
+    control->SetEffect(g_pAudioTuning->m_lpfIndices[5]);
 
     if (control->SetSound(soundName)) {
         control->Play();

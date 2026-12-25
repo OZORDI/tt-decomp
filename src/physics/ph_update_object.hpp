@@ -50,7 +50,7 @@ public:
     // the level of detail that is passed on for drawing.
     int32_t  m_updateMode;        // +0x10  phObjectUpdateMode
     uint32_t m_pInstance = 0;     // +0x14  phInst
-    uint8_t  m_unk18[8];          // +0x18
+    uint8_t  m_pad18[8];          // +0x18
     phMat44  m_resetMatrix = {};  // +0x20  given to the instance by Reset
     uint32_t m_pDrawable = 0;     // +0x60
     uint32_t m_pTextureDictionary = 0;  // +0x64
@@ -61,7 +61,7 @@ public:
     uint8_t  m_isOwnedByWorld = 1;  // +0x84
     uint8_t  m_isVisible = 1;     // +0x85  DrawMatrix does nothing when 0
     uint8_t  m_ownsInstance = 1;  // +0x86
-    uint8_t  m_unk87[9];          // +0x87
+    uint8_t  m_pad87[9];          // +0x87
 };
 PH_CHECK_OFFSET32(phDemoObject, m_updateMode, 0x10);
 PH_CHECK_OFFSET32(phDemoObject, m_pFrameMatrices, 0x80);
