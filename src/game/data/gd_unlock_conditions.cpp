@@ -25,16 +25,6 @@
 extern MatchData* g_pMatchData;            // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                  // @ 0x82606430
 
-// Enumerations of the attributes.
-extern void* g_difficultyFieldType;         // @ 0x825CB66C
-extern void* g_gameTypeFieldType;           // @ 0x825CB670
-extern void* g_pointsPerGameFieldType;      // @ 0x825CB674
-extern void* g_gamesPerMatchFieldType;      // @ 0x825CB678
-extern void* g_spinTypeFieldType;           // @ 0x825CB67C
-extern void* g_hitTypeFieldType;            // @ 0x825CB680
-extern void* g_unlockSwingTypeFieldType;    // @ 0x825CB684
-extern void* g_unlockGroupFieldType;        // @ 0x825CB688
-
 namespace {
 
 int GetController(int player) {

@@ -16,6 +16,7 @@
 #include "game/data/gd_unlock_group.hpp"
 #include "game/drill/training_tips.hpp"
 #include "game/match/pong_ui_data.hpp"
+#include "game/network/pong_net_message_data.hpp"
 #include "ui/movies.hpp"
 #include "rage/rage_string.h"
 
@@ -166,12 +167,6 @@ const char* const* gdBTgtBoneName::xmlNodeStructAvgFcnType::GetNames() const {
 
 const pongBallHitData::xmlNodeStructHitZone g_hitZoneFieldType;     // @ 0x825CB3E0
 
-/** Names @ 0x825C7620 */
-static const char* const kHitZoneNames[] = {
-    "Push", "FH", "FH_Lunge", "FH_LungeFar", "FH_Slam", "FH_Scoop", "FH_OTT", "FH_SOT", "FH_JIT", "BH",
-    "BH_Lunge", "BH_LungeFar", "BH_Slam", "BH_Scoop", "BH_OTT", "BH_SOT", "BH_JIT", "SoftPush", "SoftMid",
-};
-
 /** pongBallHitData::xmlNodeStructHitZone::GetNames @ 0x821D6930 | size: 0xC */
 const char* const* pongBallHitData::xmlNodeStructHitZone::GetNames() const {
     static_assert(sizeof(kHitZoneNames) / sizeof(kHitZoneNames[0]) == kCount, "wrong number of names");
@@ -179,12 +174,6 @@ const char* const* pongBallHitData::xmlNodeStructHitZone::GetNames() const {
 }
 
 const pongBallHitData::xmlNodeStructSwingType g_swingTypeFieldType;     // @ 0x825CB3E4
-
-/** Names @ 0x825C766C */
-static const char* const kSwingTypeNames[] = {
-    "None", "Serve", "SoftServe", "Soft", "Block", "Normal", "Special", "Slam", "ITZSlam", "ITZ_Partial",
-    "ITZ_Full", "ITZ_Max",
-};
 
 /** pongBallHitData::xmlNodeStructSwingType::GetNames @ 0x821D6948 | size: 0xC */
 const char* const* pongBallHitData::xmlNodeStructSwingType::GetNames() const {

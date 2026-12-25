@@ -18,8 +18,6 @@
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern void* g_movieTypeFieldType;              // @ 0x825D1C38
-
 pongMovieMgr* g_pMovieMgr = nullptr;            // @ 0x8271A81C
 float g_movieBlur = 0.0f;                   // @ 0x82606620  for the frame that is being drawn
 uint8_t g_isMovieOpen = false;                  // @ 0x8260660F
