@@ -63,9 +63,10 @@ phArchetypeMgr* phArchetypeMgr::Create() {
 }
 
 /** Inlined in phArchetypeMgr::Create. */
-phArchetypeMgr::phArchetypeMgr()
-    : m_pEntries(0), m_pNameMap(AddressOf(atListedStringMap::Create(kDefaultCapacity, 0, 0x20, false))),
-      m_capacity(kDefaultCapacity) {
+phArchetypeMgr::phArchetypeMgr() {
+    m_pEntries = 0;
+    m_capacity = kDefaultCapacity;
+    m_pNameMap = AddressOf(atListedStringMap::Create(kDefaultCapacity, 0, 0x20, false));
     if (g_phBoundRefCounting != 0) {
         m_default.m_refCount++;
     }
