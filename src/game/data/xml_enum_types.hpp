@@ -6,12 +6,15 @@
 
 #include "../../rage/data/xml_field_types.hpp"
 
+/** An enumeration. The original has no table for it, so what it declares itself is not known. */
+class xmlNodeStructEnum : public xmlFieldType {};
+
 /**
- * Base class of the enumerations. The field is an int32_t that holds the
- * position of the name in the list; the list starts at GetFirstValue(), which
- * is 0 in every class of the game.
+ * Base class of the enumerations of the game. The field is an int32_t that holds
+ * the position of the name in the list; the list starts at GetFirstValue(),
+ * which is 0 in every class of the game.
  */
-class xmlEnumFieldType : public xmlFieldType {
+class xmlNodeStructEnumIncremental : public xmlNodeStructEnum {
 public:
     bool Load(void* field, const char* text) const override;        // [1] @ 0x82227B88
     void Save(char* text, const void* field) const override;        // [2] @ 0x82227BA8
@@ -23,7 +26,7 @@ public:
 };
 
 #define XML_ENUM_FIELD_TYPE(className, object, count)       \
-    class className final : public xmlEnumFieldType {       \
+    class className final : public xmlNodeStructEnumIncremental { \
     public:                                                 \
         static constexpr int kCount = count;                \
         const char* const* GetNames() const override;       \

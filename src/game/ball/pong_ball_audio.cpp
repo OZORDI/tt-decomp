@@ -19,13 +19,13 @@
 #include "rage/audio/aud_text_file.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
 
 #include <cstring>
 
 using namespace pongGuest;
 
 extern uint8_t  g_cheatStates[];           // @ 0x825C5EC8  options; [8] sounds of the game Pong, [0x30] big ball
-extern void*    g_pLevelDataManager;       // @ 0x8271A310
 extern void*    g_pIntensityMgr;           // @ 0x8271A308  plyrIntensityMgr
 extern void*    g_pPlayerMgr;              // @ 0x82606430
 extern void*    g_pInlineCinematics;       // @ 0x82606424
@@ -36,7 +36,6 @@ uint8_t         g_ballSoundOffsetBySpin = 0;  // @ 0x8260656E  its size depends 
 float           g_ballSpinSoundMargin = 0.0f;  // @ 0x82606584  how much more spin about X is needed than about Y
 
 extern bool  IsOfflineMatch();                                                                // @ 0x822823E0
-extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);                 // @ 0x821DC2A0  a level
 extern void  audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8
 extern void  audControl_SetVolume(rage::audControl* pControl, float volume);           // @ 0x82162218
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);      // @ 0x820C0B40
@@ -70,8 +69,7 @@ void SetPosition(rage::audControl3d* sound, const vec3* position) {
 
 /** Bank with the sounds of the current level. */
 const char* LevelBank() {
-    return ReadGuestPtr<const char>(xmlNodeStruct_GetChild(g_pLevelDataManager, g_pGameData->m_level),
-                                    0x28);
+    return g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pBallBankName;
 }
 bool UsesPongSounds() {
     return g_cheatStates[8] != 0;
@@ -334,8 +332,11 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
     const pongBallHitData& hit = g_playerShots[slot].m_hit;
     const int32_t swingType = hit.m_swingType;
     const int32_t hitZone   = hit.m_hitZone;
-    const bool isTricky     = swingType == 3 || swingType == 2;
-    const bool isFocusShot  = swingType == 9 || swingType == 10 || swingType == 11;
+    const bool isTricky     = swingType == pongBallHitData::SWING_SOFT ||
+                            swingType == pongBallHitData::SWING_SOFT_SERVE;
+    const bool isFocusShot  = swingType == pongBallHitData::SWING_ITZ_PARTIAL ||
+                              swingType == pongBallHitData::SWING_ITZ_FULL ||
+                              swingType == pongBallHitData::SWING_ITZ_MAX;
     const bool isTimeWarp   = Manager()->m_isTimeWarp;
 
     char  name[0x40];

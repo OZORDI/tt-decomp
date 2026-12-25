@@ -7,6 +7,7 @@
 
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
@@ -29,8 +30,8 @@ constexpr float kDistanceSmoothing = 0.05f;
 float MeasureStep(const float* from, const float* to, float* direction) {
     const float x = to[0] - from[0];
     const float z = to[2] - from[2];
-    const float lengthSquared = x * x + z * z;
-    const float scale = lengthSquared != 0.0f ? 1.0f / std::sqrt(lengthSquared) : 0.0f;
+    const float lengthSquared = static_cast<float>(static_cast<double>(x) * x + static_cast<double>(z) * z);
+    const float scale = RefinedInverseRoot(lengthSquared);
     direction[0] = x * scale;
     direction[1] = 0.0f;
     direction[2] = z * scale;
@@ -63,9 +64,9 @@ mfMotionClip::mfMotionClip(const ResourceMap& map)
       m_frameRate(m_frameRate),
       m_firstFrame(m_firstFrame),
       m_lastFrame(m_lastFrame),
-      m_unk30(m_unk30),
+      m_reservedFlag(m_reservedFlag),
       m_clouds(RestoreVector(m_clouds, map)),
-      m_unk80(RestoreVector(m_unk80, map)) {}
+      m_reservedValues(RestoreVector(m_reservedValues, map)) {}
 
 /**
  * mfMotionClip::~mfMotionClip @ 0x822DF238 | size: 0xC0, deleting destructor @ 0x822DF2F8
@@ -78,8 +79,8 @@ mfMotionClip::~mfMotionClip() = default;
 
 /** mfMotionClipRAGE::mfMotionClipRAGE @ 0x822DF910 | size: 0x188 */
 mfMotionClipRAGE::mfMotionClipRAGE(int id) : mfMotionClip(id) {
-    std::memset(m_unk130, 0, sizeof(m_unk130));
-    std::memcpy(m_displacement, &g_identityMatrix, sizeof(m_displacement));
+    std::memset(m_reservedMatrix, 0, sizeof(m_reservedMatrix));
+    m_displacement.SetIdentity();
 }
 
 /** mfMotionClipRAGE::~mfMotionClipRAGE @ 0x822DFAE8 | size: 0xC8 */
@@ -247,12 +248,12 @@ void mfMotionClipRAGE::Measure() {
         m_cycleCount = static_cast<int>(std::floor(static_cast<float>(CountPoseTurns()) * 0.5f));
     }
 
-    mfMatrix first = GetRootMatrix(static_cast<float>(m_firstFrame));
+    const mfMatrix first = GetRootMatrix(static_cast<float>(m_firstFrame));
     mfMatrix last = GetRootMatrix(static_cast<float>(m_lastFrame));
     mfMatrix inverse;
     Matrix_Invert(inverse, first);
-    mfMatrix movement;
-    Matrix_Multiply(movement, inverse, last);
+    Matrix_Multiply(m_displacement, inverse, last);
+    const mfMatrix movement = m_displacement;
     Matrix_Invert(m_displacement, movement);
 }
 

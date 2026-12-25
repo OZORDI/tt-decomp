@@ -367,7 +367,7 @@ struct LookAtReactions {
 };
 
 /** Vtable @ 0x82027AEC. */
-struct pongLookAtController : pongMessageSink {
+struct pongLookAtController : msgMsgSink {
     /** For a controller that was loaded as a resource; part of 0x820C8698. */
     explicit pongLookAtController(const rage::ResourceMap& map) {
         m_reactions.m_playerIndex = -1;

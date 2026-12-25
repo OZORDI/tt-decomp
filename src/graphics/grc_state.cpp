@@ -32,7 +32,7 @@ static const uint32_t kCompareFuncs[8] = {0, 7, 1, 3, 2, 6, 4, 5};              
 static const uint32_t kFillModes[3] = {1, 0x25, 0};                                 // @ 0x825D4D30
 static const uint32_t kReversedDepthFuncs[8] = {0, 7, 4, 6, 2, 3, 1, 5};            // @ 0x825D4D3C
 
-/** grcState_SetTexture @ 0x820F76F8 | size: 0x60 (was hudFlashBase_76F8_g) */
+/** grcState_SetTexture @ 0x820F76F8 | size: 0x60 */
 void grcState_SetTexture(int stage, int member, void* value) {
     // The three members of a stage are taken as an array, as in the original.
     reinterpret_cast<void**>(&g_grcTextureStages[stage])[member] = value;

@@ -57,7 +57,7 @@ public:
 };
 
 /** What has been unlocked.  [vtable @ 0x820593C4, sink @ 0x8205942C], 0x28 bytes */
-class pongUnlockContext : public pongContextBase, public pongMessageSink {
+class pongUnlockContext : public pongContextBase, public msgMsgSink {
 public:
     /** Makes the object at 0x8271A354. @ 0x822BFD90 */
     static void Create();

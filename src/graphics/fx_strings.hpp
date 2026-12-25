@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "physics/ph_bound_layout.hpp"
+#include "platform/layout.h"
 #include "rage/at_array.hpp"
 #include "rage/data/dat_base.hpp"
 
@@ -35,7 +36,7 @@ struct fxStringPoint {
 
     void Update(float timeStep);                      // @ 0x82382C00
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxStringPoint) == 0x90, "fxStringPoint");
+TT_ASSERT_SIZE(fxStringPoint, 0x90);
 
 struct fxString {
     /** For an object in a resource file. @ 0x82382F00 */
@@ -73,4 +74,4 @@ public:
     uint8_t  m_reservedAtStart[0x20];                 // +0x04  purpose unknown
     atArray<fxString*> m_strings;                     // +0x24
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxStringGroup) == 0x2C, "fxStringGroup");
+TT_ASSERT_SIZE(fxStringGroup, 0x2C);

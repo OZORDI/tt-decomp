@@ -173,7 +173,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
         && (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_CPU
             || pongPlayer_IsInAIBattle(player))) {
         aiPlayer* const ai = player->m_pActionState;
-        ai->m_unk4E3 = 0;
+        ai->m_reservedAfterCatchChosen = 0;
         ai->m_reactionStart = 0.0f;
         ai->m_hasReadyPosition = 0;
         ai->m_reactionTime = 0.0f;
@@ -197,7 +197,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
  * once, otherwise they start to fade out.
  */
 void pongPlayer::EndTrails(uint8_t resetFlag) {
-    m_trailSwingType = 0;
+    m_trailSwingType = pongBallHitData::SWING_NONE;
 
     for (fxTrail* trail : m_pTrails) {
         if (!trail || trail->m_count <= 0)
@@ -228,10 +228,10 @@ void pongPlayer::RegisterMessageSinks() {
         ++count;
     };
 
-    append(static_cast<pongMessageSink*>(m_pReticle), 0x407);
+    append(static_cast<msgMsgSink*>(m_pReticle), 0x407);
     if (m_creature->m_lookAtController)
         append(m_creature->m_lookAtController, 15);
-    append(static_cast<pongMessageSink*>(this), 0x6A7);
+    append(static_cast<msgMsgSink*>(this), 0x6A7);
 
     g_messageSinkCount = count;
 }

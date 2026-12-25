@@ -20,6 +20,7 @@
 #include "platform/host_address.h"
 #include "rage/rage_allocator.h"
 
+#include <cstddef>
 #include <cstring>
 
 extern "C" {
@@ -59,6 +60,8 @@ struct Node {
 };
 
 constexpr uint32_t kVtable = 0x82038C4C;
+static_assert(offsetof(sysMemSimpleAllocator, m_logStream) == 0xBC, "offset of m_logStream");
+static_assert(sizeof(sysMemSimpleAllocator) == 0xC4, "size of sysMemSimpleAllocator");
 constexpr uint32_t kBaseVtable = 0x820332C4;    // rage::sysMemAllocator
 constexpr uint8_t kOwnsMemory = 0x80;           // in m_flags
 
@@ -204,13 +207,13 @@ void sysMemSimpleAllocator_Init(sysMemSimpleAllocator* heap, void* memory, uint3
 }
 
 /** sysMemSimpleAllocator_Constructor @ 0x82186CA8 | size: 0x94 — the size is rounded up to 64 KB */
-void sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t heapSize, uint32_t unkB8) {
+void sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t heapSize, uint32_t reservedOption) {
     constexpr uint32_t kProtect = 0x20000004;
     const uint32_t alignedSize = (heapSize + 0xFFFF) & 0xFFFF0000;
 
     heap->m_vtable = kVtable;
     heap->m_requestedSize = heapSize;
-    heap->m_unkB8 = static_cast<uint8_t>(unkB8);
+    heap->m_reservedOption = static_cast<uint8_t>(reservedOption);
     heap->m_isLocked = 0;
     heap->m_flags |= kOwnsMemory;
 
@@ -223,10 +226,10 @@ void sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t hea
 }
 
 void sysMemSimpleAllocator_ConstructorInPlace(sysMemSimpleAllocator* heap, void* memory, uint32_t heapSize,
-                                              uint8_t unkB8) {
+                                              uint8_t reservedOption) {
     heap->m_vtable = kVtable;
     heap->m_requestedSize = heapSize;
-    heap->m_unkB8 = unkB8;
+    heap->m_reservedOption = reservedOption;
     heap->m_isLocked = 0;
     heap->m_flags &= static_cast<uint8_t>(~kOwnsMemory);
     sysMemSimpleAllocator_Init(heap, memory, heapSize);

@@ -308,8 +308,8 @@ struct EvtCreateSucceeded final : snEventType<EvtCreateSucceeded> {
 
 struct EvtJoin final : snEventType<EvtJoin> {
     static constexpr const char* kName = "EvtJoin";
-    EvtJoin(snGamer* gamer, int32_t slotType, bool unk, const netBitBuffer* data)
-        : m_pGamer(gamer), m_slotType(slotType), m_includesPrivate(unk) {
+    EvtJoin(snGamer* gamer, int32_t slotType, bool includesPrivate, const netBitBuffer* data)
+        : m_pGamer(gamer), m_slotType(slotType), m_includesPrivate(includesPrivate) {
         m_data.Set(data);
     }
 

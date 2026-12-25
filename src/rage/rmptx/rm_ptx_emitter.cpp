@@ -38,9 +38,10 @@ inline float rmPtxRates::GetRate(float time) const {
 
 /** Expanded inline in the original. The fourth values of the rows are not set there. */
 inline rmPtxEmitter::rmPtxEmitter()
-    : m_pMatrix(nullptr), m_pPosition(nullptr), m_name("Untitled_Emitter"), m_time(0.0f), m_inverseLife(1.0f),
+    : m_pMatrix(nullptr), m_pPosition(nullptr), m_time(0.0f), m_inverseLife(1.0f),
       m_timeWarp(1.0f), m_loopCount(-1), m_loopsLeft(-1), m_particleCount(0), m_isEmitting(false),
       m_turnsParticles(false) {
+    std::strcpy(m_name, "Untitled_Emitter");
     m_matrix.Identity();
     m_lastMatrix.Identity();
 }
@@ -97,7 +98,11 @@ bool rmPtxEmitter::Load(const char* pName) {
         CopyFrom(*pKnown);
         return true;
     }
-    // The original also makes sure that the shader group, which is a global object, is not null.
+    grmShaderGroup* const pShaderGroup = &g_rmPtxShaderGroup;
+    if (pShaderGroup == nullptr) {
+        rage_DebugLog("[rmPtxEmitter] NULL shader group passed, emitter cannot be loaded");
+        return false;
+    }
     fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pName, "rmptxemitter", 0, true);
     if (pStream == nullptr) {
         return false;
@@ -113,12 +118,12 @@ bool rmPtxEmitter::Load(const char* pName) {
         return false;    // leaves the file open, as in the original
     }
     const int entryCount = tokenizer.MatchIntField("");
-    m_entries.Create(static_cast<uint16_t>(entryCount));
+    m_entries.Create(entryCount);
     for (int i = 0; i < entryCount; ++i) {
         char birthName[256];
         while (tokenizer.ReadLine(birthName, 255, '\n', true) == 0) {
         }
-        rmPtxBirth* const pBirth = rmPtxBirth::Create(birthName, &g_rmPtxShaderGroup);
+        rmPtxBirth* const pBirth = rmPtxBirth::Create(birthName, pShaderGroup);
         if (pBirth == nullptr) {
             continue;
         }

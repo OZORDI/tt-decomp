@@ -21,13 +21,6 @@
 
 namespace {
 
-/** Buttons of a dialog, see dialogManager::m_answer. */
-enum DialogAnswer : int32_t {
-    ANSWER_FIRST_BUTTON = 1,
-    ANSWER_SECOND_BUTTON = 2,
-    ANSWER_THIRD_BUTTON = 3,
-};
-
 /** Numbers of the texts. */
 enum DialogId : int32_t {
     DIALOG_CONTINUE_TOURNAMENT = 93,
@@ -155,7 +148,7 @@ void pongFrontendContext::UpdateSaveFile() {
         LoadPendingProfiles();
     }
 
-    if (m_pHud->HasPageChanged() && m_pHud->m_page == hudFrontEnd::PAGE_MAIN_MENU) {
+    if (m_pHud->HasPageChanged() && m_pHud->m_page == FE_MAIN) {
         LoadPendingProfiles();
     }
 }
@@ -201,7 +194,7 @@ void pongFrontendContext::SaveOrLoad(bool isSaving) {
 
 /** pongFrontendContext::OnSignInAnswer @ 0x8230FAD8 | size: 0x28 */
 void pongFrontendContext::OnSignInAnswer(pongFrontendContext*) {
-    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         XamShowSigninUI(1, 0);
     }
 }
@@ -239,15 +232,15 @@ void pongFrontendContext::AskToContinueTournament(int controller) {
 void pongFrontendContext::OnContinueAnswer(pongFrontendContext* context) {
     const int controller = g_pDialogManager->m_controller;
     switch (g_pDialogManager->m_answer) {
-    case ANSWER_FIRST_BUTTON:
+    case RESULT_YES:
         context->m_continuedController = controller;
         break;
-    case ANSWER_SECOND_BUTTON:
+    case RESULT_NO:
         context->AskToDeleteTournament(controller);
         break;
-    case ANSWER_THIRD_BUTTON: {
+    case RESULT_CANCEL: {
         FlashLock lock(context->m_pHud);
-        context->m_pHud->GetFlashContext()->SetInt("GLOBAL_GOTO_STATE", hudFrontEnd::PAGE_MAIN_MENU);
+        context->m_pHud->GetFlashContext()->SetInt("GLOBAL_GOTO_STATE", FE_MAIN);
         break;
     }
     default:
@@ -264,10 +257,10 @@ void pongFrontendContext::AskToDeleteTournament(int controller) {
 /** pongFrontendContext::OnDeleteAnswer @ 0x82310358 | size: 0x78 */
 void pongFrontendContext::OnDeleteAnswer(pongFrontendContext* context) {
     const int controller = g_pDialogManager->m_controller;
-    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         g_pTourneySaveData->Clear(controller);
         g_pSaveFile->SetRequest(controller, pongSaveFile::REQUEST_SAVE_IF_LOADED);
-    } else if (g_pDialogManager->m_answer == ANSWER_SECOND_BUTTON) {
+    } else if (g_pDialogManager->m_answer == RESULT_NO) {
         context->AskToContinueTournament(controller);
     }
 }

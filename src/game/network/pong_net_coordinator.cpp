@@ -30,8 +30,6 @@ extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — de
 
 using rage::netBitBuffer;
 
-namespace pongnet {
-
 namespace {
 
 // ── In the session manager ──────────────────────────────────────────────────
@@ -482,7 +480,7 @@ int PongNetGameModeCoordinator::OnRequestData(int connection, netBitBuffer& buff
 
 /** PongNetGameModeCoordinator::OnMessage @ 0x8239ECA8 | size: 0x964 */
 int PongNetGameModeCoordinator::OnMessage(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& buffer) {
-    const int32_t type = buffer.GetHeaderValue14();
+    const int32_t type = buffer.GetMessageType();
     if (OnLobbyMessage(type, buffer) || OnTimeMessage(type, connection, buffer)) {
         return kHandled;
     }
@@ -530,7 +528,7 @@ void PongNetGameModeCoordinator::OnSessionTimeSyncRequest(int connection, netBit
     message->m_requestTime = request->m_requestTime;
     message->m_senderTime = now;
     message->m_pingMs = ping;
-    SendMessage(connection, *message, kSendNow);
+    SendMessage(connection, *message, kSendImmediately);
 }
 
 /** Like LogicNetworkClient::OnMatchTimeSync. An answer that took long is not used. */
@@ -578,9 +576,7 @@ void PongNetGameModeCoordinator::RequestSessionTimeSync() {
     message->m_requestTime.m_fraction = now - static_cast<float>(message->m_requestTime.m_seconds);
     const int connection = FindGamerConnection(host);
     if (connection != kNoConnection) {
-        SendMessage(connection, *message, kSendNow);
+        SendMessage(connection, *message, kSendImmediately);
     }
     GetClock(kSessionClock)->m_timeSinceSync = 0.0f;
 }
-
-} // namespace pongnet

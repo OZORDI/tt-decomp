@@ -63,7 +63,7 @@ bool aiPlayer::Reset() {
     m_wanderTimeLeft = NextRandomFrom(m_wanderInterval);
     m_wanderOffset = {};
     m_pSpin->Clear();
-    m_unk464 = 0.0f;
+    m_reservedAfterStartedSwing = 0.0f;
     m_mustChooseCatchPosition = 1;
     m_hasStartedSwing = 0;
     m_leftPositionCount = 0;
@@ -74,13 +74,13 @@ bool aiPlayer::Reset() {
     m_walkTarget = {};
     m_wanderInterval = 10.0f;
     m_mustRepeatWalk = 0;
-    m_unk4E3 = 0;
+    m_reservedAfterCatchChosen = 0;
     m_walkHoldTime = 0.0f;
     m_hasServed = 0;
     m_reactionStart = 0.0f;
     m_isSwingPressed = 0;
     m_reactionTime = 0.0f;
-    m_unk4EC = 0.0f;
+    m_reservedAfterReactionTime = 0.0f;
     m_softShotForce = 0.0f;
     m_wanderDistance = 0.05f;
     if (m_pPlayer) {
@@ -326,7 +326,7 @@ bool aiPlayer::IsTimeToSwing() {
     float limit = -__builtin_fmaf(stats ? stats->m_worstShotTiming : 0.0f, error, -0.4f);
     if (limit <= 0.0f)
         limit = 0.125f;
-    if (ShotEntry(g_currentInputSlot)->m_swingType == 3)
+    if (ShotEntry(g_currentInputSlot)->m_swingType == pongBallHitData::SWING_SOFT)
         SetMeterUse(false);
     return timeLeft >= limit;
 }
@@ -398,7 +398,7 @@ void aiServePlan::Restart() {
 
     m_waitTime = 0.0f;
     m_isWaiting = 0;
-    m_unk4D = 1;
+    m_reservedAfterIsWaiting = 1;
     m_secondValue = random(m_secondBase, m_secondRange);
 }
 
@@ -466,12 +466,12 @@ void aiServePlan::ChooseTarget(const float* playerPosition, float* outXZ) const 
 /** aiShotMemory::Reset @ 0x821A6080 | size: 0x8C */
 void aiShotMemory::Reset() {
     for (Entry& entry : m_shots) {
-        entry.m_unk04 = 0;
+        entry.m_reservedAfterKind = 0;
         entry.m_isLocked = 0;
         entry.m_isEmpty = 1;
     }
     for (Entry& entry : m_positions) {
-        entry.m_unk04 = 0;
+        entry.m_reservedAfterKind = 0;
         entry.m_isLocked = 0;
         entry.m_isEmpty = 1;
     }
@@ -564,7 +564,8 @@ void aiShotMemory::LearnFromShot(const Entry* entry) {
             last = kEntryCount;
         const Entry* previous = &m_shots[last];
         isRepeated = entry->m_spinDirection == previous->m_spinDirection && entry->m_swingType == previous->m_swingType
-                  && entry->m_swingType != 6 && entry->m_swingType != 11;
+                  && entry->m_swingType != pongBallHitData::SWING_SPECIAL
+                  && entry->m_swingType != pongBallHitData::SWING_ITZ_MAX;
     } else {
         // Entry 4 of the shots, unless it is the end of the list before it.
         const Entry* previous = &m_shots[kEntryCount - 1];

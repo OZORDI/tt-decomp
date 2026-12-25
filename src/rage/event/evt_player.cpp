@@ -81,8 +81,8 @@ evtInstanceLayout* evtInstance_Create(const void* element) {
     event->m_end = 0.0f;
     event->m_pType = 0;
     event->m_flags = 0xF;
-    event->m_unk16 = 0;
-    event->m_unk17 = 0;
+    event->m_reservedAfterFlags = 0;
+    event->m_reservedAtEnd = 0;
     return event;
 }
 
@@ -93,8 +93,8 @@ void evtInstance_CopyFrom(evtInstanceLayout* event, const evtInstanceLayout* fro
     event->m_pType = from->m_pType;
     event->m_typeNameHash = from->m_typeNameHash;
     event->m_flags = from->m_flags;
-    event->m_unk16 = from->m_unk16;
-    event->m_unk17 = from->m_unk17;
+    event->m_reservedAfterFlags = from->m_reservedAfterFlags;
+    event->m_reservedAtEnd = from->m_reservedAtEnd;
 }
 
 /** Places a pointer to an event of the base class and the event, or makes it null. @ 0x82220C00 | size: 0x13C */
@@ -116,8 +116,8 @@ void evtInstancePointer_ResourceConstruct(uint32_t* pointer) {
 void evtSet_ResourceConstruct(evtSetLayout* set, const grcResourceMap* map) {
     set->m_pVtable = kVtableEventSet;
     phResource_Fixup(&set->m_pEvents, map);
-    set->m_unk0C = 0;
-    set->m_unk10 = 0;
+    set->m_reservedAfterCapacity = 0;
+    set->m_reservedBeforeLast = 0;
     for (int i = 0; i < set->m_count; i++) {
         phResource_Fixup(phGuestPtr<uint32_t>(set->m_pEvents) + i, map);
         evtInstanceLayout* event = phGuestPtr<evtInstanceLayout>(phGuestPtr<uint32_t>(set->m_pEvents)[i]);
@@ -144,7 +144,7 @@ void evtSetPointer_ResourceConstruct(uint32_t* pointer) {
 
 /**
  * The original does not set m_count to 0 first, so it writes past the array if the set has events already.
- * @ 0x82220838 (was pongNetMessageHolder_0838_w) | size: 0x13C
+ * @ 0x82220838 | size: 0x13C
  */
 void evtSet_CopyFrom(evtSetLayout* set, const evtSetLayout* from) {
     const uint16_t capacity = from->m_count;
@@ -169,9 +169,9 @@ void evtSet_CopyFrom(evtSetLayout* set, const evtSetLayout* from) {
         phGuestVCall<2>(event, phGuestPtr<const evtInstanceLayout>(*source));
         phGuestPtr<uint32_t>(set->m_pEvents)[set->m_count++] = phGuestAddress(event);
     }
-    set->m_unk0C = from->m_unk0C;
-    set->m_unk10 = from->m_unk10;
-    set->m_unk14 = from->m_unk14;
+    set->m_reservedAfterCapacity = from->m_reservedAfterCapacity;
+    set->m_reservedBeforeLast = from->m_reservedBeforeLast;
+    set->m_reservedAtEnd = from->m_reservedAtEnd;
 }
 
 /** @ 0x82220A80 | size: 0xC8 */
@@ -217,8 +217,8 @@ void* phAnyArray_DeleteItems(void* items, int /*flags*/) {
 
 /** @ 0x82124020 | size: 0x5C */
 void evtParameterList_Destructor(evtParameterListLayout* list) {
-    if (list->m_capacity2 != 0) {
-        rage_free(phGuestPtr<void>(list->m_pItems2));
+    if (list->m_placeCapacity != 0) {
+        rage_free(phGuestPtr<void>(list->m_pPlaces));
     }
     if (list->m_parameters.m_capacity != 0 && list->m_parameters.m_pItems != 0) {
         phAnyArray_DeleteItems(phGuestPtr<void>(list->m_parameters.m_pItems), 3);
@@ -277,7 +277,7 @@ void evtPlayer_SetEventSet(evtPlayerLayout* player, evtSetLayout* set) {
     player->m_time = 0.0f;
     player->m_direction = evtPlayerLayout::kForward;
     player->m_nextEvent = 0;
-    player->m_unkC9 = 0;
+    player->m_reservedAfterIsPlaying = 0;
 }
 
 /** Constructor of the player for collisions in a resource. @ 0x82124080 | size: 0x74 */

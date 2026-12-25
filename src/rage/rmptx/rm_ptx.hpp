@@ -12,6 +12,7 @@
 #include <cstdint>
 
 #include "graphics/grc_sprite.hpp"
+#include "platform/layout.h"
 #include "rage/at_array.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -57,9 +58,9 @@ struct rmPtxParticle {
     uint16_t m_next;                  // +0x00  the one that was added before this one
     uint16_t m_previous;              // +0x02  the one that was added after this one, or the head of the list
     float    m_position[3];           // +0x04
-    float    m_unk10;                 // +0x10  copied but never set
+    float    m_positionW;             // +0x10  copied but never set
     float    m_velocity[3];           // +0x14
-    float    m_unk20;                 // +0x20
+    float    m_velocityW;             // +0x20
     float    m_inverseLife;           // +0x24
     float    m_age;                   // +0x28  part of its life, from 0 to 1
     uint8_t  m_frame;                 // +0x2C  number in g_grcSpriteFrames
@@ -75,13 +76,14 @@ static_assert(sizeof(rmPtxParticle) == 0x30, "rmPtxParticle");
 
 /** All particles. The heads of the lists are particles too. */
 struct rmPtxPool {
-    static constexpr int kParticleCount = 5002;
+    static constexpr int kParticleCount = 5000;
 
     rmPtxParticle* m_pParticles = nullptr;     // +0x00
     rmPtxParticle* m_pUnused = nullptr;        // +0x04  head of the list of those that no system has
     rmPtxParticle* m_pFirst = nullptr;         // +0x08
 
-    void Init();                                                                // @ 0x8242B620
+    /** Two more are made for the heads of the two lists. @ 0x8242B620 */
+    void Init(int particleCount);
     rmPtxParticle* Get(uint16_t number) const {
         return number != rmPtxParticle::kNone ? &m_pParticles[number] : nullptr;
     }
@@ -106,7 +108,7 @@ public:
     rage::cmVec4    m_positionVariance;        // +0x20  "PositionVar"
     rage::cmVec4    m_velocity;                // +0x30  "Velocity"
     rage::cmVec4    m_velocityVariance;        // +0x40  "VelocityVar"
-    uint8_t         m_unk50[0x10];             // +0x50
+    uint8_t         m_reservedVector[0x10];    // +0x50  purpose unknown
     float           m_life;                    // +0x60  "Life", in seconds
     float           m_lifeVariance;            // +0x64  "LifeVar"
     float           m_rate;                    // +0x68  "Rate"
@@ -127,13 +129,13 @@ private:
     void AddValues(rage::datParser& parser);                                    // @ 0x82429968
     bool Read(const char* pName);                                               // @ 0x82429B60
 };
-static_assert(sizeof(void*) != 4 || sizeof(rmPtxBirth) == 0xB0, "rmPtxBirth");
+TT_ASSERT_SIZE(rmPtxBirth, 0xB0);
 
 /** The particles of one kind of an emitter. 80 bytes. [vtable @ 0x82079AA4] */
 class rmPtxSystem {
 public:
     rmPtxSystem() : m_pOldest(nullptr), m_pPool(nullptr), m_pBirth(nullptr), m_position(), m_velocity(),
-                    m_remainder(0.0f), m_count(0), m_maxCount(0xFFFF), m_unk48(0) {}
+                    m_remainder(0.0f), m_count(0), m_maxCount(0xFFFF), m_reservedAfterCounts(0) {}
     virtual ~rmPtxSystem();                                                     // [0] @ 0x8242A1C8, body @ 0x8242A218
     // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     /** The same with the birth's vectors turned by a matrix. @ 0x8242A610 */
@@ -153,7 +155,7 @@ public:
     /** Takes a head for its list from the pool, which the first system makes. @ 0x82429078 */
     void AttachToPool();
 
-    uint32_t       m_unk04[3];                 // +0x04  not set by the constructor
+    uint32_t       m_reservedBeforeParticles[3];  // +0x04  not set by the constructor; purpose unknown
     rmPtxParticle* m_pParticles;               // +0x10  head of the list, the newest one follows
     rmPtxParticle* m_pOldest;                  // +0x14
     rmPtxPool*     m_pPool;                    // +0x18
@@ -163,7 +165,7 @@ public:
     float          m_remainder;                // +0x40  part of a particle that is still to be made
     uint16_t       m_count;                    // +0x44
     uint16_t       m_maxCount;                 // +0x46
-    int32_t        m_unk48;                    // +0x48
+    int32_t        m_reservedAfterCounts;      // +0x48  purpose unknown
 
 private:
     /** Gives a particle its first values. @ 0x8242A290 */
@@ -175,8 +177,8 @@ private:
     bool HasRoom(int count) const;
 };
 
-static_assert(sizeof(void*) != 4 || offsetof(rmPtxSystem, m_pBirth) == 0x1C, "rmPtxSystem");
-static_assert(sizeof(void*) != 4 || sizeof(rmPtxSystem) == 0x50, "rmPtxSystem");
+TT_ASSERT_OFFSET(rmPtxSystem, m_pBirth, 0x1C);
+TT_ASSERT_SIZE(rmPtxSystem, 0x50);
 
 /** How many particles are made in a second, from a part of the emitter's cycle on. */
 struct rmPtxRateKey {
@@ -247,7 +249,7 @@ private:
     /** Shares the births and the rates with an emitter that was read before. @ 0x824280C8 */
     void CopyFrom(const rmPtxEmitter& other);
 };
-static_assert(sizeof(void*) != 4 || sizeof(rmPtxEmitter) == 0xE0, "rmPtxEmitter");
+TT_ASSERT_SIZE(rmPtxEmitter, 0xE0);
 
 extern grmShaderGroup g_rmPtxShaderGroup;      // @ 0x8271A2A4  stays empty
 extern uint32_t       g_rmPtxLock;             // @ 0x82606318  while emitters are updated or drawn

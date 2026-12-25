@@ -119,7 +119,7 @@ const char* pongBootState::GetName() const {
 void pongBootState::onEnterState(int previousState) {
     if (previousState != GAME_STATE_INIT) {
         rage_DebugLog("entered boot state from invalid state %s (%d)",
-                      static_cast<pongnet::StateMachine*>(m_pMachine)->GetStateName(previousState), previousState);
+                      static_cast<fsmMachine*>(m_pMachine)->GetStateName(previousState), previousState);
         return;
     }
     LoadForTest();
@@ -177,7 +177,7 @@ void pongBootState::LoadForTest() {
     if (isAskedFor(gdGameData::LOAD_ALL_PORTRAITS)) {
         g_pPortraits->LoadAll();
     }
-    static_cast<pongnet::StateMachine*>(m_pMachine)->SetNextState(GAME_STATE_FRONTEND);
+    static_cast<fsmMachine*>(m_pMachine)->SetNextState(GAME_STATE_FRONTEND);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -232,9 +232,9 @@ void pongShell::CreateGraphics() {
 }
 
 /** Stores a state of the game. pongStateBase has the slots of fsmState, but is declared as a class of its own.
- *  TODO: derive it from pongnet::State. */
-static pongnet::State* AsState(pongStateBase* state) {
-    return reinterpret_cast<pongnet::State*>(state);
+ *  TODO: derive it from fsmState. */
+static fsmState* AsState(pongStateBase* state) {
+    return reinterpret_cast<fsmState*>(state);
 }
 
 /** CreateMemcardControl @ 0x822BF6C8 | size: 0xD8 */
@@ -245,7 +245,7 @@ static void CreateMemcardControl() {
 /** pongShell::CreateStatesAndData @ 0x822BE268 | size: 0x838 (was xe_E268) */
 void pongShell::CreateStatesAndData(const shShellParams& params) {
     m_stateCount = GAME_STATE_COUNT;
-    m_pStates = new pongnet::State*[GAME_STATE_COUNT];
+    m_pStates = new fsmState*[GAME_STATE_COUNT];
     // The first two have a function of their own, 0x822BC1B8.
     m_pStates[GAME_STATE_INIT] = AsState(new shInit);
     m_pStates[GAME_STATE_END] = AsState(new shEnd);
@@ -280,7 +280,7 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     CreateCutSceneAnimations(0x35);
     g_canSkipCutScenes = 1;
     ResetLastCharacterAnimation();
-    g_pCutScenePlayer = new cutScenePlayer;
+    g_pCutScenePlayer = new pongCutScenePlayer;
     RegisterMessageSink(g_pCutScenePlayer, 0x824);
     g_pCutSceneManager = new atSingleton<pongCutSceneManager>;
     g_pCutSceneManager->Unload();
@@ -340,7 +340,7 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
     g_pVoice->Init(0x20, 0x3E9, true);
     CreateFragmentManager();
     // The original lists the names of all levels here, but does not use the list.
-    pongnet::PongNet* const net = new atSingleton<pongnet::PongNet>;
+    PongNet* const net = new atSingleton<PongNet>;
     g_pPongNet = net;
     net->Init();
     for (int32_t i = 0; i < m_stateCount; ++i) {
@@ -357,7 +357,7 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
     g_pDialogManager = new dialogManager;
     RegisterMessageSink(g_pDialogManager);
     LoadDialogData(g_pDialogManager);
-    pongHelpTipMgr::Create();
+    helpTipsManager::Create();
     g_pHelpTipsManager->Init();
     g_pHelpTipsManager->Load();
 
@@ -486,7 +486,7 @@ void pongShell::DestroyStates() {
     m_pBootScreen = nullptr;
     delete static_cast<hudLegals*>(m_pLegalsScreen);
     m_pLegalsScreen = nullptr;
-    StateMachine::DestroyStates();
+    fsmMachine::DestroyStates();
 
     delete static_cast<pongGraphicsManager*>(g_phShadowState);
     DeleteAndClear(g_pTournamentData);
@@ -508,7 +508,7 @@ void pongShell::DestroyStates() {
     DeleteAndClear(g_pCharEmotionManager);
     DeleteAndClear(g_pScreenTransitions);
     DeleteAndClear(g_pScreenCaptureMgr);
-    delete pongnet::PongNet::Get();
+    delete PongNet::Get();
     g_pPongNet = nullptr;
     g_pVoice->Shutdown();
     DeleteAndClear(g_pVoice);

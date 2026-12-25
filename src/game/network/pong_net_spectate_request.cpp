@@ -18,8 +18,6 @@
 
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
-namespace pongnet {
-
 SpectateRequest g_spectateRequest = {{SpectateRequest::kNotAsked, SpectateRequest::kNotAsked}, -1, 0, 0};   // @ 0x825D1754
 int32_t g_spectateRequestUsers = 0;   // @ 0x826066BC
 
@@ -151,5 +149,3 @@ void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
         PostEvent(isExternal ? msgNet::kExternalSpectatorJoinFailed : msgNet::kInternalSpectatorJoinFailed, kEventSendNow);
     }
 }
-
-} // namespace pongnet

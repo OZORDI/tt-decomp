@@ -14,8 +14,6 @@
 #include "game/network/pong_net_averager.hpp"
 #include "game/network/pong_net_message_data.hpp"
 
-namespace pongnet {
-
 constexpr int kTimeTextSize = 50;   // size of the buffer for a formatted time
 
 /**
@@ -148,5 +146,3 @@ struct NetMatchTimer : NetTimerBase {
     float        m_smallestDifference = 1000.0f;  // +0x54  see SyncMatchTimer
     bool         m_isLocked = true;               // +0x58  SetTime does nothing
 };
-
-} // namespace pongnet

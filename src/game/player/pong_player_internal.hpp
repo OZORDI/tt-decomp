@@ -19,6 +19,7 @@
 #include "pong_player.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/creature/locomotion_controller.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/pong_controls.hpp"
@@ -73,16 +74,21 @@ struct pongGridEdge {
     vec3    m_start;               // +0x00
     vec3    m_end;                 // +0x10
     uint8_t m_bValid;              // +0x20
-    uint8_t _pad21[15];            // +0x21
+    uint8_t m_paddingAfterBValid[15];  // +0x21
 };
 
 // One cell of the 3x3 grid. Cells start at +0x3D0 (margin added) and +0x730.
+/** Place on one half of the table, as fractions of its width and length. */
+struct pongGridPoint {
+    float x;
+    float z;
+};
+
 struct pongGridCell {
     uint8_t m_mode;                // +0x00
     uint8_t m_zone;                // +0x01
-    uint8_t _pad02[2];             // +0x02
-    float   m_center[2];           // +0x04  X and Z as fractions of the court area
-    uint8_t _pad0C[4];             // +0x0C
+    pongGridPoint m_center;        // +0x04
+    uint8_t m_paddingAfterCenter[4];  // +0x0C
     vec3    m_target;              // +0x10  written by UpdateTarget
     vec3    m_corner[4];           // +0x20
 
@@ -95,11 +101,11 @@ struct pongSwingGrid {
     pongGridEdge m_columnEdges[4];    // +0x0C0
     pongGridEdge m_rowEdgesFlat[4];   // +0x180  without the offset at +0x360
     pongGridEdge m_columnEdgesFlat[4]; // +0x240
-    vec3    m_unk300[4];           // +0x300
+    vec3    m_reservedPositions[4];  // +0x300  only cleared, purpose unknown
     vec3    m_targetPosition;      // +0x340
-    float   m_unk350;              // +0x350
-    float   m_unk354;              // +0x354
-    uint8_t _pad358[8];            // +0x358
+    float   m_reservedAfterTargetPosition;  // +0x350  only cleared, purpose unknown
+    float   m_reservedBeforeOffset;  // +0x354  only cleared, purpose unknown
+    uint8_t m_paddingBeforeOffset[8];  // +0x358
     vec3    m_offset;              // +0x360
     vec3    m_targetOffset;        // +0x370
     vec3    m_movementLimit;       // +0x380  X and Z limits used by ClampMovementToCourtBounds
@@ -107,18 +113,15 @@ struct pongSwingGrid {
     vec3    m_lastStickOffset;     // +0x3A0
     uint8_t m_zone;                // +0x3B0  selects m_zoneA or m_zoneB of pongTableDims
     uint8_t m_mode;                // +0x3B1
-    uint8_t _pad3B2[2];            // +0x3B2
     int32_t m_column;              // +0x3B4
     int32_t m_row;                 // +0x3B8
     uint8_t m_isServe;             // +0x3BC
-    uint8_t _pad3BD[3];            // +0x3BD
     float   m_stickStep;           // +0x3C0
     uint8_t m_isMovingLeft;        // +0x3C4
     uint8_t m_isMovingRight;       // +0x3C5
     uint8_t m_isMovingUp;          // +0x3C6
     uint8_t m_isMovingDown;        // +0x3C7
     uint8_t m_isNearEdge;          // +0x3C8
-    uint8_t _pad3C9[3];            // +0x3C9
     int32_t m_kickPitchOffset;     // +0x3CC  -15 to 0, becomes m_kickPitchOffset of the shot when it is below 0
     pongGridCell m_cells[9];       // +0x3D0
     pongGridCell m_cellsFlat[9];   // +0x730
@@ -143,15 +146,15 @@ struct pongSwingGrid {
 
 // Object at pongPlayer +0x1EC.
 
-/** shotTarget of the original  [vtable @ 0x8203A824] */
-struct pongSwingTracker : rage::datBase {
+/** Where the shot of a player goes: the aim and its two grids.  [vtable @ 0x8203A824] */
+struct shotTarget : rage::datBase {
     float       m_aimMoveX;        // +0x0004  moves to -1, 0 or 1 by the X of the aim, see UpdateAim
     float       m_aimMoveY;        // +0x0008  the same for the Y
     float       m_edgeAimX;        // +0x000C  X that a player at the edge of its area adds to the aim
-    uint8_t     _pad0010[4];       // +0x0010
+    uint8_t     m_paddingAfterEdgeAimX[4];  // +0x0010
     float       m_limitX;          // +0x0014  of the aim
     float       m_limitZ;          // +0x0018
-    uint8_t     _pad001C[8];       // +0x001C
+    uint8_t     m_paddingAfterLimitZ[8];  // +0x001C
     float       m_scaleX;          // +0x0024  applied to the X and Y input
     float       m_scaleZ;          // +0x0028  applied to the Z input
     pongPlayer* m_pOwner;          // +0x002C
@@ -162,19 +165,18 @@ struct pongSwingTracker : rage::datBase {
     float       m_offsetY;         // +0x004C
     float       m_marginX;         // +0x0050  clamped to [0, 0.5]
     uint8_t     m_hasAimStart;     // +0x0054
-    uint8_t     m_unk0055;         // +0x0055
-    uint8_t     m_unk0056;         // +0x0056
-    uint8_t     _pad0057[9];       // +0x0057
+    uint8_t     m_reservedAfterAimStart;  // +0x0055  only cleared, purpose unknown
+    uint8_t     m_reservedBeforeGrids;  // +0x0056  only cleared, purpose unknown
+    uint8_t     m_paddingBeforeGrids[9];  // +0x0057
     pongSwingGrid m_gridA;         // +0x0060
     pongSwingGrid m_gridB;         // +0x0AF0
     uint8_t     m_bUseFixedTarget;  // +0x1580  copied to pongBallHitData +0xD8
-    uint8_t     _pad1581[3];       // +0x1581
     int32_t     m_stompEffect;     // +0x1584  "FootStompVibe" of g_pVibMgr, a guest address
-    uint8_t     m_unk1588;         // +0x1588
+    uint8_t     m_reservedAfterStompEffect;  // +0x1588  only cleared, purpose unknown
     uint8_t     m_isTargetOutside;  // +0x1589
 
     void UpdateTimingAdjustment();                                // @ 0x8219FAB8
-    void UpdateGridAim(uint8_t isShotType3);                      // @ 0x8219E830
+    void UpdateGridAim(uint8_t isSoftShot);                      // @ 0x8219E830
     void ProcessInputVector(uint8_t flags, float x, float y, float z, float unused1,
                             float unused2);                       // @ 0x821A0050
     float GetPressure(float ballSpeed, float unused);             // @ 0x8219FDD0
@@ -182,19 +184,22 @@ struct pongSwingTracker : rage::datBase {
     void FinalizeServeSetup();                                    // @ 0x8219F9C0
     void StopVibration();                                         // @ 0x8219FCD8
 
+    // pong_player_remote.cpp
+    void CorrectServeTarget(const rage::phCollider* collider);    // @ 0x8219FBD8
+
     // pong_swing_aim.cpp
     /** `ball` is the instance of the ball, whose collider keeps the target of a serve off the edge. */
     void UpdateAim(float strengthX, float strengthY, const void* ball, float speed, uint8_t inPlayMode4,
-                   uint8_t side, uint8_t isShotType3);            // @ 0x8219EF38
+                   uint8_t side, uint8_t isSoftShot);            // @ 0x8219EF38
     void ApplyAim(const float* playerPosition);                   // @ 0x8219F2A0
     void AddAimError();                                           // @ 0x8219F7B0
     void MoveBySpin(int unused, float left, float right, float up, float down);  // @ 0x8219EE88
 };
 
-static_assert(sizeof(void*) != 4 || (offsetof(pongSwingTracker, m_position) == 0x30
-                                     && offsetof(pongSwingTracker, m_gridA) == 0x60
-                                     && offsetof(pongSwingTracker, m_stompEffect) == 0x1584),
-              "pongSwingTracker layout");
+static_assert(sizeof(void*) != 4 || (offsetof(shotTarget, m_position) == 0x30
+                                     && offsetof(shotTarget, m_gridA) == 0x60
+                                     && offsetof(shotTarget, m_stompEffect) == 0x1584),
+              "shotTarget layout");
 
 // ── Globals ──────────────────────────────────────────────────────────────
 class gdReplayMgr;
@@ -213,13 +218,15 @@ extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image
 extern const float g_kFloatOne;           // @ 0x8202D108  1.0
 extern const float g_kFloatZero;          // @ 0x8202D110  0.0
 
-// Zero for a vector without length. The original refines the reciprocal root
-// estimate once, so the last bits can differ.
+/** The vector unit adds the three products exactly and rounds once. */
+inline float DotRoundedOnce(const vec3& a, const vec3& b) {
+    return static_cast<float>(static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y +
+                              static_cast<double>(a.z) * b.z);
+}
+
+// Zero for a vector without length.
 inline vec3 NormalizeOrZero(const vec3& v) {
-    const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
-    if (lengthSquared == 0.0f)
-        return {};
-    const float scale = 1.0f / __builtin_sqrtf(lengthSquared);
+    const float scale = rage::RefinedInverseRoot(DotRoundedOnce(v, v));
     return { v.x * scale, v.y * scale, v.z * scale, 0.0f };
 }
 
@@ -393,12 +400,12 @@ void pongMover_Move(void* physicsBound, const vec3* movement,
                        bool clampToCourt);                                // @ 0x820CB208
 
 // pong_player_net.cpp
-void pongSync_SetByte(gdGameData::NotifiedFlag* target, const uint8_t* value);        // @ 0x82199108
+void pongSync_SetFlag(gdGameData::NotifiedFlag* target, const bool* value);        // @ 0x82199108
 void pongSync_SetFloat(pongSyncFloat* target, const float* value);        // @ 0x8219CF10
 void pongSync_SetWord(pongSyncWord* target, const uint32_t* value);       // @ 0x82199EA8
 
 // pong_player_grid.cpp
-void InterpolateGridPosition(const float* fractions, uint8_t side, vec3* outPosition,
+void InterpolateGridPosition(const pongGridPoint& point, uint8_t side, vec3* outPosition,
                              const vec3* cornerA, const vec3* cornerB,
                              const vec3* offset);                         // @ 0x8219E590
 

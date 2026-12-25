@@ -5,6 +5,7 @@
 #pragma once
 
 #include "rage/animation/anim_frame.hpp"
+#include "platform/layout.h"
 #include "rage/net_callback.hpp"
 
 #include <cstddef>
@@ -50,7 +51,7 @@ public:
     enum Mode : uint16_t {
         kModeNone  = 0,
         kModeClip  = 1,
-        kModeUnk2  = 2,  // m_clip is a pointer; to what is not known
+        kModeReserved = 2,  // m_clip is a pointer; to what is not known
         kModeGroup = 3,  // m_group is used
     };
 
@@ -63,9 +64,9 @@ public:
         kPingPong      = 1 << 7,   // turn round at each end
         kLocked        = 1 << 8,   // refuses a new clip
         kRateRamp      = 1 << 10,  // m_rateScale is moving to m_targetRateScale
-        kUnk0800       = 1 << 11,  // m_onStop holds a callback
+        kHasStopCallback = 1 << 11,  // m_onStop holds a callback; named by its use
         kNextClipLoops = 1 << 12,
-        kUnk2000       = 1 << 13,  // keep +0x7C and +0x80 when the next clip starts
+        kKeepsReserved = 1 << 13,  // m_reservedAfterRate and m_reservedInitiallyOne stay when the next clip starts
     };
 
     /** For an object that was loaded as a resource. @ 0x8224D0B0 */
@@ -108,38 +109,36 @@ public:
     };
     uint16_t           m_mode;             // +0x48
     uint16_t           m_flags;            // +0x4A
-    void*              m_unk4C;            // +0x4C
+    void*              m_reservedAfterFlags;  // +0x4C  set by pcrEmoteBlender::Attach, purpose unknown
     float              m_phase;            // +0x50
     float              m_previousPhase;    // +0x54
-    uint8_t            m_pad58[0x1C];      // +0x58
-    void*              m_unk74;            // +0x74
+    uint8_t            m_reservedAfterPreviousPhase[0x1C];  // +0x58  no use known
+    void*              m_reservedBeforeRate;  // +0x74  purpose unknown
     float              m_rate;             // +0x78  negative plays backwards
-    float              m_unk7C;            // +0x7C
-    float              m_unk80;            // +0x80
-    float              m_unk84;            // +0x84
+    float              m_reservedAfterRate;     // +0x7C  0 at the start of a clip, purpose unknown
+    float              m_reservedInitiallyOne;  // +0x80  1 at the start of a clip, purpose unknown
+    float              m_reservedBeforeRateScale;  // +0x84  0 at the start of a clip, purpose unknown
     float              m_rateScale;        // +0x88
-    uint16_t           m_unk8C;            // +0x8C
-    uint16_t           m_unk8E;            // +0x8E
-    uint16_t           m_unk90;            // +0x90
-    uint16_t           m_unk92;            // +0x92
-    void*              m_unk94;            // +0x94
+    uint16_t           m_reservedAfterRateScale;  // +0x8C  purpose unknown
+    uint16_t           m_reservedIds[3];   // +0x8E  0xFFFF after Init, purpose unknown
+    void*              m_reservedBeforeTargetRateScale;  // +0x94  purpose unknown
     float              m_targetRateScale;  // +0x98
     float              m_rampSpeed;        // +0x9C  change of m_rateScale per second
-    uint8_t            m_unkA0;            // +0xA0  cleared by every update
-    uint8_t            m_padA1[0xCF];      // +0xA1
+    uint8_t            m_reservedAfterRampSpeed;  // +0xA0  cleared by every update, purpose unknown
+    uint8_t            m_reservedAtEnd[0xCF];  // +0xA1  no use known
 };
 
 /** Several players that are advanced together. The class has no name in the original. */
 struct crAnimPlayerGroup {
-    uint8_t       m_pad00[0x24];  // +0x00
+    uint8_t       m_reservedAtStart[0x24];  // +0x00  no use known
     int32_t       m_playerCount;  // +0x24
     crAnimPlayer* m_players;      // +0x28
-    uint8_t       m_unk2C;        // +0x2C
+    uint8_t       m_reservedAfterPlayers;  // +0x2C  purpose unknown
     bool          m_isUpdating;   // +0x2D  stops a group from updating itself again
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(crAnimPlayer) == 0x170, "crAnimPlayer size");
-static_assert(sizeof(void*) != 4 || offsetof(crAnimPlayerGroup, m_isUpdating) == 0x2D, "crAnimPlayerGroup layout");
+TT_ASSERT_SIZE(crAnimPlayer, 0x170);
+TT_ASSERT_OFFSET(crAnimPlayerGroup, m_isUpdating, 0x2D);
 
 }  // namespace rage
 

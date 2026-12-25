@@ -272,11 +272,11 @@ static int32_t StartVoiceChat(const void* step, const void* last, const xaudInit
     if (effects == nullptr) {
         return kErrorOutOfMemory;
     }
-    if (changed.m_unk00 < 4) {
-        changed.m_unk00 = 4;
+    if (changed.m_maxChannels < 4) {
+        changed.m_maxChannels = 4;
     }
-    if (changed.m_unk01 < 3) {
-        changed.m_unk01 = 3;
+    if (changed.m_processingStageCount < 3) {
+        changed.m_processingStageCount = 3;
     }
 
     const int32_t result = RunStep(static_cast<const xaudStartStep*>(step) + 1,

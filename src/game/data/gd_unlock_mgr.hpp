@@ -33,7 +33,7 @@ public:
     char m_name[0x20];              // +0x08
     bool m_bLocked = false;         // +0x28
     bool m_bByRule = false;         // +0x29
-    bool m_unk2A = false;           // +0x2A
+    bool m_reservedFlag = false;    // +0x2A  not saved, purpose unknown
     bool m_bInTournament = false;   // +0x2B
     int32_t m_dialogId;             // +0x2C  not initialised in the original
 };
@@ -55,7 +55,7 @@ public:
 };
 
 /** rage::atSingleton<gdUnlockMgr>, object at *0x8271A34C  [vtable @ 0x8203D004] */
-class gdUnlockMgr : public mcFileSegment, public pongMessageSink {
+class gdUnlockMgr : public mcFileSegment, public msgMsgSink {
 public:
     gdUnlockMgr();                                          //     @ 0x821EE178
     ~gdUnlockMgr() override {}                              // [0] @ 0x821EE338 (body 0x821CAB08); of atSingleton @ 0x821CAAA0; second base @ 0x821CAD68; second base @ 0x821EFB68

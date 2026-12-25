@@ -11,6 +11,7 @@
 #include <cstddef>
 
 #include "aud_driver.hpp"
+#include "platform/layout.h"
 #include "xact2_bank.hpp"
 #include "xact2_types.hpp"
 
@@ -37,7 +38,7 @@ struct xact2Effect {
     float               m_reverbLevel;                    // +0x9C  volume of the second output
     int32_t             m_managerIndex;                   // +0xA0  index in audEffectManager
 };
-static_assert(sizeof(void*) != 4 || sizeof(xact2Effect) == 0xA4, "layout of the original");
+TT_ASSERT_SIZE(xact2Effect, 0xA4);
 
 constexpr int32_t kXact2MaxEffects = 8;
 

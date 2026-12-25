@@ -35,16 +35,6 @@ void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const cha
 using pongGuest::CallVirtual;
 using pongGuest::FieldAt;
 using pongGuest::ReadGuestPtr;
-using pongnet::Field;
-using pongnet::ToGuest;
-
-namespace {
-
-pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
-    return player->m_pMessageHandler;
-}
-
-}  // namespace
 
 /** pongRemotePlayer_StartJunkSwing @ 0x82195690 | size: 0x98 */
 void pongRemotePlayer_StartJunkSwing(pongPlayer* player, float delay) {
@@ -77,7 +67,7 @@ void pongPlayer_StartRemoteServe(pongPlayer* player, float time, const vec3& pos
     if (!GetRemotePlayer(player)->IsActive()) {
         return;
     }
-    pongnet::LockServe(player, 2);
+    LockServe(player, 2);
     pongRemotePlayer* remotePlayer = GetRemotePlayer(player);
     remotePlayer->m_isSwingStarted = true;
     remotePlayer->StopAt(position, true);
@@ -161,7 +151,16 @@ void pongCreature_MoveTo(pongCreature* creature, const vec3* position) {
 
 namespace {
 
-/** Callback of a synced value. The thunks are at 0x82199188 to 0x821991E8. */
+/**
+ * Callback of a synced value:
+ * MarkDirty<&pongPlayer::MarkFocusMeterChanged> @ 0x82199188
+ * MarkDirty<&pongPlayer::MarkFocusMeterGhostChanged> @ 0x82199198
+ * MarkDirty<&pongPlayer::MarkFocusLevelChanged> @ 0x821991A8
+ * MarkDirty<&pongPlayer::MarkOnFire0Changed> @ 0x821991B8
+ * MarkDirty<&pongPlayer::MarkOnFire1Changed> @ 0x821991C8
+ * MarkDirty<&pongPlayer::MarkOnFire2Changed> @ 0x821991D8
+ * MarkDirty<&pongPlayer::MarkServeStartedChanged> @ 0x821991E8
+ */
 template <void (pongPlayer::*Mark)()>
 void MarkDirty(void* player) {
     (static_cast<pongPlayer*>(player)->*Mark)();
@@ -177,10 +176,6 @@ template <void (pongPlayer::*Mark)(), class Synced>
 void SetCallback(Synced& value, pongPlayer* player, bool isEnabled) {
     value.m_pCallbackArg = isEnabled ? player : nullptr;
     value.m_pOnChange = isEnabled ? reinterpret_cast<void*>(&MarkDirty<Mark>) : nullptr;
-}
-
-gdGameData::NotifiedFlag& GetSyncByte(pongPlayer* player) {
-    return reinterpret_cast<gdGameData::NotifiedFlag&>(player->m_isServeStarted);
 }
 
 }  // namespace
@@ -200,7 +195,7 @@ void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled) {
     SetCallback<&pongPlayer::MarkOnFire0Changed>(columns[0], player, isEnabled);
     SetCallback<&pongPlayer::MarkOnFire1Changed>(columns[1], player, isEnabled);
     SetCallback<&pongPlayer::MarkOnFire2Changed>(columns[2], player, isEnabled);
-    SetCallback<&pongPlayer::MarkServeStartedChanged>(GetSyncByte(player), player, isEnabled);
+    SetCallback<&pongPlayer::MarkServeStartedChanged>(player->m_isServeStarted, player, isEnabled);
     player->m_netDirtyFlags = 0;
 }
 
@@ -240,8 +235,8 @@ void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
         }
     }
     if (present & 0x40) {
-        const uint8_t value = block.Take<uint8_t>();
-        pongSync_SetByte(&GetSyncByte(player), &value);
+        const bool isStarted = block.Take<bool>();
+        pongSync_SetFlag(&player->m_isServeStarted, &isStarted);
     }
     pongPlayer_SetNetDirtyTracking(player, wasTracking);
     block.m_readPosition = -1;
@@ -299,8 +294,8 @@ float pongPlayer_EstimateHitTime(pongHitTiming* timing, float hitTime, int32_t /
         delay = timing->m_delay.m_average;
     }
     const float timeLeft = hitTime - GetMatchTiming()->m_time;
-    const float frameRatio = pongnet::GetMainClock()->m_pFrameTime->m_frameTimeRatio;
-    const float now = pongnet::GetClock()->GetTime();
+    const float frameRatio = GetMainClock()->m_pFrameTime->m_frameTimeRatio;
+    const float now = GetClock()->GetTime();
 
     const float estimate = std::fma(frameRatio, timeLeft, now) + delay;
     record(timing->m_estimates, estimate);
@@ -394,19 +389,19 @@ void pongPlayer_ThrowBall(pongPlayer* player, rage::phCollider* collider, float 
 }
 
 /**
- * pongSwingTracker_CorrectServeTarget @ 0x8219FBD8 | size: 0x100
+ * shotTarget::CorrectServeTarget @ 0x8219FBD8 | size: 0x100
  *
  * A ball that is thrown behind the end of the table needs a target further
  * away from the net.
  */
-void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phCollider* collider) {
+void shotTarget::CorrectServeTarget(const rage::phCollider* collider) {
     constexpr float kMargin = 0.1f;
     const float ballZ = std::fabs(AsVec3(collider->m_matrix.row[3]).z);
     const float extentZ = TableDims()->m_extentZ;
     if (!(ballZ > extentZ - kMargin)) {
         return;
     }
-    const int32_t slot = tracker->m_pOwner->m_inputSlotIdx;
+    const int32_t slot = m_pOwner->m_inputSlotIdx;
     pongBallHitData* shot = ShotEntry(slot);
     float targetZ = ballZ - extentZ + kMargin;
     if (!(std::fabs(shot->m_worldTargetPos.z) < targetZ)) {
@@ -425,7 +420,7 @@ void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phColl
 /** pongPlayer_Serve @ 0x82193298 | size: 0x208 */
 void pongPlayer_Serve(pongPlayer* player) {
     constexpr float kSecondsPerFrame = 1.0f / 30.0f;
-    rage_DebugLog("pongPlayer::Serve() %s", pongnet::FormatCurrentTime());
+    rage_DebugLog("pongPlayer::Serve() %s", FormatCurrentTime());
     rage::phCollider* ball = pongPlayer_GetBallCollider(player);
     pongPlayer_PlaceBallInHand(player, ball);
 
@@ -454,7 +449,7 @@ void pongPlayer_Serve(pongPlayer* player) {
 
     pongGuest::GuestPtr<rage::phInst>(ball->m_pInstance)->Archetype()->SetGravityFactor(1.0f);
     pongPlayer_ThrowBall(player, ball, timeLeft);
-    pongnet::PostEvent(msgGame::kServeToss, pongnet::EventPlayer(player->m_inputSlotIdx));
-    pongSwingTracker_CorrectServeTarget(player->m_pSwingTracker, ball);
+    PostEvent(msgGame::kServeToss, EventPlayer(player->m_inputSlotIdx));
+    player->m_pShotTarget->CorrectServeTarget(ball);
     player->m_isServeReminderDone = 0;
 }

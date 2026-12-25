@@ -136,17 +136,17 @@ int32_t FindLevel(float share, const float (&ranges)[5]) {
 
 // ── State ────────────────────────────────────────────────────────────────
 
+/** The original leaves all other fields to Reset. */
+plyrIntensityMgr::plyrIntensityMgr()
+    : m_isReplayDue(0), m_isCutsceneDue(0), m_isMiniEmoteDue(0),
+      m_rallyIntensityThreshold(0.8f),
+      m_emotePointFactor(0.3f), m_emoteGameFactor(0.5f), m_emoteMatchFactor(0.2f),
+      m_rallyPointFactor(0.3f), m_rallyGameFactor(0.5f), m_rallyMatchFactor(0.2f) {
+}
+
 /** plyrIntensityMgr::Create @ 0x822BF8E8 | size: 0xC8 */
 void plyrIntensityMgr::Create() {
-    plyrIntensityMgr* const mgr = new plyrIntensityMgr();       // the original leaves the other fields to Reset
-    mgr->m_rallyIntensityThreshold = 0.8f;
-    mgr->m_emotePointFactor = 0.3f;
-    mgr->m_emoteGameFactor = 0.5f;
-    mgr->m_emoteMatchFactor = 0.2f;
-    mgr->m_rallyPointFactor = 0.3f;
-    mgr->m_rallyGameFactor = 0.5f;
-    mgr->m_rallyMatchFactor = 0.2f;
-    g_pIntensityMgr = mgr;
+    g_pIntensityMgr = new plyrIntensityMgr;
 }
 
 /** plyrIntensityMgr::Reset @ 0x82199F28 | size: 0x148 */
@@ -425,14 +425,14 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     m_lastHitPlayer = player;
 
     const pongBallHitData* const shot = ShotEntry(player);
-    if (shot->m_swingType == 3) {
+    if (shot->m_swingType == pongBallHitData::SWING_SOFT) {
         m_hasSoftShot = 1;
         PostEvent(msgIntensity::kSoftShot, target);
     } else if (shot->m_hitZone == 4 || shot->m_hitZone == 12) {
         PostEvent(msgIntensity::kSlamShot, target);
     }
 
-    if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= 8) {
+    if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= pongBallHitData::SWING_ITZ_SLAM) {
         m_hasFocusShot = 1;
         PostEvent(msgIntensity::kFocusShot, target);
     }
@@ -459,7 +459,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     const gdCharIntensityFactors& factors = Factors(this, player);
     const float farDistance = factors.m_farShotDist * factors.m_farShotDist;
     const vec3& position = reinterpret_cast<const vec3&>(ball->GetLastMatrix()->row[3]);
-    if (farDistance <= position.x * position.x + position.y * position.y + position.z * position.z)
+    if (farDistance <= DotRoundedOnce(position, position))
         PostEvent(msgIntensity::kFarShot, target);
 
     alignas(16) vec3 across;  // the fourth component is not set

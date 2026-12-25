@@ -26,6 +26,7 @@
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/event_targets.hpp"
 
 extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
@@ -105,8 +106,8 @@ void RemoveExtension(const char* pString) {
     }
 }
 
-void PlayHudSound(const char* pName, uint32_t driverValue, float reverbVolume = 0.0f) {
-    GetManager().Play2dSound(pName, GetManager().m_pHudGroup, driverValue, 1.0f, reverbVolume);
+void PlayHudSound(const char* pName, uint32_t panTable, float reverbVolume = 0.0f) {
+    GetManager().Play2dSound(pName, GetManager().m_pHudGroup, panTable, 1.0f, reverbVolume);
 }
 
 /** Plays a cue of the announcer. */
@@ -727,14 +728,14 @@ void audMsgSink::OnSceneMessage(const pongMessage& message) {
             constexpr float kNearEnd = 0.667f;  // of the points for a game
 
             int32_t player = 0;
-            int32_t unk = 0;
-            Message_ReadArguments(&message, "ii", &player, &unk);
+            int32_t scene = 0;      // gmLogicSinglesMatch::m_anticipationScene, always 0
+            Message_ReadArguments(&message, "ii", &player, &scene);
             manager.m_anticipatedPlayer = player;
             manager.m_isAnticipationCamera = true;
             m_hasAnticipationCallout = false;
             m_anticipationCalloutDelay = GetRandomInterval(tuning.m_antCamCalloutDelay);
-            GetAmbience().OnAnticipationCamera(player, unk);
-            if (unk != 0) {
+            GetAmbience().OnAnticipationCamera(player, scene);
+            if (scene != 0) {
                 break;
             }
             const MatchScore* const pScore = GetAudioScore();
@@ -1113,7 +1114,6 @@ void audMsgSink::ReactToPoint() {
 
 /** Part of audMsgSink::Update: sounds that start by themselves. */
 void audMsgSink::UpdateTimers() {
-    constexpr int kBoredomTargets = 0x40;
 
     pongAudioManager& manager = GetManager();
     const pongAudioTuning& tuning = *g_pAudioTuning;
@@ -1134,7 +1134,7 @@ void audMsgSink::UpdateTimers() {
 
     if (g_gameLogicType == 0 && !g_pGameData->IsOnlineMatch() &&
         m_quietTime >= tuning.m_boredomCalloutTimer) {
-        PostGameMessage(msgAudio::kBoredomCallout, kBoredomTargets, 0, nullptr);
+        PostGameMessage(msgAudio::kBoredomCallout, kEventSendNow, 0, nullptr);
         m_quietTime = 0.0f;
     }
     if (HasPassed(m_noiseDelay, g_cm_frameTime)) {

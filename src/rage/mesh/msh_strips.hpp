@@ -22,7 +22,7 @@ struct mshStrip {
     int32_t*  m_pTriangles;       // +0x08
     uint32_t  m_indexCount;       // +0x0C
     uint16_t* m_pIndices;         // +0x10
-    uint32_t  m_unk14;            // +0x14  not set
+    uint32_t  m_reserved;         // +0x14  never set, purpose unknown
 
     /** The caller sets the winding and fills the arrays. @ 0x821342A0 */
     mshStrip(int triangleCount, int indexCount);

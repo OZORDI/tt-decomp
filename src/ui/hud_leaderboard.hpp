@@ -116,7 +116,7 @@ private:
     /** Clears the table. @ 0x8232EDE8 */
     void ClearRows(bool keepHeadings);
     void ShowColumnTitles(rage::swfCONTEXT* movie);         // @ 0x8232ECF0
-    void SetNumColumns();                                   // @ 0x8232EE48 (was SetColumnCount)
+    void SetNumColumns();                                   // @ 0x8232EE48
     void SetTitle();                                        // @ 0x8232EFA0
     void SetHeadings();                                     // @ 0x8232F100
 
@@ -140,7 +140,7 @@ private:
 
     int32_t m_board;                    // +0x060  see Board
     bool m_bFindUser;                   // +0x064  written only
-    int32_t m_unk68;                    // +0x068
+    int32_t m_reservedBeforeRank;       // +0x068  purpose unknown
     int32_t m_firstRank;                // +0x06C  of the page
     int32_t m_selection;                // +0x070  1 is the first player of the page
     int32_t m_rowCount;                 // +0x074  players in the page
@@ -197,7 +197,7 @@ private:
     char m_nextPage[0x40];              // +0x0E80
     char m_changeFilter[0x40];          // +0x0EC0
     char m_sortSelected[0x40];          // +0x0F00
-    char m_unkF40[0x40];                // +0x0F40  always ""
+    char m_reservedText[0x40];          // +0x0F40  always ""; purpose unknown
     char m_notAvailable[0x40];          // +0x0F80
     char m_noData[0x80];                // +0x0FC0
     char m_filterNames[FILTER_COUNT][0x40];     // +0x1040

@@ -78,9 +78,9 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
 
     if (m_isEnabled) {
         const uint32_t zero = 0;
-        rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemUnk1014, &m_reservedDriverValue, 1);
+        rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemIgnoredBeforeSetListener, &m_reservedDriverValue, 1);
         g_isAudioDriverSetUp = 1;
-        rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemUnk1005, &zero, 1);
+        rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemIgnoredBeforeAllocStreamBuffer, &zero, 1);
         rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemSetReverbPreset, &zero, 1);
         if (rage::g_audReverbVolume != 0.0f) {
             if (static_cast<const pongAudioManager*>(g_pAudioManager)->m_isEnabled) {
@@ -98,7 +98,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
         }
     }
 
-    m_pMenuSongs = new randomOrder(g_pAudioTuning->m_numFeMusicBanks, true);
+    m_pMenuSongs = new aRandomizer(g_pAudioTuning->m_numFeMusicBanks, true);
     m_pMenuSongs->Shuffle();
     AddBanks();
     g_pAudioEffectManager->InitSounds();

@@ -16,7 +16,7 @@ struct pgResourceHeader {
     uint32_t m_version;     // +0x04
     uint32_t m_base;        // +0x08  address of the file when it was made
     uint32_t m_size;        // +0x0C  with the header
-    uint32_t m_unk10[4];    // +0x10
+    uint32_t m_reservedAfterSize[4];    // +0x10  purpose unknown
 };
 
 /** Returns the pointer. @ 0x820F8E10 */
@@ -29,7 +29,7 @@ void* rage_AllocateResourceMemory(uint32_t size);
 /**
  * True if a pointer is in a block, so that nobody else may free it. If it is
  * the data behind the block's 0x20-byte header, the block is freed.
- * @ 0x820F90D0 (was rage::FindSingleton)
+ * @ 0x820F90D0
  */
 bool rage_FreeResourceMemory(void* pointer);
 

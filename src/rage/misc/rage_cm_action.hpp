@@ -78,7 +78,7 @@ struct cmSimpleActionCtor : public cmActionCtorBase {
 /** cmActionFactory — the actions of the game by name. It makes and keeps one of each. vtable @ 0x820522B4, 0x20 bytes */
 class cmActionFactory : public cmBlockBank {
 public:
-    cmActionFactory() : cmBlockBank(0) {}
+    cmActionFactory() : cmBlockBank(CM_BLOCK_ACTION) {}
     ~cmActionFactory() override;                            // [0] @ 0x82261308, body @ 0x82261358
 
     void Register(const char* pName, const cmActionCtorBase* pCtor);  // @ 0x822615F8

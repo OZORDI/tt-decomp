@@ -20,7 +20,7 @@
 
 extern "C" float g_cm_frameTime;                        // @ 0x825CAEC0
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);    // @ 0x822E5908
-extern void* crAnimation_Construct(const char* name, int openFlag, int unknown);             // @ 0x82248F98
+extern void* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);         // @ 0x82248F98
 
 namespace {
 

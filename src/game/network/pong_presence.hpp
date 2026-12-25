@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/match/pong_context.hpp"
+#include "platform/layout.h"
 
 namespace rage {
 class rlGamer;
@@ -17,7 +18,7 @@ class rlSchema;
  * pongPresence — vtable @ 0x82070914, 0x24 bytes, a part of the live manager
  * Keeps the text that belongs to each user's profile up to date: "in a match, 5 to 3" and the like.
  */
-class pongPresence final : public pongMessageSink {
+class pongPresence final : public msgMsgSink {
 public:
     pongPresence() { RegisterMessageSink(this, 2); }        // inlined in the original
     ~pongPresence() override { UnregisterMessageSink(this); }   // [0] @ 0x823C82A8
@@ -66,6 +67,4 @@ private:
     int32_t m_shown[kUserCount] = {};   // +0x04  an Activity, the last one that the console was told
     int32_t m_wanted[kUserCount] = {};  // +0x14
 };
-#if defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 4
-static_assert(sizeof(pongPresence) == 0x24, "pongPresence layout");
-#endif
+TT_ASSERT_SIZE(pongPresence, 0x24);

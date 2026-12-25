@@ -118,7 +118,7 @@ public:
 };
 
 /** camShot — vtable @ 0x82035CFC, a state of camShotMgr that does nothing itself. */
-class camShot final : public pongnet::State {
+class camShot final : public fsmState {
 public:
     const char* GetName() const override { return GetShotName(); }   // [13] @ 0x82165448
 
@@ -136,10 +136,10 @@ private:
  * machine, which is the second base and begins at +0x04. Nothing registers the manager as
  * a receiver of messages.
  */
-class camShotMgr final : public pongMessageSink, public pongnet::StateMachine {
+class camShotMgr final : public msgMsgSink, public fsmMachine {
 public:
     void Process(const pongMessage* /*message*/) override {}
-    ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the state machine has work to do; through StateMachine 0x82166E38
+    ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the state machine has work to do; through fsmMachine 0x82166E38
     void Update() override;                               // [4]  @ 0x82165458
     void CreateStates(void* argument) override;                         // [8]  @ 0x82165468
     void DestroyStates() override;                        // [9]  @ 0x82165558
@@ -164,7 +164,7 @@ public:
 /**
  * pongCameraMgr — vtables @ 0x82035E24 and 0x82035EA8, 0x3C bytes.
  */
-class pongCameraMgr : public sgNode, public pongMessageSink {
+class pongCameraMgr : public sgNode, public msgMsgSink {
 public:
     static constexpr int kFrameCount = 2;
 
@@ -176,7 +176,7 @@ public:
 
     /** Also becomes g_pCameraMgr. Expanded inline in the original. */
     pongCameraMgr();
-    ~pongCameraMgr() override;                            // [0]  @ 0x821658E0; through pongMessageSink 0x82166DB8
+    ~pongCameraMgr() override;                            // [0]  @ 0x821658E0; through msgMsgSink 0x82166DB8
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x821657F8
     void RegisterFields() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x82165830 (was GetKey)

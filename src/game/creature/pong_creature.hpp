@@ -63,7 +63,7 @@ struct pongCreatureType {
     pongDrawable*       m_drawable = nullptr;  // +0x14
     void*               m_fragType = nullptr;  // +0x18  the collision skeleton is only driven when this is set
     void*               m_pSkeletonData = nullptr;  // +0x1C
-    uint8_t             m_pad20[0x40];         // +0x20
+    uint8_t             m_reservedAfterSkeletonData[0x40];  // +0x20  purpose unknown
     grcTextureDictionary* m_textures = nullptr;  // +0x60
 };
 
@@ -112,31 +112,27 @@ struct pongCreature : rage::datBase, phUpdateObject {
     pcrAnimObserver*      m_animObserver;    // +0x0C0
     uint8_t               m_isInRally;       // +0x0C4
     uint8_t               m_isSwingQueued;   // +0x0C5  "Player %d is queueing a swing"
-    uint8_t               m_padC6[2];        // +0x0C6
     int32_t               m_playMode;        // +0x0C8  see pongCreature_SetPlayMode
     int32_t               m_playerIndex;     // +0x0CC
     float                 m_alpha;           // +0x0D0  see pongPlayer::UpdateAlpha
     uint8_t               m_isVisible;       // +0x0D4
     bool                  m_drawsSilhouette;  // +0x0D5  only its shape, in one color
-    uint8_t               m_padD6[2];        // +0x0D6
     /** One buffer for each of the two frames, and what was drawn last. */
     float               (*m_skinMatrices[3])[16];  // +0x0D8
-    uint8_t               m_unkE4;           // +0x0E4
+    uint8_t               m_reservedAfterSkinMatrices;  // +0x0E4  purpose unknown
     uint8_t               m_hasPendingTeleport;  // +0x0E5
     uint8_t               m_isEmoteStarted;  // +0x0E6
     uint8_t               m_isPointOver;     // +0x0E7
     uint8_t               m_isDrawn;         // +0x0E8  set when it is drawn
-    uint8_t               m_padE9[3];        // +0x0E9
     pongHairData*         m_hairData;        // +0x0EC
     uint8_t               m_hasLookAt;       // +0x0F0
-    uint8_t               m_padF1[3];        // +0x0F1
     pongLookAtDriver*     m_lookAtDriver;    // +0x0F4
     pongLookAtController* m_lookAtController;  // +0x0F8
-    void*                 m_unkFC;           // +0x0FC
+    void*                 m_pReservedMemory;  // +0x0FC  freed with the creature, nothing sets it; purpose unknown
     void*                 m_blendShapeController;  // +0x100
-    uint8_t               m_pad104[0x0C];    // +0x104
+    uint8_t               m_paddingBeforeTeleport[0x0C];  // +0x104
     PendingTeleport       m_pendingTeleport;  // +0x110
-    uint8_t               m_pad154[0x0C];    // +0x154
+    uint8_t               m_paddingAfterTeleport[0x0C];  // +0x154
     void**                m_pClothObjects;   // +0x160  the first one is the ball
     uint16_t              m_clothObjectCount;  // +0x164
     uint16_t              m_clothObjectCapacity;  // +0x166  capacity of m_pClothObjects
@@ -195,7 +191,7 @@ struct CreatureAnimationRequest {
     float m_matrix[4][4];   // +0x00  the identity: the clip says where the creature stands
     const char* m_clipName;  // +0x40  see pongCreatureType
     float m_startTime;      // +0x44  in seconds
-    uint8_t m_pad48[8];     // +0x48
+    uint8_t m_paddingAfterStartTime[8];  // +0x48
 };
 extern CreatureAnimationRequest g_creatureAnimationRequests[2];     // @ 0x82619A30, one per player
 

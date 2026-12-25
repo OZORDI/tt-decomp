@@ -8,6 +8,7 @@
 #pragma once
 
 #include "ph_inst.hpp"
+#include "platform/layout.h"
 #include "ph_soft_body.hpp"
 #include "ph_verlet_cloth.hpp"
 
@@ -42,7 +43,7 @@ struct phClothVerletInst : rage::phInst {
 
     uint32_t m_pReserved;  // +0x50  a pointer, purpose unknown
 };
-static_assert(sizeof(void*) != 4 || sizeof(phClothVerletInst) == 0x54, "phClothVerletInst");
+TT_ASSERT_SIZE(phClothVerletInst, 0x54);
 
 /** [vtable @ 0x82071C34] */
 struct environmentClothLayout {

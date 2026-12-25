@@ -37,15 +37,18 @@ void SetToIdentity(AnimFrame* frame) {
 
 /** mfRegisteredPlayback::mfRegisteredPlayback @ 0x8222B1E8 | size: 0x3D8 */
 mfRegisteredPlayback::mfRegisteredPlayback(mfRegistrationCurveData* curve, std::vector<mfMotionClipRAGE*>* clips)
-    : m_curve(curve), m_frame(&m_ownFrame), m_clips(clips), m_mover(kIdentity), m_root(kIdentity),
-      m_masterRoot(kIdentity) {
+    : m_curve(curve), m_frame(&m_ownFrame), m_clips(clips) {
+    m_mover.SetIdentity();
+    m_root.SetIdentity();
+    m_masterRoot.SetIdentity();
     AnimFrame_InitFromClip(m_frame, (*m_clips)[0]->m_animation);
     SetToIdentity(m_frame);
 
-    m_clipMatrices.resize(m_clips->size(), kIdentity);
+    m_clipMatrices.resize(m_clips->size());
     m_controllers.resize(m_clips->size(), nullptr);
     for (size_t i = 0; i < m_clips->size(); ++i) {
         m_controllers[i] = new mfNativeAnimationController((*m_clips)[i]);
+        m_clipMatrices[i].SetIdentity();
     }
     m_registeredRoot = new mfRegisteredRoot(curve, m_clips);
 }
@@ -116,6 +119,11 @@ void mfRegisteredPlayback::Update(float timeStep, const std::vector<float>& weig
     }
 }
 
+/** For an event of the curve. The original evaluates the curve, too, but does not use the frames or the name. */
+static void DebugPrintEvent(const mfRegistrationCurveData& curve, const std::string& /*name*/, float u) {
+    curve.GetFrames(u);
+}
+
 /** mfRegisteredPlayback::DebugPrint @ 0x8222B8F8 | size: 0x5D0 */
 void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const std::vector<float>& frames) const {
     if (!s_printsPlayback) {
@@ -155,8 +163,8 @@ void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const s
                           (float)std::fmod((double)clock, (double)m_curve->m_masterClockFrames));
         }
     }
-    // The original also looks up the frames for two texts, "no_masterclock"
-    // and "no_interrupt", without printing anything.
+    DebugPrintEvent(*m_curve, "no_masterclock", m_u);
+    DebugPrintEvent(*m_curve, "no_interrupt", m_u);
     rage_DebugLog("\n");
 }
 

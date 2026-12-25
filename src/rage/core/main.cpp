@@ -17,6 +17,7 @@
 #include "game/match/pong_context.hpp"
 #include "game/match/render_thread.hpp"
 #include "graphics/grc_setup.hpp"
+#include "platform/host_heap.h"
 #include "rage/archives.hpp"
 #include "rage/dirty_disc.hpp"
 #include "rage/fiAssetManager.hpp"
@@ -26,6 +27,7 @@
 #include "rage/pgStreamer.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/sys_param.hpp"
+#include "rage/time_base.h"
 #include "xam/winsock.h"
 #include "xam/xapi.h"
 
@@ -39,9 +41,15 @@ extern void* g_pMatchData;                                  // @ 0x825EAB2C  the
 extern uint32_t g_ringBufferPrimarySize;                    // @ 0x825C9060
 extern uint32_t g_ringBufferSecondarySize;                  // @ 0x825C9064
 extern uint32_t g_ringBufferSegmentCount;                   // @ 0x825EB9E4
-extern bool g_unk_825EB9EC;                                 // @ 0x825EB9EC  bit 0 of the flags that make the device
+extern bool g_usesDoubleBuffer;                                 // @ 0x825EB9EC  bit 0 of the flags that make the device
 extern "C" int32_t g_dynamicBufferCount;                    // @ 0x825C9A6C
 extern "C" uint32_t g_prngState[2];                         // @ 0x825CA2C8  value, carry
+
+// Only main writes these four: nothing in the game reads them.
+bool g_hasSpareNormalNumber;                                // @ 0x825CA2D0  of the random numbers
+float g_spareNormalNumber;                                  // @ 0x825CA2D4
+bool g_hasGameHeap;                                         // @ 0x8260642C
+bool g_isStarting = true;                                   // @ 0x825C583E
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Options of the command line
@@ -90,13 +98,15 @@ static void* LoadMainArchive(char (&name)[0x100]) {
 }
 
 /** The archives have been mounted by now, and only the first one is in memory. */
-static void UnloadMainArchive(void* memory) {
+static void UnmountMainArchive() {
+    if (!IsStartedFromDisc()) {
+        return;
+    }
     char root[0x100];
     std::snprintf(root, sizeof(root), "%s\\", g_archiveRoot);
     fiDevice::Unmount(root);
     delete g_archives[0].m_packfile;
     g_archives[0].m_packfile = nullptr;
-    sysMemAllocator_Free(memory);
 }
 
 static const char* GetAssetFolder() {
@@ -126,11 +136,12 @@ static pongRenderThread* GetRunningRenderThread() {
     return thread != nullptr && thread->m_bRunning ? thread : nullptr;
 }
 
-/** main @ 0x820C0378 | size: 0x7C8 */
+/** GameMain @ 0x820C0378 | size: 0x7C8 */
 static int GameMain() {
+    const char* const assetPath = IsStartedFromDisc() ? s_discAssetFolder : s_devkitAssetFolder;
     grcDirtyDisc* const dirtyDisc = new grcDirtyDisc;
     g_dirtyDisc = dirtyDisc;
-    dirtyDisc->m_pAssetPath = IsStartedFromDisc() ? s_discAssetFolder : s_devkitAssetFolder;
+    dirtyDisc->m_pAssetPath = assetPath;
     SetupDirtyDisc();
     g_maxMounts = 20;
     g_packfileOpenFileCount = 100;
@@ -143,21 +154,21 @@ static int GameMain() {
     g_ringBufferPrimarySize = 0x8000;
     g_ringBufferSecondarySize = static_cast<uint32_t>(ringBufferMegabytes) << 20;
     g_ringBufferSegmentCount = static_cast<uint32_t>(ringBufferSegments);
-    g_unk_825EB9EC = !s_noDoubleBufferOption.IsSet();
+    g_usesDoubleBuffer = !s_noDoubleBufferOption.IsSet();
     g_dynamicBufferCount = s_singleBufferVertsOption.IsSet() ? 1 : 4;
 
     // A second heap for the shell. The host's heap has no limits, so there it is not made.
-    static sysMemSimpleAllocator heap;         // on the stack in the original
-    const bool hasHeap = rage_GetThreadAllocator() != nullptr;
-    if (hasHeap) {
+    sysMemSimpleAllocator heap;
+    g_hasGameHeap = true;
+    if (!HOST_HEAP_IS_UNLIMITED) {
         sysMemSimpleAllocator_Constructor(&heap, 0x1B00000, 1);
     }
 
-    int64_t ticks;
-    QueryPerformanceCounter(&ticks);
-    const uint32_t seed = static_cast<uint32_t>(ticks) & 0x8FFFFFFF;
+    const uint32_t seed = static_cast<uint32_t>(ReadTimeBase()) & 0x8FFFFFFF;
     g_prngState[0] = seed != 0 ? seed : 1;
     g_prngState[1] = (seed >> 16 | seed << 16) ^ seed;
+    g_hasSpareNormalNumber = false;
+    g_spareNormalNumber = 0.0f;
 
     if (!s_noClothNetOption.IsSet()) {
         g_clothNetOption.Set("");
@@ -189,15 +200,17 @@ static int GameMain() {
     params.m_callback = [] {};      // @ 0x8210CBD0, an empty function
     params.m_demoText = nullptr;
     params.m_maxShaderPresets = 0x200;
-    params.m_heap = hasHeap ? &heap : nullptr;
-    params.m_unk28 = 0x40;
-    params.m_unk2C = 4;
+    params.m_heap = HOST_HEAP_IS_UNLIMITED ? nullptr : &heap;
+    params.m_reservedAfterHeap = 0x40;
+    params.m_reservedAtEnd = 4;
     g_pShell = new pongShell;
     g_pShell->Start(&params);
+    g_isStarting = false;
     g_pShell->m_bUpdateEnabled = true;
 
     if (IsStartedFromDisc()) {
-        UnloadMainArchive(archiveMemory);
+        UnmountMainArchive();
+        sysMemAllocator_Free(archiveMemory);
     }
 
     g_pShell->m_bRunning = true;
@@ -224,7 +237,7 @@ static int GameMain() {
     g_pMatchData = nullptr;
     delete g_pGameData;
     g_pGameData = nullptr;
-    if (hasHeap) {
+    if (!HOST_HEAP_IS_UNLIMITED) {
         sysMemSimpleAllocator_Destroy(&heap);       // its destructor
     }
     return 0;

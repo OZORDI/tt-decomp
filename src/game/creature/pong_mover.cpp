@@ -52,9 +52,9 @@ pongMover::pongMover(const rage::ResourceMap& map) {
 pongMover::~pongMover() {}
 
 /** pongMover::Reset @ 0x820C9F40 | size: 0x13C */
-void pongMover::Reset(bool isLocalPlayer) {
+void pongMover::Reset(bool isServer) {
     float rest[16];
-    CalcInitMatrix(rest, this, isLocalPlayer);
+    CalcInitMatrix(rest, this, isServer);
 
     if (!m_creature) {
         rage_DebugLog("WTF");
@@ -81,18 +81,18 @@ void pongMover::Reset(bool isLocalPlayer) {
     m_standingTime = 0.0f;
     m_usesSpeedUpAcceleration = 0;
     m_isStickIgnored = 0;
-    m_unk86 = 0;
-    std::memset(m_unkD0, 0, sizeof(m_unkD0));
+    m_isStickForgotten = 0;
+    std::memset(m_reservedVector, 0, sizeof(m_reservedVector));
 }
 
 /**
  * pongMover::CalcInitMatrix @ 0x820CAC78 | size: 0x29C
  *
  * In a network game the other machine may have sent a rest matrix; otherwise
- * the creature waits at the back of its half, and the local player's stands a
+ * the creature waits at the back of its half, and that of the server stands a
  * little to one side.
  */
-void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLocalPlayer) {
+void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isServer) {
     std::memcpy(matrix, &g_identityMatrix, sizeof(g_identityMatrix));
 
     const gdGameData* slots = g_pGameData;
@@ -109,7 +109,7 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
         return;
     }
 
-    if (isLocalPlayer && g_useDebugRestMatrix) {
+    if (isServer && g_useDebugRestMatrix) {
         std::memcpy(matrix, g_debugRestMatrix, 16 * sizeof(float));
         return;
     }
@@ -121,7 +121,7 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
     matrix[13] = GetPlayerCharData(player).m_pCreature->m_rootPosY;
     const uint8_t courtSide = slots->m_bFarSide[player];
     matrix[14] = courtSide ? lower[2] : upper[2];
-    if (isLocalPlayer) {
+    if (isServer) {
         matrix[12] = courtSide ? -kServeOffset : kServeOffset;
     }
     if (GetPlayerCharData(player).m_pCreature->m_bFacingDownNegZ != courtSide) {

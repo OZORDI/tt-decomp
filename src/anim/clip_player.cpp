@@ -55,7 +55,7 @@ float replaySpeedEnvelope::Evaluate() const {
 }
 
 /**
- * gdReplayMgr_GetPlaybackSpeed @ 0x821CCBD0 (was util_CBD0) | size: 0x1A4
+ * gdReplayMgr_GetPlaybackSpeed @ 0x821CCBD0 | size: 0x1A4
  *
  * While the curve runs, values up to one half blend from normal speed to
  * m_speed, and larger ones from m_speed down to zero.

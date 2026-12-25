@@ -15,11 +15,11 @@
 #include "rage/data/dat_base.hpp"
 #include "training_tips.hpp"
 
-/** rage::atSingleton<pongHelpTipMgr>, object at *0x8271A338  [vtable @ 0x82059234, sink @ 0x82059240], 0x20 bytes */
-class pongHelpTipMgr : public rage::datBase, public pongMessageSink {
+/** rage::atSingleton<helpTipsManager>, object at *0x8271A338  [vtable @ 0x82059234, sink @ 0x82059240], 0x20 bytes */
+class helpTipsManager : public rage::datBase, public msgMsgSink {
 public:
-    pongHelpTipMgr() {}         // expanded inline
-    ~pongHelpTipMgr() override;                         // [0] @ 0x822C0240 (body 0x82116420)
+    helpTipsManager() {}         // expanded inline
+    ~helpTipsManager() override;                         // [0] @ 0x822C0240 (body 0x82116420)
 
     static void Create();                               // @ 0x822BFCC8
     void Init();                                        // @ 0x82116490
@@ -28,7 +28,7 @@ public:
     void Process(const pongMessage* message) override;    // sink [1] @ 0x82116EB0
 
     /** Opens the dialog of the tips. @ 0x82117208 */
-    void EnterDialogState() __asm__("_dialogManager_ShowDialogs");
+    void EnterDialogState();
     /** Takes the waiting tips of a controller back. -1 stands for all of them. @ 0x82117290 */
     void Retract(int controller);
 
@@ -43,7 +43,7 @@ public:
 
     // the sink base is at +0x04
     XmlTree m_tree;                     // +0x08
-    xmlArray<tipDataBase*> m_tips;      // +0x18
+    xmlArray<tipData*> m_tips;      // +0x18
 
 private:
     void OnPointEnded(int player);                                      // @ 0x82117490
@@ -51,7 +51,7 @@ private:
     static bool CanShow();                                              // @ 0x82117FA8
     /** False if the player does not play with a controller or another tip waits. @ 0x82117068 */
     bool Show(int player, int dialogId);
-    void OnClosed() __asm__("_pg_7420_w");                              // @ 0x82117420
+    void OnClosed();                                                    // @ 0x82117420
 
     /** Whether one hit is what the tip is about. @ 0x82117A68 */
     bool MatchesHitTip(const hitTipData& tip, const gdStatsGame::Hit& hit) const;
@@ -63,4 +63,4 @@ private:
     void CheckFirstServeTip(int player, firstServeTipData& tip);        // @ 0x821177B8
 };
 
-extern pongHelpTipMgr* g_pHelpTipsManager;      // @ 0x8271A338
+extern helpTipsManager* g_pHelpTipsManager;      // @ 0x8271A338

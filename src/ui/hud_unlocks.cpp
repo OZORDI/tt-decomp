@@ -65,7 +65,7 @@ hudUnlocks::hudUnlocks() {
     m_character = 0;
     m_selection = 0;
     SetMovie("unlockable", 2000, 2000, 2000, 2000, 0x1400);
-    m_unk50 = 200.0f;
+    m_reservedBeforeControllers = 200.0f;
     m_sortKey = 3.0f;
 }
 
@@ -193,13 +193,13 @@ void hudUnlocks::UpdateDetails(rage::swfCONTEXT* movie) {
     const gdUnlockItemData* const item = g_pUnlockMgr->GetGroup(group)->FindItem(text);
     if (item == nullptr) {
         // Outfits without rules. The first two come with the character.
-        bool isUnknown = true;
+        bool hasNoHint = true;
         if ((selection == SELECTION_FIRST_OUTFIT || selection == SELECTION_FIRST_OUTFIT + 1) &&
             g_pUnlockMgr->IsLocked(m_controller, UNLOCK_GROUP_CHARACTERS, characterName)) {
             CopyLocalizedText("hint_unlock_outfitab", m_methodText, sizeof(m_methodText));
-            isUnknown = false;
+            hasNoHint = false;
         }
-        if (isUnknown) {
+        if (hasNoHint) {
             m_methodText[0] = '\0';
             m_unlockedText[0] = '\0';
         }
@@ -209,19 +209,19 @@ void hudUnlocks::UpdateDetails(rage::swfCONTEXT* movie) {
         bool hasHint = false;
         for (int i = 0; i < item->m_rules.m_count && !hasHint; ++i) {
             const gdUnlockRuleData* const rule = item->m_rules[i]->m_pRule;
-            hasHint = rule->m_pHint != nullptr && IsRuleAvailable(rule, m_controller);
+            hasHint = rule->m_hint.m_pText != nullptr && IsRuleAvailable(rule, m_controller);
         }
         if (hasHint) {
             const char* hint = nullptr;
             while (hint == nullptr) {
                 const gdUnlockRuleData* const rule = item->m_rules[NextRandom() % item->m_rules.m_count]->m_pRule;
-                if (rule->m_pHint != nullptr && IsRuleAvailable(rule, m_controller)) {
-                    hint = rule->m_pHint;
+                if (rule->m_hint.m_pText != nullptr && IsRuleAvailable(rule, m_controller)) {
+                    hint = rule->m_hint;
                 }
             }
             CopyLocalizedText(hint, m_methodText, sizeof(m_methodText));
         } else {
-            rage_DebugLog("No rule hints available to unlock [%s], group [%d]", item->m_pName, group);
+            rage_DebugLog("No rule hints available to unlock [%s], group [%d]", item->m_name.m_pText, group);
             m_methodText[0] = '\0';
         }
     } else {

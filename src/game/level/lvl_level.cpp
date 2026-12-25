@@ -54,9 +54,9 @@ void ReleaseTexture(grcTexture*& texture) {
 
 /** lvlLevelPiece::lvlLevelPiece @ 0x82241B30 | size: 0xCC */
 lvlLevelPiece::lvlLevelPiece(const rage::ResourceMap& map) :
-    sgPhysicalObject(map), m_pSkeleton(m_pSkeleton), m_unk84(m_unk84) {
+    sgPhysicalObject(map), m_pSkeleton(m_pSkeleton), m_pReservedAfterSkeleton(m_pReservedAfterSkeleton) {
     rage::RelocateObject(m_pSkeleton, map);
-    rage::Relocate(m_unk84, map);
+    rage::Relocate(m_pReservedAfterSkeleton, map);
 }
 
 /** lvlLevelPiece::~lvlLevelPiece @ 0x82241288 | size: 0x80 */
@@ -180,10 +180,10 @@ void lvlLevel::Draw() {
     };
     if (!m_isActive) {
         if (g_forceFloorDrawOption.IsSet()) {
-            draw(PIECE_0);
+            draw(PIECE_FLOOR);
             if (m_pieceCount >= 8) {    // the original does not ask for 10
-                draw(PIECE_8);
-                draw(PIECE_9);
+                draw(PIECE_FLOOR_EXTRA);
+                draw(PIECE_FLOOR_IN_REFLECTION);
             }
         }
         return;
@@ -191,8 +191,8 @@ void lvlLevel::Draw() {
     for (int i = std::min<int>(m_pieceCount - 1, LAST_DRAWN_PIECE); i >= 0; --i) {
         draw(i);
     }
-    if (m_pieceCount > PIECE_11 && m_pPieces[PIECE_11] != nullptr) {
-        m_pPieces[PIECE_11]->SaveDrawData();
+    if (m_pieceCount > PIECE_REFLECTION_ONLY && m_pPieces[PIECE_REFLECTION_ONLY] != nullptr) {
+        m_pPieces[PIECE_REFLECTION_ONLY]->SaveDrawData();
     }
 }
 
@@ -288,4 +288,5 @@ void lvlTableTop::PublishTableSize() const {
     table.m_extentX  = size.x;
     table.m_surfaceY = bound->m_boxMax.y - netHeight;
     table.m_extentZ  = size.z;
+    table.m_extentW  = size.w;
 }
