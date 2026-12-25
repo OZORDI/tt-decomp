@@ -89,7 +89,7 @@ void pongPlayer::Draw(bool isFrontEnd) {
         }
     }
     if (m_pReticle != nullptr) {
-        m_pReticle->SaveDrawData();
+        m_pReticle->Draw();
     }
 }
 
