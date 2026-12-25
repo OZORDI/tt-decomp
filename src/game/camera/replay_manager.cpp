@@ -26,14 +26,14 @@ void Wait(void* pEvent) { sysThread_WaitTimeout(pEvent, kForever); }
 
 }  // namespace
 
-/** gdReplayMgr::gdReplayMgr @ 0x821CB418 | size: 0x510 (was atSingleton_B418) */
+/** gdReplayMgr::gdReplayMgr @ 0x821CB418 | size: 0x510 */
 gdReplayMgr::gdReplayMgr() = default;
 
 /** gdReplayMgr::~gdReplayMgr @ 0x821CA720, deleting destructor @ 0x821CB928 | size: 0x118 */
 gdReplayMgr::~gdReplayMgr() = default;
 
 /**
- * gdReplayMgr::CreateThread @ 0x821CBA70 | size: 0xF8 (was ref_fi_BA70)
+ * gdReplayMgr::CreateThread @ 0x821CBA70 | size: 0xF8
  */
 void gdReplayMgr::CreateThread() {
     m_pQuitEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
@@ -59,7 +59,7 @@ void gdReplayMgr::StopThread() {
     rage_DebugLog("[REPLAYMGR] Compression thread stopped");
 }
 
-/** gdReplayMgr::CompressionThreadFunc @ 0x821CADC0 | size: 0x110 (was pg_ADC0_g) */
+/** gdReplayMgr::CompressionThreadFunc @ 0x821CADC0 | size: 0x110 */
 void gdReplayMgr::CompressionThreadFunc(void* pParameter) {
     gdReplayMgr* const pReplay = static_cast<gdReplayMgr*>(pParameter);
     constexpr float kTolerance = 0.0005f;
@@ -82,7 +82,7 @@ void gdReplayMgr::CompressionThreadFunc(void* pParameter) {
     ExitThread(0);
 }
 
-/** gdReplayMgr::Init @ 0x821CBB68 | size: 0x598 (was xe_BB68) */
+/** gdReplayMgr::Init @ 0x821CBB68 | size: 0x598 */
 void gdReplayMgr::Init(const AnimSkeletonData* pFirst, const AnimSkeletonData* pSecond) {
     ReplayHeapScope useReplayHeap;
     m_heapSize = useReplayHeap.GetMemoryAvailable();
@@ -129,7 +129,7 @@ void gdReplayMgr::Init(const AnimSkeletonData* pFirst, const AnimSkeletonData* p
     Reset();
 }
 
-/** gdReplayMgr::Shutdown @ 0x821CC100 | size: 0x350 (was atSingleton_C100_g) */
+/** gdReplayMgr::Shutdown @ 0x821CC100 | size: 0x350 */
 void gdReplayMgr::Shutdown() {
     Reset();
 
@@ -172,7 +172,7 @@ void gdReplayMgr::Shutdown() {
                   ToKilobytes(available));
 }
 
-/** gdReplayMgr::Reset @ 0x821CC450 | size: 0x3E8 (was game_C450) */
+/** gdReplayMgr::Reset @ 0x821CC450 | size: 0x3E8 */
 void gdReplayMgr::Reset() {
     m_requestedState = kStopped;
     m_state = kStopped;

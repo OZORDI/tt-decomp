@@ -11,6 +11,7 @@
 #include "anim/pcr_swing.hpp"
 #include "game/network/pong_net_message.hpp"
 #include "game/network/pong_network_helpers.hpp"
+#include "platform/layout.h"
 
 // ── ball hits ───────────────────────────────────────────────────────────────
 
@@ -255,7 +256,7 @@ struct alignas(16) netSwingPlan {
     int16_t m_clipIndices[kClipCount] = {-1, -1, -1};   // +0x140  clips of the plan, -1 for none
     bool    m_isSwinging;                           // +0x146  not initialised
 };
-static_assert(sizeof(void*) != 4 || sizeof(netSwingPlan) == 0x150, "wrong netSwingPlan layout");
+TT_ASSERT_SIZE(netSwingPlan, 0x150);
 
 /**
  * SwingStartedMessage — vtable @ 0x8206F4D8. Start of a swing of the sending player.

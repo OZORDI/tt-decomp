@@ -5,6 +5,7 @@
 #pragma once
 
 #include "game/pong_draw_bucket.hpp"
+#include "platform/layout.h"
 #include "sg_drawable.hpp"
 
 /**
@@ -58,4 +59,4 @@ public:
     uint32_t m_pArchetype = 0;              // +0x78  phArchetype
     uint32_t m_pObject = 0;                 // +0x7C  phDemoObject
 };
-static_assert(sizeof(void*) != 4 || sizeof(sgPhysicalObject) == 0x80, "sgPhysicalObject");
+TT_ASSERT_SIZE(sgPhysicalObject, 0x80);

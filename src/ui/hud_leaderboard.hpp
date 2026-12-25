@@ -116,7 +116,7 @@ private:
     /** Clears the table. @ 0x8232EDE8 */
     void ClearRows(bool keepHeadings);
     void ShowColumnTitles(rage::swfCONTEXT* movie);         // @ 0x8232ECF0
-    void SetNumColumns();                                   // @ 0x8232EE48 (was SetColumnCount)
+    void SetNumColumns();                                   // @ 0x8232EE48
     void SetTitle();                                        // @ 0x8232EFA0
     void SetHeadings();                                     // @ 0x8232F100
 

@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "graphics/fx_light_shaft_tune.hpp"
+#include "platform/layout.h"
 
 #include <cstddef>
 
@@ -11,10 +12,8 @@
 
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 
-#if defined(__powerpc__)
-static_assert(offsetof(fxLightShaftTune, m_useSquareCookie) == 0xB4, "wrong fxLightShaftTune layout");
-static_assert(sizeof(fxLightShaftTune) == 0xC0, "size of fxLightShaftTune");
-#endif
+TT_ASSERT_OFFSET(fxLightShaftTune, m_useSquareCookie, 0xB4);
+TT_ASSERT_SIZE(fxLightShaftTune, 0xC0);
 
 // The constructor is at 0x823797F0, the function that creates an object at 0x82379978.
 
