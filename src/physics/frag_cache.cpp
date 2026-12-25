@@ -213,7 +213,7 @@ static float fragInst_GetWeight(const fragInst* inst, float distanceScale, bool 
         share = 1.0f;
     }
     const float ahead = 1.0f - position.z / distance;    // 0 behind the camera to 2 in front of it
-    const float weight = (ahead * 0.25f + 0.5f) * (1.0f - share);
+    const float weight = fmaf(ahead, 0.25f, 0.5f) * (1.0f - share);
     return (weight > 0.0f ? weight : 0.0f) / inst->m_viewRadius;
 }
 

@@ -300,7 +300,6 @@ void phBoundPolyhedron::CalculateCenter(phVec4* outCenter) const {
         total += weight;
     }
     *outCenter = phDivide3(*outCenter, total);
-    outCenter->w = 0.0f;
 }
 
 // ── Neighbors ──────────────────────────────────────────────────────────────

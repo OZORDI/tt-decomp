@@ -197,14 +197,14 @@ phBound& phBound::operator=(const phBound& source) = default;
 void phBound_CapsuleInertia(float mass, float radius, float length, phVec4* outInertia) {
     const float radiusSq = radius * radius;
     const float lengthSq = length * length;
-    const float inverse = 1.0f / (radius * 1.3333334f + length);
+    const float inverse = 1.0f / fmaf(radius, 1.3333334f, length);
 
-    const float along = (radius * 1.0666667f + length) * radiusSq * inverse * mass;
+    const float along = fmaf(radius, 1.0666667f, length) * radiusSq * inverse * mass;
     outInertia->y = along * 0.5f;
 
-    float across = radiusSq * radius * 1.6f + lengthSq * radius;
-    across += lengthSq * length * 0.25f;
-    across += radiusSq * length * 2.25f;
+    float across = fmaf(radiusSq * radius, 1.6f, lengthSq * radius);
+    across = fmaf(lengthSq * length, 0.25f, across);
+    across = fmaf(radiusSq * length, 2.25f, across);
     outInertia->x = across * inverse * mass * (1.0f / 3.0f);
     outInertia->z = outInertia->x;
 }
