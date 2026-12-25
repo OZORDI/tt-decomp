@@ -8,6 +8,7 @@
  */
 #pragma once
 
+#include "platform/platform.h"
 #include <cstdint>
 
 /** At the start of a resource file (0x20 bytes, big-endian). */
@@ -32,6 +33,10 @@ void* rage_AllocateResourceMemory(uint32_t size);
  * @ 0x820F90D0
  */
 bool rage_FreeResourceMemory(void* pointer);
+#if !TT_PLATFORM_XBOX360
+/** Only the host: whether a pointer is in a block. Nothing is freed. */
+bool hostResource_Contains(const void* pointer);
+#endif
 
 /**
  * Loads a resource file of the given version, or returns null. `base` is the
