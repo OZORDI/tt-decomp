@@ -274,17 +274,22 @@ rage::snSession* GetSession(int index) {
 
 // ── time formatting ─────────────────────────────────────────────────────────
 
+/** The low word of a 64 bit number, as the original converts it. */
+static uint32_t ToUnsigned(float value) {
+    return static_cast<uint32_t>(static_cast<int64_t>(value));
+}
+
 /** FormatTime @ 0x8239BE30 | size: 0xFC */
 void FormatTime(char* text, float seconds) {
     const bool isNegative = seconds < 0.0f;
     if (isNegative) {
         seconds = -seconds;
     }
-    const int minutes = static_cast<int>(seconds * 0.016666668f);
+    const uint32_t minutes = ToUnsigned(seconds * 0.016666668f);
     const float remainder = seconds - static_cast<float>(minutes) * 60.0f;
-    const int wholeSeconds = static_cast<int>(remainder);
-    const int milliseconds =
-        static_cast<int>((remainder - static_cast<float>(wholeSeconds)) * 1000.0f);
+    const uint32_t wholeSeconds = ToUnsigned(remainder);
+    const uint32_t milliseconds =
+        ToUnsigned((remainder - static_cast<float>(wholeSeconds)) * 1000.0f);
     std::snprintf(text, kTimeTextSize, "%s%d:%2.2d:%3.3d", isNegative ? "-" : "",
                   minutes, wholeSeconds, milliseconds);
 }
@@ -300,7 +305,7 @@ const char* FormatTime(float seconds) {
 const char* FormatClockTime(const netClockTime& time) {
     static char s_text[kTimeTextSize];   // @ 0x8271A978
     std::snprintf(s_text, kTimeTextSize, "%d:%2.2d:%3.3d", time.m_seconds / 60,
-                  time.m_seconds % 60, static_cast<int>(time.m_fraction * 1000.0f));
+                  time.m_seconds % 60, ToUnsigned(time.m_fraction * 1000.0f));
     return s_text;
 }
 

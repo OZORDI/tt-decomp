@@ -41,6 +41,8 @@ AnimClip* FindClip(const fxAmbAnim* pEntry, const char* pName) {
 
 
 float s_turnDuration = 0.5f;            // @ 0x825C9A04
+constexpr float kAimSeconds = 0.3f;     // @ 0x825C4890, a writable global in the original
+constexpr float kReturnSeconds = 0.8f;  // @ 0x8202C4E4
 
 }  // namespace
 
@@ -193,7 +195,7 @@ void gmBallRobot::AimAtTarget() {
     m_toAngle = (target.x >= 0.0f ? 1.0f : -1.0f) * angle;
     m_fromAngle = 0.0f;
     m_turnTime = 0.0f;
-    s_turnDuration = 0.3f;                              // @ 0x825C4890, a writable global in the original
+    s_turnDuration = kAimSeconds;
 }
 
 /** gmBallRobot::Launch @ 0x82112710 | size: 0xDC */
@@ -216,7 +218,7 @@ void gmBallRobot::Launch() {
     PostGameMessage(msgGame::kRobotShotBall, 0x40, 0, nullptr);
 
     m_turnTime = 0.0f;
-    s_turnDuration = 0.8f;                              // @ 0x8202C4E4
+    s_turnDuration = kReturnSeconds;
     m_fromAngle = m_toAngle;
     m_toAngle = 0.0f;
 }

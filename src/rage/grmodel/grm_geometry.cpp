@@ -356,6 +356,30 @@ static inline void Accumulate(grcVector4& sum, const grcVector4& v) {
     sum.z += v.z;
 }
 
+/** Tangent and binormal of a vertex from its normal and the sums over its triangles. */
+static void GetTangents(const grcVector4& normal, const grcVector4& tangentSum, const grcVector4& binormalSum,
+                        grcVector4& tangent, grcVector4& binormal) {
+    grcVector4 source = tangentSum;
+    if (source.x == 0.0f && source.y == 0.0f && source.z == 0.0f) {
+        // The cosine is compared with an angle of 90 degrees, so this is always the y axis.
+        if (fabsf(normal.y) >= 3.14159274f * 0.5f) {
+            source = {1.0f, 0.0f, 0.0f, 0.0f};
+        } else {
+            source = {0.0f, 1.0f, 0.0f, 0.0f};
+        }
+    }
+    const float projection = Dot(source, normal);
+    tangent = {source.x - normal.x * projection, source.y - normal.y * projection, source.z - normal.z * projection,
+               0.0f};
+    Normalize(tangent);
+
+    binormal = {normal.y * source.z - normal.z * source.y, normal.z * source.x - normal.x * source.z,
+                normal.x * source.y - normal.y * source.x, 0.0f};
+    const float side = Dot(binormalSum, binormal) < 0.0f ? 1.0f : -1.0f;
+    binormal = {binormal.x * side, binormal.y * side, binormal.z * side, 0.0f};
+    Normalize(binormal);
+}
+
 /**
  * grmGeometry::ComputeNormals @ 0x820EC9F0 | size: 0xE48
  *
@@ -433,32 +457,23 @@ void grmGeometry::ComputeNormals() {
         }
     }
 
-    for (int i = 0; i < count; ++i) {
-        grcVector4& normal = normals[i];
-        Normalize(normal);
-
-        grcVector4 source = tangents[i];
-        if (source.x == 0.0f && source.y == 0.0f && source.z == 0.0f) {
-            // The cosine is compared with an angle of 90 degrees, so this is always the y axis.
-            if (fabsf(normal.y) >= 3.14159274f * 0.5f) {
-                source = {1.0f, 0.0f, 0.0f, 0.0f};
-            } else {
-                source = {0.0f, 1.0f, 0.0f, 0.0f};
-            }
+    int i = 0;
+    while (i < count) {
+        // Four vertices at a time, then the rest one by one.
+        const int batch = count - i >= 4 ? 4 : 1;
+        grcVector4 vertexTangents[4];
+        grcVector4 vertexBinormals[4];
+        for (int j = 0; j < batch; ++j) {
+            Normalize(normals[i + j]);
+            GetTangents(normals[i + j], tangents[i + j], binormals[i + j], vertexTangents[j], vertexBinormals[j]);
         }
-        const float projection = Dot(source, normal);
-        grcVector4 tangent = {source.x - normal.x * projection, source.y - normal.y * projection,
-                              source.z - normal.z * projection, 0.0f};
-        Normalize(tangent);
-
-        grcVector4 binormal = {normal.y * source.z - normal.z * source.y, normal.z * source.x - normal.x * source.z,
-                               normal.x * source.y - normal.y * source.x, 0.0f};
-        const float side = Dot(binormals[i], binormal) < 0.0f ? 1.0f : -1.0f;
-        binormal = {binormal.x * side, binormal.y * side, binormal.z * side, 0.0f};
-        Normalize(binormal);
-
-        vertices.SetNormal(i, &normal.x);
-        vertices.SetTangent(i, 0, &tangent.x, &binormal.x, &normal.x);
+        for (int j = 0; j < batch; ++j) {
+            vertices.SetNormal(i + j, &normals[i + j].x);
+        }
+        for (int j = 0; j < batch; ++j) {
+            vertices.SetTangent(i + j, 0, &vertexTangents[j].x, &vertexBinormals[j].x, &normals[i + j].x);
+        }
+        i += batch;
     }
 }
 

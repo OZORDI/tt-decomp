@@ -68,8 +68,8 @@ static pongGraphicsManager* GetGraphicsManager() {
     return static_cast<pongGraphicsManager*>(g_phShadowState);
 }
 
-/** pongShell::pongShell @ 0x822BC2D0 | size: 0x108 (was gameLoop_init_C2D0). The original does not set m_unk23C. */
-pongShell::pongShell() : m_unk23C(0) {}
+/** pongShell::pongShell @ 0x822BC2D0 | size: 0x108 (was gameLoop_init_C2D0). m_unk23C stays unset; nothing reads it. */
+pongShell::pongShell() {}
 
 /** pongShell::~pongShell @ 0x822BC3D8 | size: 0x68 — only what the base classes do. */
 pongShell::~pongShell() = default;
@@ -329,10 +329,10 @@ void pongShell::NextFrame() {
     }
     GetDrawBuckets()->m_postEffects[g_phFrameIndex] = effects;
 
-    g_phFrameIndex = (g_phFrameIndex + 1) % 2;
-    g_phFrameCounter = (g_phFrameCounter + 1) % 2;
+    g_phFrameIndex = (static_cast<int32_t>(g_phFrameIndex) + 1) % 2;
+    g_phFrameCounter = (static_cast<int32_t>(g_phFrameCounter) + 1) % 2;
     g_grmMemExportFrame = g_grmWriteFrame;
-    g_grmWriteFrame = (g_grmWriteFrame + 1) % static_cast<uint32_t>(g_grmMemExportFrameCount);
+    g_grmWriteFrame = (static_cast<int32_t>(g_grmWriteFrame) + 1) % g_grmMemExportFrameCount;
 
     if (shell.m_bClearColor) {
         static_cast<plrPlayerMgr*>(g_pPlayerMgr)->UpdateLoading();
