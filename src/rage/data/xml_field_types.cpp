@@ -19,51 +19,49 @@ int sscanf(const char* text, const char* format, ...);                  // @ 0x8
 }
 
 // Constants in the original too: each is one vtable pointer.
-const xmlNodeStructBool      g_boolFieldType;       // @ 0x825CAF80
-const xmlNodeStructChar      g_charFieldType;       // @ 0x825CAF84
-const xmlNodeStructString    g_stringFieldType;     // @ 0x825CAF88
-const xmlNodeStructShort     g_shortFieldType;      // @ 0x825CAF8C
-const xmlNodeStructInt       g_enumFieldType;       // @ 0x825CAF90
-const xmlNodeStructFloat     g_floatFieldType;      // @ 0x825CAF94
-const xmlNodeStructVector2   g_vec2FieldType;       // @ 0x825CAF98
-const xmlNodeStructVector3   g_vectorFieldType;     // @ 0x825CAF9C
-const xmlNodeStructVector4   g_vector4FieldType;    // @ 0x825CAFA0
-const xmlNodeStructMatrix34  g_matrixFieldType;     // @ 0x825CAFA4
-const xmlNodeStructArray<char> g_charArrayFieldType;  // @ 0x8271ACC8
-TT_SAME_OBJECT(g_xmlType_Int, g_enumFieldType);
-TT_SAME_OBJECT(g_vector2FieldType, g_vec2FieldType);
+const rage::xmlNodeStructBool      g_boolFieldType;       // @ 0x825CAF80
+const rage::xmlNodeStructChar      g_charFieldType;       // @ 0x825CAF84
+const rage::xmlNodeStructString    g_stringFieldType;     // @ 0x825CAF88
+const rage::xmlNodeStructShort     g_shortFieldType;      // @ 0x825CAF8C
+const rage::xmlNodeStructInt       g_intFieldType;        // @ 0x825CAF90
+const rage::xmlNodeStructFloat     g_floatFieldType;      // @ 0x825CAF94
+const rage::xmlNodeStructVector2   g_vector2FieldType;    // @ 0x825CAF98
+const rage::xmlNodeStructVector3   g_vectorFieldType;     // @ 0x825CAF9C
+const rage::xmlNodeStructVector4   g_vector4FieldType;    // @ 0x825CAFA0
+const rage::xmlNodeStructMatrix34  g_matrixFieldType;     // @ 0x825CAFA4
+const rage::xmlNodeStruct::xmlNodeStructArray<char> g_charArrayFieldType;  // @ 0x8271ACC8
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Single values
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** @ 0x821A8A38 | size: 0x44 — true for t, T, y, Y and 1. */
-bool xmlNodeStructBool::Load(void* field, const char* text) const {
+bool rage::xmlNodeStructBool::Load(void* field, const char* text) const {
     const char c = text[0];
     *static_cast<bool*>(field) = c == 't' || c == 'T' || c == 'y' || c == 'Y' || c == '1';
     return true;
 }
 
 /** @ 0x821A8A80 | size: 0x18 */
-void xmlNodeStructBool::Save(char* text, const void* field) const {
+void rage::xmlNodeStructBool::Save(char* text, const void* field) const {
     text[0] = static_cast<char>(*static_cast<const uint8_t*>(field) + '0');
     text[1] = '\0';
 }
 
 /** @ 0x821A8A98 | size: 0x10 */
-bool xmlNodeStructChar::Load(void* field, const char* text) const {
+bool rage::xmlNodeStructChar::Load(void* field, const char* text) const {
     *static_cast<char*>(field) = text[0];
     return true;
 }
 
 /** @ 0x821A8AA8 | size: 0x14 */
-void xmlNodeStructChar::Save(char* text, const void* field) const {
+void rage::xmlNodeStructChar::Save(char* text, const void* field) const {
     text[0] = *static_cast<const char*>(field);
     text[1] = '\0';
 }
 
 /** @ 0x821A8AC0 | size: 0x4C */
-bool xmlNodeStructString::Load(void* field, const char* text) const {
+bool rage::xmlNodeStructString::Load(void* field, const char* text) const {
     char** const string = static_cast<char**>(field);
     char* const copy = rage_strDuplicate(text);
     rage_free(*string);
@@ -72,7 +70,7 @@ bool xmlNodeStructString::Load(void* field, const char* text) const {
 }
 
 /** @ 0x821A8B10 | size: 0x34 — a null string is written as an empty one. */
-void xmlNodeStructString::Save(char* text, const void* field) const {
+void rage::xmlNodeStructString::Save(char* text, const void* field) const {
     const char* source = *static_cast<const char* const*>(field);
     if (source != nullptr) {
         while (*source != '\0') {
@@ -83,35 +81,35 @@ void xmlNodeStructString::Save(char* text, const void* field) const {
 }
 
 /** @ 0x821A8B48 | size: 0x3C */
-bool xmlNodeStructShort::Load(void* field, const char* text) const {
+bool rage::xmlNodeStructShort::Load(void* field, const char* text) const {
     *static_cast<int16_t*>(field) = static_cast<int16_t>(atoi(text));
     return true;
 }
 
 /** @ 0x821A8B88 | size: 0x18 */
-void xmlNodeStructShort::Save(char* text, const void* field) const {
+void rage::xmlNodeStructShort::Save(char* text, const void* field) const {
     std::sprintf(text, "%d", *static_cast<const int16_t*>(field));
 }
 
 /** @ 0x821A8BA0 | size: 0x3C */
-bool xmlNodeStructInt::Load(void* field, const char* text) const {
+bool rage::xmlNodeStructInt::Load(void* field, const char* text) const {
     *static_cast<int32_t*>(field) = atoi(text);
     return true;
 }
 
 /** @ 0x821A8BE0 | size: 0x14 */
-void xmlNodeStructInt::Save(char* text, const void* field) const {
+void rage::xmlNodeStructInt::Save(char* text, const void* field) const {
     std::sprintf(text, "%d", *static_cast<const int32_t*>(field));
 }
 
 /** @ 0x821A8BF8 | size: 0x3C */
-bool xmlNodeStructFloat::Load(void* field, const char* text) const {
+bool rage::xmlNodeStructFloat::Load(void* field, const char* text) const {
     *static_cast<float*>(field) = static_cast<float>(atof(text));
     return true;
 }
 
 /** @ 0x821A8C38 | size: 0x38 */
-void xmlNodeStructFloat::Save(char* text, const void* field) const {
+void rage::xmlNodeStructFloat::Save(char* text, const void* field) const {
     std::sprintf(text, "%f", *static_cast<const float*>(field));
 }
 
@@ -120,46 +118,46 @@ void xmlNodeStructFloat::Save(char* text, const void* field) const {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** @ 0x821A8C70 | size: 0x3C */
-bool xmlNodeStructVector2::Load(void* field, const char* text) const {
+bool rage::xmlNodeStructVector2::Load(void* field, const char* text) const {
     float* const v = static_cast<float*>(field);
     sscanf(text, "%f %f", &v[0], &v[1]);
     return true;
 }
 
 /** @ 0x821A8CB0 | size: 0x44 */
-void xmlNodeStructVector2::Save(char* text, const void* field) const {
+void rage::xmlNodeStructVector2::Save(char* text, const void* field) const {
     const float* const v = static_cast<const float*>(field);
     std::sprintf(text, "%f %f", v[0], v[1]);
 }
 
 /** @ 0x821A8CF8 | size: 0x40 */
-bool xmlNodeStructVector3::Load(void* field, const char* text) const {
+bool rage::xmlNodeStructVector3::Load(void* field, const char* text) const {
     float* const v = static_cast<float*>(field);
     sscanf(text, "%f %f %f", &v[0], &v[1], &v[2]);
     return true;
 }
 
 /** @ 0x821A8D38 | size: 0x50 */
-void xmlNodeStructVector3::Save(char* text, const void* field) const {
+void rage::xmlNodeStructVector3::Save(char* text, const void* field) const {
     const float* const v = static_cast<const float*>(field);
     std::sprintf(text, "%f %f %f", v[0], v[1], v[2]);
 }
 
 /** @ 0x821A8D88 | size: 0x44 */
-bool xmlNodeStructVector4::Load(void* field, const char* text) const {
+bool rage::xmlNodeStructVector4::Load(void* field, const char* text) const {
     float* const v = static_cast<float*>(field);
     sscanf(text, "%f %f %f %f", &v[0], &v[1], &v[2], &v[3]);
     return true;
 }
 
 /** @ 0x821A8DD0 | size: 0x5C */
-void xmlNodeStructVector4::Save(char* text, const void* field) const {
+void rage::xmlNodeStructVector4::Save(char* text, const void* field) const {
     const float* const v = static_cast<const float*>(field);
     std::sprintf(text, "%f %f %f %f", v[0], v[1], v[2], v[3]);
 }
 
 /** @ 0x821A8E30 | size: 0x7C */
-bool xmlNodeStructMatrix34::Load(void* field, const char* text) const {
+bool rage::xmlNodeStructMatrix34::Load(void* field, const char* text) const {
     float* const m = static_cast<float*>(field);
     sscanf(text, "%f %f %f %f %f %f %f %f %f %f %f %f",
            &m[0], &m[1], &m[2], &m[3], &m[4], &m[5], &m[6], &m[7], &m[8], &m[9], &m[10], &m[11]);
@@ -167,7 +165,7 @@ bool xmlNodeStructMatrix34::Load(void* field, const char* text) const {
 }
 
 /** @ 0x821A8EB0 | size: 0xA4 */
-void xmlNodeStructMatrix34::Save(char* text, const void* field) const {
+void rage::xmlNodeStructMatrix34::Save(char* text, const void* field) const {
     const float* const m = static_cast<const float*>(field);
     std::sprintf(text, "%f %f %f %f %f %f %f %f %f %f %f %f",
                 m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11]);
@@ -273,7 +271,7 @@ void WriteArray(char* text, const ArrayField<T>* array) {
  * As in the original, a number missing from the text repeats the one before it.
  */
 template <>
-bool xmlNodeStructArray<int>::Load(void* field, const char* text) const {
+bool rage::xmlNodeStruct::xmlNodeStructArray<int>::Load(void* field, const char* text) const {
     auto* const array = static_cast<ArrayField<int32_t>*>(field);
     rage_free(array->m_pElements);
     int value = 0;
@@ -289,13 +287,13 @@ bool xmlNodeStructArray<int>::Load(void* field, const char* text) const {
 
 /** @ 0x820DEA18 | size: 0xBC */
 template <>
-void xmlNodeStructArray<int>::Save(char* text, const void* field) const {
+void rage::xmlNodeStruct::xmlNodeStructArray<int>::Save(char* text, const void* field) const {
     WriteArray(text, static_cast<const ArrayField<int32_t>*>(field));
 }
 
 /** @ 0x821DC560 | size: 0xEC. */
 template <>
-bool xmlNodeStructArray<char>::Load(void* field, const char* text) const {
+bool rage::xmlNodeStruct::xmlNodeStructArray<char>::Load(void* field, const char* text) const {
     auto* const array = static_cast<ArrayField<signed char>*>(field);
     rage_free(array->m_pElements);
     int count = 0;
@@ -311,6 +309,6 @@ bool xmlNodeStructArray<char>::Load(void* field, const char* text) const {
 
 /** @ 0x821DC650 | size: 0xB4 */
 template <>
-void xmlNodeStructArray<char>::Save(char* text, const void* field) const {
+void rage::xmlNodeStruct::xmlNodeStructArray<char>::Save(char* text, const void* field) const {
     WriteArray(text, static_cast<const ArrayField<signed char>*>(field));
 }

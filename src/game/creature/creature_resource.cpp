@@ -67,7 +67,7 @@ pongCreatureType::pongCreatureType(const rage::ResourceMap& map)
     RelocateObject(m_drawable, map);
     m_drawable->CreateBoneBuffers();
     RelocateWith(m_fragType, map, [&map](void* type) {
-        rage::fragType_ResourceConstruct(static_cast<rage::fragTypeLayout*>(type), &map);
+        rage::fragType_ResourceConstruct(static_cast<rage::fragType*>(type), &map);
     });
     Relocate(m_pSkeletonData, map);
 }

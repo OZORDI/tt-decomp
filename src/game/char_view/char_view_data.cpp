@@ -7,6 +7,7 @@
 
 #include "game/char_view.hpp"
 #include "game/data/gd_char_data.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 
 #include <algorithm>
@@ -72,7 +73,7 @@ void charViewData::PostLoadProperties() {
     CharViewAxis& offset = m_axes[CHAR_VIEW_OFFSET];
     offset.m_min = std::min(offset.m_farValue, offset.m_nearValue);
     offset.m_max = std::max(offset.m_farValue, offset.m_nearValue);
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /**
@@ -124,7 +125,7 @@ void charViewData::AddValues() {
     registerFloat("DeadZone", m_deadZone);
     registerFloat("LowResTimer", m_lowResTimer);
     registerFloat("HighResTimer", m_highResTimer);
-    RegisterSerializedField(this, "DrawCharacterStall", &m_drawCharacterStall, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "DrawCharacterStall", &m_drawCharacterStall, &g_intFieldType, 0);
     registerFloat("ViewTransTimer", m_viewTransTimer);
     registerFloat("MinAudioMotorSpeed", m_minAudioMotorSpeed);
     registerFloat("MinFOV", m_axes[CHAR_VIEW_FOV].m_min);

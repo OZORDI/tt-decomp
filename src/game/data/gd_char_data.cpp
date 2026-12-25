@@ -12,6 +12,7 @@
 #include "xml_node_types.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/misc/asset_versions.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
@@ -224,11 +225,11 @@ bool gdAudData::IsType(uint32_t typeId) const {
 
 /** gdAudData::AddValues @ 0x822176D8 | size: 0x160 */
 void gdAudData::AddValues() {
-    RegisterSerializedField(this, "CharacterID", &m_characterId, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "CharacterID", &m_characterId, &g_intFieldType, 0);
     RegisterSerializedField(this, "AudioName", &m_pAudioName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AudioSuffix", &m_pAudioSuffix, &g_stringFieldType, 0);
     RegisterSerializedField(this, "IntroMusic", &m_pIntroMusic, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "PaddleSound", &m_paddleSound, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "PaddleSound", &m_paddleSound, &g_intFieldType, 0);
     RegisterSerializedField(this, "UseNewVO", &m_bUseNewVO, &g_boolFieldType, 0);
     RegisterSerializedField(this, "DoUpperBodyFoley", &m_bDoUpperBodyFoley, &g_boolFieldType, 0);
     RegisterSerializedField(this, "DoLowerBodyFoley", &m_bDoLowerBodyFoley, &g_boolFieldType, 0);
@@ -364,7 +365,7 @@ bool gdCharPlayerBias::IsType(uint32_t typeId) const {
 /** gdCharPlayerBias::AddValues @ 0x821D27B8 | size: 0x68 */
 void gdCharPlayerBias::AddValues() {
     RegisterSerializedField(this, "OpponentName", &m_pOpponentName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "BiasRating", &m_biasRating, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "BiasRating", &m_biasRating, &g_intFieldType, 0);
 }
 
 /** gdCharPlayerBias::GetTypeName @ 0x821D26B8 | size: 0xC */
@@ -421,10 +422,10 @@ void gdCharData::AddValues() {
     RegisterSerializedField(this, "ArenaLevel", &m_pArenaLevelName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "HomeLevel", &m_pHomeLevelName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "IsBoss", &m_bIsBoss, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "UISpin", &m_menuSkills[SKILL_SPIN], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "UISpeed", &m_menuSkills[SKILL_SPEED], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "UIPower", &m_menuSkills[SKILL_POWER], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "UIAccuracy", &m_menuSkills[SKILL_ACCURACY], &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "UISpin", &m_menuSkills[SKILL_SPIN], &g_intFieldType, 0);
+    RegisterSerializedField(this, "UISpeed", &m_menuSkills[SKILL_SPEED], &g_intFieldType, 0);
+    RegisterSerializedField(this, "UIPower", &m_menuSkills[SKILL_POWER], &g_intFieldType, 0);
+    RegisterSerializedField(this, "UIAccuracy", &m_menuSkills[SKILL_ACCURACY], &g_intFieldType, 0);
 }
 
 /** gdCharData::GetTypeName @ 0x821D1858 | size: 0xC */
@@ -437,7 +438,7 @@ void gdCharData::PostLoadProperties() {
     for (int32_t& skill : m_menuSkills) {
         skill = skill < 0 ? 0 : skill > 100 ? 100 : skill;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdCharData::PostLoadChildren @ 0x821D1B58 | size: 0x270 */

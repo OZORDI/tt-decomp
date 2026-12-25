@@ -23,7 +23,7 @@ class rlFriendsReader {
 public:
     enum Status : int32_t { kIdle = 0, kPending = 1, kSucceeded = 2, kFailed = 3 };
     enum NotifyCode : int32_t { kStatusChanged = 0 };
-    using Notifier = rlNotifier<rlFriendsReader, NotifyCode, void>;
+    using Notifier = rlNotifier<rlFriendsReader, void>;
 
     rlFriendsReader() = default;                        // inlined in the original
     ~rlFriendsReader();                                 // inlined in the original

@@ -13,7 +13,7 @@
 
 using rage::datBitBuffer;
 
-extern const float g_floatConstant4;                       // @ 0x825C7600 = -11.85f
+extern const float g_shotGravity;                       // @ 0x825C7600 = -11.85f
 
 namespace {
 
@@ -51,7 +51,7 @@ netBallHitData::netBallHitData() {
     m_gamePace = 0.0f;
     m_elasticity = 1.0f;
     m_extraCornerBounceAngle = 0.0f;
-    m_gravity = g_floatConstant4;
+    m_gravity = g_shotGravity;
     m_hitZone = 1;
     m_swingType = 0;
     m_rallyCount = 0;
