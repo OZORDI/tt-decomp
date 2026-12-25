@@ -92,21 +92,21 @@ void pongAudioManager::PlayMenuSound(const char* pCue) {
         pGroup = GetManager()->m_pHudGroup;
     }
 
-    uint32_t driverValue = 0;
+    uint32_t panTable = 0;
     if (std::strstr(aSound, "MENU_SCROLL_ANNOUNCER")) {
-        driverValue = 2;
+        panTable = 2;
     } else if (std::strstr(aSound, "MENU_SCROLL_CROWD")) {
-        driverValue = 7;
+        panTable = 7;
     } else if (std::strstr(aSound, "MENU_SCROLL_MUSIC")) {
         if (GetManager()->m_pMusicPlayer->IsPlaying(kPongMusicFrontend)) {
             return;
         }
-        driverValue = 5;
+        panTable = 5;
     } else if (std::strstr(aSound, "MENU_SCROLL_SPEECH")) {
-        driverValue = 1;
+        panTable = 1;
     }
     rage_DebugLog("[FLASH TRIGGERING SOUND] \"%s\" (frame %d)", pCue, g_frameNumber);
-    static_cast<pongAudioManager*>(g_pAudioManager)->Play2dSound(aSound, pGroup, driverValue, 1.0f, 0.0f);
+    static_cast<pongAudioManager*>(g_pAudioManager)->Play2dSound(aSound, pGroup, panTable, 1.0f, 0.0f);
 }
 
 /** pongAudioManager::Play2dSound @ 0x821B5ED8 | size: 0xE4 */

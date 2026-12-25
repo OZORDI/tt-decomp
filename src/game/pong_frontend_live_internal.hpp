@@ -40,7 +40,6 @@ constexpr int kSpectatorSession = 1;
 constexpr int kLobbySize = 2;                       // of an exhibition
 constexpr int kDefaultLevel = 4;                    // for an online match, until the host has chosen
 constexpr const char* kNothing = "-";               // @ 0x8205BF80
-constexpr int kStatusAnimation = 3;                 // of the ring of lights, see hudShell::SetStatus
 
 /** How far a gamer is on the way from the lobby to the match, see kGamerStep. */
 enum LobbyStep : int32_t { STEP_NONE = 0, STEP_IN_LOBBY = 1, STEP_SYNC = 2, STEP_ARBITRATION = 3, STEP_READY = 4 };
@@ -170,7 +169,7 @@ inline void pongFrontendLive::SetPreviousPage(int32_t page) {
 
 /** Takes the ring of lights away. */
 inline void pongFrontendLive::HideStatus() {
-    g_pShellContext->m_pHud->SetStatus(-1, -1, nullptr);
+    g_pShellContext->m_pHud->SetStatus(-1, hudShell::ANIM_NONE, nullptr);
 }
 
 /** Shows only the ring of lights until something has happened. */

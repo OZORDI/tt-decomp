@@ -300,8 +300,8 @@ void pongGameState::onExitState(int nextState) {
     g_pScreenCaptureMgr->m_onlinePauseCount = 0;
     g_pShell->m_bClearStencil = 0;
     if (g_pCutScenePlayer->m_isPlaying) {
-        int32_t unk = 0;
-        PostGameMessage(msgCS::kEndCurCutScene, kEventSendNow, 1, &unk);
+        int32_t isFadeWanted = 0;
+        PostGameMessage(msgCS::kEndCurCutScene, kEventSendNow, 1, &isFadeWanted);
     }
     g_canSkipCutScenes = 1;
     SetMatchEffects(false);

@@ -164,9 +164,9 @@ int LogicNetworkClient::OnMessageBase(const rage::rlPeerAddress* /*from*/, int c
         OnForceMatchTimeSync(buffer, connection);
     } else if (type == g_netNotifyAckMessageType.m_id) {
         uint32_t sequence = 0;
-        uint32_t unkFlag = 0;
+        uint32_t reservedFlag = 0;     // the sender always writes true
         buffer.ReadU32(&sequence, 32);
-        buffer.ReadU32(&unkFlag, 1);
+        buffer.ReadU32(&reservedFlag, 1);
         m_acks.ProcessSequence(static_cast<uint16_t>(sequence));
     } else {
         return kNotHandled;

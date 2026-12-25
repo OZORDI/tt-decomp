@@ -99,10 +99,10 @@ void hudLoadingScreen::interactiveTips::ShowTip() {
 /** hudLoadingScreen::interactiveTips::OnDialogClosed @ 0x8231E240 | size: 0x90 */
 void hudLoadingScreen::interactiveTips::OnDialogClosed() {
     const int answer = g_pDialogManager->m_answer;
-    if (answer == 1) {
+    if (answer == RESULT_YES) {             // next
         m_tip = g_pHelpTipsManager->FindReviewable(m_tip, 1, false);
         ShowTip();
-    } else if (answer == 3) {
+    } else if (answer == RESULT_CANCEL) {   // previous
         m_tip = g_pHelpTipsManager->FindReviewable(m_tip, -1, false);
         ShowTip();
     }

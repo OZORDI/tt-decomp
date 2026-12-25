@@ -41,7 +41,7 @@ constexpr float kSamePosition = 1e-6f;         // @ 0x82079B10, for each coordin
 constexpr float kAdjacencyTolerance = 1e-12f;  // @ 0x82079C58
 constexpr float kKeptVelocity = 0.975f;        // @ 0x82079FE4
 constexpr float kFixedWeight = 0.999999f;      // @ 0x82079D58
-constexpr int   kUnkC0Size = 32;
+constexpr int   kReservedTextSize = 32;
 
 phVec4 ToVector(const grcVector3& v) {
     return {v.x, v.y, v.z, 0.0f};
@@ -170,7 +170,7 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
         AlternateAllocatorScope usesTemporaryMemory;
         delete bound;
     }
-    m_reservedText = new char[kUnkC0Size];
+    m_reservedText = new char[kReservedTextSize];
     m_reservedText[0] = '\0';
 }
 

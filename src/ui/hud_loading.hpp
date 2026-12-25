@@ -171,6 +171,14 @@ protected:
     void UpdatePortraits();                     // @ 0x8231C410
     void DrawPortraits();                       // @ 0x8231C5F0
     void ResetPortraits();                      // expanded inline
+    /** Values of "LOADING_TYPE". The names are the original ones, from the script of the movie "ladderload". */
+    enum LoadingType : int {
+        OFFLINE_EXHIBITION = 0,
+        ONLINE_EXHIBITION = 1,
+        OFFLINE_TOURNAMENT = 2,
+        ONLINE_TOURNAMENT_1 = 3,    // before the first round
+        ONLINE_TOURNAMENT_2 = 4,    // between the rounds
+    };
     void SetLoadingType(int type);              // expanded inline
 
     PortraitState m_portraits[2];       // +0x1018  for each of the frames that are drawn in parallel
