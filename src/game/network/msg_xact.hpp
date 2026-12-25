@@ -65,12 +65,18 @@ struct GuestPtr {
     }
 };
 
+// What a function expects for a value that comes out of a file or of guest memory.
+template <typename T> T  PlainArgument(T value) { return value; }
+template <typename T> T  PlainArgument(BigEndian<T> value) { return value; }
+template <typename T> T* PlainArgument(GuestPtr<T> value) { return value; }
+
 // Calls the virtual function stored `slotOffset` bytes into the vtable of
 // `object`.
 template <typename Result = void, typename... Args>
 Result CallSlot(void* object, uint32_t slotOffset, Args... args) {
     const uint32_t vtable = *static_cast<uint32_t*>(object);
-    return reinterpret_cast<Result (*)(void*, Args...)>(FunctionInTable(vtable, slotOffset))(object, args...);
+    return reinterpret_cast<Result (*)(void*, decltype(PlainArgument(args))...)>(FunctionInTable(vtable, slotOffset))(
+        object, PlainArgument(args)...);
 }
 
 // A function whose 32-bit address is stored in guest memory.
@@ -751,6 +757,9 @@ static_assert(offsetof(Variable, m_index) == 0xF4 && sizeof(Variable) == 0xFC,
 
 void PostNotification(Engine* engine, Notification notification);    // @ 0x82449980
 Engine* DeleteEngine(Engine* engine, uint32_t flags);                // @ 0x8244A330
+RefCount* DeleteRefCount(RefCount* object, uint32_t flags);          // @ 0x82448F20
+uint32_t* DeleteCriticalSection(uint32_t* section, uint32_t flags);  // @ 0x82448F68
+ListNode* DeleteListNode(ListNode* node, uint32_t flags);            // @ 0x82448FB0
 Engine* DeleteEngineFromRefCount(void* refCount, uint32_t flags);    // @ 0x82449140
 int32_t AddRefFromRefCount(void* refCount);                          // @ 0x82449148
 int32_t ReleaseFromRefCount(void* refCount);                         // @ 0x82449150

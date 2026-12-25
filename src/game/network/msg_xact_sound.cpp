@@ -24,8 +24,10 @@ constexpr uint32_t kVtableTrack           = 0x820054A0;
 
 constexpr uint32_t kMemTagTrack        = 0x20848004;
 constexpr uint32_t kMemTagWave         = 0x20848008;
+constexpr uint32_t kMemTagSoundBase    = 0x20848060;
 
 constexpr uint32_t kSlotSoundDelete      = 0x04;
+constexpr uint32_t kSlotDetach           = 0x04;  // of what is observed
 constexpr uint32_t kSlotSoundGetRpcTable = 0x10;
 constexpr uint32_t kSlotEventFire        = 0x04;
 
@@ -118,6 +120,21 @@ Sound* Sound::ConstructSimple(Engine* engine, Cue* cue, SoundData* data) {
 }
 
 // ── playback ────────────────────────────────────────────────────────────────
+
+/** Sound::OnSourceDestroyed @ 0x824544F0 | size: 0x60 */
+void Sound::OnSourceDestroyed(void* source) {
+    CallSlot(source, kSlotDetach, static_cast<void*>(this));
+    CallSlot(this, kSlotSoundDelete, 1u);
+}
+
+/** Sound::DeleteBase @ 0x82454E60 | size: 0x58 */
+Sound* Sound::DeleteBase(uint32_t flags) {
+    Destroy();
+    if ((flags & 1) != 0) {
+        XMemFree(this, kMemTagSoundBase);
+    }
+    return this;
+}
 
 /**
  * Sound::SetState @ 0x824546B8 | size: 0x180
@@ -705,6 +722,12 @@ uint16_t Sound::GetRpcTableSizeTracked() {
 /** Sound::GetRpcTableSizeSimple @ 0x82455988 | size: 0x10 */
 uint16_t Sound::GetRpcTableSizeSimple() {
     return ReadU16(GetRpcTableSimple());
+}
+
+/** Sound::GetDspTableSizeSimple @ 0x82455998 | size: 0x48 */
+uint16_t Sound::GetDspTableSizeSimple() {
+    auto* const start = reinterpret_cast<uint8_t*>(m_pData.Get());
+    return ReadU16(start + ReadU16(CallSlot<const uint8_t*>(this, kSlotSoundGetRpcTable)) + 0x0C);
 }
 
 /** Sound::GetDspTableSizeTracked @ 0x82455640 | size: 0x44 */

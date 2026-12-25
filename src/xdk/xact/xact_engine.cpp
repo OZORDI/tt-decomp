@@ -67,7 +67,7 @@ Result Engine::Initialize(const RuntimeParameters* parameters) {
     if (parameters->m_pSettings != 0) {
         settings = static_cast<GlobalSettings*>(XMemAlloc(sizeof(GlobalSettings), kMemTagGlobalSettings));
         if (settings != nullptr) {
-            settings->Construct(this);
+            settings = settings->Construct(this);
             result = settings->Load(settingsData, parameters->m_settingsSize, (parameters->m_flags & kOwnsMemory) != 0 ? 1 : 0,
                                     parameters->m_memoryAttributes);
         } else {
@@ -122,7 +122,7 @@ Result Engine::CreateSoundBank(void* data, uint32_t size, uint32_t flags, uint32
     if (bank == nullptr) {
         return kOutOfMemory;
     }
-    bank->Construct(this);
+    bank = bank->Construct(this);
     status = bank->Load(data, size, (flags & kOwnsMemory) != 0 ? 1 : 0, memoryAttributes);
     if (status < 0) {
         CallSlot(&bank->m_link, kSlotDelete, 1u);
@@ -145,7 +145,7 @@ Result Engine::CreateInMemoryWaveBank(void* data, uint32_t size, uint32_t flags,
     if (memory == nullptr) {
         return kOutOfMemory;
     }
-    memory->Construct(this);
+    memory = memory->Construct(this);
     status = memory->Load(data, size, (flags & kOwnsMemory) != 0 ? 1 : 0, memoryAttributes);
     WaveBank* bank = memory->Bank();
     if (status < 0) {
@@ -168,7 +168,7 @@ Result Engine::CreateStreamingWaveBank(const StreamingParameters* parameters, Gu
     if (bank == nullptr) {
         return kOutOfMemory;
     }
-    bank->Construct(this);
+    bank = bank->Construct(this);
     status = bank->Open(parameters);
     if (status < 0) {
         CallSlot(&bank->m_link, kSlotDelete, 1u);
