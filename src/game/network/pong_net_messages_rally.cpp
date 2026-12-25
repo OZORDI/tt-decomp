@@ -751,7 +751,7 @@ void JunkSwingStartedMessage::Write(Buffer& buffer) {
 /** JunkSwingStartedMessage::Use @ 0x823BA640 | size: 0x98 */
 void JunkSwingStartedMessage::Use() {
     float delay = 0.0f;
-    if (m_unk09 == 0) {
+    if (m_startsAtOnce == 0) {
         delay = pongnet::GetFrameTime() - m_time + pongnet::GetNetworkTuning()->m_junkSwingSpeedUp;
         if (delay < 0.0f) {
             delay = 0.0f;
