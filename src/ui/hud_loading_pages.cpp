@@ -50,7 +50,7 @@ void hudLoadingScreen::SetUpTournament() {
                                   matches->m_matches[ladder->m_currentMatch]->m_tourneyLevel;
 
     rage::swfCONTEXT* const movie = GetFlashContext();
-    movie->SetInt("LOADING_TYPE", 2);
+    movie->SetInt("LOADING_TYPE", OFFLINE_TOURNAMENT);
     movie->SetInt("numberofMatches", matchCount);
     movie->SetInt("skipWelcomescreen", isFirstMatch ? 0 : 1);
     movie->SetInt("matchesWon", matchesWon);
@@ -110,7 +110,7 @@ void hudLoadingScreen::SetUpRoundRobin() {
     const int session = g_pLiveManager->IsLocalGamerWatching() ? kSessionWatchers : kSessionMatch;
     const int round = tournament->m_round;
     const int playerCount = tournament->m_playerCount;
-    movie->SetInt("LOADING_TYPE", round != 0 ? 4 : 3);
+    movie->SetInt("LOADING_TYPE", round != 0 ? ONLINE_TOURNAMENT_2 : ONLINE_TOURNAMENT_1);
     movie->SetInt("numTourneyGames", playerCount);
 
     for (int i = 0; i < playerCount; ++i) {

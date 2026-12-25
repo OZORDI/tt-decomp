@@ -31,7 +31,7 @@ namespace {
 struct CommandLineOption {
     const char* m_pName;
     const char* m_pValue;
-    uint32_t    m_unk08[3];
+    uint32_t    m_reserved[3];
 };
 
 // @ 0x825D1C44. Nothing that sets the value has been found.

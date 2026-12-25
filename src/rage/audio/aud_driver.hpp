@@ -174,15 +174,15 @@ void audStream_PlayFile(audVoiceRef* pRef, const char* pName, float volume, int3
                         bool is3d);  // @ 0x821AB020
 /**
  * Plays an entry of a bank. The volumes are 0 to 1, the pitch is in octaves. is3d: the control has a position.
- * unk: the caller passes +0x38 of the control. useGlobalEffects: "UseGlobalEffects" of the control group.
+ * panTable: see audControl::m_panTable. useGlobalEffects: "UseGlobalEffects" of the control group.
  */
 void audStream_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, float volume, float reverbVolume,
-                    float effectVolume, float pitch, bool is3d, uint32_t unk,
+                    float effectVolume, float pitch, bool is3d, uint32_t panTable,
                     bool useGlobalEffects);  // @ 0x821AB148
 void audStream_SetPosition(const audVoiceRef* pRef, float x, float y, float z, bool isRelative);    // @ 0x821AB298
 /** Likewise. */
 void audSfx_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, float volume, float reverbVolume,
-                 float effectVolume, float pitch, bool is3d, uint32_t unk,
+                 float effectVolume, float pitch, bool is3d, uint32_t panTable,
                  bool useGlobalEffects);     // @ 0x821AB328
 void audSfx_SetPosition(const audVoiceRef* pRef, float x, float y, float z, bool isRelative);       // @ 0x821AB430
 

@@ -80,13 +80,13 @@ void audVoiceStream::Prime(const audBankEntry* pEntry) {
 
 /** audVoiceStream::PlayByEntry @ 0x82163ED8 | size: 0xC8 */
 void audVoiceStream::PlayByEntry(const audBankEntry* pEntry, float volume, float reverbVolume, float effectVolume,
-                                 float pitch, bool is3d, uint32_t unk, bool useGlobalEffects) {
+                                 float pitch, bool is3d, uint32_t panTable, bool useGlobalEffects) {
     if (pEntry->m_bank == -1) {
         rage_DebugLog("audVoiceStream::PlayByEntry - bank not resident for audBankEntry (%p)", pEntry);
         return;
     }
     audStream_Play(m_pRef, pEntry->m_bank, pEntry->m_sound, volume, reverbVolume, effectVolume,
-                   audRatioToOctaves(pitch), is3d, unk, useGlobalEffects);
+                   audRatioToOctaves(pitch), is3d, panTable, useGlobalEffects);
 }
 
 /** audVoiceStream::PlayFile @ 0x82163FA0 | size: 0x7C — the pitch is ignored. */

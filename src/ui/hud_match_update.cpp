@@ -275,8 +275,9 @@ void hudHUD::UpdatePostMatch(bool isSkipping) {
 void hudHUD::UpdateRematchMenu() {
     /** Values of gdGameData::m_quitReason. */
     enum { QUIT_MATCH = 1, QUIT_TO_CHARACTERS = 2 };
-    enum { CHOICE_REMATCH = 0, CHOICE_CHARACTERS = 1, CHOICE_QUIT = 2 };
-    enum { TOURNAMENT_CHOICE_CONTINUE = 0, TOURNAMENT_CHOICE_QUIT = 1 };
+    // "iRematchSelection" and "iTournamentSelection". The names are the original ones, from the script of pong_hud_001.
+    enum { REMATCH_REMATCH = 0, REMATCH_CHAR_SELECT = 1, REMATCH_QUIT = 2 };
+    enum { TOURNAMENT_CONTINUE = 0, TOURNAMENT_QUIT = 1 };
 
     const bool isTournament = g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT;
     const char* const doneVariable = isTournament ? "iTournamentDone" : "iRematchDone";
@@ -284,18 +285,18 @@ void hudHUD::UpdateRematchMenu() {
         int32_t choice = 0;
         if (isTournament) {
             GetFlashContext()->ReadInt("iTournamentSelection", &choice);
-            if (choice == TOURNAMENT_CHOICE_CONTINUE) {
+            if (choice == TOURNAMENT_CONTINUE) {
                 g_pGameData->m_bRematchChosen = true;
-            } else if (choice == TOURNAMENT_CHOICE_QUIT) {
+            } else if (choice == TOURNAMENT_QUIT) {
                 g_pGameData->m_quitReason = QUIT_MATCH;
             }
         } else {
             GetFlashContext()->ReadInt("iRematchSelection", &choice);
-            if (choice == CHOICE_REMATCH) {
+            if (choice == REMATCH_REMATCH) {
                 g_pGameData->m_bRematchChosen = true;
-            } else if (choice == CHOICE_CHARACTERS) {
+            } else if (choice == REMATCH_CHAR_SELECT) {
                 g_pGameData->m_quitReason = QUIT_TO_CHARACTERS;
-            } else if (choice == CHOICE_QUIT) {
+            } else if (choice == REMATCH_QUIT) {
                 g_pGameData->m_quitReason = QUIT_MATCH;
             }
         }

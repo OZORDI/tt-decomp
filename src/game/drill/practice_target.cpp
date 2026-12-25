@@ -275,7 +275,7 @@ void gmPracticeTarget::UpdateAreas() {
 }
 
 /** gmPracticeTarget::SelectSet @ 0x821137B0 | size: 0x2E8 */
-void gmPracticeTarget::SelectSet(int32_t setId, int32_t /*unk1*/, int32_t /*unk2*/) {
+void gmPracticeTarget::SelectSet(int32_t setId, int32_t /*unusedFirst*/, int32_t /*unusedSecond*/) {
     gmPracticeTarget* const self = g_pTableTargets;
     if (setId != self->m_setId) {
         self->m_setId = setId;
@@ -291,7 +291,7 @@ void gmPracticeTarget::SelectSet(int32_t setId, int32_t /*unk1*/, int32_t /*unk2
 }
 
 /** gmPracticeTarget::SetRandomPosition @ 0x82113A98 | size: 0x110 */
-void gmPracticeTarget::SetRandomPosition(int32_t /*unk*/) {
+void gmPracticeTarget::SetRandomPosition(int32_t /*unused*/) {
     constexpr float kRandomScale = 1.1920929e-07f;          // @ 0x82079E68
     constexpr float kRadius = 0.2f;                         // @ 0x825C8084, a writable global in the original
     constexpr float kNetDistance = 0.2f;
