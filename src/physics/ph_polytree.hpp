@@ -163,6 +163,8 @@ inline bool phBitSet_TestAndSet(uint8_t* bits, int index) {
  *   kAxisBit[]           for these axes: the bit of a child's index that is set in the upper half
  *   kSearchOrder[]       in which order the children are searched, as the bits in which they differ from
  *                        the child that has the center; the one that differs in all bits is not listed
+ *   kStopsBehindStart    whether a walk ends when the cell lies behind the start of the segment
+ *   kChecksChildren      whether a divided cell may lack children, because there was no memory for them
  * and the functions of the instance, which call each other through it.
  */
 template <class Tree> struct phPolytreeCode {
@@ -252,7 +254,7 @@ template <class Tree> struct phPolytreeCode {
         for (int i = 0; i < childCount; i++) {
             const int index = children[i];
             const phPolytreeCell* child = cell->Child(index);
-            if (child == nullptr) {
+            if (Tree::kChecksChildren && child == nullptr) {
                 continue;
             }
             const int depth = Work::depth;
@@ -627,7 +629,7 @@ template <class Tree> struct phPolytreeCode {
             cellsLeft--;
             for (int i = 0; i < Tree::kChildCount; i++) {
                 phPolytreeCell* child = cell->Child(i);
-                if (child != nullptr) {
+                if (!Tree::kChecksChildren || child != nullptr) {
                     cellsLeft = Tree::ReadCell(child, tokenizer, cellsLeft);
                 } else {  // out of memory: read and forget
                     phPolytreeCell skipped;
@@ -733,6 +735,7 @@ struct phOctree {
     static constexpr int kAxisBit[] = {1, 4, 2};
     static constexpr int kSearchOrder[] = {5, 3, 6, 1, 4, 2, 0};
     static const bool kStopsBehindStart = true;
+    static const bool kChecksChildren = true;
 
     static void Construct(phPolytree* tree);                                                 // @ 0x82298FA8
     static void FindInSphere(const phPolytree* tree, const phVec4* center, float radius, int32_t* outCount,
@@ -777,6 +780,7 @@ struct phQuadtree {
     static constexpr int kAxisBit[] = {1, 2};
     static constexpr int kSearchOrder[] = {1, 2, 0};
     static const bool kStopsBehindStart = false;
+    static const bool kChecksChildren = false;
 
     static void Construct(phPolytree* tree);                                                 // @ 0x822AEF08
     static void FindInSphere(const phPolytree* tree, const phVec4* center, float radius, int32_t* outCount,
