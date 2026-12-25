@@ -93,7 +93,7 @@ void RegisterSerializedField(void* /*object*/, const char* name, void* field, co
     rage_free(entry->m_pName);
     entry->m_pName = ownedName;
     entry->m_pField = field;
-    entry->m_pType = static_cast<const xmlFieldType*>(type);
+    entry->m_pType = static_cast<const rage::xmlNodeStruct::Type*>(type);
     entry->m_reservedAfterType = 0;
 }
 

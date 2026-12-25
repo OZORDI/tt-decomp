@@ -398,8 +398,8 @@ grcTexture* grcTextureFactory::LookupReference(const char* pName) {
             const int index = p->Find(hash);
             if (index != -1) {
                 // The reference is held on the current dictionary, also when a parent has the texture.
-                return p->m_ppTextures[index] != nullptr
-                           ? new grcTextureDictionaryReference(pName, p->m_ppTextures[index], pCurrent)
+                return p->m_ppEntries[index] != nullptr
+                           ? new grcTextureDictionaryReference(pName, p->m_ppEntries[index], pCurrent)
                            : nullptr;
             }
         }

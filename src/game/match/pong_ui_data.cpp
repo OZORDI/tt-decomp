@@ -50,7 +50,7 @@ void fontData::PostLoadProperties() {
         rage_DebugLog("Invalid alignment found: %d, using default: %d", m_defaultAlign, 0);
         m_defaultAlign = 0;
     }
-    if (m_face < 0 || m_face >= xmlNodeStructFaceType::kCount) {
+    if (m_face < 0 || m_face >= fontData::xmlNodeStructFaceType::kCount) {
         rage_DebugLog("Invalid face type found: %d, using default: %d", m_face, 0);
         m_face = 0;
     }
@@ -58,7 +58,7 @@ void fontData::PostLoadProperties() {
         rage_DebugLog("Invalid scale found: %d, using default", m_scale, 100);
         m_scale = 100;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** fontData::IsType @ 0x8240BCC0 | size: 0x48 */
@@ -107,7 +107,7 @@ void cellData::PostLoadProperties() {
         m_pText = copy;
         delete[] text;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** cellData::IsType @ 0x8240BEB8 | size: 0x48 */
@@ -229,7 +229,7 @@ void dialogData::PostLoadProperties() {
     if (m_lineCount < 1) {
         rage_DebugLog("Invalid Lines[%d] for dialog[%d]", m_lineCount, m_id);
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** dialogData::IsType @ 0x8240AE68 | size: 0x48 */

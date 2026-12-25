@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "game/data/xml_data_node.hpp"
+#include "game/data/xml_enum_types.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/player/pong_player.hpp"
 #include "rage/debug_log.h"
@@ -22,7 +23,10 @@ struct netBallHitData;
  * the table at 0x8261A3D0 belong to the player slots; each follows 0x30 other
  * bytes there.
  */
-struct pongBallHitData : public xmlDataNode {
+struct pongBallHitData : public rage::xmlNodeStruct {
+    class xmlNodeStructHitZone;
+    class xmlNodeStructSwingType;
+
     /**
      * Values of m_swingType. ITZ: in the zone, with the focus meter. The order is the one that the code uses: a hit in the
      * zone of a slam turns 5 into 6 and 9 and 10 into 11, and only 8 takes the multiplier for a partial meter. The names
@@ -128,7 +132,7 @@ struct pongBallHitData : public xmlDataNode {
     static constexpr uint16_t kFlagCounts = 0x0800;
     static constexpr uint16_t kFlagLoaded = 0x6000;  // set after loading, meaning not established
 
-    /** Direction of the stronger axis of m_spinAxis. Names from the table of xmlNodeStructSpinType, 0x825C760C. */
+    /** Direction of the stronger axis of m_spinAxis. Names from the table of gdUnlockConditionFinalHitData::xmlNodeStructSpinType, 0x825C760C. */
     enum SpinType {
         SPIN_TOP = 0,    // about -x; also no spin
         SPIN_BACK = 1,   // about +x
@@ -139,7 +143,8 @@ struct pongBallHitData : public xmlDataNode {
     // pong_ball_hit_data.cpp
     void Reset();                                // @ 0x821D5F70
     SpinType GetSpinType() const;      // @ 0x821D5998
-    float GetFastestSpeed() const;               // @ 0x821D5938  of a shot without spin on it, by the kind of swing
+    /** The highest speed of a shot without spin, by the kind of swing, before the factors of its height and distance. Named by its use. */
+    float GetFastestSpeed() const;               // @ 0x821D5938
     /** Angular velocity of the ball for a spin of the given strength; world space with `alongShot`. @ 0x821D5010 */
     static void GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity, const pongBallHitData* shot,
                                    bool alongShot);
@@ -164,6 +169,8 @@ private:
     /** Everything but the vtable and the padding. Written out in both places of the original. */
     void CopyMembers(const pongBallHitData& other);
 };
+XML_ENUM_FIELD_TYPE(pongBallHitData::xmlNodeStructHitZone, g_hitZoneFieldType, 19);  // @ 0x825CB3E0, vtable @ 0x8203E600
+XML_ENUM_FIELD_TYPE(pongBallHitData::xmlNodeStructSwingType, g_swingTypeFieldType, 12);  // @ 0x825CB3E4, vtable @ 0x8203E628
 static_assert(sizeof(void*) != 4 || sizeof(pongBallHitData) == 0x170, "pongBallHitData size");
 static_assert(sizeof(void*) != 4 || offsetof(pongBallHitData, m_flags) == 0xC6, "pongBallHitData layout");
 static_assert(sizeof(void*) != 4 || offsetof(pongBallHitData, m_targetMaxError) == 0x144, "pongBallHitData layout");

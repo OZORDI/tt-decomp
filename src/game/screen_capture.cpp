@@ -11,6 +11,7 @@
 #include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
 #include "physics/ph_math.hpp"
+#include "rage/at_singleton.hpp"
 #include "screen_transition.hpp"
 
 pongScreenCaptureMgr* g_pScreenCaptureMgr = nullptr;  // @ 0x8271A344
@@ -92,5 +93,5 @@ void pongScreenCapture::Update() {
 
 /** pongScreenCaptureMgr::Create @ 0x822BFAC8 | size: 0xFC */
 void pongScreenCaptureMgr::Create() {
-    g_pScreenCaptureMgr = new pongScreenCaptureMgr;
+    g_pScreenCaptureMgr = new atSingleton<pongScreenCaptureMgr>;
 }

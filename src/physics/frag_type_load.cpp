@@ -38,82 +38,82 @@ static void ReadVector(const fragLoaderArguments* arguments, phVec4* vector) {
 }
 
 /** @ 0x82118E70 | size: 0x40 */
-void fragType_LoadDamageRegions(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadDamageRegions(fragType* type, const fragLoaderArguments* arguments) {
     type->m_damageRegions = static_cast<uint8_t>(ReadInt(arguments));
 }
 
 /** @ 0x82123488 | size: 0x3C. The original shares this code with fragTypeChild_LoadMinDamageForce. */
-void fragType_LoadMinMoveForce(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadMinMoveForce(fragType* type, const fragLoaderArguments* arguments) {
     type->m_minMoveForce = phTokenizer_GetFloat(phGuestPtr<void>(arguments->m_pTokenizer));
 }
 
 /** @ 0x82118EB0 | size: 0x50 */
-void fragType_LoadBecomeRope(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadBecomeRope(fragType* type, const fragLoaderArguments* arguments) {
     type->m_becomeRope = ReadInt(arguments) != 0;
 }
 
 /** @ 0x82118F00 | size: 0x70 */
-void fragType_LoadCloneBoundPartsInCache(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadCloneBoundPartsInCache(fragType* type, const fragLoaderArguments* arguments) {
     if (ReadInt(arguments) != 0) {
-        type->m_flags |= fragTypeLayout::kCloneBoundPartsInCache;
+        type->m_flags |= fragType::kCloneBoundPartsInCache;
     } else {
-        type->m_flags &= static_cast<uint8_t>(~fragTypeLayout::kCloneBoundPartsInCache);
+        type->m_flags &= static_cast<uint8_t>(~fragType::kCloneBoundPartsInCache);
     }
 }
 
 /** @ 0x82118F70 | size: 0x50 */
-void fragType_LoadAttachBottomEnd(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadAttachBottomEnd(fragType* type, const fragLoaderArguments* arguments) {
     type->m_attachBottomEnd = ReadInt(arguments) != 0;
 }
 
 /** @ 0x82118FC0 | size: 0x1C */
-void fragType_LoadRootCGOffset(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadRootCGOffset(fragType* type, const fragLoaderArguments* arguments) {
     ReadVector(arguments, &type->m_rootCGOffset);
 }
 
 /** @ 0x82118FE0 | size: 0x1C */
-void fragType_LoadDampingLinearC(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadDampingLinearC(fragType* type, const fragLoaderArguments* arguments) {
     ReadVector(arguments, &type->m_damping[0]);
 }
 
 /** @ 0x82119000 | size: 0x1C */
-void fragType_LoadDampingLinearV(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadDampingLinearV(fragType* type, const fragLoaderArguments* arguments) {
     ReadVector(arguments, &type->m_damping[1]);
 }
 
 /** @ 0x82119020 | size: 0x1C */
-void fragType_LoadDampingLinearV2(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadDampingLinearV2(fragType* type, const fragLoaderArguments* arguments) {
     ReadVector(arguments, &type->m_damping[2]);
 }
 
 /** @ 0x82119040 | size: 0x1C */
-void fragType_LoadDampingAngularC(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadDampingAngularC(fragType* type, const fragLoaderArguments* arguments) {
     ReadVector(arguments, &type->m_damping[3]);
 }
 
 /** @ 0x82119060 | size: 0x1C */
-void fragType_LoadDampingAngularV(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadDampingAngularV(fragType* type, const fragLoaderArguments* arguments) {
     ReadVector(arguments, &type->m_damping[4]);
 }
 
 /** @ 0x82119080 | size: 0x1C */
-void fragType_LoadDampingAngularV2(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadDampingAngularV2(fragType* type, const fragLoaderArguments* arguments) {
     ReadVector(arguments, &type->m_damping[5]);
 }
 
 /** @ 0x82119180 | size: 0x40 */
-void fragType_LoadArtAssetID(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadArtAssetID(fragType* type, const fragLoaderArguments* arguments) {
     type->m_artAssetId = static_cast<uint8_t>(ReadInt(arguments));
 }
 
 /** Makes room for the pairs that follow. @ 0x821190A0 | size: 0x58 */
-void fragType_LoadSelfCollisionCount(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadSelfCollisionCount(fragType* type, const fragLoaderArguments* arguments) {
     fragType_SetSelfCollisionCount(type, static_cast<uint8_t>(ReadInt(arguments)));
     fragType_SetSelfCollisionCount(type, 0);
 }
 
 /** @ 0x821190F8 | size: 0x88 */
-void fragType_LoadSelfCollision(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadSelfCollision(fragType* type, const fragLoaderArguments* arguments) {
     const int kNameSize = 39;
     void* tokenizer = phGuestPtr<void>(arguments->m_pTokenizer);
     char nameA[0x30];
@@ -129,7 +129,7 @@ void fragType_LoadSelfCollision(fragTypeLayout* type, const fragLoaderArguments*
  * Looks for both groups by their names, ignoring case; the last one that fits counts. One that has the first name
  * is not compared with the second.
  */
-void fragType_SetSelfCollisionPair(fragTypeLayout* type, int index, const char* nameA, const char* nameB) {
+void fragType_SetSelfCollisionPair(fragType* type, int index, const char* nameA, const char* nameB) {
     int groupA = -1;
     int groupB = -1;
     for (int i = 0; i < type->m_groupCount; i++) {
@@ -149,7 +149,7 @@ void fragType_SetSelfCollisionPair(fragTypeLayout* type, int index, const char* 
 }
 
 /** @ 0x82118D30 | size: 0x88 */
-void fragType_LoadEntityClass(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadEntityClass(fragType* type, const fragLoaderArguments* arguments) {
     char name[0x40] = {};
     phTokenizer_GetToken(phGuestPtr<void>(arguments->m_pTokenizer), name, sizeof(name));
 
@@ -196,7 +196,7 @@ struct BoneEntries {
     }
 };
 
-fragDrawable* CommonDrawable(const fragTypeLayout* type) {
+fragDrawable* CommonDrawable(const fragType* type) {
     return phGuestPtr<fragDrawable>(type->m_pCommonDrawable);
 }
 
@@ -204,7 +204,7 @@ fragDrawable* DrawableOf(const fragTypeChild* child) {
     return phGuestPtr<fragDrawable>(child->m_pDrawable);
 }
 
-fragTypeChild* ChildAt(const fragTypeLayout* type, int index) {
+fragTypeChild* ChildAt(const fragType* type, int index) {
     return const_cast<fragTypeChild*>(GetChild(type, index));
 }
 
@@ -213,7 +213,7 @@ int BoneOf(const fragTypeChild* child) {
 }
 
 /** Of the sections that an object has once. */
-void RegisterCommonLoaders(rmcTypeFileParser& parser, fragTypeLayout* type) {
+void RegisterCommonLoaders(rmcTypeFileParser& parser, fragType* type) {
     fragDrawable* const drawable = CommonDrawable(type);
     parser.RegisterLoader("animation", "anim", rmcMakeLoader<fragDrawable, &fragDrawable::LoadAnimations>(drawable));
     parser.RegisterLoader("bonetag", "all", rmcMakeLoader<fragDrawable, &fragDrawable::LoadBoneTag>(drawable));
@@ -248,7 +248,7 @@ void RegisterCommonLoaders(rmcTypeFileParser& parser, fragTypeLayout* type) {
  * For a file without groups: one group with the whole object, and a child for each bound. The bounds are at the top
  * of the file, so it is read again.
  */
-void LoadWithoutGroups(fragTypeLayout* type, void* tokenizer, const char* name) {
+void LoadWithoutGroups(fragType* type, void* tokenizer, const char* name) {
     rmcTypeFileParser parser;
     fragDrawable* const drawable = new fragDrawable;
     parser.RegisterLoader("bound", "all", rmcMakeLoader<fragDrawable, &fragDrawable::LoadBound>(drawable));
@@ -326,7 +326,7 @@ void LoadWithoutGroups(fragTypeLayout* type, void* tokenizer, const char* name) 
 }
 
 /** Moves the lists of groups and children to the heap and puts the groups in their final order. */
-void StoreParts(fragTypeLayout* type, const uint32_t* groups, const uint32_t* children) {
+void StoreParts(fragType* type, const uint32_t* groups, const uint32_t* children) {
     const uint32_t childrenSize = type->m_childCount * static_cast<uint32_t>(sizeof(uint32_t));
     type->m_pChildren = phHeap_Allocate(childrenSize);
     memcpy(phGuestPtr(type->m_pChildren), children, type->m_childCount * sizeof(uint32_t));
@@ -351,7 +351,7 @@ void StoreParts(fragTypeLayout* type, const uint32_t* groups, const uint32_t* ch
     }
 }
 
-bool HasModel(const fragTypeLayout* type) {
+bool HasModel(const fragType* type) {
     if (CommonDrawable(type)->m_lodGroup.m_radius > 0.0f) {
         return true;
     }
@@ -364,7 +364,7 @@ bool HasModel(const fragTypeLayout* type) {
 }
 
 /** Reads the file again for a model at the top of it. */
-void LoadCommonModel(fragTypeLayout* type, void* tokenizer) {
+void LoadCommonModel(fragType* type, void* tokenizer) {
     rmcTypeFileParser parser;
     parser.RegisterLoader("lodgroup", "all", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadLodGroup>(CommonDrawable(type)));
     phTokenizer(tokenizer).Reset();
@@ -372,7 +372,7 @@ void LoadCommonModel(fragTypeLayout* type, void* tokenizer) {
 }
 
 /** A composite bound with room for the children, and an archetype. */
-void CreateBoundAndArchetype(fragTypeLayout* type) {
+void CreateBoundAndArchetype(fragType* type) {
     phBoundComposite* composite = new phBoundComposite;
     type->m_pBound = AddressOf(composite);
 
@@ -415,17 +415,17 @@ void TurnBone(fragSkeletonLayout* skeleton, SkeletonDataLayout* data, const char
 }
 
 /** Creates both skeletons. Gets the bone matrices of the rest pose, in the object. */
-void CreateSkeletons(fragTypeLayout* type, SkeletonDataLayout* data, phMat44* boneMatrices) {
+void CreateSkeletons(fragType* type, SkeletonDataLayout* data, phMat44* boneMatrices) {
     const float kQuarterPi = 0.785398185f;
     const uint32_t kDataHasJointFrames = 1 << 2;
     if (UsesJointFrames() && (data->m_flags & kDataHasJointFrames) != 0) {
-        type->m_flags |= fragTypeLayout::kHasJointFrames;
+        type->m_flags |= fragType::kHasJointFrames;
     }
     int32_t axisCount = 0;
     alignas(16) phVec4 axis, low, high;
     if (fragType_GetRootTurn(type, reinterpret_cast<const phMat44*>(&g_identityMatrix), &axisCount, &axis, &low,
                              &high)) {
-        type->m_flags |= fragTypeLayout::kNeedsCacheEntry;
+        type->m_flags |= fragType::kNeedsCacheEntry;
     }
 
     fragSkeletonLayout* rest = CreateSkeleton(data);
@@ -434,7 +434,7 @@ void CreateSkeletons(fragTypeLayout* type, SkeletonDataLayout* data, phMat44* bo
         ClearRotations(rest, data);
         AnimSkeleton_CalcBoneMatrices(rest);
     }
-    if (UsesJointFrames() && (type->m_flags & fragTypeLayout::kHasJointFrames) != 0) {
+    if (UsesJointFrames() && (type->m_flags & fragType::kHasJointFrames) != 0) {
         for (int i = 0; i < data->m_boneCount; i++) {
             AnimSkeleton_GetBoneMatrixByIndex(reinterpret_cast<const AnimSkeleton*>(rest), i, &boneMatrices[i].row[0].x);
         }
@@ -453,7 +453,7 @@ void CreateSkeletons(fragTypeLayout* type, SkeletonDataLayout* data, phMat44* bo
 }
 
 /** The entry of the nearest group around this one with a child at a bone that has an entry, or 0. */
-int FindParentEntry(const fragTypeLayout* type, const fragTypeChild* child, const BoneEntries& entries) {
+int FindParentEntry(const fragType* type, const fragTypeChild* child, const BoneEntries& entries) {
     uint8_t groupIndex = child->m_groupIndex;
     while (groupIndex != 0 && groupIndex != fragTypeGroupLayout::kNone) {
         const fragTypeGroupLayout* group = GetGroup(type, groupIndex);
@@ -470,7 +470,7 @@ int FindParentEntry(const fragTypeLayout* type, const fragTypeChild* child, cons
  * Sets the matrices of a child. The first child of a bone that can turn has the matrix of its bound; others have
  * that of the bone's first child, or of the nearest bone around it.
  */
-void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data, const phMat44* boneMatrices,
+void PlaceChild(fragType* type, int index, const SkeletonDataLayout* data, const phMat44* boneMatrices,
                 BoneEntries* entries) {
     fragTypeChild* child = ChildAt(type, index);
     const int bone = BoneOf(child);
@@ -513,12 +513,12 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
         }
     }
     if (fragBone_GetTurnAxes(boneData, &x, &y, &z)) {
-        type->m_flags |= fragTypeLayout::kHasTurningChildren;
+        type->m_flags |= fragType::kHasTurningChildren;
     }
 }
 
 /** Puts the bound of a child into that of the object and gets its inertias. Returns the mass it adds. */
-float AddChildBound(fragTypeLayout* type, int index, bool* hasNestedBounds) {
+float AddChildBound(fragType* type, int index, bool* hasNestedBounds) {
     const fragTypeChild* child = GetChild(type, index);
     phBoundComposite* composite = phGuestPtr<phBoundComposite>(type->m_pBound);
     uint32_t bound = 0;
@@ -553,7 +553,7 @@ float AddChildBound(fragTypeLayout* type, int index, bool* hasNestedBounds) {
     return bound != 0 ? child->m_pristineMass : 0.0f;
 }
 
-float LargestInertia(const fragTypeLayout* type) {
+float LargestInertia(const fragType* type) {
     float largest = 0.0f;
     for (int i = 0; i < type->m_childCount; i++) {
         for (const uint32_t inertias : {type->m_pPristineInertias, type->m_pDamagedInertias}) {
@@ -567,9 +567,9 @@ float LargestInertia(const fragTypeLayout* type) {
 }
 
 /** Finishes bound and archetype, once the bound has its children. */
-void FinishBound(fragTypeLayout* type, float mass) {
+void FinishBound(fragType* type, float mass) {
     phBoundComposite* composite = phGuestPtr<phBoundComposite>(type->m_pBound);
-    if ((type->m_flags & fragTypeLayout::kHasTurningChildren) != 0) {
+    if ((type->m_flags & fragType::kHasTurningChildren) != 0) {
         // An articulated body has the center of its first part.
         phVec4 center =
             phGuestPtr<const phBound>(phGuestPtr<const uint32_t>(composite->m_pChildren)[0])->m_cgOffset;
@@ -600,7 +600,7 @@ void FinishBound(fragTypeLayout* type, float mass) {
 }
 
 /** Bound, archetype and skeletons for an object with groups. */
-void BuildFromParts(fragTypeLayout* type, void* tokenizer, const uint32_t* groups, const uint32_t* children) {
+void BuildFromParts(fragType* type, void* tokenizer, const uint32_t* groups, const uint32_t* children) {
     StoreParts(type, groups, children);
     if (!HasModel(type)) {
         LoadCommonModel(type, tokenizer);
@@ -616,7 +616,7 @@ void BuildFromParts(fragTypeLayout* type, void* tokenizer, const uint32_t* group
         CreateSkeletons(type, skeletonData, boneMatrices);
     }
     if (type->m_groupCount > 1) {
-        type->m_flags |= fragTypeLayout::kNeedsCacheEntry;
+        type->m_flags |= fragType::kNeedsCacheEntry;
     }
 
     BoneEntries entries;
@@ -641,7 +641,7 @@ uint32_t CreateSimpleArchetype(const fragDrawable* drawable) {
 }
 
 /** For an object with a child, but no groups. */
-bool BuildFromUnkChild(fragTypeLayout* type, const char* name) {
+bool BuildFromUnkChild(fragType* type, const char* name) {
     const fragTypeChild* child = phGuestPtr<const fragTypeChild>(type->m_pWholeChild);
     if (DrawableOf(child)->m_pBound == nullptr) {
         rage_DebugLog("Entity.type for banger archetype %s is simple but has no bounds! - aborting", name);
@@ -658,7 +658,7 @@ bool BuildFromUnkChild(fragTypeLayout* type, const char* name) {
 }
 
 /** The sphere is that of the model of the whole object, else of its first part. */
-void SetCenter(fragTypeLayout* type) {
+void SetCenter(fragType* type) {
     const fragDrawable* drawable = CommonDrawable(type);
     if (!(drawable->m_lodGroup.m_radius > 0.0f)) {
         const fragTypeChild* child = type->m_pWholeChild != 0
@@ -673,7 +673,7 @@ void SetCenter(fragTypeLayout* type) {
 }  // namespace
 
 /** @ 0x82119398 | size: 0x2168 */
-bool fragType_Load(fragTypeLayout* type, void* tokenizer, const char* name, bool isMainFile) {
+bool fragType_Load(fragType* type, void* tokenizer, const char* name, bool isMainFile) {
     uint32_t groups[kMaxParts];
     uint32_t children[kMaxParts];
     type->m_groupCount = 0;

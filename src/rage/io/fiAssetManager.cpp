@@ -94,8 +94,7 @@ void AppendName(fiAssetManager* /*manager*/, char* out, int outSize, const char*
         out[0] = '\0';
     }
     if (extension != nullptr && extension[0] != '\0') {
-        const char* const dot = strrchr(name, '.');
-        if (dot == nullptr || _stricmp(dot + 1, extension) != 0) {
+        if (strrchr(name, '.') == nullptr || _stricmp(strrchr(name, '.') + 1, extension) != 0) {
             if (outSize > 0) {
                 AppendBounded(out, ".", outSize);
                 AppendBounded(out, extension, outSize);
@@ -117,7 +116,7 @@ void AppendName(fiAssetManager* /*manager*/, char* out, int outSize, const char*
     constexpr int kMaxFileName = 0x2A;
     char* const slash = strrchr(out, '/');
     if (slash != nullptr && static_cast<int>(strlen(slash + 1)) > kMaxFileName) {
-        rage_DebugLog("Filename '%s' is too long!", out);
+        rage_DebugLog("Filename '%s' is too long!", slash + 1);
         if (s_checkNameLength.IsSet()) {
             strcpy(slash, "FilenameTooLong");
         }

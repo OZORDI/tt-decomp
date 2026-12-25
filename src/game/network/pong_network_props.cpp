@@ -11,6 +11,7 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/resource_memory.hpp"
 

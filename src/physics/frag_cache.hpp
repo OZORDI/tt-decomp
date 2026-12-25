@@ -23,7 +23,7 @@ struct fragCacheEntry;
 struct fragSkeletonLayout;
 struct fragState;
 struct fragTypeGroupLayout;
-struct fragTypeLayout;
+struct fragType;
 struct phImpact;
 struct phImpactList;
 struct phImpulseReport;
@@ -129,22 +129,22 @@ struct fragInst : phInstBreakable {
 
     // frag_inst_break.cpp; a group is given by its address, 0xFF is none
     void  SpreadForce(float force, float* groupForces, const fragState* state, uint8_t group, int levels,
-                      const fragTypeLayout* type);                                   // @ 0x8211D4C8
+                      const fragType* type);                                   // @ 0x8211D4C8
     float GetForceOnObject(float force, uint8_t group, const fragState* state,
-                           const fragTypeLayout* type) const;                        // @ 0x8211D678
+                           const fragType* type) const;                        // @ 0x8211D678
     void  BreakOff(uint32_t* outEntries, const uint8_t* group);                      // @ 0x82120A98
     void  BreakPart(const uint8_t* group) override;                                  // [35] @ 0x82120880
     int32_t BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t* instCount, uint32_t* outInsts,
                           phImpact* oneImpact, const uint8_t* group) override;       // [36] @ 0x82120408
 
 private:
-    void PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLayout* group, uint32_t partInst);
+    void PlayBreakEvents(const fragType* type, const fragTypeGroupLayout* group, uint32_t partInst);
 };
 PH_CHECK_OFFSET32(fragInst, m_viewCenter, 0x70);
 TT_ASSERT_SIZE(fragInst, 0xD0);
 
-/** rage::fragTypeStub, which stands for a type that may not be loaded; only what is used here. */
-struct fragTypeStubLayout {
+/** Stands for a type that may not be loaded; only what is used here. */
+struct fragTypeStub {
     uint8_t  m_skippedBeforeType[0x18];              // +0x00  not described here
     uint32_t m_pType;                    // +0x18  fragType
     uint8_t  m_skippedBeforeInstances[0x20];              // +0x1C  not described here
@@ -253,7 +253,7 @@ struct fragCacheEntry {
     void SetMass(float mass);
 
     /** Whether more than one child of the type is left. @ 0x82127BD8 */
-    bool HasTwoChildren(const fragTypeLayout* type) const;
+    bool HasTwoChildren(const fragType* type) const;
 
     /** Whether more than one child is on a bone that can turn. @ 0x82127C48 */
     bool HasTurningChildren() const;

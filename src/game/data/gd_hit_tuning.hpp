@@ -9,7 +9,7 @@
 #include "xml_tree.hpp"
 
 /** How far the path of the ball may be moved to meet the racket.  [vtable @ 0x8203E8FC] */
-struct gdBallFudgeData : public xmlDataNode {
+struct gdBallFudgeData : public rage::xmlNodeStruct {
     float m_minFudgeDist = 0.1f;                    // +0x10  "MinFudgeDist"
     float m_maxFudgeDist = 0.3f;                    // +0x14  "MaxFudgeDist"
     float m_distPerSecond = 0.15f;                  // +0x18  "DistPerSecond"
@@ -38,7 +38,7 @@ public:
  * A rounded rectangle on the ground for the motion of a player: an area to stay in or an obstacle to stay
  * out of. All its children must agree as well.  [vtable @ 0x8203E9BC]
  */
-struct gdMotionRange : public xmlDataNode {
+struct gdMotionRange : public rage::xmlNodeStruct {
     bool m_passIfInside = true;                     // +0x10  "PassIfInside", false for an obstacle
     float m_radius = 0.0f;                          // +0x14  "Radius"
     float m_posX = 0.0f;                            // +0x18  "PosX"

@@ -167,7 +167,7 @@ void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
     case 7: column = 1; row = 2; break;
     case 8: column = 2; row = 2; break;
     }
-    if (IsLungeOrJustInTime(shot->m_hitZone) && m_pOwner->m_isSpinBlocked) {
+    if (IsLungeOrJITZone(shot->m_hitZone) && m_pOwner->m_isSpinBlocked) {
         hasDirection = true;
         column = 0;
     }

@@ -492,7 +492,7 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
         return;
 
     const int32_t slot = player->m_inputSlotIdx;
-    if (!IsLungeOrJustInTime(hitZone) || IsOnFire(slot)) {
+    if (!IsLungeOrJITZone(hitZone) || IsOnFire(slot)) {
         if (ShotEntry(slot)->m_swingType == pongBallHitData::SWING_SOFT
             && player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f
             && player->m_swingLogic.m_focusLevel.m_value < 1)

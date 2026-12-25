@@ -46,7 +46,7 @@ void statsThresholdData::PostLoadProperties() {
         rage_DebugLog("Incorrect FocusMeterFull[%.2f]", m_focusMeterFull);
         m_focusMeterFull = 0.5f;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** statsThresholdData::IsType @ 0x82218718 | size: 0x48 */
@@ -87,7 +87,7 @@ void listItemData::PostLoadProperties() {
             column.m_type = COLUMN_NORMAL;
         }
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** listItemData::IsType @ 0x822182A8 | size: 0x48 */

@@ -10,6 +10,7 @@
 
 #include "anim/clip_player.hpp"
 #include "game/data/xml_data_node.hpp"
+#include "game/data/xml_enum_types.hpp"
 #include "game/data/xml_tree.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "pcr_anim_blenders.hpp"
@@ -23,8 +24,9 @@
 struct EmotePath;
 
 /**
- * Where the ball is hit, XML "HitZone". The names are those of xmlNodeStructHitZone. The original also has a list of texts for
- * them in the same order, "Push" to "Soft Mid" and "NumZones" for 19 (0x825C5E00), that no code reads.
+ * Where the ball is hit, XML "HitZone". The names are those of pongBallHitData::xmlNodeStructHitZone. The original also
+ * has a list of texts for them in the same order, "Push" to "Soft Mid" and "NumZones" for 19 (0x825C5E00), that no code
+ * reads.
  */
 enum HitZone : int32_t {
     HIT_ZONE_PUSH = 0,
@@ -51,7 +53,7 @@ enum HitZone : int32_t {
 // ── Data read from XML ──────────────────────────────────────────────────────
 
 /** Up to three clips and where they lead (vtable @ 0x82028A84). */
-struct pcrSwingBlend : xmlDataNode {
+struct pcrSwingBlend : rage::xmlNodeStruct {
     crAnimation* m_clips[3];           // +0x10  XML Anim0..Anim2
     float     m_weights[3];         // +0x1C  XML W0..W2
     uint8_t   m_paddingAfterWeights[8];  // +0x28
@@ -96,7 +98,7 @@ inline vec3* ClipStack_GetMotion(vec3* outMotion, const ClipStack* clips, float 
 }
 
 /** One clip of a swing set (vtable @ 0x8202E9AC). */
-struct pcrSwingData : xmlDataNode {
+struct pcrSwingData : rage::xmlNodeStruct {
     crAnimation* m_clip;               // +0x10  XML AnimName
     uint8_t   m_paddingAfterClip[0x0C];  // +0x14
     float     m_reachX;             // +0x20  X that the clip reaches, see pcrSwingSolver::IsSetUsable
@@ -130,7 +132,7 @@ struct pcrJunkSwingData : pcrSwingData {
 };
 
 /** All blends that the clips of a swing set allow (vtable @ 0x8202E514). */
-struct pcrSwingSpace : xmlDataNode {
+struct pcrSwingSpace : rage::xmlNodeStruct {
     atArray<void*>*           m_reservedList;  // +0x10  purpose unknown
     atArray<crAnimation*>        m_clips;       // +0x14  XML AnimList
     atArray<pcrSwingBlend*>   m_blends;      // +0x1C
@@ -158,7 +160,9 @@ struct pcrSwingSpace : xmlDataNode {
 };
 
 /** Swings of one kind and when they may be used (vtable @ 0x8202E914). */
-struct pcrSwingSet : xmlDataNode {
+struct pcrSwingSet : rage::xmlNodeStruct {
+    class xmlNodeStructSpecialty;
+
     ConstString m_name;                // +0x10  XML Name
     uint8_t  m_reservedAfterName[4];   // +0x14  purpose unknown
     int32_t  m_anticipationFrame;      // +0x18  XML AnticipationFrame
@@ -199,9 +203,10 @@ struct pcrSwingSet : xmlDataNode {
     /** Whether the special case the set is made for is the one asked for. @ 0x820EB020 */
     bool MatchesSpecialty(const uint32_t* swingFlags) const;
 };
+XML_ENUM_FIELD_TYPE(pcrSwingSet::xmlNodeStructSpecialty, g_specialtyFieldType, 4);  // @ 0x825CA00C, vtable @ 0x8202E978
 
 /** Condition under which a miss clip is used (vtable @ 0x8202EF54). */
-struct pcrSwingMissRange : xmlDataNode {
+struct pcrSwingMissRange : rage::xmlNodeStruct {
     enum Type : int32_t { kSphere, kHeading };
     int32_t m_type;                  // +0x10  tells the class of an object in a resource
 
@@ -245,7 +250,7 @@ struct pcrSwingMissRangeSphere : pcrSwingMissRange {
 };
 
 /** A clip for a ball that is out of reach (vtable @ 0x8202E3FC). */
-struct pcrSwingMissData : xmlDataNode {
+struct pcrSwingMissData : rage::xmlNodeStruct {
     crAnimation*  m_clip;               // +0x10  XML AnimName
     EmotePath* m_path;               // +0x14  points on the ground that the clip passes
     float      m_minStartPosX;          // +0x18  XML MinStartPosX
@@ -273,7 +278,7 @@ struct pcrSwingMissData : xmlDataNode {
 };
 
 /** All miss clips (vtable @ 0x8202E2CC). */
-struct pcrSwingMissSet : xmlDataNode {
+struct pcrSwingMissSet : rage::xmlNodeStruct {
     atArray<pcrSwingMissData*> m_misses;  // +0x10
 
     explicit pcrSwingMissSet(const rage::ResourceMap& map);  // @ 0x820E7B10
@@ -285,7 +290,9 @@ struct pcrSwingMissSet : xmlDataNode {
 };
 
 /** A clip for a swing that is broken off (vtable @ 0x8202EA64). */
-struct pcrSwingAbortData : xmlDataNode {
+struct pcrSwingAbortData : rage::xmlNodeStruct {
+    class xmlNodeStructApproxHitZone;
+
     crAnimation* m_clip;                // +0x10  XML AnimName
     int32_t   m_anticipationFrame;   // +0x14  XML AnticipationFrame
     int32_t   m_anticipationFrameTolerance;  // +0x18  XML AnticipationFrameTolerance
@@ -297,9 +304,10 @@ struct pcrSwingAbortData : xmlDataNode {
     void AddValues() override;               // [21] @ 0x820EB568
     const char* GetTypeName() const override;     // [22] @ 0x820EB510
 };
+XML_ENUM_FIELD_TYPE(pcrSwingAbortData::xmlNodeStructApproxHitZone, g_approxHitZoneFieldType, 6);  // @ 0x825CA010, vtable @ 0x8202EAC8
 
 /** All clips for swings that are broken off (vtable @ 0x8202E484). */
-struct pcrSwingAbortSet : xmlDataNode {
+struct pcrSwingAbortSet : rage::xmlNodeStruct {
     atArray<pcrSwingAbortData*> m_aborts;  // +0x10
     float m_autoMoveWidth;           // +0x18  XML AutoMoveWidth
     float m_midRangeWidth;           // +0x1C  XML MidRangeWidth
@@ -431,10 +439,16 @@ struct SwingBallPath {
 };
 static_assert(offsetof(SwingBallPath, m_reservedSamples) == 0x7B0, "SwingBallPath layout");
 
-/** Conditions of XML "ActivationCategory". @ 0x820D45A0 */
-bool pcrActivationCategory_IsActive(int32_t playerIndex, int32_t category);
-/** Lists the categories and which of them are active, if g_showsActivationCategories is set. @ 0x820D4DA0 */
-void pcrActivationCategory_DrawDebug();
+/** XML "ActivationCategory": when swings may be used. */
+struct pcrActivationCategory {
+    class xmlNodeStructCategory;
+
+    /** The conditions of a category. @ 0x820D45A0 */
+    static bool IsActive(int32_t playerIndex, int32_t category);
+    /** Lists the categories and which of them are active, if g_showsActivationCategories is set. @ 0x820D4DA0 */
+    static void DrawDebug();
+};
+XML_ENUM_FIELD_TYPE(pcrActivationCategory::xmlNodeStructCategory, g_categoryFieldType, 14);  // @ 0x825C9FEC, vtable @ 0x8202875C
 /** True when the stick points towards +Z. @ 0x820D4CF8 */
 bool IsStickForward(int32_t playerIndex);
 

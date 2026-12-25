@@ -15,7 +15,7 @@ struct Matrix34;
 /** rage::atSingleton<gdGameData>, object at *0x825EAB28  [vtable @ 0x8203CDF4] */
 class gdGameData {
 public:
-    /** The names are those of xmlNodeStructGameType. */
+    /** The names are those of gdUnlockConditionSettingsData::xmlNodeStructGameType. */
     enum GameType : int32_t {
         GAME_EXHIBITION_1P = 1,
         GAME_EXHIBITION_2P = 2,

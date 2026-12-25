@@ -278,7 +278,7 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
     if (!IsAnySpinButtonDown(player))
         return false;
     const pcrSwingBlender* const swing = player->m_creature->m_blender->m_swingBlender;
-    return swing && swing->IsRunning() && !IsLungeOrJustInTime(zone);
+    return swing && swing->IsRunning() && !IsLungeOrJITZone(zone);
 }
 
 /**
@@ -409,7 +409,7 @@ float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
         pressure = amount * 5.0f * depth;
     pressure = std::fabs(pressure);
 
-    if (!m_pOwner->m_isSpinBlocked && !IsLungeOrJustInTime(shot->m_hitZone))
+    if (!m_pOwner->m_isSpinBlocked && !IsLungeOrJITZone(shot->m_hitZone))
         return ClampToRange(pressure, 0.0f, 5.0f);
     return ClampToRange(pressure, 0.0f, 0.005f);
 }

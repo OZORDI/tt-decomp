@@ -9,6 +9,7 @@
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/misc/asset_versions.hpp"
 #include "game/pong_shell.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/fiAssetManager.hpp"
@@ -151,7 +152,7 @@ void gdLevelPieceData::PostLoadProperties() {
             }
         }
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdLevelPieceData::IsType @ 0x821DA7A0 | size: 0x48 */
@@ -370,7 +371,7 @@ void gdLevelData::PostLoadProperties() {
     SetUpLights();
     SetOnFireAmount(LIGHTS_NEAR_CHAR, 0.0f);
     SetOnFireAmount(LIGHTS_FAR_CHAR, 0.0f);
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdLevelData::SetOnFireAmount @ 0x821DBC38 | size: 0x88 */

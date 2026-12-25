@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "gd_shot_data.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/debug_log.h"
 
@@ -73,7 +74,7 @@ void gdCameraDest::PostLoadProperties() {
     if (IsEmpty(m_pCameraInstanceName)) {
         rage_DebugLog("gdCameraDest::PostLoadProperties--no name specified");
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdCameraDest::IsType @ 0x8220BC38 | size: 0x48 */
@@ -101,7 +102,7 @@ const char* gdCameraDest::GetTypeName() const {
 
 /** gdCameraDest::Bind @ 0x8220BEC8 | size: 0x19C */
 void gdCameraDest::Bind() {
-    xmlDataNode* const pGraph = static_cast<xmlDataNode*>(static_cast<xmlDataNode*>(m_pParent)->m_pParent);
+    rage::xmlNodeStruct* const pGraph = static_cast<rage::xmlNodeStruct*>(static_cast<rage::xmlNodeStruct*>(m_pParent)->m_pParent);
     if (pGraph->IsType(gdCameraDef::kTypeId)) {
         m_pTarget = FindByName(static_cast<gdCameraDef*>(pGraph)->m_insts, m_pCameraInstanceName);
         if (m_pTarget == nullptr) {
@@ -114,7 +115,7 @@ void gdCameraDest::Bind() {
     if (!IsEmpty(m_pCondition)) {
         return;
     }
-    xmlDataNode* const pParent = static_cast<xmlDataNode*>(m_pParent);
+    rage::xmlNodeStruct* const pParent = static_cast<rage::xmlNodeStruct*>(m_pParent);
     if (!pParent->IsType(gdCameraInst::kTypeId)) {
         rage_DebugLog("bad parent to gdCameraDest: '%s'", pGraph->GetName());
         return;
@@ -144,7 +145,7 @@ void gdCameraInst::PostLoadProperties() {
     if (IsEmpty(m_pDefinitionName)) {
         rage_DebugLog("gdCameraInst::PostLoadProperties--no definition name specified");
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdCameraInst::PostLoadChildren @ 0x8220C338 | size: 0x118 */
@@ -187,7 +188,7 @@ bool gdCameraInst::IsOneshot() const {
     if (!m_shotDef) {
         return m_pDef->m_isOneshot;
     }
-    const xmlDataNode* const pParent = static_cast<const xmlDataNode*>(m_pParent);
+    const rage::xmlNodeStruct* const pParent = static_cast<const rage::xmlNodeStruct*>(m_pParent);
     if (!pParent->IsType(gdCameraDef::kTypeId)) {
         rage_DebugLog("bad parent to gdCameraDest: '%s'", pParent->GetName());
         return false;
@@ -215,7 +216,7 @@ void gdCameraDef::PostLoadProperties() {
     if (m_playerSide < -1 || m_playerSide > 1) {
         rage_DebugLog("gdCameraDef::PostLoadProperties--'PlayerSide' attribute=%i is out of range\n", m_playerSide);
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdCameraDef::PostLoadChildren @ 0x8220C838 | size: 0x1D0 */

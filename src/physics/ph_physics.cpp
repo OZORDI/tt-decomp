@@ -27,17 +27,6 @@
 // Strings
 // =============================================================================
 
-/** rage_strchr @ 0x824321B0 | size: 0x3C — strchr */
-extern "C" const char* rage_strchr(const char* text, int character) {
-    const uint8_t wanted = static_cast<uint8_t>(character);
-    for (; *text != '\0'; text++) {
-        if (static_cast<uint8_t>(*text) == wanted) {
-            return text;
-        }
-    }
-    return character == 0 ? text : nullptr;
-}
-
 /**
  * phNormalizePath @ 0x820F0908 | size: 0x64
  * Copies a path of at most `size` bytes, in lower case and with forward slashes.

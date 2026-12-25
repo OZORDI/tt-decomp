@@ -8,6 +8,7 @@
 #include "gd_shot_data.hpp"
 #include "rage/debug_log.h"
 #include "game/camera/gd_timeline.hpp"
+#include "rage/data/xml_field_types.hpp"
 
 
 static const gdShotDataMgr* GetShotData() {

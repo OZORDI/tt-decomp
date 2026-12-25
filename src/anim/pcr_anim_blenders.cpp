@@ -25,6 +25,7 @@
 #include "game/match/event_targets.hpp"
 #include "game/player/pong_player.hpp"
 #include "physics/ph_math.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/rage_string.h"
 #include "rage/time_manager.hpp"
 

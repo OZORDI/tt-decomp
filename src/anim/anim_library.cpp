@@ -11,6 +11,7 @@
 
 #include "../rage/animation/anim_frame.hpp"
 #include "../rage/data/at_string_map.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/rage_allocator.h"

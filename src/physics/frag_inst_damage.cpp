@@ -148,7 +148,7 @@ void fragInst::OnImpulses(phImpulseReport* report) {
  * are shares of the box of the bound: 4 x 2 regions along z and x below 0.8 of
  * the height, 3 behind them, and 5 above.
  */
-int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point) {
+int fragType_GetDamageRegion(const fragType* type, const phVec4* point) {
     const fragTypeChild* child = type->m_pWholeChild != 0
                                            ? phGuestPtr<const fragTypeChild>(type->m_pWholeChild)
                                            : GetChild(type, GetGroup(type, 0)->m_firstChild);
@@ -196,7 +196,7 @@ static void PlayCollisionEvents(evtPlayerLayout* player, const fragInst* inst, c
 }
 
 /** Computes the mass again after a change of the parts, and tells the level about a new radius. */
-static void UpdateMass(fragCacheEntry* entry, const fragTypeLayout* type) {
+static void UpdateMass(fragCacheEntry* entry, const fragType* type) {
     const float oldRadius = phGuestPtr<const phBound>(entry->m_pBound)->m_radiusAboutCentroid;
     entry->SetMass(fragState::GetMass(entry, type, &entry->m_state));
     if (oldRadius != phGuestPtr<const phBound>(entry->m_pBound)->m_radiusAboutCentroid) {
@@ -205,7 +205,7 @@ static void UpdateMass(fragCacheEntry* entry, const fragTypeLayout* type) {
 }
 
 /** Damages the object as a whole. Returns the health that is left. */
-static float DamageObject(fragInst* inst, const fragTypeLayout* type, const fragTypeChild* child,
+static float DamageObject(fragInst* inst, const fragType* type, const fragTypeChild* child,
                           float damage) {
     const float loss = damage / child->m_damageHealth;
     float least = 0.0f;
@@ -223,7 +223,7 @@ static float DamageObject(fragInst* inst, const fragTypeLayout* type, const frag
 }
 
 /** Damages one child. Returns the health that is left, of the region of the child if it has regions. */
-static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const fragTypeLayout* type, int index,
+static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const fragType* type, int index,
                          const phVec4& position, float damage) {
     const fragTypeChild* child = GetChild(type, index);
     float* healths = phGuestPtr<float>(entry->m_state.m_pDamageHealth);
@@ -263,7 +263,7 @@ static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const frag
  * the collision events of the child and of the object.
  */
 void fragInst::OnCollision(const fragCollision* collision) {
-    const fragTypeLayout* type = rage::GetType(this);
+    const fragType* type = rage::GetType(this);
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
     float damage = collision->m_damage;
     if (Tuning() != nullptr) {
@@ -310,9 +310,9 @@ bool fragInst::WouldBreak(const phVec4* impulses, float* outShare, fragBreak* ou
     if (PARAM_nofragbreak.IsSet()) {
         return false;
     }
-    const fragTypeLayout* type = rage::GetType(this);
+    const fragType* type = rage::GetType(this);
     const float minMoveForce = type->m_minMoveForce;
-    if (m_pCacheEntry == 0 && (type->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
+    if (m_pCacheEntry == 0 && (type->m_flags & fragType::kNeedsCacheEntry) == 0) {
         outBreak->m_group = kNoGroup;
         const phBoundComposite* bound = GetBound(this);
         float force = 0.0f;

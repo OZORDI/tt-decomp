@@ -104,7 +104,7 @@ void PongNetGameModeManager::Start(GameMode mode, int state) {
 void PongNetGameModeManager::TakeOverFromProxy(GameMode mode) {
     m_mode = mode;
     m_pCoordinator = m_pModes[mode];
-    PongNetGameModeCoordinator* proxy = m_pModes[kProxy];   // cast to PongNetProxyCoordinator in the original
+    auto* const proxy = dynamic_cast<PongNetProxyCoordinator*>(m_pModes[kProxy]);
     m_pCoordinator->TakeOver(*proxy);
     proxy->Reset();
 }

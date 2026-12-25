@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include "game/data/xml_enum_types.hpp"
 #include "game/player/pong_player.hpp"
 #include "gd_asset_data.hpp"
 
@@ -53,6 +54,8 @@ public:
 
 /** Something that the players hold.  [vtable @ 0x8204A364], 0x20 bytes */
 struct gdPropData : public gdAssetData {
+    class xmlNodeStructPropType;
+
     enum PropType : int32_t { PROP_NONE = -1, PROP_PADDLE = 0, PROP_BALL = 1 };
 
     int32_t m_propType = PROP_NONE;                 // +0x1C  "PropType"
@@ -61,6 +64,7 @@ struct gdPropData : public gdAssetData {
     void AddValues() override;                 // [21] @ 0x82211478
     const char* GetTypeName() const override;       // [22] @ 0x822113D8
 };
+XML_ENUM_FIELD_TYPE(gdPropData::xmlNodeStructPropType, g_propTypeFieldType, 2);  // @ 0x825CB5BC, vtable @ 0x8204A3CC
 
 /** [vtable @ 0x8204A3F4], 0x2C bytes */
 class gdPropDataFile : public gdAssetDataFile {

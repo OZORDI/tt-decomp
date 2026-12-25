@@ -8,7 +8,6 @@
 #include "frag_cache_internal.hpp"
 #include "frag_events.hpp"
 
-#include "game/creature/frag_type.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "ph_contact_groups.hpp"
 #include "ph_level.hpp"
@@ -54,7 +53,7 @@ void MoveFreely(fragInst* inst) {
  * 0 for the group that was hit, below 0 on the way in and above 0 on the way out.
  */
 void fragInst::SpreadForce(float force, float* groupForces, const fragState* state, uint8_t group, int levels,
-                                 const fragTypeLayout* type) {
+                                 const fragType* type) {
     while (true) {
         const fragTypeGroupLayout* info = GetGroup(type, group);
         if (levels < 0) {
@@ -92,7 +91,7 @@ void fragInst::SpreadForce(float force, float* groupForces, const fragState* sta
  * What is left of a force on a group outside of all groups; 0 if one is missing.
  */
 float fragInst::GetForceOnObject(float force, uint8_t group, const fragState* state,
-                                       const fragTypeLayout* type) const {
+                                       const fragType* type) const {
     const bool hasTuning = fragTuning_IsSet();
     while (true) {
         const fragTypeGroupLayout* info = GetGroup(type, group);
@@ -120,7 +119,7 @@ float fragInst::GetForceOnObject(float force, uint8_t group, const fragState* st
  * The original does not check whether there was a free entry.
  */
 void fragInst::BreakOff(uint32_t* outEntries, const uint8_t* group) {
-    const fragTypeLayout* type = rage::GetType(this);
+    const fragType* type = rage::GetType(this);
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
     alignas(16) uint32_t childBits[4] = {};
     alignas(16) uint32_t groupBits[4] = {};
@@ -186,7 +185,7 @@ void fragInst::BreakOff(uint32_t* outEntries, const uint8_t* group) {
 }
 
 /** Of the children of a group: once for the instance that they were part of, once for the new one. */
-void fragInst::PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLayout* group, uint32_t partInst) {
+void fragInst::PlayBreakEvents(const fragType* type, const fragTypeGroupLayout* group, uint32_t partInst) {
     alignas(16) phVec4 position = {FLT_MAX, FLT_MAX, FLT_MAX, 0.0f};
     for (int i = 0; i < group->m_childCount; i++) {
         fragTypeChild* child = const_cast<fragTypeChild*>(GetChild(type, group->m_firstChild + i));
@@ -221,7 +220,7 @@ void fragInst::PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLa
  * Its contacts go to the instance that has the part now.
  */
 void fragInst::BreakPart(const uint8_t* group) {
-    const fragTypeLayout* type = rage::GetType(this);
+    const fragType* type = rage::GetType(this);
     if (m_pCacheEntry == 0 && type->m_groupCount <= 1) {
         MoveFreely(this);
         m_flags |= kMovesFreely;
@@ -262,9 +261,9 @@ void fragInst::BreakPart(const uint8_t* group) {
  */
 int32_t fragInst::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t* instCount, uint32_t* outInsts,
                                   phImpact* oneImpact, const uint8_t* group) {
-    const fragTypeLayout* type = rage::GetType(this);
+    const fragType* type = rage::GetType(this);
     Array_RemoveItem(insts, this, instCount);
-    if (m_pCacheEntry == 0 && (type->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
+    if (m_pCacheEntry == 0 && (type->m_flags & fragType::kNeedsCacheEntry) == 0) {
         MoveFreely(this);
         m_flags |= kMovesFreely;
         outInsts[0] = AddressOf(this);

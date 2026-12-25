@@ -27,7 +27,7 @@ constexpr float kDegreesToRadians = 0.0174532924f;
 // ── gdBTgtBoneName ──────────────────────────────────────────────────────────
 
 /** gdBTgtBoneName::Create @ 0x821D4BB8 | size: 0xDC */
-xmlDataNode* gdBTgtBoneName::Create() {
+rage::xmlNodeStruct* gdBTgtBoneName::Create() {
     return new gdBTgtBoneName;
 }
 
@@ -38,7 +38,7 @@ gdBTgtBoneName::~gdBTgtBoneName() {
 
 /** gdBTgtBoneName::PostLoadProperties @ 0x821D4DF8 | size: 0xA8 */
 void gdBTgtBoneName::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     for (int axis = 0; axis < 3; ++axis) {
         if (m_degrees[axis].m_a != kNoAngleLimit) {
             m_radians[axis].m_a = m_degrees[axis].m_a * kDegreesToRadians;
@@ -74,7 +74,7 @@ const char* gdBTgtBoneName::GetTypeName() const {
 // ── gdBlendTargetName ───────────────────────────────────────────────────────
 
 /** gdBlendTargetName::Create @ 0x821D47B8 | size: 0xA4 */
-xmlDataNode* gdBlendTargetName::Create() {
+rage::xmlNodeStruct* gdBlendTargetName::Create() {
     return new gdBlendTargetName;
 }
 
@@ -164,7 +164,7 @@ void gdBlendTargetName::ConnectToModel(const BlendShapeDrawable* drawable, const
 // ── gdBlendTargets ──────────────────────────────────────────────────────────
 
 /** gdBlendTargets::Create @ 0x821D4650 | size: 0x80 */
-xmlDataNode* gdBlendTargets::Create() {
+rage::xmlNodeStruct* gdBlendTargets::Create() {
     return new gdBlendTargets;
 }
 

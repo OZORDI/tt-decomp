@@ -9,7 +9,7 @@
 #include "xml_tree.hpp"
 
 /** Changes of the focus meter.  [vtable @ 0x8204A934], 0x24 bytes */
-struct gdITZData : public xmlDataNode {
+struct gdITZData : public rage::xmlNodeStruct {
     float m_baseHitDelta = 0.0f;                    // +0x10  "BaseHitDelta"
     float m_baseLosePointDelta = 0.0f;              // +0x14  "BaseLosePointDelta"
     float m_baseITZSwingCost = 0.0f;                   // +0x18  "BaseITZSwingCost"

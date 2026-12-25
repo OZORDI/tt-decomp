@@ -41,10 +41,10 @@ public:
     enum OpenMode : int { kRequest = 0, kAccept = 2 };
 
     /** Gets the messages of all connections. vtable @ 0x8205C750 */
-    class MessageHandler final : public netMessageFunctor<rlPeerDescriptor> {
+    class MessageHandler final : public atFunctor3<uint32_t, const rlPeerDescriptor&, int, datBitBuffer&> {
     public:
         MessageHandler() = default;                  // @ 0x822EDA08
-        ~MessageHandler() override { Unregister(); }   // [0] @ 0x822EDA60
+        virtual ~MessageHandler() { Unregister(); }    // [0] @ 0x822EDA60
         void Unregister() {
             if (m_pManager != nullptr) {
                 m_pManager->m_sessionHandlers.Remove(this);

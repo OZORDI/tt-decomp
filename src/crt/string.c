@@ -100,6 +100,23 @@ int rage_stricmp(const char* a, const char* b)
 }
 
 /**
+ * rage_strchr @ 0x824321B0 | size: 0x3C
+ *
+ * strchr, but the whole number is compared with the characters from 0 to 255:
+ * -1 or a negative char is never found. Searching for 0 finds the end.
+ */
+const char* rage_strchr(const char* text, int character)
+{
+    const uint8_t* p = (const uint8_t*)text;
+    while (*p != character) {
+        if (*p == '\0')
+            return NULL;
+        ++p;
+    }
+    return (const char*)p;
+}
+
+/**
  * rage_wcsncmp @ 0x825693E8 | size: 0x50
  *
  * Compares at most count 16-bit characters.

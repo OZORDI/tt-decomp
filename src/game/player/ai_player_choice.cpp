@@ -16,7 +16,6 @@
 
 using namespace pongGuest;
 
-extern float g_missSideLimit;               // @ 0x825C90BC  4.0
 
 namespace {
 
@@ -113,14 +112,14 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         m_isShotChosen = 1;
         return;
     }
-    if (shotSpeed > 10.0f && IsLungeOrJustInTime(ownShot->m_hitZone)) {
+    if (shotSpeed > 10.0f && IsLungeOrJITZone(ownShot->m_hitZone)) {
         m_isShotChosen = 1;
         *aimX = 0.0f;
         *aimY = 1.0f;
         return;
     }
 
-    if (IsLungeOrJustInTime(ownShot->m_hitZone) && std::fabs(ballX) >= 0.25f) {
+    if (IsLungeOrJITZone(ownShot->m_hitZone) && std::fabs(ballX) >= 0.25f) {
         *aimY = 0.0f;
         *aimX = 0.0f;
         m_pPlayer->m_swingLogic.m_isSoftShot = 0;
@@ -170,7 +169,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
 
         const bool hasPositiveX = HasOpponentSpinPositiveX();
         const int32_t zone = ownShot->m_hitZone;
-        const bool isSafeZone = zone == HIT_ZONE_BH_OTT || zone == HIT_ZONE_FH_OTT || IsLungeOrJustInTime(zone);
+        const bool isSafeZone = zone == HIT_ZONE_BH_OTT || zone == HIT_ZONE_FH_OTT || IsLungeOrJITZone(zone);
         if ((!hasPositiveX && !isSafeZone) || IsInServeMode(m_pPlayer)) {
             *aimY = -1.0f;
             m_aimsShort = 1;
@@ -384,10 +383,11 @@ void aiPlayer::PrepareShot() {
                 if (Happens(m_shortFactor)) {
                     // Only with the opponent far behind the table and the player close to it.
                     constexpr float kCloseZ = 2.5f;
+                    constexpr float kFarZ = 4.0f;    // @ 0x825C90BC
                     if (!isServe && opponentZ > 3.5f && ownZ < kCloseZ) {
                         if (!isKicked || !avoidsShortShot)
                             PlanShortShot(&y);
-                    } else if (opponentZ > g_missSideLimit && ownZ < kCloseZ) {
+                    } else if (opponentZ > kFarZ && ownZ < kCloseZ) {
                         PlanShortShot(&y);
                     }
                 }

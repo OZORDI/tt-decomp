@@ -136,7 +136,7 @@ bool LocomotionStateMf::Load(rage::fiBaseTokenizer* tokenizer) {
     char name[256];
     for (int i = 0; i < clipCount; i++) {
         char token[256];
-        std::snprintf(token, sizeof(token), "clip%d", i);
+        std::sprintf(token, "clip%d", i);
         if (!MatchToken(tokenizer, token)) {
             rage_DebugLog("LocomotionStateMf::Load - failed to find clip '%d'", i);
             return false;
@@ -168,7 +168,7 @@ bool LocomotionStateMf::Load(rage::fiBaseTokenizer* tokenizer) {
     ReadName(tokenizer, name);
     m_curve = new rage::mfRegistrationCurveData;
     char path[256 + 8];
-    std::snprintf(path, sizeof(path), "..\\mf\\%s", name);
+    std::sprintf(path, "..\\mf\\%s", name);
     void* stream = fiStream_OpenAll(&g_assetManager, path, "", 0, 1);
     if (stream == nullptr) {
         return false;
@@ -218,7 +218,7 @@ bool LocomotionStateMf::Load(rage::fiBaseTokenizer* tokenizer) {
             }
             m_limits.Resize(limitCount);
             for (int i = 0; i < limitCount; i++) {
-                std::snprintf(name, sizeof(name), "limit%d", i);
+                std::sprintf(name, "limit%d", i);
                 if (!MatchToken(tokenizer, name)) {
                     rage_DebugLog("LocomotionStateMf::Load - missing limit [%d]", i);
                     return false;

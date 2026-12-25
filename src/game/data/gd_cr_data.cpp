@@ -12,6 +12,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/math/scaled_sum.hpp"
@@ -70,7 +71,7 @@ gdCrAttachmentData::gdCrAttachmentData() {
 }
 
 /** gdCrAttachmentData::Create @ 0x821D0648 | size: 0xAC */
-xmlDataNode* gdCrAttachmentData::Create() {
+rage::xmlNodeStruct* gdCrAttachmentData::Create() {
     return new gdCrAttachmentData();
 }
 

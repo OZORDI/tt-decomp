@@ -15,7 +15,7 @@ namespace rage { class xmlTree; }
 using XmlTree = rage::xmlTree;
 
 /** The glow of a round lamp, a picture that faces the camera. 0x40 bytes. [vtable @ 0x8206A704] */
-class pongLightGlowSquare : public xmlDataNode {
+class pongLightGlowSquare : public rage::xmlNodeStruct {
 public:
     ~pongLightGlowSquare() override = default;                              // [0] @ 0x82379650
     bool IsType(uint32_t typeId) const override;                            // [20] @ 0x8237C8A0
@@ -30,7 +30,7 @@ public:
 };
 
 /** The glow of a tube, between its two ends. 0x50 bytes. [vtable @ 0x8206A69C] */
-class pongLightGlowCapsule : public xmlDataNode {
+class pongLightGlowCapsule : public rage::xmlNodeStruct {
 public:
     ~pongLightGlowCapsule() override = default;                             // [0] @ 0x823795F0
     bool IsType(uint32_t typeId) const override;                            // [20] @ 0x8237CA50

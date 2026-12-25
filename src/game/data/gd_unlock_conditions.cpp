@@ -25,17 +25,8 @@
 #include "gd_unlock_mgr.hpp"
 #include "player_slots.hpp"
 #include "game/ball/pong_ball_hit_data.hpp"
+#include "rage/data/xml_field_types.hpp"
 
-
-// Enumerations of the attributes.
-extern void* g_difficultyFieldType;         // @ 0x825CB66C
-extern void* g_gameTypeFieldType;           // @ 0x825CB670
-extern void* g_pointsPerGameFieldType;      // @ 0x825CB674
-extern void* g_gamesPerMatchFieldType;      // @ 0x825CB678
-extern void* g_spinTypeFieldType;           // @ 0x825CB67C
-extern void* g_hitTypeFieldType;            // @ 0x825CB680
-extern void* g_unlockSwingTypeFieldType;    // @ 0x825CB684
-extern void* g_unlockGroupFieldType;        // @ 0x825CB688
 
 namespace {
 
@@ -147,7 +138,7 @@ void gdUnlockConditionCPUMatchWinsData::PostLoadProperties() {
     if (m_count < 0) {
         rage_DebugLog("incorrect number of matches specified");
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdUnlockConditionCPUMatchWinsData::IsType @ 0x822197F0 | size: 0x48 */
@@ -180,7 +171,7 @@ void gdUnlockConditionCharMatchCountData::PostLoadProperties() {
     if (m_count < 0) {
         rage_DebugLog("incorrect number of char matches specified");
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdUnlockConditionCharMatchCountData::IsType @ 0x82219928 | size: 0x48 */
@@ -258,7 +249,7 @@ void gdUnlockConditionLevel::PostLoadProperties() {
     if (m_pName == nullptr) {
         rage_DebugLog("no level name specified");
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdUnlockConditionLevel::IsType @ 0x8221A558 | size: 0x48 */
@@ -298,7 +289,7 @@ void gdUnlockConditionChar::PostLoadProperties() {
     } else if (g_pCharDataMgr->FindCharacter(m_pName) < 0) {
         rage_DebugLog("character[%s] not found!", m_pName);
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdUnlockConditionChar::IsType @ 0x8221A698 | size: 0x48 */
@@ -331,7 +322,7 @@ void gdUnlockConditionVersus::PostLoadProperties() {
     if (m_pName != nullptr && g_pCharDataMgr->FindCharacter(m_pName) < 0) {
         rage_DebugLog("character[%s] not found!", m_pName);
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdUnlockConditionVersus::IsType @ 0x8221A7D0 | size: 0x48 */
@@ -371,7 +362,7 @@ void gdUnlockConditionFinalHitData::PostLoadProperties() {
     if (m_spinType < 0 && m_hitType < 0 && m_swingType < 0 && m_speedOver < 0.0f && m_speedUnder < 0.0f) {
         rage_DebugLog("invalid final hit condition");
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdUnlockConditionFinalHitData::IsType @ 0x82219CF0 | size: 0x48 */
@@ -511,7 +502,7 @@ void gdUnlockConditionGameDeficit::PostLoadProperties() {
         rage_DebugLog("incorrect number of games specified");
         m_games = 0;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdUnlockConditionGameDeficit::IsType @ 0x8221A318 | size: 0x48 */
@@ -540,7 +531,7 @@ void gdUnlockConditionPointDeficit::PostLoadProperties() {
         rage_DebugLog("incorrect number of points specified");
         m_points = 0;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdUnlockConditionPointDeficit::IsType @ 0x8221A438 | size: 0x48 */

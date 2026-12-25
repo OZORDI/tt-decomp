@@ -481,7 +481,7 @@ void fragTypeGroup_Load(void* tokenizer, void* skeletonData, void* shaders, uint
 }
 
 /** @ 0x82118DB8 | size: 0x44 */
-void fragType_LoadChild(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadChild(fragType* type, const fragLoaderArguments* arguments) {
     const fragDrawable* common = phGuestPtr<fragDrawable>(type->m_pCommonDrawable);
     type->m_pWholeChild = phGuestAddress(fragTypeChild_Load(phGuestPtr<void>(arguments->m_pTokenizer),
                                                             common->m_pShaders,
@@ -489,7 +489,7 @@ void fragType_LoadChild(fragTypeLayout* type, const fragLoaderArguments* argumen
 }
 
 /** @ 0x82118E00 | size: 0x6C */
-void fragType_LoadGroup(fragTypeLayout* type, const fragLoaderArguments* arguments) {
+void fragType_LoadGroup(fragType* type, const fragLoaderArguments* arguments) {
     const fragDrawable* common = phGuestPtr<fragDrawable>(type->m_pCommonDrawable);
     // The original tests the pointer here, but not for the shaders.
     crSkeletonData* skeletonData = common != nullptr ? common->m_pSkeleton : nullptr;

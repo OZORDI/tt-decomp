@@ -21,7 +21,7 @@ bool SetDefaultCount(tipCounts& counts) {
     return true;
 }
 
-void RegisterCounts(xmlDataNode* tip, tipCounts& counts) {
+void RegisterCounts(rage::xmlNodeStruct* tip, tipCounts& counts) {
     RegisterSerializedField(tip, "AtLeast", &counts.m_atLeast, &g_intFieldType, 0);
     RegisterSerializedField(tip, "OutOf", &counts.m_outOf, &g_intFieldType, 0);
     RegisterSerializedField(tip, "InARow", &counts.m_inARow, &g_intFieldType, 0);
@@ -46,7 +46,7 @@ void hitTipData::PostLoadProperties() {
     if (SetDefaultCount(m_counts)) {
         rage_DebugLog("Invalid hit tip, setting InARow to default");
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** hitTipData::IsType @ 0x821F2188 | size: 0x48 */
@@ -61,7 +61,7 @@ const char* hitTipData::GetTypeName() const {
 
 /** hitTipData::AddValues @ 0x821F21D0 | size: 0xC8 */
 void hitTipData::AddValues() {
-    xmlDataNode* const node = this;
+    rage::xmlNodeStruct* const node = this;
     RegisterSerializedField(node, "Type", &m_type, &g_hitTipFieldType, 0);
     RegisterCounts(node, m_counts);
     RegisterSerializedField(node, "Param1", &m_param1, &g_floatFieldType, 0);
@@ -84,7 +84,7 @@ void serveTipData::PostLoadProperties() {
     if (SetDefaultCount(m_counts)) {
         rage_DebugLog("Invalid serve tip, setting InARow to default");
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** serveTipData::IsType @ 0x821F2320 | size: 0x48 */
@@ -99,7 +99,7 @@ const char* serveTipData::GetTypeName() const {
 
 /** serveTipData::AddValues @ 0x821F2368 | size: 0xA8 */
 void serveTipData::AddValues() {
-    xmlDataNode* const node = this;
+    rage::xmlNodeStruct* const node = this;
     RegisterSerializedField(node, "Type", &m_type, &g_serveTipFieldType, 0);
     RegisterCounts(node, m_counts);
 }
@@ -118,7 +118,7 @@ void focusMeterTipData::PostLoadProperties() {
         rage_DebugLog("Incorrect FocusShotsUsed[%d], using default", m_focusShotsUsed);
         m_focusShotsUsed = 0;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** focusMeterTipData::IsType @ 0x821F2498 | size: 0x48 */
@@ -133,8 +133,8 @@ const char* focusMeterTipData::GetTypeName() const {
 
 /** focusMeterTipData::AddValues @ 0x821F24E0 | size: 0x6C */
 void focusMeterTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "FocusMeterFills", &m_focusMeterFills, &g_intFieldType, 0);
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "FocusShotsUsed", &m_focusShotsUsed, &g_intFieldType, 0);
+    RegisterSerializedField(static_cast<rage::xmlNodeStruct*>(this), "FocusMeterFills", &m_focusMeterFills, &g_intFieldType, 0);
+    RegisterSerializedField(static_cast<rage::xmlNodeStruct*>(this), "FocusShotsUsed", &m_focusShotsUsed, &g_intFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -147,7 +147,7 @@ void forcedFromTableCenterTipData::PostLoadProperties() {
         rage_DebugLog("Incorrect AtLeastPointsLost[%d], using default", m_atLeastPointLost);
         m_atLeastPointLost = 4;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** forcedFromTableCenterTipData::IsType @ 0x821F25C0 | size: 0x48 */
@@ -162,7 +162,7 @@ const char* forcedFromTableCenterTipData::GetTypeName() const {
 
 /** forcedFromTableCenterTipData::AddValues @ 0x821F2608 | size: 0x1C */
 void forcedFromTableCenterTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "AtLeastPointLost", &m_atLeastPointLost, &g_intFieldType, 0);
+    RegisterSerializedField(static_cast<rage::xmlNodeStruct*>(this), "AtLeastPointLost", &m_atLeastPointLost, &g_intFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -179,7 +179,7 @@ void noSoftShotsTipData::PostLoadProperties() {
         rage_DebugLog("Incorrect SoftShotsUsed[%d], using default", m_softShotsUsed);
         m_softShotsUsed = 0;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** noSoftShotsTipData::IsType @ 0x821F2678 | size: 0x48 */
@@ -194,8 +194,8 @@ const char* noSoftShotsTipData::GetTypeName() const {
 
 /** noSoftShotsTipData::AddValues @ 0x821F26C0 | size: 0x6C */
 void noSoftShotsTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "AtLeastGame", &m_atLeastGame, &g_intFieldType, 0);
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "SoftShotsUsed", &m_softShotsUsed, &g_intFieldType, 0);
+    RegisterSerializedField(static_cast<rage::xmlNodeStruct*>(this), "AtLeastGame", &m_atLeastGame, &g_intFieldType, 0);
+    RegisterSerializedField(static_cast<rage::xmlNodeStruct*>(this), "SoftShotsUsed", &m_softShotsUsed, &g_intFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -208,7 +208,7 @@ void tooFarFromTableTipData::PostLoadProperties() {
         rage_DebugLog("Incorrect TimesPerGame[%d], using default", m_timesPerGame);
         m_timesPerGame = 2;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** tooFarFromTableTipData::IsType @ 0x821F27A0 | size: 0x48 */
@@ -223,7 +223,7 @@ const char* tooFarFromTableTipData::GetTypeName() const {
 
 /** tooFarFromTableTipData::AddValues @ 0x821F27E8 | size: 0x1C */
 void tooFarFromTableTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "TimesPerGame", &m_timesPerGame, &g_intFieldType, 0);
+    RegisterSerializedField(static_cast<rage::xmlNodeStruct*>(this), "TimesPerGame", &m_timesPerGame, &g_intFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -236,7 +236,7 @@ void badSoftShotTipData::PostLoadProperties() {
         rage_DebugLog("Incorrect TimesPerMatch[%d], using default", m_timesPerMatch);
         m_timesPerMatch = 2;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** badSoftShotTipData::IsType @ 0x821F2858 | size: 0x48 */
@@ -251,7 +251,7 @@ const char* badSoftShotTipData::GetTypeName() const {
 
 /** badSoftShotTipData::AddValues @ 0x821F28A0 | size: 0x1C */
 void badSoftShotTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "TimesPerMatch", &m_timesPerMatch, &g_intFieldType, 0);
+    RegisterSerializedField(static_cast<rage::xmlNodeStruct*>(this), "TimesPerMatch", &m_timesPerMatch, &g_intFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -279,7 +279,7 @@ const char* firstServeTipData::GetTypeName() const {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// reviewOnlyTipData. Nothing refers to 0x821F29E8, a deleting destructor for an xmlDataNode at +0x14 like the one here.
+// reviewOnlyTipData. Nothing refers to 0x821F29E8, a deleting destructor for an xmlNodeStruct at +0x14 like the one here.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** reviewOnlyTipData::PostLoadProperties @ 0x821F2A68 | size: 0x50 */
@@ -287,7 +287,7 @@ void reviewOnlyTipData::PostLoadProperties() {
     if (m_dialogId <= 0 || m_dialogId >= kDialogCount) {
         rage_DebugLog("Invalid Dialog ID %d, for review only tip!", m_dialogId);
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** reviewOnlyTipData::IsType @ 0x821F29A0 | size: 0x48 */
@@ -302,5 +302,5 @@ const char* reviewOnlyTipData::GetTypeName() const {
 
 /** reviewOnlyTipData::AddValues @ 0x821F2A48 | size: 0x1C */
 void reviewOnlyTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "DialogID", &m_dialogId, &g_intFieldType, 0);
+    RegisterSerializedField(static_cast<rage::xmlNodeStruct*>(this), "DialogID", &m_dialogId, &g_intFieldType, 0);
 }

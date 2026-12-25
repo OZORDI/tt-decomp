@@ -32,7 +32,7 @@ public:
         const rlGamer* m_pGamer;        // +0x00
         const rlGamer* m_pMutedGamer;   // +0x04  only for kMuted
     };
-    using Notifier = rlNotifier<rlVoice, NotifyCode, const Notification>;
+    using Notifier = rlNotifier<rlVoice, const Notification>;
 
     static constexpr int kMaxTalkers = 32;
     static constexpr int kPort = 1001;

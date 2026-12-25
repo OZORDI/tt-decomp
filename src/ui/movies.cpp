@@ -13,12 +13,11 @@
 #include "game/screen_capture.hpp"
 #include "graphics/draw_frames.h"
 #include "platform/host_window.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
-
-extern void* g_movieTypeFieldType;              // @ 0x825D1C38
 
 pongMovieMgr* g_pMovieMgr = nullptr;            // @ 0x8271A81C
 float g_movieBlur = 0.0f;                   // @ 0x82606620  for the frame that is being drawn
@@ -55,7 +54,7 @@ void gdMovieData::PostLoadProperties() {
     if (m_pFile == nullptr || std::strlen(m_pFile) < 1) {
         rage_DebugLog("Invalid Filename for Movie: %d", m_type);
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdMovieData::IsType @ 0x8240AFA8 | size: 0x48 */

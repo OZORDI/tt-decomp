@@ -12,6 +12,7 @@
 #include "gd_cr_data.hpp"
 #include "gd_level_data.hpp"
 #include "game/match/pong_ladder.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 
 
@@ -65,7 +66,7 @@ gdRivalryData::~gdRivalryData() {
 
 /** gdRivalryData::PostLoadProperties @ 0x821F07A8 | size: 0xE0 */
 void gdRivalryData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_pCharacterName)) {
         rage_DebugLog("gdRivalryData::PostLoadProperties() - 'CharacterName' not specified");
     }
@@ -155,7 +156,7 @@ gdTierMember::~gdTierMember() {
 
 /** gdTierMember::PostLoadProperties @ 0x821F0C88 | size: 0xA0 */
 void gdTierMember::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_pCharacterName)) {
         rage_DebugLog("gdTierMember::PostLoadProperties() - 'CharacterName' not specified");
     }
@@ -192,7 +193,7 @@ gdTier::~gdTier() {
 
 /** gdTier::PostLoadProperties @ 0x821F0EA0 | size: 0x70 */
 void gdTier::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_pTierName)) {
         rage_DebugLog("gdTier::PostLoadProperties() - 'TierName' not specified");
     }
@@ -326,7 +327,7 @@ void gdLadderMatch::FindArena() {
 
 /** gdLadderMatch::PostLoadProperties @ 0x821F15F0 | size: 0x580 */
 void gdLadderMatch::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_pOpponentName)) {
         rage_DebugLog("gdLadderMatch::PostLoadProperties() - 'Opponent' not specified");
     }
@@ -409,7 +410,7 @@ const char* gdLadderMatch::GetTypeName() const {
 
 /** gdDifficultyLadder::PostLoadProperties @ 0x821F1D30 | size: 0x50 */
 void gdDifficultyLadder::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_level < 0 || m_level >= gdLadder::DIFFICULTY_COUNT) {
         rage_DebugLog("gdDifficultyLadder::PostLoadProperties() - invalid level value '%d'", m_level);
     }

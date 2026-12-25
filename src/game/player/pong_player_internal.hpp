@@ -261,7 +261,7 @@ inline bool IsOnFire(int32_t slot) {
     return false;
 }
 /** Hits that leave no time for a full swing. */
-inline bool IsLungeOrJustInTime(int32_t zone) {
+inline bool IsLungeOrJITZone(int32_t zone) {
     return zone == HIT_ZONE_FH_JIT || zone == HIT_ZONE_BH_JIT || zone == HIT_ZONE_FH_LUNGE || zone == HIT_ZONE_BH_LUNGE ||
            zone == HIT_ZONE_FH_LUNGE_FAR || zone == HIT_ZONE_BH_LUNGE_FAR;
 }

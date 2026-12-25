@@ -16,7 +16,7 @@
 struct gdCrData;
 
 /** Skills of a character, for the normal state and the two levels of "in the zone" (ITZ).  [vtable @ 0x82049F1C, 0xA0 bytes] */
-struct gdPlyrAttr : public xmlDataNode {
+struct gdPlyrAttr : public rage::xmlNodeStruct {
     float m_topSpin = 1.0f;                 // +0x10  "TopSpin"
     float m_backSpin = 1.0f;                // +0x14  "BackSpin"
     float m_strength = 1.0f;                // +0x18  "Strength"
@@ -61,7 +61,7 @@ struct gdPlyrAttr : public xmlDataNode {
 };
 
 /** What a skill of 1 stands for; the same for all characters.  [vtable @ 0x82049F84, 0x94 bytes] */
-struct gdPlyrLimits : public xmlDataNode {
+struct gdPlyrLimits : public rage::xmlNodeStruct {
     float m_maxTopSpinRPS = 0.0f;           // +0x10  "MaxTopSpinRPS"
     float m_maxBackSpinRPS = 0.0f;          // +0x14  "MaxBackSpinRPS"
     float m_maxSideSpinRPS = 0.0f;          // +0x18  "MaxSideSpinRPS"
@@ -106,7 +106,7 @@ struct gdPlyrLimits : public xmlDataNode {
 };
 
 /** How a skill changes in one zone of the paddle.  [vtable @ 0x820499DC, 0x2C bytes] */
-struct powerZoneData : public xmlDataNode {
+struct powerZoneData : public rage::xmlNodeStruct {
     char* m_pZone = nullptr;                // +0x10  "PZone"
     float m_strength = 1.0f;                // +0x14  "Strength"
     float m_vertSpin = 1.0f;                // +0x18  "VertSpin"
@@ -122,7 +122,7 @@ struct powerZoneData : public xmlDataNode {
 };
 
 /** The zones of the paddle of a character.  [vtable @ 0x82049A44, 0x5C bytes] */
-struct powerZoneAttr : public xmlDataNode {
+struct powerZoneAttr : public rage::xmlNodeStruct {
     static constexpr int kMaxZones = 19;
 
     powerZoneData* m_pZones[kMaxZones] = {};    // +0x10
@@ -135,7 +135,7 @@ struct powerZoneAttr : public xmlDataNode {
 };
 
 /** Sounds of a character.  [vtable @ 0x8204BC2C, 0x2C bytes] */
-struct gdAudData : public xmlDataNode {
+struct gdAudData : public rage::xmlNodeStruct {
     char* m_pAudioName = nullptr;            // +0x10  "AudioName"
     char* m_pAudioSuffix = nullptr;          // +0x14  "AudioSuffix"
     char* m_pIntroMusic = nullptr;           // +0x18  "IntroMusic"
@@ -155,7 +155,7 @@ struct gdAudData : public xmlDataNode {
 };
 
 /** Weights of the mood of a character.  [vtable @ 0x8203DE64, 0x24 bytes] */
-struct gdCharEmoFactors : public xmlDataNode {
+struct gdCharEmoFactors : public rage::xmlNodeStruct {
     float m_scoreVal = 0.0f;                // +0x10  "ScoreVal"
     float m_rallyCount = 0.0f;              // +0x14  "RallyCount"
     float m_scoreDiff = 0.0f;               // +0x18  "ScoreDiff"
@@ -168,7 +168,7 @@ struct gdCharEmoFactors : public xmlDataNode {
 };
 
 /** How a character starts to sweat.  [vtable @ 0x8203DECC, 0x2C bytes] */
-struct gdCharSweatFactors : public xmlDataNode {
+struct gdCharSweatFactors : public rage::xmlNodeStruct {
     float m_swingVal = 0.0f;                // +0x10  "SwingVal"
     float m_hiRallyMultiplier = 0.0f;       // +0x14  "HiRallyMultiplier"
     float m_itzVal = 0.0f;                  // +0x18  "ITZVal"
@@ -183,7 +183,7 @@ struct gdCharSweatFactors : public xmlDataNode {
 };
 
 /** How much each event of a match adds to the intensity a character plays with.  [vtable @ 0x8203DDFC, 0xA0 bytes] */
-struct gdCharIntensityFactors : public xmlDataNode {
+struct gdCharIntensityFactors : public rage::xmlNodeStruct {
     float m_aceServe = 2.0f;                // +0x10  "AceServe"
     float m_pointWin = 3.0f;                // +0x14  "PointWin"
     float m_lungeRet = 1.0f;                // +0x18  "LungeRet"
@@ -228,7 +228,7 @@ struct gdCharIntensityFactors : public xmlDataNode {
 };
 
 /** How a character feels about an opponent.  [vtable @ 0x8203DD94, 0x18 bytes] */
-struct gdCharPlayerBias : public xmlDataNode {
+struct gdCharPlayerBias : public rage::xmlNodeStruct {
     char* m_pOpponentName = nullptr;         // +0x10  "OpponentName"
     int32_t m_biasRating = 0;               // +0x14  "BiasRating"
 
@@ -239,7 +239,7 @@ struct gdCharPlayerBias : public xmlDataNode {
 };
 
 /** A character.  [vtable @ 0x8203DA54, 0x68 bytes] */
-struct gdCharData : public xmlDataNode {
+struct gdCharData : public rage::xmlNodeStruct {
     /** Order of the bars in the menus. */
     enum MenuSkill { SKILL_SPIN, SKILL_SPEED, SKILL_POWER, SKILL_ACCURACY, SKILL_COUNT };
 

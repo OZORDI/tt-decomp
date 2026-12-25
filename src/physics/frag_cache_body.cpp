@@ -6,7 +6,6 @@
 
 #include "frag_cache_internal.hpp"
 
-#include "game/creature/frag_type.hpp"
 #include "physics/ph_math.hpp"
 #include "physics/ph_rotation.hpp"
 #include "physics/ph_spatial_math.hpp"
@@ -34,7 +33,7 @@ sysParam PARAM_nofragarticulation("nofragarticulation");  // @ 0x825CA2A0
 namespace rage {
 
 /** Sum of the masses of the children. @ 0x82118438 | size: 0xA8 */
-float fragType_GetPristineMass(const fragTypeLayout* type) {
+float fragType_GetPristineMass(const fragType* type) {
     const uint32_t* const children = phGuestPtr<const uint32_t>(type->m_pChildren);
     float mass = 0.0f;
     for (int i = 0; i < type->m_childCount; ++i) {
@@ -73,7 +72,7 @@ phVec4 PointInertia(const phVec4& offset, float mass) {
 /** Builds the body of one entry. */
 class BodyBuilder {
 public:
-    BodyBuilder(fragCacheEntry* entry, const fragTypeLayout* type, const fragState* from);
+    BodyBuilder(fragCacheEntry* entry, const fragType* type, const fragState* from);
 
     void AddChild(int index);
     void Finish();
@@ -107,7 +106,7 @@ private:
     const fragBoneLayout* Bone(int index) const { return phGuestPtr<const fragBoneLayout>(m_pBones) + index; }
 
     fragCacheEntry*       m_entry;
-    const fragTypeLayout* m_type;
+    const fragType* m_type;
     const fragState*      m_from;
     uint32_t              m_pBones;      // fragBoneLayout[]
     alignas(16) phMat44   m_objectAxes;  // of the instance, without its position
@@ -119,7 +118,7 @@ private:
     int32_t               m_linkOfBone[kMaxBones];
 };
 
-BodyBuilder::BodyBuilder(fragCacheEntry* entry, const fragTypeLayout* type, const fragState* from)
+BodyBuilder::BodyBuilder(fragCacheEntry* entry, const fragType* type, const fragState* from)
     : m_entry(entry), m_type(type), m_from(from), m_pBones(0) {
     m_linkOfBone[0] = 0;
     for (int i = 1; i < kMaxBones; i++) {
@@ -172,7 +171,7 @@ int BodyBuilder::FindParentBone(const fragTypeChild* child, int bone, int* outGr
 }
 
 bool BodyBuilder::UsesJointRotations() const {
-    return UsesJointFrames() && reinterpret_cast<const fragType*>(m_type)->HasJointFrames();
+    return UsesJointFrames() && m_type->HasJointFrames();
 }
 
 void BodyBuilder::AddChild(int index) {
@@ -520,7 +519,7 @@ void fragCacheEntry::CreateArticulatedBody(const fragState* from) {
     if (m_state.m_pRope != 0 || PARAM_nofragarticulation.IsSet()) {
         return;
     }
-    const fragTypeLayout* type = GetType(Inst());
+    const fragType* type = GetType(Inst());
     if (Inst()->GetArticulationBlocker() != -1) {
         return;
     }
@@ -540,7 +539,7 @@ void fragCacheEntry::CreateArticulatedBody(const fragState* from) {
  */
 bool fragType_GetRootTurn(const void* type, const phMat44* matrix, int32_t* outAxisCount, phVec4* outAxis,
                           phVec4* outLow, phVec4* outHigh) {
-    const uint32_t drawable = static_cast<const fragTypeLayout*>(type)->m_pCommonDrawable;
+    const uint32_t drawable = static_cast<const fragType*>(type)->m_pCommonDrawable;
     const crSkeletonData* const skeleton =
         drawable != 0 ? phGuestPtr<const fragDrawable>(drawable)->m_pSkeleton : nullptr;
     if (skeleton == nullptr) {

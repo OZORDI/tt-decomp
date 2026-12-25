@@ -7,6 +7,7 @@
 #include "game/ball/pong_ball.hpp"
 
 #include "anim_library.hpp"
+#include "game/creature/locomotion_controller.hpp"
 #include "game/data/gd_hit_tuning.hpp"
 #include "game/data/xml_enum_types.hpp"
 #include "game/match/gm_logic.hpp"
@@ -72,7 +73,7 @@ void UseSingleClip(SwingPlan* plan, crAnimation* clip) {
 
 /** Appends the children of a type to an array. */
 template <typename Entry>
-void CollectChildren(const xmlDataNode* node, uint32_t typeId, atArray<Entry*>* entries) {
+void CollectChildren(const rage::xmlNodeStruct* node, uint32_t typeId, atArray<Entry*>* entries) {
     for (xmlNode* child = node->m_pFirstChild; child; child = child->m_pNextSibling) {
         if (child->IsType(typeId))
             entries->Append(16) = dynamic_cast<Entry*>(child);
@@ -636,7 +637,7 @@ const char* pcrSwingMissData::GetTypeName() const {
  * a range near the contact frame and be among the last MaxSamplesFromEnd.
  */
 bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int32_t playerIndex) {
-    bool allowed = pcrActivationCategory_IsActive(playerIndex, m_activationCategory);
+    bool allowed = pcrActivationCategory::IsActive(playerIndex, m_activationCategory);
     if (!g_pGameLogic->AllowsMissSwings())
         allowed = false;
     if (!allowed || IsStartBlocked(creatureMatrix))

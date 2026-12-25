@@ -65,7 +65,7 @@ void rlSessionFinder::SetState(State state) {
     if (state == kDone) {
         rage_DebugLog("Found:%d matching sessions", GetResultCount());
     }
-    m_notifier.Notify(this, 0, nullptr);   // @ 0x82373368
+    m_notifier.Notify(this, kStatusChanged, nullptr);   // @ 0x82373368
 }
 
 /** rlSessionFinder::Reset @ 0x82425020 | size: 0xC0 */

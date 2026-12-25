@@ -19,7 +19,7 @@ struct gdCameraInst;
 struct gdShotData;
 
 /** gdEnvelope — how the speed of a replay changes while a graph runs.  [vtable @ 0x82049734] */
-struct gdEnvelope final : public xmlDataNode {
+struct gdEnvelope final : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C5EB4;
 
     // destructor                                   // [0]  @ 0x8220BB20, made by the compiler
@@ -37,7 +37,7 @@ struct gdEnvelope final : public xmlDataNode {
 };
 
 /** gdCameraDest — a way from one node to another.  [vtable @ 0x8204979C] */
-struct gdCameraDest final : public xmlDataNode {
+struct gdCameraDest final : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C5EA8;
     static constexpr float kNoTimeBias = 99999.0f;  // @ 0x82079B4C
 
@@ -64,7 +64,7 @@ struct gdCameraDest final : public xmlDataNode {
 };
 
 /** gdCameraInst — a node.  [vtable @ 0x820496CC] */
-struct gdCameraInst final : public xmlDataNode {
+struct gdCameraInst final : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C5EAC;
 
     ~gdCameraInst() override;                       // [0]  @ 0x8220C068, body 0x8220C0B8
@@ -89,7 +89,7 @@ struct gdCameraInst final : public xmlDataNode {
 };
 
 /** gdCameraDef — a graph.  [vtable @ 0x82049664] */
-struct gdCameraDef final : public xmlDataNode {
+struct gdCameraDef final : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C5EB0;
     static constexpr int kMaxPickOneOf = 22;
 

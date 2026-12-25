@@ -274,7 +274,7 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     CreateCutSceneAnimations(0x35);
     g_canSkipCutScenes = 1;
     ResetLastCharacterAnimation();
-    g_pCutScenePlayer = new pongCutScenePlayer;
+    g_pCutScenePlayer = new atSingleton<pongCutScenePlayer>;
     RegisterMessageSink(g_pCutScenePlayer, 0x824);
     g_pCutSceneManager = new atSingleton<pongCutSceneManager>;
     g_pCutSceneManager->Unload();
@@ -344,27 +344,27 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
         static_cast<shStateBase*>(m_pStates[i])->Init();
     }
 
-    g_pCharEmotionManager = new gdCharEmotionManager;
+    g_pCharEmotionManager = new atSingleton<gdCharEmotionManager>;
     g_rallyCount = 0;
     g_lastPointWinner = -1;
     g_tieCount = 0;
     RegisterMessageSink(g_pCharEmotionManager, 6);
     g_pTrailDataMgr = new atSingleton<fxTrailDataMgr>;
     g_ballSpinLooks = new atSingleton<fxBallSpinDataMgr>;
-    g_pDialogManager = new dialogManager;
+    g_pDialogManager = new atSingleton<dialogManager>;
     RegisterMessageSink(g_pDialogManager);
     LoadDialogData(g_pDialogManager);
     helpTipsManager::Create();
     g_pHelpTipsManager->Init();
     g_pHelpTipsManager->Load();
 
-    g_pControllerContext = new pongControllerContext;
+    g_pControllerContext = new atSingleton<pongControllerContext>;
     g_pControllerContext->Activate();
     g_pControllerContext->LoadMovie();
     if (g_pControllerContext->m_pHud != nullptr) {
         g_pControllerContext->m_pHud->OnEnter();
     }
-    g_pShellContext = new pongShellContext;
+    g_pShellContext = new atSingleton<pongShellContext>;
     g_pShellContext->Activate();
     g_pShellContext->LoadMovie();
     g_pShellContext->m_pHud->OnEnter();

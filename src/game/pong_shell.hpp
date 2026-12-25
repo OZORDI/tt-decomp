@@ -12,7 +12,7 @@ class pongRenderThread;
 struct cameraViewport;
 
 /** The object at 0x825EAB30, 0x250 bytes. [vtable @ 0x82059154] : shShell */
-class pongShell final : public shShell {
+class pongShell : public shShell {
 public:
     pongShell();                                        // @ 0x822BC2D0
     ~pongShell() override;                              // [0]  @ 0x822BC3D8

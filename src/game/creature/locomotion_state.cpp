@@ -326,7 +326,7 @@ bool LocomotionStateAnim::Load(rage::fiBaseTokenizer* tokenizer) {
         } else if (MatchToken(tokenizer, "numanims")) {
             m_baseClips.Resize(tokenizer->GetInt());
             for (int i = 0; i < m_baseClips.m_count; i++) {
-                std::snprintf(name, sizeof(name), "anim%d", i);
+                std::sprintf(name, "anim%d", i);
                 if (!MatchToken(tokenizer, name)) {
                     rage_DebugLog("LocomotionStateAnim::Load - missing base animation '%d'", i);
                     return false;
@@ -338,7 +338,7 @@ bool LocomotionStateAnim::Load(rage::fiBaseTokenizer* tokenizer) {
         } else if (MatchToken(tokenizer, "numalternatives")) {
             m_alternativeClips.Resize(tokenizer->GetInt());
             for (int i = 0; i < m_alternativeClips.m_count; i++) {
-                std::snprintf(name, sizeof(name), "alternative%d", i);
+                std::sprintf(name, "alternative%d", i);
                 if (!MatchToken(tokenizer, name)) {
                     rage_DebugLog("LocomotionStateAnim::Load - missing alt animation '%d'", i);
                     return false;

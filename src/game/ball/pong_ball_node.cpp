@@ -41,6 +41,7 @@
 #include "rage/rage_allocator.h"
 #include "game/ball/pong_ball.hpp"
 #include "physics/ph_segment_tests.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/time_manager.hpp"
 
 #include <algorithm>

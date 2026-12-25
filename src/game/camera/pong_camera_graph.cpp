@@ -268,7 +268,7 @@ bool pongCameraState::FollowTransitions(pongCamGovernor* pGovernor, bool isFirst
         }
 
         char conditions[256];
-        std::snprintf(conditions, sizeof(conditions), "%s", dest.m_pCondition);
+        std::sprintf(conditions, "%s", dest.m_pCondition);
         if (dest.m_pAndCondition != nullptr) std::strcat(conditions, dest.m_pAndCondition);
         if (dest.m_pOrCondition != nullptr) std::strcat(conditions, dest.m_pOrCondition);
 

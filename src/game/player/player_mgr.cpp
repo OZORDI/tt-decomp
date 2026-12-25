@@ -38,6 +38,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_shell.hpp"
 #include "rage/data/serialized_fields.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/time_manager.hpp"
@@ -344,7 +345,7 @@ void plrPlayerMgr::Draw() {
 
 /** plrPlayerMgr::DrawDebug @ 0x82189AD0 | size: 0x4 */
 void plrPlayerMgr::DrawDebug() {
-    pcrActivationCategory_DrawDebug();
+    pcrActivationCategory::DrawDebug();
 }
 
 void plrPlayerMgr::EndLoad(int slot) {

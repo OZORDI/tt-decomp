@@ -118,7 +118,7 @@ void sgIterator::SkipOtherNodes() {
     if (m_pCurrent == nullptr) {
         return;
     }
-    const auto* const node = static_cast<const xmlDataNode*>(m_pCurrent);
+    const auto* const node = static_cast<const rage::xmlNodeStruct*>(m_pCurrent);
     if (!node->IsType(TYPE_SG_NODE)) {
         rage_DebugLog("sgIter - Skipping non-sgNode '%s'", node->GetName());
         Next();

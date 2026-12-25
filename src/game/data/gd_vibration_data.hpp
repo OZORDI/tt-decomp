@@ -20,7 +20,7 @@ enum gdVibMotor : int32_t {
 };
 
 /** Strength at one time.  [vtable @ 0x8204A104], 0x18 bytes */
-struct gdVibSample : public xmlDataNode {
+struct gdVibSample : public rage::xmlNodeStruct {
     float m_time = 0.0f;                    // +0x10  "Time", seconds
     float m_magnitude = 0.0f;               // +0x14  "Magnitude", 0 to 1
 
@@ -31,7 +31,7 @@ struct gdVibSample : public xmlDataNode {
 };
 
 /** Strength of one motor over time.  [vtable @ 0x8204A16C], 0x1C bytes */
-struct gdVibActuator : public xmlDataNode {
+struct gdVibActuator : public rage::xmlNodeStruct {
     int32_t m_type = VIB_MOTOR_COUNT;      // +0x10  "Type", a gdVibMotor
     xmlArray<gdVibSample*> m_samples;       // +0x14  in the order of their times
 
@@ -47,7 +47,7 @@ struct gdVibActuator : public xmlDataNode {
 };
 
 /** [vtable @ 0x8204A1D4], 0x1C bytes */
-struct gdVibEffect : public xmlDataNode {
+struct gdVibEffect : public rage::xmlNodeStruct {
     gdVibActuator* m_pActuators[VIB_MOTOR_COUNT] = {};  // +0x10
     char* m_pName = nullptr;                // +0x18  "Name"
 
