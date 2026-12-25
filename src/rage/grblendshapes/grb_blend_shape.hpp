@@ -27,14 +27,14 @@ struct grbTarget {
     char                m_name[kNameSize];    // +0x00
     bool                m_bHasPositions;      // +0x40  otherwise the elements are 0; the same for the next ones
     bool                m_bHasNormals;        // +0x41
-    bool                m_bHasUnk58;          // +0x42
-    bool                m_bHasUnk60;          // +0x43
+    bool                m_bHasTangents;       // +0x42
+    bool                m_bHasBinormals;      // +0x43
     bool                m_bHasColors;         // +0x44
-    bool                m_unk45[3];           // +0x45  false
+    bool                m_reservedFlags[3];   // +0x45  only cleared, purpose unknown
     atArray<grcVector4> m_positions;          // +0x48
     atArray<grcVector4> m_normals;            // +0x50
-    atArray<grcVector4> m_unk58;              // +0x58  tangents and
-    atArray<grcVector4> m_unk60;              // +0x60  binormals, going by the order
+    atArray<grcVector4> m_tangents;           // +0x58  named by its place between normals and colors, and
+    atArray<grcVector4> m_binormals;          // +0x60  by the tangent channel of the vertex buffers
     atArray<grcVector4> m_colors;             // +0x68
 
     int GetVertexCount() const;

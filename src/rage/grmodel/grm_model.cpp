@@ -192,7 +192,7 @@ void grmModelGeom::Build(const mshMesh& mesh, mshBounds* pBounds, bool isMemExpo
     m_pGeometries = new grmGeometry[count];
     m_boneCount = static_cast<uint8_t>(mesh.m_offsets.m_count);
     m_bMemExport = isMemExport;
-    m_unk19[0] = m_unk19[1] = m_unk19[2] = 0;
+    m_padding[0] = m_padding[1] = m_padding[2] = 0;
     m_bSkinned = m_boneCount != 0 && !isMemExport;
     m_flags = mesh.m_bSkinned ? kMeshIsSkinned : 0;
     if (!mesh.m_bSkinned && s_createsSpheres) {

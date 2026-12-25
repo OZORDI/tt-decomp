@@ -23,7 +23,7 @@ public:
     struct Vertex {
         float   m_position[4] = {};    // +0x00
         int32_t m_bone        = 0;     // +0x10
-        int32_t m_unk14[3]    = {};    // +0x14
+        int32_t m_padding[3]  = {};    // +0x14
     };
     struct Triangle {
         int16_t m_vertices[3] = {-1, -1, -1};    // +0x00
@@ -42,11 +42,11 @@ public:
         Vertex*   m_pVertices;        // +0x00
         Triangle* m_pTriangles;       // +0x04
         Edge*     m_pEdges;           // +0x08
-        uint32_t  m_unk0C;            // +0x0C
+        uint32_t  m_reservedArray;    // +0x0C  only cleared; named by its place behind the arrays
         int32_t   m_vertexCount;      // +0x10
         int32_t   m_triangleCount;    // +0x14
         int32_t   m_edgeCount;        // +0x18
-        uint32_t  m_unk1C;            // +0x1C
+        uint32_t  m_reservedCount;    // +0x1C  only cleared; named by its place behind the counts
     };
 
     grmEdgeModel() : m_pPackets(nullptr), m_packetCount(0) {}

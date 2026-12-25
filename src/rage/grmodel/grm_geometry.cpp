@@ -180,7 +180,7 @@ void grmGeometryBuffers::SetExportFormat(const grcFvf& format) {
 /** What the shader constant contains that tells where and how to write. */
 struct GpuExportStream {
     uint32_t m_address;    // bits 0-29: physical address / 4; bits 30-31: 1
-    float    m_unk04;      // always 2^23
+    float    m_indexBias;  // always 2^23: with it, an index that is added stands in the lowest bits
     uint32_t m_format;     // bits 0-2: byte order; 8-13: format; 16-18: number type; 24-31: 0x4B
     uint32_t m_count;      // bits 0-22: number of vectors; 23-31: 0x96
 };
@@ -199,7 +199,7 @@ void grmGeometryBuffers::Export(uint32_t /*frame*/) {
     const uint32_t physicalAddress = (((address >> 20) + 0x200) & 0x1000) + (address & 0x1FFFFFFC);
     GpuExportStream& stream = reinterpret_cast<GpuExportStream&>(pDevice->m_vertexConstants[kStreamRegister]);
     stream.m_address = physicalAddress >> 2 | 0x40000000;
-    stream.m_unk04 = 8388608.0f;
+    stream.m_indexBias = 8388608.0f;
     stream.m_format = 0x4B072602;    // 4 numbers of 32 bits, the bytes of each swapped
     stream.m_count = (m_exportStride * m_pSource->m_count & 0x7FFFFF) | 0x4B000000;
     pDevice->m_dirtyVertexConstants |= 1ull << (63 - kStreamRegister / 4);
