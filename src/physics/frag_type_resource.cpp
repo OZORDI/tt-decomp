@@ -9,6 +9,7 @@
 #include "ph_archetype.hpp"
 #include "ph_resource.hpp"
 #include "rage/debug_log.h"
+#include "rage/resource_pointer.hpp"
 
 #include <new>
 
@@ -23,6 +24,9 @@ void phArchetypePointer_ResourceConstruct(uint32_t* pointer) {
     phResource_Fixup(pointer, grcResourceMap::GetCurrent());
     phArchetype_ResourceConstruct(*reinterpret_cast<const ResourceMap*>(grcResourceMap::GetCurrent()), phGuestPtr<phArchetype>(*pointer));
 }
+
+/** Nothing in a group needs to be placed. */
+inline void ConstructInResource(fragTypeGroupLayout* /*group*/, const ResourceMap& /*map*/) {}
 
 namespace {
 
@@ -44,15 +48,6 @@ PackedMatrix g_fragIdentityMatrices[26] = {
 };
 #undef PACKED_IDENTITIES
 #undef PACKED_IDENTITY
-
-/** Constructor of a pointer in the resource that is being loaded now. Anywhere else it becomes null. */
-void PlacePointer(uint32_t* pointer) {
-    if (phResource_IsLoading(pointer)) {
-        phResource_Fixup(pointer, grcResourceMap::GetCurrent());
-    } else {
-        *pointer = 0;
-    }
-}
 
 fragTypeChildLayout* ChildAt(const fragTypeLayout* type, int index) {
     return const_cast<fragTypeChildLayout*>(GetChild(type, index));
@@ -90,7 +85,7 @@ void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
     if (type->m_pGroups != 0) {
         phResource_Fixup(&type->m_pGroups, map);
         for (int i = 0; i < type->m_groupCount; ++i) {
-            PlacePointer(phGuestPtr<uint32_t>(type->m_pGroups) + i);
+            new (phGuestPtr<uint32_t>(type->m_pGroups) + i) ResourceOwner<fragTypeGroupLayout>;
         }
     }
     phResource_Fixup(&type->m_pGroupNames, map);
@@ -194,7 +189,7 @@ fragTypeLayout* fragType_ResourceConstruct(fragTypeLayout* type, const grcResour
     type->m_pVtable = kVtableFragType;
     phArchetypePointer_ResourceConstruct(&type->m_pArchetype);
     phArchetypePointer_ResourceConstruct(&type->m_pDamagedArchetype);
-    PlacePointer(&type->m_pBound);
+    FixupResourcePointer(&type->m_pBound);
     evtSetPointer_ResourceConstruct(&type->m_pCollisionEvents);
     evtPlayer_ResourceConstruct(&type->m_collisionPlayer, map);
     AnimSkeletonPointer_ResourceConstruct(&type->m_pSkeletons[0]);
