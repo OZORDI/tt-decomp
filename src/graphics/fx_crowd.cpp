@@ -34,7 +34,7 @@ float RandomPart() {
     return static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale;
 }
 
-/** 0x8238C070 | size: 0x78 (was game_C070) */
+/** 0x8238C070 | size: 0x78 */
 void RestoreOrder(const rage::ResourceMap& map, aRandomizer*& pOrder) {
     rage::Relocate(pOrder, map);
     if (pOrder != nullptr) {
@@ -64,7 +64,7 @@ void Sample(const replayCrowdSample::ClipTime& clip, const crAnimFrame* pFrame) 
 
 // ── fxCrowdArchetype ────────────────────────────────────────────────────────
 
-/** fxCrowdArchetype::fxCrowdArchetype @ 0x823864D0 | size: 0x114 (was game_64D0) */
+/** fxCrowdArchetype::fxCrowdArchetype @ 0x823864D0 | size: 0x114 */
 fxCrowdArchetype::fxCrowdArchetype(const rage::ResourceMap& map)
     : m_pName(m_pName), m_series(m_series), m_isShown(m_isShown), m_pGfx(m_pGfx), m_pPlayer(m_pPlayer) {
     rage::Relocate(m_pName, map);
@@ -72,7 +72,7 @@ fxCrowdArchetype::fxCrowdArchetype(const rage::ResourceMap& map)
     rage::RelocateObject(m_pPlayer, map);
 }
 
-/** fxCrowdArchetype::~fxCrowdArchetype @ 0x823865E8 | size: 0xBC (was atSingleton_65E8_h) */
+/** fxCrowdArchetype::~fxCrowdArchetype @ 0x823865E8 | size: 0xBC */
 fxCrowdArchetype::~fxCrowdArchetype() {
     delete m_pGfx;
     m_pGfx = nullptr;
@@ -97,7 +97,7 @@ void fxCrowdArchetype::AddValues() {
     RegisterSerializedField(this, "Series", &m_series, &g_xmlType_Int, 0);
 }
 
-/** fxCrowdArchetype::ShowReplayPose @ 0x82386710 | size: 0xD8 (was LocomotionStateAnim_6710_g) */
+/** fxCrowdArchetype::ShowReplayPose @ 0x82386710 | size: 0xD8 */
 void fxCrowdArchetype::ShowReplayPose(const replayCrowdSample::ClipTime& clip,
                                       const replayCrowdSample::ClipTime& nextClip, float weight) {
     if (!m_isShown) {
@@ -112,7 +112,7 @@ void fxCrowdArchetype::ShowReplayPose(const replayCrowdSample::ClipTime& clip,
     m_pGfx->SetPose(m_pPlayer->m_pFrame);
 }
 
-/** fxCrowdArchetype::GetReplaySample @ 0x823867E8 | size: 0x130 (was LocomotionStateAnim_67E8_wrh) */
+/** fxCrowdArchetype::GetReplaySample @ 0x823867E8 | size: 0x130 */
 void fxCrowdArchetype::GetReplaySample(replayCrowdSample::ClipTime& clip, replayCrowdSample::ClipTime& nextClip,
                                        float& weight) const {
     const fxCrowdPlayer& player = *m_pPlayer;
@@ -144,7 +144,7 @@ int32_t fxCrowdArchetype::GetSeries() const {
 
 // ── fxCrowdManager ──────────────────────────────────────────────────────────
 
-/** fxCrowdManager::fxCrowdManager @ 0x8238AB28 | size: 0x1B8 (was game_AB28) */
+/** fxCrowdManager::fxCrowdManager @ 0x8238AB28 | size: 0x1B8 */
 fxCrowdManager::fxCrowdManager(const rage::ResourceMap& map)
     : m_moodCount(0), m_reservedFlag(m_reservedFlag), m_isRowdy(m_isRowdy), m_size(m_size), m_pArchetypeOrder(m_pArchetypeOrder),
       m_pUnusedOrder(m_pUnusedOrder), m_pReservedAfterOrders(nullptr), m_archetypeCount(kArchetypeCount) {
@@ -167,7 +167,7 @@ fxCrowdManager::fxCrowdManager(const rage::ResourceMap& map)
     }
 }
 
-/** fxCrowdManager::~fxCrowdManager @ 0x8238ACE0 | size: 0x130 (was rage_ACE0) */
+/** fxCrowdManager::~fxCrowdManager @ 0x8238ACE0 | size: 0x130 */
 fxCrowdManager::~fxCrowdManager() {
     m_pReservedAfterOrders = nullptr;
     delete m_pArchetypeOrder;
@@ -186,7 +186,7 @@ fxCrowdManager::~fxCrowdManager() {
     }
 }
 
-/** fxCrowdManager::Update @ 0x8238AE10 | size: 0x29C (was LocomotionStateAnim_AE10_g) */
+/** fxCrowdManager::Update @ 0x8238AE10 | size: 0x29C */
 void fxCrowdManager::Update() {
     constexpr float kShortTime = 0.001f;
     const int count = g_debugCrowdOption.IsSet() ? 1 : m_archetypeCount;
@@ -242,7 +242,7 @@ void fxCrowdManager::StartOne(int32_t mood) {
     }
 }
 
-/** fxCrowdManager::StartMoods @ 0x8238B0B0 | size: 0x240 (was pg_B0B0_g) */
+/** fxCrowdManager::StartMoods @ 0x8238B0B0 | size: 0x240 */
 void fxCrowdManager::StartMoods() {
     m_pArchetypeOrder->Shuffle();
     m_pUnusedOrder->Shuffle();
@@ -257,7 +257,7 @@ void fxCrowdManager::StartMoods() {
     }
 }
 
-/** fxCrowdManager::StartMood @ 0x8238B2F0 | size: 0x300 (was pg_B2F0_g) */
+/** fxCrowdManager::StartMood @ 0x8238B2F0 | size: 0x300 */
 void fxCrowdManager::StartMood(int32_t mood) {
     m_pArchetypeOrder->Shuffle();
     m_pUnusedOrder->Shuffle();
@@ -297,7 +297,7 @@ void fxCrowdManager::StartMood(int32_t mood) {
     }
 }
 
-/** fxCrowdManager::OnMessage @ 0x8238B5F0 | size: 0x398 (was atSingleton_B5F0) */
+/** fxCrowdManager::OnMessage @ 0x8238B5F0 | size: 0x398 */
 void fxCrowdManager::OnMessage(const pongMessage* pMessage) {
     // The original has room for four; it reads up to three weights.
     int32_t moods[kCrowdMoodCount];
@@ -371,7 +371,7 @@ void fxCrowdManager::OnMessage(const pongMessage* pMessage) {
     m_moodCount = count;
 }
 
-/** fxCrowdManager::GetMoods @ 0x8238B988 | size: 0x1E0 (was fxAmbientMgr_B988_2hr) */
+/** fxCrowdManager::GetMoods @ 0x8238B988 | size: 0x1E0 */
 int32_t fxCrowdManager::GetMoods(uint32_t bits, int32_t* pMoods) const {
     int32_t count = 0;
     for (int32_t mood = 0; mood < kCrowdMoodCount; ++mood) {
@@ -386,7 +386,7 @@ int32_t fxCrowdManager::GetMoods(uint32_t bits, int32_t* pMoods) const {
     return count;
 }
 
-/** fxCrowdManager::ChooseSize @ 0x8238BB68 | size: 0x25C (was pg_BB68_g) */
+/** fxCrowdManager::ChooseSize @ 0x8238BB68 | size: 0x25C */
 void fxCrowdManager::ChooseSize() {
     constexpr int32_t kHated = -5;
     const gdLevelData& level = *g_pLevelDataManager->GetLevel(g_pGameData->m_level);
@@ -414,7 +414,7 @@ void fxCrowdManager::ChooseSize() {
     }
 }
 
-/** fxCrowdManager::ChooseSpectators @ 0x8238BDC8 | size: 0x2A4 (was pg_BDC8_gen) */
+/** fxCrowdManager::ChooseSpectators @ 0x8238BDC8 | size: 0x2A4 */
 void fxCrowdManager::ChooseSpectators() {
     constexpr float kLeast = 0.4f;            // @ 0x825C9A40
     constexpr float kMoreAtEnd = 0.2f;        // @ 0x825C8084

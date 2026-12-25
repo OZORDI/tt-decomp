@@ -30,7 +30,7 @@
 #include "rage/math/refined_estimate.hpp"
 #include "game/match/event_targets.hpp"
 
-void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)  sends its matrices to the device
+void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80  sends its matrices to the device
 void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 // These globals have names from other files. What they hold is given here.
@@ -70,22 +70,22 @@ static const rage::cmValue* FindTuningValue(const char* pName) {
     return pTuning->GetValue(pTuning->FindIndex(pName));
 }
 
-/** pongCameraMgr_GetTuningFloat @ 0x821734D0 (was pongCameraMgr_34D0_2hr) | size: 0x78 */
+/** pongCameraMgr_GetTuningFloat @ 0x821734D0 | size: 0x78 */
 float pongCameraMgr_GetTuningFloat(const char* pName) {
     return FindTuningValue(pName)->m_float;
 }
 
-/** pongCameraMgr_GetTuningInt @ 0x82173548 (was pongCameraMgr_3548_2hr) | size: 0x78 */
+/** pongCameraMgr_GetTuningInt @ 0x82173548 | size: 0x78 */
 uint32_t pongCameraMgr_GetTuningInt(const char* pName) {
     return static_cast<uint32_t>(FindTuningValue(pName)->m_int);
 }
 
-/** pongCameraMgr_GetTuningBool @ 0x821735C0 (was pongCameraMgr_35C0_2h) | size: 0x78 */
+/** pongCameraMgr_GetTuningBool @ 0x821735C0 | size: 0x78 */
 uint8_t pongCameraMgr_GetTuningBool(const char* pName) {
     return FindTuningValue(pName)->m_bool;
 }
 
-/** pongCameraMgr_GetTuningVector @ 0x82173638 (was pongCameraMgr_3638_2h) | size: 0x8C */
+/** pongCameraMgr_GetTuningVector @ 0x82173638 | size: 0x8C */
 rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName) {
     return FindTuningValue(pName)->m_vector;
 }
@@ -260,7 +260,7 @@ void pongCameraMgr::UseFrameViewport() const {
     }
 }
 
-/** pongCameraMgr::SetCamera @ 0x821665B8 | size: 0xC0 (was CameraMachine_SetActive) */
+/** pongCameraMgr::SetCamera @ 0x821665B8 | size: 0xC0 */
 void pongCameraMgr::SetCamera(Camera camera) {
     m_currentCamera = camera;
     m_pView->CutTo(m_pCameras[camera]);
@@ -347,7 +347,7 @@ void ActiveCamera::SelectShot(int32_t position) const {
     pShotMgr->SetShot(pSet);
 }
 
-/** ActiveCamera::SwitchShotSet @ 0x821E7E50 | size: 0xF8 (was game_7E50) */
+/** ActiveCamera::SwitchShotSet @ 0x821E7E50 | size: 0xF8 */
 void ActiveCamera::SwitchShotSet() const {
     const gdGameData* const pMatch = g_pGameData;
     const bool isTwoPlayer = pMatch->m_controlModes[0] == gdGameData::CONTROL_HUMAN
@@ -468,7 +468,7 @@ void camViewCS::ApplyToViewport() {
 }
 
 /**
- * camViewCS::SetCamera @ 0x8216CB58 | size: 0x1D4 (was game_CB58)
+ * camViewCS::SetCamera @ 0x8216CB58 | size: 0x1D4
  *
  * With a blend camera the view moves to the new camera, unless it shows none yet or
  * shows that camera already. During a move the new camera has to wait for the end of
