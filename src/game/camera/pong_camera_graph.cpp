@@ -19,10 +19,12 @@
 #include "gd_pattern_set.hpp"
 #include "pong_camera.hpp"
 #include "replay_data.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
+#include "rage/time_manager.hpp"
+#include "graphics/draw_frames.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 extern int32_t g_cameraState;            // @ 0x825C5EB8  the picked node of the state that is looked at
 extern uint8_t g_cameraResetFlag;        // @ 0x8260641A  the envelope of the graph uses default values
 extern int32_t g_cameraOnceTimerState;   // @ 0x826064C0
@@ -35,16 +37,13 @@ extern float g_cameraBallPos[4];         // @ 0x82619AE0
 extern uint8_t g_poiInFrustumPPBB;       // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;        // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;       // @ 0x825EE294
-extern uint32_t g_phFrameIndex;          // @ 0x826065DC
 }
 
-extern gdReplayMgr* g_pReplayMgr;        // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;               // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;              // @ 0x8271A318  camShotMgr
 extern void* g_pShotDataMgr;             // @ 0x8271A314  gdShotDataMgr
 extern void* g_pLogicalClipDataMgr;      // @ 0x8271A380  gdLogicalClipDataMgr
 extern pongShell* g_pShell;              // @ 0x825EAB30
-extern float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
 sysParam g_optionNoReplayTimeWarp("noreplaytimewarp");  // @ 0x825CA9B4
 extern uint8_t g_isFinishedShotLeft;             // @ 0x82606419  set once the shot that is over has been left
 extern const char* g_lastCameraCondition;         // @ 0x82606420  the condition that was just used, or null
@@ -497,7 +496,7 @@ void pongCineCamMgr::StartInline() {
 
 /** pongCineCamMgr::UpdateState @ 0x82167180 | size: 0x3D4 */
 void pongCineCamMgr::UpdateState() {
-    const float time = g_frameTimer[5];
+    const float time = g_timeManager.m_time;
     pongCamGovernor* const pInline = m_pGovernors[kInlineGovernor];
 
     switch (m_state) {
@@ -598,7 +597,7 @@ void pongCineCamMgr::FindReplayStart(float* pTime) {
     pongCamGovernor* const pGovernor = m_pGovernors[kReplayGovernor];
     const gdCameraDef* const pRoot = GetClipData()->FindDef("ReplayTestRoot");
     const gdPatternSet* const pPattern = FindPattern(pRoot->m_pEntryCondition);
-    EventQuery query = {*pTime, g_frameTimer[2]};
+    EventQuery query = {*pTime, g_timeManager.m_frameTime};
     if (pPattern->Test(&query, GetReplay()->m_pTimeline)) {
         *pTime = query.time;
         pGovernor->m_pRootState = pGovernor->m_ppStates[pRoot->m_index];

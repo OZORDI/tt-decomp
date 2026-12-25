@@ -34,11 +34,11 @@ int phPolygon_VertexCount(const void* polygon) {
 }
 
 /**
- * phSetByteFlag15 @ 0x8221FD70 | size: 0x8
+ * phPolygon_StoreMaterialIndex @ 0x8221FD70 | size: 0x8
  *
  * Sets the material index, which is stored in the last byte of the area.
  */
-void phSetByteFlag15(void* polygon, uint8_t materialIndex) {
+void phPolygon_StoreMaterialIndex(void* polygon, uint8_t materialIndex) {
     phPolygon_SetMaterialIndex(AsPolygon(polygon), materialIndex);
 }
 
@@ -96,8 +96,8 @@ bool ph_TestCollisionFlag(uint32_t mask) {
     return (g_phCollisionFlags & mask) != 0;
 }
 
-/** ph_TestCollisionBit9 @ 0x8228C1C8 | size: 0x24 */
-bool ph_TestCollisionBit9() {
+/** ph_WarnsAboutBounds @ 0x8228C1C8 | size: 0x24. Whether loading reports faults of a bound; named by its use. */
+bool ph_WarnsAboutBounds() {
     return (g_phCollisionFlags & 0x200) != 0;
 }
 

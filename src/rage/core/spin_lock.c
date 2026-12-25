@@ -10,7 +10,7 @@ extern void* GetCurrentThreadId(void);      /* @ 0x82566B78 (was _crt_tls_fiber_
 void sysSpinLock_Enter(uint32_t* lock)
 {
     uint32_t delay = 8;
-    while (!__sync_bool_compare_and_swap(lock, 0u, 1u)) {
+    while (__sync_val_compare_and_swap(lock, 0u, 1u) == 1u) {
         for (volatile uint32_t i = 0; i < delay; i = i + 1) {
         }
         if (delay < 0x4000) {

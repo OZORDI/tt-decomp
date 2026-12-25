@@ -232,7 +232,7 @@ void BlendMovement(pongBlender* blender, const ActionPhase& action) {
 }  // namespace
 
 /**
- * pongBlender::UpdateFrame @ 0x820CC678 | size: 0xBB0 (was pongPlayer_UpdateLocomotionState)
+ * pongBlender::UpdateFrame @ 0x820CC678 | size: 0xBB0
  *
  * Runs what plays now: an emote, a serve, a swing made while waiting, a swing,
  * the emote after a point or, without any of them, the movement. The movement

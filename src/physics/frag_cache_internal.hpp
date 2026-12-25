@@ -21,19 +21,22 @@ inline fragCache* Cache() {
     return Manager()->m_pCache;
 }
 
-/** Unknown. A skeleton starts without rotations then, and joints can have the axes of their parent bone. */
-inline bool ManagerUnkFlag() {
-    return Manager() != nullptr && Manager()->m_unk309;
+/**
+ * Whether the joint frames of the skeletons count (named by its use). A skeleton starts without rotations then, and
+ * joints can have the axes of their parent bone.
+ */
+inline bool UsesJointFrames() {
+    return Manager() != nullptr && Manager()->m_usesJointFrames;
 }
 
 /** Scales for all breakable objects. The name is inferred. */
 struct fragTuning {
-    uint8_t m_unk00[0x10];         // +0x00
+    uint8_t m_skippedBeforeForceTransmission[0x10];         // +0x00  not described here
     float   m_forceTransmission;   // +0x10  from a group to the one around it
     float   m_objectForce;         // +0x14  from an outermost group to the object
     float   m_breakForce;          // +0x18  on the group that is hit
     float   m_damage;              // +0x1C
-    uint8_t m_unk20[0x08];         // +0x20
+    uint8_t m_skippedBeforeMaxCollisionDamage[0x08];         // +0x20  not described here
     float   m_maxCollisionDamage;  // +0x28  1 without tuning, as the next two
     float   m_minCollisionSpeed;   // +0x2C  a slower collision does no damage
     float   m_maxCollisionSpeed;   // +0x30  the damage does not grow after it

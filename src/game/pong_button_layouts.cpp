@@ -42,7 +42,7 @@ extern const ButtonBinding g_buttonLayouts[kButtonLayoutCount][65] = {  // @ 0x8
 #undef COMMON_BINDINGS
 
 /**
- * ControllerRecord::ApplyLayout @ 0x821E05A8 | size: 0x4E8 (was pongPlayer_05A8_g)
+ * ControllerRecord::ApplyLayout @ 0x821E05A8 | size: 0x4E8
  *
  * Fills the list of bindings from the layout of the record; an unknown layout
  * number gives layout 0. The second stick is mirrored when the two settings differ.

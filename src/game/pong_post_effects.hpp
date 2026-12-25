@@ -85,8 +85,8 @@ public:
     int32_t          m_height;                    // +0x008
     grcRenderTarget* m_pCourt;                    // +0x00C  "FullScreenCopy"
     grcRenderTarget* m_pCourtNoResolve;           // +0x010  "FullScreenCopy NR", size of the screen
-    grcRenderTarget* m_pUnk014;                   // +0x014  never created
-    grcRenderTarget* m_pUnk018;                   // +0x018  never created
+    grcRenderTarget* m_pReservedAfterCourt;       // +0x014  never created
+    grcRenderTarget* m_pReservedBeforeDrawingCourt;  // +0x018  never created
     bool             m_bIsDrawingCourt;           // +0x01C  between Begin and End
     grcRenderTarget* m_pExposed;                  // +0x020
     grcRenderTarget* m_pHalf;                     // +0x024
@@ -98,13 +98,13 @@ public:
     grcRenderTarget* m_pLuminance4;               // +0x03C
     grcRenderTarget* m_pLuminance1;               // +0x040
     grcRenderTarget* m_pAdaptedLuminance;         // +0x044
-    grcRenderTarget* m_pUnk048;                   // +0x048  never created
+    grcRenderTarget* m_pReservedAfterLuminance;   // +0x048  never created
     grcRenderTarget* m_pBrightPass;               // +0x04C
     grcRenderTarget* m_pScratch;                  // +0x050
     grcRenderTarget* m_pGauss;                    // +0x054
     grcRenderTarget* m_pCourtDepth;               // +0x058
     grcRenderTarget* m_pCourtNoResolveDepth;      // +0x05C
-    uint32_t         m_unk060;                    // +0x060  not initialised
+    uint32_t         m_reservedAfterDepths;       // +0x060  not initialised
     grcRenderTarget* m_pSource;                   // +0x064  what Draw works on
     bool             m_bKeepsFrame[2];            // +0x068  for each frame: copy the picture to m_pKeptFrame
     grcRenderTarget* m_pKeptFrame;                // +0x06C  "crossfade screenshot"
@@ -126,11 +126,11 @@ public:
     float       m_middleGray;                     // +0x09C
     float       m_adaptationTime;                 // +0x0A0
     float       m_bloomIntensity;                 // +0x0A4
-    uint32_t    m_pad0A8[2];                      // +0x0A8
+    uint32_t    m_paddingAfterBloomIntensity[2];  // +0x0A8
     FXLConstant m_colorCorrect;                   // +0x0B0
     FXLConstant m_constAdd;                       // +0x0C0
     float       m_saturation;                     // +0x0D0
-    uint32_t    m_pad0D4[3];                      // +0x0D4
+    uint32_t    m_paddingAfterSaturation[3];      // +0x0D4
     FXLConstant m_radialBlurScale;                // +0x0E0
     float       m_gaussDeviation;                 // +0x0F0
     float       m_contrast;                       // +0x0F4
@@ -139,7 +139,7 @@ public:
     FXLConstant m_depthOfField;                   // +0x100  distance of the focus and three more values; see
                                                   //         UpdateSettings
     bool        m_bAdaptsLuminance;               // +0x110
-    bool        m_unk111;                         // +0x111
+    bool        m_reservedFlag;                   // +0x111  purpose unknown
     float       m_focusDepth;                     // +0x114  the distance as a depth value
 
     // Parameters of the effect.

@@ -48,11 +48,11 @@ public:
     virtual void PostLoadChildren() {}              // [3]  (was OnChildrenLoaded)
     virtual void PreSave() {}                       // [4]  named by analogy; the game never saves
     virtual void PostSave() {}                      // [5]
-    virtual void vfn_6() {}                         // [6]
-    virtual void vfn_7() {}                         // [7]
-    virtual void vfn_8() {}                         // [8]
-    virtual void vfn_9() {}                         // [9]
-    virtual void vfn_10() {}                        // [10]
+    virtual void OnReservedAfterPostSave() {}       // [6] no caller found, purpose unknown
+    virtual void OnSecondReservedAfterPostSave() {} // [7] no caller found, purpose unknown
+    virtual void OnThirdReservedAfterPostSave() {}  // [8] no caller found, purpose unknown
+    virtual void OnFourthReservedAfterPostSave() {} // [9] no caller found, purpose unknown
+    virtual void OnReservedBeforeGetNumProperties() {}  // [10] no caller found, purpose unknown
     virtual int GetNumProperties() const = 0;               // [11]
     virtual const char* GetPropertyName(int index) const = 0;   // [12]
     virtual const char* GetPropertyValue(int index) const = 0;  // [13]

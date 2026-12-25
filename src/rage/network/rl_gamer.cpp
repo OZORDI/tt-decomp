@@ -3,13 +3,12 @@
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/network/rl_gamer.hpp"
 
 #include "xam/input.h"
 #include "xam/xam_utils.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace rage {
 namespace {

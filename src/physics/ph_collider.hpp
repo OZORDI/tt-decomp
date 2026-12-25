@@ -20,19 +20,19 @@ namespace rage {
 
 /** rage::phCollider [vtable @ 0x82059C3C] */
 struct phCollider {
-    uint8_t  _pad004[0x0C];      // +0x004
+    uint8_t  m_paddingAtStart[0x0C];  // +0x004
     uint32_t m_pInstance;        // +0x010  phInst
-    uint8_t  _pad014[0x0C];      // +0x014
+    uint8_t  m_paddingAfterInstance[0x0C];  // +0x014
     phMat44  m_lastMatrix;       // +0x020
     uint32_t m_pSleep;           // +0x060  phSleep, may be null
     float    m_mass;             // +0x064
     float    m_invMass;          // +0x068
-    uint8_t  _pad06C[4];         // +0x06C
+    uint8_t  m_paddingAfterInvMass[4];  // +0x06C
     phVec4   m_angInertia;       // +0x070  about the axes of m_matrix
     phVec4   m_invAngInertia;    // +0x080
     float    m_maxSpeed;         // +0x090
     float    m_maxAngSpeed;      // +0x094
-    uint8_t  _pad098[8];         // +0x098
+    uint8_t  m_paddingAfterMaxAngSpeed[8];  // +0x098
     phMat44  m_matrix;           // +0x0A0  row 3 is the center of mass
     phVec4   m_velocity;         // +0x0E0
     phVec4   m_angVelocity;      // +0x0F0
@@ -51,9 +51,9 @@ struct phCollider {
     uint32_t m_pMaxPushInstance; // +0x1B4  instance it came from, -1 without a collider
     uint32_t m_pLastMaxPushInstance;  // +0x1B8  m_pMaxPushInstance of the step before
     uint8_t  m_isNearlyStill;    // +0x1BC  see UpdateNearlyStill
-    uint8_t  _pad1BD[3];         // +0x1BD
+    uint8_t  m_paddingAfterIsNearlyStill[3];  // +0x1BD
     int32_t  m_stepsSinceOrthonormalize;  // +0x1C0
-    uint8_t  _pad1C4[0x0C];      // +0x1C4
+    uint8_t  m_paddingAfterStepCount[0x0C];  // +0x1C4
 
     phCollider();                                                              // @ 0x822CA808
     /** For a collider in a resource. @ 0x822CD1B0 */
@@ -132,7 +132,8 @@ struct phCollider {
     virtual void SaveVelocities() {}                                                // [63] shared
     virtual void UpdateWithPush(float /*timeStep*/) {}                              // [64] shared
     /** Called by Rotate after the matrix has changed. No class has code for it. */
-    virtual void vfn_65() {}                                                        // [65] shared
+    /** Empty in the game; named after its only caller, Rotate, which has turned the matrix then. */
+    virtual void OnRotated() {}                                                     // [65] shared
     virtual void OrthonormalizeMatrix();                                            // [66] @ 0x822CCFA0
     virtual void ConstrainVelocity() {}                                             // [67] shared
     virtual void ConstrainAngVelocity() {}                                          // [68] shared

@@ -25,7 +25,7 @@ void rlFriendsReader::SetStatus(Status status) {
     }
 }
 
-/** rlFriendsReader::Reset @ 0x82426708 | size: 0xB8 (was pg_6708_g) */
+/** rlFriendsReader::Reset @ 0x82426708 | size: 0xB8 */
 void rlFriendsReader::Reset() {
     if (IsPending()) {
         rage_DebugLog("Reset() called while read is pending");

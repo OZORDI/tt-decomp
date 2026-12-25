@@ -6,12 +6,11 @@
 #include <cstdio>
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/dirty_disc.hpp"
 #include "rage/fiDevice.hpp"
 #include "rage/rage_string.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // empty in this build @ 0x8240E6D0
 
 namespace {
 

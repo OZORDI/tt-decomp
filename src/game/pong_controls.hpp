@@ -100,13 +100,13 @@ struct ControllerRecord {
     uint8_t m_bMirrorStick2A = 0;       // +0x006  remaps codes 0x2A..0x31
     uint8_t m_bMirrorStick2B = 0;       // +0x007
     uint32_t m_layout = 0;          // +0x008  0 to 5, use of the buttons, see gdProfileOptionsValues
-    bool m_unk00C = false;          // +0x00C
+    bool m_reservedFlag = false;    // +0x00C  purpose unknown
     /** What this is for is not known: nothing that creates one has been found. */
-    struct Unknown010 {
-        atArray<atArray<uint32_t>> m_unk00;     // +0x00  freed @ 0x821E0C38
+    struct ReservedRecord {
+        atArray<atArray<uint32_t>> m_lists;     // +0x00  freed @ 0x821E0C38
         float m_time;                           // +0x08  set to that of the match when the training serves a ball
     };
-    Unknown010* m_pUnk010 = nullptr;    // +0x010  always null
+    ReservedRecord* m_pReservedRecord = nullptr;  // +0x010  always null
     rage::ioMapper m_mapper;            // +0x014
     ButtonState* m_pButtons = nullptr;  // +0x31C
     uint16_t m_buttonCount = 0;     // +0x320

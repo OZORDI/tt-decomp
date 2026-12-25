@@ -12,9 +12,8 @@
 #include "xml_node_types.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/misc/asset_versions.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);                         // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 
@@ -142,7 +141,7 @@ void gdPlyrLimits::RegisterFields() {
 }
 
 /**
- * gdPlyrLimits::GetRevolutions @ 0x8220E1B0 | size: 0x174 (was gdSpin_GetRevolutions, util_E1B0)
+ * gdPlyrLimits::GetRevolutions @ 0x8220E1B0 | size: 0x174
  *
  * Swings of type 8 and 9 share their values, and so do the two directions of
  * the spin along Y.

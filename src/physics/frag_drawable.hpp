@@ -27,7 +27,7 @@ struct fragLocator {
     phVec4  m_offset;      // +0x00  w is not set
     phVec4  m_rotation;    // +0x10  three numbers of the file; w is not set
     int32_t m_bone;        // +0x20  the number behind the name of a bone tag
-    int32_t m_pad24[3];    // +0x24  0
+    int32_t m_reservedAfterBone[3];    // +0x24  0, purpose unknown
 };
 
 /** The locators by name: a binary tree, which is not balanced. The name of the class is made up. */
@@ -81,13 +81,13 @@ struct fragAnimation {
     explicit fragAnimation(const grcResourceMap& map);
 
     AnimClip*   m_pClip;           // +0x00
-    int32_t*    m_pUnk04;          // +0x04  numbers from the file
-    int32_t     m_unk04Count;      // +0x08
+    int32_t*    m_pNumbers;        // +0x04  numbers from the file
+    int32_t     m_numberCount;     // +0x08
     ConstString m_name;            // +0x0C
-    float       m_unk10;           // +0x10  0
-    bool        m_unk14;           // +0x14  false
+    float       m_reservedAfterName;  // +0x10  0, purpose unknown
+    bool        m_reservedFlag;    // +0x14  false, purpose unknown
     bool        m_bIsRootsOnly;    // +0x15
-    bool        m_unk16[2];        // +0x16  false
+    bool        m_reservedFlagsAtEnd[2];  // +0x16  false, purpose unknown
 };
 
 /** [vtable @ 0x82033094] */
@@ -121,7 +121,7 @@ public:
     phMat44*                m_pExtraBoundMatrices;    // +0x10C
     uint16_t                m_extraBoundCount;        // +0x110
     bool                    m_bLoadsSkeleton;         // +0x112  true
-    bool                    m_unk113;                 // +0x113  false; nothing known reads it
+    bool                    m_reservedAfterLoadsSkeleton;  // +0x113  false; nothing known reads it, purpose unknown
     fragLocatorMap          m_locators;               // +0x114
     ConstString             m_skeletonType;           // +0x120
 
@@ -129,12 +129,12 @@ private:
     static constexpr int kMaxExtraBounds = 64;
 
     /** Two blocks of memory. Nothing in the game makes this object. */
-    struct Unk124 {
-        explicit Unk124(const grcResourceMap& map);
-        ~Unk124();
+    struct ReservedBlocks {
+        explicit ReservedBlocks(const grcResourceMap& map);
+        ~ReservedBlocks();
 
-        void* m_unk00;    // +0x00
-        void* m_unk04;    // +0x04
+        void* m_pFirst;   // +0x00
+        void* m_pSecond;  // +0x04
     };
 
     /** Uses a parser of its own if there is none. unused is always 3. Returns the parser. @ 0x82124F78 */
@@ -142,7 +142,7 @@ private:
     /** @ 0x82124828 */
     void AddAnimation(const char* name, int count, const int32_t* pNumbers, bool isRootsOnly);
 
-    Unk124*                 m_pUnk124;                // +0x124
+    ReservedBlocks*         m_pReservedBlocks;        // +0x124  purpose unknown
     atArray<fragAnimation*> m_animations;             // +0x128  the destructor does not delete the animations
 };
 

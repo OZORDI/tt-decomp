@@ -42,22 +42,25 @@ struct CCalSample : CCalObject {
     static constexpr int32_t kSampleBegin = 1;            // origin of MoveTo
     static constexpr uint32_t kSampleHeaderSize = 8;      // the presentation time
 
-    virtual void vfn_9() = 0;                             // [9]  returns 0
-    virtual void vfn_10() = 0;                            // [10] not implemented (E_NOTIMPL)
-    virtual void vfn_11() = 0;                            // [11] returns 4
+    virtual int32_t GetReservedAtStart() = 0;             // [9]  returns 0
+    virtual int32_t NotImplementedAtStart() = 0;          // [10] not implemented (E_NOTIMPL)
+    virtual int32_t GetReservedBeforeShutdown() = 0;      // [11] returns 4
     virtual int32_t Shutdown() = 0;                       // [12] frees the buffer
     virtual int32_t MoveBy(int64_t bytes) = 0;            // [13]
     virtual void MoveTo(int32_t origin) = 0;              // [14] 1 = the beginning, 3 = the end
     virtual int32_t Read(void* dst, uint32_t bytes, uint32_t* outBytes) = 0;  // [15]
     virtual int32_t Write(const void* src, uint32_t bytes, uint32_t* outBytes) = 0;  // [16]
-    virtual void vfn_17() = 0;                            // [17] returns 0
+    virtual int32_t GetReservedAfterWrite() = 0;          // [17] returns 0
     virtual int32_t Skip(uint32_t bytes) = 0;             // [18] moves the position on
     virtual void* GetBuffer() = 0;                        // [19] its beginning
     virtual const void* GetData() = 0;                    // [20] at the position
     virtual uint32_t GetCapacity() = 0;                   // [21] bytes, including an 8-byte header
     virtual uint32_t GetSize() = 0;                       // [22] bytes, including an 8-byte header
 
-    uint32_t m_unk2C[4];                                  // +0x2C
+    uint32_t m_bufferAddress;                             // +0x2C
+    uint32_t m_capacity;                                  // +0x30
+    uint32_t m_position;                                  // +0x34
+    uint32_t m_ownsBuffer;                                // +0x38  the destructor frees the buffer
 };
 
 // Single-producer, single-consumer ring of samples, embedded in CCalChannel.
@@ -73,11 +76,11 @@ struct CCalSampleQueue : CCalObject {
     void AdvanceWrite();                                  // @ 0x8248DD30
     void Reset();                                         // @ 0x8248DD98
 
-    void* m_unk2C;                                        // +0x2C
+    void* m_pSampleBuffers;                               // +0x2C  one block with the buffers of all samples
     CCalSample* m_pSamples;                               // +0x30  contiguous array
     uint32_t m_capacity;                                  // +0x34
     uint32_t m_readIndex;                                 // +0x38
     uint32_t m_writeIndex;                                // +0x3C
-    uint32_t m_unk40;                                     // +0x40  only cleared by Reset
+    uint32_t m_reservedAfterWriteIndex;                                     // +0x40  only cleared, purpose unknown
     int32_t m_filledCount;                                // +0x44
 };

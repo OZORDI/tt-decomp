@@ -92,7 +92,8 @@ public:
     virtual void EvaluateMany(int count, const cvCurve* const* curves, T* points, int unk, float u,
                               T* const* derivatives) {}                                  // [4]
     virtual void Advance(float distance, float* u, float length) const {}                // [5]
-    virtual void vfn_6() {}                                                              // [6]
+    /** Empty in the game; named after its only caller, cvCurve_Load, which reads the points next. */
+    virtual void BeforeLoadPoints() {}                                                   // [6]
     virtual void Rebuild() {}                                                            // [7]
 
     uint8_t  m_type;                  // +0x04  0, or 1 for cvCurveNurbs; part of the file
@@ -138,7 +139,7 @@ public:
 
     /** Moves u by a distance along a curve of this length; at the end it stops or starts again. @ 0x82236B88 */
     void Advance(float distance, float* u, float length) const override;                 // [5]
-    void vfn_6() override {}                                                             // [6]
+    void BeforeLoadPoints() override {}                                                  // [6]
 
     /** Makes the knots and the factors after the points have changed. @ 0x8222F8A0, 0x82230D38 */
     void Rebuild() override;                                                             // [7]
@@ -159,6 +160,7 @@ protected:
     int CalcWeights(float t);
 
 private:
+    void SerializeTable(rage::datSerialize& stream, float** table, int count);           // @ 0x82237410
     float CalcSecondWeight(int span, float t, float* derivative) const;                  // @ 0x822325F8
     float CalcThirdWeight(int span, float t, float* derivative) const;                   // @ 0x822326F0
     /** The four points up to `last`, each times its weight. */
@@ -166,7 +168,7 @@ private:
 };
 
 /**
- * The class that is used for Vector2WM and Vector3WM; the frame curves use the base. What it adds is not known:
+ * The class of all curves in the game. What it adds is not known:
  * every method is the same.
  */
 template <class T>

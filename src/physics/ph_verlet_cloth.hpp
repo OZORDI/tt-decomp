@@ -55,7 +55,6 @@ struct phVerletCloth {
     uint16_t     m_iterations;         // +0x038 — passes over the edges in one step
     uint16_t     m_iterationsPerCollision;     // +0x03A
     uint16_t     m_iterationsPerSecondEdges;   // +0x03C
-    uint8_t      m_pad03E[2];
     float        m_keptVelocity;       // +0x040 — part of the movement that stays from step to step
     float        m_instMotionShare;    // +0x044 — of the instance's movement that the vertices make
     float        m_instBrakeShare;     // +0x048 — of its change that is taken back
@@ -65,13 +64,12 @@ struct phVerletCloth {
     phVec4       m_slowSpeedSq;        // +0x070 — splat; movements below this are slow
     float        m_thickness;          // +0x080
     float        m_margin;             // +0x084 — distance at which a vertex is tested
-    float        m_unk088;             // +0x088
+    float        m_reservedAfterMargin;  // +0x088 — 0.01, purpose unknown
     float        m_edgeDamping;        // +0x08C
     float        m_edgeStiffness;      // +0x090
     float        m_secondCompressWeight;  // +0x094 — of second edges without a weight of their own
     float        m_secondLengthScale;     // +0x098
     uint8_t      m_usesSecondEdges;    // +0x09C
-    uint8_t      m_pad09D[3];
     uint32_t     m_pEdges;             // +0x0A0 — phVerletEdge[]
     uint16_t     m_storedEdgeCount;    // +0x0A4
     uint16_t     m_edgeCapacity;       // +0x0A6
@@ -95,7 +93,7 @@ struct phVerletCloth {
     uint16_t     m_motionOfPartCount;     // +0x14C
     uint16_t     m_motionOfPartCapacity;  // +0x14E
     int32_t      m_currentPart;        // +0x150 — in contact with the cloth now, or -1
-    uint8_t      m_pad154[12];
+    uint8_t      m_paddingAfterCurrentPart[12];
     phVec4       m_instShift;          // +0x160 — movement that the vertices made with the instance
     float        m_lastTimeStep;       // +0x170
 
@@ -147,9 +145,9 @@ struct phClothPolygonMap {
     uint32_t m_pStart;      // +0x08 — uint32_t[]
     uint16_t m_startCount;        // +0x0C
     uint16_t m_startCapacity;     // +0x0E
-    uint32_t m_unk10;       // +0x10 — a pointer; it and the next two may be a third array
-    uint16_t m_unk14;       // +0x14
-    uint16_t m_unk16;       // +0x16
+    uint32_t m_pReservedArray;    // +0x10 — a pointer; it and the next two have the form of a third array, purpose unknown
+    uint16_t m_reservedCount;     // +0x14
+    uint16_t m_reservedCapacity;  // +0x16
 };
 static_assert(sizeof(phClothPolygonMap) == 0x18, "phClothPolygonMap");
 

@@ -241,7 +241,7 @@ void SoundBankObserver_OnWaveBankDestroyed(void* observer, void* source) {
 
 // ── destruction ─────────────────────────────────────────────────────────────
 
-/** SoundBank::ForgetWaveBank @ 0x82450128 | size: 0xA8 (was atSingleton_0128_wrh) */
+/** SoundBank::ForgetWaveBank @ 0x82450128 | size: 0xA8 */
 void SoundBank::ForgetWaveBank(const WaveBank* bank) {
     if (m_pWaveBanks == nullptr) {
         return;

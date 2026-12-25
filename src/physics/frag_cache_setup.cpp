@@ -13,6 +13,7 @@
 #include "ph_world.hpp"
 #include "rage/data/bit_set.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/event/evt_player.hpp"
 
 #include <string.h>
@@ -24,7 +25,6 @@ extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
 
 extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
 
-extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 struct AnimSkeleton;
 struct AnimSkeletonData;
 void  AnimSkeleton_CalcBoneMatrices(void* skeleton);          // @ 0x8214C8F8
@@ -89,8 +89,8 @@ void fragCacheEntry::CreateBound(const fragState* from) {
     m_state.m_pMatrices = phHeap_Allocate(matricesSize);
     m_state.m_pLastMatrices = phHeap_Allocate(matricesSize);
     if (type->m_artAssetId != fragTypeLayout::kNoArtAsset) {
-        m_state.m_pUnkMatrices[0] = AddressOf(rage_Alloc(matricesSize));
-        m_state.m_pUnkMatrices[1] = AddressOf(rage_Alloc(matricesSize));
+        m_state.m_pReservedMatrices[0] = AddressOf(rage_Alloc(matricesSize));
+        m_state.m_pReservedMatrices[1] = AddressOf(rage_Alloc(matricesSize));
     }
 
     phMat44* matrices = phGuestPtr<phMat44>(m_state.m_pMatrices);
@@ -137,7 +137,7 @@ void fragCacheEntry::SetPose(const fragState* from, const fragSkeletonLayout* po
         memcpy(phGuestPtr(skeleton->m_pBoneMatrices), phGuestPtr(pose->m_pBoneMatrices), matricesSize);
         Inst()->PlaceParts();
     } else {
-        if (ManagerUnkFlag()) {
+        if (UsesJointFrames()) {
             for (int i = 0; i < skeleton->BoneCount(); i++) {
                 SetIdentityAxes(phGuestPtr<phMat44>(skeleton->m_pLocalBones + i * fragSkeletonLayout::kLocalBoneSize));
             }

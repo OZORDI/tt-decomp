@@ -38,7 +38,7 @@ void phBoundTaperedCapsule::UpdateWorldSpace(const phMat44* matrix) {
     m_worldEndA = phTransformPoint(*matrix, endA);
     m_worldEndB = phTransformPoint(*matrix, endB);
     const phVec4 axis = m_worldEndB - m_worldEndA;
-    m_worldAxis = axis * (1.0f / sqrtf(phDot3(axis, axis)));
+    m_worldAxis = axis * phEstimateReciprocalRoot(phDot3(axis, axis));
 }
 
 /** Slot 9 @ 0x8233AD38 | size: 0x10 */
@@ -68,18 +68,18 @@ bool phBoundTaperedCapsule::ContainsPointInFrame(const phVec4* point) const {
     const float radiusB = m_radiusB.x;
     const float sine = m_taperSine.x;
     const float halfLength = m_length.x * 0.5f;
-    const float sideStart = sine * radiusA - halfLength;
-    const float sideEnd = sine * radiusB + m_length.x - halfLength;
+    const float sideStart = fmaf(sine, radiusA, -halfLength);
+    const float sideEnd = fmaf(sine, radiusB, m_length.x) - halfLength;
     if (point->y < sideStart) {
         const float y = point->y + halfLength;
-        return y * y + (point->x * point->x + point->z * point->z) <= radiusA * radiusA;
+        return fmaf(y, y, fmaf(point->x, point->x, point->z * point->z)) <= radiusA * radiusA;
     }
     if (point->y > sideEnd) {
         const float y = point->y - halfLength;
-        return y * y + (point->z * point->z + point->x * point->x) <= radiusB * radiusB;
+        return fmaf(y, y, fmaf(point->z, point->z, point->x * point->x)) <= radiusB * radiusB;
     }
-    const float radius = (point->y - sideStart) * sine + m_taperCosine.x * radiusA;
-    return point->z * point->z + point->x * point->x <= radius * radius;
+    const float radius = fmaf(point->y - sideStart, sine, m_taperCosine.x * radiusA);
+    return fmaf(point->z, point->z, point->x * point->x) <= radius * radius;
 }
 
 template <>
@@ -113,9 +113,10 @@ bool phBoundTaperedCapsule::ContainsPoint(const phVec4* point, phSegmentHit* hit
 static bool ClipToCone(const phVec4& start, const phVec4& delta, float apexY, float slope, float* outT) {
     const float squash = slope * slope + 1.0f;
     const phVec4 fromApex = {start.x, start.y - apexY, start.z, 0.0f};
-    const float a = phDot3(delta, delta) - delta.y * (squash * delta.y);
-    const float halfB = phDot3(fromApex, delta) - fromApex.y * (squash * delta.y);
-    const float c = phDot3(fromApex, fromApex) - squash * fromApex.y * fromApex.y;
+    const float steepness = squash * delta.y;
+    const float a = -fmaf(delta.y, steepness, -phDot3(delta, delta));
+    const float halfB = -fmaf(fromApex.y, steepness, -phDot3(fromApex, delta));
+    const float c = -fmaf(squash * fromApex.y, fromApex.y, -phDot3(fromApex, fromApex));
     const float b = halfB * 2.0f;
     const float discriminant = b * b - c * a * 4.0f;
     if (discriminant < 0.0f) {
@@ -163,26 +164,26 @@ bool phBoundTaperedCapsule::TestSegment(const phSegment* segment, phSegmentHit* 
         const float cosine = m_taperCosine.x;
         const float radiusA = m_radiusA.x;
         const float radiusB = m_radiusB.x;
-        const float sideStart = sine * radiusA - halfLength;
-        const float sideEnd = sine * radiusB + m_length.x - halfLength;
+        const float sideStart = fmaf(sine, radiusA, -halfLength);
+        const float sideEnd = fmaf(sine, radiusB, m_length.x) - halfLength;
 
         const phVec4 fromA = {start.x, start.y + halfLength, start.z, 0.0f};
         const phVec4 fromB = {start.x, start.y - halfLength, start.z, 0.0f};
         if (phIntersectSegmentSphere(&fromA, &delta, radiusA * radiusA, &t, &far, false) > 0 && t <= maxT &&
-            (1.0f - t) * start.y + end.y * t < sideStart) {
+            fmaf(1.0f - t, start.y, end.y * t) < sideStart) {
             part = 0;
         } else if (phIntersectSegmentSphere(&fromB, &delta, radiusB * radiusB, &t, &far, false) > 0 && t <= maxT &&
-                   (1.0f - t) * start.y + end.y * t > sideEnd) {
+                   fmaf(1.0f - t, start.y, end.y * t) > sideEnd) {
             part = 1;
         } else {
             part = 2;
             slope = sine / cosine;
-            const float apexY = cosine / sine * (cosine * (sine >= 0.0f ? radiusB : radiusA)) +
-                                (sine >= 0.0f ? sideEnd : sideStart);
+            const float apexY = fmaf(cosine / sine, cosine * (sine >= 0.0f ? radiusB : radiusA),
+                                     sine >= 0.0f ? sideEnd : sideStart);
             if (!ClipToCone(start, delta, apexY, slope, &t)) {
                 return false;
             }
-            const float y = delta.y * t + start.y;
+            const float y = fmaf(delta.y, t, start.y);
             if (y < sideStart || y > sideEnd) {
                 return false;
             }
@@ -197,7 +198,7 @@ bool phBoundTaperedCapsule::TestSegment(const phSegment* segment, phSegmentHit* 
         const phVec4 position = segment->start + travelled;
         phVec4 normal = position;
         if (part == 2) {
-            normal.y = sqrtf(position.x * position.x + position.z * position.z) * slope;
+            normal.y = sqrtf(fmaf(position.x, position.x, position.z * position.z)) * slope;
             normal.w = start.w;
         } else if (part == 1) {
             normal.y -= halfLength;
@@ -207,7 +208,7 @@ bool phBoundTaperedCapsule::TestSegment(const phSegment* segment, phSegmentHit* 
         if (phDot3(normal, travelled) > 0.0f) {
             return false;  // on the way out
         }
-        normal = normal * (1.0f / sqrtf(phDot3(normal, normal)));
+        normal = normal * phEstimateReciprocalRoot(phDot3(normal, normal));
         const float behind = phDot3(position - segment->end, normal);
         phSegmentHit_SetCommon(hit, t, phSelect(-behind, 0.0f, behind), static_cast<uint16_t>(part), 0, 1);
         hit->m_position = position;
@@ -284,21 +285,27 @@ struct TaperedCapsuleReach {
     bool  beforeSide;    // the sphere is at the ball of end A
 };
 
+static inline float RoundTwice(float a, float b, float c) {
+    return a * b + c;
+}
+
 /**
  * `along` is where the center of the sphere is along the axis. For the two balls
- * the original forgets to add the radius of the sphere to `reach`.
+ * the original forgets to add the radius of the sphere to `reach`. The two callers
+ * round differently: `MultiplyAdd` is a * b + c with one rounding or with two.
  */
+template <float MultiplyAdd(float, float, float)>
 static TaperedCapsuleReach ReachAt(const phBoundTaperedCapsule* capsule, float along, float radius) {
     const float sine = capsule->m_taperSine.x;
     const float length = capsule->m_length.x;
     const float radiusA = capsule->m_radiusA.x + radius;
     const float sideStart = sine * radiusA;
-    const float sideEnd = (capsule->m_radiusB.x + radius) * sine + length;
+    const float sideEnd = MultiplyAdd(capsule->m_radiusB.x + radius, sine, length);
     if (along - sideStart < 0.0f) {
         return {0.0f, capsule->m_radiusA.x, true};
     }
     if (along - sideEnd < 0.0f) {
-        return {along, radiusA * capsule->m_taperCosine.x - (along - sideStart) * sine, false};
+        return {along, -MultiplyAdd(along - sideStart, sine, -(radiusA * capsule->m_taperCosine.x)), false};
     }
     return {length, capsule->m_radiusB.x, false};
 }
@@ -306,8 +313,8 @@ static TaperedCapsuleReach ReachAt(const phBoundTaperedCapsule* capsule, float a
 /** Slot 24 @ 0x8233B8B8 | size: 0x190. Tests a sphere given in world space. The part is not set. */
 bool phBoundTaperedCapsule::TestWorldSphere(const phVec4* center, float radius, phSegmentHit* hit) {
     const TaperedCapsuleReach part =
-        ReachAt(this, phDot3(*center - m_worldEndA, m_worldAxis), radius);
-    const phVec4 onAxis = m_worldAxis * part.along + m_worldEndA;
+        ReachAt<fmaf>(this, phDot3(*center - m_worldEndA, m_worldAxis), radius);
+    const phVec4 onAxis = phAddScaled(m_worldEndA, m_worldAxis, part.along);
     const float distanceSq = phDot3(onAxis - *center, onAxis - *center);
     if (!(part.reach * part.reach - distanceSq >= 0.0f)) {
         return false;
@@ -317,10 +324,10 @@ bool phBoundTaperedCapsule::TestWorldSphere(const phVec4* center, float radius, 
         const float distance = sqrtf(distanceSq);
         const float lean = part.beforeSide ? 0.0f : m_taperSine.x;
         const float depth = part.reach - distance * (part.beforeSide ? 1.0f : m_taperCosine.x);
-        phVec4 normal = m_worldAxis * (distance * lean) + (*center - onAxis);
-        normal = normal * (1.0f / sqrtf(phDot3(normal, normal)));
+        phVec4 normal = phAddScaled(*center - onAxis, m_worldAxis, distance * lean);
+        normal = normal * phEstimateReciprocalRoot(phDot3(normal, normal));
         phSegmentHit_SetCommon(hit, 0.0f, depth, 0xFFFF, 0, depth < radius);
-        hit->m_position = *center - normal * (radius - depth);
+        hit->m_position = phSubtractScaled(*center, normal, radius - depth);
         hit->m_normal = normal;
     }
     return true;
@@ -335,18 +342,18 @@ bool phBoundTaperedCapsule::TestWorldSphere(const phVec4* center, float radius, 
 bool phBoundTaperedCapsule::TestWorldSphereVec(const phVec4* center, phVec4* outPosition, phVec4* outNormal,
                                                phVec4* outDepth, const phVec4* radius) {
     const TaperedCapsuleReach part =
-        ReachAt(this, phDot3(m_worldAxis, *center - m_worldEndA), radius->x);
-    const phVec4 onAxis = m_worldAxis * part.along + m_worldEndA;
+        ReachAt<RoundTwice>(this, phDot3(m_worldAxis, *center - m_worldEndA), radius->x);
+    const phVec4 onAxis = phAddScaled(m_worldEndA, m_worldAxis, part.along);
     const float distanceSq = phDot3(onAxis - *center, onAxis - *center);
     if (!(part.reach * part.reach >= distanceSq)) {
         return false;
     }
-    const float distance = sqrtf(distanceSq);
+    const float distance = distanceSq * phReciprocalLength(distanceSq);
     const float lean = part.beforeSide ? 0.0f : m_taperSine.x;
     const float depth = part.reach - distance * (part.beforeSide ? 1.0f : m_taperCosine.x);
-    phVec4 normal = m_worldAxis * (lean * distance) + (*center - onAxis);
-    normal = normal * (1.0f / sqrtf(phDot3(normal, normal)));
-    *outPosition = *center - normal * (radius->x - depth);
+    phVec4 normal = phAddScaled(*center - onAxis, m_worldAxis, lean * distance);
+    normal = normal * phEstimateReciprocalRoot(phDot3(normal, normal));
+    *outPosition = phSubtractScaled(*center, normal, radius->x - depth);
     *outNormal = normal;
     *outDepth = {depth, depth, depth, m_radiusA.w};
     return true;

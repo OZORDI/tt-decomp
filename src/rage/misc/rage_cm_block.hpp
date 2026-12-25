@@ -69,14 +69,14 @@ public:
     cmBlock(const char* pName, cmBlockEnd end, const uint32_t& slotMask);  // @ 0x82277088
     virtual ~cmBlock();                                     // [0]  @ 0x82277190, body @ 0x822771E0
 
-    virtual void vfn_1() {}                                 // [1]
+    virtual void OnReservedBeforeBegin() {}                 // [1] no caller found, purpose unknown
     virtual void Begin() {}                                 // [2]  when the bank starts to be used
     virtual void End();                                     // [3]  @ 0x82277280
     virtual void Start(const atArray<cmNodePort>* pPorts);  // [4]  @ 0x822772A0
     virtual void BeginSample(cmBlockUpdateData* /*pData*/) {}  // [5]  after Start
     virtual void Sample(cmBlockUpdateData* /*pData*/) {}    // [6]  computes the output
     virtual void Update(cmBlockUpdateData* pData);          // [7]  @ 0x82277360  runs the operators
-    virtual void vfn_8() {}                                 // [8]
+    virtual void OnReservedBeforeStop() {}                  // [8] no caller found, purpose unknown
     virtual void Stop();                                    // [9]  @ 0x82277348
     /** Moves the origin of the world to the given position. */
     virtual void ShiftOrigin(const cmVec4& position);       // [10] @ 0x822774B8
@@ -110,7 +110,8 @@ public:
     virtual ~cmBlockBank();                                 // [0] @ 0x82277548, body @ 0x82277598
     /** Before the first use. Only the banks of machines need the runner. */
     virtual void Begin(cmMachineRunner* pRunner);           // [1] @ 0x822776C8
-    virtual void vfn_2() {}                                 // [2]
+    /** Empty in the game; named after its only caller, which registers the actions of a factory next. */
+    virtual void BeforeRegistration() {}                    // [2]
     virtual void End();                                     // [3] @ 0x82277728
 
     /** All callers give an empty suffix. @ 0x82277788 */

@@ -215,10 +215,10 @@ struct xactCue {
 };
 
 struct xactSoundBank {
-    virtual void    Slot0() = 0;
+    virtual uint16_t GetCueIndex(const char* name) = 0;                           // [0] @ 0x8244FF38
     virtual int32_t Prepare(uint16_t cueIndex, uint32_t flags, xactCue** cue) = 0;  // [1]
-    virtual void    Slot2() = 0;
-    virtual void    Slot3() = 0;
+    virtual int32_t Play(uint16_t cueIndex, uint32_t flags, xactCue** cue) = 0;   // [2] @ 0x8244FC80
+    virtual int32_t Stop(uint16_t cueIndex, uint32_t flags) = 0;                  // [3] @ 0x8244FE80
     virtual int32_t Destroy() = 0;                                                // [4]
     virtual int32_t GetState(uint32_t* state) = 0;                                // [5]
 };

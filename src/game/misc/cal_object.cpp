@@ -6,7 +6,7 @@
 #include "cal_object.hpp"
 
 extern "C" void RtlInitializeCriticalSection(RTL_CRITICAL_SECTION* criticalSection);  // @ 0x82585ECC
-extern "C" int32_t GetLastError(void);       // @ 0x8242C3B0 (was thunk_fn_8242C368) - returns the calling thread's last error
+extern "C" int32_t GetLastError(void);       // @ 0x8242C3B0 - returns the calling thread's last error
 
 static const int32_t kResultFail = static_cast<int32_t>(0x80004005);  // E_FAIL
 
@@ -181,6 +181,6 @@ void CCalSampleQueue::AdvanceWrite() {
 void CCalSampleQueue::Reset() {
     m_readIndex = 0;
     m_writeIndex = 0;
-    m_unk40 = 0;
+    m_reservedAfterWriteIndex = 0;
     m_filledCount = 0;
 }

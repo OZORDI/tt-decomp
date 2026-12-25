@@ -46,7 +46,7 @@ private:
         bool m_isServeFault;           // +0x1B
         bool m_hasHitTableEdge;        // +0x1C
         bool m_wasCloseToTable;        // +0x1D  when the ball fell below the table
-        bool m_unk1E;                  // +0x1E  never set
+        bool m_reservedAfterCloseToTable;  // +0x1E  never set
         bool m_hasWhiffed;             // +0x1F
         bool m_isSoftShotLanded;       // +0x20
         bool m_isSlamShotLanded;       // +0x21
@@ -77,7 +77,7 @@ private:
     RallyEvents m_rally = {};                 // +0x12
     int32_t     m_pauseCount = 0;             // +0x24
     int32_t     m_server = 0;                 // +0x28  a player
-    float       m_unk2C = 0.0f;               // +0x2C  written like m_quietTime, but never read
+    float       m_reservedTime = 0.0f;        // +0x2C  written like m_quietTime, but never read
     float       m_quietTime = 0.0f;           // +0x30  seconds since the last hit; the fans get bored
     float       m_postPointCalloutDelay = 0.0f;  // +0x34  seconds, as are the next ones
     float       m_anticipationCalloutDelay = 0.0f;  // +0x38

@@ -27,10 +27,10 @@ struct FaceClipList {
 };
 
 /** Up to 32 blocks. What they hold is not known; both words are pointers. */
-struct FaceUnkTable {
+struct FaceBlockTable {
     struct Entry {
         void* m_data;   // +0x00
-        void* m_unk04;  // +0x04
+        void* m_reservedAfterData;  // +0x04  purpose unknown
     };
     Entry*  m_entries[32];  // +0x00
     int32_t m_count;        // +0x80
@@ -68,7 +68,7 @@ struct pcrFaceAnimBlender : rage::datBase {
     };
 
     uint8_t       m_isEnabled;         // +0x04
-    uint8_t       m_pad05[3];          // +0x05
+    uint8_t       m_paddingAfterEnabled[3];  // +0x05
     int32_t       m_playerIndex;       // +0x08
     float         m_contactPhase;      // +0x0C  zeroed by Reset
     float         m_swingPhase;        // +0x10  zeroed by Reset
@@ -83,7 +83,7 @@ struct pcrFaceAnimBlender : rage::datBase {
     AnimFrame*    m_frame;             // +0x34  the finished face
     AnimFrame*    m_clipFrame;         // +0x38
     AnimFrame*    m_idleFrame;         // +0x3C
-    void*         m_unk40;             // +0x40
+    void*         m_reservedAfterIdleFrame;  // +0x40  restored after loading, purpose unknown
     ClipPlayer*   m_active;            // +0x44  clip of a swing or after a point
     ClipPlayer*   m_base;              // +0x48  always played
     ClipPlayer*   m_idle;              // +0x4C
@@ -94,10 +94,10 @@ struct pcrFaceAnimBlender : rage::datBase {
     FaceClipMap   m_serveClips;        // +0xA0
     FaceClipMap   m_emoteClips;        // +0xA8
     FaceClipMap   m_postPointClips;    // +0xB0
-    void*         m_unkB8;             // +0xB8
-    FaceUnkTable* m_unkBC;             // +0xBC
-    FaceUnkTable* m_unkC0;             // +0xC0
-    FaceUnkTable* m_unkC4;             // +0xC4
+    void*         m_reservedAfterPostPointClips;  // +0xB8  restored after loading, purpose unknown
+    FaceBlockTable* m_firstBlockTable;  // +0xBC
+    FaceBlockTable* m_secondBlockTable;  // +0xC0
+    FaceBlockTable* m_thirdBlockTable;  // +0xC4
 
     pcrFaceAnimBlender() = default;
     explicit pcrFaceAnimBlender(const rage::ResourceMap& map);  // @ 0x820C0CA0

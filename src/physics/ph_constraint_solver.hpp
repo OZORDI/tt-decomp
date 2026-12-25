@@ -38,7 +38,7 @@ struct phConstraintSolver {
     int32_t  m_count;           // +0x24
     int32_t  m_capacity;        // +0x28
     uint8_t  m_hasWorkSolution; // +0x2C  m_pWorkSolution is where to start from
-    uint8_t  _pad2D[3];         // +0x2D
+    uint8_t  m_paddingAfterHasWorkSolution[3];  // +0x2D
 
     void Construct(int32_t capacity);                                         // @ 0x82351818
     /** Frees the arrays. Inlined in the original. */

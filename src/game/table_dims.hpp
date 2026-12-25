@@ -14,11 +14,11 @@ struct gdNetData;       // game/data/gd_net_data.hpp
 struct pongTableDims {
     const gdNetData* m_pNet = nullptr;  // +0x00  the net of the current level
     float   m_friction = 0.0f;     // +0x04  of the top of the table
-    uint8_t _pad08[8];             // +0x08
+    uint8_t m_paddingAfterFriction[8];  // +0x08
     float   m_extentX = 1.522411f; // +0x10  scaled by the factors below to give corner X
     float   m_surfaceY = 0.762755f;  // +0x14  corner Y
     float   m_extentZ = 2.743907f; // +0x18  Z ranges are fractions of half of this
-    uint8_t _pad1C[4];             // +0x1C
+    uint8_t m_paddingAfterExtents[4];  // +0x1C
     float   m_defaultZone[3] = {0.489f, 0.325f, 0.481f};   // +0x20  {x scale, z scale, z scale}
     float   m_zoneA[3] = {0.489f, 0.097f, 0.482f};         // +0x2C
     float   m_zoneB[3] = {0.306f, 0.2f, 0.15f};            // +0x38
@@ -27,5 +27,5 @@ struct pongTableDims {
                         uint8_t zone, uint8_t useZone) const;     // @ 0x821EFD20
 
 private:
-    uint8_t _pad44[0x0C];          // +0x44
+    uint8_t m_paddingAtEnd[0x0C];  // +0x44
 };

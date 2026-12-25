@@ -2,13 +2,13 @@
  * net_connection_manager.cpp — connections to other consoles over UDP
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/net_connection_manager.hpp"
 
 #include "rage/network/net_message.hpp"
 #include "xam/xapi.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
-extern "C" void* GetCurrentThreadId();     // GetCurrentThreadId @ 0x82566B78 (was _crt_tls_fiber_setup)
+extern "C" void* GetCurrentThreadId();     // GetCurrentThreadId @ 0x82566B78
 
 namespace rage {
 

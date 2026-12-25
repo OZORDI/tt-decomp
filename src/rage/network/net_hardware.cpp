@@ -2,14 +2,13 @@
  * net_hardware.cpp — sockets
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/net_hardware.hpp"
 
 #include <new>
 
 #include "xam/winsock.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 

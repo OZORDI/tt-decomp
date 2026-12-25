@@ -9,20 +9,20 @@ struct gdBTgtBoneName;
 
 /** What the controller needs to know of a part of the model with blend shapes. */
 struct BlendShapeGeometry {
-    unsigned char  m_pad00[0x44];  // +0x00
+    unsigned char  m_skippedBeforeTargetNames[0x44];  // +0x00  not described here
     const char**   m_targetNames;  // +0x44
     unsigned short m_targetCount;  // +0x48
 };
 
 struct BlendShapeModel {
-    unsigned char        m_pad00[0x88];    // +0x00
+    unsigned char        m_skippedBeforeGeometries[0x88];  // +0x00  not described here
     BlendShapeGeometry** m_geometries;     // +0x88
     unsigned short       m_geometryCount;  // +0x8C
 };
 
 /** The drawable of a creature, as far as it is about blend shapes. */
 struct BlendShapeDrawable {
-    unsigned char     m_pad00[0x80];  // +0x00
+    unsigned char     m_skippedBeforeModels[0x80];  // +0x00  not described here
     BlendShapeModel** m_models;       // +0x80
     unsigned short    m_modelCount;   // +0x84
 };

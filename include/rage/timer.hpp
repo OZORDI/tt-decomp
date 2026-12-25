@@ -6,12 +6,12 @@
 
 #include <cstdint>
 
-/** A member function without arguments and its object. All zero for none. */
+/** A member function without arguments and its object. None if both are zero; the other two members are then not set. */
 struct TimerCallback {
     void    (*m_function)(void* object) = nullptr;      // +0x00
-    int32_t m_adjustment = 0;                           // +0x04
+    int32_t m_adjustment;                               // +0x04
     void*   m_object = nullptr;                         // +0x08
-    void    (*m_invoke)(TimerCallback* callback) = nullptr;     // +0x0C
+    void    (*m_invoke)(TimerCallback* callback);       // +0x0C
 
     /** Calls m_function with m_object; the usual m_invoke. @ 0x823999E0 */
     static void InvokePlain(TimerCallback* callback);
@@ -34,7 +34,7 @@ struct TimerAlert {
     float         m_time = 0.0f;            // +0x04  it happens when less than this is left
     TimerCallback m_callback;               // +0x08
     uint16_t      m_message = 0;            // +0x18  0 for none
-    uint8_t       _pad1A[2] = {};           // +0x1A  keeps the members of sAlerts out of the padding
+    uint8_t       m_padding[2];             // +0x1A  keeps the members of sAlerts out of the padding
 };
 
 /** 0xB0 bytes. */

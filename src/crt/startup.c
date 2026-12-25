@@ -38,11 +38,11 @@ typedef struct CrtInitCallbackNode {
 typedef struct CrtFiberContext {
     uint32_t m_threadId;           /* +0x00 */
     int32_t  m_threadHandle;       /* +0x04  -1: none                     */
-    uint8_t  m_unk08[12];          /* +0x08 */
+    uint8_t  m_errorStates[12];          /* +0x08 */
     uint32_t m_randSeed;           /* +0x14 */
-    uint8_t  m_unk18[68];          /* +0x18 */
+    uint8_t  m_skippedAfterRandSeed[68];          /* +0x18 */
     uint32_t m_exceptionActions;   /* +0x5C  address of the default table */
-    uint8_t  m_unk60[108];         /* +0x60 */
+    uint8_t  m_skippedAfterExceptionActions[108];         /* +0x60 */
 } CrtFiberContext;
 
 typedef struct CrtTlsDispatch {
