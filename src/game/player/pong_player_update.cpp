@@ -134,7 +134,7 @@ void pongPlayer::Update1() {
 
 // The name is from its debug string.
 __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams() {
-    // Written out in pongPlayer::Update2 (0x8218D200) in the original.
+    // Written out in pongPlayer::Update2 in the original.
     if (!m_isEnabled)
         return;
     m_unk2C = 0.0f;

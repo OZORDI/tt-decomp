@@ -292,7 +292,7 @@ struct pongPlayer : public rage::datBase, public pongMessageSink, public pongRen
     uint8_t             _pad1856[2];         // +0x1856
     uint32_t            m_unk1858;           // +0x1858  cleared by every hit
     plrSwingLogic       m_swingLogic;        // +0x185C
-    uint32_t            m_trailSwingType;    // +0x18AC  cleared by EndTrails
+    int32_t             m_trailSwingType;    // +0x18AC  cleared by EndTrails
     float               m_swingStrengthX;    // +0x18B0  passed to 0x8219EF38
     float               m_swingStrengthY;    // +0x18B4  passed to 0x8219EF38
     uint8_t             m_hasQueuedSwing;    // +0x18B8

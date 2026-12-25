@@ -231,7 +231,7 @@ void HandleOpponentHit(pongPlayer* player) {
 /** Bright trails behind the racket for the strong swings. */
 void HandleSwingStart(pongPlayer* player) {
     const int32_t type = ShotEntry(player->m_inputSlotIdx)->m_swingType;
-    player->m_trailSwingType = static_cast<uint32_t>(type);
+    player->m_trailSwingType = type;
     float lengthScale = 1.0f;
     float alpha = 1.0f;
     if (type == 8) {
