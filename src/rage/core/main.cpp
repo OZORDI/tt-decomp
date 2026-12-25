@@ -16,6 +16,8 @@
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/match/render_thread.hpp"
+#include "game/pong_shell.hpp"
+#include "game/random_order.hpp"
 #include "graphics/grc_setup.hpp"
 #include "platform/host_heap.h"
 #include "rage/archives.hpp"
@@ -24,6 +26,7 @@
 #include "rage/fiDevice.hpp"
 #include "rage/fiPackfile.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/grmodel/grm_geometry.hpp"
 #include "rage/pgStreamer.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/sys_param.hpp"
@@ -35,15 +38,11 @@ extern "C" {
 int rage_main_stub(void* argumentCount, void* arguments);   // @ 0x82186970
 }
 
-extern gameLoop* g_pShell;                                  // @ 0x825EAB30
-extern void* g_pMatchData;                                  // @ 0x825EAB2C  the score of the match
 
 extern uint32_t g_ringBufferPrimarySize;                    // @ 0x825C9060
 extern uint32_t g_ringBufferSecondarySize;                  // @ 0x825C9064
 extern uint32_t g_ringBufferSegmentCount;                   // @ 0x825EB9E4
 extern bool g_usesDoubleBuffer;                                 // @ 0x825EB9EC  bit 0 of the flags that make the device
-extern "C" int32_t g_dynamicBufferCount;                    // @ 0x825C9A6C
-extern "C" uint32_t g_prngState[2];                         // @ 0x825CA2C8  value, carry
 
 // Only main writes these four: nothing in the game reads them.
 bool g_hasSpareNormalNumber;                                // @ 0x825CA2D0  of the random numbers
@@ -155,7 +154,7 @@ static int GameMain() {
     g_ringBufferSecondarySize = static_cast<uint32_t>(ringBufferMegabytes) << 20;
     g_ringBufferSegmentCount = static_cast<uint32_t>(ringBufferSegments);
     g_usesDoubleBuffer = !s_noDoubleBufferOption.IsSet();
-    g_dynamicBufferCount = s_singleBufferVertsOption.IsSet() ? 1 : 4;
+    g_grmMemExportFrameCount = s_singleBufferVertsOption.IsSet() ? 1 : 4;
 
     // A second heap for the shell. The host's heap has no limits, so there it is not made.
     sysMemSimpleAllocator heap;
@@ -233,7 +232,7 @@ static int GameMain() {
     g_pShell->Stop();
     delete g_pShell;
     g_pShell = nullptr;
-    delete static_cast<MatchData*>(g_pMatchData);
+    delete g_pMatchData;
     g_pMatchData = nullptr;
     delete g_pGameData;
     g_pGameData = nullptr;

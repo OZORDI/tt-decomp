@@ -15,8 +15,6 @@ struct vec3;
 void Vector_ClampLength(vec3* vector, float minimum, float maximum);  // @ 0x821D4EA0
 
 
-extern "C" float g_gravity[];      // @ 0x825CBCE0  gravity vector
-
 namespace rage {
 namespace {
 
@@ -411,7 +409,7 @@ void phRope::Update(float timeStep) {
     m_isAsleep = !FinishStep(&vertexCount);
     UpdateBound(vertexCount);
     UpdateMatrices();
-    static_cast<phSimulator*>(g_phSimulatorPtr)->TestInactive(m_pInst->m_levelIndex);
+    g_phSimulatorPtr->TestInactive(m_pInst->m_levelIndex);
 }
 
 }  // namespace rage

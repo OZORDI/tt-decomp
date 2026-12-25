@@ -9,9 +9,9 @@
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_message.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/game_loop_types.h"
 
-extern "C" gameLoop* g_pShell;                    // @ 0x825EAB30
 
 // ── NetTimedMessageNode ─────────────────────────────────────────────────────
 

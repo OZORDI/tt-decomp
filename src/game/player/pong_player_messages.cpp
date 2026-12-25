@@ -18,6 +18,7 @@
 #include "graphics/fx_reticle.hpp"
 
 #include "anim/pcr_face_anim_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
@@ -31,15 +32,12 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/match_camera.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern int32_t g_currentInputSlot;            // @ 0x82606578  slot of the player who hit the ball last
-extern uint8_t g_useDebugRestMatrix;          // @ 0x82606327
-extern void*   g_pCameraMgr;                  // @ 0x8260641C
-extern float   g_gameTime;                    // @ 0x825CAECC  seconds
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
 
@@ -292,7 +290,7 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
 
     plrSwingLogic* const logic = &player->m_swingLogic;
     if (isLost) {
-        if (IsComputerControlled(player) && static_cast<const MatchData*>(g_pMatchData)->m_rallyCount > 1) {
+        if (IsComputerControlled(player) && g_pMatchData->m_rallyCount > 1) {
             aiShotMemory& memory = player->m_pActionState->m_memory;
             const aiShotMemory::Entry* const entry = memory.AddPosition(player->m_inputSlotIdx);
             if (!entry->m_isEmpty) {
@@ -381,7 +379,7 @@ void pongPlayer::Process(const pongMessage* message) {
         break;
     case msgGame::kEnterInit: HandleMatchStart(this); break;
     case msgGame::kEnterPrePreServe: HandleTimingReset(this); break;
-    case msgGame::kEnterPreServe: m_preServeStartTime = g_gameTime; break;
+    case msgGame::kEnterPreServe: m_preServeStartTime = g_timeManager.m_time; break;
     case msgGame::kEnterSTInit:
         pongPlayer_Reset(this, false);
         SetVisible(this, false);
@@ -464,7 +462,7 @@ void pongPlayer::Process(const pongMessage* message) {
     case msgGame::kServeToss: {
         const uint8_t isServer = IsAbout(message, this);
         m_isServeTossed = isServer;
-        static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isTossing[slot] = isServer;
+        g_pCameraMgr->m_pMatchCamera->m_isTossing[slot] = isServer;
         break;
     }
     case msgGame::kServeHit:  // the ball of a serve was hit

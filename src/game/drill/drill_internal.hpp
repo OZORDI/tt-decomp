@@ -19,6 +19,7 @@
 #include "game/player/pong_player.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/random_order.hpp"
 #include "rage/debug_log.h"
 
 
@@ -36,9 +37,7 @@ inline void SendDrillMessage(int message) {
 
 // ── Objects of other modules ─────────────────────────────────────────────
 
-extern void* g_pPlayerMgr;              // @ 0x82606430  the player manager
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
-extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
 inline pongPlayer* ActivePlayer() {
     return plrPlayerMgr::GetPlayer(0);
@@ -57,16 +56,9 @@ inline bool IsFocusHit(const netPlayerHitRecord& record) {
 
 // ── Random numbers ───────────────────────────────────────────────────────
 
-/** Next value of the game's multiply-with-carry generator. */
-inline uint32_t NextRandom() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return g_prngState[0];
-}
 /** 0 to count - 1. */
 inline int RandomIndex(int count) {
-    return static_cast<int>(NextRandom() & 0x7FFFFFFF) % count;
+    return NextRandom() % count;
 }
 constexpr float kRandomScale = 1.1920929e-07f;      // @ 0x82079E68  2^-23
 

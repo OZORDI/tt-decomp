@@ -12,10 +12,14 @@
 #include "ui/movies.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_states.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/pong_shell.hpp"
+#include "game/screen_capture.hpp"
+#include "game/screen_transition.hpp"
 
 
-extern int g_creditsScreenVersion;                  // @ 0x82606520  "CreditsScreen" in versions.xml
-extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
+uint8_t g_creditsRollVisible = 0;  // @ 0x8260660E
 
 namespace {
 

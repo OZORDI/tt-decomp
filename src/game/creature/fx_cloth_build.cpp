@@ -14,6 +14,7 @@
 #include "physics/ph_bound_geometry.hpp"
 #include "physics/ph_cloth_topology.hpp"
 #include "rage/debug_log.h"
+#include "rage/grmodel/grm_geometry.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/mesh/msh_mesh.hpp"
@@ -22,7 +23,6 @@
 #include <cmath>
 #include <new>
 
-extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 
 namespace {
 

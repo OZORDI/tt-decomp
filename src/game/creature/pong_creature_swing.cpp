@@ -10,9 +10,13 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "rage/time_manager.hpp"
 
 using namespace pongGuest;
+
+float g_inputScoreByPlayer[2] = {};  // @ 0x825EAB40
 
 
 extern void pongMover_UpdateVelocity(void* mover);    // @ 0x820CA080
@@ -30,13 +34,13 @@ void pongCreature::UpdateCreature() {
     pongMover_UpdateVelocity(m_mover);
 
     if (pongLocomotionController* const locomotion = m_blender->m_locomotion)
-        locomotion->Update(g_cm_frameTime);
+        locomotion->Update(g_timeManager.m_frameTime);
 
     const bool clampToCourt = m_playMode != PLAY_MODE_EMOTE;
     const vec3 movement = {
-        m_mover->m_velocityX * g_cm_frameTime,
-        0.0f * g_cm_frameTime,
-        m_mover->m_velocityZ * g_cm_frameTime,
+        m_mover->m_velocityX * g_timeManager.m_frameTime,
+        0.0f * g_timeManager.m_frameTime,
+        m_mover->m_velocityZ * g_timeManager.m_frameTime,
         0.0f,
     };
     pongMover_Move(m_mover, &movement, clampToCourt);

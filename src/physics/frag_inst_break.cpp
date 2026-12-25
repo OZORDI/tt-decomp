@@ -28,11 +28,11 @@ const uint8_t kNoGroup = fragTypeGroupLayout::kNone;
 // Virtual slots of fragInst
 
 phLevelNew* Level() {
-    return static_cast<phLevelNew*>(g_pPhLevel);
+    return g_pPhLevel;
 }
 
 phSimulator* Simulator() {
-    return static_cast<phSimulator*>(g_phSimulatorPtr);
+    return g_phSimulatorPtr;
 }
 
 /** From now on a hit of any force moves it. */

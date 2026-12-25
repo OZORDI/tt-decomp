@@ -17,6 +17,8 @@
 #include "rage/network/rl_gamer.hpp"
 #include "ui/localized_text.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
 
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 

@@ -7,15 +7,14 @@
 #include "ph_contact_solver.hpp"
 
 #include "../rage/memory/miniheap.hpp"
+#include "physics/ph_contact_groups.hpp"
+#include "physics/ph_world.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_heap.hpp"
 #include "rage/debug_log.h"
 
 bool phSimulator_ActivateFor(void* context, rage::phInst* instance);  // @ 0x822D5400
 
-extern void*    g_phContactGroupsPtr;            // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
-extern "C" uint32_t g_savedHeaps[8];     // @ 0x825EBCC0  heaps of the thread that others replace for a while
-extern "C" int32_t  g_savedHeapCount;    // @ 0x825EBCE0
 
 uint8_t g_phUseContactSweeps = 0;        // @ 0x8260659B
 float   g_phLimitSlack = 0.03f;          // @ 0x825C48E4
@@ -182,7 +181,7 @@ void phContactGroups::Solve(float timeStep, phContactProblem* problems) {
     for (int32_t i = 0; i < m_groupCount; i++) {
         phContactProblem* problem = &problems[i];
         g_phOverRelax = 0;
-        SolveVelocities(static_cast<phContactGroups*>(g_phContactGroupsPtr), phGuestPtr<phContact>(problem->m_pContacts),
+        SolveVelocities(g_phContactGroupsPtr, phGuestPtr<phContact>(problem->m_pContacts),
                         problem->m_contactCount, problem->m_timeStep, problem->m_invTimeStep, problem, true);
     }
     for (int32_t i = 0; i < m_groupCount; i++) {
@@ -262,7 +261,7 @@ bool phContactGroups::ApplySolution(int32_t group, phContactProblem* problem) {
 
     const bool didBreak = BreakInstances(first, impulses);
     if (!didBreak) {
-        const phFunctor onImpulses = static_cast<phSimulator*>(g_phSimulatorPtr)->m_onImpulses;
+        const phFunctor onImpulses = g_phSimulatorPtr->m_onImpulses;
         for (int side = 0; side < 2; side++) {
             ReportImpulses(onImpulses, Sorted(side) + problem->m_firstContact, count, side);
         }
@@ -352,7 +351,7 @@ bool phContactGroups::BreakInstances(phContact* first, phVec4* impulses) {
 
         auto* const instance = phGuestPtr<phInstBreakable>(best);
         phCollider* collider =
-            static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(instance->m_levelIndex);
+            g_phSimulatorPtr->GetCollider(instance->m_levelIndex);
         const phVec4* impulse = impulses;
         for (phContact* contact = first; contact != nullptr; contact = contact->Next(), impulse++) {
             const bool isFirst = best == contact->m_pInst[0];

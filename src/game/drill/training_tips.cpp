@@ -22,9 +22,9 @@ bool SetDefaultCount(tipCounts& counts) {
 }
 
 void RegisterCounts(xmlDataNode* tip, tipCounts& counts) {
-    RegisterSerializedField(tip, "AtLeast", &counts.m_atLeast, &g_xmlType_Int, 0);
-    RegisterSerializedField(tip, "OutOf", &counts.m_outOf, &g_xmlType_Int, 0);
-    RegisterSerializedField(tip, "InARow", &counts.m_inARow, &g_xmlType_Int, 0);
+    RegisterSerializedField(tip, "AtLeast", &counts.m_atLeast, &g_intFieldType, 0);
+    RegisterSerializedField(tip, "OutOf", &counts.m_outOf, &g_intFieldType, 0);
+    RegisterSerializedField(tip, "InARow", &counts.m_inARow, &g_intFieldType, 0);
 }
 
 }  // namespace
@@ -133,8 +133,8 @@ const char* focusMeterTipData::GetTypeName() const {
 
 /** focusMeterTipData::AddValues @ 0x821F24E0 | size: 0x6C */
 void focusMeterTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "FocusMeterFills", &m_focusMeterFills, &g_xmlType_Int, 0);
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "FocusShotsUsed", &m_focusShotsUsed, &g_xmlType_Int, 0);
+    RegisterSerializedField(static_cast<xmlDataNode*>(this), "FocusMeterFills", &m_focusMeterFills, &g_intFieldType, 0);
+    RegisterSerializedField(static_cast<xmlDataNode*>(this), "FocusShotsUsed", &m_focusShotsUsed, &g_intFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -162,7 +162,7 @@ const char* forcedFromTableCenterTipData::GetTypeName() const {
 
 /** forcedFromTableCenterTipData::AddValues @ 0x821F2608 | size: 0x1C */
 void forcedFromTableCenterTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "AtLeastPointLost", &m_atLeastPointLost, &g_xmlType_Int, 0);
+    RegisterSerializedField(static_cast<xmlDataNode*>(this), "AtLeastPointLost", &m_atLeastPointLost, &g_intFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -194,8 +194,8 @@ const char* noSoftShotsTipData::GetTypeName() const {
 
 /** noSoftShotsTipData::AddValues @ 0x821F26C0 | size: 0x6C */
 void noSoftShotsTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "AtLeastGame", &m_atLeastGame, &g_xmlType_Int, 0);
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "SoftShotsUsed", &m_softShotsUsed, &g_xmlType_Int, 0);
+    RegisterSerializedField(static_cast<xmlDataNode*>(this), "AtLeastGame", &m_atLeastGame, &g_intFieldType, 0);
+    RegisterSerializedField(static_cast<xmlDataNode*>(this), "SoftShotsUsed", &m_softShotsUsed, &g_intFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -223,7 +223,7 @@ const char* tooFarFromTableTipData::GetTypeName() const {
 
 /** tooFarFromTableTipData::AddValues @ 0x821F27E8 | size: 0x1C */
 void tooFarFromTableTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "TimesPerGame", &m_timesPerGame, &g_xmlType_Int, 0);
+    RegisterSerializedField(static_cast<xmlDataNode*>(this), "TimesPerGame", &m_timesPerGame, &g_intFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -251,7 +251,7 @@ const char* badSoftShotTipData::GetTypeName() const {
 
 /** badSoftShotTipData::AddValues @ 0x821F28A0 | size: 0x1C */
 void badSoftShotTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "TimesPerMatch", &m_timesPerMatch, &g_xmlType_Int, 0);
+    RegisterSerializedField(static_cast<xmlDataNode*>(this), "TimesPerMatch", &m_timesPerMatch, &g_intFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -302,5 +302,5 @@ const char* reviewOnlyTipData::GetTypeName() const {
 
 /** reviewOnlyTipData::AddValues @ 0x821F2A48 | size: 0x1C */
 void reviewOnlyTipData::AddValues() {
-    RegisterSerializedField(static_cast<xmlDataNode*>(this), "DialogID", &m_dialogId, &g_xmlType_Int, 0);
+    RegisterSerializedField(static_cast<xmlDataNode*>(this), "DialogID", &m_dialogId, &g_intFieldType, 0);
 }

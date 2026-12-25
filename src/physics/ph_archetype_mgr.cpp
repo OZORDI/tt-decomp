@@ -11,13 +11,15 @@
 #include "ph_demo_world.hpp"
 #include "ph_update_object.hpp"
 #include "game/pong_drawable.hpp"
+#include "physics/ph_archetype.hpp"
+#include "physics/ph_bound.hpp"
+#include "physics/ph_bound_tree.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/rage_string.h"
 
 #include <string.h>
 
-extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
-extern float g_phDefaultDensity;                // @ 0x825C4890  0.3, relative to water
+rage::phArchetypeMgr* g_phArchetypeMgr = nullptr;  // @ 0x826065EC
 
 namespace rage {
 

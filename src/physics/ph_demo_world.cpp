@@ -21,6 +21,9 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/match_timing.hpp"
+#include "graphics/grc_device.hpp"
+#include "physics/ph_level.hpp"
+#include "physics/ph_world.hpp"
 #include "rage/rage_allocator.h"
 
 #include <new>
@@ -33,15 +36,10 @@ void Sleep(uint32_t milliseconds);                                 // @ 0x82566C
 }
 void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
 
-extern void*        g_physicsSystem;        // @ 0x82606568  the current phDemoWorld
-extern uint8_t      g_isPhysicsInitialized;          // @ 0x8260656C
-extern void*        g_phContactGroupsPtr;   // @ 0x825F5BD4
-extern void*        g_pHudOverlay;          // @ 0x825EBAA0  the current cameraViewport
+phDemoWorld* g_physicsSystem = nullptr;  // @ 0x82606568
+uint8_t g_isPhysicsInitialized = 0;  // @ 0x8260656C  set by phDemoWorld::InitPhysics; no reader found
 sysParam g_optionRealTime("realTime");  // @ 0x825CBA20
 extern float        g_phNearlyStillDistance;  // @ 0x825C48E0
-extern int32_t      g_screenWidth;          // @ 0x825C9014
-extern int32_t      g_screenHeight;         // @ 0x825C9018
-extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 
 namespace rage {
 void  phSimulator_UpdateInstances(phSimulator* simulator, float timeStep);  // @ 0x822C1CB0
@@ -227,7 +225,7 @@ void phDemoWorld::SetFrameRate(float framesPerSecond) {
  * its frame rate. With the option "realTime" the clock follows the real time.
  */
 void phDemoWorld::MakeCurrent() {
-    phDemoWorld* previous = static_cast<phDemoWorld*>(g_physicsSystem);
+    phDemoWorld* previous = g_physicsSystem;
     if (previous == this) {
         return;
     }
@@ -409,7 +407,7 @@ void phDemoWorld::Simulate() {
 /** phDemoWorld::EndFrame (phDemoWorld_vfn_6) @ 0x8227E468 | size: 0xE0 | slot 6 */
 void phDemoWorld::EndFrame() {
     if (m_usesCamera) {
-        static_cast<cameraViewport*>(g_pHudOverlay)->SetCameraMatrix(Camera()->GetMatrix());
+        g_pHudOverlay->SetCameraMatrix(Camera()->GetMatrix());
     }
     DrawStats();
     if (m_waitsForFrameTime) {

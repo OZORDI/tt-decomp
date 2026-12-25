@@ -21,10 +21,6 @@
 
 #include <new>
 
-extern "C" uint32_t g_savedHeaps[8];   // @ 0x825EBCC0  heaps of the thread that others replace for a while
-extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
-
-extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
 
 struct AnimSkeleton;
 struct crSkeletonData;
@@ -200,7 +196,7 @@ void fragCacheEntry::InitArchetype(uint16_t group) {
     inst = Inst();
     if (inst->m_levelIndex != kNotInLevel &&
         phGuestPtr<const phBound>(m_pBound)->m_radiusAboutCentroid != oldRadius) {
-        static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(inst->m_levelIndex, oldRadius);
+        g_pPhLevel->UpdateRadius(inst->m_levelIndex, oldRadius);
     }
 }
 
@@ -416,7 +412,7 @@ void fragCacheEntry::Create(uint16_t group, const fragSkeletonLayout* pose, cons
 
     StartContinuousEvents();
     if (m_state.m_pRope != 0) {
-        static_cast<phSimulator*>(g_phSimulatorPtr)->AddEntry(phGuestPtr<phInstBehavior>(m_state.m_pRope));
+        g_phSimulatorPtr->AddEntry(phGuestPtr<phInstBehavior>(m_state.m_pRope));
     }
 
     fragCacheMap* map = phGuestPtr<fragCacheMap>(Cache()->m_pMap);

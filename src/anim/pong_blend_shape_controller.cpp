@@ -17,7 +17,6 @@
 #include <cstring>
 #include <vector>
 
-extern void* g_pPlayerMgr;                        // @ 0x82606430
 
 namespace {
 
@@ -59,7 +58,7 @@ void pongBlendShapeController::UpdateBlendShape(int playerIndex, AnimSkeleton* s
         return;
     }
 
-    const PlayerManagerView* const players = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
+    const PlayerManagerView* const players = g_pPlayerMgr;
     int character = 0;
     if (players == nullptr) {
         rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");

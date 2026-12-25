@@ -11,7 +11,7 @@
 #include "rage/debug_log.h"
 #include "xam/xapi.h"
 
-extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 }
+const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
 
 struct pongPlayer;
 

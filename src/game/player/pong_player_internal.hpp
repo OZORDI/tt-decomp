@@ -206,18 +206,8 @@ static_assert(sizeof(void*) != 4 || (offsetof(shotTarget, m_position) == 0x30
 
 // ── Globals ──────────────────────────────────────────────────────────────
 class gdReplayMgr;
-extern pongShell* g_pShell;               // @ 0x825EAB30
-extern float    g_inputScoreByPlayer[];   // @ 0x825EAB40
-extern gdReplayMgr* g_pReplayMgr;         // @ 0x8271A2EC
-extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern void*    g_pTableDims;             // @ 0x8271A304  pongTableDims*
-extern void*    g_pCamShotMgr;            // @ 0x8271A318
-extern gdInputDataMgr* g_pInputDataMgr;    // @ 0x8271A31C
-extern void*    g_pActiveCamera;          // @ 0x8271A32C
-extern int32_t  g_currentInputSlot;       // @ 0x82606578
-extern vec3     g_gridCellOffset;         // @ 0x82606720  added by pongGridCell::UpdateTarget
-extern const uint8_t g_zeroVector[16];           // @ 0x8261A0C0  used here as the zero vector
-extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image, rewritten at run time
+extern float g_inputScoreByPlayer[2];  // @ 0x825EAB40
+extern vec3 g_gridCellOffset;  // @ 0x82606720  added by pongGridCell::UpdateTarget
 
 // Zero for a vector without length.
 inline vec3 NormalizeOrZero(const vec3& v) {
@@ -234,7 +224,7 @@ inline const pongShell* GameShell() {
     return g_pShell;
 }
 inline pongTableDims* TableDims() {
-    return static_cast<pongTableDims*>(g_pTableDims);
+    return g_pTableDims;
 }
 inline pongBallHitData* ShotEntry(int32_t slot) {
     return &g_playerShots[slot].m_hit;
@@ -390,3 +380,6 @@ void InterpolateGridPosition(const pongGridPoint& point, uint8_t side, vec3* out
                              const vec3* cornerA, const vec3* cornerB,
                              const vec3* offset);                         // @ 0x8219E590
 
+extern float g_blendCurveOffset;  // @ 0x825C8078  0.01 once initialised
+extern float g_swingSlotGridDefault;  // @ 0x825CAF7C  step of the target grid, shared by the players
+extern uint8_t g_isServeMeterRunning;  // @ 0x8260642F

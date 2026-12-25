@@ -13,6 +13,8 @@
 #include "ph_world.hpp"
 #include "rage/debug_log.h"
 
+rage::phLevelNew* g_pPhLevel = nullptr;  // @ 0x826065E4
+
 namespace rage {
 
 namespace {

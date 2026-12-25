@@ -10,12 +10,14 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_reflections.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/grc_state.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_shader.hpp"
@@ -23,8 +25,6 @@
 
 using namespace pongGuest;
 
-extern void*    g_pPlayerMgr;            // @ 0x82606430
-extern void*    g_pDrawBucketManager;    // @ 0x826064F4
 
 namespace {
 
@@ -35,7 +35,7 @@ const FXLConstant kSilhouetteAmbients[2] = {{{1.0f, 1.0f, 1.0f, 1.0f}}, {{0.1f, 
 
 /** The player whose shadow falls on a paddle; the first one if nobody holds it. */
 int FindHolder(const pongPaddle* paddle) {
-    const auto* const players = static_cast<const plrPlayerMgr*>(g_pPlayerMgr);
+    const auto* const players = g_pPlayerMgr;
     const void* const second  = players->m_pPlayers[players->m_slotPlayers[1]];
     return second != nullptr && static_cast<const pongPlayer*>(second)->m_pPaddle == paddle ? 1 : 0;
 }
@@ -81,17 +81,17 @@ void pongPaddle::AddToBuckets(bool isFrontEnd) {
         SaveDrawData();
         return;
     }
-    const camBaseCS* const camera = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera;
+    const camBaseCS* const camera = g_pCameraMgr->m_pView->m_pCamera;
     m_pDrawable->IsVisible(m_matrix, *camera->m_pViewport, lod, &distance);
     m_lod     = 0;
     m_sortKey = distance;
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(this, m_pDrawable->GetBucketMask(0));
+    g_pDrawBucketManager->AddEntry(this, m_pDrawable->GetBucketMask(0));
 }
 
 /** pongPaddle::Render @ 0x823D4208 | size: 0x27C */
 void pongPaddle::Render(int bucket) {
     alignas(16) rage::Matrix34 matrix = m_frameMatrices[g_phFrameCounter];
-    auto* const reflections = static_cast<pongReflections*>(g_animState);
+    auto* const reflections = g_animState;
     if (bucket == kOpaqueBucket && !reflections->m_bIsDrawing) {
         uint8_t& hasJumped = m_hasJumped[g_phFrameCounter];
         g_pMotionBlur->AddObject(m_pDrawable, matrix, hasJumped ? matrix : m_previousMatrix);
@@ -112,7 +112,7 @@ void pongPaddle::Render(int bucket) {
         g_grmForcedVariant = g_silhouetteVariant;
     } else if (bucket == kOpaqueBucket && !reflections->m_bIsDrawing) {
         const int holder = FindHolder(this);
-        static_cast<pongGraphicsManager*>(g_phShadowState)->m_pShadowMap->SetShaderVars(holder + 1);
+        g_phShadowState->m_pShadowMap->SetShaderVars(holder + 1);
         pongLevel_SetAmbientCube(m_lightGroup);
     }
     m_pDrawable->Draw(matrix, bucket, lod, nullptr);
@@ -120,7 +120,7 @@ void pongPaddle::Render(int bucket) {
         g_grmForcedVariant = variant;
     }
 
-    if (bucket == kOpaqueBucket && !static_cast<pongReflections*>(g_animState)->m_bIsDrawing) {
+    if (bucket == kOpaqueBucket && !g_animState->m_bIsDrawing) {
         m_previousMatrix = matrix;
     }
 }

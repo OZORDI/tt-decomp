@@ -8,6 +8,7 @@
 #include "ph_bound_load.hpp"
 #include "rage/rage_string.h"
 #include "physics/ph_math.hpp"
+#include "rage/fiAssetManager.hpp"
 
 uint32_t phAlignUp4(uint32_t value);                                  // @ 0x820F9598
 int  phPolygon_VertexCount(const void* polygon);                      // @ 0x8221FD58

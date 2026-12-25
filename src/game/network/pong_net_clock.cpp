@@ -7,20 +7,12 @@
 #include <cstdio>
 
 #include "game/network/pong_net_game_access.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
+#include "rage/time_manager.hpp"
 #include "xam/xapi.h"
 
-extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
-
-extern "C" {
-extern gameLoop* g_pShell;                    // @ 0x825EAB30
-
-extern float    g_cm_frameRate;               // @ 0x825CAEC4 — 60
-extern uint32_t g_frameNumber;                // @ 0x825CAEE0 — number of the frame
-extern float    g_audRealFrameTime;           // @ 0x825CAF0C — not changed by slow motion
-
-}
 
 namespace {
 
@@ -168,8 +160,8 @@ void NetPeerTiming::Update(float frameLength) {
 
         const float allowedFrames = tuning.m_latancyAmountToStartFrameDrop;
         if (m_latency > allowedFrames) {
-            const float excess = m_latency - g_cm_frameRate * allowedFrames;
-            m_latencyFraction += excess * tuning.m_latencyToFrameDropFactor * g_cm_frameRate * frameLength;
+            const float excess = m_latency - g_timeManager.m_frameRate * allowedFrames;
+            m_latencyFraction += excess * tuning.m_latencyToFrameDropFactor * g_timeManager.m_frameRate * frameLength;
             CarryFrames(m_latencyFrames, m_latencyFraction);
         } else {
             m_latencyFraction = 0.0f;
@@ -181,7 +173,7 @@ void NetPeerTiming::Update(float frameLength) {
             m_lastDroppedFrame = kNoFrame;
             m_nextDroppedFrame = kNoFrame;
         } else if (m_nextDroppedFrame == kNoFrame) {
-            const auto frame = static_cast<int32_t>(g_frameNumber);
+            const auto frame = static_cast<int32_t>(g_timeManager.m_frame);
             const bool wait = frames <= kManyFrames && frame == m_lastDroppedFrame + 1;
             m_nextDroppedFrame = wait ? frame + 1 : frame;
         }
@@ -194,7 +186,7 @@ void NetPeerTiming::DropFrame() {
     constexpr int kShortestSleep = 2;
 
     sysThread_WaitTimeout(m_hEvent, kInfinite);
-    if (m_isEnabled && m_nextDroppedFrame == static_cast<int32_t>(g_frameNumber)) {
+    if (m_isEnabled && m_nextDroppedFrame == static_cast<int32_t>(g_timeManager.m_frame)) {
         m_lastDroppedFrame = m_nextDroppedFrame;
         m_nextDroppedFrame = kNoFrame;
         if (m_framesAhead > 0) {
@@ -203,7 +195,7 @@ void NetPeerTiming::DropFrame() {
             --m_latencyFrames;
         }
 
-        const float sleep = g_audRealFrameTime * 1000.0f + m_sleepError + m_sleepMsFraction;
+        const float sleep = g_timeManager.m_realFrameTime * 1000.0f + m_sleepError + m_sleepMsFraction;
         m_sleepError = 0.0f;
         m_sleepMs = static_cast<int32_t>(sleep);
         m_sleepMsFraction = sleep - static_cast<float>(m_sleepMs);

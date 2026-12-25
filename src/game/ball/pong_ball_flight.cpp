@@ -19,6 +19,7 @@
 #include "game/table_dims.hpp"
 #include "game/match/event_targets.hpp"
 #include "physics/ph_math.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -26,12 +27,11 @@
 
 using namespace pongGuest;
 
-extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
-extern float    g_lastBallHitTime;         // @ 0x82606574  time of the hit
-extern float    g_ballHitTime;             // @ 0x8260657C
-extern float    g_gravity[];               // @ 0x825CBCE0  gravity
+int32_t g_currentInputSlot = 0;  // @ 0x82606578
 
-extern "C" int32_t g_postHitVelocityCalls;  // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
+float g_lastBallHitTime = 0.0f;  // @ 0x82606574
+float g_ballHitTime = 0.0f;  // @ 0x8260657C
+
 float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPower for the last hit
 float   g_extraNetHeight = 0.0f;           // @ 0x826064B8
 
@@ -235,7 +235,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
     vec3 acceleration = {};
     float time = 0.0f;
 
-    const float stepTime = 1.0f / static_cast<float>(static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f));
+    const float stepTime = 1.0f / static_cast<float>(static_cast<int32_t>(g_pShell->m_fRefreshRate + 0.5f));
     const pongTableDims* const table = TableDims();
     const float halfX  = table->m_extentX * 0.5f;
     const float halfZ  = table->m_extentZ * 0.5f;

@@ -24,17 +24,15 @@
 #include "game/data/player_slots.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "physics/ph_world.hpp"
 
 #include <cfloat>
 #include <cmath>
 
 using namespace pongGuest;
 
-extern const float g_floatConstant4;  // @ 0x825C7600  -11.85
-extern float g_gravity[];             // @ 0x825CBCE0  element 1 is -9.8 once initialised
-extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 
-extern void*   g_pPlayerMgr;          // @ 0x82606430
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the times of a swing
 
 extern void  pongPlayer_Serve(pongPlayer* player);                                            // @ 0x82193298
@@ -148,13 +146,13 @@ void pongPlayer::WalkToRestPosition() {
  * shown or the camera has no sides.
  */
 void pongPlayer::UpdateAlpha() {
-    const camShotMgr* const shots = static_cast<const camShotMgr*>(g_pCamShotMgr);
+    const camShotMgr* const shots = g_pCamShotMgr;
     const int32_t current = shots->m_shotIndex;
 
     float alpha = 1.0f;
-    if (current >= 0 && current < shots->m_stateCount - 1 && static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides) {
+    if (current >= 0 && current < shots->m_stateCount - 1 && g_pActiveCamera->m_cameraHasSides) {
         const gdViewData& view = *static_cast<const camShot*>(shots->m_pStates[current + 1])->m_pDefinition->m_pView;
-        const int32_t firstPlayer = MatchSlots()->m_bFarSide[0] ^ static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ;
+        const int32_t firstPlayer = MatchSlots()->m_bFarSide[0] ^ g_pActiveCamera->m_isCameraPosZ;
         alpha = firstPlayer == m_inputSlotIdx ? view.m_nearAlpha : view.m_farAlpha;
     }
     m_creature->m_alpha = alpha;

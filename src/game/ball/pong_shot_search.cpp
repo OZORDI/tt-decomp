@@ -10,13 +10,14 @@
 #include "game/data/gd_game_data.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <cmath>
 #include <utility>
 
 using namespace pongGuest;
 
-extern int32_t g_postHitVelocityCalls;     // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
+int32_t g_postHitVelocityCalls = 0;  // @ 0x82606580
 extern float   g_extraNetHeight;           // @ 0x826064B8
 
 namespace {

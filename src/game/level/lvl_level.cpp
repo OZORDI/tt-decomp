@@ -19,6 +19,7 @@
 #include "graphics/pong_light_glow.hpp"
 #include "lvl_level_mgr.hpp"
 #include "physics/ph_archetype.hpp"
+#include "physics/ph_demo_world.hpp"
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_material_mgr.hpp"
 #include "physics/ph_update_object.hpp"
@@ -27,11 +28,7 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
 
-extern void* g_pCamShotMgr;                     // @ 0x8271A318  camShotMgr
-extern void* g_pTableDims;                      // @ 0x8271A304  pongTableDims
 extern float g_extraNetHeight;                  // @ 0x826064B8
-extern void* g_physicsSystem;                   // @ 0x82606568  the current phDemoWorld
-
 
 sysParam g_forceFloorDrawOption("forcefloordraw");       // @ 0x825CB96C
 
@@ -104,7 +101,7 @@ lvlLevel::lvlLevel(const rage::ResourceMap& map) :
     g_pGrcTextureFactory->PlaceTexture(map, &m_pEnvironmentMap2, 1);
     g_pGrcTextureFactory->PlaceTexture(map, &m_pGroundMap, 1);
     g_pGrcTextureFactory->PlaceTexture(map, &m_pFloorShadows, 1);
-    static_cast<lvlLevelMgr*>(g_pLevelMgr)->SetTextures(*this);
+    g_pLevelMgr->SetTextures(*this);
 
     rage::Relocate(m_pPieces, map);
     for (int i = 0; i < m_pieceCount; ++i) {
@@ -236,7 +233,7 @@ void lvlLevel::SetActive(bool isActive) {
 void lvlLevel::UpdateVisiblePieces(const gdLevelData& data, bool checksCinematic) {
     uint32_t visiblePieces = 0;
     for (int i = 0; i < m_pieceCount; ++i) {
-        const auto* const shots = static_cast<const camShotMgr*>(g_pCamShotMgr);
+        const auto* const shots = g_pCamShotMgr;
         const auto* const shot = static_cast<const camShot*>(shots->m_pStates[shots->m_shotIndex + 1]);
         const int view = shot->m_pDefinition->m_viewIndex;
         const gdLevelPieceData* const piece = data.m_ppPieces[i];
@@ -281,7 +278,7 @@ void lvlTableTop::PublishTableSize() const {
     const phVec4 size = board->m_boxMax - board->m_boxMin;
     const float netHeight = board != bound ? bound->m_boxMax.y - bound->m_boxMin.y - size.y : kNetHeight;
 
-    auto& table = *static_cast<pongTableDims*>(g_pTableDims);
+    auto& table = *g_pTableDims;
     table.m_friction = material->m_friction;
     g_extraNetHeight = netHeight;
     table.m_extentX  = size.x;

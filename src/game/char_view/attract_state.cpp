@@ -11,6 +11,7 @@
 #include "ui/movies.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/pong_controls.hpp"
 
 
 namespace {

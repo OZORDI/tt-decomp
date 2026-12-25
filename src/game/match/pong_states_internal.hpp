@@ -12,7 +12,6 @@
 #include "../screen_capture.hpp"
 #include "../screen_transition.hpp"
 
-extern gameLoop* g_pShell;                  // @ 0x825EAB30
 
 extern void SendContextMessage(int message, int targets, int argumentCount, int arguments); // @ 0x8225E6E0
 

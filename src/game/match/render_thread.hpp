@@ -13,6 +13,7 @@
 #include "rage/game_loop_types.h"
 #include "rage/net_callback.hpp"
 #include "xam/xapi.h"
+#include "game/pong_shell.hpp"
 
 /** What the thread does for each frame. */
 using renderThreadJob = netCallback;
@@ -61,7 +62,6 @@ private:
     void Run();                                     // @ 0x822C0C48
 };
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
 
 // ── The shell's thread. The following is expanded inline in the original. ──
 

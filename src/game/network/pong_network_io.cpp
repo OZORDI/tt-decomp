@@ -7,10 +7,10 @@
 #include <algorithm>
 
 #include "game/network/net_io_bit_buffer.hpp"
+#include "game/ball/pong_ball.hpp"
 
 using rage::datBitBuffer;
 
-extern const float g_floatConstant4;  // @ 0x825C7600 = -11.85f
 
 namespace {
 

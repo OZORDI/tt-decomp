@@ -43,12 +43,6 @@ struct pongAudioPlayerView {
     rage::audVector m_rightAnklePosition;  // +0x130  of the matrix of the right ankle
 };
 
-extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchData
-extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
-extern void* g_pIntensityMgr;      // @ 0x8271A308
-extern void* g_pActiveCamera;      // @ 0x8271A32C  the ActiveCamera
-extern void* g_pPlayerMgr;         // @ 0x82606430
-
 
 inline const gdGameData* GetAudioMatch() {
     return g_pGameData;
@@ -59,11 +53,11 @@ inline const rage::audVector& GetCreaturePosition(int player) {
 }
 
 inline const MatchData* GetAudioScore() {
-    return static_cast<const MatchData*>(g_pMatchData);
+    return g_pMatchData;
 }
 
 inline const plyrIntensityMgr* GetIntensityMgr() {
-    return static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
+    return g_pIntensityMgr;
 }
 
 /** The level of the current match. */
@@ -87,12 +81,12 @@ inline const pongAudioPlayerView* GetAudioPlayer(int32_t player) {
 
 /** The player that the camera is behind, if the camera has sides. */
 inline int32_t GetPlayerAtCamera() {
-    return GetAudioMatch()->m_bFarSide[0] ^ static_cast<int32_t>(static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ);
+    return GetAudioMatch()->m_bFarSide[0] ^ static_cast<int32_t>(g_pActiveCamera->m_isCameraPosZ);
 }
 
 /** Whether the camera is behind the other player. Sounds of this player are quieter then. */
 inline bool IsFarFromCamera(int32_t player) {
-    return static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides && GetPlayerAtCamera() != player;
+    return g_pActiveCamera->m_cameraHasSides && GetPlayerAtCamera() != player;
 }
 
 /** 0 <= result < 1. Expanded inline in the original. */

@@ -14,6 +14,7 @@
 #include "../creature/pong_creature.hpp"
 #include "../match/pong_context.hpp"
 #include "../pong_motion_blur.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "cutscene_internal.hpp"
 #include "cutscene_manager.hpp"
 #include "game/data/gd_char_data.hpp"
@@ -27,14 +28,13 @@
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/player_char_data.hpp"
+#include "game/screen_transition.hpp"
+#include "graphics/draw_frames.h"
 #include "physics/ph_rotation.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 
 class pongPlayer;
 
-extern void* g_pPlayerMgr;                  // @ 0x82606430  the player manager
-extern void* g_pAudioManager;               // @ 0x82606410  the sound manager
-extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
-extern void* g_pCamShotMgr;                 // @ 0x8271A318  camShotMgr
 extern int32_t g_lastPointWinner;           // @ 0x825C76B8  the player who won the last point
 
 extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690  whether the player serves
@@ -65,7 +65,7 @@ void LoadAnimationOnce(const char* name) {
 // ── Camera ──
 
 pongCameraMgr* GetCameraManager() {
-    return static_cast<pongCameraMgr*>(g_pCameraMgr);
+    return g_pCameraMgr;
 }
 
 CMtoCSAdapter* GetMatchCamera() {
@@ -79,7 +79,7 @@ void StartShot(int32_t position) {
 
     g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
 
-    camShotMgr* const shots = static_cast<camShotMgr*>(g_pCamShotMgr);
+    camShotMgr* const shots = g_pCamShotMgr;
     shots->m_shotSetIndex = g_cutSceneShotSetIndex;
     shots->SetShot(set);
 }

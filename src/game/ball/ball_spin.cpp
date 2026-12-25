@@ -17,6 +17,7 @@
 #include "game/pong_lerp_queue.hpp"
 #include "graphics/color.hpp"
 #include "graphics/d3d_device.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/grc_effect.hpp"
 #include "graphics/grc_immediate.hpp"
 #include "graphics/grc_sprite.hpp"
@@ -27,18 +28,13 @@
 #include "rage/data/dat_parser.hpp"
 #include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/match/pong_context.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
-
-extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
-
-extern uint32_t g_messageSinkCount;                // @ 0x825F3864
-extern void*    g_messageSinks[256];               // @ 0x825F3868
-extern uint32_t g_messageSinkGroups[256];          // @ 0x825F3968
-extern uint8_t  g_messageSinkTargets[64];          // @ 0x825F3A68
 
 
 fxBallSpinDataMgr* g_ballSpinLooks     = nullptr;    // @ 0x8271A7F8
@@ -348,7 +344,7 @@ void fxBallSpinLines::Update() {
         // Backwards if there is more sidespin than backspin.
         const bool isReversed = shotAxis.x < 0.0f && (shotAxis.y > -shotAxis.x || -shotAxis.y > -shotAxis.x);
         const float speed = m_pData->m_maxAngVel * m_spinAmount;
-        m_orbitAngle = __builtin_fmaf(isReversed ? -speed : speed, g_cm_frameTime, m_orbitAngle);
+        m_orbitAngle = __builtin_fmaf(isReversed ? -speed : speed, g_timeManager.m_frameTime, m_orbitAngle);
         while (m_orbitAngle >= kFullTurn)
             m_orbitAngle -= kFullTurn;
         Turn(orbit, orbit[2], m_orbitAngle);
@@ -356,7 +352,7 @@ void fxBallSpinLines::Update() {
     }
 
     // The original tests the address of m_isShown here, not its values, so this never fades out.
-    m_fade += g_cm_frameTime * 3.0f;    // @ 0x825C2EA0
+    m_fade += g_timeManager.m_frameTime * 3.0f;    // @ 0x825C2EA0
     m_fade = rage::cmSaturate(m_fade);
 }
 
@@ -377,7 +373,7 @@ void fxBallSpinTex::Render(int bucket) {
     const float ballRadius =
         ball != nullptr ? rage::phInst_GetBound(ball)->m_radiusAboutCentroid : 0.0f;
     m_OrbitMtx[frame][3] = m_frameMatrices[frame][3];
-    cameraViewport* const viewport = static_cast<cameraViewport*>(g_pHudOverlay);
+    cameraViewport* const viewport = g_pHudOverlay;
     viewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     const float radius   = __builtin_fmaf(m_spinAmount, 0.6667f, 0.3333f) * (m_pData->m_radius + ballRadius);

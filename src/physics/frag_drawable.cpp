@@ -13,8 +13,8 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/rage_string.h"
+#include "physics/ph_bound.hpp"
 
-extern uint8_t g_phBoundRefCounting;                     // @ 0x826064E1
 
 namespace rage {
 

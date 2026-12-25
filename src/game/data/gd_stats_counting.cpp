@@ -28,8 +28,6 @@
 #include "game/network/pong_net_events.hpp"
 #include "rage/debug_log.h"
 
-extern MatchData* g_pMatchData;                // @ 0x825EAB2C
-extern void* g_pPlayerMgr;                      // @ 0x82606430
 
 extern bool IsStretchedHit(int32_t hitZone);       // @ 0x821D6050  lunges and hits at a bad distance or time
 
@@ -118,7 +116,7 @@ int GetPlayedCharacter(int player) {
 }
 
 const pongPlayer& GetPlayer(int player) {
-    const PlayerManagerView* const manager = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
+    const PlayerManagerView* const manager = g_pPlayerMgr;
     return *manager->m_pPlayers[manager->m_slotPlayers[player]];
 }
 

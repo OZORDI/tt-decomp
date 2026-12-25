@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "physics/ph_field_access.hpp"
+#include "rage/audio/xaudio_lock.hpp"
 #include "xam/xapi.h"
 #include "xaudio_api.hpp"
 
@@ -18,7 +19,6 @@ void  RtlEnterCriticalSection(void* criticalSection);
 void  RtlLeaveCriticalSection(void* criticalSection);
 extern void* g_pXAudioEngine;                           // @ 0x825E788C  the XAudio engine
 }
-extern uint8_t g_audioCriticalSection[];                // @ 0x825B2320  vtable, then the critical section
 
 extern "C" int VoiceChatEffect_GetObjectSize(const void* format, uint32_t* size);  // @ 0x8256D760  0x181C bytes
 
@@ -38,8 +38,8 @@ namespace {
 
 class LibraryLock {
 public:
-    LibraryLock() { RtlEnterCriticalSection(g_audioCriticalSection + 4); }
-    ~LibraryLock() { RtlLeaveCriticalSection(g_audioCriticalSection + 4); }
+    LibraryLock() { RtlEnterCriticalSection(g_audioCriticalSection.m_section); }
+    ~LibraryLock() { RtlLeaveCriticalSection(g_audioCriticalSection.m_section); }
     LibraryLock(const LibraryLock&) = delete;
     LibraryLock& operator=(const LibraryLock&) = delete;
 };

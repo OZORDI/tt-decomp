@@ -5,6 +5,7 @@
 #include "game/network/pong_net_message_data.hpp"
 
 #include "rage/debug_log.h"
+#include "game/ball/pong_ball.hpp"
 
 #include <cstdio>
 #include <cstring>
@@ -13,7 +14,6 @@
 
 using rage::datBitBuffer;
 
-extern const float g_floatConstant4;                       // @ 0x825C7600 = -11.85f
 
 namespace {
 

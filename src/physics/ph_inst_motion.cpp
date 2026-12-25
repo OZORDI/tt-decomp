@@ -12,20 +12,20 @@
 #include "ph_contact_solver.hpp"
 #include "ph_world.hpp"
 #include "rage/data/resource_map.hpp"
+#include "physics/ph_bound.hpp"
+#include "physics/ph_math.hpp"
 
-extern "C" float g_hitVectorFlip[4];  // @ 0x82606750  zero
-extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1  references are only counted when this is set
 
 namespace rage {
 
 namespace {
 
 phCollider* ColliderOf(const phInst* instance) {
-    return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(instance->m_levelIndex);
+    return g_phSimulatorPtr->GetCollider(instance->m_levelIndex);
 }
 
 const phVec4& Zero() {
-    return *reinterpret_cast<const phVec4*>(g_hitVectorFlip);
+    return g_zeroVector;
 }
 
 } // namespace

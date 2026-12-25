@@ -11,6 +11,7 @@
 #include "../match/match_timing.hpp"
 #include "../match/pong_ladder.hpp"
 #include "../match/pong_message_ids.hpp"
+#include "game/data/gd_level_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "pong_audio_data.hpp"
 #include "game/network/pong_net_round_robin_data.hpp"
@@ -21,11 +22,12 @@
 #include "rage/game_loop_types.h"
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "game/pong_shell.hpp"
+#include "game/random_order.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 #include "rage/debug_log.h"
+#include "rage/time_manager.hpp"
 
-extern float g_audRealFrameTime;                         // @ 0x825CAF0C
-extern void* g_pInlineCinematics;                        // @ 0x82606424
-extern gameLoop* g_pShell;                                 // @ 0x825EAB30
 
 extern "C" void* GetCurrentThreadId(void);                                                              // @ 0x82566B78  thread id
 
@@ -568,7 +570,7 @@ void pongAmbiencePlayer::OnWhiff(int32_t loser) {
 
 /** pongAmbiencePlayer::OnTableEdge @ 0x821BA5F8 | size: 0xC8 */
 void pongAmbiencePlayer::OnTableEdge() {
-    if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
+    if (g_pInlineCinematics->IsRunning()) {
         React(NextRandomFraction() > 0.5f ? kApplauseSmall : kMildAwe, 2, kDefaultDelay);
         m_hasTouchedTableEdge = true;
     }
@@ -776,7 +778,7 @@ void pongAmbiencePlayer::Update() {
         ReleaseIfDone(m_pCueFront);
         ReleaseIfDone(m_pCueSurround);
         if (IsCueActive()) {
-            m_cueTime += g_audRealFrameTime;
+            m_cueTime += g_timeManager.m_realFrameTime;
             if (!m_isCueEnding && m_cueLength - m_cueTime < tuning.m_cheerEndingThresholdSeconds) {
                 if (m_reaction == kMatchPointChant) {
                     React(kCheerLarge, 4, 0.0f);
@@ -795,7 +797,7 @@ void pongAmbiencePlayer::Update() {
             StopMovements();
         }
 
-        m_priorityDropTime -= g_audRealFrameTime;
+        m_priorityDropTime -= g_timeManager.m_realFrameTime;
         if (m_priorityDropTime < 0.0f) {
             rage_DebugLog("[pongAmbiencePlayer] Cheer timer expired.  Requesting priority drop.");
             ForcePriorityDrop(false);
@@ -806,14 +808,14 @@ void pongAmbiencePlayer::Update() {
             m_bigCheerTime = GetMatchTime();
         }
     } else if (GetIntensityMgr()->m_isPointRunning && !g_pShell->m_bDialogOpen && !g_pShell->m_bSystemUIOpen) {
-        m_idleTime -= g_audRealFrameTime;
+        m_idleTime -= g_timeManager.m_realFrameTime;
         if (m_idleTime < 0.0f) {
             React(kSlug, 1, 0.0f);
         }
     }
 
     if (m_pendingReaction != kNoReaction) {
-        m_pendingDelay -= g_audRealFrameTime;
+        m_pendingDelay -= g_timeManager.m_realFrameTime;
         if (m_pendingDelay <= 0.0f) {
             CrowdCue& cue = *m_apCues[m_pendingReaction];
             aRandomizer& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;

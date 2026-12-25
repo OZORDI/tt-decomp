@@ -15,6 +15,8 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/rage_string.h"
+#include "physics/ph_bound.hpp"
+#include "rage/event/evt_player.hpp"
 
 #include <new>
 #include <string.h>
@@ -22,9 +24,14 @@
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
 
-extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
-extern uint8_t g_pgAssetBaseTypeDescriptor[];  // @ 0x825D43D0  type descriptor of rage::pgAssetBase
-extern uint8_t g_fragTypeStubTypeDescriptor[];  // @ 0x825D43F0  rage::fragTypeStub
+uint8_t g_pgAssetBaseTypeDescriptor[32] = {  // @ 0x825D43D0  .?AVpgAssetBase@rage@@
+    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56, 0x70, 0x67, 0x41, 0x73,
+    0x73, 0x65, 0x74, 0x42, 0x61, 0x73, 0x65, 0x40, 0x72, 0x61, 0x67, 0x65, 0x40, 0x40, 0, 0,
+};
+uint8_t g_fragTypeStubTypeDescriptor[32] = {  // @ 0x825D43F0  .?AVfragTypeStub@rage@@
+    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56, 0x66, 0x72, 0x61, 0x67,
+    0x54, 0x79, 0x70, 0x65, 0x53, 0x74, 0x75, 0x62, 0x40, 0x72, 0x61, 0x67, 0x65, 0x40, 0x40, 0,
+};
 
 namespace rage {
 

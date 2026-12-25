@@ -9,9 +9,11 @@
 #include "pong_message_ids.hpp"
 #include "singles_match.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/gm_logic.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "game/random_order.hpp"
 
-extern uint32_t g_prngState[2];              // @ 0x825CA2C8  value, carry
+postPointMgr* g_pPostPointMgr = nullptr;  // @ 0x8271A2FC
 
 
 using namespace inlineCinematicParts;

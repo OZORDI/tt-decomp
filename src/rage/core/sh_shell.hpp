@@ -122,3 +122,5 @@ public:
 };
 
 extern bool g_quitRequested;            // @ 0x825EB9ED  the program is to end
+
+extern uint8_t g_bInitComplete;  // @ 0x825EE296

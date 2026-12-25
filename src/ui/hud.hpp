@@ -444,3 +444,5 @@ private:
     void SelectCharacter(int character);            // @ 0x82316600
     ItemState GetItemState(int group, const char* name) const;      // @ 0x82316688
 };
+
+extern hudDialog* g_pHudDialog;  // @ 0x82606628

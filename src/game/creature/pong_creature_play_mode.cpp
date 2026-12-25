@@ -28,8 +28,6 @@
 
 using namespace pongGuest;
 
-extern uint8_t g_useDebugRestMatrix;             // @ 0x82606327
-extern float g_debugRestMatrix[16];              // @ 0x82606910
 sysParam g_optionNoPlayerDraw("noplayerdraw");  // @ 0x825C9F28
 
 sysParam g_optionNoHeadIk("noheadik");  // @ 0x825C9F3C

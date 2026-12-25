@@ -10,6 +10,7 @@
 
 #include "game/match/match_timing.hpp"
 #include "game/audio/pong_audio_manager.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/pong_lerp_queue.hpp"
@@ -21,8 +22,12 @@
 #include "game/match/event_targets.hpp"
 #include "physics/ph_rotation.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/time_manager.hpp"
 
 using namespace pongGuest;
+
+gmBallRobot* g_pBallRobot = nullptr;  // @ 0x826063A4
 
 namespace {
 
@@ -49,7 +54,6 @@ constexpr float kReturnSeconds = 0.8f;  // @ 0x8202C4E4
 
 }  // namespace
 
-extern void* g_pAudioManager;                   // @ 0x82606410  pongAudioManager
 
 void  pongShot_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
 
@@ -236,7 +240,7 @@ bool gmBallRobot::HasTurned() const {
 /** gmBallRobot::UpdateAnimation @ 0x82112870 | size: 0x154 */
 void gmBallRobot::UpdateAnimation() {
     if (m_isReloading) {
-        m_reloadTime += g_cm_frameTime;
+        m_reloadTime += g_timeManager.m_frameTime;
         if (m_reloadTime >= m_pReloadClip->m_duration) {
             m_reloadTime = m_pReloadClip->m_duration;
             m_isReloading = false;
@@ -247,7 +251,7 @@ void gmBallRobot::UpdateAnimation() {
 
     float angle = m_toAngle;
     if (m_turnTime < s_turnDuration) {
-        m_turnTime += g_cm_frameTime;
+        m_turnTime += g_timeManager.m_frameTime;
         if (m_turnTime >= s_turnDuration) {
             m_turnTime = s_turnDuration;
         } else {

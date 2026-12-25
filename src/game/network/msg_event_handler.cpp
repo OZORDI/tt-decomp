@@ -6,18 +6,13 @@
 #include "game/msg_event_handler.hpp"
 #include "rage/at_array.hpp"
 #include "rage/rage_allocator.h"
+#include "game/match/pong_context.hpp"
 
 #include <cstring>
 #include <new>
 
 
 // The broadcast list, see RegisterMessageSink.
-extern "C" {
-extern uint32_t g_messageSinkCount;      // @ 0x825F3864  number of sinks
-extern void*    g_messageSinks[256];     // @ 0x825F3868  the sinks; the original has 64 slots
-extern uint32_t g_messageSinkGroups[256];  // @ 0x825F3968  bit n: listens to message group n
-extern uint8_t  g_messageSinkTargets[64];  // @ 0x825F3A68
-}
 
 namespace {
 

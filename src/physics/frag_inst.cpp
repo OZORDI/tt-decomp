@@ -40,7 +40,7 @@ const float kPi = 3.14159274f;
 const float kTwoPi = 6.28318548f;
 
 phLevelNew* Level() {
-    return static_cast<phLevelNew*>(g_pPhLevel);
+    return g_pPhLevel;
 }
 
 /** The reverse of fragPackEulers. */
@@ -197,7 +197,7 @@ void fragInst::Remove() {
     }
     fragManager::Call(Manager()->m_onRemove, m_userData);
     if (m_levelIndex != kNotInLevel) {
-        static_cast<phSimulator*>(g_phSimulatorPtr)->RemoveInstance(m_levelIndex);
+        g_phSimulatorPtr->RemoveInstance(m_levelIndex);
     }
     if (m_pArchetype != 0) {
         Archetype()->Release(true);
@@ -228,7 +228,7 @@ void fragInst::Reset() {
         AddToLevel();
     }
     if (m_levelIndex != kNotInLevel && Level()->State(m_levelIndex) == PH_LEVEL_ACTIVE) {
-        static_cast<phSimulator*>(g_phSimulatorPtr)->Deactivate(m_levelIndex);
+        g_phSimulatorPtr->Deactivate(m_levelIndex);
     }
     m_matrix = start;
     if (m_levelIndex != kNotInLevel) {

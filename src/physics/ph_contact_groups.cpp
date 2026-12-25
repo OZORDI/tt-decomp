@@ -12,6 +12,9 @@
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
+#include "physics/ph_world.hpp"
+
+rage::phContactGroups* g_phContactGroupsPtr = nullptr;  // @ 0x825F5BD4
 
 
 namespace rage {
@@ -25,7 +28,7 @@ uint32_t LevelIndex(const void* instance) {
 }
 
 phCollider* ActiveCollider(uint32_t levelIndex) {
-    return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(levelIndex);
+    return g_phSimulatorPtr->GetCollider(levelIndex);
 }
 
 void ClearContact(phContact* contact) {

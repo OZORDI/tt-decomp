@@ -54,6 +54,6 @@ protected:
 };
 
 /** The logic of the running match. */
-extern gmLogic* g_pGameLogic;                   // @ 0x8260639C
+extern gmLogic* g_pGameLogic;  // @ 0x8260639C  gmLogic of the running match, may be null
 /** Which of the logics it is, a gameLogicType. */
-extern "C" int32_t g_gameLogicType;             // @ 0x825C9A2C
+extern int32_t g_gameLogicType;  // @ 0x825C9A2C  network mode, -1 without a network

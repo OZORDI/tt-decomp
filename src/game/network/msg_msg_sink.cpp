@@ -10,7 +10,7 @@
 
 extern "C" void D3D_UnlockResource(void* resource, uint32_t start, uint32_t end);  // @ 0x82352CC8
 
-extern uint32_t       g_msgSinkBitfield;     // @ 0x825B0C30
+uint32_t g_msgSinkBitfield = 3;  // @ 0x825B0C30
 
 namespace {
 

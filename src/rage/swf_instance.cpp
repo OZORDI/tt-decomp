@@ -5,16 +5,13 @@
 
 #include "graphics/grc_texture.hpp"
 #include "rage/at_map.hpp"
+#include "rage/io_mapper.hpp"
 #include "rage/swf_internal.hpp"
 
 #include <cfloat>
 #include <cmath>
 #include <cstring>
 
-extern "C" {
-extern int32_t g_mouseX;                                        // @ 0x825F312C
-extern int32_t g_mouseY;                                        // @ 0x825F3138
-}
 
 uint16_t g_swfMaskDepth = 0;                                    // @ 0x826066CC
 

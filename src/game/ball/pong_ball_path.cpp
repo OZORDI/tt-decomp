@@ -25,12 +25,13 @@
 #include "game/camera/replay_data.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
 extern sysParam g_networkedShotTester;      // @ 0x825CB3C0
 
 extern void  gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the prediction
@@ -154,7 +155,7 @@ void ballPredict::Step(gdBallPredictSample* sample, int32_t queue) {
     alignas(16) vec3 spin     = sample->m_angularVelocity;
     const vec3 acceleration = shot->GetAcceleration(&velocity, &spin);
 
-    float stepTime   = 1.0f / static_cast<float>(static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f));
+    float stepTime   = 1.0f / static_cast<float>(static_cast<int32_t>(g_pShell->m_fRefreshRate + 0.5f));
     float sampleTime = State()->m_sampleTime;
     const bool wasNegative = std::signbit(velocity.z);
     velocity = AddScaled(velocity, acceleration, stepTime);
@@ -163,7 +164,7 @@ void ballPredict::Step(gdBallPredictSample* sample, int32_t queue) {
     alignas(16) vec3 end = AddScaled(sample->m_position, velocity, stepTime);
     alignas(16) vec3 way = AddScaled(end, sample->m_position, -1.0f);
 
-    const lvlTableTop& top = *static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTableTop;
+    const lvlTableTop& top = *g_pLevelMgr->m_pTableTop;
     void* const tableInst  = GuestPtr<void>(GuestPtr<phDemoObject>(top.m_pObject)->m_pInstance);
     phBound* const tableBound = rage::phInst_GetBound(tableInst);
 
@@ -350,7 +351,7 @@ void ballPredict::ProcessHit(pongBallHitData* hit, const vec3* velocity, const v
     const float paceFactor = g_pGameData->m_gamePaceFactor;
     const float timeFactor = paceShare <= 0.0f ? (paceFactor - 1.0f) * std::fabs(paceShare) + 1.0f
                                                : (1.0f / paceFactor - 1.0f) * paceShare + 1.0f;
-    State()->m_sampleTime = 1.0f / static_cast<const pongShell*>(g_pShell)->m_fRefreshRate * timeFactor;
+    State()->m_sampleTime = 1.0f / g_pShell->m_fRefreshRate * timeFactor;
     CorrectedPath()->PushSample(first);
 
     if (time < 0.0f && g_pReplayMgr->m_state == gdReplayMgr::kRecording && first.m_time != MatchTime()) {
@@ -720,7 +721,7 @@ void ballPredict::UpdateBall() {
         ball->m_angularVelocity     = sample.m_angularVelocity;
         alignas(16) const vec3 spin = sample.m_angularVelocity;
         alignas(16) vec3 matrix[4] = { ball->Rows()[0], ball->Rows()[1], ball->Rows()[2], sample.m_position };
-        g_activeBallNodePtr->SpinMatrix(g_cm_frameTime, &spin, matrix);
+        g_activeBallNodePtr->SpinMatrix(g_timeManager.m_frameTime, &spin, matrix);
         for (int i = 0; i < 3; ++i) {
             ball->LastRows()[i] = ball->Rows()[i];
             ball->Rows()[i]     = matrix[i];

@@ -19,11 +19,8 @@
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "game/match/event_targets.hpp"
+#include "game/pong_shell.hpp"
 
-extern "C" {
-
-extern gameLoop* g_pShell;                    // @ 0x825EAB30
-}
 
 namespace {
 

@@ -13,7 +13,8 @@
 #include "ph_field_access.hpp"
 #include "ph_level.hpp"
 
-extern void* g_phSimulatorPtr;  // @ 0x825F5BD0  the current phSimulator
+namespace rage { struct phSimulator; }
+extern rage::phSimulator* g_phSimulatorPtr;  // @ 0x825F5BD0  the current phSimulator
 
 namespace rage {
 struct phCollider;
@@ -210,7 +211,7 @@ PH_CHECK_OFFSET32(phSimulator, m_onImpulses, 0x70);
 static_assert(sizeof(void*) != 4 || sizeof(phSimulator) == 0x80, "phSimulator");
 
 inline phSimulator* phSimulator_Current() {
-    return static_cast<phSimulator*>(g_phSimulatorPtr);
+    return g_phSimulatorPtr;
 }
 
 // ── rage::phSleep  [vtable @ 0x8203327C] ─────────────────────────────────────
@@ -241,3 +242,6 @@ PH_CHECK_OFFSET32(phSleep, m_neverDeactivates, 0x14);
 static_assert(sizeof(void*) != 4 || sizeof(phSleep) == 0x18, "phSleep");
 
 } // namespace rage
+
+extern float g_gravity[4];  // @ 0x825CBCE0  gravity, set by a static initialiser
+extern rage::phImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0  pongImpactList; two identity matrices

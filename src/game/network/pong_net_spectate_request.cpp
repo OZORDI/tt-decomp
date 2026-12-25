@@ -13,10 +13,10 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 
-extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 SpectateRequest g_spectateRequest = {{SpectateRequest::kNotAsked, SpectateRequest::kNotAsked}, -1, 0, 0};   // @ 0x825D1754
 int32_t g_spectateRequestUsers = 0;   // @ 0x826066BC

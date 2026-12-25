@@ -25,10 +25,10 @@ bool gdaiData::IsType(uint32_t typeId) const {
 
 /** gdaiData::AddValues @ 0x821E8BC0 | size: 0x18C */
 void gdaiData::AddValues() {
-    RegisterSerializedField(this, "ExhibitionEasy", &m_exhibitionEasy, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "ExhibitionMedium", &m_exhibitionMedium, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "ExhibitionHard", &m_exhibitionHard, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "ExhibitionAllStar", &m_exhibitionAllStar, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "ExhibitionEasy", &m_exhibitionEasy, &g_intFieldType, 0);
+    RegisterSerializedField(this, "ExhibitionMedium", &m_exhibitionMedium, &g_intFieldType, 0);
+    RegisterSerializedField(this, "ExhibitionHard", &m_exhibitionHard, &g_intFieldType, 0);
+    RegisterSerializedField(this, "ExhibitionAllStar", &m_exhibitionAllStar, &g_intFieldType, 0);
     RegisterSerializedField(this, "TournamentEasyMin", &m_tournamentEasyMin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "TournamentEasyMax", &m_tournamentEasyMax, &g_floatFieldType, 0);
     RegisterSerializedField(this, "TournamentMediumMin", &m_tournamentMediumMin, &g_floatFieldType, 0);
@@ -245,8 +245,8 @@ bool gdaiDeficit::IsType(uint32_t typeId) const {
 
 /** gdaiDeficit::AddValues @ 0x821EA7C0 | size: 0x8C */
 void gdaiDeficit::AddValues() {
-    RegisterSerializedField(this, "PreviousDeficit", &m_previousGap, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "CurrentDeficit", &m_currentGap, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "PreviousDeficit", &m_previousGap, &g_intFieldType, 0);
+    RegisterSerializedField(this, "CurrentDeficit", &m_currentGap, &g_intFieldType, 0);
     RegisterSerializedField(this, "DifficultyOffset", &m_difficultyOffset, &g_floatFieldType, 0);
 }
 
@@ -266,8 +266,8 @@ bool gdaiLead::IsType(uint32_t typeId) const {
 
 /** gdaiLead::AddValues @ 0x821EA9A0 | size: 0x8C */
 void gdaiLead::AddValues() {
-    RegisterSerializedField(this, "PreviousLead", &m_previousGap, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "CurrentLead", &m_currentGap, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "PreviousLead", &m_previousGap, &g_intFieldType, 0);
+    RegisterSerializedField(this, "CurrentLead", &m_currentGap, &g_intFieldType, 0);
     RegisterSerializedField(this, "DifficultyOffset", &m_difficultyOffset, &g_floatFieldType, 0);
 }
 

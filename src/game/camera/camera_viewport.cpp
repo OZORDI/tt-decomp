@@ -10,12 +10,14 @@
 
 #include "rage/animation/anim_math.hpp"
 
+cameraViewport* g_pGrcDeviceAlt = nullptr;  // @ 0x825EBA9C
+
 static_assert(offsetof(cameraViewport, m_projection) == 0x240, "cameraViewport::m_projection");
 static_assert(offsetof(cameraViewport, m_width) == 0x330, "cameraViewport::m_width");
 static_assert(offsetof(cameraViewport, m_topBottomNormals) == 0x374, "cameraViewport::m_topBottomNormals");
 
 // The viewport being drawn. @ 0x825EBAA0
-extern void* g_pHudOverlay;
+cameraViewport* g_pHudOverlay = nullptr;  // @ 0x825EBAA0
 
 // Sends the matrices of the viewport to the graphics device.
 void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80

@@ -8,6 +8,8 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/debug_log.h"
 
+gdaiDataMgr* g_pAIDataMgr = nullptr;  // @ 0x8271A330
+
 
 namespace {
 

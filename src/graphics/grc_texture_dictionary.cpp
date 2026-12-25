@@ -8,6 +8,9 @@
 #include "grc_texture_xenon.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/misc/rage_cm_name_table.hpp"
+#include "graphics/grc_texture.hpp"
+
+grcTextureDictionary* g_pTextureDictionary = nullptr;  // @ 0x8271A378
 
 namespace rage {
 }

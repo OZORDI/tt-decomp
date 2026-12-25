@@ -28,7 +28,6 @@
 #include "rage/network/rl_voice.hpp"
 #include "rage/network/sn_notify.hpp"
 
-extern gdInputDataMgr* g_pInputDataMgr;               // @ 0x8271A31C
 
 namespace {
 

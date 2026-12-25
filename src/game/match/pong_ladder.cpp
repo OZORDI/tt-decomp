@@ -14,6 +14,8 @@
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
+pongLadder* g_pTournamentData = nullptr;  // @ 0x8271A334
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Loading

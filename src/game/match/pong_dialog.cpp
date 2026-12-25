@@ -12,9 +12,9 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/pong_shell.hpp"
 
-extern int g_dialogMenuVersion;             // @ 0x82606514  "DialogMenu" in versions.xml
-extern hudDialog* g_pHudDialog;             // @ 0x82606628
 
 namespace {
 

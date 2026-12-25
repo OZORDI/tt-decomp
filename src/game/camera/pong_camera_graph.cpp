@@ -23,30 +23,15 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "graphics/draw_frames.h"
+#include "game/camera/pong_camera_conditions.hpp"
+#include "game/match/gm_logic.hpp"
 
-extern "C" {
-extern int32_t g_cameraState;            // @ 0x825C5EB8  the picked node of the state that is looked at
-extern uint8_t g_cameraResetFlag;        // @ 0x8260641A  the envelope of the graph uses default values
-extern int32_t g_cameraOnceTimerState;   // @ 0x826064C0
-extern int32_t g_cameraHitCount;         // @ 0x826064C4
-extern float g_cameraTransitionTime;     // @ 0x826064BC
-extern float g_cameraBallSpeedScale;     // @ 0x826064C8
-extern uint32_t g_cameraShotMasks;       // @ 0x826064D0
-extern float g_cameraBallPosPrev[4];     // @ 0x82619AD0
-extern float g_cameraBallPos[4];         // @ 0x82619AE0
-extern uint8_t g_poiInFrustumPPBB;       // @ 0x825EDD3E
-extern uint8_t g_poiInFrustumPPB;        // @ 0x825EDD3F
-extern uint8_t g_poiInFrustumPPBA;       // @ 0x825EE294
-}
+uint8_t g_cameraResetFlag = 0;  // @ 0x8260641A  the envelope of the graph uses default values
 
-extern void* g_pCameraMgr;               // @ 0x8260641C  pongCameraMgr
-extern void* g_pCamShotMgr;              // @ 0x8271A318  camShotMgr
-extern void* g_pShotDataMgr;             // @ 0x8271A314  gdShotDataMgr
-extern void* g_pLogicalClipDataMgr;      // @ 0x8271A380  gdLogicalClipDataMgr
-extern pongShell* g_pShell;              // @ 0x825EAB30
+
 sysParam g_optionNoReplayTimeWarp("noreplaytimewarp");  // @ 0x825CA9B4
-extern uint8_t g_isFinishedShotLeft;             // @ 0x82606419  set once the shot that is over has been left
-extern const char* g_lastCameraCondition;         // @ 0x82606420  the condition that was just used, or null
+uint8_t g_isFinishedShotLeft = 0;  // @ 0x82606419
+const char* g_lastCameraCondition = nullptr;  // @ 0x82606420
 
 namespace {
 
@@ -60,11 +45,11 @@ gdReplayMgr* GetReplay() {
 }
 
 pongCameraMgr* GetCameraManager() {
-    return static_cast<pongCameraMgr*>(g_pCameraMgr);
+    return g_pCameraMgr;
 }
 
 const gdLogicalClipDataMgr* GetClipData() {
-    return static_cast<const gdLogicalClipDataMgr*>(g_pLogicalClipDataMgr);
+    return g_pLogicalClipDataMgr;
 }
 
 void ResetTransitionGlobals() {
@@ -189,7 +174,7 @@ void DoAction(const gdCameraDest& dest) {
 const gdCamData* GetReplayCamera(const gdCameraInst* pNode) {
     if (!pNode->m_shotDef) return nullptr;
 
-    const gdShotDataMgr* const pShots = static_cast<const gdShotDataMgr*>(g_pShotDataMgr);
+    const gdShotDataMgr* const pShots = g_pShotDataMgr;
     const int32_t setIndex = pShots->FindShotSet("Replay");
     if (setIndex == 0) return nullptr;  // as in the original; a set that is missing gives -1
 
@@ -364,13 +349,13 @@ void pongCameraState::StartShot(pongCamGovernor* pGovernor) {
         pGovernor->m_side = pCamera->m_sideNegZ;
     }
 
-    const gdShotDataMgr* const pShots = static_cast<const gdShotDataMgr*>(g_pShotDataMgr);
+    const gdShotDataMgr* const pShots = g_pShotDataMgr;
     const int32_t setIndex = pShots->FindShotSet("Replay");
     gdShotSet* const pSet = pShots->m_shotSets[setIndex];
     pSet->SetCurrent(pSet->FindPosition(pNode->m_pDefinitionName));
     g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
 
-    camShotMgr* const pShotMgr = static_cast<camShotMgr*>(g_pCamShotMgr);
+    camShotMgr* const pShotMgr = g_pCamShotMgr;
     pShotMgr->m_shotSetIndex = setIndex;
     pShotMgr->SetShot(pSet);
 }

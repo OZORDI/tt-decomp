@@ -24,10 +24,10 @@
 #include "hud_match.hpp"
 #include "hud_tournament.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_live_manager.hpp"
 
-extern void* g_pMatchData;                  // @ 0x825EAB2C  the MatchData
 extern bool CheckButtonPressed(void* record);       // @ 0x821DFFF8  only on the frame a button goes down
-extern int32_t g_flashLockCount;            // @ 0x8271A834
+extern int32_t g_flashLockCount;  // @ 0x8271A834
 
 namespace hudMatch {
 
@@ -53,7 +53,7 @@ private:
 };
 
 inline MatchData* GetScore() {
-    return static_cast<MatchData*>(g_pMatchData);
+    return g_pMatchData;
 }
 
 inline bool IsHuman(int player) {

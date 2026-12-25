@@ -395,7 +395,7 @@ void gdLadderMatch::AddValues() {
     RegisterSerializedField(this, "TourneyType", &m_pTourneyTypeName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "CrowdSize", &m_pCrowdSizeName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "CrowdRowdiness", &m_pCrowdRowdinessName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "Difficulty", &m_difficulty, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Difficulty", &m_difficulty, &g_intFieldType, 0);
 }
 
 /** gdLadderMatch::GetTypeName @ 0x821F13D8 | size: 0xC */
@@ -435,7 +435,7 @@ bool gdDifficultyLadder::IsType(uint32_t typeId) const {
 
 /** gdDifficultyLadder::AddValues @ 0x821F1D10 | size: 0x20 */
 void gdDifficultyLadder::AddValues() {
-    RegisterSerializedField(this, "Level", &m_level, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Level", &m_level, &g_intFieldType, 0);
 }
 
 /** gdDifficultyLadder::GetTypeName @ 0x821F1BB8 | size: 0xC */

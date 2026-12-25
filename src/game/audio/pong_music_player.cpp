@@ -10,11 +10,12 @@
 #include "pong_audio_manager.hpp"
 #include "../pong_controls.hpp"
 #include "../pong_shell.hpp"
+#include "game/data/gd_char_data.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/debug_log.h"
 #include "rage/io_pad.hpp"
 
-extern pongShell* g_pShell;                              // @ 0x825EAB30
 
 namespace {
 

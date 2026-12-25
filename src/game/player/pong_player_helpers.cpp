@@ -12,6 +12,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_message_queue.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/ball/pong_ball.hpp"
 
 using namespace pongGuest;
 

@@ -16,6 +16,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/data/gd_vibration_data.hpp"
+#include "game/dialog/dialog_manager.hpp"
 #include "game/drill/help_tips.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/match_score.hpp"
@@ -26,8 +27,10 @@
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
+#include "rage/time_manager.hpp"
 
-extern void* g_pMatchData;                      // @ 0x825EAB2C  the MatchData
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 
 /** Changes the use of the buttons of a player during a match. @ 0x821C9C60 */
@@ -243,7 +246,7 @@ bool hudPause::CanResume() {
     if (g_pShell->m_bClearStencil == 0 || g_pGameData->m_bQuitRequested) {
         return true;
     }
-    if (static_cast<const MatchData*>(g_pMatchData)->IsMatchOver() &&
+    if (g_pMatchData->IsMatchOver() &&
         (g_pGameData->m_bXboxLive || g_pGameData->m_systemLinkRole != 0)) {
         return true;
     }

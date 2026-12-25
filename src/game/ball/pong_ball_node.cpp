@@ -35,16 +35,15 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/rage_allocator.h"
+#include "game/ball/pong_ball.hpp"
+#include "rage/time_manager.hpp"
 
 #include <algorithm>
 #include <cmath>
 
 using namespace pongGuest;
 
-extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570
-extern void*    g_pDrawBucketManager;          // @ 0x826064F4
-extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
-
+gmBallNode* g_activeBallNodePtr = nullptr;  // @ 0x82606570
 
 uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second sound of the ball along X
 
@@ -83,8 +82,8 @@ void SetSoundPosition(rage::audControl3d& control, const vec3& position) {
 }
 
 void AddToDrawBucket(pongRenderable* renderable) {
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
-            renderable, static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_effectsBucketMask);
+    g_pDrawBucketManager->AddEntry(
+            renderable, g_pDrawBucketManager->m_effectsBucketMask);
 }
 
 /** The last component of the rotation rows stays as it is. */
@@ -156,7 +155,7 @@ void gmBallNode::AddValues() {
     add("GamePaceFactor", &m_gamePaceFactor, &g_floatFieldType);
     add("GamePaceNormalBias", &m_gamePaceNormalBias, &g_floatFieldType);
     add("GamePaceNetworkBias", &m_gamePaceNetworkBias, &g_floatFieldType);
-    add("GamePaceStart", &m_gamePaceStart, &g_xmlType_Int);
+    add("GamePaceStart", &m_gamePaceStart, &g_intFieldType);
     add("MinGamePaceDelta", &m_minGamePaceDelta, &g_floatFieldType);
     add("MaxGamePaceDelta", &m_maxGamePaceDelta, &g_floatFieldType);
     add("ServeTimeout", &m_serveTimeout, &g_floatFieldType);
@@ -299,7 +298,7 @@ void gmBallNode::Reset() {
  * velocity, feeds the trails and moves the sounds, the effects and the fade.
  */
 void gmBallNode::Update() {
-    static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[pongShadowMap::kPlayerCount][g_phFrameIndex] = IsVisible();
+    g_pShadowMap->m_bCastsShadow[pongShadowMap::kPlayerCount][g_phFrameIndex] = IsVisible();
     if (IsReplayPlaying()) {
         PlaceFromReplay();
         gdBallPredictManager_CopyForFrame(g_pBallPredictManager);
@@ -307,7 +306,7 @@ void gmBallNode::Update() {
     }
 
     auto* instance = GuestPtr<pongBallInstance>(m_pInstance);
-    const float perSecond = 1.0f / g_cm_frameTime;
+    const float perSecond = 1.0f / g_timeManager.m_frameTime;
     const vec3& now  = instance->Position();
     const vec3& last = m_lastMatrix[3];
     m_velocity = { (now.x - last.x) * perSecond, (now.y - last.y) * perSecond,
@@ -379,7 +378,7 @@ void gmBallNode::Update() {
     }
 
     if (m_fadeTime >= 0.0f) {
-        m_fadeTime += g_cm_frameTime;
+        m_fadeTime += g_timeManager.m_frameTime;
         if (m_fadeTime > m_fadeDuration) {
             m_fadeValue = m_fadeEnd;
             m_fadeTime  = -1.0f;  // @ 0x825C5938

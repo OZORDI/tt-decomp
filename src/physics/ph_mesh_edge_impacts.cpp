@@ -7,12 +7,11 @@
 #include "ph_mesh_cuts.hpp"
 #include "ph_segment_tests.hpp"
 #include "ph_sphere_sweep.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cfloat>
 #include <cmath>
 
-extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
-extern "C" float g_cm_frameRate;  // @ 0x825CAEC4
 
 static inline bool SameEdge(const phMeshCut& a, const phMeshCut& b) {
     return a.m_edge == b.m_edge;
@@ -149,7 +148,7 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
     }
 
     int side = nearestSide;
-    if (firstTime < g_cm_frameTime * 1.5f) {
+    if (firstTime < g_timeManager.m_frameTime * 1.5f) {
         *outIsMoving = 1;
         side = firstSide;
     } else {
@@ -416,7 +415,7 @@ static void CrossEdges(MeshPair* pair, int indexA, bool withNextA, int indexB, b
         phVec4 movedA, movedB;
         phMat44_TravelOfPoint(pair->matrix[0], pair->lastMatrix[0], &onA, &movedA);
         phMat44_TravelOfPoint(pair->matrix[1], pair->lastMatrix[1], &onB, &movedB);
-        const float speed = phDot3(normal, (movedA - movedB) * g_cm_frameRate);
+        const float speed = phDot3(normal, (movedA - movedB) * g_timeManager.m_frameRate);
         if (speed <= 0.0f) {
             time = FLT_MAX;
         } else if (!(depth < 0.0f)) {
@@ -577,7 +576,7 @@ static void AddFaceEdgeImpacts(MeshPair* pair, int side) {
             phVec4 moved, faceMoved;
             phMat44_TravelOfPoint(pair->matrix[side], pair->lastMatrix[side], &current->m_position, &moved);
             phMat44_TravelOfPoint(faceMatrix, pair->lastMatrix[1 - side], &current->m_position, &faceMoved);
-            const phVec4 velocity = (moved - faceMoved) * g_cm_frameRate;
+            const phVec4 velocity = (moved - faceMoved) * g_timeManager.m_frameRate;
             int edge = -1;
             if (phMeshCut_FindFaceEdge(current, &velocity, faceMatrix, &inverse, &direction, &normal, &middle,
                                        &pair->depth, &edge, &pair->flag, side == 0 ? 1 : 0)) {
@@ -640,7 +639,7 @@ bool phMeshes_MakeImpacts(phBoundPolyhedron* bound, const phVec4* separation, co
                      impacts,
                      &impacts->m_impacts[first],
                      free,
-                     g_cm_frameTime * 1.5f,
+                     g_timeManager.m_frameTime * 1.5f,
                      0.0f,
                      0};
     phMeshCuts_Pair(g_phMeshCutsA, countA);

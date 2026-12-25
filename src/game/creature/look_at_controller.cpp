@@ -19,17 +19,13 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <new>
 
 
-extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
-
-extern void*       g_pPlayerMgr;                 // @ 0x82606430
-extern pongBallInstance** g_gameBallStatePtr;    // @ 0x8271A2F4  points to a pointer to the ball
 extern uint8_t     g_ballHitData[];              // @ 0x8261A3D0  netPlayerHitRecord of each player
-extern uint32_t    g_frameNumber;                // @ 0x825CAEE0  number of the update
 extern uint32_t    g_locomotionRngState[2];      // @ 0x825CA2B8  value, carry
 sysParam g_optionDebugHeadIk("debugheadik");  // @ 0x825C9FBC
 sysParam g_optionDebugHeadXy("debugheadxy");  // @ 0x825C9FD0
@@ -161,7 +157,7 @@ void LookAtWanderer::LookAtPoint() {
 /** LookAtWanderer::Update @ 0x820D2610 | size: 0x120 */
 void LookAtWanderer::Update() {
     if (m_timeLeft > 0.0f) {
-        m_timeLeft -= g_cm_frameTime;
+        m_timeLeft -= g_timeManager.m_frameTime;
         if (m_timeLeft <= 0.0f) {
             m_mode = ChoosePosition(&m_position, ChooseNextMode(m_mode));
             ChooseDuration();
@@ -232,7 +228,7 @@ void LookAtWanderer::ChoosePointAround(phVec4* out, const phMat44* center, float
 
 /** LookAtReactions::Update @ 0x820D2AA0 | size: 0x2CC */
 void LookAtReactions::Update(pongLookAtController* controller) {
-    if ((g_frameNumber & 1) == 0) {
+    if ((g_timeManager.m_frame & 1) == 0) {
         g_lookAtPointPlayer = static_cast<int32_t>(NextRandom() & 0x7FFFFFFF) % 2;
     }
 

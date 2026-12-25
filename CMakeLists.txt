@@ -259,7 +259,6 @@ set(SOURCES
     src/rage/animation/ik_parts.cpp
     src/rage/animation/ik_solver_limb.cpp
     src/rage/animation/ik_solver_simple.cpp
-    src/rage/misc/rage_globals.cpp
     src/rage/memory/miniheap.cpp
     src/rage/misc/rage_cm_approach.cpp
     src/rage/misc/rage_cm_arithmetic.cpp

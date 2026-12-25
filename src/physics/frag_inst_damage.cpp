@@ -32,7 +32,7 @@ const float   kBrokenHealth = -1.0f;  // @ 0x825C5938  least health of a part th
 // Virtual slots
 
 phLevelNew* Level() {
-    return static_cast<phLevelNew*>(g_pPhLevel);
+    return g_pPhLevel;
 }
 
 float Length(const phVec4& v) {
@@ -63,7 +63,7 @@ template <class Hit> static void ReadHit(const Hit* hit, uint32_t inst, fragColl
 /** Velocity of a point of the object; from the collider if it is active. */
 static void GetVelocityAt(uint32_t inst, const phVec4* point, phVec4* out, int part) {
     phCollider* collider =
-        static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(phGuestPtr<phInst>(inst)->m_levelIndex);
+        g_phSimulatorPtr->GetCollider(phGuestPtr<phInst>(inst)->m_levelIndex);
     if (collider != nullptr) {
         collider->GetPointVelocity(point, out, part);
     } else {

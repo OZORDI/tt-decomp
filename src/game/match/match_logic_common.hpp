@@ -28,17 +28,14 @@
 #include "post_point_mgr.hpp"
 #include "rage/debug_log.h"
 
-extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchData
-extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
-extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
-extern uint8_t g_pauseFlag;                     // @ 0x82606670
+extern uint8_t g_pauseFlag;  // @ 0x82606670
 extern uint8_t g_canSkipCutScenes;              // @ 0x825C2CDB
 extern int32_t g_cutSceneFocusPlayer;           // @ 0x825C76B4  whom the next cut scene is about
 
-extern float   g_postPointDelay;                // @ 0x825C9A18  seconds that statePostPoint takes
-extern float   g_pointEndTimeLeft;              // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
-extern float   g_replayRequestTime;             // @ 0x825C9A20  when a player asked for the replay; FLT_MAX if none did
-extern uint8_t g_isLet;                         // @ 0x826063A2  the serve is repeated, nobody gets a point
+extern float g_postPointDelay;  // @ 0x825C9A18  seconds that the state after a point takes
+extern float g_pointEndTimeLeft;  // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
+extern float g_replayRequestTime;  // @ 0x825C9A20  when a player asked for the replay; FLT_MAX if none did
+extern uint8_t g_isLet;  // @ 0x826063A2  the serve is repeated, nobody gets a point
 
 void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860
 
@@ -52,7 +49,7 @@ inline void Send(int messageId, int targets, int32_t argument) {
 }
 
 inline MatchData* GetScore() {
-    return static_cast<MatchData*>(g_pMatchData);
+    return g_pMatchData;
 }
 inline postPointMgr* GetPostPointMgr() {
     return g_pPostPointMgr;
@@ -103,7 +100,7 @@ inline void StartReplay() {
         // Without segments the original gives the address before the list.
         const int count = pReplay->HasSegments() ? pReplay->m_pSegments->GetCount() : 0;
         replaySegment* const pLast = &(*pReplay->m_pSegments)[0] + (count - 1);
-        static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics->FindReplayStart(&pLast->m_start);
+        g_pCameraMgr->m_pCinematics->FindReplayStart(&pLast->m_start);
     }
     if (pReplay->m_isReplayDue) {
         pReplay->m_replayPlayer = g_pStatsMgr->m_pointWinner;

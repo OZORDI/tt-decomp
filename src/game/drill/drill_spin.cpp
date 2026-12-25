@@ -8,6 +8,7 @@
 
 #include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "ui/hud_training.hpp"
 
 namespace {
 

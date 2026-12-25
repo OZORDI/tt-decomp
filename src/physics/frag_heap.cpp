@@ -12,6 +12,9 @@
 
 #include <new>
 
+uint32_t g_savedHeaps[8] = {};  // @ 0x825EBCC0
+int32_t g_savedHeapCount = 0;  // @ 0x825EBCE0
+
 extern "C" void FillNewMemory(uint8_t* memory, uint32_t size);  // @ 0x821862A0
 
 extern "C" uint32_t g_fragHeapEntry = 0;                           // @ 0x825EB2E8

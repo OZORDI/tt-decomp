@@ -10,10 +10,8 @@
 #include "game/camera/gd_timeline.hpp"
 
 
-extern void* g_pShotDataMgr;    // @ 0x8271A314  gdShotDataMgr
-
 static const gdShotDataMgr* GetShotData() {
-    return static_cast<const gdShotDataMgr*>(g_pShotDataMgr);
+    return g_pShotDataMgr;
 }
 
 // ── gdShotName ──────────────────────────────────────────────────

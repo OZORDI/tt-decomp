@@ -8,6 +8,9 @@
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 
+uint32_t g_continuousEventParameters[5] = {};  // @ 0x82619B80
+int32_t g_matrixEventParameter = 0;  // @ 0x825F33C8
+
 int32_t g_positionEventParameter = 0;   // @ 0x825EB2A8
 int32_t g_childEventParameter = 0;      // @ 0x825EB2B0
 int32_t g_instEventParameter = 0;       // @ 0x825EB2DC

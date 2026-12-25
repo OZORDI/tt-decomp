@@ -17,13 +17,8 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "rage/debug_log.h"
 #include "game/match/event_targets.hpp"
+#include "game/match/match_logic_common.hpp"
 
-extern "C" {
-extern float   g_postPointDelay;       // @ 0x825C9A18  seconds that the state after a point takes
-extern float   g_pointEndTimeLeft;     // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
-extern float   g_replayRequestTime;    // @ 0x825C9A20  match time of the last replay request
-extern uint8_t g_isLet;                // @ 0x826063A2  the serve is repeated, nobody gets a point
-}
 
 void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block);    // @ 0x82195010
 

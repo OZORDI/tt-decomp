@@ -19,7 +19,10 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_events.hpp"
+
+gdOptionsData* g_pOptionsData = nullptr;  // @ 0x8271A364
 
 sysParam PARAM_musicvol("musicvol");            // @ 0x825CB5C0
 sysParam PARAM_sfxvol("sfxvol");                // @ 0x825CB5D4

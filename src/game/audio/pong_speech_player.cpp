@@ -15,9 +15,10 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 #include "rage/debug_log.h"
+#include "rage/time_manager.hpp"
 
-extern "C" float g_audRealFrameTime;                     // @ 0x825CAF0C  not changed by slow motion
 
 /** A value of the level for a character, from a list of names; 0 if the name is missing or there is no crowd. */
 
@@ -358,7 +359,7 @@ void pongSpeechPlayer::Update() {
     }
 
     if (m_calloutMessageDelay > 0.0f) {
-        m_calloutMessageDelay -= g_audRealFrameTime;
+        m_calloutMessageDelay -= g_timeManager.m_realFrameTime;
         if (m_calloutMessageDelay <= 0.0f) {
             PostGameMessagef(msgAudio::kIKFanCallout, kEventToEveryone, "fff", m_calloutPosition.x, m_calloutPosition.y,
                              m_calloutPosition.z);

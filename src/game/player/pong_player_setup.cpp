@@ -6,6 +6,7 @@
 #include "pong_player_internal.hpp"
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/pong_shell.hpp"
 #include "game/ball/pong_paddle.hpp"
 #include "game/creature/pong_creature.hpp"
@@ -41,10 +42,7 @@ using namespace pongGuest;
 
 struct pongCreature;
 
-extern void*    g_pCameraMgr;              // @ 0x8260641C
-extern float    g_reservedLowestValue;     // @ 0x825C8104  never read
-extern uint32_t g_messageSinkCount;        // @ 0x825F3864
-extern void*    g_messageSinks[256];       // @ 0x825F3868
+float g_reservedLowestValue = -3.40282347e+38f;  // @ 0x825C8104  set again by pongPlayer_Reset, never read
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 extern sysParam g_optionNoPonytail;  // @ 0x825CAF68
 
@@ -381,7 +379,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     }
     player->m_playMode = PLAY_MODE_EMOTE;
     pongCreature_SetPlayMode(player->m_creature, PLAY_MODE_EMOTE);
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
+    g_pCameraMgr->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
     pongPlayer_ShowAccessories(player, 0);
     player->EndTrails(1);
     shotTarget* const tracker = player->m_pShotTarget;

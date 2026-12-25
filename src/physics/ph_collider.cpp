@@ -11,12 +11,12 @@
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 #include "physics/ph_rotation.hpp"
+#include "physics/ph_world.hpp"
 
 #include <float.h>
 
 
 extern uint32_t g_locomotionRngState[2];  // @ 0x825CA2B8  random generator {state, carry}
-extern float g_gravity[];                // @ 0x825CBCE0  gravity vector
 float g_phNearlyStillDistance = 0.007f;  // @ 0x825C48E0
 
 /**

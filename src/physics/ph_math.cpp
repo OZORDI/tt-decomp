@@ -15,6 +15,8 @@
 #include "physics/ph_rotation.hpp"
 #include "physics/ph_spatial_math.hpp"
 
+phVec4 g_zeroVector = {};  // @ 0x82606750
+
 
 // =============================================================================
 // Scalar helpers

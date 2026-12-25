@@ -13,6 +13,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/debug_log.h"
+#include "rage/fiAssetManager.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 #include <cstdio>
@@ -251,7 +252,7 @@ void gdCrData::AddValues() {
                             &g_stringFieldType, 0);
     RegisterSerializedField(this, "ReadyFaceLookAtPoseArrayName", &m_readyFaceLookAtPoses,
                             &g_stringFieldType, 0);
-    RegisterSerializedField(this, "FacialAnimType", &m_facialAnimType, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "FacialAnimType", &m_facialAnimType, &g_intFieldType, 0);
     RegisterSerializedField(this, "ReferenceStoopPitch", &m_referenceStoopPitch, &g_floatFieldType, 0);
     RegisterSerializedField(this, "CeilingVStooping", &m_ceilingVStooping, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FloorVStooping", &m_floorVStooping, &g_floatFieldType, 0);

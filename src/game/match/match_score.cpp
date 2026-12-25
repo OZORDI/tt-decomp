@@ -13,7 +13,7 @@
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
 
-extern void* g_pMatchData;          // @ 0x825EAB2C  the match score
+MatchData* g_pMatchData = nullptr;  // @ 0x825EAB2C
 
 namespace {
 
@@ -259,6 +259,6 @@ bool MidGame(void*, int player) {
     if (player != 0 && player != 1) {
         return false;
     }
-    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* const score = g_pMatchData;
     return score->m_points[player] == middle && score->m_points[1 - player] < middle;
 }

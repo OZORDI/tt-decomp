@@ -6,9 +6,11 @@
 #include "ai_player.hpp"
 
 #include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/random_order.hpp"
 
 #include <cmath>
 

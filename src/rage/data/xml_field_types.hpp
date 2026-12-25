@@ -43,11 +43,9 @@ extern const xmlNodeStructBool     g_boolFieldType;     // @ 0x825CAF80
 extern const xmlNodeStructChar     g_charFieldType;     // @ 0x825CAF84
 extern const xmlNodeStructString   g_stringFieldType;   // @ 0x825CAF88
 extern const xmlNodeStructShort    g_shortFieldType;    // @ 0x825CAF8C
-extern const xmlNodeStructInt      g_enumFieldType;     // @ 0x825CAF90  any int
-extern const xmlNodeStructInt      g_xmlType_Int;       // the same object
+extern const xmlNodeStructInt      g_intFieldType;     // @ 0x825CAF90  any int
 extern const xmlNodeStructFloat    g_floatFieldType;    // @ 0x825CAF94
-extern const xmlNodeStructVector2  g_vec2FieldType;     // @ 0x825CAF98
-extern const xmlNodeStructVector2  g_vector2FieldType;  // the same object
+extern const xmlNodeStructVector2  g_vector2FieldType;     // @ 0x825CAF98
 extern const xmlNodeStructVector3  g_vectorFieldType;   // @ 0x825CAF9C
 extern const xmlNodeStructVector4  g_vector4FieldType;  // @ 0x825CAFA0
 extern const xmlNodeStructMatrix34 g_matrixFieldType;   // @ 0x825CAFA4

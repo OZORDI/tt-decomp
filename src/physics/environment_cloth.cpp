@@ -19,7 +19,6 @@ void phVerletCloth_Place(phVerletCloth* cloth, const grcResourceMap* map);   // 
 void phArchetypePointer_ResourceConstruct(uint32_t* pointer);                // @ 0x823D8498
 }
 
-extern uint32_t g_grmWriteFrame;                                             // @ 0x82606348
 
 using rage::phVerletCloth;
 

@@ -24,11 +24,17 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/cutscene/cutscene_manager.hpp"
+#include "game/match/match_logic_common.hpp"
+#include "game/pong_shell.hpp"
+
+float g_postPointDelay = 1.0f;  // @ 0x825C9A18
+float g_pointEndTimeLeft = -1.0f;  // @ 0x825C9A1C
+float g_replayRequestTime = -1.0f;  // @ 0x825C9A20
+uint8_t g_isLet = 0;  // @ 0x826063A2
 
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
-extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
-extern void* g_pActiveCamera;                   // @ 0x8271A32C
 
 /** The setting that gdInputData::ApplyLayout gets. */
 int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);                     // @ 0x821E7CC0

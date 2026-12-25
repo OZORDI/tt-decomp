@@ -19,20 +19,16 @@
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
-extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
 
 using namespace pongGuest;
 
-extern void* g_pIntensityMgr;   // @ 0x8271A308
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the time from the button press to the end of the swing
-extern uint8_t g_isServeMeterRunning;  // @ 0x8260642F
 
 extern const char* pongNet_GetTimeText(void* pongNet);                // @ 0x82391510  the network time as text
-extern "C" float g_audRealFrameTime;                               // @ 0x825CAF0C  not changed by slow motion
-
 
 namespace {
 
@@ -415,7 +411,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
             right = spin->m_presses[2];
             up    = spin->m_presses[0];
             down  = spin->m_presses[1];
-            ai->m_strengthY = g_audRealFrameTime + pressed;
+            ai->m_strengthY = g_timeManager.m_realFrameTime + pressed;
         }
     }
 
@@ -455,13 +451,13 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
  */
 void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung) {
     const int32_t slot = player->m_inputSlotIdx;
-    const MatchData* score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* score = g_pMatchData;
     const float lead = slot == 0
         ? static_cast<float>(static_cast<int64_t>(score->m_points[0])) - static_cast<float>(static_cast<int64_t>(score->m_points[1]))
         : static_cast<float>(static_cast<int64_t>(score->m_points[1])) - static_cast<float>(static_cast<int64_t>(score->m_points[0]));
     const float leadFraction = std::fabs(lead) / static_cast<float>(static_cast<int64_t>(MatchSlots()->m_pointsToWin));
 
-    const plyrIntensityMgr* intensity = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
+    const plyrIntensityMgr* intensity = g_pIntensityMgr;
     const float first  = ClampToRange(intensity->m_pointIntensity[slot], 0.0f, g_maxPointIntensity);
     const float second = ClampToRange(intensity->m_previousPointIntensity[slot], 0.0f, g_maxPointIntensity);
     const gdPlyrAttr& stats = CharacterStats(player);

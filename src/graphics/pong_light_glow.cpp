@@ -15,6 +15,7 @@
 #include "graphics/grc_immediate.hpp"
 #include "graphics/grc_sprite.hpp"
 #include "graphics/grc_state.hpp"
+#include "graphics/grc_texture.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "platform/layout.h"
 #include "rage/data/serialized_fields.hpp"
@@ -23,10 +24,11 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
+pongLightGlowMgr* g_pLightGlowMgr = nullptr;  // @ 0x82606688
+
 using rage::Matrix34;
 using rage::cmVec4;
 
-extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 
 TT_ASSERT_SIZE(pongLightGlowSquare, 0x40);
@@ -70,7 +72,7 @@ void pongLightGlowSquare::AddValues() {
     RegisterSerializedField(this, "m_color", &m_color, &g_vector4FieldType, 0);
     RegisterSerializedField(this, "m_pos", &m_pos, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "m_size", &m_size, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "m_levelPieceAttachment", &m_levelPieceAttachment, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "m_levelPieceAttachment", &m_levelPieceAttachment, &g_intFieldType, 0);
 }
 
 // ── Tubes ───────────────────────────────────────────────────────────────────
@@ -88,7 +90,7 @@ void pongLightGlowCapsule::AddValues() {
     RegisterSerializedField(this, "m_posA", &m_posA, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "m_posB", &m_posB, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "m_size", &m_size, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "m_levelPieceAttachment", &m_levelPieceAttachment, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "m_levelPieceAttachment", &m_levelPieceAttachment, &g_intFieldType, 0);
 }
 
 /**
@@ -98,7 +100,7 @@ void pongLightGlowCapsule::AddValues() {
  * tube repeats the middle column of the texture.
  */
 void pongLightGlowCapsule::Draw() const {
-    const cmVec4& cameraPosition = static_cast<const cameraViewport*>(g_pHudOverlay)->m_camera.m_aRows[3];
+    const cmVec4& cameraPosition = g_pHudOverlay->m_camera.m_aRows[3];
     const phVec4 direction = phNormalize3(ToPhysics(m_posA - m_posB));
     const phVec4 view = phNormalize3(ToPhysics(m_posA - cameraPosition));
     const cmVec4 side = FromPhysics(phNormalize3(phCross3(view, direction)) * m_size);
@@ -215,7 +217,7 @@ void pongLightGlowMgr::Draw(bool isBelowFloor) {
         }
     }
 
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcSetState(grcsBlendSet, grcbsAdd);
     grcSetState(grcsDepthWrite, 0);
     g_grcMaxLighting = grclmNone;

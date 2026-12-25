@@ -11,8 +11,8 @@
 #include "ph_world.hpp"
 #include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
+#include "physics/ph_math.hpp"
 
-extern "C" float g_hitVectorFlip[4];                         // @ 0x82606750  zero
 
 using rage::phClothArray;
 using rage::phVerletCloth;
@@ -83,9 +83,9 @@ void phClothVerletBehavior::Update(float timeStep) {
     bound->m_radiusAboutCentroid = radius;
     bound->m_radius = phSplat(radius);
     bound->CalculateExtents();
-    bound->SetCentroidOffset(reinterpret_cast<const phVec4*>(g_hitVectorFlip));
+    bound->SetCentroidOffset(&g_zeroVector);
 
-    static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(m_pInst->m_levelIndex, previousRadius);
+    g_pPhLevel->UpdateRadius(m_pInst->m_levelIndex, previousRadius);
 }
 
 /**

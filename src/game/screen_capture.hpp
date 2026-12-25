@@ -46,7 +46,7 @@ public:
     pongScreenCapture m_captures[kCaptureCount];    // +0x08  the second one is for online matches
 };
 
-extern pongScreenCaptureMgr* g_pScreenCaptureMgr;   // @ 0x8271A344
+extern pongScreenCaptureMgr* g_pScreenCaptureMgr;  // @ 0x8271A344  set at runtime
 
 /** The Xbox SDK's XVIDEO_MODE. */
 struct XVideoMode {

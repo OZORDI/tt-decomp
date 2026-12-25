@@ -14,28 +14,20 @@
 #include "physics/ph_spatial_math.hpp"
 #include "physics/ph_math.hpp"
 #include "rage/debug_log.h"
+#include "game/random_order.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <new>
 
 bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0  moves a value towards a target
 
-extern "C" float g_cm_frameTime;   // @ 0x825CAEC0
-extern uint32_t g_prngState[2];    // @ 0x825CA2C8  value, carry
 
 float g_lookAtSpeedScale = 1.0f;   // @ 0x825C9D6C
 
 namespace {
 
 const phVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};  // @ 0x825CB7A0
-
-/** The next 31 bits of the game's random number generator. Expanded inline in the original. */
-int32_t NextRandom() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<int32_t>(g_prngState[0] & 0x7FFFFFFF);
-}
 
 float AngleBetween(const phVec4& a, const phVec4& b) {
     return rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(a), reinterpret_cast<const rage::cmVec4&>(b));
@@ -74,7 +66,7 @@ void pongLookAtDriver::RestartFade() {
 
 /** pongLookAtDriver::UpdateWeight @ 0x820C9EC0 | size: 0x38 [vtable slot 20] */
 void pongLookAtDriver::UpdateWeight(float speed, float outWeight, float inWeight) {
-    Float_Approach(&m_weight, m_isFadingIn ? inWeight : outWeight, speed, g_cm_frameTime);
+    Float_Approach(&m_weight, m_isFadingIn ? inWeight : outWeight, speed, g_timeManager.m_frameTime);
 }
 
 /** pongLookAtDriver::VirtualConstructFromPtr @ 0x820C9D98 | size: 0xF0 */
@@ -183,7 +175,7 @@ void pongSkelLookAtDriver::UpdateBody(LookAtTarget* target) {
     if (static_cast<uint32_t>(m_motion->m_state) < LookAtMotion::STATE_FADING_OUT) {
         m_motion->m_fadeOutTime = 1.0f;
     } else if (m_motion->m_state == LookAtMotion::STATE_FADING_OUT) {
-        m_motion->m_fadeOutTime -= g_cm_frameTime;
+        m_motion->m_fadeOutTime -= g_timeManager.m_frameTime;
     }
     m_motion->m_head.Update(target);
 }
@@ -416,7 +408,7 @@ void LookAtHead::Update(const LookAtTarget* target) {
     head.m_solver->m_effector = {{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.055f, 0.0f, 0.0f}};
     spine.m_solver->m_hasLimits = true;
 
-    const float timeStep = g_cm_frameTime;
+    const float timeStep = g_timeManager.m_frameTime;
     for (int i = 0, count = solvers->m_elements.GetCount(); i < count; ++i) {
         rage::crIKSolverSet::Element& element = solvers->m_elements[i];
         if (element.m_solver != nullptr) {

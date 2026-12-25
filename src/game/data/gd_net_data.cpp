@@ -11,7 +11,9 @@
 #include "xml_enum_types.hpp"
 #include "rage/debug_log.h"
 
-extern pongTableDims* g_pTableDims;                     // @ 0x8271A304
+gdPropDataMgr* g_pPropDataMgr = nullptr;  // @ 0x8271A7D0
+gdNetDataMgr* g_pNetDataMgr = nullptr;  // @ 0x8271A7D4
+
 
 namespace {
 
@@ -70,7 +72,7 @@ void gdNetData::AddValues() {
     RegisterSerializedField(this, "NetInitialImpact", &m_netInitialImpact, &g_floatFieldType, 0);
     RegisterSerializedField(this, "NetSwingFrequency", &m_netSwingFrequency, &g_floatFieldType, 0);
     RegisterSerializedField(this, "NetInitialDampVector", &m_netInitialDampVector, &g_vectorFieldType, 0);
-    RegisterSerializedField(this, "NetLooseSize", m_netLooseSize, &g_vec2FieldType, 0);
+    RegisterSerializedField(this, "NetLooseSize", m_netLooseSize, &g_vector2FieldType, 0);
     RegisterSerializedField(this, "NetImpactTowardsCenterRate", &m_netImpactTowardsCenterRate, &g_floatFieldType, 0);
     RegisterSerializedField(this, "NetDampening", &m_netDampening, &g_floatFieldType, 0);
     RegisterSerializedField(this, "NetBallFriction", &m_netBallFriction, &g_floatFieldType, 0);

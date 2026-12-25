@@ -19,6 +19,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/network/pong_net.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
@@ -31,8 +32,8 @@
 
 using namespace pongGuest;
 
-extern void* g_pPongNet;                                      // @ 0x8271A328
-extern float g_lastBallHitTime;                               // @ 0x82606574  time of the hit
+gdBallPredictManager* g_pBallPredictManager = nullptr;  // @ 0x8271A2F8
+
 extern bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second);  // @ 0x821D5290
 extern const char* pongNet_GetTimeText(void* self);            // @ 0x82391510  text of the network time
 extern bool SwingPlan_CanHitBall(void* plan);                 // @ 0x820D6AA0
@@ -585,7 +586,7 @@ void BallFudge_MoveTimes(gdBallPredictSample* contact, int32_t index, bool whole
     const float contactTime = contact->m_time;
     float remaining = contactTime - now;
     if (wholeFrames) {
-        const int32_t rate = static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f);
+        const int32_t rate = static_cast<int32_t>(g_pShell->m_fRefreshRate + 0.5f);
         const float frame = 1.0f / static_cast<float>(rate);
         const float frames = remaining / frame;
         const int32_t rounded = static_cast<int32_t>(frames < 0.0f ? frames - 0.5f : frames + 0.5f);

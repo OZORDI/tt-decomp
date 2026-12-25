@@ -122,4 +122,4 @@ public:
     msgEventHandler* m_pEventHandler = nullptr;     // +0x2C  the first one of the document
 };
 
-extern gdVibMgr* g_pVibMgr;                 // @ 0x8271A3A8
+extern gdVibMgr* g_pVibMgr;  // @ 0x8271A3A8

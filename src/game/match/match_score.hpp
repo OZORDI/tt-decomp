@@ -85,3 +85,5 @@ TT_ASSERT_SIZE(MatchData, 0x130);
  * match logic as a first argument and does not use it.
  */
 bool MidGame(void* matchLogic, int player);
+
+extern MatchData* g_pMatchData;  // @ 0x825EAB2C  the score of the match

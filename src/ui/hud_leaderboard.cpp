@@ -19,6 +19,9 @@
 #include "rage/sys_param.hpp"
 #include "xam/input.h"
 #include "game/camera/gd_timeline.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
+#include "rage/time_manager.hpp"
 
 using rage::rlStatsReader;
 using rage::rlStatsView;

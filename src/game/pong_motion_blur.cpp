@@ -11,7 +11,9 @@
 
 #include "game/ball/ball_spin.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/camera/camera_viewport.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_level_data.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/level/lvl_table.hpp"
 #include "game/player/pong_player.hpp"
@@ -20,14 +22,17 @@
 #include "game/pong_level_view.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/d3d_device.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_effect.hpp"
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
+#include "graphics/grc_texture.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "platform/layout.h"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/grmodel/grm_shader.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -41,10 +46,7 @@ TT_ASSERT_SIZE(pongMotionBlur, 0x189E0);
 
 extern "C" {
 struct gmBallNode;
-extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 }
-extern void* g_pHudOverlay;     // @ 0x825EBAA0  the current cameraViewport
-extern void* g_pPlayerMgr;      // @ 0x82606430
 void pongLevel_SetAmbientCube(int group);          // @ 0x820FFF78  ambient light of a light group
 
 sysParam PARAM_nomotionblur("nomotionblur");    // @ 0x825CA0F0
@@ -63,7 +65,7 @@ static constexpr float kDefaultScale = 4.0f / 255.0f;
 static constexpr float kMaxBoneIndex = 255.0f;
 
 static cameraViewport& Viewport() {
-    return *static_cast<cameraViewport*>(g_pHudOverlay);
+    return *g_pHudOverlay;
 }
 
 static void SetIdentity() {
@@ -110,7 +112,7 @@ void pongMotionBlur::Init() {
     m_prevFrameSkelMatricesVar = grcEffect::LookupGlobalVar("prevFrameSkelMatrices", false);
     m_blurScaleVar = m_pShader->m_effect.LookupVar("blurScale", true);
 
-    const pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
+    const pongPostEffects& effects = *g_renderContext;
     const int width = effects.m_width;
     const int height = effects.m_height;
     grcRenderTargetParams params = {};
@@ -195,7 +197,7 @@ void pongMotionBlur::SetVariables(float scale, float strength) const {
 /** pongMotionBlur::SetScreenSize @ 0x820FD610 | size: 0xE4 */
 void pongMotionBlur::SetScreenSize() const {
     if (m_screenSizeVar >= 0) {
-        const pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
+        const pongPostEffects& effects = *g_renderContext;
         const float texelWidth = 1.0f / static_cast<float>(effects.m_width);
         const float texelHeight = 1.0f / static_cast<float>(effects.m_height);
         grcEffect::SetGlobalVar(m_screenSizeVar, FXLConstant{{texelWidth, texelHeight, (texelWidth + 1.0f) * 0.5f,
@@ -263,7 +265,7 @@ void pongMotionBlur::End() {
         }
 
         // Continues with a new surface that has the same picture.
-        pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
+        pongPostEffects& effects = *g_renderContext;
         effects.EndCourt();
         s_pCourt = effects.m_pCourt;
         effects.Begin(false, true, true);
@@ -373,7 +375,7 @@ void pongMotionBlur::DrawNet(bool usesNetVariant) const {
     g_pGrmOverrideShader = nullptr;
     g_grmForcedVariant = usesNetVariant ? m_netVariant : -1;
     // With a level of its own there is no net; the original then calls through a null pointer.
-    lvlTable* const pTable = pongShowsFrontEndLevel() ? nullptr : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
+    lvlTable* const pTable = pongShowsFrontEndLevel() ? nullptr : g_pLevelMgr->m_pTable;
     pTable->DrawNet();
     g_grmForcedVariant = -1;
 }

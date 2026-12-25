@@ -11,8 +11,7 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/rage_allocator.h"
-
-extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1
+#include "physics/ph_bound.hpp"
 
 
 /** @ 0x8228DE80 | size: 0x7C */

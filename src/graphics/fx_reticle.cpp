@@ -19,12 +19,12 @@
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/pong_message.hpp"
+#include "graphics/grc_texture.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern void* g_pPlayerMgr;                                          // @ 0x82606430
-extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
 
 extern "C" int32_t fiStream_Close(fiStream* stream);          // @ 0x822E3B38
 
@@ -36,7 +36,7 @@ namespace {
 constexpr float kBaseGridDepth = 0.001f;
 
 void SetIdentityWorldMatrix() {
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 }
 
 /** One tile, made smaller on each side by `margin`. */
@@ -269,7 +269,7 @@ void fxReticle::Render(int) {
 
 /** fxReticle::DrawGrids @ 0x82384C00 | size: 0x5A8 */
 void fxReticle::DrawGrids(int slot) {
-    const PlayerManagerView* const manager = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
+    const PlayerManagerView* const manager = g_pPlayerMgr;
     const pongPlayer* const player = manager->m_pPlayers[manager->m_slotPlayers[slot]];
     const shotTarget* const tracker = player->m_pShotTarget;
     const pongSwingGrid& grid = m_usesGridA != 0 ? tracker->m_gridA : tracker->m_gridB;

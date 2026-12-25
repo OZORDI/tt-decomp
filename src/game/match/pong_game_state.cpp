@@ -31,11 +31,15 @@
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/match/match_logic_common.hpp"
+#include "game/pong_shell.hpp"
+#include "game/screen_capture.hpp"
+#include "game/screen_transition.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 
-extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
-extern float g_swingPracticeFadeTime;       // @ 0x825C9A28
 extern uint8_t g_canSkipCutScenes;          // @ 0x825C2CDB
-extern "C" uint8_t g_pauseFlag;             // @ 0x82606670
+uint8_t g_pauseFlag = 0;  // @ 0x82606670
 extern sysParam PARAM_nodof;                // @ 0x825CA360
 
 sysParam g_forceSpectator("forcespectator");    // @ 0x825D1768
@@ -46,7 +50,7 @@ namespace {
 /** The effects that only a match has. */
 void SetMatchEffects(bool enabled) {
     if (!PARAM_nodof.IsSet()) {
-        static_cast<pongPostEffects*>(g_renderContext)->m_bHasDepthOfField = enabled;
+        g_renderContext->m_bHasDepthOfField = enabled;
     }
     g_pLightShaftMgr->m_bEnabled = enabled;
     g_pLightGlowMgr->m_bEnabled = false;

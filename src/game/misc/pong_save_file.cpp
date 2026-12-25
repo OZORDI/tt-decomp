@@ -32,8 +32,10 @@
 #include "rage/sys_param.hpp"
 #include "ui/localized_text.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/pong_shell.hpp"
 
-extern gameLoop* g_pShell;                  // @ 0x825EAB30
+pongSaveFile* g_pSaveFile = nullptr;  // @ 0x8271A350
+
 mcMemcardControl* g_pMemcardControl = nullptr;                                        // @ 0x8271A7C0
 
 extern "C" {

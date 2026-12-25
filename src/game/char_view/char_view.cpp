@@ -29,17 +29,20 @@
 #include "physics/ph_archetype_internal.hpp"
 #include "physics/ph_world.hpp"
 #include "../audio/pong_audio_manager.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/misc/asset_versions.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/player_char_data.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
 #include "physics/ph_rotation.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/fiAssetManager.hpp"
 
-extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
-extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
-extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 
 
@@ -98,7 +101,7 @@ void PlayMusic(const char* name) {
 }
 
 pongCameraMgr* GetCameraManager() {
-    return static_cast<pongCameraMgr*>(g_pCameraMgr);
+    return g_pCameraMgr;
 }
 
 /** The camera of the viewer, which has to be the active one. */
@@ -341,7 +344,7 @@ void pongCharViewContext::Enter() {
     m_pHud->SetArrowsHidden(FindCharacter(1) == m_character);
     m_isUnlockChanged = 0;
 
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kCharacterCamera);
+    g_pCameraMgr->SetCamera(pongCameraMgr::kCharacterCamera);
     charViewCS* const camera = GetCamera();
     camera->m_controller = m_controller;
     if (camera->m_pSettings == nullptr) {
@@ -697,7 +700,7 @@ void pongCharViewState::onExitState(int nextState) {
     case GAME_STATE_FRONTEND:
         GetContextManager()->RequestPop();
         StopAllCharacterLoad(GetPlayerManager());
-        static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kMatchCamera);
+        g_pCameraMgr->SetCamera(pongCameraMgr::kMatchCamera);
         ResetViewBound(m_pContext, nullptr);
         g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 0;

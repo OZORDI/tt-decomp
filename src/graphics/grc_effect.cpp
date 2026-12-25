@@ -16,6 +16,7 @@
 #include "rage/fiStreamBuf.h"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
+#include "graphics/d3d_device.hpp"
 
 
 FXLEffectPool* grcEffect::s_pPool = nullptr;
@@ -28,7 +29,6 @@ int32_t        grcEffect::s_globalVarCount = 0;
 grcEffect g_imEffect;
 FXLHANDLE g_imDiffuseTexture = 0;
 
-extern "C" grcTexture* g_pNoneTexture;    // @ 0x825EBA20  used where a texture is missing
 
 static const char kSubfolder[] = "fxl_final";
 

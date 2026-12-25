@@ -12,22 +12,22 @@
 #include <cmath>
 #include <initializer_list>
 
-extern int32_t  g_cameraState;            // @ 0x825C5EB8
-extern float    g_cameraCounterLimit;     // @ 0x825C5EBC — no code writes this; initially 99999
-extern float    g_cameraTimeLimit;        // @ 0x825C5EC0 — look-ahead limit; 99999 = none
-extern float    g_cameraTransitionTime;   // @ 0x826064BC — clock value at the last transition
-extern int32_t  g_cameraOnceTimerState;   // @ 0x826064C0 — 2 disables the once-timers
-extern int32_t  g_cameraHitCount;         // @ 0x826064C4 — paddle hits since the last transition
-extern float    g_cameraBallSpeedScale;   // @ 0x826064C8 — divisor for the ball's z travel
-extern uint8_t  g_swapNearFar;            // @ 0x826064CC — swaps the near/far sides
-extern uint8_t  g_isPreviousCameraRequested;        // @ 0x826064CD
-extern uint8_t  g_isNextCameraRequested;        // @ 0x826064CE
-extern uint32_t g_cameraShotMasks;        // @ 0x826064D0
-extern float    g_cameraBallPosPrev[4];   // @ 0x82619AD0
-extern float    g_cameraBallPos[4];       // @ 0x82619AE0
-extern uint8_t  g_poiInFrustumPPBB;       // @ 0x825EDD3E
-extern uint8_t  g_poiInFrustumPPB;        // @ 0x825EDD3F
-extern uint8_t  g_poiInFrustumPPBA;       // @ 0x825EE294
+int32_t g_cameraState = -1;  // @ 0x825C5EB8
+float g_cameraCounterLimit = 99999.0f;  // @ 0x825C5EBC
+float g_cameraTimeLimit = 99999.0f;  // @ 0x825C5EC0
+float g_cameraTransitionTime = 0.0f;  // @ 0x826064BC
+int32_t g_cameraOnceTimerState = 0;  // @ 0x826064C0
+int32_t g_cameraHitCount = 0;  // @ 0x826064C4
+float g_cameraBallSpeedScale = 0.0f;  // @ 0x826064C8
+uint8_t g_swapNearFar = 0;  // @ 0x826064CC
+uint8_t g_isPreviousCameraRequested = 0;  // @ 0x826064CD
+uint8_t g_isNextCameraRequested = 0;  // @ 0x826064CE
+uint32_t g_cameraShotMasks = 0;  // @ 0x826064D0
+float g_cameraBallPosPrev[4] = {};  // @ 0x82619AD0
+float g_cameraBallPos[4] = {};  // @ 0x82619AE0
+uint8_t g_poiInFrustumPPBB = 0;  // @ 0x825EDD3E
+uint8_t g_poiInFrustumPPB = 0;  // @ 0x825EDD3F
+uint8_t g_poiInFrustumPPBA = 0;  // @ 0x825EE294
 
 namespace {
 

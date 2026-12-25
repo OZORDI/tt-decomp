@@ -7,13 +7,16 @@
 
 #include "game/match/match_timing.hpp"
 #include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/random_order.hpp"
 #include "rage/debug_log.h"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
@@ -117,7 +120,7 @@ void aiPlayer::AddPositionError(vec3* position) const {
  */
 void aiPlayer::UpdateWander() {
     vec3 position = RestPosition(m_pPlayer);
-    m_wanderTimeLeft -= g_cm_frameTime;
+    m_wanderTimeLeft -= g_timeManager.m_frameTime;
     const pongPlayer* opponent = GetOpponent(m_pPlayer);
     if (opponent && opponent->m_playMode == PLAY_MODE_WAITING) {
         WalkTo(&position, kWalkHoldTime, 0.25f);

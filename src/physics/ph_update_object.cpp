@@ -9,6 +9,7 @@
  */
 
 #include "game/camera/pong_camera.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_reflections.hpp"
 #include "graphics/draw_frames.h"
@@ -19,9 +20,6 @@
 #include "ph_physics.hpp"
 
 #include <string.h>
-
-extern void* g_pCameraMgr;     // @ 0x8260641C
-extern void* g_pDrawBucketManager;  // @ 0x826064F4
 
 
 struct pongDrawBucketManager;
@@ -119,7 +117,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     uint8_t lodLevel = 0;
     float sortKey = 0.0f;
     if (!skipVisibilityTest) {
-        const cameraViewport* const viewport = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
+        const cameraViewport* const viewport = g_pCameraMgr->m_pView->m_pCamera->m_pViewport;
         if (drawable->IsVisible(reinterpret_cast<const rage::Matrix34&>(*matrix), *viewport, lodLevel, &sortKey) == 0) {
             SaveDrawData();
             return;
@@ -129,7 +127,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     m_sortKey = sortKey;
     m_lod = lodLevel;
     const uint32_t bucketMask = drawable->GetBucketMask(lodLevel);
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(this, bucketMask);
+    g_pDrawBucketManager->AddEntry(this, bucketMask);
 }
 
 /** phDemoObject::DrawShadow @ 0x8227D898 | size: 0xC8 — draws into the shadow map, enlarged by `scale` */
@@ -170,7 +168,7 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
     }
 
     alignas(16) phMat44 drawMatrix = *matrix;
-    pongReflections* const reflections = static_cast<pongReflections*>(g_animState);
+    pongReflections* const reflections = g_animState;
     if (reflections->m_bIsDrawing) {
         Matrix_PostMultiply(&drawMatrix, &reflections->m_mirror);
     }

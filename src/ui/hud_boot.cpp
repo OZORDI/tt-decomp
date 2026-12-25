@@ -10,8 +10,8 @@
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "xam/xapi.h"
+#include "game/misc/asset_versions.hpp"
 
-extern int g_bootScreenVersion;                 // @ 0x82606528  "BootScreen" in versions.xml
 
 sysParam g_noBootMovies("nobootmovie");        // @ 0x825CBCAC
 

@@ -17,8 +17,12 @@
 #include "pong_overlays.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/screen_transition.hpp"
+#include "game/cutscene/cutscene_manager.hpp"
+#include "game/camera/inline_cinematics.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "graphics/pong_light_glow.hpp"
 
-extern void* g_pInlineCinematics;               // @ 0x82606424  pongInlineCinematics
 
 using namespace matchLogic;
 
@@ -555,7 +559,7 @@ void gmLogicSpectator::stateReplay::onEnterState(int previousState) {
             Swipe();
         }
     }
-    static_cast<pongInlineCinematics*>(g_pInlineCinematics)->Reset();
+    g_pInlineCinematics->Reset();
     gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "gmLogicSpectator::stateReplay::onEnterState");
     if (isShown) {
         StartReplay();

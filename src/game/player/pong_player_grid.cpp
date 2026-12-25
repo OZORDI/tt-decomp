@@ -10,8 +10,10 @@
 
 using namespace pongGuest;
 
-extern float g_blendCurveOffset;      // @ 0x825C8078  0.01 once initialised
-extern float g_swingSlotGridDefault;  // @ 0x825CAF7C
+vec3 g_gridCellOffset = {};  // @ 0x82606720
+
+float g_blendCurveOffset = 0.01f;  // @ 0x825C8078
+float g_swingSlotGridDefault = 0.001f;  // @ 0x825CAF7C
 
 static constexpr float kCellSize     = 1.0f / 3.0f;  // @ 0x825C806C
 static constexpr float kHalfCellSize = 1.0f / 6.0f;  // @ 0x82079D1C

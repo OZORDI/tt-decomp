@@ -8,12 +8,12 @@
 #include <cstdint>
 
 #include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
 #include "game/screen_capture.hpp"
 #include "game/screen_transition.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 
-extern gameLoop* g_pShell;                  // @ 0x825EAB30
 
 extern void SendContextMessage(int message, int targets, int argumentCount, int arguments);  // @ 0x8225E6E0
 

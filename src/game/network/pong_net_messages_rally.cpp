@@ -5,6 +5,7 @@
 #include "anim/pcr_serve_blender.hpp"
 #include "game/player/pong_blender.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/locomotion_controller.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
@@ -21,11 +22,6 @@
 #include "game/network/pong_remote_player.hpp"
 #include "game/match/event_targets.hpp"
 #include "rage/debug_log.h"
-
-extern "C" {
-
-extern float g_ballHitTime;                   // @ 0x8260657C
-}
 
 
 namespace {

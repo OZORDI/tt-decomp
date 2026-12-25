@@ -15,6 +15,7 @@
 #include "platform/layout.h"
 #include "rage/data/resource_map.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/fiAssetManager.hpp"
 
 #include <new>
 #include <string.h>
@@ -23,9 +24,8 @@
 struct AnimInstanceRef;
 int ReleaseAnimInstance(AnimInstanceRef* object);  // drops a reference @ 0x820C36A8, in clip_player.cpp
 
-extern void* g_pCurrentTextureDictionary;  // @ 0x8271A378  here: the current texture dictionary
-extern int32_t g_loadedTristripCount;    // @ 0x825EB18C
-extern int32_t g_loadedVertexCount;      // @ 0x825EAB84
+int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
+int32_t g_loadedVertexCount = 0;  // @ 0x825EAB84
 
 namespace {
 

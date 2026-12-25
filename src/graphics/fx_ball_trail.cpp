@@ -24,7 +24,10 @@
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "graphics/color.hpp"
+#include "graphics/draw_frames.h"
+#include "rage/fiAssetManager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -32,8 +35,6 @@
 
 using namespace pongGuest;
 
-extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
 
 extern int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
@@ -246,7 +247,7 @@ void fxTrail::AddSection(const vec3* end, const vec3* endBefore, const vec3* oth
 void fxTrail::UpdateFade() {
     if (!(m_fadeTime >= 0.0f))
         return;
-    m_fadeTime -= g_cm_frameTime;
+    m_fadeTime -= g_timeManager.m_frameTime;
     if (m_fadeTime < 0.0f)
         Reset();
     else
@@ -320,14 +321,14 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
     const int frame = g_phFrameCounter;
     if (m_frameCounts[frame] < 2)
         return;
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_SetTexture(0, 0, g_pNoneTexture);
     grcSetState(grcsBlendSet, grcbsAdd);
     grcSetState(7, 0);
 
     const bool isVolume = m_pData->m_drawAsVolume;
     if (m_pData->m_refractTrail) {
-        const pongPostEffects* const effects = static_cast<const pongPostEffects*>(g_renderContext);
+        const pongPostEffects* const effects = g_renderContext;
         if (!effects->m_bIsDrawingCourt) {
             if (m_pShader->m_fbDlTexVar != 0)
                 m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_fbDlTexVar, effects->m_pCourt);

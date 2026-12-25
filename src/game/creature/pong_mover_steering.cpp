@@ -14,12 +14,12 @@
 #include "pong_mover.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern "C" float g_cm_frameRate;                                  // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern float pongMover_GetMaxSpeed(const pongMover* mover);         // @ 0x820CB4D0
 extern float pongMover_GetMaxAcceleration(const pongMover* mover);  // @ 0x820CB368
 
@@ -156,7 +156,7 @@ vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover) {
         *out = *FromGuest<SteeringFunction>(mover->m_steeringCallback)(&velocity, FromGuest<void*>(mover->m_steeringObject), limit);
         return out;
     }
-    float speed = sqrtf(distanceSquared) * g_cm_frameRate;
+    float speed = sqrtf(distanceSquared) * g_timeManager.m_frameRate;
     if (speed > limit)
         speed = limit;
     const vec3 direction = NormalizeOrZero(way);
@@ -182,7 +182,7 @@ void pongMover_UpdateSpeedUp(pongMover* mover) {
             mover->m_usesSpeedUpAcceleration = 0;
             return;
         }
-        mover->m_standingTime += g_cm_frameTime;
+        mover->m_standingTime += g_timeManager.m_frameTime;
         if (mover->m_standingTime > kStandingTime) {
             mover->m_speedUpTime = 0.0f;
             previousX = 0.0f;
@@ -195,7 +195,7 @@ void pongMover_UpdateSpeedUp(pongMover* mover) {
 
     bool isOver = previousX * stickX < 0.0f || previousZ * stickZ < 0.0f;
     if (!isOver && mover->m_isSpeedingUp) {
-        mover->m_speedUpTime += g_cm_frameTime;
+        mover->m_speedUpTime += g_timeManager.m_frameTime;
         isOver = mover->m_speedUpTime >= g_moverSpeedUpTime;
     }
     if (isOver) {

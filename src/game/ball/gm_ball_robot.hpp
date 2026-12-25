@@ -54,4 +54,4 @@ private:
     float             m_fromAngle = 0.0f;                   // +0x24C
 };
 
-extern gmBallRobot* g_pBallRobot;                           // @ 0x826063A4
+extern gmBallRobot* g_pBallRobot;  // @ 0x826063A4

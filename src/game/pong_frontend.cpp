@@ -50,14 +50,16 @@
 #include "ui/hud_leaderboard.hpp"
 #include "ui/movies.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
+#include "game/screen_capture.hpp"
+#include "game/screen_transition.hpp"
+#include "graphics/draw_frames.h"
+#include "graphics/grc_device.hpp"
 
-extern pongStatsContext* g_pStatsContext;           // @ 0x8260662C
-extern void* g_pShotDataMgr;                        // @ 0x8271A314  camera shots and shot sets
-extern void* g_pCamShotMgr;                         // @ 0x8271A318
-extern void* g_pCameraMgr;                          // @ 0x8260641C
-extern int32_t g_frontEndVersion;                   // @ 0x8260650C  numbers of the movies in versions.xml
-extern int32_t g_leaderboardVersion;                // @ 0x82606524
-extern int32_t g_listHudVersion;                    // @ 0x82606544
+pongStatsContext* g_pStatsContext = nullptr;  // @ 0x8260662C
 extern sysParam g_winningScore;                     // @ 0x825CB208  "winningscore"
 extern sysParam g_gamesPerMatch;                    // @ 0x825CB21C  "gamespermatch"
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
@@ -276,9 +278,9 @@ void pongFrontendContext::Load() {
 /** pongFrontendContext::Restart @ 0x8230D770 | size: 0x1E8 */
 void pongFrontendContext::Restart(bool isReturning) {
     g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
-    camShotMgr* const shots = static_cast<camShotMgr*>(g_pCamShotMgr);
+    camShotMgr* const shots = g_pCamShotMgr;
     shots->m_shotSetIndex = m_shotSet;
-    shots->SetShot(static_cast<const gdShotDataMgr*>(g_pShotDataMgr)->m_shotSets[m_shotSet]);
+    shots->SetShot(g_pShotDataMgr->m_shotSets[m_shotSet]);
 
     for (int slot = 0; slot < PlayerManagerView::SLOT_COUNT; ++slot) {
         int32_t isVisible = 0;
@@ -308,7 +310,7 @@ void pongFrontendContext::Restart(bool isReturning) {
 /** pongFrontendContext::OnActivate @ 0x8230D198 | size: 0xDC */
 bool pongFrontendContext::OnActivate() {
     RegisterMessageSink(this, kFrontendSelector);
-    m_shotSet = static_cast<const gdShotDataMgr*>(g_pShotDataMgr)->FindShotSet("Frontend");
+    m_shotSet = g_pShotDataMgr->FindShotSet("Frontend");
 
     m_pLeaderboards->Activate();
     m_pStats->Activate();
@@ -432,7 +434,7 @@ void pongFrontendContext::OnUpdate() {
     if (m_pLive != nullptr && m_pHud != nullptr) {
         m_pLive->Update(m_pHud);
     }
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->Update();
+    g_pCameraMgr->Update();
     if (m_pHud->HasPageChanged()) {
         PageChanged(page);
     }

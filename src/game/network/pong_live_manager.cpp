@@ -21,6 +21,8 @@
 #include "game/match/event_targets.hpp"
 #include "rage/debug_log.h"
 
+pongLiveManager* g_pLiveManager = nullptr;  // @ 0x8271A7B0
+
 
 namespace {
 

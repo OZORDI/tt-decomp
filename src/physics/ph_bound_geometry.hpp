@@ -5,7 +5,6 @@
 
 #include "ph_bound_layout.hpp"
 
-extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1
 
 bool phBoundGeometry_FindSphereContact(const phVec4* center, float radius, const phBoundPolyhedron* bound,
                                        phSegmentHit* hit);  // @ 0x822B4D20

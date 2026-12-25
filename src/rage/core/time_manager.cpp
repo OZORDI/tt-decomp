@@ -6,6 +6,22 @@
 
 #include "rage/time_base.h"
 
+rage::sysTimeManager g_timeManager = {  // @ 0x825CAEB8
+    .m_vtable = 0x82038CA8,
+    .m_frameTime = 1.0f / 60.0f,
+    .m_frameRate = 60.0f,
+    .m_fixedFrameRate = 60.0f,
+    .m_fixedFrameTime = 1.0f / 60.0f,
+    .m_maxFrameTime = 0.1f,
+    .m_minFrameTime = 0.0001f,
+    .m_wasFasterThanFixed = 1,
+    .m_isFirstFrame = true,
+    .m_measuredFrameTime = 1.0f / 60.0f,
+    .m_timeScale = 1.0f,
+    .m_realFrameTime = 1.0f / 60.0f,
+    .m_realMeasuredFrameTime = 1.0f / 60.0f,
+};
+
 namespace rage {
 
 static constexpr float kSecondsPerTick = 2.00501251e-08f;    // @ 0x8202D998

@@ -25,18 +25,18 @@
 #include "../pong_shell.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <cstdio>
 
 using namespace pongGuest;
 
-extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  1/60
-extern "C" uint32_t g_frameNumber;           // @ 0x825CAEE0  number of the frame
 
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-extern void* g_pIntensityMgr;    // @ 0x8271A308
+plyrIntensityMgr* g_pIntensityMgr = nullptr;  // @ 0x8271A308
 
 namespace rage {
 struct cmVec4;
@@ -118,8 +118,8 @@ bool IsFarLunge(int32_t hitZone) {
 
 /** Whether more than `seconds` have passed since a frame. */
 bool HasPassed(uint32_t sinceFrame, float seconds) {
-    const uint32_t frames = g_frameNumber - sinceFrame;
-    return static_cast<float>(static_cast<int64_t>(frames)) > seconds / g_audRealFrameTime;
+    const uint32_t frames = g_timeManager.m_frame - sinceFrame;
+    return static_cast<float>(static_cast<int64_t>(frames)) > seconds / g_timeManager.m_realFrameTime;
 }
 
 int32_t FindLevel(float share, const float (&ranges)[5]) {
@@ -214,7 +214,7 @@ void plyrIntensityMgr::Update() {
 
     if (g_pReplayMgr->m_state == gdReplayMgr::kRecording && !g_pCutScenePlayer->m_isPlaying &&
         m_isDecaying) {
-        const float step = g_cm_frameTime;
+        const float step = g_timeManager.m_frameTime;
         for (int32_t i = 0; i < 2; ++i) {
             m_pointDecayTime[i] -= step;
             m_gameDecayTime[i] -= step;
@@ -230,7 +230,7 @@ void plyrIntensityMgr::Update() {
     }
 
     if (!m_isDeepRallyFalling && m_rallyCount >= m_deepRallyCount) {
-        m_deepRallyTime += g_audRealFrameTime;
+        m_deepRallyTime += g_timeManager.m_realFrameTime;
         if (m_deepRallyTime > g_deepRallyTimerSeconds) {
             PostEvent(msgIntensity::kDeepRallyBeginDescent, kToAll);
             m_deepRallyTime = 0.0f;
@@ -239,7 +239,7 @@ void plyrIntensityMgr::Update() {
         }
     }
     if (m_isDeepRallyFalling) {
-        Float_Approach(&m_deepRally, 1.0f, 1.0f / g_deepRallyDescentTime, g_audRealFrameTime);
+        Float_Approach(&m_deepRally, 1.0f, 1.0f / g_deepRallyDescentTime, g_timeManager.m_realFrameTime);
         if (m_deepRally >= 1.0f && !m_hasDeepRallyFallen) {
             PostEvent(msgIntensity::kDeepRallyEndDescent, kToAll);
             m_hasDeepRallyFallen = 1;
@@ -249,9 +249,9 @@ void plyrIntensityMgr::Update() {
     // Both players have reached the third step of their meters.
     gdGameData* const slots = MatchSlots();
     if (slots->m_onFire[0][2].m_isSet && slots->m_onFire[1][2].m_isSet)
-        Float_Approach(&m_deepFocus, 1.0f, 1.0f / g_deepFocusDescentTime, g_audRealFrameTime);
+        Float_Approach(&m_deepFocus, 1.0f, 1.0f / g_deepFocusDescentTime, g_timeManager.m_realFrameTime);
     else
-        Float_Approach(&m_deepFocus, 0.0f, 10.0f, g_audRealFrameTime);     // @ 0x825C8A50
+        Float_Approach(&m_deepFocus, 0.0f, 10.0f, g_timeManager.m_realFrameTime);     // @ 0x825C8A50
 }
 
 /** Intensity of the point for both players together, within the maximum. */
@@ -325,7 +325,7 @@ void plyrIntensityMgr::HandlePointStart() {
 
 /** The later the game in the match, the higher the intensity it starts with. */
 void plyrIntensityMgr::HandleGameStart() {
-    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* const score = g_pMatchData;
     const gdGameData* const slots = MatchSlots();
     m_isGameOver = 0;
     m_gameNumber = score->m_games[1] + score->m_games[0] + 1;
@@ -591,7 +591,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     case msgGame::kGamePointA:
     case msgGame::kGamePointB: {
         PostEvent(msgIntensity::kGamePoint, id == msgGame::kGamePointA ? 1 : 2);
-        const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+        const MatchData* const score = g_pMatchData;
         const int32_t pointsToWin = MatchSlots()->m_pointsToWin;
         if (score->m_points[0] >= pointsToWin && score->m_points[1] >= pointsToWin)
             m_isShowForced = 1;
@@ -639,13 +639,13 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     case MESSAGE_SWING_MISSED:
         if (HasPassed(g_lastMissedSwingFrame, 2.0f))
             HandleMissedSwing(message->GetPlayerID());
-        g_lastMissedSwingFrame = g_frameNumber;
+        g_lastMissedSwingFrame = g_timeManager.m_frame;
         break;
     case MESSAGE_BALL_ON_BODY_A:
     case MESSAGE_BALL_ON_BODY_B:
         if (HasPassed(g_lastBallHitPlayerFrame, 3.0f))  // @ 0x825C2EA0
             PostEvent(msgIntensity::kBallHitPlayer, kToAll);
-        g_lastBallHitPlayerFrame = g_frameNumber;
+        g_lastBallHitPlayerFrame = g_timeManager.m_frame;
         break;
     default:
         break;
@@ -672,7 +672,7 @@ void plyrIntensityMgr::RaiseBoth(float gdCharIntensityFactors::*factor) {
 
 /** After a point: an exciting one raises the intensity of the game, a dull one lowers it. */
 void plyrIntensityMgr::UpdateGameIntensities() {
-    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* const score = g_pMatchData;
     const gdGameData* const slots = MatchSlots();
     for (int32_t i = 0; i < 2; ++i) {
         const gdCharIntensityFactors& factors = Factors(this, i);

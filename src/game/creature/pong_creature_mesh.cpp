@@ -8,9 +8,11 @@
 #include <vector>
 
 #include "anim/pong_blend_shape_controller.hpp"
+#include "game/camera/camera_viewport.hpp"
 #include "creature_internal.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/pong_graphics_manager.hpp"
+#include "graphics/draw_frames.h"
 #include "pong_creature_inst.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
@@ -84,7 +86,7 @@ void pongCreature::DrawDepth() const {
                 continue;
             }
             shader->BeginDraw(0, true, 0);
-            auto* const viewport = static_cast<cameraViewport*>(g_pHudOverlay);
+            auto* const viewport = g_pHudOverlay;
             if (model->m_bMemExport) {
                 if (current != kIdentity) {
                     viewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);

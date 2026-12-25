@@ -40,6 +40,7 @@
 #include "game/match/gm_logic.hpp"
 #include "game/match/singles_match.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 
 #include <cmath>
 
@@ -50,11 +51,7 @@ namespace rage { struct phCollider; }
 
 static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time limit for the serve
 
-extern void*    g_pAudioManager;           // @ 0x82606410
-extern uint8_t  g_isServeMeterRunning;     // @ 0x8260642F
 sysParam g_optionNoPonytail("noponytail");  // @ 0x825CAF68
-extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
-
 
 extern rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
 extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);     // @ 0x8218EAA8
@@ -262,7 +259,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
     if (player->m_isServeStarted.m_isSet)
         player->m_isServeReminderDone = 1;
 
-    const float elapsed = g_gameTime - player->m_preServeStartTime;
+    const float elapsed = g_timeManager.m_time - player->m_preServeStartTime;
     if (!player->m_isServeReminderDone && player->m_preServeStartTime >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
         if (g_pGameData->m_bHost && g_gameLogicType == GAME_LOGIC_MATCH) {
             const int32_t voice = ReadGuestPtr<aRandomizer>(g_pAudioManager, 0x90)->Next();
@@ -349,7 +346,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     }
 
     if (player->m_pStrings)
-        player->m_pStrings->Update(g_cm_frameTime);
+        player->m_pStrings->Update(g_timeManager.m_frameTime);
     const bool hasHair = player->m_pHair && !g_optionNoPonytail.IsSet();
     const bool hasAccessories = player->m_accessoryCount != 0;
     if (hasHair) {
@@ -452,9 +449,9 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
             else if (!(random < tuning.m_rallyFootworkProbabilities[1] + chanceA))
                 sound = msgAudio::kFootScuff;
         }
-        if (g_gameTime - feet.m_lastSoundTime > tuning.m_footworkMinTime) {
+        if (g_timeManager.m_time - feet.m_lastSoundTime > tuning.m_footworkMinTime) {
             PostGameMessagef(sound, SlotMask(player->m_inputSlotIdx), "ffff", 1.0f, 1.0f, 1.0f, 1.0f);
-            feet.m_lastSoundTime = g_gameTime;
+            feet.m_lastSoundTime = g_timeManager.m_time;
         }
     }
     for (int foot = 0; foot < kFootCount; ++foot) {

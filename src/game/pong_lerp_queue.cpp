@@ -6,12 +6,14 @@
 #include "game/pong_lerp_queue.hpp"
 
 #include "anim/pcr_swing.hpp"
+#include "game/camera/replay_data.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -19,7 +21,6 @@
 
 using namespace pongGuest;
 
-extern uint8_t g_isReplayInterpolationDisabled;        // @ 0x8260648C  zero in the image
 
 namespace {
 
@@ -267,7 +268,7 @@ gdBallPredictSample* pongLerpQueue::Sample(float time) {
  */
 void SwingPlan_UpdateInTime(SwingPlan* state, float minimumTime) {
     const float timeLeft = state->m_snapshot.m_time - g_pongMatchTiming->m_time;
-    if (timeLeft > minimumTime && state->m_timeUntilStart > g_cm_frameTime)
+    if (timeLeft > minimumTime && state->m_timeUntilStart > g_timeManager.m_frameTime)
         state->m_flags |= 0x02;
     else
         state->m_flags &= 0xFD;

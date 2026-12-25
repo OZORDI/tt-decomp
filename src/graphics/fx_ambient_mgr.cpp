@@ -16,6 +16,8 @@
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/pong_shell.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
@@ -26,7 +28,8 @@
 #include "rage/resource_memory.hpp"
 #include "rage/sys_param.hpp"
 
-extern gameLoop* g_pShell;                              // @ 0x825EAB30
+fxAmbientMgr* g_pAmbientMgr = nullptr;  // @ 0x8260668C
+
 
 extern "C" void XMemFree(void* memory, uint32_t attributes);        // @ 0x820C02D0
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
@@ -312,7 +315,7 @@ void fxAmbientMgr::LoadLevel() {
 
     fiAssetManager_PushFolder(&g_assetManager, kAmbientFolder);
     if (pLevel != nullptr) {
-        const lvlLevelMgr& levels = *static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+        const lvlLevelMgr& levels = *g_pLevelMgr;
         const lvlLevel* const pModel = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
         m_pLevelAnimations = pModel != nullptr ? pModel->m_pAnimations : nullptr;
         if (isNew) {

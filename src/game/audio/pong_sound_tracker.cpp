@@ -8,6 +8,7 @@
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/debug_log.h"
+#include "rage/audio/aud_control_mgr.hpp"
 
 /** @ 0x821BCB20 | size: 0x18 — a jump table with the cases 0x821BCB48, 0x821BCB7C, 0x821BCBAC and 0x821BCBD0. */
 static void GetSoundPosition(int32_t player, rage::audVector* pPosition, pongSoundPoint point) {

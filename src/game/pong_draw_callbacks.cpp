@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "game/camera/camera_viewport.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
 #include "game/data/player_slots.hpp"
@@ -17,24 +18,23 @@
 #include "game/pong_post_effects.hpp"
 #include "game/pong_reflections.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_light_shaft.hpp"
 #include "graphics/gamma_control.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
+#include "graphics/grc_texture.hpp"
 #include "graphics/pong_light_glow.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 extern "C" {
 }
-extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
-extern void* g_pIntensityMgr;                   // @ 0x8271A308
-extern void* g_pPlayerMgr;                      // @ 0x82606430
 bool Float_Approach(float* pValue, float target, float rate, float timeStep);       // @ 0x820C99B0  approaches
 
 static bool HasPostEffect(uint32_t effect) {
-    return (static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_postEffects[g_phFrameCounter] & effect) != 0;
+    return (g_pDrawBucketManager->m_postEffects[g_phFrameCounter] & effect) != 0;
 }
 
 static float Clamp01(float value) {
@@ -70,7 +70,7 @@ void pongPostEffects_BeginCallback() {
     }
 
     // The level follows the intensity of the match at once, and goes back slowly.
-    const float intensity = Clamp01(static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_deepFocus);
+    const float intensity = Clamp01(g_pIntensityMgr->m_deepFocus);
     float& levelIntensity = g_pLevelDataManager->m_onFireAmount;
     if (intensity > 0.0f) {
         levelIntensity = Clamp01(intensity / (0.4f / 3.0f));
@@ -78,7 +78,7 @@ void pongPostEffects_BeginCallback() {
         Float_Approach(&levelIntensity, 0.0f, 5.0f, g_timeManager.m_realFrameTime);
     }
 
-    pongReflections* const pReflections = static_cast<pongReflections*>(g_animState);
+    pongReflections* const pReflections = g_animState;
     if (hasReflections) {
         pReflections->Draw();
     } else {
@@ -87,7 +87,7 @@ void pongPostEffects_BeginCallback() {
         g_pGrcTextureFactory->UnlockRenderTarget(0, nullptr);
     }
 
-    pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
+    pongPostEffects* const pEffects = g_renderContext;
     pEffects->Begin(true, false, false);
     pongCameraMgr_UseViewport(g_pCameraMgr);
     if (!hasReflections) {
@@ -107,7 +107,7 @@ void pongPostEffects_EndCallback() {
     if (hasEffects) {
         g_pLightGlowMgr->Draw(false);
     }
-    pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
+    pongPostEffects* const pEffects = g_renderContext;
     pEffects->End();
     pEffects->Draw();
     pEffects->SetOverlayStates();
@@ -141,7 +141,7 @@ void pongPostEffects_EndCallback() {
     }
 
     // The shadows of this frame are used up.
-    for (bool(&castsShadow)[pongShadowMap::kFrameCount] : static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow) {
+    for (bool(&castsShadow)[pongShadowMap::kFrameCount] : g_pShadowMap->m_bCastsShadow) {
         castsShadow[g_phFrameCounter] = false;
     }
     grcClear(false, 0xFF000000, true, 1.0f, 0);

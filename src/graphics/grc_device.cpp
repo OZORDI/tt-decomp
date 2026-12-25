@@ -17,6 +17,20 @@
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "game/camera/camera_viewport.hpp"
+#include "graphics/d3d_device.hpp"
+
+const uint32_t g_renderStateOffsets[31] = {  // @ 0x825C8ED8  D3DRENDERSTATETYPE
+    0x28, 0x34, 0x30, 0x60, 0x48, 0x4C, 0x38, 0x2C, 0x64, 0x68, 0x3C, 0x6C,
+    0x74, 0x78, 0x7C, 0x80, 0x84, 0x88, 0x8C, 0xD4, 0x50, 0, 4, 8,
+    0xC, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24,
+};
+
+int32_t g_num2DPasses = 0;  // @ 0x825EB97C  number of open grcBeginScreenSpace calls
+D3DDevice* g_pD3DDevice = nullptr;  // @ 0x825EB988
+int32_t g_screenWidth = 1;  // @ 0x825C9014
+int32_t g_screenHeight = 1;  // @ 0x825C9018
+int32_t g_grcFrameCounter = 1;  // @ 0x825C9010
 
 extern "C" {
 void XMemFree(void* memory, uint32_t attributes);                               // @ 0x820C02D0
@@ -24,14 +38,9 @@ extern "C" void DbgBreakPoint();    // @ 0x8258662C, through a jump @ 0x82566B70
 void XGetVideoMode(void* pMode);                                                // @ 0x82585F0C
 int32_t FXLCreateEffectPool(FXLEffectPool** ppPool);                            // @ 0x824455D0
 int32_t FXLEffectPool_Release(FXLEffectPool* pPool);                            // @ 0x824456A8
-extern void*    g_pGrcDeviceAlt;            // @ 0x825EBA9C  default viewport
-extern int32_t  g_num2DPasses;              // @ 0x825EB97C  number of open grcBeginScreenSpace calls
-extern const uint32_t g_renderStateOffsets[31];  // @ 0x825C8ED8  D3DRENDERSTATETYPE
 class grmShader;
 extern grmShader* g_pActiveShader;          // @ 0x825EBA68  its technique replaces the immediate one
 }
-extern void* g_pHudOverlay;                 // @ 0x825EBAA0  current viewport
-
 
 sysParam PARAM_hdr("hdr");                          // @ 0x825CA554
 sysParam PARAM_debugshaders("debugshaders");        // @ 0x825CA568
@@ -379,7 +388,7 @@ void grcDevice_shutdown() {
 
 /** grcDevice_shutdownAlt @ 0x821540D0 | size: 0x58 */
 void grcDevice_shutdownAlt() {
-    delete static_cast<cameraViewport*>(g_pGrcDeviceAlt);
+    delete g_pGrcDeviceAlt;
     g_pGrcDeviceAlt = nullptr;
 }
 
@@ -483,7 +492,7 @@ uint32_t grcDevice_SetClipPlaneEnable(uint32_t planes) {
 void grcDevice_SetClipPlane(int index, const FXLConstant& plane) {
     s_clipPlanes[index] = plane;
 
-    const cameraMatrix44& matrix = static_cast<cameraViewport*>(g_pHudOverlay)->m_worldViewProjection;
+    const cameraMatrix44& matrix = g_pHudOverlay->m_worldViewProjection;
     cameraMatrix44 transposed;
     for (int row = 0; row < 4; ++row) {
         for (int column = 0; column < 4; ++column) {

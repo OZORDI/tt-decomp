@@ -45,13 +45,9 @@
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
 #include "game/match/event_targets.hpp"
-
-extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
-
-extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
-extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
-extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
+#include "game/match/gm_logic.hpp"
+#include "game/pong_shell.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 
 
 sysParam g_showPhysicsStats("stats");       // @ 0x825D177C
@@ -92,7 +88,7 @@ bool IsMatchState() {
 }
 
 ActiveCamera* GetActiveCamera() {
-    return static_cast<ActiveCamera*>(g_pActiveCamera);
+    return g_pActiveCamera;
 }
 
 gdReplayMgr* GetReplay() {
@@ -228,7 +224,7 @@ void pongGameContext::OnReset() {
     if (m_pTrainingHud != nullptr) {
         m_pTrainingHud->OnEnter();
     }
-    static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Reset();
+    g_pIntensityMgr->Reset();
     m_bResetDone = false;
 }
 
@@ -242,11 +238,11 @@ void pongGameContext::OnUpdate() {
         if (GetReplay()->m_state == gdReplayMgr::kRecording) {
             g_pCharEmotionManager->Update(g_timeManager.m_frameTime);
         }
-        static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Update();
+        g_pIntensityMgr->Update();
         static_cast<pongAudioManager*>(g_pAudioManager)->SetListener(
             *reinterpret_cast<const rage::audMatrix*>(GetActiveCamera()->m_pMatrix));
     } else {
-        static_cast<pongCameraMgr*>(g_pCameraMgr)->CaptureFrameViewport();
+        g_pCameraMgr->CaptureFrameViewport();
     }
 
     if (!IsWorldRunning() && (!m_bTournamentPageOpen || IsSystemOrDialogOpen())) {

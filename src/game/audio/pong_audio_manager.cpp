@@ -15,6 +15,10 @@
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
+#include "game/data/gd_char_data.hpp"
+#include "game/data/gd_options_data.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/fiAssetManager.hpp"
 
 
 /** _strupr @ 0x82433A98 */

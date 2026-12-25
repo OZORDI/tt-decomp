@@ -8,6 +8,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/match/gm_logic.hpp"
+#include "game/match/match_score.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_remote_player.hpp"
@@ -16,6 +17,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_controls.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/math/rounded_product.hpp"
@@ -25,15 +27,6 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
-
-extern "C" {
-
-extern void* g_pMatchData;                    // @ 0x825EAB2C  MatchData
-extern gameLoop* g_pShell;                    // @ 0x825EAB30
-
-extern int32_t g_gameLogicType;               // @ 0x825C9A2C
-}
-extern gdInputDataMgr* g_pInputDataMgr;    // @ 0x8271A31C
 
 
 // ── game events ─────────────────────────────────────────────────────────────
@@ -152,7 +145,7 @@ int GetNetworkMode() {
 }
 
 gmLogic* GetGameLogic() {
-    return static_cast<gmLogic*>(g_pGameLogic);
+    return g_pGameLogic;
 }
 
 int GetMatchLogicState() {
@@ -233,7 +226,7 @@ void UnlockServe(pongPlayer* player) {
 // ── match ───────────────────────────────────────────────────────────────────
 
 MatchData* GetMatch() {
-    return static_cast<MatchData*>(g_pMatchData);
+    return g_pMatchData;
 }
 
 gdGameData* GetMatchSettings() {

@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-extern uint32_t g_prngState[2];     // @ 0x825CA2C8  value, carry
+extern uint32_t g_prngState[2];  // @ 0x825CA2C8  multiply-with-carry state: value, carry
 
 /** The next number of the game's random number generator, 31 bits. Expanded inline in the original. */
 inline int32_t NextRandom() {

@@ -11,10 +11,10 @@
 #include "game/drill/help_tips.hpp"
 #include "game/match/pong_overlays.hpp"
 #include "game/pong_frontend.hpp"
+#include "game/pong_shell.hpp"
+#include "ui/hud.hpp"
 #include "hud_internal.hpp"
 
-extern hudDialog* g_pHudDialog;                 // @ 0x82606628
-extern pongStatsContext* g_pStatsContext;       // @ 0x8260662C
 
 namespace {
 

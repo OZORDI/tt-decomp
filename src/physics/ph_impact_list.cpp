@@ -6,10 +6,10 @@
 #include "ph_impact_list.hpp"
 
 #include "rage/debug_log.h"
+#include "physics/ph_bound_tree.hpp"
 
 const phVec4 g_phZeroVector = {0.0f, 0.0f, 0.0f, 0.0f};
 
-extern "C" uint32_t g_phCollisionFlags;        // @ 0x825C48E8
 
 namespace {
 

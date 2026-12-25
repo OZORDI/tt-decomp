@@ -32,22 +32,16 @@
 #include "game/drill/pong_drill.hpp"
 #include "game/creature/locomotion_controller.hpp"
 #include "game/match/gm_logic.hpp"
+#include "game/match/pong_context.hpp"
 #include "game/match/swing_practice.hpp"
 
 using namespace pongGuest;
 
 
-extern uint32_t g_messageSinkCount;     // @ 0x825F3864
-extern void*    g_messageSinks[256];    // @ 0x825F3868
-extern uint32_t g_messageSinkGroups[];  // @ 0x825F3968
-extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
-
 extern void pongMover_UpdateVelocity(void* physicsBound);                   // @ 0x820CA080
 extern void gdBallPredictManager_BlendToTarget(void* queue);                // @ 0x821D3410
 extern void pongCreature_UpdateReplay(void* creature);                      // @ 0x820C59C0
 extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
-extern void* g_pMatchData;                                                  // @ 0x825EAB2C
-extern void* g_pCameraMgr;                                                  // @ 0x8260641C
 
 /**
  * pongPlayer::HasController @ 0x8218EDB0 | size: 0x5C
@@ -184,7 +178,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
     player->m_playMode = playMode;
     pongCreature_SetPlayMode(player->m_creature, playMode);
 
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
+    g_pCameraMgr->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
 
     const bool disable = playMode == PLAY_MODE_NONE || playMode == PLAY_MODE_SERVE || playMode == PLAY_MODE_RESTING
                       || playMode == PLAY_MODE_WAITING || playMode == PLAY_MODE_EMOTE;
@@ -270,7 +264,7 @@ bool pongPlayer_IsServing(const pongPlayer* player) {
     switch (g_gameLogicType) {
     case GAME_LOGIC_MATCH:
     case GAME_LOGIC_SPECTATOR:
-        return static_cast<const MatchData*>(g_pMatchData)->m_server == player->m_inputSlotIdx;
+        return g_pMatchData->m_server == player->m_inputSlotIdx;
     case GAME_LOGIC_TRAINING: {
         const int32_t drill = static_cast<const gmLogicSwingPractice*>(g_pGameLogic)->m_drill;
         return player->m_inputSlotIdx == 0 && (drill == DRILL_SERVE_METER || drill == DRILL_SERVE_AIM);

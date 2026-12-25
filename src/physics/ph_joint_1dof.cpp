@@ -8,8 +8,8 @@
 #include <cmath>
 
 #include "ph_physics.hpp"
+#include "physics/ph_joint.hpp"
 
-extern "C" float g_phRangeFactor;  // @ 0x825C5834  1.2
 
 namespace rage {
 

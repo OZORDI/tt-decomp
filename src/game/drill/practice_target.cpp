@@ -8,22 +8,25 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "game/random_order.hpp"
 #include "graphics/color.hpp"
 #include "graphics/grc_draw.hpp"
 #include "graphics/grc_immediate.hpp"
+#include "graphics/grc_texture.hpp"
 #include "physics/ph_rotation.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 
+gmPracticeTarget* g_pTableTargets = nullptr;  // @ 0x826063A8
+alignas(16) tableTargetArea g_tableTargetAreas[tableTarget::kAreaCount] = {};  // @ 0x82617C90
+int32_t g_tableTargetActive[9] = {};  // @ 0x825EB280
+
 using rage::cmVec4;
 
-extern "C" void* g_pNoneTexture;            // @ 0x825EBA20
-extern void* g_pHudOverlay;                 // @ 0x825EBAA0  the current cameraViewport
 
-extern float   g_tableTargetMargin;         // @ 0x8271A360  margin of the area tested last
-extern int32_t g_tableTargetSetCount;       // @ 0x826063AC
-extern pongDrawBucketManager* g_pDrawBucketManager;    // @ 0x826064F4
+float g_tableTargetMargin = 0.0f;  // @ 0x8271A360  margin of the area tested last
+int32_t g_tableTargetSetCount = 0;  // @ 0x826063AC
 
 static int32_t  s_targetIndex;                              // @ 0x826063B0  target of the set in use
 static uint32_t s_defaultColor = 0x3F0019EF;                // @ 0x825CA198  ARGB
@@ -213,7 +216,7 @@ static void DrawAreaCorner(float x, float /*height*/, float z) {
 
 /** gmPracticeTarget::Render @ 0x82113490 | size: 0x320 [slot 0 of pongRenderable] */
 void gmPracticeTarget::Render(int /*bucket*/) {
-    cameraViewport* const pViewport = static_cast<cameraViewport*>(g_pHudOverlay);
+    cameraViewport* const pViewport = g_pHudOverlay;
     pViewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     pViewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcSetLighting(0);

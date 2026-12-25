@@ -12,7 +12,6 @@
 
 #include <cmath>
 
-extern void* g_pHudOverlay;                 // @ 0x825EBAA0  the current cameraViewport
 
 grcSpriteFrame        g_grcWholeTexture[1] = {{0.0f, 1.0f, 1.0f, 0.0f}};    // @ 0x825C2ADC
 const grcSpriteFrame* g_grcSpriteFrames = g_grcWholeTexture;            // @ 0x825C2B10
@@ -74,7 +73,7 @@ rage::cmVec4 g_grcSpriteForward;    // @ 0x82719FD0
 
 /** grcSprite_SetCamera @ 0x8240FE58 | size: 0x200 */
 void grcSprite_SetCamera() {
-    const rage::Matrix34& camera = static_cast<const cameraViewport*>(g_pHudOverlay)->m_camera;
+    const rage::Matrix34& camera = g_pHudOverlay->m_camera;
     g_grcSpriteRight   = camera.m_aRows[0];
     g_grcSpriteUp      = camera.m_aRows[1];
     g_grcSpriteForward = camera.m_aRows[2];

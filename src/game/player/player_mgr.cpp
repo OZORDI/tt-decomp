@@ -13,6 +13,7 @@
 
 #include "anim/pcr_swing.hpp"
 #include "game/ball/pong_paddle.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
@@ -35,18 +36,18 @@
 #include "game/data/gd_options_data.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/data/serialized_fields.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/rage_allocator.h"
+#include "rage/time_manager.hpp"
 
 using namespace pongGuest;
 
 
-extern void*    g_pPlayerMgr;                           // @ 0x82606430
-extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchData
+plrPlayerMgr* g_pPlayerMgr = nullptr;  // @ 0x82606430
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
 extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  options
-extern uint32_t g_frameNumber;                          // @ 0x825CAEE0  frame number
 
 sysParam g_dirtyPlayerOption("dirtyPlayerAssert");      // @ 0x825CAF18
 
@@ -314,7 +315,7 @@ void plrPlayerMgr::UpdatePlayers(const bool* isEnabled, int count) {
             }
         }
     }
-    g_pShell->m_playerUpdateFrame = g_frameNumber;
+    g_pShell->m_playerUpdateFrame = g_timeManager.m_frame;
     for (int i = 0; i < count; ++i) {
         if (isEnabled[i] && m_pPlayers[i] != nullptr && !IsReplay()) {
             m_pPlayers[i]->Update2();
@@ -424,7 +425,7 @@ void plrPlayerMgr::Process(const pongMessage* message) {
         }
         break;
     case msgNet::kSetSpectatorPlayerSides: {
-        const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+        const MatchData* const score = g_pMatchData;
         const bool isEvenGame = (score->m_games[0] + score->m_games[1]) % 2 == 0;
         pongPlayer* const first  = m_pPlayers[m_slotPlayers[0]];
         pongPlayer* const second = m_pPlayers[m_slotPlayers[1]];

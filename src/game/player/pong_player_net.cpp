@@ -19,14 +19,12 @@
 #include "game/data/gd_options_data.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
-
-extern float g_gameTime;               // @ 0x825CAECC  seconds
-extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  1/60
-extern const float g_onFireTimes[];   // @ 0x825C76DC  {5, 10, 15}
 
 
 namespace {
@@ -165,11 +163,11 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_
         const float duration = g_onFireTimes[m_focusLevel.m_value];
         const float left = m_focusMeter.m_value * kMeterScale * duration;
         if (slots->m_onFireStartTime[slot] <= 0.0f)
-            slots->m_onFireStartTime[slot] = g_gameTime;
+            slots->m_onFireStartTime[slot] = g_timeManager.m_time;
         // Four times slower while both players are on fire at the third level.
         const float time = slots->m_onFire[0][2].m_isSet && slots->m_onFire[1][2].m_isSet
-                         ? left - g_audRealFrameTime * 0.25f  // @ 0x825C8080
-                         : left - g_audRealFrameTime;
+                         ? left - g_timeManager.m_realFrameTime * 0.25f  // @ 0x825C8080
+                         : left - g_timeManager.m_realFrameTime;
         const float share = ClampToRange(time / duration, 0.0f, 1.0f);
         float value = 0.0f;
         if (time > 0.0f) {

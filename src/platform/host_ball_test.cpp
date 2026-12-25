@@ -29,9 +29,8 @@
 #include "physics/ph_demo_world.hpp"
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_world.hpp"
+#include "rage/time_manager.hpp"
 
-extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570
-extern void* g_physicsSystem;                       // @ 0x82606568  the current phDemoWorld
 
 namespace {
 
@@ -79,11 +78,11 @@ void LogTouches(const rage::phSimulator* simulator, const pongBallInstance* ball
 }
 
 void Fly(const char* name, const vec3& position, const vec3& velocity, int steps, int stepsPerLine) {
-    auto* const world = static_cast<phDemoWorld*>(g_physicsSystem);
+    auto* const world = g_physicsSystem;
     auto* const ball = phGuestPtr<pongBallInstance>(g_activeBallNodePtr->m_pInstance);
     rage::phSimulator* const simulator = rage::phSimulator_Current();
     std::fprintf(stderr, "[ball] %s: from %.3f %.3f %.3f with %.2f %.2f %.2f m/s, step %.5f s\n", name, position.x, position.y,
-                 position.z, velocity.x, velocity.y, velocity.z, g_cm_frameTime);
+                 position.z, velocity.x, velocity.y, velocity.z, g_timeManager.m_frameTime);
 
     rage::phInst_GetArchetype(ball)->m_includeFlags = 0xFFFFFFFF;
     ball->Position() = position;

@@ -14,9 +14,12 @@
 #include "ui/hud_internal.hpp"
 #include "ui/hud_training_popup.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/gm_logic.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/pong_shell.hpp"
+#include "rage/time_manager.hpp"
 
-extern int g_trainingPopUpVersion;              // @ 0x82606538  "TrainingPopUp" in versions.xml
 
 // ─────────────────────────────────────────────────────────────────────────────
 // pongTrainingUIContext

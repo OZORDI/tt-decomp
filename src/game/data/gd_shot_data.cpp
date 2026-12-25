@@ -12,9 +12,10 @@
 #include "xml_enum_types.hpp"
 #include "rage/fiAssetManager.hpp"
 
+gdShotDataMgr* g_pShotDataMgr = nullptr;  // @ 0x8271A314
+
 extern void* crAnimation_Construct(const char* name, int openFlag, int unused);   // @ 0x82248F98
 
-extern void* g_pActiveCamera;   // @ 0x8271A32C  ActiveCamera
 
 namespace {
 
@@ -84,13 +85,13 @@ bool gdCamData::IsType(uint32_t typeId) const {
 void gdCamData::AddValues() {
     RegisterSerializedField(this, "CamName", &m_pCamName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_pAnimName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "AnimType", &m_animType, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "TrackingType", &m_trackingType, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "DOFTrackingType", &m_dofTrackingType, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AnimType", &m_animType, &g_intFieldType, 0);
+    RegisterSerializedField(this, "TrackingType", &m_trackingType, &g_intFieldType, 0);
+    RegisterSerializedField(this, "DOFTrackingType", &m_dofTrackingType, &g_intFieldType, 0);
     RegisterSerializedField(this, "DOFFocalPlaneDist", &m_dofFocalPlaneDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFFalloffRange", &m_dofFalloffRange, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFBlurMax", &m_dofBlurMax, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_intFieldType, 0);
     RegisterSerializedField(this, "SideNegZ", &m_sideNegZ, &g_boolFieldType, 0);
     RegisterSerializedField(this, "CamType", &m_camType, &g_camTypeFieldType, 0);
     RegisterSerializedField(this, "SubCamType", &m_subCamType, &g_subCamTypeFieldType, 0);
@@ -271,7 +272,7 @@ void gdShotDataMgr::Load() {
     }
     rage_DebugLog("Camera shot data load done...");
 
-    ActiveCamera* const pActive = static_cast<ActiveCamera*>(g_pActiveCamera);
+    ActiveCamera* const pActive = g_pActiveCamera;
     const int32_t twoPlayerSet = FindShotSet("TwoPlayer");
     pActive->m_onePlayerShotSet = FindShotSet("OnePlayer");
     pActive->m_twoPlayerShotSet = twoPlayerSet;

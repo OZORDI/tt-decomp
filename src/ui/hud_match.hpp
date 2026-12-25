@@ -296,3 +296,5 @@ private:
     /** A combination of rage::netMessageResult. @ 0x822F53F0 */
     uint32_t OnNetMessage(const rage::rlPeerDescriptor& from, int connection, rage::datBitBuffer& message);
 };
+
+extern hudHUD* g_pMatchHud;  // @ 0x82606610

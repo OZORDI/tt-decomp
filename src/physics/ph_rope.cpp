@@ -377,7 +377,7 @@ void phRope::UpdateBound(int32_t vertexCount) {
     bound->m_radiusAboutCentroid = radius;
     bound->SetCentroidOffset(&localCenter);
 
-    phLevelNew* level = static_cast<phLevelNew*>(g_pPhLevel);
+    phLevelNew* level = g_pPhLevel;
     const uint32_t levelIndex = instance->m_levelIndex;
     if (previousRadius == radius) {
         level->UpdateLocation(levelIndex);
@@ -534,7 +534,7 @@ bool phRope::AcceptsConstraint(phPointConstraint* constraint, float invTimeStep,
 
     alignas(16) phVec4 velocity;
     if (otherInstance != nullptr) {
-        phLevelNew* level = phGuestPtr<phLevelNew>(static_cast<phSimulator*>(g_phSimulatorPtr)->m_pLevel);
+        phLevelNew* level = phGuestPtr<phLevelNew>(g_phSimulatorPtr->m_pLevel);
         const uint16_t levelIndex = otherInstance->m_levelIndex;
         phCollider* collider = nullptr;
         if (phLevel_GetState(level, levelIndex) == PH_LEVEL_ACTIVE) {

@@ -11,8 +11,11 @@
 #include "rage/par_tree.hpp"
 #include "rage/rage_allocator.h"
 
+uint32_t g_collisionEventParameters[5] = {};  // @ 0x82617DC4
+uint32_t g_breakEventParameters[5] = {};  // @ 0x82617DB0
 
-extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
+
+uint32_t g_pEventTypes = 0;  // @ 0x8271A370
 
 namespace rage {
 

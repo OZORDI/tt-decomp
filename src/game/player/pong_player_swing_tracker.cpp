@@ -7,6 +7,7 @@
 
 #include "pong_player_internal.hpp"
 #include "game/data/gd_vibration_data.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <cmath>
 

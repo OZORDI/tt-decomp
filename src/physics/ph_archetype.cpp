@@ -8,14 +8,20 @@
 #include "ph_physics.hpp"
 #include "ph_tokenizer.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/fiAssetManager.hpp"
+#include "physics/ph_bound.hpp"
+#include "physics/ph_archetype.hpp"
+#include "physics/ph_bound_tree.hpp"
 
 #include <new>
 #include <string.h>
 #include <strings.h>
 
+float g_phDefaultDensity = 0.3f;  // @ 0x825C4890
 
-extern uint16_t    g_phDefaultPropertyFlags;  // @ 0x826065E8
-extern const float g_phVectorOne[4];          // @ 0x825CB7C0  { 1, 1, 1, 0 }
+
+uint16_t g_phDefaultPropertyFlags = 0;  // @ 0x826065E8
+alignas(16) float g_phVectorOne[4] = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
 
 namespace rage {
 

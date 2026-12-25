@@ -13,6 +13,7 @@
 #include "rage/data/xml_field_types.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rage_allocator.h"
+#include "rage/time_manager.hpp"
 
 namespace {
 
@@ -64,9 +65,9 @@ const char* fxCrowdAnim::GetTypeName() const {
 /** fxCrowdAnim::AddValues @ 0x823872F0 | size: 0x124 */
 void fxCrowdAnim::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_pAnimName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "Type", &m_type, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Series", &m_series, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "OneShot", &m_oneShot, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Type", &m_type, &g_intFieldType, 0);
+    RegisterSerializedField(this, "Series", &m_series, &g_intFieldType, 0);
+    RegisterSerializedField(this, "OneShot", &m_oneShot, &g_intFieldType, 0);
     RegisterSerializedField(this, "DelayTime", &m_delayTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "BlendIn", &m_blendIn, &g_floatFieldType, 0);
     RegisterSerializedField(this, "BlendOut", &m_blendOut, &g_floatFieldType, 0);
@@ -106,7 +107,7 @@ void fxCrowdPlayer::Update() {
 
     const bool isFading = m_pNext != nullptr && m_delay <= 0.0f;
     if (m_delay > 0.0f) {
-        m_delay -= rage::g_cm_frameTime;
+        m_delay -= g_timeManager.m_frameTime;
     }
 
     Sample(m_pCurrent, m_part, m_phase, m_pFrame);
@@ -149,7 +150,7 @@ void fxCrowdPlayer::AdvancePhase(float& phase, const fxCrowdAnim* pAnim, bool is
     constexpr float kNormalSpeed = 0.75f;
     const float speed = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(g_pReplayMgr) : kNormalSpeed;
     const float duration = pAnim->m_pClips[m_part]->m_duration;
-    const float step = duration > 0.0f ? rage::g_cm_frameTime / duration : 0.0f;
+    const float step = duration > 0.0f ? g_timeManager.m_frameTime / duration : 0.0f;
     phase = std::fmaf(m_speed * step, speed, phase);
     if (phase >= 1.0f) {
         phase = 0.0f;

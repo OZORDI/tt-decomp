@@ -32,20 +32,16 @@
 #include "game/data/gd_options_data.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/singles_match.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/time_manager.hpp"
+#include "ui/hud_training.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
 extern sysParam g_forceSpectator;  // @ 0x825D1768
-extern void*       g_pAudioManager;          // @ 0x82606410
-extern void*       g_pCameraMgr;             // @ 0x8260641C
-extern void*       g_pInlineCinematics;      // @ 0x82606424
 uint8_t            g_isSwingTimingLogged = 0;  // @ 0x8260642E  log the time from the button press to the end of the swing
-extern uint8_t     g_isServeMeterRunning;    // @ 0x8260642F
-extern void*       g_pMatchHud;              // @ 0x82606610
-extern void*       g_pTrainingHud;           // @ 0x82606614
-extern float       g_cm_frameTime;           // @ 0x825CAEC0
 extern float       g_swingStick[2][2];       // @ 0x82606960  stick of each player, X and Z
 
 extern int32_t ActiveCamera_GetShot(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
@@ -92,7 +88,7 @@ bool IsPlayerShot(int32_t shot) {
 
 /** Notes the state of the match in the shot entry. */
 void StampShot(pongBallHitData* shot) {
-    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* const score = g_pMatchData;
     shot->m_gameNumber  = static_cast<uint8_t>(score->m_games[1] + score->m_games[0]);
     shot->m_serveNumber = static_cast<uint16_t>(score->m_servesThisGame);
 }
@@ -171,8 +167,8 @@ int32_t NextCameraShot(int32_t shot) {
 /** pongPlayer_CanChangeCamera @ 0x82195A70 | size: 0xF0 */
 bool pongPlayer_CanChangeCamera(const pongPlayer* player) {
     const bool isSpectating = IsSpectating();
-    const bool isRunning = static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning();
-    const bool isOver = static_cast<const MatchData*>(g_pMatchData)->IsMatchOver();
+    const bool isRunning = g_pInlineCinematics->IsRunning();
+    const bool isOver = g_pMatchData->IsMatchOver();
     return !(isOver || isRunning || isSpectating || player->m_playMode == PLAY_MODE_RESTING
              || player->m_playMode == PLAY_MODE_WAITING
              || player->m_playMode == PLAY_MODE_EMOTE);
@@ -216,15 +212,15 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
     bool isPlayerShot = IsPlayerShot(shot);
     if (shot == 2) {
         if (setting == 0)
-            static_cast<const ActiveCamera*>(g_pActiveCamera)->SelectShot(0);
+            g_pActiveCamera->SelectShot(0);
     } else if (shot == 0 && setting == 1) {
-        static_cast<const ActiveCamera*>(g_pActiveCamera)->SelectShot(2);
+        g_pActiveCamera->SelectShot(2);
     }
 
     if (pongPlayer_IsCameraChangePressed(player)) {
         shot = NextCameraShot(shot);
-        static_cast<const ActiveCamera*>(g_pActiveCamera)->SelectShot(shot);
-        static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_swingTilt.LoadValues();
+        g_pActiveCamera->SelectShot(shot);
+        g_pCameraMgr->m_pMatchCamera->m_swingTilt.LoadValues();
         pongAudioManager* const audio = static_cast<pongAudioManager*>(g_pAudioManager);
         audio->Play2dSound("HUD:CAMERA_CHANGE", audio->m_pHudGroup, 0, 1.0f, 0.0f);
         isPlayerShot = IsPlayerShot(shot);
@@ -323,7 +319,7 @@ void pongPlayer_InitSwing(pongPlayer* player) {
 
     shot->m_flags &= 0xFF;
     shot->m_tableTargetKick = noKick;
-    shot->m_rallyCount = static_cast<uint16_t>(static_cast<const MatchData*>(g_pMatchData)->m_rallyCount);
+    shot->m_rallyCount = static_cast<uint16_t>(g_pMatchData->m_rallyCount);
     StampShot(shot);
     player->m_firstTargetX = shot->m_tableTargetPos[0];
     player->m_firstTargetY = shot->m_tableTargetPos[1];
@@ -475,7 +471,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
         if (strength > player->m_maxSpinStick)
             player->m_maxSpinStick = strength;
 
-        if (now - player->m_swingTypeStartTime > g_cm_frameTime * kWait) {
+        if (now - player->m_swingTypeStartTime > g_timeManager.m_frameTime * kWait) {
             player->m_swingTypeStartTime = 0.0f;
             if (ShotHeader(player->m_inputSlotIdx)->m_allowsSoftShot) {
                 if (!player->m_isSpinStickUsed) {
@@ -501,7 +497,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
             player->m_swingTypeStartTime = now;
             return;
         }
-        if (!(now - player->m_swingTypeStartTime > g_cm_frameTime * kWait))
+        if (!(now - player->m_swingTypeStartTime > g_timeManager.m_frameTime * kWait))
             return;
         player->m_swingTypeStartTime = 0.0f;
         shot->m_hitForce = player->m_pActionState->m_softShotForce;
@@ -716,7 +712,7 @@ void UpdateServeState(pongPlayer* player, bool startsMeter) {
         if (g_gameLogicType == GAME_LOGIC_TRAINING)
             pongTrainingHud_SetServeMeter(g_pTrainingHud, 0.0f);
         else
-            static_cast<hudHUD*>(g_pMatchHud)->SetServe(0.0f);
+            g_pMatchHud->SetServe(0.0f);
         pongPlayer_InitServe(player);
         player->UpdateShotTarget();
     }
@@ -731,7 +727,7 @@ void UpdateStick(pongPlayer* player) {
         player->m_swingStrengthX = x;
         const float y = ControllerRecord_GetStickValue(controller, STICK_Y);
         player->m_swingStrengthY = y;
-        if (!static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ) {
+        if (!g_pActiveCamera->m_isCameraPosZ) {
             player->m_swingStrengthX = -x;
             player->m_swingStrengthY = -y;
         }
@@ -777,7 +773,7 @@ void pongPlayer::ProcessInput() {
                           || m_isAutoServing)))
         return;
 
-    const bool isReady = static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isValid && !(shellState == 9 ? m_isInSwPInit : 1);
+    const bool isReady = g_pActiveCamera->m_isValid && !(shellState == 9 ? m_isInSwPInit : 1);
     const bool isActive = isReady || m_isAutoServing;
     const bool canSwing = pongPlayer_CanSwing(this) || CanWalk();
     pongPlayer_UpdateCameraShot(this);

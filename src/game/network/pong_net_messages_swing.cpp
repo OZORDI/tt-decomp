@@ -10,6 +10,7 @@
 
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
@@ -18,14 +19,8 @@
 #include "game/pong_lerp_queue.hpp"
 #include "game/match/event_targets.hpp"
 #include "rage/debug_log.h"
+#include "rage/time_manager.hpp"
 
-extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
-
-extern "C" {
-
-extern float g_audRealFrameTime;              // @ 0x825CAF0C — not changed by slow motion
-extern float g_lastBallHitTime;               // @ 0x82606574 — base of the times in a swing plan
-}
 
 // The swing plan. Its own code is in the player and animation areas.
 bool SwingPlan_CanHitBall(void* plan);                                    // @ 0x820D6AA0
@@ -208,7 +203,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
  */
 void SwingStartedMessage::MergePrediction(pongPlayer* player) {
     const float timeLeft = m_hitTime - GetFrameTime();
-    if (!(timeLeft > g_audRealFrameTime)) {
+    if (!(timeLeft > g_timeManager.m_realFrameTime)) {
         return;
     }
     float mergeTime = GetNetworkTuning()->m_mergeTime;

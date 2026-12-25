@@ -17,9 +17,9 @@
 #include "rage/sys_param.hpp"
 #include "xam/xapi.h"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_states.hpp"
+#include "game/pong_shell.hpp"
 
-extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
-extern void* g_renderContext;                       // @ 0x826063D4  post effects object
 
 // Command line options: { name, value, ... }.
 sysParam g_optionNoMultithreadFe("nomultithreadfe");  // @ 0x825D07F4
@@ -33,7 +33,7 @@ const int kPollMilliseconds = 15;
 // first is known: it depends on the "nodof" (depth of field) option.
 void ResetMatchEffects() {
     if (!PARAM_nodof.IsSet()) {
-        static_cast<pongPostEffects*>(g_renderContext)->m_bHasDepthOfField = false;
+        g_renderContext->m_bHasDepthOfField = false;
     }
     g_pLightShaftMgr->m_bEnabled = false;
     g_pLightGlowMgr->m_bEnabled = false;

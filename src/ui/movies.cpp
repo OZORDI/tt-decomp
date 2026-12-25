@@ -9,6 +9,7 @@
 
 #include "game/data/xml_node_types.hpp"
 #include "game/match/render_thread.hpp"
+#include "game/pong_shell.hpp"
 #include "game/screen_capture.hpp"
 #include "graphics/draw_frames.h"
 #include "platform/host_window.hpp"

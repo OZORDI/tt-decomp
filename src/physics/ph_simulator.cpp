@@ -15,10 +15,14 @@
 #include "ph_physics.hpp"
 
 #include "game/ball/pong_ball_internal.hpp"
+#include "physics/ph_contact_groups.hpp"
 #include "physics/ph_impact_list.hpp"
+#include "physics/ph_world.hpp"
 #include "rage/at_pool.hpp"
 
-extern void* g_phContactGroupsPtr;      // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
+alignas(16) float g_gravity[4] = {0.0f, -9.8f, 0.0f, 0.0f};  // @ 0x825CBCE0
+rage::phSimulator* g_phSimulatorPtr = nullptr;  // @ 0x825F5BD0
+
 
 struct phImpactListLayout;
 
@@ -117,7 +121,10 @@ pongImpactList* AsPong(phImpactList* impacts) {
 
 } // namespace rage
 
-extern rage::phImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
+rage::phImpactList g_pairBroadphaseScratch = {  // @ 0x825CBCF0
+    .m_lastMatrix = {
+        {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}},
+        {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}}}};
 
 namespace rage {
 

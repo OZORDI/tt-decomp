@@ -19,6 +19,10 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/event_targets.hpp"
 #include "rage/debug_log.h"
+#include "game/camera/pong_camera.hpp"
+#include "game/data/player_slots.hpp"
+
+gdGameData* g_pGameData = nullptr;  // @ 0x825EAB28
 
 sysParam g_noFrontEnd("nofe");                           // @ 0x825CB104
 sysParam g_playersOption("players");                     // @ 0x825CB154
@@ -43,13 +47,8 @@ sysParam g_networkedShotTester("networkedShotTester");   // @ 0x825CB3C0
 
 bool g_reservedGameDataFlag = false;                          // @ 0x8260648E  cleared here and never read
 
-extern "C" const int32_t g_defaultSlotCharacters[2];     // @ 0x825C76EC
-extern "C" const float g_onFireTimes[3];                 // @ 0x825C76DC  for the flags of m_onFire
-extern pongTableDims* g_pTableDims;                      // @ 0x8271A304
-extern void* g_pActiveCamera;                            // @ 0x8271A32C
+const float g_onFireTimes[3] = {5.0f, 1e+01f, 15.0f};  // @ 0x825C76DC
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0
-extern MatchData* g_pMatchData;                         // @ 0x825EAB2C
-
 
 /** gdGameData::IsOnlineMatch @ 0x821C9D68 | size: 0x60 */
 bool gdGameData::IsOnlineMatch() const {

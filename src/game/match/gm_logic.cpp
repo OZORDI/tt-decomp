@@ -13,8 +13,6 @@
 #include "game/pong_motion_blur.hpp"
 #include "graphics/draw_frames.h"
 
-extern void* g_pShotDataMgr;                    // @ 0x8271A314  gdShotDataMgr
-extern void* g_pCamShotMgr;                     // @ 0x8271A318  camShotMgr
 
 /** gmLogic::Abort @ 0x82101EE8 | size: 0x20 */
 void gmLogic::Abort() {
@@ -29,7 +27,7 @@ void gmLogic::SelectCameras(int server) {
     const int humanCount = (g_pGameData->m_controlModes[0] == gdGameData::CONTROL_HUMAN) +
                            (g_pGameData->m_controlModes[1] == gdGameData::CONTROL_HUMAN);
 
-    const auto* const pShots = static_cast<const gdShotDataMgr*>(g_pShotDataMgr);
+    const auto* const pShots = g_pShotDataMgr;
     const int32_t index = pShots->FindShotSet(humanCount == 2 ? "TwoPlayer" : "OnePlayer");
     gdShotSet* const pSet = pShots->m_shotSets[index];
     // The original goes on with a null pointer if it is something else.
@@ -51,7 +49,7 @@ void gmLogic::SelectCameras(int server) {
     pSets->m_currentSet = found;
 
     g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
-    auto* const pCameras = static_cast<camShotMgr*>(g_pCamShotMgr);
+    auto* const pCameras = g_pCamShotMgr;
     pCameras->m_shotSetIndex = index;
     pCameras->SetShot(pShots->m_shotSets[index]);
 }

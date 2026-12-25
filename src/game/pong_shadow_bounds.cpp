@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "game/ball/pong_ball.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/data/player_slots.hpp"
@@ -13,6 +14,7 @@
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/grc_matrix.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_inst.hpp"
@@ -22,8 +24,6 @@ using rage::Matrix34;
 using rage::cmVec4;
 
 struct pongBallInstance;
-extern "C" pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4
-extern void* g_pPlayerMgr;          // @ 0x82606430
 
 int32_t g_shadowBones[pongShadowMap::kPlayerCount][kShadowBoneCount] = {{-1}};          // @ 0x825C9198
 const cmVec4 g_shadowTableLimits = {0.7612055f, 0.763f, 1.3719535f, 0.0f};              // @ 0x825CA480
@@ -399,7 +399,7 @@ void pongShadowMap::UpdateSceneBounds(int set) {
     m_sceneBounds.m_size = cmVec4();
     if (set == 0) {
         const bool showsOwnLevel = pongShowsFrontEndLevel();
-        if (!showsOwnLevel && static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable != nullptr) {
+        if (!showsOwnLevel && g_pLevelMgr->m_pTable != nullptr) {
             m_sceneBounds.Add(m_pLevel->m_bounds[0]);
         }
         float radius = 0.0f;

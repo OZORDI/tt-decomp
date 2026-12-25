@@ -7,10 +7,11 @@
 #include "frag_manager.hpp"
 #include "frag_type_child.hpp"
 #include "ph_field_access.hpp"
+#include "physics/ph_bound.hpp"
 
-extern uint8_t g_phBoundRefCounting;                      // @ 0x826064E1  references are only counted when this is set
 
-extern void* g_pFragTuning;                               // @ 0x8271A36C  rage::fragTuning; may be null
+namespace rage { struct fragTuning; }
+extern rage::fragTuning* g_pFragTuning;  // @ 0x8271A36C  rage::fragTuning; may be null
 
 namespace rage {
 
@@ -44,7 +45,7 @@ struct fragTuning {
 };
 
 inline const fragTuning* Tuning() {
-    return static_cast<const fragTuning*>(g_pFragTuning);
+    return g_pFragTuning;
 }
 
 inline const fragTypeLayout* GetType(const fragInst* inst) {

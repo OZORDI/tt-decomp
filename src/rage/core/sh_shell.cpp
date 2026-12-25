@@ -11,8 +11,10 @@
 #include "crt/crt_internal.h"
 #include "demo_check.hpp"
 #include "game/camera/camera_viewport.hpp"
+#include "game/match/pong_context.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/screen_capture.hpp"
+#include "graphics/d3d_device.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_font.hpp"
 #include "graphics/grc_state.hpp"
@@ -27,11 +29,8 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_base.h"
 
-extern "C" {
-extern uint8_t g_bInitComplete;                 // @ 0x825EE296
-extern void* g_threadpool_head;                 // @ 0x825EBCBC  first of the listed string maps
-extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-}
+uint8_t g_bInitComplete = 0;  // @ 0x825EE296
+
 extern sysParam PARAM_nographics;               // @ 0x825CA8B8
 
 static sysParam s_widthOption("width");         // @ 0x825CB6F8
@@ -205,7 +204,7 @@ void shShell::Stop() {
     }
     delete g_parManager;
     g_parManager = nullptr;
-    for (auto* map = static_cast<atListedStringMap*>(g_threadpool_head); map != nullptr; map = map->m_pNext) {
+    for (auto* map = g_threadpool_head; map != nullptr; map = map->m_pNext) {
         map->Clear();
     }
 }
@@ -335,7 +334,7 @@ void shShell::PrintStats() {
     char text[0x80];
     rage_snprintf(text, sizeof(text), "CPU UP=%6.2f CTH=%6.2f DRAW=%6.2f TOT=%6.2f GPU=%6.2f FPS=%6.2f", updateTime,
                   m_fLastSceneTime, drawTime, frameTime, gpuTime, 1000.0f / frameTime);
-    const auto* const viewport = static_cast<const cameraViewport*>(g_pHudOverlay);
+    const auto* const viewport = g_pHudOverlay;
     if (viewport == nullptr) {
         return;
     }

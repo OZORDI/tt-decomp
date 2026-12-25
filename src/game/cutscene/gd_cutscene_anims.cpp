@@ -20,7 +20,6 @@
 #include "cutscene_internal.hpp"
 #include "rage/at_map.hpp"
 
-extern void* g_pIntensityMgr;           // @ 0x8271A308
 
 int32_t g_cutSceneShotSetIndex = -1;    // @ 0x825C46C4
 float g_emotionRangeTolerance = 0.0f;   // @ 0x82715FAC  widens every emotion range; nothing that sets it was found
@@ -169,7 +168,7 @@ bool gdCSCharCamShotName::IsType(uint32_t typeId) const {
 
 /** gdCSCharCamShotName::AddValues @ 0x8240C510 | size: 0xAC */
 void gdCSCharCamShotName::AddValues() {
-    RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Weight", &m_weight, &g_intFieldType, 0);
     RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
     RegisterSerializedField(this, "ShotNamePosZ", &m_shotNamePosZ, &g_stringFieldType, 0);
     RegisterSerializedField(this, "ShotNameNegZ", &m_shotNameNegZ, &g_stringFieldType, 0);
@@ -238,7 +237,7 @@ bool gdCSCamAnimShotName::IsType(uint32_t typeId) const {
 
 /** gdCSCamAnimShotName::AddValues @ 0x8240DD18 | size: 0xA4 */
 void gdCSCamAnimShotName::AddValues() {
-    RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Weight", &m_weight, &g_intFieldType, 0);
     RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
     RegisterSerializedField(this, "ShotName", &m_shotName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "TimeOffset", &m_timeOffset, &g_floatFieldType, 0);
@@ -362,7 +361,7 @@ void gdCSCharAnimData::AddValues() {
     RegisterSerializedField(this, "Position", m_position, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "Orientation", m_orientation, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "TimeOffset", &m_timeOffset, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Weight", &m_weight, &g_intFieldType, 0);
     RegisterSerializedField(this, "EmoteMin", &m_emoteMin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "EmoteMax", &m_emoteMax, &g_floatFieldType, 0);
     RegisterSerializedField(this, "IgnoreEmotion", &m_ignoreEmotion, &g_boolFieldType, 0);
@@ -407,7 +406,7 @@ const char* gdCSCharAnimNames::GetTypeName() const {
 
 /** gdCSCharAnimNames::FindRandAnimData @ 0x8240D4A8 | size: 0x718 */
 gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepeat) {
-    const float emotion = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_emotion[playerId];
+    const float emotion = g_pIntensityMgr->m_emotion[playerId];
     if (IsCutSceneDebugEnabled()) {
         const gdCharData* const character =
             static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, playerId));

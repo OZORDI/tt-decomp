@@ -13,7 +13,7 @@
 #include "ph_polytree.hpp"
 #include "physics/ph_math.hpp"
 
-extern "C" uint32_t g_phCollisionFlags;                                      // @ 0x825C48E8
+extern uint32_t g_phCollisionFlags;  // @ 0x825C48E8  bit 0x200 enables the message in slot 16
 
 /** `Bound` is phBoundOctree or phBoundQuadtree. */
 template <class Bound> struct phBoundTreeCode {

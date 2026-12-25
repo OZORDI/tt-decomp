@@ -16,6 +16,7 @@
 #include <cstdint>
 
 #include "rage/math/dot_product.hpp"
+#include "rage/time_manager.hpp"
 
 namespace rage {
 
@@ -141,12 +142,11 @@ struct cmPortSignature {
 
 // ── Frame time ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-extern "C" float g_cm_frameTime;          // @ 0x825CAEC0  1/60 in the image
-extern float g_cm_timeScale;          // @ 0x825C4958  1.0 in the image
-extern "C" float g_cm_unwarpedFrameTime;  // @ 0x825CAF0C  1/60 in the image; used by timers that ignore the time scale
+extern float g_cm_timeScale;   // @ 0x825C4958  of the stateful operators
+extern bool g_cm_localRestart;  // @ 0x82606563  value of the operator cmLocalRestart
 
 // Time by which stateful operators advance on each update.
-inline float cmGetTimeStep() { return g_cm_frameTime * g_cm_timeScale; }
+inline float cmGetTimeStep() { return g_timeManager.m_frameTime * g_cm_timeScale; }
 
 // ── Scalar helpers ───────────────────────────────────────────────────────────────────────────────────────────────────
 

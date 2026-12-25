@@ -19,8 +19,6 @@ struct pongCreature;
 struct pongPlayer;
 
 
-extern uint8_t g_phBoundRefCounting;                   // @ 0x826064E1
-
 /** Deletes an object through vtable slot 0 (the original's deleting destructor). */
 inline void DeleteObject(void* object) {
     if (object) {

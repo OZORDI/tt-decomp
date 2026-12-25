@@ -132,11 +132,11 @@ static_assert(sizeof(void*) != 4 || sizeof(plrPlayerMgr) == 0x12C, "plrPlayerMgr
 
 using PlayerManagerView = plrPlayerMgr;
 
-extern void* g_pPlayerMgr;                  // @ 0x82606430
+extern plrPlayerMgr* g_pPlayerMgr;  // @ 0x82606430  players at +0x74, the player of each slot at +0x84
 
 
 inline PlayerManagerView* GetPlayerManager() {
-    return static_cast<PlayerManagerView*>(g_pPlayerMgr);
+    return g_pPlayerMgr;
 }
 
 inline pongPlayer* plrPlayerMgr::GetPlayer(int slot) {
@@ -168,3 +168,5 @@ void StopCharacterLoad(PlayerManagerView* manager, int slot);                   
 void StopAllCharacterLoad(PlayerManagerView* manager);                              // @ 0x8218A2E8
 
 void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* manager, uint32_t slot);      // @ 0x8218A288
+
+extern const int32_t g_defaultSlotCharacters[2];  // @ 0x825C76EC  { 4, 3 }

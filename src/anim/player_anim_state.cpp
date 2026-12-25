@@ -9,12 +9,12 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
+#include "anim/pcr_face_anim_blender.hpp"
 
 #include <cstring>
 
 
 extern sysParam g_optionNoFace;  // @ 0x825C9EB0
-extern uint8_t g_faceAnimDirty;  // @ 0x82606324
 
 /**
  * pongBlender::StartPostPoint @ 0x820CC490 | size: 0x114

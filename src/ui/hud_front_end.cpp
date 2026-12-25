@@ -35,8 +35,9 @@
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/camera/gd_timeline.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
 
-extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
 
 sysParam g_noFrontEndCharacters("nofecharload");    // @ 0x825D08F4
 

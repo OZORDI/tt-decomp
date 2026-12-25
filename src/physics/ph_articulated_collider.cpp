@@ -14,6 +14,8 @@
 
 #include "game/ball/pong_ball_internal.hpp"  // pongImpactList::Clear, g_phSimulatorPtr
 #include "physics/ph_impact_list.hpp"
+#include "physics/ph_joint.hpp"
+#include "physics/ph_world.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/rage_allocator.h"
 
@@ -21,9 +23,6 @@
 struct phImpactLayout;
 struct phImpactListLayout;
 
-extern "C" {
-extern float   g_phRangeFactor;  // @ 0x825C5834  1.2
-}
 
 namespace rage {
 
@@ -207,7 +206,7 @@ void phArticulatedCollider::CollideWithItself() {
             impact->m_pInst[1] = m_pInstance;
             impact->m_part[0] = isSwapped ? componentB : componentA;
             impact->m_part[1] = isSwapped ? componentA : componentB;
-            static_cast<phSimulator*>(g_phSimulatorPtr)
+            g_phSimulatorPtr
                 ->Contacts()
                 ->Add(phGuestPtr(m_pInstance), phGuestPtr(m_pInstance), impact, 0);
         }

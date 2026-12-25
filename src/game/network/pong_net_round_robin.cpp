@@ -18,6 +18,7 @@
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_net_statistics.hpp"
 #include "game/network/pong_network.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/network/rl_gamer.hpp"
@@ -27,8 +28,6 @@
 extern "C" {
 sysParam g_optionAlwaysWriteStats("alwayswritestats");  // @ 0x825D0FC8
 }
-extern gameLoop* g_pShell;                    // @ 0x825EAB30
-
 
 using rage::datBitBuffer;
 

@@ -11,12 +11,12 @@
 #include "../game/network/pong_net_message_data.hpp"
 #include "../rage/animation/anim_math.hpp"
 #include "../rage/math/scaled_sum.hpp"
+#include "physics/ph_world.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
 #include "ph_inst.hpp"
 #include "ph_spatial_math.hpp"
 
-extern float g_gravity[];      // @ 0x825CBCE0  gravity
 
 namespace rage {
 

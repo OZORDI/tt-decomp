@@ -18,16 +18,16 @@
 #include "../game/match/render_thread.hpp"
 #include "../game/pong_controls.hpp"
 #include "../graphics/grc_texture.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/resource_memory.hpp"
+#include "rage/swf.hpp"
 #include "rage/time_manager.hpp"
 
-extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
-extern "C" uint8_t g_bNetworkDebugFlag;     // @ 0x826065EB  set while the flash semaphore is held
+uint8_t g_bFlashGameHasSemaphore = 0;  // @ 0x826065EB  set while the flash semaphore is held
 
-extern void (*g_flashCommandHandler)(const char* command, rage::swfVALUE* arguments);   // @ 0x826066D4
 extern rage::swfCONTEXT* g_pSwfContext;                                         // @ 0x82602814
 extern rage::swfFILE* g_pSwfFile;                                               // @ 0x82602838
 
@@ -198,7 +198,7 @@ void hudFlashBase::RestartMovie() {
 
 /** hudFlashBase::Render @ 0x822EB148 | size: 0xA0 */
 void hudFlashBase::Draw() {
-    pongDrawBucketManager* buckets = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
+    pongDrawBucketManager* buckets = g_pDrawBucketManager;
     if (buckets != nullptr && buckets->m_isHudImmediate == 0) {
         PrepareQueuedDraw();
         buckets->AddEntry(this, buckets->m_uiBucketMask);
@@ -209,7 +209,7 @@ void hudFlashBase::Draw() {
 
 /** hudFlashBase::GetFlashContext @ 0x822EB1E8 | size: 0x60 */
 rage::swfCONTEXT* hudFlashBase::GetFlashContext() {
-    if (GetRenderThread() != nullptr && !g_bNetworkDebugFlag) {
+    if (GetRenderThread() != nullptr && !g_bFlashGameHasSemaphore) {
         rage_DebugLog("[*** FLASHBASE ERROR ***] Updating without grabbing flash sema!");
     }
     return m_pFlashContext;
@@ -217,7 +217,7 @@ rage::swfCONTEXT* hudFlashBase::GetFlashContext() {
 
 /** hudFlashBase::GetMovieFile @ 0x822EB248 | size: 0x60 */
 rage::swfFILE* hudFlashBase::GetMovieFile() {
-    if (GetRenderThread() != nullptr && !g_bNetworkDebugFlag) {
+    if (GetRenderThread() != nullptr && !g_bFlashGameHasSemaphore) {
         rage_DebugLog("[*** FLASHBASE ERROR ***] Updating without grabbing flash sema!");
     }
     return m_pMovieFile;
@@ -226,24 +226,24 @@ rage::swfFILE* hudFlashBase::GetMovieFile() {
 /** hudFlashBase::LockFlash @ 0x822EB2A8 | size: 0x78 */
 bool hudFlashBase::LockFlash() {
     pongRenderThread* const thread = GetRenderThread();
-    if (thread == nullptr || g_bNetworkDebugFlag) {
+    if (thread == nullptr || g_bFlashGameHasSemaphore) {
         return false;
     }
 
     sysThread_WaitTimeout(thread->m_hFlashSemaphore, -1);
-    g_bNetworkDebugFlag = 1;
+    g_bFlashGameHasSemaphore = 1;
     return true;
 }
 
 /** hudFlashBase::UnlockFlash @ 0x822EB320 | size: 0x60 */
 void hudFlashBase::UnlockFlash() {
     pongRenderThread* const thread = GetRenderThread();
-    if (thread == nullptr || !g_bNetworkDebugFlag) {
+    if (thread == nullptr || !g_bFlashGameHasSemaphore) {
         return;
     }
 
     sysIpcReleaseSema(thread->m_hFlashSemaphore, 1, nullptr);
-    g_bNetworkDebugFlag = 0;
+    g_bFlashGameHasSemaphore = 0;
 }
 
 /** hudFlashBase::GetElement @ 0x822EBC10 | size: 0x88 */

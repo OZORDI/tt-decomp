@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "ph_physics.hpp"
+#include "physics/ph_world.hpp"
 
 namespace rage {
 
@@ -103,7 +104,6 @@ void phArticulatedBody::ClearForces() {
     }
 }
 
-extern "C" float g_gravity[];      // @ 0x825CBCE0  gravity vector
 
 /** phArticulatedBody::ApplyGravity (5C60) @ 0x82255C60 | size: 0xF4 */
 void phArticulatedBody::ApplyGravity() {

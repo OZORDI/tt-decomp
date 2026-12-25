@@ -11,12 +11,12 @@
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 #include "rage/debug_log.h"
+#include "physics/ph_world.hpp"
+#include "physics/ph_bound_tree.hpp"
+#include "rage/time_manager.hpp"
 
 #include <math.h>
 
-extern "C" uint32_t g_phCollisionFlags;            // @ 0x825C48E8
-extern rage::phImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
-extern "C" float g_cm_frameTime;                   // @ 0x825CAEC0
 extern float g_phNearlyStillDistance;              // @ 0x825C48E0
 
 namespace rage {
@@ -32,7 +32,7 @@ uint32_t LevelIndex(uint32_t instance) {
 }
 
 phCollider* ActiveCollider(uint32_t levelIndex) {
-    return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(levelIndex);
+    return g_phSimulatorPtr->GetCollider(levelIndex);
 }
 
 /** Collider of an instance that is in the level, else null. */
@@ -273,7 +273,7 @@ void phImpactList::ApplyScaledImpulses(const phInst* instance, float scale) {
         }
         phVec4 impulse = impact.m_impulse * scale;
         if (impact.m_isContact) {
-            impulse = impulse * g_cm_frameTime;  // it is a force
+            impulse = impulse * g_timeManager.m_frameTime;  // it is a force
         }
         for (int side = 0; side < 2; side++) {
             const bool usesCollider = impact.m_pInst[side] != m_pInst[side] || m_pCollider[side] != 0;

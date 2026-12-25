@@ -10,6 +10,8 @@
  */
 
 #include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include "game/data/gd_hit_tuning.hpp"
 #include "game/data/xml_enum_types.hpp"
@@ -19,10 +21,12 @@
 #include "game/player/pong_player_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "graphics/grc_font.hpp"
+#include "physics/ph_archetype.hpp"
 #include "physics/ph_math.hpp"
 #include "physics/ph_rotation.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <initializer_list>
@@ -31,14 +35,10 @@
 using namespace pongGuest;
 
 class gdBallFudgeMgr;
-extern float    g_blendCurveOffset;        // @ 0x825C8078  0.01
-extern float    g_phDefaultDensity;        // @ 0x825C4890  0.3
-extern uint32_t g_frameNumber;             // @ 0x825CAEE0  frame counter
-extern vec3     g_kCourtBoxOuterMin;       // @ 0x82607210
-extern vec3     g_kCourtBoxOuterMax;       // @ 0x82607220
-extern vec3     g_kCourtBoxInnerMax;       // @ 0x82607230
-extern vec3     g_kCourtBoxInnerMin;       // @ 0x82607240
-extern gdBallFudgeMgr* g_ballTuning;       // @ 0x8271A300
+vec3 g_kCourtBoxOuterMin = {};  // @ 0x82607210
+vec3 g_kCourtBoxOuterMax = {};  // @ 0x82607220
+vec3 g_kCourtBoxInnerMax = {};  // @ 0x82607230
+vec3 g_kCourtBoxInnerMin = {};  // @ 0x82607240
 
 SwingBallPath g_swingBallPath;             // @ 0x82606970
 float    g_swingStick[2][2];               // @ 0x82606960  X and Z of the stick of each player
@@ -398,7 +398,7 @@ void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
             TransformPoint(&m_positions[i], toCreature);
         }
     }
-    m_frame = g_frameNumber;
+    m_frame = g_timeManager.m_frame;
 }
 
 /**
@@ -977,7 +977,7 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
     alignas(16) vec3 toCreature[4];
     GetTargetMatrix(reinterpret_cast<phMat44*>(creature), *this);
     Matrix_Invert(&toCreature[0].x, &creature[0].x);
-    if (g_swingBallPath.m_frame != g_frameNumber)
+    if (g_swingBallPath.m_frame != g_timeManager.m_frame)
         g_swingBallPath.Refresh(toCreature, m_playerIndex);
 
     bool found = false;

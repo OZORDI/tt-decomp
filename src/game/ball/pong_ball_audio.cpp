@@ -20,18 +20,16 @@
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/rage_string.h"
+#include "rage/time_manager.hpp"
 
 #include <cstring>
 
 using namespace pongGuest;
 
 extern uint8_t  g_cheatStates[];           // @ 0x825C5EC8  options; [8] sounds of the game Pong, [0x30] big ball
-extern void*    g_pIntensityMgr;           // @ 0x8271A308  plyrIntensityMgr
-extern void*    g_pPlayerMgr;              // @ 0x82606430
-extern void*    g_pInlineCinematics;       // @ 0x82606424
-extern uint32_t g_frameNumber;             // @ 0x825CAEE0  number of the frame
-extern float    g_audRealFrameTime;        // @ 0x825CAF0C  seconds
 extern uint8_t  g_ballSoundOffsetEnabled;  // @ 0x8260656D
 uint8_t         g_ballSoundOffsetBySpin = 0;  // @ 0x8260656E  its size depends on the spin
 float           g_ballSpinSoundMargin = 0.0f;  // @ 0x82606584  how much more spin about X is needed than about Y
@@ -77,7 +75,7 @@ bool IsBigBall() {
 
 /** The frames from `frame` until now are fewer than those of `seconds`. */
 bool IsSoonAfter(uint32_t frame, float seconds) {
-    return static_cast<double>(g_frameNumber - frame) < seconds / g_audRealFrameTime;
+    return static_cast<double>(g_timeManager.m_frame - frame) < seconds / g_timeManager.m_realFrameTime;
 }
 
 float Positive(float value) {
@@ -168,9 +166,9 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
     SetPosition(roll, position);
     SetPosition(&m_spinSound, position);
 
-    const int32_t framesSinceContact = static_cast<int32_t>(g_frameNumber) - m_contactFrame;
+    const int32_t framesSinceContact = static_cast<int32_t>(g_timeManager.m_frame) - m_contactFrame;
     if (collision == BALL_HIT_TABLE || collision == BALL_HIT_UNKNOWN)
-        m_contactFrame = static_cast<int32_t>(g_frameNumber);
+        m_contactFrame = static_cast<int32_t>(g_timeManager.m_frame);
 
     const bool isAtTable = position->y >= TableDims()->m_surfaceY - 0.12f;
     const bool startsRolling = isAtTable ? m_tableContacts > tuning.m_tableSettleBounceCount : m_highContacts >= tuning.m_bogusBallImpactCount;
@@ -245,8 +243,8 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
             hasSound = false;
         else
             m_tableContacts = 0;
-        m_netFrame = g_frameNumber;
-        if (!static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning() && !isPong)
+        m_netFrame = g_timeManager.m_frame;
+        if (!g_pInlineCinematics->IsRunning() && !isPong)
             volume = 0.5f;
         break;
 
@@ -261,7 +259,7 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
         reverbVolume = 0.0f;
         if (IsSoonAfter(m_playerFrame, 3.0f))  // @ 0x825C2EA0
             hasSound = false;
-        m_playerFrame   = g_frameNumber;
+        m_playerFrame   = g_timeManager.m_frame;
         m_tableContacts = 0;
         break;
 
@@ -323,7 +321,7 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
     m_contactFrame  = 0;
     m_netFrame      = 0;
     m_playerFrame   = 0;
-    const float rally = ClampToRange(static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_deepRally, 0.0f, 1.0f);
+    const float rally = ClampToRange(g_pIntensityMgr->m_deepRally, 0.0f, 1.0f);
     const int32_t paddleType = GetPlayerCharData(slot).m_pAudio->m_paddleSound;
 
     const pongBallHitData& hit = g_playerShots[slot].m_hit;

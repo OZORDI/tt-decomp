@@ -8,11 +8,15 @@
 #include "pong_frontend_live_internal.hpp"
 
 #include "dialog/dialog_manager.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "misc/pong_save_file.hpp"
 #include "ui/hud_front_end.hpp"
 #include "ui/localized_text.hpp"
 #include "xam/xapi.h"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
 
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 

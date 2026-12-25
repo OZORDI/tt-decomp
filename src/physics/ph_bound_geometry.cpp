@@ -11,8 +11,9 @@
 #include "ph_heap.hpp"
 #include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
+#include "physics/ph_bound.hpp"
+#include "physics/ph_bound_tree.hpp"
 
-extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
 void phCollisionPairArrayInit(void* polygon);     // @ 0x8221FD78, resets one phPolygonLayout
 namespace rage { bool ph_WarnsAboutBounds(); }   // @ 0x8228C1C8

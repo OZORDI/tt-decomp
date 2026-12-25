@@ -43,7 +43,6 @@ struct grcImmediateState {
 
 extern grcImmediateState g_grcImmediate;                        // @ 0x825EBA6C
 extern uint32_t g_grcImmediateColor;                            // @ 0x825CA604
-extern "C" D3DDevice* g_pD3DDevice;                             // @ 0x825EB988
 
 /** @ 0x82152A78 */
 void grcBegin(int mode, int vertexCount);

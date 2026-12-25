@@ -20,12 +20,13 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/random_order.hpp"
 #include "rage/rage_allocator.h"
+#include "rage/time_manager.hpp"
 
 #include <cstring>
 
-extern uint32_t g_prngState[2];                 // @ 0x825CA2C8  value, carry
-extern uint8_t g_faceAnimDirty;                 // @ 0x82606324  kFaceAlmostDone was sent for the active clip
+uint8_t g_faceAnimDirty = 0;  // @ 0x82606324
 
 // Command line options: name, value. The value is null unless it was given.
 sysParam g_optionNoFace("noface");  // @ 0x825C9EB0
@@ -53,15 +54,8 @@ float Saturate(float value) {
     return raised - 1.0f >= 0.0f ? 1.0f : raised;
 }
 
-/** Next value of the game's multiply-with-carry generator. */
-uint32_t NextRandom() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return g_prngState[0];
-}
 int32_t RandomIndex(int32_t count) {
-    return static_cast<int32_t>(NextRandom() & 0x7FFFFFFF) % count;
+    return NextRandom() % count;
 }
 
 void BlendFrame(crAnimFrame* target, const crAnimFrame* source, float weight) {
@@ -220,7 +214,7 @@ void pcrFaceAnimBlender::Reset() {
 
 /** pcrFaceAnimBlender::UpdateBlink @ 0x820C1978 | size: 0x214 */
 void pcrFaceAnimBlender::UpdateBlink() {
-    m_blinkTimer -= g_cm_frameTime;
+    m_blinkTimer -= g_timeManager.m_frameTime;
     if (m_blinkTimer < 0.0f) {
         m_blinkTimer = static_cast<float>(NextRandom() & 0x7FFFFF) * kBlinkDelayScale + kMinBlinkDelay;
         const FaceClipList* list = m_lists[FACE_LIST_BLINK];
@@ -339,7 +333,7 @@ void pcrFaceAnimBlender::ScheduleActive() {
  * The first clip of the list is not chosen again.
  */
 void pcrFaceAnimBlender::ChooseIdle() {
-    const FaceClipList* list = m_lists[static_cast<const pongShell*>(g_pShell)->m_bClearColor ? FACE_LIST_IDLE_ALTERNATE : FACE_LIST_IDLE];
+    const FaceClipList* list = m_lists[g_pShell->m_bClearColor ? FACE_LIST_IDLE_ALTERNATE : FACE_LIST_IDLE];
     if (m_idle) {
         m_idle->m_phase = 0.0f;
     }

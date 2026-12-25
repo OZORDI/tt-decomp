@@ -14,7 +14,8 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/pong_message.hpp"
 
-extern MatchData* g_pMatchData;                // @ 0x825EAB2C
+gdCharEmotionManager* g_pCharEmotionManager = nullptr;  // @ 0x8271A2F0
+
 
 int RoundToInt(float value);                    // @ 0x8210CB88
 

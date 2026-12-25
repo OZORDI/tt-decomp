@@ -188,3 +188,5 @@ PH_CHECK_OFFSET(phContactGroups, m_constraintCount, 0x40);
 void phInst_ToPartSpace(void* unused, const phVec4* point, const void* instance, int32_t part, phVec4* out);  // @ 0x822D8D88
 
 } // namespace rage
+
+extern rage::phContactGroups* g_phContactGroupsPtr;  // @ 0x825F5BD4  contact groups of g_phSimulatorPtr

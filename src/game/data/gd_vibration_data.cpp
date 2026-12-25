@@ -17,11 +17,12 @@
 #include "rage/time_manager.hpp"
 #include "game/match/pong_message.hpp"
 #include "game/message_names.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/at_array.hpp"
 #include "rage/debug_log.h"
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
-extern gdInputDataMgr* g_pInputDataMgr;      // @ 0x8271A31C
+gdVibMgr* g_pVibMgr = nullptr;  // @ 0x8271A3A8
+
 
 /** Makes room for one more pointer in an array and returns its address. `growBy` is not used. @ 0x822665C0 */
 /** 0 for an unknown name. @ 0x8225EA68 */
@@ -118,7 +119,7 @@ bool gdVibActuator::IsType(uint32_t typeId) const {
 
 /** gdVibActuator::AddValues @ 0x8220EBB8 | size: 0x20 */
 void gdVibActuator::AddValues() {
-    RegisterSerializedField(this, "Type", &m_type, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Type", &m_type, &g_intFieldType, 0);
 }
 
 /** gdVibActuator::GetTypeName @ 0x8220EAD0 | size: 0xC */

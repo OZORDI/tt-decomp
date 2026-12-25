@@ -59,3 +59,5 @@ private:
     void CreateManagers(const shShellParams& params);   // @ 0x822BEAA0
     void StopLegalsScreen();                            // @ 0x822BF5F0
 };
+
+extern pongShell* g_pShell;  // @ 0x825EAB30

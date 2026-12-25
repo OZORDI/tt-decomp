@@ -13,6 +13,8 @@
 #include "rage/fiDevice.hpp"
 #include "rage/rage_string.h"
 
+rage::phMaterialMgr* g_pMaterialMgr = nullptr;  // @ 0x826066E4
+
 
 namespace {
 

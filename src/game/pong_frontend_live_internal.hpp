@@ -9,6 +9,8 @@
 #include "data/gd_game_data.hpp"
 #include "data/gd_unlock_mgr.hpp"
 #include "game/camera/gd_timeline.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
 #include "game/pong_frontend_live.hpp"
 #include "match/pong_message_ids.hpp"
 #include "match/pong_overlays.hpp"

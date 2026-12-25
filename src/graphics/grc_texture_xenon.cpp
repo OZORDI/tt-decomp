@@ -14,6 +14,8 @@
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
+#include "graphics/d3d_device.hpp"
+#include "graphics/grc_device.hpp"
 
 extern "C" int   KeGetCurrentProcessType();                          // @ 0x82585E9C
 extern "C" void* GetCurrentThreadId(void);                           // @ 0x82566B78  returns the current thread id

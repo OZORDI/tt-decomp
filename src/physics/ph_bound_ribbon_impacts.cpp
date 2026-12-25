@@ -14,6 +14,7 @@
 #include "ph_mesh_cuts.hpp"
 #include "ph_segment_tests.hpp"
 #include "ph_sphere_sweep.hpp"
+#include "physics/ph_bound_tree.hpp"
 
 #include <cmath>
 #include <cstring>

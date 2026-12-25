@@ -17,12 +17,11 @@
 #include "rage/rage_allocator.h"
 #include "physics/ph_math.hpp"
 #include "physics/ph_rotation.hpp"
+#include "physics/ph_world.hpp"
 
 #include <float.h>
 #include <math.h>
 
-
-extern float g_gravity[];                                   // @ 0x825CBCE0  gravity vector
 
 namespace rage {
 

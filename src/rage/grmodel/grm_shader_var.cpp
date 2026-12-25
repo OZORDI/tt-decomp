@@ -8,6 +8,7 @@
 
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "graphics/grc_texture.hpp"
 
 static const int kMatrixRows = 4;
 

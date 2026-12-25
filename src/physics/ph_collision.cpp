@@ -7,9 +7,8 @@
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
-
-extern uint8_t g_physicsDisabled;     // @ 0x826064E0
-extern "C" uint32_t g_phCollisionFlags;   // @ 0x825C48E8
+#include "physics/ph_bound_load.hpp"
+#include "physics/ph_bound_tree.hpp"
 
 
 namespace {

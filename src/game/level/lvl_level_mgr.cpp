@@ -12,10 +12,13 @@
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/misc/asset_versions.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_reflections.hpp"
+#include "game/pong_shell.hpp"
+#include "graphics/grc_device.hpp"
 #include "graphics/grc_texture.hpp"
 #include "lvl_level.hpp"
 #include "lvl_table.hpp"
@@ -30,9 +33,8 @@
 #include "rage/resource_memory.hpp"
 #include "rage/sys_param.hpp"
 
-extern gameLoop* g_pShell;                              // @ 0x825EAB30
-extern void* g_animState;                               // @ 0x826063C4  pongReflections
-extern int32_t g_levelVersion;                          // @ 0x826064F8
+lvlLevelMgr* g_pLevelMgr = nullptr;  // @ 0x82606564
+
 
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
@@ -285,7 +287,7 @@ void lvlLevelMgr::ClearTextures() {
 
 /** lvlLevelMgr::SetTextures @ 0x822405A0 | size: 0x80 */
 void lvlLevelMgr::SetTextures(const lvlLevel& level) {
-    const pongReflections& reflections = *static_cast<const pongReflections*>(g_animState);
+    const pongReflections& reflections = *g_animState;
     m_pRefractionMap->SetReference(reflections.m_floorBlurCount > 0 ? reflections.m_pRefraction : reflections.m_pFloor);
     m_pEnvironmentMap->SetReference(level.m_pEnvironmentMap);
     m_pEnvironmentMap2->SetReference(level.m_pEnvironmentMap2);

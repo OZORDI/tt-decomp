@@ -9,6 +9,9 @@
 
 #include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/drill/practice_target.hpp"
+#include "game/screen_transition.hpp"
 
 namespace {
 

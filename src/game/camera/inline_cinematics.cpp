@@ -18,6 +18,9 @@
 #include "../match/post_point_mgr.hpp"
 #include "../network/pong_net_message_data.hpp"
 #include "../screen_capture.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "inline_camera_internal.hpp"
 #include "physics/ph_archetype.hpp"
@@ -26,10 +29,11 @@
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "game/match/pong_message.hpp"
+#include "rage/time_manager.hpp"
 
-extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
+pongInlineCinematics* g_pInlineCinematics = nullptr;  // @ 0x82606424
+
 extern sysParam g_forceSpectator;  // @ 0x825D1768
-extern float g_cm_frameTime;                 // @ 0x825CAEC0
 
 sysParam PARAM_frequentinline("frequentinline");     // @ 0x825CA9C8  scenes also when they do not matter
 sysParam PARAM_noinline("noinline");                 // @ 0x825CA9DC
@@ -290,7 +294,7 @@ void pongInlineCinematics::Reset() {
 void pongInlineCinematics::Update() {
     const bool isPaused = GetShell().m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
     if (!isPaused) {
-        m_time += g_cm_frameTime;
+        m_time += g_timeManager.m_frameTime;
     }
     if (m_resetCountdown > 0) {
         m_resetCountdown--;

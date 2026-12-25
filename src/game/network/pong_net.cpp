@@ -19,13 +19,15 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_network.hpp"
+#include "graphics/grc_device.hpp"
 #include "rage/debug_log.h"
 #include "rage/network/netBBAllocator.hpp"
 #include "rage/sys_thread.h"
 #include "xam/xapi.h"
 
+PongNet* g_pPongNet = nullptr;  // @ 0x8271A328
+
 extern "C" {
-extern int32_t g_screenWidth;         // 1 in the image, meaning unknown
 
 void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);  // @ 0x82566D28, CreateSemaphore
 }

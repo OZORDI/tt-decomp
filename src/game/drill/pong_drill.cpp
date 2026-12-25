@@ -10,12 +10,16 @@
 #include <cstring>
 
 #include "game/ball/gm_ball_robot.hpp"
+#include "game/data/gd_save_values.hpp"
 #include "game/data/gd_unlock_conditions.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/drill/practice_target.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/pong_controls.hpp"
 #include "ui/hud.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/screen_transition.hpp"
+#include "ui/hud_training.hpp"
 
 namespace {
 

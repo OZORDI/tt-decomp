@@ -126,4 +126,4 @@ private:
 
 }  // namespace rage
 
-extern "C" rage::phMaterialMgr* g_pMaterialMgr;     // @ 0x826066E4
+extern rage::phMaterialMgr* g_pMaterialMgr;  // @ 0x826066E4

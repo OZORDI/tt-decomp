@@ -9,6 +9,7 @@
 
 #include "game/drill/drill_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_save_values.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/pong_states_internal.hpp"
@@ -17,6 +18,8 @@
 #include "game/screen_transition.hpp"
 #include "hud_internal.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/gm_logic.hpp"
+#include "rage/time_manager.hpp"
 
 namespace {
 

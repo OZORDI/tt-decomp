@@ -13,6 +13,8 @@
 #include <cstring>
 #include <utility>
 
+alignas(16) const QuatPose g_identityQuatPose = {{0.0f, 0.0f, 0.0f, 1.0f}, {}};  // @ 0x825CB850
+
 using namespace rage;
 
 // Of two products in a sum the compiler rounds the second one and joins the first one with the sum. The order of the

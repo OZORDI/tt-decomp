@@ -9,16 +9,12 @@
 #include "game/player/player_char_data.hpp"
 #include "physics/ph_level.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "anim/pcr_swing.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-
-extern vec3 g_kCourtBoxOuterMin;    // @ 0x82607210
-extern vec3 g_kCourtBoxOuterMax;    // @ 0x82607220
-extern vec3 g_kCourtBoxInnerMax;    // @ 0x82607230
-extern vec3 g_kCourtBoxInnerMin;    // @ 0x82607240
 
 namespace {
 

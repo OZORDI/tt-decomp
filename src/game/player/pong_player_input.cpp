@@ -20,7 +20,6 @@ static constexpr float kStickDeadZone = 0.26f;       // @ 0x825C80FC (its negati
 static constexpr float kStickScale    = 1.3513514f;  // @ 0x82079FB4  1 / (1 - 0.26)
 static constexpr float kNegativeScale = 3.0f;        // @ 0x825C2EA0
 
-extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
 
 /**
  * Vector2_ApplyDeadZone @ 0x82199048 | size: 0xB8
@@ -153,7 +152,7 @@ static const gdShotMultiSet* CurrentShotMultiSet(const ActiveCamera* camera) {
     const int32_t index = hasTwoPlayers ? camera->m_twoPlayerShotSet : camera->m_onePlayerShotSet;
     if (index == -1)
         return nullptr;
-    gdShotSet* const shotSet = static_cast<const gdShotDataMgr*>(g_pShotDataMgr)->m_shotSets[index];
+    gdShotSet* const shotSet = g_pShotDataMgr->m_shotSets[index];
     return shotSet ? static_cast<const gdShotMultiSet*>(gdShotMultiSet_Cast(shotSet)) : nullptr;
 }
 
@@ -231,8 +230,8 @@ int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
     float stick[2];
     Vector2_ApplyDeadZone(raw, stick);
 
-    const bool keepsY = static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides
-                     && (MatchSlots()->m_bFarSide[0] ^ static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ) == slot;
+    const bool keepsY = g_pActiveCamera->m_cameraHasSides
+                     && (MatchSlots()->m_bFarSide[0] ^ g_pActiveCamera->m_isCameraPosZ) == slot;
     const float y = keepsY ? stick[1] : stick[1] * -1.0f;
     const float x = stick[0];
     const float lengthSquared = x * x + y * y;

@@ -593,7 +593,7 @@ void fragCacheEntry::ConstrainRoot() {
     }
     if (m_state.m_pCollider != 0 || m_state.m_pRope != 0) {
         const phVec4* position = &Inst()->m_matrix.row[3];
-        phContactGroups* contacts = static_cast<phSimulator*>(g_phSimulatorPtr)->Contacts();
+        phContactGroups* contacts = g_phSimulatorPtr->Contacts();
         m_state.m_pConstraints[0] =
             AddressOf(contacts->AddPointConstraint(position, position, phGuestPtr(m_pInst), 0, 0.0f));
         return;

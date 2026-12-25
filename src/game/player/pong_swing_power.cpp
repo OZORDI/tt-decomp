@@ -11,16 +11,17 @@
 
 #include "game/pong_lerp_queue.hpp"
 #include "../anim/pcr_swing_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/data/gd_char_data.hpp"
 
 #include <cmath>
 
 #include "game/data/gd_itz_data.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/time_manager.hpp"
 
 using namespace pongGuest;
 
-extern "C" float g_audRealFrameTime;  // @ 0x825CAF0C  1/60
 
 namespace {
 
@@ -169,7 +170,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
             downLimit = zoneSpin * downScale;
         }
 
-        const float timeStep = g_cm_frameTime;
+        const float timeStep = g_timeManager.m_frameTime;
         shot->m_force = force;
         const float chargeRate = (&limits->m_maxSpinChargeRate)[kind];
         if (sum > 0.0f) {
@@ -230,7 +231,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         shot->AddSpin(presses, 0.0f, mostSpin);
 
         player->m_spinCost = g_pCharDataMgr->m_pLimits->m_meterChargeDelta;
-        const float frames = ClampToRange(g_cm_frameTime / g_audRealFrameTime, 0.0f, 1.0f);
+        const float frames = ClampToRange(g_timeManager.m_frameTime / g_timeManager.m_realFrameTime, 0.0f, 1.0f);
         if (pongPlayer_IsSpinTooEarly(player) && !player->m_isPointOver) {
             const int32_t ownSlot = player->m_inputSlotIdx;
             plrSwingLogic* const record = &player->m_swingLogic;

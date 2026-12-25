@@ -34,3 +34,5 @@ void phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* 
 void phMatrix33_ScaleInFrame(const float* matrix, const float* scale, float* out);           // @ 0x82411A68
 bool phMatrix33_IsOrthonormal(const phMat44* matrix, float unusedTolerance);                 // @ 0x820FE710
 void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);          // @ 0x820FE860
+
+extern phVec4 g_zeroVector;  // @ 0x8261A0C0  used here as the zero vector

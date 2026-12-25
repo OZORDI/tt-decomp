@@ -4,6 +4,8 @@
  */
 #include "game/ball/pong_ball.hpp"
 #include "game/ball/pong_paddle.hpp"
+#include "game/camera/camera_viewport.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "game/pong_reflections.hpp"
 
 #include "game/creature/pong_creature.hpp"
@@ -27,10 +29,12 @@
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/grc_state.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern void* g_pPlayerMgr;                                         // @ 0x82606430
+pongReflections* g_animState = nullptr;  // @ 0x826063C4
+
 struct pongPlayer;
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640
 
@@ -207,7 +211,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     g_grmForcedVariant = m_variant;
 
     if (isFloor) {
-        const auto* const pLevelMgr = static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+        const auto* const pLevelMgr = g_pLevelMgr;
         const lvlLevel* const pLevel = pongShowsFrontEndLevel() ? pLevelMgr->m_pFrontEndLevel : pLevelMgr->m_pLevel;
         if (pLevel != nullptr && pLevel->m_pieceCount > lvlLevel::PIECE_REFLECTION_ONLY) {
             if (lvlLevelPiece* const pPiece = pLevel->m_pPieces[lvlLevel::PIECE_REFLECTION_ONLY]) {
@@ -236,7 +240,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     m_mirror.m_aRows[3] = {0.0f, isFloor ? 0.0f : kTwiceTableHeight, 0.0f, 0.0f};
 
     pongDrawBucket_SetDefaultStates(-1);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     rage::cmVec4 cameraPosition = pongCameraMgr_GetViewport(g_pCameraMgr)->m_camera.m_aRows[3];
     cameraPosition.w = 1.0f;
@@ -254,7 +258,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
 
     m_bIsDrawing = true;
     uint8_t lod = 0;
-    pongShadowMap* const pShadowMap = static_cast<pongShadowMap*>(g_pShadowMap);
+    pongShadowMap* const pShadowMap = g_pShadowMap;
     if (!g_cheatStates[kCheatSilhouettes].m_bEntered) {
         for (int i = 0; i < kPlayerCount; ++i) {
             const pongPlayer* const pPlayer = GetPlayer(i);
@@ -337,7 +341,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     CopyTexture(*pBlurred, *pTarget, 0xFFFFFFFF);
     g_pGrcTextureFactory->UnlockRenderTarget(0, &s_resolveFlags);
 
-    pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
+    pongPostEffects* const pEffects = g_renderContext;
     if (blurCount > 1) {
         pBlurred = m_pSixteenth;
         g_pGrcTextureFactory->LockRenderTarget(0, pBlurred, nullptr, 0, true);

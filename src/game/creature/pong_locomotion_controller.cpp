@@ -33,7 +33,6 @@
 #include "physics/ph_rotation.hpp"
 #include "rage/time_manager.hpp"
 
-extern void* g_pPlayerMgr;              // @ 0x82606430
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 
 /** Two corners of a player's half of the court. */

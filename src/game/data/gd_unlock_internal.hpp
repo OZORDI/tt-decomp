@@ -11,6 +11,5 @@
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
 
 const int kControllerCount = 4;

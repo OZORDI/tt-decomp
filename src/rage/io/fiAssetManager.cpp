@@ -12,6 +12,8 @@
 #include "rage/sys_param.hpp"
 #include "rage/debug_log.h"
 
+fiAssetManager g_assetManager = {.m_rootCount = 1};  // @ 0x825D0080
+
 
 namespace {
 

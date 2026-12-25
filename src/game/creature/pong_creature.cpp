@@ -13,6 +13,8 @@
 #include "pong_creature.hpp"
 
 #include "anim/pcr_anim_events.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/camera/camera_viewport.hpp"
 #include "creature_internal.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "frag_type.hpp"
@@ -46,6 +48,7 @@
 #include "rage/time_manager.hpp"
 #include "game/camera/replay_data.hpp"
 #include "physics/ph_rotation.hpp"
+#include "rage/grmodel/grm_shader.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "xam/xapi.h"
 
@@ -53,12 +56,6 @@
 #include <cstring>
 #include <initializer_list>
 
-
-extern void* g_pMatchData;           // @ 0x825EAB2C
-extern void* g_pPlayerMgr;           // @ 0x82606430
-extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
-extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
-extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 
 namespace {
 
@@ -191,7 +188,7 @@ void pongCreature::DrawShadow(bool useThirdLod, float /*scale*/) {
  * the one that was drawn last. The matrix is not used.
  */
 void pongCreature::DrawMatrix(const phMat44*, int bucket) {
-    const pongReflections& reflections = *static_cast<const pongReflections*>(g_animState);
+    const pongReflections& reflections = *g_animState;
     const bool isFirst = bucket == kFirstBucket && !reflections.m_bIsDrawing;
     const auto* matrices = reinterpret_cast<const rage::Matrix34*>(m_skinMatrices[g_phFrameCounter]);
     pongDrawable* const drawable = m_type->m_drawable;
@@ -212,7 +209,7 @@ void pongCreature::DrawMatrix(const phMat44*, int bucket) {
 
     pongLevel_SetAmbientCube(pongPlayer_IsOnFarSide(player));
     g_grmMatrixCacheEnabled = true;
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     const int32_t oldVariant = g_grmForcedVariant;
     if (m_drawsSilhouette) {
@@ -253,7 +250,7 @@ void pongCreature::DrawMatrix(const phMat44*, int bucket) {
 
 /** Inlined in DrawMatrix. What is not hair, sorted by effect in one of the buckets. */
 void pongCreature::DrawBody(pongDrawable& drawable, const rage::Matrix34& matrix, int bucket) const {
-    const bool isReflection = static_cast<const pongReflections*>(g_animState)->m_bIsDrawing;
+    const bool isReflection = g_animState->m_bIsDrawing;
     int lod = static_cast<int>(m_lod);
     if (isReflection) {
         if (!drawable.m_lodGroup.m_pLods[kReflectionLod]) {
@@ -267,13 +264,13 @@ void pongCreature::DrawBody(pongDrawable& drawable, const rage::Matrix34& matrix
     const bool isSorted = bucket == kSortedBucket && !isReflection;
     grmShaderSorter* const oldSorter = grmShaderSorter::s_pActive;
     if (isSorted) {
-        grmShaderSorter::s_pActive = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_pSorter;
+        grmShaderSorter::s_pActive = g_pDrawBucketManager->m_pSorter;
     }
     drawable.Draw(matrix, bucket, lod, nullptr);
     if (isSorted) {
-        cameraViewport& viewport = *static_cast<cameraViewport*>(g_pHudOverlay);
+        cameraViewport& viewport = *g_pHudOverlay;
         viewport.SetWorldMatrix(g_identityMatrix, g_identityMatrix);
-        static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_pSorter->Draw();
+        g_pDrawBucketManager->m_pSorter->Draw();
         viewport.SetWorldMatrix(g_identityMatrix, g_identityMatrix);
         grmShaderSorter::s_pActive = oldSorter;
     }
@@ -298,7 +295,7 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
     m_blender->Reset();
 
-    m_mover->Reset(m_playerIndex == static_cast<const MatchData*>(g_pMatchData)->m_server);
+    m_mover->Reset(m_playerIndex == g_pMatchData->m_server);
 
     g_pGameData->m_pPlayerMatrices[m_playerIndex] =
         reinterpret_cast<const rage::Matrix34*>(&m_instance->m_matrix);

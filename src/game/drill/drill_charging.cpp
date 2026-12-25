@@ -5,6 +5,7 @@
 #include "game/drill/drill_internal.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
+#include "ui/hud_training.hpp"
 
 struct pongPlayer;
 extern bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);  // @ 0x82194648

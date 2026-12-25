@@ -12,12 +12,11 @@
 #include "rage/par_manager.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/event/evt_player.hpp"
 
 #include <initializer_list>
 #include <new>
 
-
-extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
 
 namespace rage {
 

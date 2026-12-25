@@ -14,12 +14,6 @@
 #include "game/match/event_targets.hpp"
 #include "rage/debug_log.h"
 
-extern "C" {
-extern uint32_t g_messageSinkCount;         // @ 0x825F3864  number of listeners
-extern void*    g_messageSinks[256];        // @ 0x825F3868  the listeners
-extern uint32_t g_messageSinkGroups[256];   // @ 0x825F3968  bit n: listens to event group n
-extern uint8_t  g_messageSinkTargets[64];   // @ 0x825F3A68  same bits as pongMessage::m_targets
-}
 
 namespace {
 

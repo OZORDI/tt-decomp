@@ -27,6 +27,7 @@
 #include "platform/layout.h"
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
+#include "physics/ph_material_mgr.hpp"
 
 namespace rage {
 struct Vector3;
@@ -947,3 +948,5 @@ inline const rage::phMaterial* phBound_GetDefaultMaterial() {
 inline const rage::phMaterial* phBound_GetMaterial(uint32_t materialId) {
     return &g_pMaterialMgr->GetMaterial(static_cast<int32_t>(materialId));
 }
+
+extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1  references are only counted when this is set

@@ -7,12 +7,11 @@
 #include "ph_mesh_cuts.hpp"
 #include "ph_segment_tests.hpp"
 #include "ph_sphere_sweep.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cfloat>
 #include <cmath>
 
-extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
-extern "C" float g_cm_frameRate;  // @ 0x825CAEC4
 
 /**
  * @ 0x8228D840 | size: 0x138
@@ -155,12 +154,12 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
     const int otherSide = isA != 0 ? 1 : 0;
     const phMat44& otherMatrix = *phGuestPtr<const phMat44>(list->m_pMatrix[otherSide]);
     const phBoundPolyhedron* other = phGuestPtr<const phBoundPolyhedron>(list->m_pBound[otherSide]);
-    const float timeLimit = g_cm_frameTime * 1.5f;
+    const float timeLimit = g_timeManager.m_frameTime * 1.5f;
 
     phVec4 travelA, travelB;
     phMat44_TravelOfPoint(phGuestPtr<const phMat44>(list->m_pMatrix[0]), &list->m_lastMatrix[0], &cuts->m_end, &travelA);
     phMat44_TravelOfPoint(phGuestPtr<const phMat44>(list->m_pMatrix[1]), &list->m_lastMatrix[1], &cuts->m_end, &travelB);
-    phVec4 velocity = travelB * g_cm_frameRate - travelA * g_cm_frameRate;  // of the other mesh
+    phVec4 velocity = travelB * g_timeManager.m_frameRate - travelA * g_timeManager.m_frameRate;  // of the other mesh
     if (isA == 0) {
         velocity = g_phZeroVector - velocity;
     }
@@ -189,7 +188,7 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
         const bool isPath = (cut->m_flags & PH_CUT_VERTEX_PATH) != 0;
         float time;
         if (isPath) {
-            time = (1.0f - cut->m_t) * g_cm_frameTime * 0.9f;
+            time = (1.0f - cut->m_t) * g_timeManager.m_frameTime * 0.9f;
             cut->m_flags |= PH_CUT_APPROACHES;
         } else {
             const float speed = phDot3(velocity, cut->m_normal);

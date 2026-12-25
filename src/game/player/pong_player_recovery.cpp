@@ -17,8 +17,10 @@
 #include "game/match/gm_logic.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "physics/ph_math.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/time_manager.hpp"
 
 using namespace pongGuest;
 
@@ -150,7 +152,7 @@ void pcrServeBlender::Update(bool startClip, bool useAlternate) {
     } else {
         if (m_startTime != MatchClock()) {
             const float frames = (m_serve->m_lowClip->m_duration * 30.0f + 1.0f) - 1.0f;
-            const float step = g_cm_frameTime / (1.0f - frames >= 0.0f ? 1.0f : frames);
+            const float step = g_timeManager.m_frameTime / (1.0f - frames >= 0.0f ? 1.0f : frames);
             m_phase = ClampToRange(step * 30.0f + m_phase, 0.0f, 1.0f);
         }
         const float release = m_serve->GetPhase(m_serve->m_releaseFrame);
@@ -167,8 +169,8 @@ void pcrServeBlender::Update(bool startClip, bool useAlternate) {
     m_motion = reinterpret_cast<const vec3&>(motion.m_translation);
     if (!MatchSlots()->m_bFarSide[slot]) {
         const vec3 movement = m_motion;
-        m_motion = { g_hitVectorFlip.x - movement.x, g_hitVectorFlip.y - movement.y,
-                     g_hitVectorFlip.z - movement.z, g_hitVectorFlip.w - movement.w };
+        m_motion = { g_zeroVector.x - movement.x, g_zeroVector.y - movement.y,
+                     g_zeroVector.z - movement.z, g_zeroVector.w - movement.w };
     }
 
     m_creature->m_animObserver->OnClipPlayed(clips->GetHeaviestClip()->m_name, m_previousPhase, m_phase);

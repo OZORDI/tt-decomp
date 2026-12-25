@@ -33,19 +33,13 @@
 #include "rage/at_singleton.hpp"
 #include "rage/sys_param.hpp"
 #include "ui/portraits.hpp"
+#include "game/ball/pong_ball.hpp"
 
 sysParam g_levelOption("level");                    // @ 0x825CB140
 
 struct pongBallInstance;
 extern ControllerSequenceSet* g_pZoneSequences;     // @ 0x8271A390
-extern gdBallFudgeMgr* g_ballTuning;                // @ 0x8271A300
-extern gdMotionRangeMgr* g_pMotionRangeMgr;         // @ 0x8271A30C
-extern pongTableDims* g_pTableDims;                 // @ 0x8271A304
-extern pongBallInstance** g_gameBallStatePtr;       // @ 0x8271A2F4  points to a pointer to the ball
-extern ActiveCamera* g_pActiveCamera;               // @ 0x8271A32C
-extern gdReplayMgr* g_pReplayMgr;                   // @ 0x8271A2EC
-extern gdShotDataMgr* g_pShotDataMgr;               // @ 0x8271A314
-extern gdLogicalClipDataMgr* g_pLogicalClipDataMgr; // @ 0x8271A380
+pongTableDims* g_pTableDims = nullptr;  // @ 0x8271A304
 
 namespace {
 

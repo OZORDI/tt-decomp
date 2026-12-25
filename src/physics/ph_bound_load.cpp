@@ -11,10 +11,15 @@
 #include "rage/rage_string.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "physics/ph_material_mgr.hpp"
+#include "physics/ph_bound.hpp"
+#include "physics/ph_bound_tree.hpp"
+
+uint8_t g_phBoundRefCounting = 0;  // @ 0x826064E1
 
 extern "C" const char* rage_strchr(const char* text, int character);          // @ 0x824321B0
 
-extern uint8_t g_physicsDisabled;  // @ 0x826064E0
+uint8_t g_physicsDisabled = 0;  // @ 0x826064E0
 
 /** For bound types that this library does not know: creates one from its type name, or loads one from a resource.
  *  Both are set by phDemoWorld. */

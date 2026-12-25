@@ -14,21 +14,21 @@
 
 typedef void (*CrtExitFn)(void);
 
-extern void**   g_atexit_table_cur;   /* @ 0x82733048 */
-extern void**   g_atexit_table_start;  /* @ 0x8273304C - start of the table */
+void** g_atexit_table_cur = NULL;  // @ 0x82733048
+void** g_atexit_table_start = NULL;  // @ 0x8273304C  start of the table
 
-extern uint32_t g_doexit_flag;        /* @ 0x825E6E6C - third argument of _doexit */
-extern uint32_t g_doexit_type;        /* @ 0x825E6E70 - 1 once _doexit has begun  */
-extern uint8_t  g_doexit_called;      /* @ 0x825E6E74 - 1 once it has finished    */
+uint32_t g_doexit_flag = 0;  // @ 0x825E6E6C  third argument of _doexit
+uint32_t g_doexit_type = 0;  // @ 0x825E6E70  1 once _doexit has begun
+uint8_t g_doexit_called = 0;  // @ 0x825E6E74  1 once it has finished
 
 /* Bounds of two linker tables of exit functions. In the image
  * [0x825B0A0C, 0x825B0A14) holds one library function (0x82433570), and
  * [0x825B0A18, 0x825B0A1C) is empty. The host library does its own clean-up, so
  * all four pointers stay NULL here. */
-extern void** g_on_exit_start;
-extern void** g_on_exit_end;
-extern void** g_exit_start;
-extern void** g_exit_end;
+void** g_on_exit_start = NULL;
+void** g_on_exit_end = NULL;
+void** g_exit_start = NULL;
+void** g_exit_end = NULL;
 
 void KeBugCheck(uint32_t code);       /* @ 0x8258627C */
 

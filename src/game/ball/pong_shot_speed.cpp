@@ -8,6 +8,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "game/player/player_char_data.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <cmath>
 
@@ -189,7 +190,7 @@ void pongShot_UpdateElasticity(void* header, float meter, int32_t level) {
 int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity) {
     const float way = velocity->z > 0.0f ? 1.0f : -1.0f;
     const float x = spin->x * way;
-    const float y = static_cast<int32_t>(static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ) == (way < 0.0f) ? spin->y * -1.0f : spin->y;
+    const float y = static_cast<int32_t>(g_pActiveCamera->m_isCameraPosZ) == (way < 0.0f) ? spin->y * -1.0f : spin->y;
     if (x > 0.0f)
         return y < 0.0f ? 1 : y > 0.0f ? 7 : 0;
     if (x < 0.0f)

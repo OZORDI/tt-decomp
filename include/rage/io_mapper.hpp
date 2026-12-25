@@ -60,3 +60,6 @@ struct ioMapper {
 };
 
 }  // namespace rage
+
+extern int32_t g_mouseX;  // @ 0x825F312C
+extern int32_t g_mouseY;  // @ 0x825F3138

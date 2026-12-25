@@ -7,6 +7,8 @@
 #include "ph_heap.hpp"
 #include "rage/rage_allocator.h"
 
+rage::fragManager* g_creatureManager = nullptr;  // @ 0x826063B8
+
 
 namespace rage {
 

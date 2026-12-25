@@ -8,6 +8,9 @@
 #include <cstdlib>
 
 #include "rage/network/net_message_type.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
+#include "game/data/gd_game_data.hpp"
 
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 extern "C" uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);        // @ 0x825670C0

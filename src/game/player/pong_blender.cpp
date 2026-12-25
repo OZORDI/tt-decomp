@@ -24,21 +24,17 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/sys_param.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/match/pong_context.hpp"
 #include "physics/ph_rotation.hpp"
+#include "rage/animation/anim_math.hpp"
+#include "rage/time_manager.hpp"
 
 #include <initializer_list>
 
 using namespace pongGuest;
 
-extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 extern uint8_t  g_categoryUsed[2][14];         // @ 0x825EAB48
 sysParam g_optionNoDeferredSwings("nodeferredswings");  // @ 0x825C9FA8
-extern const QuatPose g_identityQuatPose;      // @ 0x825CB850
-extern uint32_t g_messageSinkCount;            // @ 0x825F3864
-extern void*    g_messageSinks[256];           // @ 0x825F3868
-extern uint32_t g_messageSinkGroups[];         // @ 0x825F3968
-extern uint8_t  g_messageSinkTargets[];        // @ 0x825F3A68
-
 
 namespace {
 
@@ -240,7 +236,7 @@ crAnimFrame* pongBlender::BlendFrame(const crAnimFrame* frame) {
     weight = weight - 1.0f >= 0.0f ? 1.0f : weight;
     AnimFrame_Blend(result, frame, nullptr, nullptr, nullptr, weight, AnimDof_BlendCallback, 0);
 
-    m_blendWeight += g_cm_frameTime;
+    m_blendWeight += g_timeManager.m_frameTime;
     if (m_blendWeight > 1.0f)
         m_blendWeight = -1.0f;
     return result;

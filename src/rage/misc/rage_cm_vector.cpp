@@ -11,6 +11,9 @@
 #include <cmath>
 
 
+const rage::Matrix34 g_identityMatrix = {  // @ 0x825CB800
+    {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}};
+
 namespace rage {
 
 static constexpr float kPi = 3.1415927f;        // @ 0x82079B30

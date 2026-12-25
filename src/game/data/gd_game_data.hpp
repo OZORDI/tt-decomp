@@ -188,4 +188,6 @@ extern const int32_t g_gamesToWin[3];       // @ 0x8202D078
 extern const int32_t g_maxGames[3];         // @ 0x8202D084
 extern const int32_t g_pointsPerServe[2];   // @ 0x8202D090
 
-extern gdGameData* g_pGameData;             // @ 0x825EAB28
+extern gdGameData* g_pGameData;  // @ 0x825EAB28  match settings
+
+extern const float g_onFireTimes[3];  // @ 0x825C76DC  for the flags of m_onFire

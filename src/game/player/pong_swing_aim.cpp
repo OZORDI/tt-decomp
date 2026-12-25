@@ -10,12 +10,13 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_vibration_data.hpp"
+#include "game/random_order.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern float g_swingSlotGridDefault; // @ 0x825CAF7C  step of the target grid, shared by the players
 
 namespace {
 
@@ -84,7 +85,7 @@ void shotTarget::UpdateAim(float strengthX, float strengthY, const void* ball, f
     }
     rate *= speed;
 
-    const float timeStep = g_cm_frameTime;
+    const float timeStep = g_timeManager.m_frameTime;
     const bool setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)) != 0;
     const pongBallHitData* const entry = ShotEntry(m_pOwner->m_inputSlotIdx);
     const float aimX = entry->m_tableTargetPos[0];
@@ -362,7 +363,7 @@ void pongSwingGrid::MoveTargetOffset(float left, float right, float up, float do
     }
 
     // Which way is left depends on the camera, for a person.
-    const bool isTurned = static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ != 0;
+    const bool isTurned = g_pActiveCamera->m_isCameraPosZ != 0;
     const bool isLeftPositive = m_mode ? (isComputer || !isTurned) : (!isComputer && !isTurned);
     if (isLeftPositive)
         m_targetOffset.x = m_targetOffset.x - right * kStep + left * kStep;
@@ -411,7 +412,7 @@ void pongSwingGrid::MoveByStick(const vec3* kick, int32_t direction, const vec3*
         if (m_isNearEdge && (!isOutside || IsDirectionOutward(direction)))
             g_swingSlotGridDefault = slowed * force * 0.01f;
         else
-            Float_Approach(&g_swingSlotGridDefault, force * 0.01f, 0.25f, g_cm_frameTime);
+            Float_Approach(&g_swingSlotGridDefault, force * 0.01f, 0.25f, g_timeManager.m_frameTime);
         const float step = g_swingSlotGridDefault * force;
         m_stickStep = m_mode ? -step : step;
         if (direction >= 1 && direction <= 8) {

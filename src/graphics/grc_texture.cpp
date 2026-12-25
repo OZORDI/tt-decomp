@@ -16,10 +16,11 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-namespace rage {
-}
+rage::grcTextureFactory* g_pGrcTextureFactory = nullptr;  // @ 0x82606404
+rage::grcTexture* g_pStringTexture = nullptr;  // @ 0x82606400
 
-namespace rage { extern bool g_bTextureEndianDirty; }         // @ 0x82606562  write files for the other byte order
+grcTexture* g_pNoneTexture = nullptr;  // @ 0x825EBA20
+namespace rage { bool g_bTextureEndianDirty = false; }  // @ 0x82606562
 
 // ── grcTexture ───────────────────────────────────────────────────────────────────────────────────
 

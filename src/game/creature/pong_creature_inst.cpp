@@ -6,12 +6,12 @@
 #include "pong_creature_inst.hpp"
 
 #include "physics/frag_cache.hpp"
+#include "physics/frag_cache_internal.hpp"
 #include "physics/frag_manager.hpp"
 #include "physics/ph_archetype.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/resource_map.hpp"
 
-extern void* g_pFragTuning;       // @ 0x8271A36C
 
 // ---------------------------------------------------------------------------
 // pongCreatureInst

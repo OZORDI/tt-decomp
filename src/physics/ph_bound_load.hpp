@@ -53,3 +53,5 @@ inline void phBoundLoad_Centroids(phBound* bound, void* tokenizer) {
 inline int phBoundLoad_MaterialCount(void* tokenizer) {
     return fiAsciiTokenizer_CheckToken(tokenizer, "materials:", true) ? phTokenizer_GetInt(tokenizer) : 0;
 }
+
+extern uint8_t g_physicsDisabled;  // @ 0x826064E0

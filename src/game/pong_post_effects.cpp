@@ -10,8 +10,10 @@
 #include "game/camera/camera_viewport.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
+#include "graphics/grc_texture.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_shader.hpp"
@@ -20,8 +22,8 @@
 #include "rage/time_manager.hpp"
 #include "xam/video.h"
 
-extern float g_gameTime;            // @ 0x825CAECC  seconds
-extern void* g_pHudOverlay;         // @ 0x825EBAA0  the current cameraViewport
+pongPostEffects* g_renderContext = nullptr;  // @ 0x826063D4
+
 
 sysParam PARAM_nodof("nodof");          // @ 0x825CA360
 sysParam PARAM_fastdof("fastdof");      // @ 0x825CA374  not used
@@ -55,7 +57,7 @@ static constexpr int kPixelRegisters = 96;
 static constexpr int kOverdrawBorder = 8;    // lines
 
 static float& AspectScale() {
-    return static_cast<pongShell*>(g_pShell)->m_aspectScale;
+    return g_pShell->m_aspectScale;
 }
 
 static int GetOverdraw() {
@@ -325,7 +327,7 @@ void pongPostEffects::UpdateSettings() {
     FXLConstant dofParams = g_bUsesFixedDof ? s_fixedDepthOfField : m_depthOfField;
     dofParams.f[1] = -dofParams.f[1];
     if (g_pHudOverlay != nullptr) {
-        const cameraMatrix44& projection = static_cast<const cameraViewport*>(g_pHudOverlay)->m_projection;
+        const cameraMatrix44& projection = g_pHudOverlay->m_projection;
         const float scale = -projection.m[2][2];
         const float offset = -projection.m[3][2];
         SetVar(m_dofProjVar, FXLConstant{{scale, offset, 0.0f, 0.0f}});
@@ -473,7 +475,7 @@ void pongPostEffects::Begin(bool isCleared, bool isDirect, bool usesCourt) {
     if (PARAM_nodof.IsSet()) {
         m_bHasDepthOfField = false;
     }
-    g_bIsPlain = !static_cast<const pongShell*>(g_pShell)->m_bClearStencil;
+    g_bIsPlain = !g_pShell->m_bClearStencil;
     g_bIsTiled = !isDirect;
 
     if (g_bIsTiled) {
@@ -787,7 +789,7 @@ void pongPostEffects::UpdateAdaptedLuminance() {
     DrawTexture(m_pLuminance16, m_pLuminance64, m_reSampleAverageLuminance, m_toneMapVar);
     DrawTexture(m_pLuminance4, m_pLuminance16, m_reSampleAverageLuminance, m_toneMapVar);
     DrawTexture(m_pLuminance1, m_pLuminance4, m_reSampleAverageLuminanceExp, m_toneMapVar);
-    SetVar(m_elapsedTimeVar, g_gameTime);
+    SetVar(m_elapsedTimeVar, g_timeManager.m_time);
     SetVar(m_fpsVar, 1.0f / g_timeManager.m_realFrameTime / (m_adaptationTime * 100.0f));
     SetVar(m_adaptedLuminanceMapVar, m_pAdaptedLuminance);
     DrawTexture(m_pAdaptedLuminance, m_pLuminance1, m_calculateAdaptedLuminance, m_toneMapVar);

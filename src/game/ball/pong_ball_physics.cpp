@@ -7,12 +7,16 @@
  */
 
 #include "pong_ball_internal.hpp"
+#include "physics/ph_world.hpp"
 
 using namespace pongGuest;
 
-extern pongImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
-
 namespace {
+
+/** The simulator's list for two objects. rage::phImpactList and pongImpactList are the same. */
+pongImpactList& PairImpacts() {
+    return reinterpret_cast<pongImpactList&>(g_pairBroadphaseScratch);
+}
 
 uint8_t BoundType(const rage::phInst* instance) {
     return rage::phInst_GetBound(instance)->m_type;
@@ -153,12 +157,12 @@ void pongImpactList::ComputeMaterialsAndVelocities() {
 
 /** @ 0x822CD5F0 | size: 0xA0 */
 void pongImpactList_SetFirstInstance(void* /*unused*/, rage::phInst* instance) {
-    g_pairBroadphaseScratch.SetInstance(0, instance);
+    PairImpacts().SetInstance(0, instance);
 }
 
 /** @ 0x822CD690 | size: 0xA0 */
 void pongImpactList_SetSecondInstance(void* /*unused*/, rage::phInst* instance) {
-    g_pairBroadphaseScratch.SetInstance(1, instance);
+    PairImpacts().SetInstance(1, instance);
 }
 
 /**
@@ -168,22 +172,22 @@ void pongImpactList_SetSecondInstance(void* /*unused*/, rage::phInst* instance) 
  * stays first.
  */
 void pongImpactList_SetTwoColliders(void* /*unused*/, rage::phCollider* a, rage::phCollider* b) {
-    g_pairBroadphaseScratch.Clear();
+    PairImpacts().Clear();
     const int sideOfA = BoundType(a) < BoundType(b) ? 1 : 0;
-    g_pairBroadphaseScratch.SetCollider(sideOfA, a);
-    g_pairBroadphaseScratch.SetCollider(1 - sideOfA, b);
+    PairImpacts().SetCollider(sideOfA, a);
+    PairImpacts().SetCollider(1 - sideOfA, b);
 }
 
 /** pongImpactList_SetColliderAndInstance @ 0x822CD3C0 | size: 0x13C — ordered as above */
 void pongImpactList_SetColliderAndInstance(void* /*unused*/, rage::phCollider* collider,
                                            rage::phInst* instance) {
-    g_pairBroadphaseScratch.Clear();
+    PairImpacts().Clear();
     if (BoundType(collider) < BoundType(instance)) {
-        pongImpactList_SetFirstInstance(&g_pairBroadphaseScratch, instance);
-        g_pairBroadphaseScratch.SetCollider(1, collider);
+        pongImpactList_SetFirstInstance(&PairImpacts(), instance);
+        PairImpacts().SetCollider(1, collider);
     } else {
-        g_pairBroadphaseScratch.SetCollider(0, collider);
-        pongImpactList_SetSecondInstance(&g_pairBroadphaseScratch, instance);
+        PairImpacts().SetCollider(0, collider);
+        pongImpactList_SetSecondInstance(&PairImpacts(), instance);
     }
 }
 

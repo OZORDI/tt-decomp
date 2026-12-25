@@ -189,3 +189,5 @@ struct gdShotDataMgr : rage::datBase {
     xmlArray<gdShotData*> m_shots;                  // +0x24
     xmlArray<gdShotSet*>  m_shotSets;               // +0x2C
 };
+
+extern gdShotDataMgr* g_pShotDataMgr;  // @ 0x8271A314  gdShotDataMgr: cameras, views, shots and shot sets

@@ -10,21 +10,21 @@
 
 #include "player_char_data.hpp"
 #include "anim/pcr_serve_blender.hpp"
+#include "game/ball/pong_ball_internal.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/match/gm_logic.hpp"
 #include "ui/hud_match.hpp"
 #include "rage/time_manager.hpp"
+#include "ui/hud_match_internal.hpp"
+#include "ui/hud_training.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern hudFlashBase* g_pMatchHud;      // @ 0x82606610
-extern void*         g_pTrainingHud;   // @ 0x82606614
-extern int32_t       g_flashLockCount;  // @ 0x8271A834
+uint8_t g_isServeMeterRunning = 0;  // @ 0x8260642F
 
 
-extern int32_t g_postHitVelocityCalls;  // @ 0x82606580
 
 namespace {
 
@@ -107,7 +107,7 @@ void pongServeMeter::Update(bool isFull) {
     if (isTraining)
         pongTrainingHud_SetServeMeter(g_pTrainingHud, value);
     else
-        static_cast<hudHUD*>(g_pMatchHud)->SetServe(value);
+        g_pMatchHud->SetServe(value);
 }
 
 /**
@@ -185,14 +185,14 @@ void pongPlayer_UpdateServeMeter(pongPlayer* player) {
             const float speed = static_cast<float>(Clamp(SpeedForTurn(meter->m_difficulty, turn), 0.0, kMaxSpeed));
             meter->m_fillTime += 1.0f / speed * meter->m_riseTime;
         }
-        const float step = g_cm_frameTime;
+        const float step = g_timeManager.m_frameTime;
         Float_Approach(&player->m_serveSpin, 100.0f, 100.0f / player->m_pServeMeter->m_fillTime, step);
         Float_Approach(&player->m_spinWheelSpeed, 5.0f, 50.0f, step);
         ShotEntry(player->m_inputSlotIdx)->m_serveSpinFraction = player->m_serveSpin * 0.01f;  // @ 0x825C8078
     }
     if (player->m_isSpinUpPressed || player->m_isSpinDownPressed || player->m_isSpinLeftPressed || player->m_isSpinRightPressed) {
         if (player->m_serveSpinTime < 5.0f)
-            player->m_serveSpinTime += g_cm_frameTime;
+            player->m_serveSpinTime += g_timeManager.m_frameTime;
     }
 }
 
@@ -207,7 +207,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     const gdPlyrAttr& stats = CharacterStats(player);
     if (player->m_serveDelay < kPrepareTime) {
-        player->m_serveDelay += g_cm_frameTime;
+        player->m_serveDelay += g_timeManager.m_frameTime;
     } else {
         pongShot* const header = ShotHeader(player->m_inputSlotIdx);
         if (!header->m_isServeWanted && !header->m_isServeReady) {

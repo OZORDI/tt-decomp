@@ -24,6 +24,7 @@
 #include "data/player_slots.hpp"
 #include "dialog/dialog_manager.hpp"
 #include "drill/help_tips.hpp"
+#include "game/camera/camera_viewport.hpp"
 #include "game/char_view.hpp"
 #include "game/gd_cutscene.hpp"
 #include "game/gm_scene_graph.hpp"
@@ -55,6 +56,7 @@
 #include "pong_graphics_manager.hpp"
 #include "pong_shadow_map.hpp"
 #include "rage/at_singleton.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/network/rl_voice.hpp"
 #include "rage/string_table.hpp"
@@ -72,18 +74,13 @@
 #include "xam/input.h"
 #include "xam/xapi.h"
 #include "rage/misc/rage_cm_types.hpp"
+#include "scene/sg_scene_graph.hpp"
 
-extern void* g_pPlayerMgr;                          // @ 0x82606430  a plrPlayerMgr
-extern void* g_pAudioManager;                       // @ 0x82606410  a pongAudioManager
-extern void* g_pIntensityMgr;                       // @ 0x8271A308  a plyrIntensityMgr
-extern void* g_pHudOverlay;                         // @ 0x825EBAA0  the current cameraViewport
-extern void* g_pShotDataMgr;                        // @ 0x8271A314  a gdShotDataMgr
 extern int32_t g_cutSceneShotSetIndex;              // @ 0x825C46C4
 extern uint8_t g_canSkipCutScenes;                  // @ 0x825C2CDB
 extern int32_t g_rallyCount;                        // @ 0x82606490
 extern int32_t g_lastPointWinner;                   // @ 0x825C76B8
 extern int32_t g_tieCount;                          // @ 0x82606494
-extern pongCutSceneManager* g_pCutSceneManager;     // @ 0x8271A824
 extern mcMemcardControl* g_pMemcardControl;         // @ 0x8271A7C0
 extern sysParam PARAM_nomovies;                     // @ 0x825D07CC
 extern sysParam g_noBootMovies;                     // @ 0x825CBCAC
@@ -142,7 +139,7 @@ void pongBootState::LoadForTest() {
         rage_DebugLog("----- Level Load Complete -----");
     }
 
-    plrPlayerMgr* const players = static_cast<plrPlayerMgr*>(g_pPlayerMgr);
+    plrPlayerMgr* const players = g_pPlayerMgr;
     if (isAskedFor(gdGameData::LOAD_ALL_CHARACTERS)) {
         rage_DebugLog("\n----- Loading All Characters -----");
         players->LoadAllCharacters();
@@ -157,7 +154,7 @@ void pongBootState::LoadForTest() {
         }
     }
 
-    fxAmbientMgr* const ambients = static_cast<fxAmbientMgr*>(g_pAmbientMgr);
+    fxAmbientMgr* const ambients = g_pAmbientMgr;
     if (isAskedFor(gdGameData::LOAD_ALL_AMBIENCES)) {
         ambients->LoadAllAmbients();
         for (int32_t i = 0; i < g_pLevelDataManager->m_levelCount; ++i) {
@@ -270,11 +267,11 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     }
 
     plyrIntensityMgr::Create();
-    RegisterMessageSink(static_cast<plyrIntensityMgr*>(g_pIntensityMgr), 0x107);
-    static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->LoadTuning();
-    static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Reset();
+    RegisterMessageSink(g_pIntensityMgr, 0x107);
+    g_pIntensityMgr->LoadTuning();
+    g_pIntensityMgr->Reset();
 
-    g_cutSceneShotSetIndex = static_cast<gdShotDataMgr*>(g_pShotDataMgr)->FindShotSet("CutScene");
+    g_cutSceneShotSetIndex = g_pShotDataMgr->FindShotSet("CutScene");
     CreateCutSceneAnimations(0x35);
     g_canSkipCutScenes = 1;
     ResetLastCharacterAnimation();
@@ -489,7 +486,7 @@ void pongShell::DestroyStates() {
     m_pLegalsScreen = nullptr;
     fsmMachine::DestroyStates();
 
-    delete static_cast<pongGraphicsManager*>(g_phShadowState);
+    delete g_phShadowState;
     DeleteAndClear(g_pTournamentData);
     g_pSceneGraph->Visit(*g_pSceneGraph->m_pTerminate);
     delete g_pSceneGraph;
@@ -500,7 +497,7 @@ void pongShell::DestroyStates() {
     DeleteAndClear(g_pCutSceneManager);
     DeleteAndClear(g_pCutScenePlayer);
     DeleteCutSceneAnimations();
-    delete static_cast<plyrIntensityMgr*>(g_pIntensityMgr);
+    delete g_pIntensityMgr;
     g_pIntensityMgr = nullptr;
     DeleteAndClear(g_pFlashInput);
 

@@ -418,9 +418,6 @@ static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_attachmentMatrices) 
 // ── Global constants and singletons ──────────────────────────────────────
 extern const float g_recoveryTimerThreshold; // @ 0x8202D108
 constexpr float kClipFrameTime = 1.0f / 30.0f;  // @ 0x82079BB8
-extern const vec3  g_hitVectorFlip;         // @ 0x82606750  zero in the image
-extern uint8_t     g_swingInFlightFlag;      // @ 0x8260633C
-extern uint32_t    g_swingCountFlag;         // @ 0x82606340
 
 // ── Swing input and court bounds (pong_player_swing.cpp) ───────────────
 bool SwingPlan_CanHitBall(void* locoState);                           // @ 0x820D6AA0

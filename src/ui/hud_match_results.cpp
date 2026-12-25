@@ -8,9 +8,13 @@
 
 #include "game/data/gd_options_data.hpp"
 #include "game/data/gd_stats_mgr.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/match/pong_ladder.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
 #include "hud_match_internal.hpp"
 #include "hud_tournament.hpp"
+#include "game/data/gd_game_data.hpp"
 
 using namespace hudMatch;
 using rage::swfCONTEXT;

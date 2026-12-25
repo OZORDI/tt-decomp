@@ -9,9 +9,9 @@
 #include "hud_internal.hpp"
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
+#include "game/misc/asset_versions.hpp"
 
 extern sysParam g_noBootMovies;             // @ 0x825CBCAC
-extern int g_legalScreenVersion;            // @ 0x8260652C  "LegalScreen" in versions.xml
 
 /** hudLegals::hudLegals @ 0x82309358 */
 hudLegals::hudLegals() : m_pContextCopy(nullptr) {

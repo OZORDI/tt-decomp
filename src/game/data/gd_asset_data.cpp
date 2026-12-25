@@ -10,6 +10,8 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/debug_log.h"
 
+gdAssetRootMgr* g_pAssetRootMgr = nullptr;  // @ 0x8271A7CC
+
 
 namespace {
 

@@ -9,12 +9,12 @@
 #include "cv_curve.hpp"
 
 #include "rage/rage_allocator.h"
+#include "game/player/pong_player_internal.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 
-extern float g_blendCurveOffset;  // @ 0x825C8078  0.01 once initialised
 
 namespace {
 

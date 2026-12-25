@@ -16,6 +16,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "physics/ph_math.hpp"
 #include "rage/rage_allocator.h"
+#include "physics/ph_bound.hpp"
 
 #include <initializer_list>
 #include <string.h>
@@ -24,8 +25,6 @@ struct AnimSkeleton;
 struct crSkeletonData;
 void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIndex, float* matrix);  // @ 0x821183B0  one bone matrix
 
-
-extern const float g_phVectorOne[4];                    // @ 0x825CB7C0  { 1, 1, 1, 0 }
 
 namespace rage {
 

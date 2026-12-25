@@ -10,6 +10,7 @@
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
 #include "rage/math/scaled_sum.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
@@ -44,7 +45,7 @@ void pongMover_UpdateVelocity(void* moverPtr) {
 
     if (mover->m_flags & kFlagHoldsTarget) {
         float& timeLeft = mover->m_timeLeft;
-        timeLeft -= g_cm_frameTime;
+        timeLeft -= g_timeManager.m_frameTime;
         if (timeLeft <= 0.0f)
             mover->m_flags &= ~kFlagHoldsTarget;
     }
@@ -77,7 +78,7 @@ void pongMover_UpdateVelocity(void* moverPtr) {
 
     if (mover->m_isStickIgnored && mover->m_inputX == 0.0f && mover->m_inputZ == 0.0f && mover->m_velocityX == 0.0f
         && mover->m_velocityZ == 0.0f) {
-        mover->m_stickIgnoredTime += g_cm_frameTime;
+        mover->m_stickIgnoredTime += g_timeManager.m_frameTime;
         if (mover->m_stickIgnoredTime > kStandingResetTime) {
             mover->m_stickIgnoredTime = 0.0f;
             mover->m_isStickIgnored = 0;

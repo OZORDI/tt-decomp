@@ -57,7 +57,7 @@ bool statsThresholdData::IsType(uint32_t typeId) const {
 /** statsThresholdData::AddValues @ 0x82218760 | size: 0xC8 */
 void statsThresholdData::AddValues() {
     RegisterSerializedField(this, "BallSpin", &m_ballSpin, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "ComebackWin", &m_comebackWin, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "ComebackWin", &m_comebackWin, &g_intFieldType, 0);
     RegisterSerializedField(this, "ForcedFromTableCenterDist", &m_forcedFromTableCenterDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MissedBallDist", &m_missedBallDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FocusMeterFull", &m_focusMeterFull, &g_floatFieldType, 0);
@@ -97,9 +97,9 @@ bool listItemData::IsType(uint32_t typeId) const {
 
 /** listItemData::AddValues @ 0x82218340 | size: 0x100 */
 void listItemData::AddValues() {
-    RegisterSerializedField(this, "GroupIndex", &m_groupIndex, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "ItemIndex", &m_itemIndex, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "SubItemIndex", &m_subItemIndex, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "GroupIndex", &m_groupIndex, &g_intFieldType, 0);
+    RegisterSerializedField(this, "ItemIndex", &m_itemIndex, &g_intFieldType, 0);
+    RegisterSerializedField(this, "SubItemIndex", &m_subItemIndex, &g_intFieldType, 0);
     for (int i = 0; i < kColumns; ++i) {
         char name[0x20];
         snprintf(name, sizeof(name), "Text%d", i);

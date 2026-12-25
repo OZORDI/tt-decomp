@@ -15,9 +15,12 @@
 #include "ph_rope.hpp"
 #include "ph_world.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "physics/ph_bound.hpp"
 
 #include <float.h>
 #include <string.h>
+
+rage::fragTuning* g_pFragTuning = nullptr;  // @ 0x8271A36C
 
 struct crSkeletonData;
 void  evtPlayer_Stop(rage::evtPlayerLayout* player, float time);  // @ 0x82221110
@@ -31,7 +34,7 @@ const uint16_t kNotInLevel = 0xFFFF;
 // Virtual functions of fragInst
 
 phSimulator* Simulator() {
-    return static_cast<phSimulator*>(g_phSimulatorPtr);
+    return g_phSimulatorPtr;
 }
 
 uint32_t CurrentFrame() {
@@ -347,7 +350,7 @@ void fragCacheEntry::Release() {
             }
             inst = phGuestPtr<fragInst>(m_pInst);
             if (oldRadius != BoundRadius(inst)) {
-                static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(inst->m_levelIndex, oldRadius);
+                g_pPhLevel->UpdateRadius(inst->m_levelIndex, oldRadius);
             }
             Inst()->AfterReset();
         }

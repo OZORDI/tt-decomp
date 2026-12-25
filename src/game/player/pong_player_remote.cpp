@@ -25,10 +25,9 @@
 #include "physics/ph_collider.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
+#include "physics/ph_world.hpp"
+#include "rage/time_manager.hpp"
 
-extern float g_gravity[];                 // @ 0x825CBCE0 — element 1 is the gravity, -9.8
-extern void* g_pPlayerMgr;                // @ 0x82606430
-extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 
 void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860
 
@@ -266,8 +265,8 @@ bool pongPlayer_GetHitTime(pongPlayer* player, float* time) {
     const bool hasSwing = pongPlayer_GetSwingHitTime(player, time);
     if (hasSwing) {
         const float now = GetMatchTiming()->m_time;
-        const float frames = std::ceil(g_cm_frameRate * (*time - now));
-        *time = std::fma(frames, g_cm_frameTime, GetMatchTiming()->m_time);
+        const float frames = std::ceil(g_timeManager.m_frameRate * (*time - now));
+        *time = std::fma(frames, g_timeManager.m_frameTime, GetMatchTiming()->m_time);
     }
     return hasSwing;
 }

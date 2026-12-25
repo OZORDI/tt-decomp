@@ -15,6 +15,10 @@
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/pong_shell.hpp"
+
+pongCutScenePlayer* g_pCutScenePlayer = nullptr;  // @ 0x8271A340
+pongCutSceneManager* g_pCutSceneManager = nullptr;  // @ 0x8271A824
 
 
 namespace {
@@ -31,7 +35,7 @@ bool IsCutSceneMessage(uint16_t id) {
 
 const gdLevelData* GetActiveLevel() {
     const int32_t index = g_pShell->m_bClearColor != 0 ? g_pLevelDataManager->m_frontEndLevel
-                                                       : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
+                                                       : g_pLevelMgr->m_currentLevel;
     return index > -1 ? g_pLevelDataManager->GetLevel(index) : nullptr;
 }
 

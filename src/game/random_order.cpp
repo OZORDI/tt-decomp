@@ -7,6 +7,8 @@
 
 #include <utility>
 
+uint32_t g_prngState[2] = {1u, 0x00010001u};  // @ 0x825CA2C8
+
 /** NextRandomRanged @ 0x820C0BF0 | size: 0x58 */
 float NextRandomRanged(uint32_t* pState, float minimum, float maximum) {
     const uint64_t product = static_cast<uint64_t>(pState[0]) * 0x5CDCFAA7u + pState[1];

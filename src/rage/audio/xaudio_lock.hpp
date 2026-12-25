@@ -68,7 +68,7 @@ private:
 };
 static_assert(sizeof(xaudSpinLock) == 0x10, "xaudSpinLock");
 
-extern xaudSpinLock g_audioLock;  // @ 0x825E7870
+extern xaudSpinLock g_audioLock;  // @ 0x825E7870  xaudSpinLock
 
 class xaudSpinLockScope {
 public:
@@ -80,3 +80,11 @@ public:
 private:
     xaudSpinLock& m_lock;
 };
+
+/** A critical section of the XAudio library, which is an object there. */
+struct xaudCriticalSection {
+    uint32_t m_pVtable;     // +0x00
+    uint32_t m_section[7];  // +0x04  RTL_CRITICAL_SECTION
+};
+
+extern xaudCriticalSection g_audioCriticalSection;  // @ 0x825B2320  guest vtable, then the critical section

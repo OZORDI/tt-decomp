@@ -21,6 +21,8 @@
 #include "game/network/pong_net_events.hpp"
 #include "rage/debug_log.h"
 
+gdStatsMgr* g_pStatsMgr = nullptr;  // @ 0x8271A324
+
 
 namespace {
 

@@ -10,12 +10,12 @@
 
 #include "game/audio/pong_audio_manager.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/io_pad.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/time_manager.hpp"
 
-extern void* g_pAudioManager;       // @ 0x82606410  the sound manager
 
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 

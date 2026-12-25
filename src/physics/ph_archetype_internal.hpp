@@ -15,9 +15,6 @@
 #include <stdint.h>
 
 
-extern uint8_t  g_phBoundRefCounting;  // @ 0x826064E1
-extern "C" uint32_t g_phCollisionFlags;    // @ 0x825C48E8
-
 /** Allocates and constructs an archetype; null for an unknown type or without memory. */
 rage::phArchetype* phArchetype_CreateByType(int type);
 

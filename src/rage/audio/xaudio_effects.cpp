@@ -8,12 +8,15 @@
 #include "../../game/audio/pong_audio_effects.hpp"
 #include "../../physics/ph_field_access.hpp"
 
+alignas(16) xaudCriticalSection g_audioCriticalSection = {.m_pVtable = 0x82003DC4};  // @ 0x825B2320
+
+alignas(16) xaudSpinLock g_audioLock = {};  // @ 0x825E7870
+
 extern "C" {
 void RtlEnterCriticalSection(void* criticalSection);
 void RtlLeaveCriticalSection(void* criticalSection);
 uint32_t RtlTryEnterCriticalSection(void* criticalSection);
 
-extern uint32_t g_audioCriticalSection[8];  // @ 0x825B2320  vtable, then the critical section
 }
 
 static constexpr int32_t kErrorOutOfMemory = static_cast<int32_t>(0x8007000E);
@@ -38,12 +41,12 @@ int32_t xaudLock(uint32_t request) {
         g_audioLock.Unlock();
         return 0;
     case kAudLockCriticalEnter:
-        RtlEnterCriticalSection(&g_audioCriticalSection[1]);
+        RtlEnterCriticalSection(g_audioCriticalSection.m_section);
         return 0;
     case kAudLockCriticalTry:
-        return RtlTryEnterCriticalSection(&g_audioCriticalSection[1]) != 0 ? 0 : kBusy;
+        return RtlTryEnterCriticalSection(g_audioCriticalSection.m_section) != 0 ? 0 : kBusy;
     case kAudLockCriticalLeave:
-        RtlLeaveCriticalSection(&g_audioCriticalSection[1]);
+        RtlLeaveCriticalSection(g_audioCriticalSection.m_section);
         return 0;
     default:
         return kBadRequest;
