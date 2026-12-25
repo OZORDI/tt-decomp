@@ -169,7 +169,7 @@ gmPracticeTarget::gmPracticeTarget() {
     UpdateAreas();
 }
 
-/** gmPracticeTarget::~gmPracticeTarget @ 0x82112CC0 | size: 0x138; the deleting destructor is 0x82112C70 */
+/** gmPracticeTarget::~gmPracticeTarget @ 0x82112CC0 | size: 0x138, deleting destructor @ 0x82112C70 */
 gmPracticeTarget::~gmPracticeTarget() {
     m_unk1C = 0;
     m_unk20 = 0;
