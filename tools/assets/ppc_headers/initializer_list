@@ -1,0 +1,4 @@
+#pragma once
+#include <stddef.h>
+namespace std{template<class E>class initializer_list{const E*b;size_t n;public:const E*begin()const{return b;}const E*end()const{return b+n;}size_t size()const{return n;}};}
+#include <iterator>

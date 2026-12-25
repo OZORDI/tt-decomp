@@ -10,6 +10,7 @@
 #include "../data/gd_game_data.hpp"
 #include "pong_states_internal.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "rage/at_singleton.hpp"
 
 extern int g_shellHudVersion;                   // @ 0x8260654C  "ShellHUD" in versions.xml
 extern int g_controllerHudVersion;              // @ 0x82606550  "ControllerHUD"
@@ -162,7 +163,7 @@ pongUnlockContext::pongUnlockContext() {
 
 /** pongUnlockContext::Create @ 0x822BFD90 | size: 0xF8 */
 void pongUnlockContext::Create() {
-    g_pUnlockContext = new pongUnlockContext;
+    g_pUnlockContext = new atSingleton<pongUnlockContext>;
 }
 
 /** pongUnlockContext::OnDeactivate @ 0x82309E00. The same function as pongDialogContext's. */

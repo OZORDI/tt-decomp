@@ -12,7 +12,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/grc_tiling.hpp"
-#include "graphics/host_window.hpp"
+#include "platform/host_window.hpp"
 #include "physics/ph_segment_tests.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"

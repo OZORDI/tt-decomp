@@ -6,7 +6,6 @@
  */
 #include "pong_audio_manager.hpp"
 
-#include <cctype>
 #include <cstdio>
 #include <cstring>
 
@@ -21,7 +20,9 @@ extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0, empty
 /** _strupr @ 0x82433A98 */
 static char* ConvertToUpper(char* pText) {
     for (char* pCharacter = pText; *pCharacter; ++pCharacter) {
-        *pCharacter = static_cast<char>(std::toupper(static_cast<unsigned char>(*pCharacter)));
+        if (*pCharacter >= 'a' && *pCharacter <= 'z') {
+            *pCharacter = static_cast<char>(*pCharacter - ('a' - 'A'));
+        }
     }
     return pText;
 }
