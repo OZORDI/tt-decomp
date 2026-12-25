@@ -219,12 +219,12 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     pongPlayer_SpendMeterForSwing(player, shot->m_hitZone);
 
     const gdPlyrAttr& stats = CharacterStats(player);
-    const bool isShotType3 = shot->m_swingType == 3;
+    const bool isSoftShot = shot->m_swingType == 3;
     pongPlayer_ReadSpinButtons(player, (shot->m_flags & pongBallHitData::kFlagServe) != 0);
 
     shotTarget* const tracker = player->m_pShotTarget;
     tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall), stats.m_approachRate,
-                       player->m_playMode == PLAY_MODE_WAITING, MatchSlots()->m_bFarSide[player->m_inputSlotIdx], isShotType3);
+                       player->m_playMode == PLAY_MODE_WAITING, MatchSlots()->m_bFarSide[player->m_inputSlotIdx], isSoftShot);
     tracker->ApplyAim(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx) + 12);
     tracker->AddAimError();
 

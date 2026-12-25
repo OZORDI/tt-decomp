@@ -176,7 +176,7 @@ struct shotTarget : rage::datBase {
     uint8_t     m_isTargetOutside;  // +0x1589
 
     void UpdateTimingAdjustment();                                // @ 0x8219FAB8
-    void UpdateGridAim(uint8_t isShotType3);                      // @ 0x8219E830
+    void UpdateGridAim(uint8_t isSoftShot);                      // @ 0x8219E830
     void ProcessInputVector(uint8_t flags, float x, float y, float z, float unused1,
                             float unused2);                       // @ 0x821A0050
     float GetPressure(float ballSpeed, float unused);             // @ 0x8219FDD0
@@ -190,7 +190,7 @@ struct shotTarget : rage::datBase {
     // pong_swing_aim.cpp
     /** `ball` is the instance of the ball, whose collider keeps the target of a serve off the edge. */
     void UpdateAim(float strengthX, float strengthY, const void* ball, float speed, uint8_t inPlayMode4,
-                   uint8_t side, uint8_t isShotType3);            // @ 0x8219EF38
+                   uint8_t side, uint8_t isSoftShot);            // @ 0x8219EF38
     void ApplyAim(const float* playerPosition);                   // @ 0x8219F2A0
     void AddAimError();                                           // @ 0x8219F7B0
     void MoveBySpin(int unused, float left, float right, float up, float down);  // @ 0x8219EE88

@@ -67,10 +67,10 @@ float DistanceOutside(float value, float low, float high, bool isMirrored) {
  * aim moves to the way there gets slower.
  */
 void shotTarget::UpdateAim(float strengthX, float strengthY, const void* ball, float speed, uint8_t inPlayMode4,
-                                 uint8_t side, uint8_t isShotType3) {
+                                 uint8_t side, uint8_t isSoftShot) {
     const pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
     if (m_bUseFixedTarget) {
-        UpdateGridAim(isShotType3);
+        UpdateGridAim(isSoftShot);
         return;
     }
 
@@ -150,7 +150,7 @@ void shotTarget::UpdateAim(float strengthX, float strengthY, const void* ball, f
  * moves the grid. A target close to the edge of the table, or outside of it,
  * is reported by a vibration of the controller.
  */
-void shotTarget::UpdateGridAim(uint8_t isShotType3) {
+void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
     pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
     const int32_t direction = pongPlayer_GetAimDirection(m_pOwner);
     int32_t column = 1;
@@ -202,7 +202,7 @@ void shotTarget::UpdateGridAim(uint8_t isShotType3) {
         const float edgeZ = ClampToRange(overZ, 0.0f, 1.0f);
         const bool isInside = edgeX <= 0.0f && edgeZ <= 0.0f;
         if (!isInside)
-            (isShotType3 ? m_gridA : m_gridB).m_isNearEdge = 1;
+            (isSoftShot ? m_gridA : m_gridB).m_isNearEdge = 1;
 
         float vibration = 0.0f;
         if (!isInside && MatchSlots()->m_controlModes[m_pOwner->m_inputSlotIdx] == gdGameData::CONTROL_HUMAN) {
@@ -217,8 +217,8 @@ void shotTarget::UpdateGridAim(uint8_t isShotType3) {
             g_pVibMgr->PulseForPlayer(slot, 1, vibration);
     }
 
-    pongSwingGrid& grid = isShotType3 ? m_gridA : m_gridB;
-    if (isShotType3)
+    pongSwingGrid& grid = isSoftShot ? m_gridA : m_gridB;
+    if (isSoftShot)
         grid.MoveByStick(&kick, direction, &ball, &movement.x, strength, resistance, m_isTargetOutside, 0, 0);
     else
         grid.MoveByStick(&kick, direction, &ball, &movement.x, strength, resistance, m_isTargetOutside, shot->m_isAimPushed,
