@@ -162,6 +162,8 @@ void ClearAxes(crBoneData& bone) {
     bone.m_rotationAxisCount = 0;
 }
 
+}  // namespace
+
 /**
  * crBoneData::Load_v100 @ 0x8214D6E8 | size: 0x2CC
  *
@@ -301,6 +303,8 @@ bool crBoneData::Load_v104(fiBaseTokenizer* tokenizer, crBoneData** nextBone, in
     SetTurnsFreely(*this);
     return true;
 }
+
+namespace {
 
 // ---------------------------------------------------------------------------
 // What follows from the bones
