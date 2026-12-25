@@ -133,7 +133,7 @@ bool phLevelNew::TestSegment(const phSegment* segment, phSegmentHit* hit, const 
         CopyHit(hit, found, instance);
         // What is behind the hit does not matter any more.
         iterator.m_start = segment->start;
-        iterator.m_end = segment->start + delta * found.m_t;
+        iterator.m_end = phAddScaled(segment->start, delta, found.m_t);
         iterator.m_shape = PH_LEVEL_SEGMENT;
         return false;
     });
@@ -300,7 +300,7 @@ bool phLevelNew::TestSphere(const phVec4* center, float radius, phSegmentHit* hi
 bool phLevelNew::TestCapsule(const phVec4& start, const phVec4& end, float radius, phSegmentHit* hit,
                              const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags, uint8_t boundFlag) {
     const phVec4 direction = end - start;
-    return FindDeepestCapsuleHit(start, direction, sqrtf(phDot3(direction, direction)), radius, hit, ignored, typeFlags,
+    return FindDeepestCapsuleHit(start, direction, phLengthFromSquare(phDot3(direction, direction)), radius, hit, ignored, typeFlags,
                                  includeFlags, stateFlags, boundFlag);
 }
 
