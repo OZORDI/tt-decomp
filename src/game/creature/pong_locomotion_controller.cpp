@@ -17,6 +17,7 @@
 #include "anim/anim_library.hpp"
 #include "game/player/pong_player.hpp"
 #include "anim/pcr_anim_events.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/math/refined_estimate.hpp"
@@ -34,7 +35,6 @@
 #include "physics/ph_rotation.hpp"
 #include "rage/time_manager.hpp"
 
-extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 
 
 namespace {
@@ -368,9 +368,9 @@ int pongLocomotionController::GetSpeedIndex() {
     if (player == nullptr) {
         return 0;
     }
-    const netBallHitData& hit = ((const netPlayerHitRecord*)g_ballHitData)[player->m_inputSlotIdx].m_hit;
+    const pongBallHitData& hit = g_playerShots[player->m_inputSlotIdx].m_hit;
     const bool isSpecialShot = hit.m_swingType >= 6 && hit.m_swingType <= 11;
-    if (hit.IsFinalized() && isSpecialShot) {
+    if (hit.SentData().IsFinalized() && isSpecialShot) {
         return 2;
     }
     const int level = player->m_swingLogic.m_focusLevel.m_value;

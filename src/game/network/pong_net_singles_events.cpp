@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/creature/pong_creature.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/pong_context.hpp"
@@ -74,7 +75,7 @@ void SinglesNetworkClient::SendWithAcknowledgement(Message& message, void* onAck
 
 /** Sends the hit of a serve for the last time. Part of OnEvent. */
 void SinglesNetworkClient::SendFinalHit(int playerIndex) {
-    if (g_ballHitData[playerIndex].m_hit.IsServe()) {
+    if (g_playerShots[playerIndex].m_hit.SentData().IsServe()) {
         return;
     }
     m_sentHit.Set(NetworkIndex(playerIndex));
@@ -155,7 +156,7 @@ void SinglesNetworkClient::UseReceivedHit(int playerIndex) {
     const PongBallHitDataStack& received = hits->m_receivedHits;
     const netBallHitData* hit =
         received.m_count != 0 ? &received.m_records[received.m_count - 1]->m_hit : nullptr;
-    g_ballHitData[playerIndex].MergeHit(GetNetworkTuning()->m_mergeTime, *hit, false);
+    g_playerShots[playerIndex].MergeHit(GetNetworkTuning()->m_mergeTime, *hit, false);
 }
 
 /** Sends any game event to the other machines, and handles it here, too. Part of OnEvent. */

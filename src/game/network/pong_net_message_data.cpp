@@ -136,25 +136,6 @@ void netBallHitData::Print() const {
                   m_spinNetworkingValue[0], m_spinNetworkingValue[1], m_spinNetworkingValue[2]);
 }
 
-// ── netPlayerHitRecord ──────────────────────────────────────────────────────
-
-/**
- * netPlayerHitRecord::SetHit @ 0x82287040 | size: 0x88
- */
-void netPlayerHitRecord::SetHit(const netBallHitData& hit) {
-    if (m_isLockingEnabled) {
-        m_isLocked = false;
-    } else {
-        rage_DebugLog("Cannot Lock when Unlock is not enabled");
-    }
-    m_hit = hit;
-    if (m_isLockingEnabled) {
-        m_isLocked = true;
-    } else {
-        rage_DebugLog("Cannot Lock when Lock is not enabled");
-    }
-}
-
 // ── netClockTime ────────────────────────────────────────────────────────────
 
 /** netClockTime::Add @ 0x823CEA38 | size: 0x60 */

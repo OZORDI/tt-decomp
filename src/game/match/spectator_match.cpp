@@ -6,6 +6,7 @@
  */
 
 #include "spectator_match_states.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include "game/data/gd_options_data.hpp"
 #include "game/dialog/dialog_manager.hpp"
@@ -240,7 +241,7 @@ void gmLogicSpectator::CatchUp(int32_t player) {
 /** gmLogicSpectator::SyncRallyCount @ 0x8238D3B0 | size: 0x7C */
 void gmLogicSpectator::SyncRallyCount(int32_t player) {
     MatchData* const pScore = GetScore();
-    const int32_t count = g_ballHitData[player].m_hit.RallyCount() + 1;
+    const int32_t count = g_playerShots[player].m_hit.m_rallyCount + 1;
     if (pScore->m_rallyCount != count) {
         rage_DebugLog("SyncRallyCount: setting rally count from %d to %d", pScore->m_rallyCount, count);
         pScore->m_rallyCount = count;

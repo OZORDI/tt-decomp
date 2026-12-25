@@ -4,6 +4,7 @@
  */
 
 #include "hud_training.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -26,7 +27,6 @@
 
 hudTrainingHUD* g_pTrainingHud = nullptr;  // @ 0x82606614
 
-extern uint8_t g_bServeMeterLeft;               // @ 0x8261A4D7  moves the serve meter from x 800 to 700
 
 namespace {
 
@@ -250,7 +250,7 @@ void hudTrainingHUD::ShowServeMeter(bool show, float hideDelay) {
     rage::swfCONTEXT* const movie = GetFlashContext();
 
     if (show) {
-        const float x = g_bServeMeterLeft ? 700.0f : 800.0f;
+        const float x = g_playerShots[0].m_hit.m_isServeMeterLeft ? 700.0f : 800.0f;
         movie->SetInt("ServeMeterX", static_cast<int>(x + 0.5f));
         movie->SetInt("ServeMeterY", 500);
         movie->SetInt("toggleServeMeter", 1);

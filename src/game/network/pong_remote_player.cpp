@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/player/pong_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/network/pong_remote_player.hpp"
 
 #include <algorithm>
@@ -256,15 +257,11 @@ void pongRemotePlayer::ServeCallback(pongRemotePlayer* remotePlayer) {
 
 /** pongRemotePlayer::StartSwing @ 0x8239CCB0 | size: 0x108 */
 void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarget) {
-    netPlayerHitRecord& record = PlayerHitRecord(m_pPlayer);
+    pongShot& shot = GetShot(m_pPlayer);
     m_isSwingStarted = true;
     m_pPlayer->m_creature->m_isInRally = 1;
-    if (record.m_isLockingEnabled) {
-        record.m_isLocked = false;
-    } else {
-        rage_DebugLog("Cannot Lock when Unlock is not enabled");
-    }
-    record.m_hit.m_flags &= static_cast<uint16_t>(~netBallHitData::kUpdateCountMask);
+    shot.m_hit.Unlock();
+    shot.m_hit.m_flags &= static_cast<uint16_t>(~netBallHitData::kUpdateCountMask);
     m_pPlayer->SetMoveInput(0.0f, 0.0f);
 
     const uint32_t swingFlags = 0;
@@ -272,11 +269,7 @@ void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarge
     SetMoverTarget(m_pPlayer, moveTarget);
     m_pPlayer->m_hasQueuedSwing = 0;
     m_pPlayer->m_creature->SetSwingQueued(false);
-    if (record.m_isLockingEnabled) {
-        record.m_isLocked = true;
-    } else {
-        rage_DebugLog("Cannot Lock when Lock is not enabled");
-    }
+    shot.m_hit.Lock();
 }
 
 /** pongRemotePlayer::SetActive @ 0x8239CDB8 | size: 0xB0 */

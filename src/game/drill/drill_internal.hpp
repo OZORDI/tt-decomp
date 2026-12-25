@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "game/data/gd_save_values.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/drill/pong_drill.hpp"
 #include "game/drill/practice_target.hpp"
 #include "ui/hud_training.hpp"
@@ -37,21 +38,15 @@ inline void SendDrillMessage(int message) {
 
 // ── Objects of other modules ─────────────────────────────────────────────
 
-extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
-
 inline pongPlayer* ActivePlayer() {
     return plrPlayerMgr::GetPlayer(0);
 }
-inline const netPlayerHitRecord& LastHit(int playerIndex) {
-    return reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[playerIndex];
+inline const pongBallHitData& LastHit(int playerIndex) {
+    return g_playerShots[playerIndex].m_hit;
 }
 /** Kind of the last shot of the player in training. */
 inline uint32_t LastShotKind() {
-    return LastHit(0).m_hit.m_swingType;
-}
-/** Whether it was a focus shot. */
-inline bool IsFocusHit(const netPlayerHitRecord& record) {
-    return record.m_isFocusShot != 0;
+    return LastHit(0).m_swingType;
 }
 
 // ── Random numbers ───────────────────────────────────────────────────────

@@ -214,9 +214,8 @@ void SwingStartedMessage::MergePrediction(pongPlayer* player) {
     // The original does not check whether the data was found; MergeHit then
     // gets the address 0x10.
     netBallHitRecord* hit = FindHitRecord(m_updateCount);
-    const int ownIndex = PlayerIndex(player);
-    netPlayerHitRecord* records = &PlayerHitRecord(player) - ownIndex;
-    records[ownIndex == 0 ? 1 : 0].MergeHit(mergeTime, hit->m_hit, true);
+    const int opponentIndex = PlayerIndex(player) == 0 ? 1 : 0;
+    g_playerShots[opponentIndex].MergeHit(mergeTime, hit->m_hit, true);
 }
 
 /** SwingStartedMessage::Use @ 0x823BA118 | size: 0x3F0 */
@@ -248,7 +247,7 @@ void SwingStartedMessage::Use() {
     float& contactTime = m_swing.m_plan.m_snapshot.m_time;
     if (m_hitTime > 0.0f) {
         contactTime = hitTime;
-        PlayerHitRecord(player).m_hitElapsedTime = hitTime;
+        GetShot(player).m_hit.m_hitElapsedTime = hitTime;
     } else {
         contactTime += g_lastBallHitTime;
         if (contactTime <= 0.0f) {

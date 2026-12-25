@@ -90,8 +90,6 @@ set(SOURCES
     src/crt/xapi_file.c
     src/crt/xapi_memory.c
     src/crt/version.c
-    src/globals.c
-    src/globals_shared.c
 
     # XAM (Xbox Application Model)
     src/xam/audio.c

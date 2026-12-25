@@ -134,23 +134,14 @@ pongShot::~pongShot() {
     m_pVtable = 0x820276C4;  // rage::datBase
 }
 
-namespace {
+pongShot g_playerShots[2];  // @ 0x8261A3D0, built @ 0x8257EB80, destroyed @ 0x82583EC0
 
-/** Constructs and destroys g_playerShots, whose memory is defined in globals_shared.c. */
-struct ShotTableLifetime {
-    /** @ 0x8257EB80 | size: 0x8C, part of the static initialisers */
-    ShotTableLifetime() {
-        for (pongShot& shot : g_playerShots)
-            new (&shot) pongShot;
-    }
-    /** @ 0x82583EC0 | size: 0x48, called at exit */
-    ~ShotTableLifetime() {
-        g_playerShots[1].~pongShot();
-        g_playerShots[0].~pongShot();
-    }
-} s_shotTableLifetime;
-
-}  // namespace
+/** pongShot::SetHit @ 0x82287040 | size: 0x88 */
+void pongShot::SetHit(const netBallHitData& hit) {
+    m_hit.Unlock();
+    m_hit.SentData() = hit;
+    m_hit.Lock();
+}
 
 // ── Steps of the flight ─────────────────────────────────────────────────────
 
