@@ -100,8 +100,8 @@ struct ResourceClasses {
     phBoundRef* m_37;
     phMat44* m_38;
     rage::phCollider* m_39;
-    environmentClothLayout* m_50;
-    clothControllerLayout* m_51;
+    rage::environmentCloth* m_50;
+    rage::clothController* m_51;
     rage::phClothVerletInst* m_52;
     rage::phClothVerletBehavior* m_53;
     rage::phVerletCloth* m_54;
@@ -140,7 +140,7 @@ struct ResourceClasses {
     rage::mfHierarchyRAGE* m_76;
     LookAtWanderer* m_77;
     ClipPlayer* m_78;
-    rage::fragTypeLayout* m_80;
+    rage::fragType* m_80;
     rage::fragTypeChild* m_81;
     rage::fragTypeGroupLayout* m_82;
     rage::fragDrawable* m_83;

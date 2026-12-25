@@ -82,7 +82,7 @@ public:
         kArbitrationRegistered    = 24,   // with rlArbitrationResults
         kArbitrationRegisterFailed = 25,
     };
-    using Notifier = rlNotifier<rlSession, NotifyCode, void>;
+    using Notifier = rlNotifier<rlSession, void>;
 
     struct Config {
         int32_t m_type = kInvalidType;       // +0x000

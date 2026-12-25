@@ -8,6 +8,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "game/player/player_char_data.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "rage/math/dot_product.hpp"
 
 #include <cmath>
 
@@ -75,7 +76,7 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
 
     if (shot->m_flags & pongBallHitData::kFlagServe) {
         const vec3 way = { ball.x - target.x, ball.y - target.y, ball.z - target.z, 0.0f };
-        const float squared = way.x * way.x + way.y * way.y + way.z * way.z;
+        const float squared = rage::DotProduct3(way, way);
         const float distance = ClampToRange(squared * 0.05f * (squared * 0.05f), 0.0f, 1.0f);
         const float height = __builtin_fmaf(ClampToRange(ball.y - 1.0f, 0.0f, 1.0f), 0.100000024f, 0.9f);
 
@@ -118,7 +119,7 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
     } else {
         const vec3& aim = shot->m_worldTargetPos;
         const vec3 way = { ball.x - aim.x, ball.y - aim.y, ball.z - aim.z, 0.0f };
-        const float squared = way.x * way.x + way.y * way.y + way.z * way.z;
+        const float squared = rage::DotProduct3(way, way);
         const int32_t type = shot->m_swingType;
         if (type == pongBallHitData::SWING_SOFT) {
             const float distance = ClampToRange(squared * 0.1f * (squared * 0.1f), 0.0f, 1.0f);
@@ -153,7 +154,7 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
             const float slowWithSpin = ByKind(type, 13.0f, 9.5f, 10.0f) * scale;
             const float fastWithSpin = ByKind(type, 15.0f, 15.0f, 11.0f) * scale;
             const float slow = ByKind(type, 8.0f, 6.5f, 8.0f) * scale;
-            const float fast = shot->Get5938() * scale;
+            const float fast = shot->GetFastestSpeed() * scale;
             slowest = Mix(slow, slowWithSpin, backspin);
             fastest = Mix(fast, fastWithSpin, backspin);
         }

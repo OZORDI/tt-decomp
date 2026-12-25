@@ -136,7 +136,7 @@ private:
  * machine, which is the second base and begins at +0x04. Nothing registers the manager as
  * a receiver of messages.
  */
-class camShotMgr final : public msgMsgSink, public fsmMachine {
+class camShotMgr : public msgMsgSink, public fsmMachine {
 public:
     void Process(const pongMessage* /*message*/) override {}
     ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the state machine has work to do; through fsmMachine 0x82166E38
