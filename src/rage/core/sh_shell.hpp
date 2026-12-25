@@ -87,7 +87,7 @@ public:
     int32_t     m_nPendingUpdates = 0;      // +0x1F0  how many have paused the game
     float       m_fTargetFPS = 1.0f;        // +0x1F4  see SetFramelock
     int32_t     m_firstState = kNoState;    // +0x1F8  the first state after shInit
-    uint32_t    m_threadId = 0;             // +0x1FC  of the main thread (was m_fiberHandle)
+    uint32_t    m_threadId = 0;             // +0x1FC  of the main thread
     int32_t     m_aspectMode = -1;          // +0x200  0 = 1:1, 1 = 4:3, 2 = 8:7, 3 = 16:9
     float       m_aspectScale = 1.0f;       // +0x204  stretches the picture
     float       m_fRefreshRate = 60.0f;     // +0x208  of the display

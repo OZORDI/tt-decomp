@@ -312,7 +312,7 @@ static bool IsNear(float x, float value, float tolerance) {
 }
 
 /**
- * phMatrix33_IsOrthonormal @ 0x820FE710 | size: 0x150 (was game_E710)
+ * phMatrix33_IsOrthonormal @ 0x820FE710 | size: 0x150
  *
  * Whether the rows are unit vectors, the third along the cross product of the
  * others. The tolerance argument is not used.
@@ -336,7 +336,7 @@ bool phMatrix33_IsOrthonormal(const phMat44* matrix, float /*tolerance*/) {
 }
 
 /**
- * phMatrix33_TurnTowards @ 0x820FE860 | size: 0x238 (was phJoint_E860_g)
+ * phMatrix33_TurnTowards @ 0x820FE860 | size: 0x238
  *
  * Turns a matrix by the rotation that takes one unit vector to another. For
  * opposite vectors any axis at a right angle to them will do.

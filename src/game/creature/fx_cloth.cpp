@@ -85,7 +85,7 @@ void SnapToMatrix(rage::phVerletCloth& simulation, const phMat44& matrix) {
 // Life
 // ---------------------------------------------------------------------------
 
-/** fxCloth::fxCloth(map) @ 0x820F9DC0 | size: 0x5C8 (was fxCloth_CreateClothSim) */
+/** fxCloth::fxCloth(map) @ 0x820F9DC0 | size: 0x5C8 */
 fxCloth::fxCloth(const rage::ResourceMap& map)
     : m_reservedLists{atArray<uint32_t>(map), atArray<uint32_t>(map)}, m_outwardPoints{atArray<int32_t>(map), atArray<int32_t>(map)},
       m_reservedListsAfterSkeleton{atArray<uint32_t>(map), atArray<uint32_t>(map)},
@@ -247,7 +247,7 @@ grcVertexBuffer& fxCloth::SkinVertices(const AnimSkeleton* skeleton) const {
 }
 
 /**
- * fxCloth::Reset @ 0x820FAB78 | size: 0x2C0 (was pg_AB78_g)
+ * fxCloth::Reset @ 0x820FAB78 | size: 0x2C0
  *
  * Without simulation the drawable is drawn relative to the bone of the model,
  * so the vertices are made relative to it too.
@@ -290,7 +290,7 @@ void fxCloth::Reset(const AnimSkeleton* skeleton) {
 }
 
 /**
- * fxCloth::PushOutward @ 0x820FA628 | size: 0x550 (was pg_A628_g)
+ * fxCloth::PushOutward @ 0x820FA628 | size: 0x550
  *
  * For some characters only, and only in the near view of the character viewer. Points whose
  * surface faces a vertical axis near the center of the instance are pushed
@@ -345,7 +345,7 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
 }
 
 /**
- * fxCloth::MoveFixedPoints @ 0x820FB028 | size: 0x2F8 (was pg_B028_g)
+ * fxCloth::MoveFixedPoints @ 0x820FB028 | size: 0x2F8
  *
  * Also pulls back the other points that are too far from where the skeleton
  * alone would put them.
@@ -379,7 +379,7 @@ void fxCloth::MoveFixedPoints(fxCloth* cloth) {
 }
 
 /**
- * fxCloth::UpdateVertices @ 0x820FCD20 | size: 0x188 (was grc_CD20)
+ * fxCloth::UpdateVertices @ 0x820FCD20 | size: 0x188
  *
  * Copies the points to the vertices that are drawn, relative to the first bone.
  */

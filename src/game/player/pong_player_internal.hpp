@@ -230,7 +230,7 @@ inline vec3 NormalizeOrZero(const vec3& v) {
     return { v.x * scale, v.y * scale, v.z * scale, 0.0f };
 }
 
-bool pongPlayer_IsInAIBattle(const pongPlayer* player);                    // @ 0x82195B60 (was pongPlayer_5B60_gen)
+bool pongPlayer_IsInAIBattle(const pongPlayer* player);                    // @ 0x82195B60
 
 inline gdGameData* MatchSlots() {
     return g_pGameData;
@@ -295,9 +295,9 @@ inline pongLocomotionController* pongMover_GetLocomotion(const void* mover) {
 
 // ── Functions of other modules ───────────────────────────────────────────
 extern "C" void rage_DebugLog(const char* format, ...);                        // @ 0x8240E6D0  logging, empty in release
-extern void PostGameMessage(int messageId, int flags, int count, void* data); // @ 0x8225E6E0 (was pg_E6E0_msg)
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)
-extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);            // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
+extern void PostGameMessage(int messageId, int flags, int count, void* data); // @ 0x8225E6E0
+extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
+extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);            // @ 0x821E7CC0
 extern float pongPlayer_GetTopSpeed(pongPlayer* player);                   // @ 0x8218C7A8
 extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float timeLeft, float topSpeed);  // @ 0x82195DF0
 
@@ -341,7 +341,7 @@ void pongShot_UpdateElasticity(void* header, float meter, int32_t level); // @ 0
 int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
 
 // pong_player.cpp
-void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0x82195C00 (was pongPlayer_5C00_g)
+void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0x82195C00
 
 // pong_player_helpers.cpp
 
@@ -362,7 +362,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player);                    // @ 0
 void pongPlayer_UpdateFootSounds(pongPlayer* player);                     // @ 0x8218DBD8
 void pongPlayer_UpdateOnFire(pongPlayer* player);                                 // @ 0x8218E038
 bool pongPlayer_IsOnFarSide(const pongPlayer* player);                    // @ 0x8218E5C8
-void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive);       // @ 0x82192818 (was pongPlayer_UpdateUnk1954)
+void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive);       // @ 0x82192818
 bool pongPlayer_CheckServeTimeout(pongPlayer* player);                    // @ 0x82193008
 
 // pong_serve_meter.cpp
@@ -375,7 +375,7 @@ void pongPlayer_StartSwing(pongPlayer* player);                           // @ 0
 void pongPlayer_FinalizeServe(pongPlayer* player);                        // @ 0x82191240
 void pongPlayer_FinalizeSwing(pongPlayer* player);                        // @ 0x82191608
 void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe);        // @ 0x82191B10
-void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung);  // @ 0x82192AE0 (was pongPlayer_UpdateTiredness)
+void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung);  // @ 0x82192AE0
 void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone);  // @ 0x821937E0
 void pongPlayer_RememberStick(pongPlayer* player);                        // @ 0x82196180
 float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float unused1, float unused2,
@@ -388,10 +388,10 @@ float pongPlayer_GetAimStrength(pongPlayer* player);                      // @ 0
 
 // pong_player_input.cpp
 int  pongPlayer_GetSpinStickDirection(pongPlayer* player);                // @ 0x821921D0
-float ControllerRecord_GetStickValue(const gdInputData* record, int button);  // @ 0x821E0508 (was pongPlayer_0508_g)
+float ControllerRecord_GetStickValue(const gdInputData* record, int button);  // @ 0x821E0508
 bool  pongPlayer_IsInAIBattle(const pongPlayer* player);                  // @ 0x82195B60
-void  pongPlayer_SetSide(pongPlayer* player, uint8_t flip);               // @ 0x82193628 (was pongPlayer_3628_g)
-void  pongPlayer_GetStickVector(float* outVec, pongPlayer* player);       // @ 0x821906A0 (was pongPlayer_06A0_g)
+void  pongPlayer_SetSide(pongPlayer* player, uint8_t flip);               // @ 0x82193628
+void  pongPlayer_GetStickVector(float* outVec, pongPlayer* player);       // @ 0x821906A0
 
 // pong_player_physics.cpp
 bool Float_Approach(float* value, float target, float rate,

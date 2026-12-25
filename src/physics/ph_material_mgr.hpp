@@ -84,7 +84,7 @@ class pongSurface : public rage::phSurface {
 public:
     enum { PONG_MATERIAL = 2 };
 
-    pongSurface() { m_type = PONG_MATERIAL; }                       //     @ 0x82243E20 (was grcDisplay_Create)
+    pongSurface() { m_type = PONG_MATERIAL; }                       //     @ 0x82243E20
     ~pongSurface() override = default;                              // [0] @ 0x8222A960
     void Load(rage::fiBaseTokenizer& tokenizer) override;          // [1] @ 0x82243EA8
     void Save(rage::fiBaseTokenizer& tokenizer) const override;    // [2] @ 0x82243F78
