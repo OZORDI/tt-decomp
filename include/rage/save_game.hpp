@@ -56,7 +56,6 @@ public:
 
     /** The Check functions return true when the operation has ended, also if it failed. */
     bool CheckSelectDevice();
-    bool CheckEnumeration(int32_t& count);
     bool CheckSave(bool& isSaved, bool& didExist);                                          // @ 0x822E9240
     bool CheckLoad(uint32_t& size);                                                         // @ 0x822E98C0
     bool CheckSetIcon();
@@ -74,6 +73,8 @@ public:
     void ForgetDevice() { m_device = 0; }
 
 private:
+    friend class saveGameManager;
+
     enum { PATH_LENGTH = 32 };
 
     void End(State finished) {
@@ -112,3 +113,11 @@ private:
 
 /** One for each controller, and one for no certain user. */
 extern saveGameUser g_saveGameUsers[5];     // @ 0x8262F378
+
+/** An object without data that the game calls for all users. Only this function is not expanded inline in the original. */
+class saveGameManager {
+public:
+    /** Returns true when looking for content has ended; count is -1 if it failed. @ 0x822EA2B8 */
+    bool CheckEnumeration(int32_t userIndex, int32_t& count);
+};
+extern saveGameManager g_saveGameManager;   // @ 0x825F5CFC

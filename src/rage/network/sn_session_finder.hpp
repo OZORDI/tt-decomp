@@ -76,7 +76,7 @@ private:
         using State = hsmState<snSessionFinder, slfRoot>;
 
         bool HasChildren() const override { return true; }                  // [1] @ 0x8210CBD0
-        const char* GetName() const override { return "slfRoot"; }          // [2] @ 0x823EE2B8
+        const char* GetName() const override { return "SessionFinderRoot"; } // [2] @ 0x823EE2B8
         void AddChildren() override;                                        // [5] @ 0x823EEA40
         void ResetChildren() override;                                      // [6] @ 0x823EEA80
         void OnEvent(const hsmEvent& event, bool& isHandled) override;      // [12] @ 0x823EE2C8
@@ -85,7 +85,7 @@ private:
         class slfSearching final : public State {
         public:
             bool HasChildren() const override { return true; }                  // [1] @ 0x8210CBD0
-            const char* GetName() const override { return "slfSearching"; }     // [2] @ 0x823EE450
+            const char* GetName() const override { return "Searching"; }        // [2] @ 0x823EE450
             void AddChildren() override;                                        // [5] @ 0x823EE910
             void ResetChildren() override;                                      // [6] @ 0x823EE950
             void OnEnter() override;                                            // [14] @ 0x823EE460
@@ -95,7 +95,7 @@ private:
             class slfFindingSyslink final : public State {
             public:
                 bool HasChildren() const override { return true; }                    // [1] @ 0x8210CBD0
-                const char* GetName() const override { return "slfFindingSyslink"; }  // [2] @ 0x823EE4C8
+                const char* GetName() const override { return "FindingSyslink"; }     // [2] @ 0x823EE4C8
                 void AddChildren() override { AddChild(m_broadcasting); }             // [5] @ 0x823EE740
                 void ResetChildren() override { ResetChild(m_broadcasting); }         // [6] @ 0x823E2930
                 void OnInitialEntry() override { GoTo(m_broadcasting); }              // [13] @ 0x823E2690
@@ -110,7 +110,7 @@ private:
                     slfBroadcasting() {
                         m_messageHandler.Bind<slfBroadcasting, &slfBroadcasting::OnMessage>(this);
                     }
-                    const char* GetName() const override { return "slfBroadcasting"; }   // [2] @ 0x823EE590
+                    const char* GetName() const override { return "Broadcasting"; }      // [2] @ 0x823EE590
                     void OnEvent(const hsmEvent& event, bool& isHandled) override;   // [12] @ 0x823EE658
                     void OnEnter() override;                                         // [14] @ 0x823EE5A0
                     void OnExit() override;                                          // [15] @ 0x823EE610
@@ -128,7 +128,7 @@ private:
             /** vtable @ 0x82074254 */
             class slfFindingOnline final : public State {
             public:
-                const char* GetName() const override { return "slfFindingOnline"; }   // [2] @ 0x823EE748
+                const char* GetName() const override { return "FindingOnline"; }      // [2] @ 0x823EE748
                 void OnEnter() override;                                              // [14] @ 0x823EE758
                 void OnExit() override;                                               // [15] @ 0x823EE8D0
             };
@@ -140,7 +140,7 @@ private:
         /** The search is over. vtable @ 0x8207429C */
         class slfFinal final : public State {
         public:
-            const char* GetName() const override { return "slfFinal"; }     // [2] @ 0x823EE9D0
+            const char* GetName() const override { return "Final"; }        // [2] @ 0x823EE9D0
             void OnEnter() override;                                        // [14] @ 0x823EE9E0
         };
 

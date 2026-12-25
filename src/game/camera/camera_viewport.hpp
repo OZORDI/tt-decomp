@@ -35,7 +35,7 @@ struct cameraViewport {
     rage::cmMatrix34 m_world34;                  // +0x000  m_world without its last column
     rage::cmMatrix34 m_camera;                   // +0x040
     cameraMatrix44   m_world;                    // +0x080
-    cameraMatrix44   m_unk0C0;                   // +0x0C0  second matrix of SetWorldMatrix
+    cameraMatrix44   m_worldInverseTranspose;    // +0x0C0  sent as the shader parameter WorldInverseTranspose
     cameraMatrix44   m_worldView;                // +0x100
     cameraMatrix44   m_worldViewProjection;      // +0x140
     cameraMatrix44   m_cameraToWorld;            // +0x180  m_camera with a (0, 0, 0, 1) column
@@ -73,7 +73,7 @@ struct cameraViewport {
     void  UpdateScreenMatrix();                                // @ 0x82152EE0
     /** Parallel projection, seen along z. near is not read: it is 0. */
     void  SetOrtho(float left, float right, float bottom, float top, float near, float far);  // @ 0x82153780
-    void  SetWorldMatrix(const rage::cmMatrix34& world, const rage::cmMatrix34& second);      // @ 0x821538C0
+    void  SetWorldMatrix(const rage::cmMatrix34& world, const rage::cmMatrix34& worldInverseTranspose);  // @ 0x821538C0
 
     enum Visibility { kOutside = 0, kIntersects = 1, kInside = 2 };
     /** Whether a sphere in world space is at least partly in view: kInside or kOutside. */

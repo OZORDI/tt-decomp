@@ -30,7 +30,7 @@ audControl::audControl() : m_pGroup(g_audDefaultGroup), m_isLinked(false), m_isE
     }
 }
 
-/** audControl::~audControl @ 0x82161518 | size: 0x50 and 0x82161568 | size: 0xA8 */
+/** audControl::~audControl @ 0x82161568 | size: 0xA8, deleting destructor @ 0x82161518 */
 audControl::~audControl() {
     rage_free(m_pFileName);
     audControl::Stop();
