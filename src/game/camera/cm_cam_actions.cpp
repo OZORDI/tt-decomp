@@ -164,7 +164,7 @@ static float GetFloatSlot(const cmDofState* pState, int slot) {
  * An action sees its own output in the slots that it writes, and the input state in the others.
  */
 static float ReadSlot(const cmBlockUpdateData* pSample, int slot, const cmAction* pAction) {
-    const bool isOwn = (pAction->m_slotMask & CamSlotBit(slot)) != 0;
+    const bool isOwn = (CamSlotBit(slot) & ~pAction->m_slotMask) == 0;
     return GetFloatSlot(isOwn ? pSample->m_pOutput : pSample->m_pInput, slot);
 }
 
