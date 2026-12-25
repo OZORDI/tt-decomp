@@ -5,6 +5,7 @@
 
 #include "pong_player_internal.hpp"
 #include "anim/pcr_anim_events.hpp"
+#include "anim/pcr_swing_blender.hpp"
 #include "game/pong_shell.hpp"
 #include "game/ball/pong_paddle.hpp"
 #include "game/creature/pong_creature.hpp"
@@ -71,7 +72,7 @@ T* ListEntry(uint32_t array, int32_t index) {
 }
 
 fxBoneSpringAnim* Accessory(const pongPlayer* player, int32_t index) {
-    return GuestPtr<fxBoneSpringAnim>(player->m_pAccessories[index]);
+    return player->m_pAccessories[index];
 }
 
 /** One of the two simulated parts of the creature's model, null when absent. */
@@ -83,10 +84,6 @@ fxCloth* SimulatedPart(const pongCreature* creature, int which) {
 /** Level index of a physics instance's archetype object, 0xFFFF without one. */
 uint16_t LevelIndex(const void* part) {
     return part ? FieldAt<uint16_t>(part, 0x08) : kNoLevelIndex;
-}
-
-pongMessageSink* SinkOf(void* object, uint32_t offset) {
-    return reinterpret_cast<pongMessageSink*>(static_cast<uint8_t*>(object) + offset);
 }
 
 void SetIdentity(float (*matrix)[4]) {
@@ -113,7 +110,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
 
     pongCreature* const creature = player->m_creature;
     creature->m_playerIndex = player->m_inputSlotIdx;
-    pongBlender_SetPlayerIndex(creature->m_blender, player->m_inputSlotIdx);
+    creature->m_blender->SetPlayerIndex(player->m_inputSlotIdx);
     const int32_t index = creature->m_playerIndex;
     creature->m_mover->m_creature = creature;
     creature->m_mover->m_playerIndex = index;
@@ -256,7 +253,7 @@ void pongPlayer_Activate(pongPlayer* player) {
         }
     }
 
-    const void* const sink = SinkOf(player, 4);
+    const pongMessageSink* const sink = player;
     bool isRegistered = false;
     for (uint32_t i = 0; i < g_messageSinkCount && !isRegistered; ++i)
         isRegistered = g_messageSinks[i] == sink;
@@ -277,15 +274,15 @@ void pongPlayer_Deactivate(pongPlayer* player) {
     player->m_isRemote = 0;
 
     rage_DebugLog("pongPlayer::Deactivate() - UnRegisterMessages()");
-    UnregisterMessageSink(SinkOf(player, 4));
+    UnregisterMessageSink(player);
     pongCreature* const creature = player->m_creature;
     pongBlender* const blender = creature->m_blender;
-    if (blender->m_pSwingBlender) {
-        UnregisterMessageSink(SinkOf(blender->m_pSwingBlender, 4));
-        UnregisterMessageSink(SinkOf(blender, 4));
+    if (blender->m_swingBlender) {
+        UnregisterMessageSink(blender->m_swingBlender);
+        UnregisterMessageSink(blender);
     }
     if (creature->m_lookAtController)
-        UnregisterMessageSink(SinkOf(creature->m_lookAtController, 0));
+        UnregisterMessageSink(creature->m_lookAtController);
     UnregisterMessageSink(player->m_pReticle);
 
     if (const pongCreature* owner = player->m_creature) {
@@ -359,7 +356,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     meter->m_isWaitingForRelease = 0;
 
     player->m_creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
-    static_cast<pongPaddle*>(player->m_pPaddle)->m_isVisible = 1;
+    player->m_pPaddle->m_isVisible = 1;
 
     if (player->m_hasQueuedSwing || player->m_creature->m_isSwingQueued) {
         player->m_hasQueuedSwing = 0;
@@ -451,7 +448,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_isSpinLeftPressed = 0;
     player->m_isSpinRightPressed = 0;
     player->m_isServeMeterSideKnown = 0;
-    if (!static_cast<const pongShell*>(g_pShell)->m_bClearColor)
+    if (!g_pShell->m_bClearColor)
         pongPlayer_SetSide(player, MatchSlots()->m_bFarSide[player->m_inputSlotIdx]);
     player->m_pReticle->m_isVisible = 1;
     player->m_isServeStarted.Flush();
@@ -490,15 +487,15 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_isPoseNew[1] = 1;
 }
 
-/** pongPlayer_PostUpdate @ 0x8218CE00 | size: 0x104. Drives the hair and stores the pose for a replay. */
-void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
-    if (!player->m_bActivated) {
+/** pongPlayer::PostUpdate [6] @ 0x8218CE00 | size: 0x104. Drives the hair and stores the pose for a replay. */
+void pongPlayer::PostUpdate(bool isReplay, bool updateHair) {
+    if (!m_bActivated) {
         rage_DebugLog("pongPlayer::PostUpdate() - player is not active");
         return;
     }
-    const pongCreature* const creature = player->m_creature;
-    if (updateHair && player->m_pHair && !g_optionNoPonytail.IsSet()) {
-        player->m_pHair->UpdatePose(reinterpret_cast<AnimFrame*>(&creature->m_blender->m_animFrame),
+    const pongCreature* const creature = m_creature;
+    if (updateHair && m_pHair && !g_optionNoPonytail.IsSet()) {
+        m_pHair->UpdatePose(&creature->m_blender->m_frame,
                                     creature->m_skeleton);
     }
     if (isReplay)
@@ -508,7 +505,7 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
     if (replayMgr->IsPlayerDue(slot)) {
         replayMgr->RecordPlayer(slot,
                                 reinterpret_cast<const rage::cmVec4*>(&creature->m_instance->m_matrix.row[3]),
-                                reinterpret_cast<const AnimFrame*>(&creature->m_blender->m_animFrame),
+                                &creature->m_blender->m_frame,
                                 g_pCharEmotionManager->m_players[slot].m_sweat);
     }
 }

@@ -1,0 +1,5 @@
+#pragma once
+#include <stdio.h>
+namespace std{using ::size_t;using ::FILE;using ::snprintf;using ::printf;using ::fprintf;using ::sscanf;using ::vsnprintf;using ::fopen;using ::fclose;using ::fread;using ::fwrite;using ::fseek;using ::ftell;using ::fflush;using ::fputs;using ::fgetc;using ::fputc;}
+namespace std{using ::vprintf;using ::vsnprintf;using ::vsprintf;}
+namespace std{using ::sprintf;using ::puts;using ::vfprintf;using ::remove;}

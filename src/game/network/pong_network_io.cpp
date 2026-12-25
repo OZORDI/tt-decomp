@@ -14,10 +14,11 @@ extern const float g_floatConstant4;  // @ 0x825C7600 = -11.85f
 
 namespace {
 
-// A float is left alone when the buffer has run out. The original stores an
-// uninitialised stack slot in that case.
-void ReadFloatField(netBitBuffer& buffer, float* field) {
-    buffer.ReadFloat(field);
+// Reads by way of `value`. When the buffer has run out, the field gets the last
+// value that was read, as in the original.
+void ReadFloatField(netBitBuffer& buffer, float& value, float* field) {
+    buffer.ReadFloat(&value);
+    *field = value;
 }
 
 } // namespace
@@ -67,9 +68,10 @@ void WriteVector3ToNetwork(void* client, void* vec3Data) {
 void ReadVector3FromNetwork(void* client, void* outVec3) {
     auto* buffer = static_cast<netBitBuffer*>(client);
     float* vec = static_cast<float*>(outVec3);
-    ReadFloatField(*buffer, &vec[0]);
-    ReadFloatField(*buffer, &vec[1]);
-    ReadFloatField(*buffer, &vec[2]);
+    float value = 0.0f;
+    ReadFloatField(*buffer, value, &vec[0]);
+    ReadFloatField(*buffer, value, &vec[1]);
+    ReadFloatField(*buffer, value, &vec[2]);
 }
 
 /**
@@ -113,20 +115,23 @@ void WriteBallHitDataToNetwork(void* ballHitData, void* client) {
 void ReadBallHitDataFromNetwork(void* ballHitData, void* client) {
     auto* state = static_cast<netBallHitState*>(ballHitData);
     auto* buffer = static_cast<netBitBuffer*>(client);
+    float value = 0.0f;
 
-    ReadVector3FromNetwork(client, state->m_qualityAndForces);
+    ReadFloatField(*buffer, value, &state->m_qualityAndForces[0]);
+    ReadFloatField(*buffer, value, &state->m_qualityAndForces[1]);
+    ReadFloatField(*buffer, value, &state->m_qualityAndForces[2]);
     ReadVector3FromNetwork(client, state->m_worldTargetPos);
     ReadVector3FromNetwork(client, state->m_spinAxis);
     ReadVector3FromNetwork(client, state->m_spinNetworkingValue);
     ReadVector3FromNetwork(client, state->m_ballPos);
     ReadVector3FromNetwork(client, state->m_paddleVelocity);
-    ReadFloatField(*buffer, &state->m_gamePace);
-    ReadFloatField(*buffer, &state->m_postHitSpeed);
+    ReadFloatField(*buffer, value, &state->m_gamePace);
+    ReadFloatField(*buffer, value, &state->m_postHitSpeed);
     int8_t signedByte = 0;
     buffer->ReadS8(&signedByte);
-    ReadFloatField(*buffer, &state->m_elasticity);
-    ReadFloatField(*buffer, &state->m_extraCornerBounceAngle);
-    ReadFloatField(*buffer, &state->m_gravity);
+    ReadFloatField(*buffer, value, &state->m_elasticity);
+    ReadFloatField(*buffer, value, &state->m_extraCornerBounceAngle);
+    ReadFloatField(*buffer, value, &state->m_gravity);
     uint8_t byte88 = 0;
     uint8_t byte8C = 0;
     buffer->ReadU8(&byte88, 8);
@@ -137,7 +142,7 @@ void ReadBallHitDataFromNetwork(void* ballHitData, void* client) {
     buffer->ReadU16(&state->m_flags, 16);
 
     if ((state->m_flags & netBallHitState::kHasExtraVectors) != 0) {
-        ReadFloatField(*buffer, &state->m_serveMeterValue);
+        ReadFloatField(*buffer, value, &state->m_serveMeterValue);
         ReadVector3FromNetwork(client, state->m_serveHitVelocity);
         ReadVector3FromNetwork(client, state->m_serveHitAngularVelocity);
     }

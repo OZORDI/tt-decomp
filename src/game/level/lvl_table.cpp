@@ -73,7 +73,7 @@ const phMat44& GetMatrix(const pongBallInstance& ball) {
 }
 
 phVec4 ToVector(const vec3& v) {
-    return {v.x, v.y, v.z, v._pad};
+    return {v.x, v.y, v.z, v.w};
 }
 
 FXLConstant ToConstant(const phVec4& v) {

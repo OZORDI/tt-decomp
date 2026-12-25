@@ -18,13 +18,12 @@ struct AnimSkeleton;
 struct fxStringPoint {
     AnimLocalBone* m_pLocalBone;  // +0x00  in the skeleton
     phMat44* m_pBoneMatrix;      // +0x04  in the skeleton
-    uint8_t  m_pad08[8];         // +0x08
+    uint8_t  m_paddingAfterBoneMatrix[8];  // +0x08
     phVec4   m_velocity;         // +0x10
     phVec4   m_position;         // +0x20
     bool     m_isSwayingUp;      // +0x30
-    uint8_t  m_pad31[3];         // +0x31
     float    m_swayTime;         // +0x34
-    uint8_t  m_unk38;            // +0x38
+    uint8_t  m_reservedBeforeBoneName;  // +0x38  purpose unknown
     char     m_boneName[0x23];   // +0x39
     float    m_mass;             // +0x5C  not above 0: the bone follows the skeleton
     phVec4   m_eulers;           // +0x60  rotation at rest
@@ -32,7 +31,7 @@ struct fxStringPoint {
     float    m_stiffness;        // +0x80
     float    m_damping;          // +0x84
     float    m_maxDistance;      // +0x88  from where the skeleton has the bone
-    uint8_t  m_pad8C[4];         // +0x8C
+    uint8_t  m_paddingAfterMaxDistance[4];  // +0x8C
 
     void Update(float timeStep);                      // @ 0x82382C00
 };
@@ -71,7 +70,7 @@ public:
 
     void Update(float timeStep);                      // @ 0x82383338
 
-    uint8_t  m_unk04[0x20];                           // +0x04
+    uint8_t  m_reservedAtStart[0x20];                 // +0x04  purpose unknown
     atArray<fxString*> m_strings;                     // +0x24
 };
 static_assert(sizeof(void*) != 4 || sizeof(fxStringGroup) == 0x2C, "fxStringGroup");

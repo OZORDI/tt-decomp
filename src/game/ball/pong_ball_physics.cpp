@@ -132,7 +132,7 @@ void pongImpactList::ComputeRelativeVelocity(pongImpact* impact) {
         velocity[0].x - velocity[1].x,
         velocity[0].y - velocity[1].y,
         velocity[0].z - velocity[1].z,
-        velocity[0]._pad - velocity[1]._pad,
+        velocity[0].w - velocity[1].w,
     };
 }
 

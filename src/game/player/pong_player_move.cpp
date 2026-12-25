@@ -5,6 +5,8 @@
 
 #include "ai_player.hpp"
 
+#include "game/network/pong_net_tuning.hpp"
+#include "game/network/pong_net.hpp"
 #include "anim/pcr_swing.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
@@ -15,7 +17,6 @@
 
 using namespace pongGuest;
 
-extern void* g_pPongNet;                    // @ 0x8271A328
 
 /**
  * pongPlayer_MoveTo @ 0x82195DF0 | size: 0xE8 (was io_5DF0)
@@ -27,7 +28,7 @@ void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float timeLeft, flo
     if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player))
         return;
     pongMover* mover = player->m_creature->m_mover;
-    mover->m_unk1C = 1.0f;
+    mover->m_targetShare = 1.0f;
     mover->m_topSpeed = topSpeed;
     mover->m_topSpeedSquared = topSpeed * topSpeed;
     if (mover->m_flags & 2)
@@ -77,7 +78,7 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
     if (controlMode == gdGameData::CONTROL_REMOTE) {
         if (!player->CanWalk())
             return 0.0f;
-        return FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 4), 0x154);
+        return pongnet::PongNet::Get()->m_pTuning->m_remotePlayerMaxVelocity;
     }
 
     if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player)) {

@@ -8,6 +8,7 @@
 
 #include "pong_player_internal.hpp"
 
+#include "player_char_data.hpp"
 #include "anim/pcr_serve_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/match/gm_logic.hpp"
@@ -38,18 +39,15 @@ double Clamp(double value, double lower, double upper) {
 }
 
 /** Characteristics of the player's character. */
-const void* CharacterStats(const pongPlayer* player) {
-    return ReadGuestPtr<void>(plrPlayerMgr_GetCharData(g_pGameData, player->m_inputSlotIdx), 0x28);
+const gdPlyrAttr& CharacterStats(const pongPlayer* player) {
+    return *GetPlayerCharData(player->m_inputSlotIdx).m_pAttributes;
 }
 
 /** The first serve for the wanted side, null when there is none. */
-const pcrServeData* FindServeSet(const pcrServeBlenderLayout* serve, int32_t isLeft) {
-    const uint32_t* const sets = GuestPtr<uint32_t>(FieldAt<uint32_t>(serve, 0x1C));
-    const int32_t count = FieldAt<uint16_t>(serve, 0x20);
-    for (int32_t i = 0; i < count; ++i) {
-        const pcrServeData* set = GuestPtr<pcrServeData>(sets[i]);
-        if (set->m_serveType == isLeft)
-            return set;
+const pcrServeData* FindServeSet(const pcrServeBlender* serve, int32_t isLeft) {
+    for (int32_t i = 0; i < serve->m_allServes.GetCount(); ++i) {
+        if (serve->m_allServes[i]->m_serveType == isLeft)
+            return serve->m_allServes[i];
     }
     return nullptr;
 }
@@ -169,19 +167,19 @@ float pongServeMeter::GetValue() const {
  */
 void pongPlayer_UpdateServeMeter(pongPlayer* player) {
     pongPlayer_ReadSpinButtons(player, 1);
-    const void* stats = CharacterStats(player);
+    const gdPlyrAttr& stats = CharacterStats(player);
     pongServeMeter* const meter = player->m_pServeMeter;
     if (!meter->m_isPrepared) {
         if (player->m_isSpinUpPressed)
-            player->m_serveSpinFactor = 1.0f - FieldAt<float>(stats, 0x88);
+            player->m_serveSpinFactor = 1.0f - stats.m_serveTopSpin;
         else if (player->m_isSpinDownPressed)
-            player->m_serveSpinFactor = 1.0f - FieldAt<float>(stats, 0x8C);
+            player->m_serveSpinFactor = 1.0f - stats.m_serveBackSpin;
         else if (player->m_isSpinLeftPressed)
-            player->m_serveSpinFactor = 1.0f - FieldAt<float>(stats, 0x90);
+            player->m_serveSpinFactor = 1.0f - stats.m_serveLeftSpin;
         else if (player->m_isSpinRightPressed)
-            player->m_serveSpinFactor = 1.0f - FieldAt<float>(stats, 0x94);
+            player->m_serveSpinFactor = 1.0f - stats.m_serveRightSpin;
         meter->m_isPrepared = 1;
-        meter->m_difficulty = static_cast<float>(Clamp(1.0f - FieldAt<float>(stats, 0x68), 0.0, 1.0));
+        meter->m_difficulty = static_cast<float>(Clamp(1.0f - stats.m_serving, 0.0, 1.0));
     } else {
         meter->m_fillTime = 0.0f;
         for (int turn = 0; turn < kFillTurns; ++turn) {
@@ -208,7 +206,7 @@ void pongPlayer_UpdateServeMeter(pongPlayer* player) {
  */
 void pongPlayer_UpdateServe(pongPlayer* player) {
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
-    const void* stats = CharacterStats(player);
+    const gdPlyrAttr& stats = CharacterStats(player);
     if (player->m_serveDelay < kPrepareTime) {
         player->m_serveDelay += g_cm_frameTime;
     } else {
@@ -225,17 +223,17 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
     if (ShotHeader(player->m_inputSlotIdx)->m_isServeWanted) {
         float force;
         switch (shot->m_swingType) {
-        case 10: force = FieldAt<float>(stats, 0x50); break;
+        case 10: force = stats.m_strengthMaxITZ; break;
         case 9:
-        case 8:  force = FieldAt<float>(stats, 0x34); break;
-        default: force = FieldAt<float>(stats, 0x18); break;
+        case 8:  force = stats.m_strengthITZ; break;
+        default: force = stats.m_strength; break;
         }
         shot->m_force = force;
         const float meterValue = player->m_pServeMeter->m_stoppedValue;
         shot->m_serveMeterValue = meterValue;
         shot->m_hitForce = static_cast<float>(Clamp(meterValue, 0.2f, 1.0));
 
-        pcrServeBlenderLayout* const serve = player->m_creature->m_blender->m_pServeBlender;
+        pcrServeBlender* const serve = player->m_creature->m_blender->m_serveBlender;
         const int32_t isLeft = ShotEntry(player->m_inputSlotIdx)->m_isServeMeterLeft != 0;
         const int32_t contactCount = FindServeSet(serve, isLeft)->m_blends.GetCount();
         int32_t contact = 0;
@@ -248,7 +246,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
             position.x = __builtin_fmaf(place[0], local.x, __builtin_fmaf(place[8], local.z, place[4] * local.y)) + place[12];
             position.y = __builtin_fmaf(place[1], local.x, __builtin_fmaf(place[9], local.z, place[5] * local.y)) + place[13];
             position.z = __builtin_fmaf(place[2], local.x, __builtin_fmaf(place[10], local.z, place[6] * local.y)) + place[14];
-            position._pad = local._pad;
+            position.w = local.w;
             shot->m_ballPos = position;
 
             pongBallHitData* const entry = ShotEntry(player->m_inputSlotIdx);
@@ -273,9 +271,9 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         return;
     }
 
-    static_cast<pongSwingTracker*>(player->m_pSwingTracker)->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
-                      FieldAt<float>(stats, 0x9C), player->m_playMode == PLAY_MODE_WAITING,
+    player->m_pSwingTracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
+                      stats.m_approachRate, player->m_playMode == PLAY_MODE_WAITING,
                       MatchSlots()->m_bFarSide[player->m_inputSlotIdx], shot->m_swingType == 3);
-    static_cast<pongSwingTracker*>(player->m_pSwingTracker)->ApplyAim(
+    player->m_pSwingTracker->ApplyAim(
         &FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30));
 }
