@@ -81,7 +81,7 @@ public:
     /** Expanded inline in the original. */
     void Stop();
     /** Also true if no effect runs. @ 0x8220F820 */
-    bool IsFinished() const __asm__("_ValidateControllerVibration");
+    bool IsFinished() const;
     bool IsEnabled() const;                 // expanded inline
     /** Expanded inline in the original. */
     void SetMotor(int motor, float magnitude);
