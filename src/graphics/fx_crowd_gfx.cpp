@@ -257,7 +257,7 @@ void fxCrowdGfx::DisableShaderParameters() {
 }
 
 /** fxCrowdGfx::SetPose @ 0x82386380 | size: 0xA4 */
-void fxCrowdGfx::SetPose(const AnimFrame* pFrame) {
+void fxCrowdGfx::SetPose(const crAnimFrame* pFrame) {
     AnimSkeleton_ApplyFrame(m_pSkeleton, pFrame);
     AnimSkeleton_CalcBoneMatrices(m_pSkeleton);
 }

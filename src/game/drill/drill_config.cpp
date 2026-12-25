@@ -121,8 +121,8 @@ const char* gdTrainingDrillData::GetTypeName() const {
     return "gdTrainingDrillData";
 }
 
-/** gdTrainingDrillData::RegisterFields @ 0x821DE3C0 | size: 0x208 */
-void gdTrainingDrillData::RegisterFields() {
+/** gdTrainingDrillData::AddValues @ 0x821DE3C0 | size: 0x208 */
+void gdTrainingDrillData::AddValues() {
     RegisterSerializedField(this, "TotalNumTries", &m_totalNumTries, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "MinNumSuccesses", &m_minNumSuccesses, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "MinBallSpeed", &m_minBallSpeed, &g_floatFieldType, 0);
@@ -190,9 +190,9 @@ const char* gdDrillMovementData::GetTypeName() const {
     return "gdDrillMovementData";
 }
 
-/** gdDrillMovementData::RegisterFields @ 0x821DE9C8 | size: 0x100 */
-void gdDrillMovementData::RegisterFields() {
-    gdTrainingDrillData::RegisterFields();
+/** gdDrillMovementData::AddValues @ 0x821DE9C8 | size: 0x100 */
+void gdDrillMovementData::AddValues() {
+    gdTrainingDrillData::AddValues();
     RegisterSerializedField(this, "TargetRadius", &m_targetRadius, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DetectRadius", &m_detectRadius, &g_floatFieldType, 0);
     RegisterSerializedField(this, "VerticalOffset", &m_verticalOffset, &g_floatFieldType, 0);
@@ -214,9 +214,9 @@ void gdDrillServeDataBase::PostLoadProperties() {
     }
 }
 
-/** gdDrillServeDataBase::RegisterFields @ 0x821DECE8 | size: 0x4C */
-void gdDrillServeDataBase::RegisterFields() {
-    gdTrainingDrillData::RegisterFields();
+/** gdDrillServeDataBase::AddValues @ 0x821DECE8 | size: 0x4C */
+void gdDrillServeDataBase::AddValues() {
+    gdTrainingDrillData::AddValues();
     RegisterSerializedField(this, "TryTime", &m_tryTime, &g_floatFieldType, 0);
 }
 
@@ -319,9 +319,9 @@ const char* gdDrillSoftShotData::GetTypeName() const {
     return "gdDrillSoftShotData";
 }
 
-/** gdDrillSoftShotData::RegisterFields @ 0x821DF130 | size: 0xD0 */
-void gdDrillSoftShotData::RegisterFields() {
-    gdTrainingDrillData::RegisterFields();
+/** gdDrillSoftShotData::AddValues @ 0x821DF130 | size: 0xD0 */
+void gdDrillSoftShotData::AddValues() {
+    gdTrainingDrillData::AddValues();
     RegisterSerializedField(this, "NumSpinShots", &m_numSpinShots, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "MaxSameShotInARoll", &m_maxSameShotInARow, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "MinPrimarySpin", &m_minPrimarySpin, &g_floatFieldType, 0);
@@ -368,9 +368,9 @@ const char* gdDrillChargingData::GetTypeName() const {
     return "gdDrillChargingData";
 }
 
-/** gdDrillChargingData::RegisterFields @ 0x821DF448 | size: 0xD8 */
-void gdDrillChargingData::RegisterFields() {
-    gdTrainingDrillData::RegisterFields();
+/** gdDrillChargingData::AddValues @ 0x821DF448 | size: 0xD8 */
+void gdDrillChargingData::AddValues() {
+    gdTrainingDrillData::AddValues();
     RegisterSerializedField(this, "DrillTime", &m_drillTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ChargePerFrame", &m_chargePerFrame, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MinNumFullCharges", &m_minNumFullCharges, &g_xmlType_Int, 0);
@@ -383,9 +383,9 @@ void gdDrillChargingData::RegisterFields() {
 // gdDrillSpinData, gdDrillFocusShotData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdDrillSpinDataBase::RegisterFields @ 0x821DF898 | size: 0x74 */
-void gdDrillSpinDataBase::RegisterFields() {
-    gdTrainingDrillData::RegisterFields();
+/** gdDrillSpinDataBase::AddValues @ 0x821DF898 | size: 0x74 */
+void gdDrillSpinDataBase::AddValues() {
+    gdTrainingDrillData::AddValues();
     RegisterSerializedField(this, "MinSpin", &m_minSpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ProbSameSpin", &m_probSameSpin, &g_floatFieldType, 0);
 }
@@ -484,9 +484,9 @@ const char* gdDrillCounterSpinData::GetTypeName() const {
     return "gdDrillCounterSpinData";
 }
 
-/** gdDrillCounterSpinData::RegisterFields @ 0x821DFAC8 | size: 0xC8 */
-void gdDrillCounterSpinData::RegisterFields() {
-    gdTrainingDrillData::RegisterFields();
+/** gdDrillCounterSpinData::AddValues @ 0x821DFAC8 | size: 0xC8 */
+void gdDrillCounterSpinData::AddValues() {
+    gdTrainingDrillData::AddValues();
     RegisterSerializedField(this, "MinSpin", &m_minSpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ProbSameSpin", &m_probSameSpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MinPrimarySpin", &m_minPrimarySpin, &g_floatFieldType, 0);

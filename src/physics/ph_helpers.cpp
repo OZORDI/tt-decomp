@@ -53,7 +53,7 @@ bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume
 
 /** rage::fiAsciiTokenizer::ExpectToken for a tokenizer in the original layout. */
 void fiAsciiTokenizer_ExpectToken(void* tokenizer, const char* name) {
-    static_cast<rage::fiAsciiTokenizer*>(tokenizer)->ExpectToken(name);
+    static_cast<rage::fiBaseTokenizer*>(tokenizer)->ExpectToken(name);
 }
 
 /** fiAsciiTokenizer_SkipBlock @ 0x822E5CC8 | size: 0x7C — reads up to the "}" of an opened block */

@@ -51,8 +51,8 @@ bool pcrAnimEvent::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeAnimEvent);
 }
 
-/** pcrAnimEvent::RegisterFields @ 0x820DE820 | size: 0x88 */
-void pcrAnimEvent::RegisterFields() {
+/** pcrAnimEvent::AddValues @ 0x820DE820 | size: 0x88 */
+void pcrAnimEvent::AddValues() {
     RegisterSerializedField(this, "Frames", &m_frames, &g_intArrayFieldType, 0);
 }
 
@@ -84,9 +84,9 @@ bool pcrAnimEventFootAud::IsType(uint32_t typeId) const {
     return typeId == kTypeAnimEventFootAud || pcrAnimEvent::IsType(typeId);
 }
 
-/** pcrAnimEventFootAud::RegisterFields @ 0x820EBC30 | size: 0x4C */
-void pcrAnimEventFootAud::RegisterFields() {
-    pcrAnimEvent::RegisterFields();
+/** pcrAnimEventFootAud::AddValues @ 0x820EBC30 | size: 0x4C */
+void pcrAnimEventFootAud::AddValues() {
+    pcrAnimEvent::AddValues();
     RegisterSerializedField(this, "Volume", &m_volume, &g_floatFieldType, 0);
 }
 
@@ -166,9 +166,9 @@ bool pcrAnimEventMsg::IsType(uint32_t typeId) const {
     return typeId == kTypeAnimEventMsg || pcrAnimEvent::IsType(typeId);
 }
 
-/** pcrAnimEventMsg::RegisterFields @ 0x820EBE88 | size: 0x4C */
-void pcrAnimEventMsg::RegisterFields() {
-    pcrAnimEvent::RegisterFields();
+/** pcrAnimEventMsg::AddValues @ 0x820EBE88 | size: 0x4C */
+void pcrAnimEventMsg::AddValues() {
+    pcrAnimEvent::AddValues();
     RegisterSerializedField(this, "MsgName", &m_messageName, &g_stringFieldType, 0);
 }
 
@@ -199,9 +199,9 @@ bool pcrAnimEventMsg_s::IsType(uint32_t typeId) const {
     return typeId == kTypeAnimEventMsgStr || pcrAnimEventMsg::IsType(typeId);
 }
 
-/** pcrAnimEventMsg_s::RegisterFields @ 0x820EC010 | size: 0x74 */
-void pcrAnimEventMsg_s::RegisterFields() {
-    pcrAnimEventMsg::RegisterFields();
+/** pcrAnimEventMsg_s::AddValues @ 0x820EC010 | size: 0x74 */
+void pcrAnimEventMsg_s::AddValues() {
+    pcrAnimEventMsg::AddValues();
     RegisterSerializedField(this, "PayloadStr", &m_payload, &g_stringFieldType, 0);
 }
 
@@ -235,8 +235,8 @@ bool pcrAnimObserved::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeAnimObserved);
 }
 
-/** pcrAnimObserved::RegisterFields @ 0x820CED80 | size: 0x64 */
-void pcrAnimObserved::RegisterFields() {
+/** pcrAnimObserved::AddValues @ 0x820CED80 | size: 0x64 */
+void pcrAnimObserved::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_animName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Mutex", &m_isExclusive, &g_boolFieldType, 0);
 }
@@ -253,7 +253,7 @@ const char* pcrAnimObserved::GetTypeName() const {
  * clip. The clip must already be loaded.
  */
 void pcrAnimObserved::PostLoadChildren() {
-    AnimClip* clip = g_pAnimLibrary->Find(m_animName, true);
+    crAnimation* clip = g_pAnimLibrary->Find(m_animName, true);
     if (clip == nullptr) {
         rage_DebugLog("pcrAnimObserved - Can't find anim '%s'.", m_animName);
     }

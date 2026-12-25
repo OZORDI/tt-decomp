@@ -14,14 +14,14 @@
 #include "rage/fiStreamBuf.h"
 
 /** Makes a file in the first asset folder. @ 0x822E30B8 */
-fiStreamBuf* fiAssetManager_Create(fiAssetManager* pManager, const char* pName, const char* pExtension);
+fiStream* fiAssetManager_Create(fiAssetManager* pManager, const char* pName, const char* pExtension);
 /** Makes a file name. @ 0x822E2B50 */
 void fiAssetManager_BuildPath(fiAssetManager* pManager, char* pOut, int outSize, const char* pName,
                               const char* pExtension, int root);
 
 namespace rage {
 
-/** Goes to fiStreamBuf_OpenAll, which ignores it. Nothing sets it. @ 0x8260641B */
+/** Goes to fiStream_OpenAll, which ignores it. Nothing sets it. @ 0x8260641B */
 bool g_datParserOpenFlag = false;
 
 namespace {
@@ -29,7 +29,7 @@ namespace {
 constexpr int kTokenSize = 0x40;
 
 /** Skips a block whose opening brace has been read. Reads into the buffer of the caller. */
-void SkipBlock(fiAsciiTokenizer& tokenizer, char (&token)[kTokenSize]) {
+void SkipBlock(fiBaseTokenizer& tokenizer, char (&token)[kTokenSize]) {
     int depth = 1;
     while (depth != 0) {
         tokenizer.GetToken(token, sizeof(token));
@@ -53,7 +53,7 @@ datParserRecord::~datParserRecord() {
     }
 }
 
-void datParserRecord::Read(fiAsciiTokenizer& tokenizer) {
+void datParserRecord::Read(fiBaseTokenizer& tokenizer) {
     if (m_type == kParser) {
         static_cast<datParser*>(m_pValue)->ReadBlock(tokenizer);
         return;
@@ -105,7 +105,7 @@ void datParserRecord::Read(fiAsciiTokenizer& tokenizer) {
     }
 }
 
-void datParserRecord::Write(fiAsciiTokenizer& tokenizer, const char* pFileName) const {
+void datParserRecord::Write(fiBaseTokenizer& tokenizer, const char* pFileName) const {
     if (m_type == kParser) {
         static_cast<const datParser*>(m_pValue)->WriteBlock(tokenizer, pFileName);
         return;
@@ -128,7 +128,7 @@ void datParserRecord::Write(fiAsciiTokenizer& tokenizer, const char* pFileName) 
                 break;
             case kChar:
                 tokenizer.m_lineState = fiAsciiTokenizer::kMidLine;
-                fiStreamBuf_WriteByte(tokenizer.m_pStream, *reinterpret_cast<const std::uint8_t*>(pValue));
+                fiStream_WriteByte(tokenizer.m_pStream, *reinterpret_cast<const std::uint8_t*>(pValue));
                 pValue += sizeof(char);
                 break;
             case kShort:
@@ -223,7 +223,7 @@ datParserRecord* datParser::FindRecord(const char* pName) const {
 }
 
 /** datParser::Read @ 0x82177C88 | size: 0x60 */
-bool datParser::Read(fiAsciiTokenizer& tokenizer) {
+bool datParser::Read(fiBaseTokenizer& tokenizer) {
     tokenizer.GetToken(m_name, sizeof(m_name));
     ReadBlock(tokenizer);
     return true;
@@ -235,7 +235,7 @@ bool datParser::Read(fiAsciiTokenizer& tokenizer) {
  * Values that have no record are skipped. The original compares names through the
  * function pointer at 0x825C89E0, which is strcmp.
  */
-void datParser::ReadBlock(fiAsciiTokenizer& tokenizer) {
+void datParser::ReadBlock(fiBaseTokenizer& tokenizer) {
     char token[kTokenSize];
     for (;;) {
         tokenizer.GetToken(token, sizeof(token));
@@ -264,7 +264,7 @@ void datParser::ReadBlock(fiAsciiTokenizer& tokenizer) {
 }
 
 /** datParser::WriteBlock @ 0x82178360 | size: 0x4B4 */
-void datParser::WriteBlock(fiAsciiTokenizer& tokenizer, const char* pFileName) const {
+void datParser::WriteBlock(fiBaseTokenizer& tokenizer, const char* pFileName) const {
     tokenizer.WriteStringPadded("{\n", 0);
     for (const datParserRecord* pRecord = m_pFirstRecord; pRecord != nullptr; pRecord = pRecord->m_pNext) {
         for (int i = 0; i < m_indent; ++i) {
@@ -283,18 +283,18 @@ void datParser::WriteBlock(fiAsciiTokenizer& tokenizer, const char* pFileName) c
 
 /** datParser::Load @ 0x82177CE8 | size: 0xA0 */
 bool datParser::Load(const char* pFileName, const char* pExtension) {
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pFileName, pExtension, g_datParserOpenFlag, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pFileName, pExtension, g_datParserOpenFlag, true);
     if (pStream == nullptr) {
         return false;
     }
     fiTokenizerPair tokenizers;
     Read(*tokenizers.Start(pFileName, pStream));
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     return true;
 }
 
 /** datParser::Write @ 0x82177D88 | size: 0x108 */
-bool datParser::Write(fiStreamBuf* pStream, const char* pFileName, int /*unused*/) {
+bool datParser::Write(fiStream* pStream, const char* pFileName, int /*unused*/) {
     fiAsciiTokenizer tokenizer;
     tokenizer.Start(pFileName, pStream);
     tokenizer.WriteStringPadded("type: a", 0);
@@ -307,14 +307,14 @@ bool datParser::Write(fiStreamBuf* pStream, const char* pFileName, int /*unused*
 
 /** datParser::Save @ 0x82177E90 | size: 0x88 */
 bool datParser::Save(const char* pFileName, const char* pExtension, bool /*unused*/) {
-    fiStreamBuf* const pStream = fiAssetManager_Create(&g_assetManager, pFileName, pExtension);
+    fiStream* const pStream = fiAssetManager_Create(&g_assetManager, pFileName, pExtension);
     if (pStream == nullptr) {
         char path[0x100];   // for a message that is not in the shipped game
         fiAssetManager_BuildPath(&g_assetManager, path, sizeof(path), pFileName, pExtension, 0);
         return false;
     }
     Write(pStream, pFileName, 0);
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     return true;
 }
 

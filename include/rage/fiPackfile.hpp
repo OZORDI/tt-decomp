@@ -8,6 +8,8 @@
 
 #include "rage/fiDevice.hpp"
 
+namespace rage {
+
 /**
  * fiPackfile — the files in an archive, read-only (vtable @ 0x8205A4D4)
  *
@@ -84,6 +86,10 @@ private:
     int32_t m_mountPathLength;              // +0x1C
     atArray<OpenFile> m_openFiles;          // +0x20
 };
+
+}  // namespace rage
+
+using rage::fiPackfile;
 
 /** How many files an archive can have open; later archives use a new value. */
 extern uint16_t g_packfileOpenFileCount;    // @ 0x825C4814

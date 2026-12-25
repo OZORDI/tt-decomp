@@ -10,7 +10,7 @@
 namespace rage {
 
 /** snSessionManager::Init @ 0x823EC148 | size: 0x190 */
-void snSessionManager::Init(rageAllocator* allocator, uint16_t port) {
+void snSessionManager::Init(sysMemAllocator* allocator, uint16_t port) {
     constexpr int kMaxRemoteGamers = 32;
     rage_DebugLog("Initializing session manager");
     if (m_isInitialized) {

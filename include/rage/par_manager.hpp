@@ -10,7 +10,7 @@
 #include "rage/functor.hpp"
 #include "rage/par_structure.hpp"
 
-struct fiStreamBuf;
+struct fiStream;
 
 namespace rage {
 
@@ -28,14 +28,14 @@ public:
     /** How to read a type of file. */
     struct Input {
         Functor<bool(uint32_t magic)> m_recognize;                              // +0x00  the first four bytes of a file
-        Functor<parStreamIn*(fiStreamBuf* stream)> m_createStream;              // +0x10
-        Functor<parTree*(fiStreamBuf* stream, uint32_t magic)> m_load;          // +0x20
+        Functor<parStreamIn*(fiStream* stream)> m_createStream;              // +0x10
+        Functor<parTree*(fiStream* stream, uint32_t magic)> m_load;          // +0x20
         const char* m_extension;                                                // +0x30
     };
 
     struct Output {
-        Functor<parStreamOut*(fiStreamBuf* stream)> m_createStream;             // +0x00
-        Functor<bool(fiStreamBuf* stream, const parTree* tree)> m_save;         // +0x10
+        Functor<parStreamOut*(fiStream* stream)> m_createStream;             // +0x00
+        Functor<bool(fiStream* stream, const parTree* tree)> m_save;         // +0x10
         const char* m_extension;                                                // +0x20
     };
 
@@ -44,13 +44,13 @@ public:
     /** Deletes the structures. */
     ~parManager();                                                  // @ 0x8234B510
 
-    parTree* LoadTree(fiStreamBuf* stream);                         // @ 0x8234B968
-    bool SaveTree(fiStreamBuf* stream, const parTree* tree, FileType type);     // @ 0x8234BA20
+    parTree* LoadTree(fiStream* stream);                         // @ 0x8234B968
+    bool SaveTree(fiStream* stream, const parTree* tree, FileType type);     // @ 0x8234BA20
 
     /** A leading "__" is not part of the name. Null if there is none. */
     parStructure* FindStructure(const char* name) const;            // @ 0x8234BBC0
     /** Finds the structure by the name of the root, and loads a new instance of it. */
-    bool LoadObject(fiStreamBuf* stream, void** object);            // @ 0x82123F18
+    bool LoadObject(fiStream* stream, void** object);            // @ 0x82123F18
     /** Loads a file into an instance of null. False if it does not exist. */
     bool LoadStructure(const char* name, const char* extension, parStructure* structure);   // @ 0x8221ED38
 
@@ -61,7 +61,7 @@ public:
     atMap<const char*, parStructure**> m_structures;    // +0x10  Iterator::Next is 0x8234C2B8
 
 private:
-    void FindFileType(fiStreamBuf* stream, int32_t& type, uint32_t& magic);     // @ 0x8234BA90
+    void FindFileType(fiStream* stream, int32_t& type, uint32_t& magic);     // @ 0x8234BA90
 };
 
 } // namespace rage

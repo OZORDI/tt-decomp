@@ -80,8 +80,8 @@ bool gdCamData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCamData::RegisterFields @ 0x822179F8 | size: 0x1A4 */
-void gdCamData::RegisterFields() {
+/** gdCamData::AddValues @ 0x822179F8 | size: 0x1A4 */
+void gdCamData::AddValues() {
     RegisterSerializedField(this, "CamName", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_pAnimName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AnimType", &m_animType, &g_xmlType_Int, 0);
@@ -122,8 +122,8 @@ bool gdViewData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdViewData::RegisterFields @ 0x82217EB8 | size: 0xAC */
-void gdViewData::RegisterFields() {
+/** gdViewData::AddValues @ 0x82217EB8 | size: 0xAC */
+void gdViewData::AddValues() {
     RegisterSerializedField(this, "ViewName", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "OnSidePosZ", &m_isOnSidePosZ, &g_boolFieldType, 0);
     RegisterSerializedField(this, "NearAlpha", &m_nearAlpha, &g_floatFieldType, 0);
@@ -157,8 +157,8 @@ bool gdShotData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdShotData::RegisterFields @ 0x821DCC28 | size: 0x88 */
-void gdShotData::RegisterFields() {
+/** gdShotData::AddValues @ 0x821DCC28 | size: 0x88 */
+void gdShotData::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "CamName", &m_pCamName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "ViewName", &m_pViewName, &g_stringFieldType, 0);

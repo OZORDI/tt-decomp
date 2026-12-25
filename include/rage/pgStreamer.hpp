@@ -9,7 +9,10 @@
 #include "rage/sys_param.hpp"
 #include "xam/xapi.h"
 
+namespace rage {
 struct fiDevice;
+}
+using rage::fiDevice;
 
 /** Called on the streaming thread when the data is there. */
 typedef void (*pgStreamerCallback)(void* userData, void* buffer, int32_t offset, int32_t bytesRead);
