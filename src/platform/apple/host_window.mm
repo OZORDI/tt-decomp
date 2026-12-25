@@ -1,0 +1,132 @@
+/**
+ * host_window.mm — the window of the Mac program
+ * Rockstar Presents Table Tennis
+ *
+ * Not part of the original game: there Direct3D owns the screen. A window of SDL2 with a layer for Metal; the renderer
+ * (metal_renderer.mm) draws into the layer, also from other threads.
+ */
+#include "platform/platform.h"
+
+#if TT_PLATFORM_APPLE
+
+#include "platform/apple/metal_objects.hpp"
+#include "platform/host_ball_test.hpp"
+#include "platform/host_window.hpp"
+
+#include <atomic>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+
+#include <SDL.h>
+#include <SDL_metal.h>
+
+namespace {
+
+constexpr int kWidth = 1280;
+constexpr int kHeight = 720;
+
+struct Window {
+    bool          m_wasTried = false;
+    SDL_Window*   m_pWindow = nullptr;
+    SDL_MetalView m_view = nullptr;
+    CAMetalLayer* m_layer = nil;
+} s_window;
+
+std::atomic<uint32_t> s_frameCount{0};
+std::atomic<uint32_t> s_nextReport{1};
+
+void UpdateSize() {
+    int width = 0;
+    int height = 0;
+    SDL_Metal_GetDrawableSize(s_window.m_pWindow, &width, &height);
+    if (width > 0 && height > 0) {
+        s_window.m_layer.drawableSize = CGSizeMake(width, height);
+    }
+}
+
+void Close() {
+    metal::SetLayer(nil);
+    s_window.m_layer = nil;
+    if (s_window.m_view != nullptr) {
+        SDL_Metal_DestroyView(s_window.m_view);
+        s_window.m_view = nullptr;
+    }
+    if (s_window.m_pWindow != nullptr) {
+        SDL_DestroyWindow(s_window.m_pWindow);
+        s_window.m_pWindow = nullptr;
+    }
+}
+
+/** Once. Without a window the program goes on; the reason is in the log. */
+void Open() {
+    if (s_window.m_wasTried) {
+        return;
+    }
+    s_window.m_wasTried = true;
+    id<MTLDevice> const device = metal::GetDevice();
+    if (device == nil) {
+        std::fprintf(stderr, "[metal] this system has no device for Metal\n");
+        return;
+    }
+    if (SDL_Init(SDL_INIT_VIDEO) == 0) {
+        s_window.m_pWindow = SDL_CreateWindow("Rockstar Games presents Table Tennis", SDL_WINDOWPOS_CENTERED,
+                                              SDL_WINDOWPOS_CENTERED, kWidth, kHeight,
+                                              SDL_WINDOW_METAL | SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE |
+                                                  SDL_WINDOW_ALLOW_HIGHDPI);
+    }
+    if (s_window.m_pWindow != nullptr) {
+        s_window.m_view = SDL_Metal_CreateView(s_window.m_pWindow);
+    }
+    if (s_window.m_view != nullptr) {
+        s_window.m_layer = (__bridge CAMetalLayer*)SDL_Metal_GetLayer(s_window.m_view);
+    }
+    if (s_window.m_layer == nil) {
+        std::fprintf(stderr, "[metal] no window: %s\n", SDL_GetError());
+        Close();
+        return;
+    }
+    s_window.m_layer.device = device;
+    s_window.m_layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
+    s_window.m_layer.framebufferOnly = YES;
+    UpdateSize();
+    metal::SetLayer(s_window.m_layer);
+    std::fprintf(stderr, "[metal] window on %s\n", device.name.UTF8String);
+}
+
+}  // namespace
+
+void hostWindow_Update() {
+    hostBallTest_Update();
+    @autoreleasepool {
+        Open();
+        if (s_window.m_pWindow == nullptr) {
+            return;
+        }
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_QUIT) {
+                Close();
+                SDL_Quit();
+                std::exit(0);
+            }
+            if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+                UpdateSize();
+            }
+        }
+    }
+}
+
+/** The renderer has shown the picture already. The log tells of the frames 1, 10, 100 and so on. */
+void hostWindow_FinishFrame() {
+    const uint32_t count = s_frameCount.fetch_add(1) + 1;
+    uint32_t next = s_nextReport.load();
+    if (count == next && s_nextReport.compare_exchange_strong(next, next * 10)) {
+        std::fprintf(stderr, "[metal] frame %u finished after %u ms\n", count, SDL_GetTicks());
+    }
+}
+
+/** The renderer draws what the game draws; nothing is missing here. */
+void hostWindow_Clear() {}
+
+#endif  // TT_PLATFORM_APPLE

@@ -54,7 +54,7 @@ struct gdCamData final : public xmlDataNode {
     void AddValues() override;                 // [21] @ 0x822179F8
     const char* GetTypeName() const override;       // [22] @ 0x82217918
 
-    char*        m_pName = nullptr;                 // +0x10  "CamName"
+    char*        m_pCamName = nullptr;                 // +0x10  "CamName"
     int32_t      m_camType = -1;                    // +0x14  "CamType"
     int32_t      m_subCamType = -1;                 // +0x18  "SubCamType"
     char*        m_pAnimName = nullptr;             // +0x1C  "AnimName"
@@ -66,7 +66,7 @@ struct gdCamData final : public xmlDataNode {
     float        m_dofFalloffRange = 10.0f;         // +0x34  "DOFFalloffRange", negative: no depth of field
     float        m_dofBlurMax = 0.7f;               // +0x38  "DOFBlurMax"
     int32_t      m_unlockablePlayType = UL_PLAY_ALWAYS; // +0x3C  "UnlockablePlayType"
-    bool         m_isSideNegZ = false;              // +0x40  "SideNegZ"
+    bool         m_sideNegZ = false;              // +0x40  "SideNegZ"
     char*        m_pTuningFileName = nullptr;       // +0x44  "TuningFileName"
 };
 
@@ -80,8 +80,8 @@ struct gdViewData final : public xmlDataNode {
     void AddValues() override;                 // [21] @ 0x82217EB8
     const char* GetTypeName() const override;       // [22] @ 0x82217E10
 
-    char* m_pName = nullptr;                        // +0x10  "ViewName"
-    bool  m_isOnSidePosZ = true;                    // +0x14  "OnSidePosZ"
+    char* m_pViewName = nullptr;                        // +0x10  "ViewName"
+    bool  m_onSidePosZ = true;                    // +0x14  "OnSidePosZ"
     float m_nearAlpha = 1.0f;                       // +0x18  "NearAlpha"
     float m_farAlpha = 1.0f;                        // +0x1C  "FarAlpha"
 };

@@ -57,7 +57,7 @@ float WholePart(float value) {
 
 /** Speed of a shot with that force: 1 without force and for negative force, m_gamePaceFactor with all of it. */
 float SpeedFactor(float force) {
-    const float factor = __builtin_fmaf(MatchSlots()->m_gamePaceFactor - 1.0f, std::fabs(force), 1.0f);
+    const float factor = (MatchSlots()->m_gamePaceFactor - 1.0f) * std::fabs(force) + 1.0f;
     return force < 0.0f ? 1.0f : factor;
 }
 
@@ -174,7 +174,7 @@ void pongPlayer::FinalizeServe() {
     if (m_serveSpinFactor == 1.0f && shot->m_swingType != pongBallHitData::SWING_SOFT_SERVE)
         *force = meterForce + 0.5f;
     else
-        *force = __builtin_fmaf(m_serveSpinFactor, 0.25f, meterForce);
+        *force = m_serveSpinFactor * 0.25f + meterForce;
     *force = prepared * *force;
     *force = ClampToRange(*force, -1.0f, 1.0f);
 
@@ -184,7 +184,7 @@ void pongPlayer::FinalizeServe() {
 
     pongBallHitData* const entry = ShotEntry(m_inputSlotIdx);
     const vec3& velocity = entry->m_serveHitVelocity;
-    const float speed = rage::RefinedLength(DotRoundedOnce(velocity, velocity));
+    const float speed = rage::RefinedLength(rage::DotProduct3(velocity, velocity));
     entry->m_finalSpeed = SpeedFactor(pace) * speed;
 
     shot->m_paddleVelocity = m_creature->m_blender->GetPaddleVelocity();
@@ -231,7 +231,7 @@ void pongPlayer::FinalizeSwing() {
     m_swingTypeStartTime = 0.0f;
     const float wayX = m_firstTargetX - shot->m_tableTargetPos[0];
     const float wayY = m_firstTargetY - shot->m_tableTargetPos[1];
-    shot->m_aimDistance = std::sqrt(__builtin_fmaf(wayY, wayY, wayX * wayX));
+    shot->m_aimDistance = std::sqrt(wayY * wayY + wayX * wayX);
 
     gdGameData* const slots = MatchSlots();
     float force = ClampToRange(gdGameData_GetHitForce(slots, m_inputSlotIdx, 0.0f, m_intensityGhost,
@@ -289,7 +289,7 @@ void pongPlayer::FinalizeSwing() {
  */
 float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float /*unused1*/, float /*unused2*/,
                                  int32_t level) {
-    slots->m_gamePaceDelta[slot] = __builtin_fmaf(slots->m_maxGamePaceDelta - slots->m_minGamePaceDelta, 0.0f, slots->m_minGamePaceDelta);
+    slots->m_gamePaceDelta[slot] = (slots->m_maxGamePaceDelta - slots->m_minGamePaceDelta) * 0.0f + slots->m_minGamePaceDelta;
     float* const force = &slots->m_gamePace[slot];
     if (slots->m_onFire[0][2].m_isSet && slots->m_onFire[1][2].m_isSet) {
         *force = 0.25f;                     // @ 0x825C8080
@@ -332,11 +332,11 @@ void pongShot_LimitSpeed(void* header, float* speed, float* force) {
 
     const vec3 toEnd = { target.x + direction.x * extra - ball.x, target.y + direction.y * extra - ball.y,
                          target.z + direction.z * extra - ball.z, 0.0f };
-    const float distance = rage::RefinedLength(DotRoundedOnce(toEnd, toEnd));
+    const float distance = rage::RefinedLength(rage::DotProduct3(toEnd, toEnd));
 
     const gdGameData* const slots = MatchSlots();
     const float shortestTime = slots->m_fastestBallTravelTime;
-    float factor = __builtin_fmaf(slots->m_gamePaceFactor - 1.0f, std::fabs(*force), 1.0f);
+    float factor = (slots->m_gamePaceFactor - 1.0f) * std::fabs(*force) + 1.0f;
     if (g_pGameData->GetGamePaceBias() + *force < 0.0f)
         factor = factor > 0.0f ? 1.0f / factor : 1.0f;
     shot->m_pacedSpeed = factor * *speed;
@@ -466,8 +466,8 @@ void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung) {
     const float second = ClampToRange(intensity->m_previousPointIntensity[slot], 0.0f, g_maxPointIntensity);
     const gdPlyrAttr& stats = CharacterStats(player);
     const float scale = 1.0f / g_maxPointIntensity;
-    const float change = __builtin_fmaf(scale, first, -(scale * second));
-    player->m_targetIntensity = ClampToRange(__builtin_fmaf(change, stats.m_momentum, player->m_targetIntensity), 0.0f, 1.0f);
+    const float change = scale * first - scale * second;
+    player->m_targetIntensity = ClampToRange(change * stats.m_momentum + player->m_targetIntensity, 0.0f, 1.0f);
 
     const float rested = player->m_settledIntensity;
     if (player->m_targetIntensity > rested) {
@@ -478,10 +478,10 @@ void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung) {
         player->m_intensityGhost = rested;
     }
 
-    const float cost = lead > 0.0f ? __builtin_fmaf(leadFraction, 24.0f, 1.0f)
-                                   : __builtin_fmaf(-leadFraction, 0.75f, 1.0f);
+    const float cost = lead > 0.0f ? leadFraction * 24.0f + 1.0f
+                                   : 1.0f - leadFraction * 0.75f;
     if (hasSwung) {
-        player->m_settledIntensity = __builtin_fmaf(-cost, 0.005f, rested);
+        player->m_settledIntensity = rested - cost * 0.005f;
         player->m_intensity = player->m_settledIntensity;
     }
 }

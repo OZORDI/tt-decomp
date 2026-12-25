@@ -53,7 +53,7 @@ namespace rage {
 class xmlTree : public datBase {
 public:
     xmlNode* m_pRoot = nullptr;             // +0x04  owned
-    atArray<XmlNodeType> m_nodeTypes;       // +0x08  its Append is 0x821A8588
+    atArray<XmlNodeType> m_nodeTypes;       // +0x08  atArray<XmlNodeType>::Append @ 0x821A8588
 
     xmlTree() = default;
     xmlTree(const xmlTree&) = delete;
@@ -79,10 +79,10 @@ public:
         AddNodeType(name, CreateXmlNode<Node>);
     }
 
-    /** Registers the class of `node` under the name that it returns. The loaders of the original do it this way. */
+    /** Registers the class of `node` under the name of its element. The original has that name as a constant here. */
     template <typename Node>
     void AddNodeType(const Node& node) {
-        AddNodeType(node.Node::GetName(), CreateXmlNode<Node>);     // the class is exact, so no virtual call
+        AddNodeType(node.Node::GetTypeName(), CreateXmlNode<Node>);     // the class is exact, so no virtual call
     }
 };
 

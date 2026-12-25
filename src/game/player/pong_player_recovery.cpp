@@ -200,12 +200,6 @@ void pcrServeBlender::FillPlayback() const {
  * has not reached its ReleaseFrame, at which the ball leaves the hand.
  */
 bool pongCreature::IsHoldingBall() const {
-    if (m_playMode == PLAY_MODE_RESTING || m_playMode == PLAY_MODE_SERVE)
-        return true;
-    if (!m_blender->IsServing())
-        return false;
-
-    const pcrServeBlender* const serveBlender = m_blender->m_serveBlender;
-    const pcrServeData* const serve = serveBlender->m_serve;
-    return serve && serveBlender->m_phase < serve->GetPhase(serve->m_releaseFrame);
+    return m_playMode == PLAY_MODE_RESTING || m_playMode == PLAY_MODE_SERVE
+        || (m_blender->IsServing() && m_blender->IsBeforeRelease());
 }

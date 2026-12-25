@@ -316,7 +316,7 @@ void lvlLevelMgr::LoadFrontEndLevel() {
     gdLevelData* const data = g_pLevelDataManager->GetLevel(g_pLevelDataManager->m_levelCount - 1);
     rage_DebugLog("loading level: %s", data->m_pFriendlyName);
     fiAssetManager_PushFolder(&g_assetManager, "$/level");
-    const char* const name = data->m_pName;
+    const char* const name = data->m_pLevelName;
     DeleteInBuffer(m_pFrontEndLevel, "Deleting old front end level");
 
     char path[256];
@@ -388,7 +388,7 @@ bool lvlLevelMgr::UpdateRequests(const gdLevelData& level) {
     bool isDone = false;
     if (!m_isLevelRequested) {
         m_isLevelRequested = true;
-        const char* const name = level.m_pName;
+        const char* const name = level.m_pLevelName;
         DeleteInBuffer(m_pLevel, "Deleting old level");
         char path[256];
         rage_snprintf(path, sizeof(path), "%s/%s", "$/resource/level", name);
@@ -409,7 +409,7 @@ void lvlLevelMgr::RequestTable(const gdLevelData& level) {
     m_isTableRequested = true;
     const char* const name = level.m_pTableName;
     if (name == nullptr || name[0] == '\0') {
-        rage_DebugLog("invalid table name for level '%s', skipping table loading", level.m_pName);
+        rage_DebugLog("invalid table name for level '%s', skipping table loading", level.m_pLevelName);
         return;
     }
     DeleteInBuffer(m_pTable, "Deleting old table");

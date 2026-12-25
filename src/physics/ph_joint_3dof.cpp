@@ -153,10 +153,10 @@ float phJoint3Dof::UpdateAxes() {
         Vector_GetPerpendicular(&parentThird, &m_swingAxis);
     } else {
         const float sine = sqrtf(sineSq);
-        m_swingAxis = m_swingAxis * (1.0f / sine);
+        m_swingAxis = phDivide3(m_swingAxis, sine);
         m_swingAngle = atan2f(sine, phDot3(parentThird, childThird));
         m_twistAxis = parentThird + childThird;
-        sumLength = sqrtf(phDot3(m_twistAxis, m_twistAxis));
+        sumLength = phLengthFromSquare(phDot3(m_twistAxis, m_twistAxis));
     }
 
     if (sumLength == 0.0f) {
@@ -197,11 +197,10 @@ void phJoint3Dof::UpdateAxesAndTwist() {
     }
 
     const float sine = sqrtf(sineSq);
-    m_swingAxis = m_swingAxis * (1.0f / sine);
+    m_swingAxis = phDivide3(m_swingAxis, sine);
     m_swingAngle = atan2f(sine, phDot3(parentThird, childThird));
     m_twistAxis = parentThird + childThird;
-    const float sumSq = phDot3(m_twistAxis, m_twistAxis);
-    const float sumLength = sumSq == 0.0f ? 0.0f : sqrtf(sumSq);
+    const float sumLength = phLengthFromSquare(phDot3(m_twistAxis, m_twistAxis));
     m_twistAxisScale = sumLength;
     if (sumLength == 0.0f) {
         m_twistAxis = parentThird;
@@ -221,7 +220,7 @@ void phJoint3Dof::UpdateAxesAndTwist() {
     const float s = sinf(m_swingAngle);
     const float twistChange = alongSide * s + alongTwist * c - alongTwist;
     const float sideChange = alongSide * c - alongTwist * s - alongSide;
-    alignas(16) const phVec4 first = childFirst + m_twistAxis * twistChange + m_sideAxis * sideChange;
+    alignas(16) const phVec4 first = phAddScaled(phAddScaled(childFirst, m_twistAxis, twistChange), m_sideAxis, sideChange);
     const float x = phDot3(first, ColumnX(m_worldFrame));
     m_twistAngle = atan2f(phDot3(first, ColumnY(m_worldFrame)), x);
 }
@@ -622,7 +621,7 @@ bool phJoint3Dof::ApplyLimits(float timeStep) {
         const float inverse = 1.0f / (sidePerSide * swingPerSwing - swingPerSide * sidePerSwing);
         const float aboutSide = (swingPerSwing * -sideSpeed - sidePerSwing * swingChange) * inverse;
         const float aboutSwing = (sidePerSide * swingChange - swingPerSide * -sideSpeed) * inverse;
-        impulse = sideAxis * aboutSide + swingAxis * aboutSwing;
+        impulse = phAddScaled(swingAxis * aboutSwing, sideAxis, aboutSide);
     } else if (active == (kSwing | kTwist)) {
         const phVec4* axes[3] = {&swingAxis, &sideAxis, &twistAxis};
         alignas(16) phMat44 matrix;  // w and row 3 are not set in the original
@@ -636,7 +635,7 @@ bool phJoint3Dof::ApplyLimits(float timeStep) {
         alignas(16) const phVec4 wanted = {swingChange, -sideSpeed, twistChange, 0.0f};
         alignas(16) phVec4 amounts;
         phMatrix33_SolveRows(&matrix, &wanted, &amounts);
-        impulse = twistAxis * amounts.z + (sideAxis * amounts.y + swingAxis * amounts.x);
+        impulse = phAddScaled(phAddScaled(swingAxis * amounts.x, sideAxis, amounts.y), twistAxis, amounts.z);
     }
     AddAngularImpulse(*this, impulse);
     return true;
@@ -717,8 +716,8 @@ void phJoint3Dof::GetDriveTorque(const phVec4* wanted, float swingY, float swing
     torqueZ = phSelect(torqueZ - m_maxDrive.z, m_maxDrive.z, torqueZ);
 
     *out = m_swingAxis * (torqueX * swingY + torqueY * swingX);
-    *out = m_sideAxis * (torqueX * swingX - torqueY * swingY) + *out;
-    *out = m_twistAxis * torqueZ + *out;
+    *out = phAddScaled(*out, m_sideAxis, torqueX * swingX - torqueY * swingY);
+    *out = phAddScaled(*out, m_twistAxis, torqueZ);
 }
 
 } // namespace rage

@@ -82,7 +82,7 @@ struct gdLevelData : public xmlDataNode {
     };
 
     char* m_pFriendlyName = nullptr;                    // +0x10  "FriendlyName"
-    char* m_pName = nullptr;                            // +0x14  "LevelName"
+    char* m_pLevelName = nullptr;                            // +0x14  "LevelName"
     char* m_pTableName = nullptr;                       // +0x18  "TableName"
     char* m_pJudgeName = nullptr;                       // +0x1C  "JudgeName"
     bool m_bIsUnlockable = false;                       // +0x20  "IsUnlockable"

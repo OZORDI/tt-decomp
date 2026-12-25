@@ -354,7 +354,7 @@ void pongGameContext::StartNextTournamentMatch() {
     g_pGameData->CalculateVariation(1, opponent, 0, gdGameData::VARIATION_RANDOM);
 
     const int32_t level = g_pTournamentData->m_matches[g_pTournamentData->m_currentMatch].m_level;
-    rage_DebugLog("setting next tourney level: %s (%d)", g_pLevelDataManager->GetLevel(level)->m_pName, level);
+    rage_DebugLog("setting next tourney level: %s (%d)", g_pLevelDataManager->GetLevel(level)->m_pLevelName, level);
     g_pGameData->m_level = level;
 }
 

@@ -101,11 +101,11 @@ public:
 
     const char* m_pFileName = nullptr;                    // +0x04
     std::int32_t m_lineNumber = 0;                        // +0x08
-    fiStream* m_pStream = nullptr;                     // +0x0C
+    fiStream* m_pStream = nullptr;                        // +0x0C
     std::int32_t m_currentChar = 0;                       // +0x10
     std::int32_t m_lineState = kMidLine;                  // +0x14
     std::int32_t m_pushbackCount = 0;                     // +0x18
-    char m_aPushbackBuffer[128] = {};                     // +0x1C
+    char m_aPushbackBuffer[128];                          // +0x1C  the first m_pushbackCount characters are valid
     const char* m_pAdditionalTokenDelimiters = nullptr;   // +0x9C
     std::int32_t m_indentDepth = 0;                       // +0xA0
 

@@ -232,7 +232,7 @@ inline void phMeshCut_SetEdge(phMeshCut* cut, phBoundPolyhedron* bound, phBoundP
     cut->m_start = points[startVertex];
     cut->m_end = points[endVertex];
     cut->m_pOther = phGuestAddress(other);
-    cut->m_position = (cut->m_end - cut->m_start) * cut->m_t + cut->m_start;
+    cut->m_position = phAddScaled(cut->m_start, cut->m_end - cut->m_start, cut->m_t);
     phMeshCut_SetFace(cut, other, face);
     cut->m_edge = edge;
     cut->m_pBound = phGuestAddress(bound);
@@ -254,7 +254,7 @@ inline void phMeshCut_SetPath(phMeshCut* cut, phBoundPolyhedron* bound, phBoundP
     cut->m_start = path.m_start;
     cut->m_end = end;
     cut->m_pOther = phGuestAddress(other);
-    cut->m_position = (cut->m_end - cut->m_start) * path.m_t + cut->m_start;
+    cut->m_position = phAddScaled(cut->m_start, cut->m_end - cut->m_start, path.m_t);
     phMeshCut_SetFace(cut, other, path.m_polygon);
     cut->m_edge = path.m_vertex;
     cut->m_pBound = phGuestAddress(bound);

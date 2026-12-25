@@ -90,7 +90,7 @@ void pongPlayer::ProcessReplayInput() {
 
     const float value = ControllerRecord_GetStickValue(record, 30);
     replay->m_speed = value < g_kFloatZero
-        ? __builtin_fmaf(value, kNegativeScale, g_kFloatOne)
+        ? value * kNegativeScale + g_kFloatOne
         : value + g_kFloatOne;
 }
 
@@ -217,7 +217,7 @@ int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
                      && (MatchSlots()->m_bFarSide[0] ^ static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ) == slot;
     const float y = keepsY ? stick[1] : stick[1] * -1.0f;
     const float x = stick[0];
-    const float lengthSquared = __builtin_fmaf(x, x, y * y);
+    const float lengthSquared = x * x + y * y;
     if (!(std::sqrt(lengthSquared) > 0.0f)) {
         player->m_isSpinStickCentered = 1;
         return 0;

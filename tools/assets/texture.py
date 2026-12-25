@@ -33,14 +33,14 @@ class Texture:
         w0, w1, w2, w3, w4, w5 = words
         self.format, self.endian = bits(w1, 0, 6), bits(w1, 6, 2)
         self.tiled, self.dimension, self.packed = bits(w0, 31, 1), bits(w5, 9, 2), bits(w5, 11, 1)
-        self.width, self.height = bits(w2, 0, 13) + 1, bits(w2, 13, 13) + 1
+        self.width, self.height, self.depth = bits(w2, 0, 13) + 1, bits(w2, 13, 13) + 1, 1
+        if self.dimension == 2:
+            self.width, self.height, self.depth = bits(w2, 0, 11) + 1, bits(w2, 11, 11) + 1, bits(w2, 22, 10) + 1
         self.levels, self.faces = bits(w4, 6, 4) + 1, 6 if self.dimension == 3 else 1
         self.pitch = bits(w0, 22, 9) * 32
         self.address, self.mip_address = w1 & 0xFFFFF000, w5 & 0xFFFFF000
         self.edge = 4 if self.format in COMPRESSED else 1
         self.block = max(BITS[self.format] * self.edge * self.edge // 8, 1)
-        if self.dimension == 2:
-            raise ValueError("a volume texture: not done yet")
 
     def blocks(self, level):
         """Width and height of a level in blocks."""
@@ -66,6 +66,24 @@ class Texture:
             x, y = 0, (1 << h - base) >> n - 2
         return x // self.edge, y // self.edge
 
+    def packed_slice(self, level):
+        """The first slice of a level in the shared tile of a volume."""
+        n = level - self.packed_level
+        if self.depth == 1 or n < 3:
+            return 0
+        if (1 << max((self.width - 1).bit_length(), (self.height - 1).bit_length()) - self.packed_level) >> n - 2 >= 4:
+            return 0
+        return max((self.depth - 1).bit_length() - n, 1) * 4
+
+    def stored_slices(self, level):
+        """Slices of a level with those that fill its tiles."""
+        if self.dimension != 2:
+            return 1
+        return (max(1 << (self.depth - 1).bit_length() >> min(level, self.packed_level), 1) + 3) // 4 * 4 if level else (self.depth + 3) // 4 * 4
+
+    def slices(self, level):
+        return max(self.depth >> level, 1)
+
     def console(self):
         """[(level, face, address, blocks in a row, rows, x, y)]: where the console has each level; the size of one face."""
         out = []
@@ -80,7 +98,7 @@ class Texture:
                         for n in (self.width, self.height))
                 start = offset
             w, h = (w + 31) // 32 * 32, (h + 31) // 32 * 32
-            size = (w * h * self.block + 4095) // 4096 * 4096
+            size = (w * h * self.stored_slices(level) * self.block + 4095) // 4096 * 4096
             x, y = self.packed_place(level) if level >= self.packed_level else (0, 0)
             base = self.address if level == 0 else self.mip_address
             for face in range(self.faces):
@@ -98,14 +116,17 @@ class Texture:
             face_size = (row * h + 15) // 16 * 16
             if level == 1:
                 offset = 0
-            for face in range(self.faces):
+            layers = self.slices(level) if self.dimension == 2 else self.faces
+            for face in range(layers):
                 out.append((level, face, offset + face * face_size, row, h))
-            offset += face_size * self.faces
+            offset += face_size * layers
             sizes[level != 0] = offset
         return out, sizes
 
     def read(self, memory):
-        """memory(address, size) -> bytes. Returns {(level, face): rows of blocks, little-endian}"""
+        """memory(address, size) -> bytes. Returns {(level, face or slice): rows of blocks, little-endian}"""
+        if self.dimension == 2:
+            return self._read_volume(memory)
         out = {}
         for level, face, address, w, h, x, y in self.console():
             data = np.frombuffer(memory(address, w * h * self.block), np.uint8)
@@ -117,6 +138,23 @@ class Texture:
             if data.shape[:2] != (high, wide):
                 raise ValueError(f"level {level} does not fit into its tile")
             out[level, face] = data
+        return out
+
+    def _read_volume(self, memory):
+        out = {}
+        for level, _, address, w, h, x, y in self.console():
+            deep = self.stored_slices(level)
+            data = np.frombuffer(memory(address, w * h * deep * self.block), np.uint8)
+            data = swap(data, self.endian).reshape(-1, self.block)
+            if self.tiled:
+                data = data[volume_order(w, h, deep, self.block)]
+            wide, high = self.blocks(level)
+            z = self.packed_slice(level)
+            data = data.reshape(deep, h, w, self.block)[z:z + self.slices(level), y:y + high, x:x + wide]
+            if data.shape[:3] != (self.slices(level), high, wide):
+                raise ValueError(f"level {level} does not fit into its tile")
+            for z in range(self.slices(level)):
+                out[level, z] = data[z]
         return out
 
     def write(self, levels):
@@ -149,6 +187,20 @@ def order(wide, high, block):
     micro = (x & 7) + ((y & 6) << 2) << log
     offset = macro + ((micro & ~15) << 1) + (micro & 15) + ((y & 8) << 3 + log) + ((y & 1) << 4)
     address = ((offset & ~511) << 3) + ((offset & 448) << 2) + (offset & 63) + ((y & 16) << 7) + ((((y & 8) >> 2) + (x >> 3) & 3) << 6)
+    return (address >> log).reshape(-1)
+
+
+@lru_cache(maxsize=8)
+def volume_order(wide, high, deep, block):
+    """The same for a volume, whose tiles are 32 x 16 x 4 blocks (Tiled3D in texture_address.h of Xenia)."""
+    z, y, x = np.mgrid[0:deep, 0:high, 0:wide].astype(np.int64)
+    log = block.bit_length() - 1
+    outer = ((z >> 2) * (high >> 4) + (y >> 4)) * (wide >> 5) + (x >> 5) << 7
+    inner = (z & 3) << 5 | (y >> 1 & 3) << 3 | x & 7
+    offset = (outer | inner) << log
+    bank = (y >> 3 ^ z >> 2) & 1
+    pipe = (x >> 3 & 3) ^ bank << 1
+    address = (y & 1) << 4 | pipe << 6 | bank << 11 | offset & 15 | (offset >> 4 & 1) << 5 | (offset >> 5 & 7) << 8 | offset >> 8 << 12
     return (address >> log).reshape(-1)
 
 
