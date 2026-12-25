@@ -144,7 +144,7 @@ void evtSetPointer_ResourceConstruct(uint32_t* pointer) {
 
 /**
  * The original does not set m_count to 0 first, so it writes past the array if the set has events already.
- * @ 0x82220838 (was pongNetMessageHolder_0838_w) | size: 0x13C
+ * @ 0x82220838 | size: 0x13C
  */
 void evtSet_CopyFrom(evtSetLayout* set, const evtSetLayout* from) {
     const uint16_t capacity = from->m_count;

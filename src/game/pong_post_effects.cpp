@@ -22,7 +22,7 @@
 
 extern float g_gameTime;            // @ 0x825CAECC  seconds
 extern void* g_pHudOverlay;         // @ 0x825EBAA0  the current cameraViewport
-extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
 
 sysParam PARAM_nodof("nodof");          // @ 0x825CA360
 sysParam PARAM_fastdof("fastdof");      // @ 0x825CA374  not used

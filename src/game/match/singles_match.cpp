@@ -292,7 +292,7 @@ bool gmLogicSinglesMatch::onIsStateChangeOK(int state) {
     if (m_isPeerGone && state == kPostPoint) {
         return true;
     }
-    const gmLogicState* const pState = GetState();
+    const gmLogic::stateBase* const pState = GetState();
     return pState != nullptr ? pState->CanTransitionTo(state) : state == kPreGame;
 }
 
@@ -586,14 +586,14 @@ void gmLogicSinglesMatch::AwardPoint() {
 /** Expanded inline in the original. */
 void gmLogicSinglesMatch::DecideEmote() {
     statePostPointCS* const pState = static_cast<statePostPointCS*>(m_pStates[kPostPointCS]);
-    pState->OnReset();
+    pState->onReset();
     pState->DecideEmote();
 }
 
 // ── stateBase ───────────────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::stateBase::OnEnter @ 0x82106A60 | size: 0xB8 */
-void gmLogicSinglesMatch::stateBase::OnEnter(int /*previousState*/) {
+/** gmLogicSinglesMatch::stateBase::onEnterState @ 0x82106A60 | size: 0xB8 */
+void gmLogicSinglesMatch::stateBase::onEnterState(int /*previousState*/) {
     if (GetClient() != nullptr) {
         m_enterTime = GetFrameTime();
         const char* const pTime = FormatCurrentTime();
@@ -601,8 +601,8 @@ void gmLogicSinglesMatch::stateBase::OnEnter(int /*previousState*/) {
     }
 }
 
-/** gmLogicSinglesMatch::stateBase::OnExit @ 0x82106B18 | size: 0xA0 */
-void gmLogicSinglesMatch::stateBase::OnExit(int /*nextState*/) {
+/** gmLogicSinglesMatch::stateBase::onExitState @ 0x82106B18 | size: 0xA0 */
+void gmLogicSinglesMatch::stateBase::onExitState(int /*nextState*/) {
     m_enterTime = -1.0f;
     if (GetClient() != nullptr) {
         const char* const pTime = FormatCurrentTime();

@@ -946,13 +946,19 @@ bool MatchWindowPopFlyB(EventQuery* query, gdTimeline* timeline, float, float) {
 // Shot masks and view-frustum flags
 // ─────────────────────────────────────────────────────────────────────────────
 
-// @ 0x821F3700 — Registered without a name.
-bool MatchSideFlagA(EventQuery*, gdTimeline*, float, float) {
+// They share their code with every other function that returns true.
+// @ 0x8210CBD0
+bool Wildcard(EventQuery*, gdTimeline*, float, float) { return true; }
+// @ 0x8210CBD0
+bool Try(EventQuery*, gdTimeline*, float, float) { return true; }
+
+// @ 0x821F3700
+bool MatchSelectCCW(EventQuery*, gdTimeline*, float, float) {
     return (g_swapNearFar != 0 ? g_isNextCameraRequested : g_isPreviousCameraRequested) != 0;
 }
 
-// @ 0x821F3740 — Registered without a name.
-bool MatchSideFlagB(EventQuery*, gdTimeline*, float, float) {
+// @ 0x821F3740
+bool MatchSelectCW(EventQuery*, gdTimeline*, float, float) {
     return (g_swapNearFar != 0 ? g_isPreviousCameraRequested : g_isNextCameraRequested) != 0;
 }
 
@@ -970,6 +976,18 @@ bool MatchJustInTimeMaskB(EventQuery*, gdTimeline*, float, float) {
 bool MatchOverTheTableMaskA(EventQuery*, gdTimeline*, float, float) {
     return (g_cameraShotMasks & kMaskOverTheTableA) != 0;
 }
+
+// Masks that are never met. They share their code with every other function that returns false.
+// @ 0x8210CAF8
+bool MatchOverTheTableMaskB(EventQuery*, gdTimeline*, float, float) { return false; }
+// @ 0x8210CAF8
+bool MatchLungeForehandMaskA(EventQuery*, gdTimeline*, float, float) { return false; }
+// @ 0x8210CAF8
+bool MatchLungeForehandMaskB(EventQuery*, gdTimeline*, float, float) { return false; }
+// @ 0x8210CAF8
+bool MatchLungeBackhandMaskA(EventQuery*, gdTimeline*, float, float) { return false; }
+// @ 0x8210CAF8
+bool MatchLungeBackhandMaskB(EventQuery*, gdTimeline*, float, float) { return false; }
 
 // @ 0x821F6C90
 bool MatchFocusShotMaskA(EventQuery*, gdTimeline*, float, float) {

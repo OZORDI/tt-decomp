@@ -149,14 +149,24 @@ CameraConditionFn MatchPopFlyB;                                  // @ 0x821F7480
 CameraConditionFn MatchWindowPopFlyA;                            // @ 0x821F74E0
 CameraConditionFn MatchWindowPopFlyB;                            // @ 0x821F7518
 
+// These are always met.
+CameraConditionFn Wildcard;                                      // @ 0x8210CBD0
+CameraConditionFn Try;                                           // @ 0x8210CBD0
+
 // Shot masks and view-frustum flags
-CameraConditionFn MatchSideFlagA;                                // @ 0x821F3700
-CameraConditionFn MatchSideFlagB;                                // @ 0x821F3740
+CameraConditionFn MatchSelectCCW;                                // @ 0x821F3700
+CameraConditionFn MatchSelectCW;                                 // @ 0x821F3740
 CameraConditionFn MatchJustInTimeMaskA;                          // @ 0x821F6BE8
 CameraConditionFn MatchJustInTimeMaskB;                          // @ 0x821F6C20
 CameraConditionFn MatchOverTheTableMaskA;                        // @ 0x821F6C58
 CameraConditionFn MatchFocusShotMaskA;                           // @ 0x821F6C90
 CameraConditionFn MatchFocusShotMaskB;                           // @ 0x821F6CC8
+// These are never met.
+CameraConditionFn MatchOverTheTableMaskB;                        // @ 0x8210CAF8
+CameraConditionFn MatchLungeForehandMaskA;                       // @ 0x8210CAF8
+CameraConditionFn MatchLungeForehandMaskB;                       // @ 0x8210CAF8
+CameraConditionFn MatchLungeBackhandMaskA;                       // @ 0x8210CAF8
+CameraConditionFn MatchLungeBackhandMaskB;                       // @ 0x8210CAF8
 CameraConditionFn MatchPOI_PPBA_EnteringViewFrustum;             // @ 0x821F98A8
 CameraConditionFn MatchPOI_PPBB_EnteringViewFrustum;             // @ 0x821F98B8
 CameraConditionFn MatchPOI_PPB_EnteringViewFrustum;              // @ 0x821F98C8

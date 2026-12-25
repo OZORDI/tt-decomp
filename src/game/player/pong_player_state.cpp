@@ -19,7 +19,7 @@
 using namespace pongGuest;
 
 /**
- * pongBlender::IsSwinging @ 0x820CD550 | size: 0x48 (was IsSwingTimerActive)
+ * pongBlender::IsSwinging @ 0x820CD550 | size: 0x48
  *
  * True until the phase of the current swing reaches the end of its blend.
  */
@@ -31,7 +31,7 @@ bool pongBlender::IsSwinging() const {
 }
 
 /**
- * pongBlender::IsServing @ 0x820CD598 | size: 0x58 (was IsRecovering)
+ * pongBlender::IsServing @ 0x820CD598 | size: 0x58
  *
  * True while the serve waits for the ball or its phase is below 1.
  */
@@ -46,7 +46,7 @@ bool pongBlender::IsServing() const {
 }
 
 /**
- * pongBlender::IsJunkSwinging @ 0x820CD5F0 | size: 0x70 (was IsSwingPhaseBlocked)
+ * pongBlender::IsJunkSwinging @ 0x820CD5F0 | size: 0x70
  *
  * True while a junk swing waits for its start (a NaN counts as waiting) or its
  * player has a clip that runs.
@@ -56,7 +56,7 @@ bool pongBlender::IsJunkSwinging() const {
 }
 
 /**
- * pongBlender::IsEmoting @ 0x820CD660 | size: 0x54 (was IsCreatureStateReady)
+ * pongBlender::IsEmoting @ 0x820CD660 | size: 0x54
  *
  * True in the play mode for emotes once the emote blender has a clip (its
  * virtual function 7).
@@ -69,7 +69,7 @@ bool pongBlender::IsEmoting() const {
 }
 
 /**
- * pongBlender::IsReactingToPoint @ 0x820CD6B8 | size: 0x80 (was IsCreatureState2Active)
+ * pongBlender::IsReactingToPoint @ 0x820CD6B8 | size: 0x80
  *
  * True while the post-point blender has a clip (its virtual function 7) that
  * is not over (6).
@@ -142,7 +142,7 @@ vec3 pongBlender::GetSwingTargetVector() const {
 }
 
 /**
- * pongBlender::CanStartJunkSwing @ 0x820CC3C8 | size: 0xC8 (was CanAcceptSwingInput)
+ * pongBlender::CanStartJunkSwing @ 0x820CC3C8 | size: 0xC8
  *
  * True when nothing plays: no junk swing, swing, serve, clip after a point or
  * emote. Only pongCreature_StartJunkSwing asks. IsSwingSystemIdle is the same
@@ -199,7 +199,7 @@ void pongBlender::CancelSwing() {
 }
 
 /**
- * pongBlender::IsPastBlendOut @ 0x820CDA58 | size: 0x27C (was IsSwingApexReached)
+ * pongBlender::IsPastBlendOut @ 0x820CDA58 | size: 0x27C
  *
  * Whether the running clip has passed its BlendOutFrame, from which on the
  * movement comes back:
@@ -239,7 +239,7 @@ bool pongBlender::IsPastBlendOut() const {
 }
 
 /**
- * pongBlender::IsAnticipating @ 0x820CDCD8 | size: 0xE8 (was IsBeforeSwingPeak)
+ * pongBlender::IsAnticipating @ 0x820CDCD8 | size: 0xE8
  *
  * A swing before its AnticipationFrame, or a serve between its ReleaseFrame and
  * its AnticipationFrame (0x820DD298).
@@ -310,7 +310,7 @@ bool pongBlender::IsInReturnPosition() const {
 }
 
 /**
- * pongPlayer::CanWalk @ 0x82195890 | size: 0x80 (was CheckOpponentSwingApex)
+ * pongPlayer::CanWalk @ 0x82195890 | size: 0x80
  *
  * True when the mover of the creature is switched on (bit 0 of its flags), the
  * running clip is past its blend-out and no emote has been started.
@@ -324,7 +324,7 @@ bool pongPlayer::CanWalk() const {
 }
 
 /**
- * pongPlayer::CanHitBall @ 0x82192578 | size: 0x54 (was IsLocomotionReady)
+ * pongPlayer::CanHitBall @ 0x82192578 | size: 0x54
  *
  * Whether the plan of the chosen swing can still hit the ball. False when no
  * swing is chosen.
@@ -334,7 +334,7 @@ bool pongPlayer::CanHitBall() const {
     return swing && SwingPlan_CanHitBall(&swing->m_plan);
 }
 
-/** pongBlender::GetPlannedContact @ 0x820CE000 | size: 0x8C (was pongPlayerState_GetActiveSwing) */
+/** pongBlender::GetPlannedContact @ 0x820CE000 | size: 0x8C */
 const gdBallPredictSample* pongBlender::GetPlannedContact() const {
     if (!IsSwinging() || !m_selectedSolver)
         return nullptr;
@@ -342,12 +342,12 @@ const gdBallPredictSample* pongBlender::GetPlannedContact() const {
     return contact->m_time > 0.0f ? contact : nullptr;
 }
 
-/** pongBlender::GetSolver @ 0x820CE3F0 | size: 0x64 (was pongPlayerState_GetSwing) */
+/** pongBlender::GetSolver @ 0x820CE3F0 | size: 0x64 */
 pcrSwingSolver* pongBlender::GetSolver(uint32_t index) const {
     return index <= 4 ? m_swingSolvers[index] : nullptr;
 }
 
-/** pongBlender::SetSwingTarget @ 0x820CD468 | size: 0x94 (was pongPlayerState_SetSwingTarget) */
+/** pongBlender::SetSwingTarget @ 0x820CD468 | size: 0x94 */
 void pongBlender::SetSwingTarget(const vec3* targetPosition) {
     if (IsSwinging() && m_selectedSolver)
         return;  // the original writes the position of the chosen solver back unchanged
