@@ -25,7 +25,7 @@ extern void* g_pHudOverlay;                                         // @ 0x825EB
 extern "C" void  rage_free(void* memory);                           // @ 0x820C00C0
 extern "C" char* rage_strDuplicate(const char* text);               // @ 0x820C29E0
 extern "C" int32_t fiStream_Close(fiStream* stream);          // @ 0x822E3B38
-extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
+extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);        // @ 0x822E5908
 
 sysParam g_noBaseGridOption("nodrawbasegrid");                      // @ 0x825D0F04
@@ -54,7 +54,7 @@ void DrawTile(const pongGridCell& cell, float margin, float depth, uint32_t colo
 } // namespace
 
 /**
- * DrawFlatRectangle @ 0x82380840 | size: 0xD8 (was pongShadowMap_0840_g)
+ * DrawFlatRectangle @ 0x82380840 | size: 0xD8
  *
  * Level rectangle between two corners, at the height of `to`. Without a colour the current one is used.
  */
@@ -104,7 +104,7 @@ void DrawColumnEdge(const pongGridEdge& edge, float width, float depth, const ui
 
 // ── Parts ───────────────────────────────────────────────────────────────────
 
-/** fxReticleTexture::fxReticleTexture @ 0x823851A8 | size: 0x6C (was LocomotionStateAnim_51A8_p46) */
+/** fxReticleTexture::fxReticleTexture @ 0x823851A8 | size: 0x6C */
 fxReticleTexture::fxReticleTexture(const rage::ResourceMap& map)
     : m_pTextureName(m_pTextureName), m_size(m_size), m_heightOffset(m_heightOffset), m_pColor(m_pColor) {
     rage::Relocate(m_pTextureName, map);
@@ -116,7 +116,7 @@ fxReticleTexture::~fxReticleTexture() {
     rage_free(m_pColor);
 }
 
-/** fxReticleTexture::Load @ 0x82385218 | size: 0x124 (was atSingleton_5218) */
+/** fxReticleTexture::Load @ 0x82385218 | size: 0x124 */
 void fxReticleTexture::Load(rage::fiBaseTokenizer* tokenizer) {
     if (fiAsciiTokenizer_CheckToken(tokenizer, "TextureName", true)) {
         char name[0x40];
@@ -134,7 +134,7 @@ void fxReticleTexture::Load(rage::fiBaseTokenizer* tokenizer) {
     }
 }
 
-/** fxReticleGrid::fxReticleGrid @ 0x82385340 | size: 0xA0 (was LocomotionStateAnim_5340_p46) */
+/** fxReticleGrid::fxReticleGrid @ 0x82385340 | size: 0xA0 */
 fxReticleGrid::fxReticleGrid(const rage::ResourceMap& map)
     : m_width(m_width), m_pFrameColor(m_pFrameColor), m_pSelectedTileColor(m_pSelectedTileColor),
       m_pDefaultTileColor(m_pDefaultTileColor) {
@@ -149,7 +149,7 @@ fxReticleGrid::~fxReticleGrid() {
     rage_free(m_pDefaultTileColor);
 }
 
-/** fxReticleGrid::Load @ 0x823853E0 | size: 0x2F8 (was atSingleton_53E0_w) */
+/** fxReticleGrid::Load @ 0x823853E0 | size: 0x2F8 */
 void fxReticleGrid::Load(const char* name, rage::fiBaseTokenizer* tokenizer) {
     char key[0x40];
     const auto readColor = [&](const char* format, const auto& getColor) {
@@ -173,7 +173,7 @@ void fxReticleGrid::Load(const char* name, rage::fiBaseTokenizer* tokenizer) {
 
 // ── fxReticle ───────────────────────────────────────────────────────────────
 
-/** fxReticle::fxReticle @ 0x823845D8 | size: 0xD8 (was game_45D8) */
+/** fxReticle::fxReticle @ 0x823845D8 | size: 0xD8 */
 fxReticle::fxReticle(const rage::ResourceMap& map)
     : m_isVisible(m_isVisible), m_isWantedByMessages(m_isWantedByMessages), m_usesGridA(m_usesGridA), m_slot(m_slot),
       m_pIdealTexture(m_pIdealTexture), m_pActualTexture(m_pActualTexture), m_ideal(map), m_actual(map),
@@ -182,7 +182,7 @@ fxReticle::fxReticle(const rage::ResourceMap& map)
     g_pGrcTextureFactory->PlaceTexture(map, &m_pActualTexture, 1);
 }
 
-/** fxReticle::~fxReticle @ 0x823846B0 | size: 0xCC (was rage_46B0_1). The deleting destructor is 0x82384588. The entry of the second base is 0x823856D8. */
+/** fxReticle::~fxReticle @ 0x823846B0 | size: 0xCC. The deleting destructor is 0x82384588. The entry of the second base is 0x823856D8. */
 fxReticle::~fxReticle() {
     m_pIdealTexture->Release();
     m_pIdealTexture = nullptr;
@@ -191,7 +191,7 @@ fxReticle::~fxReticle() {
     UnregisterMessageSink(this);
 }
 
-/** fxReticle::LoadTextures @ 0x82384930 | size: 0x88 (was fxReticle_vfn_1) */
+/** fxReticle::LoadTextures @ 0x82384930 | size: 0x88 */
 void fxReticle::LoadTextures() {
     fiAssetManager_PushFolder(&g_assetManager, "$/fx/tex");
     if (m_actual.m_pTextureName != nullptr) {
@@ -203,7 +203,7 @@ void fxReticle::LoadTextures() {
     --g_assetManager.m_folderDepth;
 }
 
-/** fxReticle::LoadTuning @ 0x82384780 | size: 0x1B0 (was fxReticle_vfn_2) */
+/** fxReticle::LoadTuning @ 0x82384780 | size: 0x1B0 */
 void fxReticle::LoadTuning() {
     const auto open = [](const char* name) {
         return static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, name, "fx", 0, 1));
@@ -232,7 +232,7 @@ void fxReticle::LoadTuning() {
     --g_assetManager.m_folderDepth;
 }
 
-/** fxReticle::Process @ 0x823849B8 | size: 0x178 (was fxReticle_rtti_AEAC_1) */
+/** fxReticle::Process @ 0x823849B8 | size: 0x178 */
 void fxReticle::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgPlyr::kSwingAnimStart:
@@ -256,7 +256,7 @@ void fxReticle::Process(const pongMessage* message) {
     }
 }
 
-/** fxReticle::Render @ 0x82384B30 | size: 0xD0 (was fxReticle_rtti_AEBC_0) */
+/** fxReticle::Render @ 0x82384B30 | size: 0xD0 */
 void fxReticle::Render(int) {
     grcState_Reset();
     SetIdentityWorldMatrix();
@@ -267,7 +267,7 @@ void fxReticle::Render(int) {
     pongDrawBucket_SetDefaultSamplerStates();
 }
 
-/** fxReticle::DrawGrids @ 0x82384C00 | size: 0x5A8 (was pongShadowMap_4C00_g) */
+/** fxReticle::DrawGrids @ 0x82384C00 | size: 0x5A8 */
 void fxReticle::DrawGrids(int slot) {
     const PlayerManagerView* const manager = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
     const pongPlayer* const player = manager->m_pPlayers[manager->m_slotPlayers[slot]];

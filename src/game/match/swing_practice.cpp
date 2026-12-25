@@ -31,7 +31,7 @@ extern uint8_t g_isPracticeTargetHit;                    // @ 0x8260637A  the ta
 
 void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
 /** Forgets the path of the ball. `caller` is only for the message. */
-void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
+void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 
 namespace {

@@ -45,7 +45,7 @@ extern int32_t      g_screenHeight;         // @ 0x825C9018
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 
 namespace rage {
-void  phSimulator_UpdateInstances(phSimulator* simulator, float timeStep);  // @ 0x822C1CB0 (was phSimulator_1CB0_p45)
+void  phSimulator_UpdateInstances(phSimulator* simulator, float timeStep);  // @ 0x822C1CB0
 }
 
 // For bound types that the physics library does not know, see ph_bound_load.cpp.

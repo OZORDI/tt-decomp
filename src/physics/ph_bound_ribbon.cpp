@@ -152,7 +152,7 @@ void phVec4Array_Allocate(uint32_t* array, int count) {
     reinterpret_cast<uint16_t*>(array)[3] = static_cast<uint16_t>(count);
 }
 
-/** Sets the count; an array without memory gets it. phVec4Array_Resize @ 0x82247C20 (was xe_7C20) | size: 0x78 */
+/** Sets the count; an array without memory gets it. phVec4Array_Resize @ 0x82247C20 | size: 0x78 */
 void phVec4Array_Resize(void* array, int count) {
     uint16_t* const sizes = static_cast<uint16_t*>(array) + 2;    // count and capacity
     if (sizes[1] == 0) {
