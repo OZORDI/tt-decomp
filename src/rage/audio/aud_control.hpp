@@ -186,7 +186,7 @@ struct audListener {
 class audControl3d : public audControl {
 public:
     audControl3d();                                                      // @ 0x821607A0
-    // The destructor is at 0x82160848.
+    ~audControl3d() override;                                            // [0] @ 0x82160848
 
     void Update() override;                                              // @ 0x821608A8
     void Play() override;                                                // @ 0x821609E0

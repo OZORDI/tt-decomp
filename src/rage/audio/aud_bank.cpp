@@ -29,7 +29,7 @@ static void FlushDriver() {
 
 // ── audBank ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** audBank::~audBank @ 0x821645F8 | size: 0x50 and 0x82164648 | size: 0x120 */
+/** audBank::~audBank @ 0x82164648 | size: 0x120, deleting destructor @ 0x821645F8 */
 audBank::~audBank() {
     for (atMap<atString, audBankEntry*>::Iterator it(m_entries); !it.IsAtEnd(); it.Next()) {
         delete it->m_value;
@@ -210,7 +210,7 @@ bool audBank::IsLoading() const {
 
 // ── audBankMgr ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** audBankMgr::~audBankMgr @ 0x82162CF8 | size: 0x50 and 0x82162D48 | size: 0xA8 */
+/** audBankMgr::~audBankMgr @ 0x82162D48 | size: 0xA8, deleting destructor @ 0x82162CF8 */
 audBankMgr::~audBankMgr() {
     for (atMap<atString, audBank*>::Iterator it(m_banks); !it.IsAtEnd(); it.Next()) {
         delete it->m_value;

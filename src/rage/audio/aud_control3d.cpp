@@ -104,6 +104,9 @@ audControl3d::audControl3d() {
     m_changes |= kAudChangeDistances;
 }
 
+/** audControl3d::~audControl3d, deleting destructor @ 0x82160848 | size: 0x5C — only that of audControl. */
+audControl3d::~audControl3d() = default;
+
 /** audControl3d::Update @ 0x821608A8 | size: 0x100 */
 void audControl3d::Update() {
     if (!m_isDone) {

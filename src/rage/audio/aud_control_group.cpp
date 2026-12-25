@@ -33,7 +33,7 @@ audControlGroup::audControlGroup(bool muteOnPause, const char* pName)
     g_audControlGroups = this;
 }
 
-/** audControlGroup::~audControlGroup @ 0x82162638 | size: 0x50 and 0x82162688 | size: 0x7C */
+/** audControlGroup::~audControlGroup @ 0x82162688 | size: 0x7C, deleting destructor @ 0x82162638 */
 audControlGroup::~audControlGroup() {
     rage_free(m_pName);
 
