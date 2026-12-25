@@ -14,9 +14,9 @@ void fxBallTrailShader::Init() {
     m_pShaders = g_pGrmShaderFactory->CreateGroup();
     m_pShader = g_pGrmShaderFactory->Create("pong_itztrail", 0, nullptr);
     m_pShader->Load("pong_itztrail", 0, nullptr, 0);
-    m_frameTextureVar = m_pShader->m_effect.LookupVar("FbDlTex", true);
-    m_screenSizeVar = m_pShader->m_effect.LookupVar("screenRes", true);
-    m_bumpTextureVar = m_pShader->m_effect.LookupVar("BumpDlTex", true);
+    m_fbDlTexVar = m_pShader->m_effect.LookupVar("FbDlTex", true);
+    m_screenResVar = m_pShader->m_effect.LookupVar("screenRes", true);
+    m_bumpDlTexVar = m_pShader->m_effect.LookupVar("BumpDlTex", true);
     m_pBumpTexture = g_pGrcTextureFactory->Create("fx/tex/trail_bump");
     m_pTrailTexture = g_pGrcTextureFactory->Create("fx/tex/ball_trail");
 }

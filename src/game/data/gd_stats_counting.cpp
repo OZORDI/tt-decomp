@@ -63,14 +63,14 @@ enum SwingType {
 const gdStatsOfflineGeneral::Value kHitsBySpin[] = {
     gdStatsOfflineGeneral::VALUE_HITS_TOPSPIN,
     gdStatsOfflineGeneral::VALUE_HITS_BACKSPIN,
-    gdStatsOfflineGeneral::VALUE_HITS_SIDESPIN_2,
-    gdStatsOfflineGeneral::VALUE_HITS_SIDESPIN_3,
+    gdStatsOfflineGeneral::VALUE_HITS_SIDESPIN_LEFT,
+    gdStatsOfflineGeneral::VALUE_HITS_SIDESPIN_RIGHT,
 };
 const gdStatsOfflineGeneral::Value kPointsBySpin[] = {
     gdStatsOfflineGeneral::VALUE_POINTS_TOPSPIN,
     gdStatsOfflineGeneral::VALUE_POINTS_BACKSPIN,
-    gdStatsOfflineGeneral::VALUE_POINTS_SIDESPIN_2,
-    gdStatsOfflineGeneral::VALUE_POINTS_SIDESPIN_3,
+    gdStatsOfflineGeneral::VALUE_POINTS_SIDESPIN_LEFT,
+    gdStatsOfflineGeneral::VALUE_POINTS_SIDESPIN_RIGHT,
 };
 
 int Abs(int value) {
@@ -151,19 +151,19 @@ int GetSide(const rage::cmVec4& position) {
     return isSecondSide ? 2 : 1;
 }
 
-/** Side spin 2 pulls the opponent to side 1, side spin 3 to side 2. */
+/** Left spin pulls the opponent to side 1, right spin to side 2. */
 bool IsForcedBySpin(int spin, int side) {
-    return (spin == pongBallHitData::SPIN_POSITIVE_Y && side == 1) ||
-           (spin == pongBallHitData::SPIN_NEGATIVE_Y && side == 2);
+    return (spin == pongBallHitData::SPIN_LEFT && side == 1) ||
+           (spin == pongBallHitData::SPIN_RIGHT && side == 2);
 }
 
 /** The strongest spin that is above the limit, or -1. */
 int GetSpin(const vec3& spinAxis, float limit) {
     const float strengths[] = {
-        spinAxis.x < 0.0f ? -spinAxis.x : 0.0f,     // SPIN_NEGATIVE_X
-        spinAxis.x > 0.0f ? spinAxis.x : 0.0f,      // SPIN_POSITIVE_X
-        spinAxis.y > 0.0f ? spinAxis.y : 0.0f,      // SPIN_POSITIVE_Y
-        spinAxis.y < 0.0f ? -spinAxis.y : 0.0f,     // SPIN_NEGATIVE_Y
+        spinAxis.x < 0.0f ? -spinAxis.x : 0.0f,     // SPIN_TOP
+        spinAxis.x > 0.0f ? spinAxis.x : 0.0f,      // SPIN_BACK
+        spinAxis.y > 0.0f ? spinAxis.y : 0.0f,      // SPIN_LEFT
+        spinAxis.y < 0.0f ? -spinAxis.y : 0.0f,     // SPIN_RIGHT
     };
     int spin = -1;
     float strongest = limit;

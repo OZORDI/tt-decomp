@@ -162,7 +162,7 @@ void fxAmbient::AddToBuckets() {
             m_sortKey = distance;
             m_lod     = lod;
             static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
-                    static_cast<pongRenderable*>(this), m_pDrawable->GetBucketMask(lod));
+                    this, m_pDrawable->GetBucketMask(lod));
         }
     }
     if (m_pNext != nullptr) {

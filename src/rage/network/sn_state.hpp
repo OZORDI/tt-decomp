@@ -44,7 +44,7 @@ public:
     }
 
 protected:
-    template <class T, uint32_t (T::*Method)(const rlPeerAddress&, int, netBitBuffer&)> void Listen(T* object) {
+    template <class T, uint32_t (T::*Method)(const rlPeerDescriptor&, int, netBitBuffer&)> void Listen(T* object) {
         m_messageHandler.template Bind<T, Method>(object);
         this->m_pSession->GetConnections().AddHandler(&m_messageHandler);
     }

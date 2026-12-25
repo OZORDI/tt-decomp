@@ -1065,7 +1065,7 @@ void audMsgSink::ReactToPoint() {
     if (!pScore->IsGamePoint() && !pScore->IsMatchPoint()) {
         if (m_rally.m_hasHitTableEdge) {
             GetAnnouncer().SayPoint(winner);
-        } else if (NextRandomFraction() <= g_pAudioTuning->m_announcerShortScoreProbability) {
+        } else if (NextRandomFraction() <= g_pAudioTuning->m_announcerShortScoreProb) {
             GetAnnouncer().SayScore(m_server);
         }
     }
@@ -1133,7 +1133,7 @@ void audMsgSink::UpdateTimers() {
     }
 
     if (g_gameLogicType == 0 && !g_pGameData->IsOnlineMatch() &&
-        m_quietTime >= tuning.m_boredomCalloutTimer) {
+        m_quietTime >= tuning.m_boredomCalloutTimerSeconds) {
         PostGameMessage(msgAudio::kBoredomCallout, kEventSendNow, 0, nullptr);
         m_quietTime = 0.0f;
     }

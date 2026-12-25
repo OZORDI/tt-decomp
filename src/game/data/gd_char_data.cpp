@@ -150,18 +150,18 @@ float gdPlyrLimits::GetRevolutions(uint32_t direction, int32_t swingType, bool i
     const bool isITZ = swingType == 8 || swingType == 9;
     const bool isMaxITZ = swingType == 10;
     switch (direction) {
-    case pongBallHitData::SPIN_NEGATIVE_X:
+    case pongBallHitData::SPIN_TOP:
         return isServe    ? m_maxTopSpinRPSServe
                : isMaxITZ ? m_maxTopSpinRPSMaxITZ
                : isITZ    ? m_maxTopSpinRPSITZ
                           : m_maxTopSpinRPS;
-    case pongBallHitData::SPIN_POSITIVE_X:
+    case pongBallHitData::SPIN_BACK:
         return isServe    ? m_maxBackSpinRPSServe
                : isMaxITZ ? m_maxBackSpinRPSMaxITZ
                : isITZ    ? m_maxBackSpinRPSITZ
                           : m_maxBackSpinRPS;
-    case pongBallHitData::SPIN_POSITIVE_Y:
-    case pongBallHitData::SPIN_NEGATIVE_Y:
+    case pongBallHitData::SPIN_LEFT:
+    case pongBallHitData::SPIN_RIGHT:
         return isServe    ? m_maxSideSpinRPSServe
                : isMaxITZ ? m_maxSideSpinRPSMaxITZ
                : isITZ    ? m_maxSideSpinRPSITZ

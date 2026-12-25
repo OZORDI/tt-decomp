@@ -211,7 +211,7 @@ void pongLadder::ComputeLadder(int32_t character) {
             do {
                 if (m_nextOfTier[tier] >= m_shuffledTiers[tier].m_count) {
                     rage_DebugLog("pongLadder::ComputeLadder() - out of characters to choose from tier '%s'",
-                                  m_pCommonData->m_tiers[tier]->m_pName);
+                                  m_pCommonData->m_tiers[tier]->m_pTierName);
                 }
                 opponent = m_shuffledTiers[tier][m_nextOfTier[tier]++];
             } while (opponent == character || opponent == rival);

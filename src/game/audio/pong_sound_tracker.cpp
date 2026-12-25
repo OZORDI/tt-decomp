@@ -49,7 +49,7 @@ bool pongSoundTracker::Play(const char* pName, rage::audControlGroup* pGroup, in
         return false;
     }
 
-    audControl_SetVolume(pControl, IsFarFromCamera(player) ? volume * 0.5f : volume);
+    pControl->SetVolume(IsFarFromCamera(player) ? volume * 0.5f : volume);
     audControl_SetGroup(pControl, pGroup);
     pControl->SetDistances(150.0f, 151.0f);
     rage::audVector position;
