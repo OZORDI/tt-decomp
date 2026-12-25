@@ -126,7 +126,7 @@ public:
     ResourcePointer<AnimBone> m_rootBone;                 // +0x04
     crIKBoneList              m_spineBones;               // +0x08
     ResourcePointer<AnimBone> m_pelvisBone;               // +0x10
-    uint32_t                  m_reservedAfterPelvisBone;  // +0x14  purpose unknown
+    float                     m_reservedAfterPelvisBone;  // +0x14  written by pongSkelLookAtDriver, but no solver reads it
     float                     m_maxSpeed;                 // +0x18  radians per second, 0 for no limit
     uint32_t                  m_reservedAfterMaxSpeed;    // +0x1C  purpose unknown
     phVec4                    m_forward;                  // +0x20  direction that is turned to the target
@@ -148,7 +148,7 @@ public:
     ResourcePointer<AnimBone> m_spineBone;              // +0x04
     crIKBoneList              m_neckBones;              // +0x08
     ResourcePointer<AnimBone> m_headBone;               // +0x10
-    uint32_t                  m_reservedAfterHeadBone;  // +0x14  purpose unknown
+    float                     m_reservedAfterHeadBone;  // +0x14  see crIKSpine
     float                     m_maxSpeed;               // +0x18  radians per second, 0 for no limit
     uint32_t                  m_reservedAfterMaxSpeed;  // +0x1C  purpose unknown
     phVec4                    m_forward;                // +0x20  direction that is turned to the target
