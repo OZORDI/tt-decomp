@@ -22,6 +22,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
@@ -640,8 +641,8 @@ int Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint)
         return 2;
     }
     const float t = along / (rest + along);
-    *outPoint = { path->x * t + start->x, path->y * t + start->y, path->z * t + start->z,
-                  path->w * t + start->w };
+    *outPoint = { rage::RoundedProduct(path->x, t) + start->x, rage::RoundedProduct(path->y, t) + start->y,
+                  rage::RoundedProduct(path->z, t) + start->z, rage::RoundedProduct(path->w, t) + start->w };
     return 0;
 }
 
