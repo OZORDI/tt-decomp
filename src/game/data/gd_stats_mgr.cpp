@@ -207,8 +207,8 @@ void gdStatsMgr::AllocateProfile(int controller) {
             CountTypes(*group->GetValue(value), intCount, floatCount);
         }
     }
-    profile.m_values.m_ints.Create(static_cast<uint16_t>(intCount));
-    profile.m_values.m_floats.Create(static_cast<uint16_t>(floatCount));
+    profile.m_values.m_ints.Create(intCount);
+    profile.m_values.m_floats.Create(floatCount);
 
     const gdStatsOfflineCharacter* const characters = GetCharacters(controller);
     const int characterCount = characters->m_characterCount;
@@ -220,8 +220,8 @@ void gdStatsMgr::AllocateProfile(int controller) {
         for (const gdStatValue& value : characters->m_pCharacters[i]) {
             CountTypes(value, characterIntCount, characterFloatCount);
         }
-        saved.m_ints.Create(static_cast<uint16_t>(characterIntCount));
-        saved.m_floats.Create(static_cast<uint16_t>(characterFloatCount));
+        saved.m_ints.Create(characterIntCount);
+        saved.m_floats.Create(characterFloatCount);
     }
 }
 

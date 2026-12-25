@@ -113,7 +113,7 @@ bool rmPtxEmitter::Load(const char* pName) {
         return false;    // leaves the file open, as in the original
     }
     const int entryCount = tokenizer.MatchIntField("");
-    m_entries.Create(static_cast<uint16_t>(entryCount));
+    m_entries.Create(entryCount);
     for (int i = 0; i < entryCount; ++i) {
         char birthName[256];
         while (tokenizer.ReadLine(birthName, 255, '\n', true) == 0) {
