@@ -14,7 +14,7 @@
 
 namespace rage {
 
-/** Constructor of a counted pointer to an archetype. @ 0x823D8498 | size: 0x120 (was ke_8498) */
+/** Constructor of a counted pointer to an archetype. @ 0x823D8498 | size: 0x120 */
 void phArchetypePointer_ResourceConstruct(uint32_t* pointer) {
     if (!phResource_IsLoading(pointer)) {
         *pointer = 0;
@@ -189,7 +189,7 @@ void FinishBound(fragTypeLayout* type, const grcResourceMap* map) {
 
 }  // namespace
 
-/** fragType::fragType @ 0x8211BD60 | size: 0x7A4 (was ke_BD60) */
+/** fragType::fragType @ 0x8211BD60 | size: 0x7A4 */
 fragTypeLayout* fragType_ResourceConstruct(fragTypeLayout* type, const grcResourceMap* map) {
     type->m_pVtable = kVtableFragType;
     phArchetypePointer_ResourceConstruct(&type->m_pArchetype);

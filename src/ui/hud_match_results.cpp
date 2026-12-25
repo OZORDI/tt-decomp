@@ -91,7 +91,7 @@ bool IsLadderAtItsEnd() {
 // Scores
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** hudHUD::SetScore @ 0x822F2CA8 | size: 0xC0 (was SinglesNetworkClient_2CA8_g) */
+/** hudHUD::SetScore @ 0x822F2CA8 | size: 0xC0 */
 void hudHUD::SetScore(int player, int points, bool isAnimated) {
     if (m_spectatorMode != SPECTATOR_NONE) {
         return;
@@ -102,20 +102,20 @@ void hudHUD::SetScore(int player, int points, bool isAnimated) {
     }
 }
 
-/** hudHUD::SetGames @ 0x822F4E38 | size: 0xA8 (was SinglesNetworkClient_4E38_g). The games each player has won. */
+/** hudHUD::SetGames @ 0x822F4E38 | size: 0xA8. The games each player has won. */
 void hudHUD::SetGames(int games1, int games2) {
     MatchFlashLock lock(this);
     GetFlashContext()->SetArrayElement("iMatchScores", 0, swfVALUE(games1));
     GetFlashContext()->SetArrayElement("iMatchScores", 1, swfVALUE(games2));
 }
 
-/** hudHUD::SetGameWinner @ 0x822F2D68 | size: 0x90 (was SinglesNetworkClient_2D68_g) */
+/** hudHUD::SetGameWinner @ 0x822F2D68 | size: 0x90 */
 void hudHUD::SetGameWinner(int player) {
     MatchFlashLock lock(this);
     GetFlashContext()->SetInt("iGameWinner", player);
 }
 
-/** hudHUD::SetMatchWinner @ 0x822F4618 | size: 0x150 (was SinglesNetworkClient_4618_g) */
+/** hudHUD::SetMatchWinner @ 0x822F4618 | size: 0x150 */
 void hudHUD::SetMatchWinner(int player) {
     MatchFlashLock lock(this);
     const bool isTournament = g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT;
@@ -128,7 +128,7 @@ void hudHUD::SetMatchWinner(int player) {
     GetFlashContext()->SetInt(variable, player);
 }
 
-/** hudHUD::SetServer @ 0x822F4768 | size: 0x1D0 (was SinglesNetworkClient_4768_g) */
+/** hudHUD::SetServer @ 0x822F4768 | size: 0x1D0 */
 void hudHUD::SetServer(int player) {
     m_server = player;
     MatchFlashLock lock(this);
@@ -154,13 +154,13 @@ void hudHUD::SetServer(int player) {
     GetFlashContext()->SetInt("iCurrServer", player);
 }
 
-/** hudHUD::ShowNet @ 0x822F4EE0 | size: 0x90 (was SinglesNetworkClient_4EE0_g) */
+/** hudHUD::ShowNet @ 0x822F4EE0 | size: 0x90 */
 void hudHUD::ShowNet() {
     MatchFlashLock lock(this);
     GetFlashContext()->SetInt("iNet", 1);
 }
 
-/** hudHUD::UpdateRound @ 0x822F9658 | size: 0x100 (was game_9658) */
+/** hudHUD::UpdateRound @ 0x822F9658 | size: 0x100 */
 void hudHUD::UpdateRound(bool isDelayed) {
     constexpr int kDelay = 60;
 
@@ -185,7 +185,7 @@ int hudHUD::GetGameColumnCount(int gamesPlayed) const {
     return g_pGameData->m_bTimedPoints ? std::max(gamesPlayed, 1) : g_pGameData->m_gamesToWin * 2 - 1;
 }
 
-/** hudHUD::UpdateScoreCard @ 0x822F76F8 | size: 0x2A0 (was ref_fi_76F8) */
+/** hudHUD::UpdateScoreCard @ 0x822F76F8 | size: 0x2A0 */
 void hudHUD::UpdateScoreCard() {
     MatchFlashLock lock(this);
     const int playedCount = GetScore()->GetPlayedGameCount();
@@ -223,7 +223,7 @@ void hudHUD::ShowWinnerText(swfCONTEXT* movie) {
     movie->SetInt("player2Highlight", highlights[1]);
 }
 
-/** hudHUD::ShowPostGame @ 0x822F2DF8 | size: 0x720 (was ref_fi_2DF8) */
+/** hudHUD::ShowPostGame @ 0x822F2DF8 | size: 0x720 */
 void hudHUD::ShowPostGame() {
     m_bPostGameDone = false;
     ShowMeters(false, false);
@@ -280,7 +280,7 @@ void hudHUD::ShowPostGame() {
     ShowWinnerText(movie);
 }
 
-/** hudHUD::ShowPostMatch @ 0x822F3518 | size: 0xE08 (was io_3518) */
+/** hudHUD::ShowPostMatch @ 0x822F3518 | size: 0xE08 */
 void hudHUD::ShowPostMatch() {
     constexpr float kDelay = 8.0f;
 
@@ -310,7 +310,7 @@ void hudHUD::ShowPostMatch() {
     movie->SetInt("iPostMatchMsg", 0);
 }
 
-/** hudHUD::ShowPostTourney @ 0x822F4320 | size: 0x2F8 (was SinglesNetworkClient_4320_g) */
+/** hudHUD::ShowPostTourney @ 0x822F4320 | size: 0x2F8 */
 void hudHUD::ShowPostTourney(int winner) {
     m_tourneyWinner = winner;
     m_mode = MODE_POST_TOURNEY;
@@ -352,7 +352,7 @@ void hudHUD::ShowPostTourney(int winner) {
     movie->SetString("t_sub_iPostTourneyMsg", m_texts[LINE_TOURNEY_WON]);
 }
 
-/** hudHUD::ShowTourneyWinner @ 0x822F5538 | size: 0xF0 (was SinglesNetworkClient_5538_g) */
+/** hudHUD::ShowTourneyWinner @ 0x822F5538 | size: 0xF0 */
 void hudHUD::ShowTourneyWinner(const char* name) {
     MatchFlashLock lock(this);
     GetFlashContext()->SetInt("iTourneyWinner", 1);

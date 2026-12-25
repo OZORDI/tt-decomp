@@ -31,7 +31,7 @@ void* rage_Alloc(unsigned int size) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * rage_DebugLog @ 0x8240E6D0 | size: 0x4 (was nop_8240E6D0)
+ * rage_DebugLog @ 0x8240E6D0 | size: 0x4
  *
  * Empty in the shipped game. The CMake option TT_DEBUG_LOG makes it print.
  */
@@ -52,7 +52,7 @@ extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
 #endif
 }
 
-/** rage_FatalError @ 0x823DA138 | size: 0x54 (was aud_A138) — stops the game, with the message only in a local buffer. */
+/** rage_FatalError @ 0x823DA138 | size: 0x54 — stops the game, with the message only in a local buffer. */
 [[noreturn]] void rage_FatalError(const char* format, ...) {
     char message[256];
     message[sizeof(message) - 1] = '\0';

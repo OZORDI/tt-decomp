@@ -20,14 +20,14 @@ float Clamp01(float value) {
 
 }  // namespace
 
-/** gdaiDataMgr::~gdaiDataMgr @ 0x821EAA80 | size: 0x84, deleting destructor @ 0x821EAA30 (was rage_AA80) */
+/** gdaiDataMgr::~gdaiDataMgr @ 0x821EAA80 | size: 0x84, deleting destructor @ 0x821EAA30 */
 gdaiDataMgr::~gdaiDataMgr() {
     m_comeBackLogics.Free();
     m_skillStats.Free();
     m_difficulties.Free();
 }
 
-/** gdaiDataMgr::RegisterNodeTypes @ 0x821EAB08 | size: 0x2DC (was atSingleton_AB08_g) */
+/** gdaiDataMgr::RegisterNodeTypes @ 0x821EAB08 | size: 0x2DC */
 void gdaiDataMgr::RegisterNodeTypes() {
     m_tree.AddNodeType<gdaiDifficulty>("gdaiDifficulty");          // creator @ 0x821E9A20
     m_tree.AddNodeType<gdaiData>("gdaiData");                      // creator @ 0x821E89A8
@@ -42,7 +42,7 @@ void gdaiDataMgr::RegisterNodeTypes() {
     m_tree.AddNodeType<gdaiLead>("gdaiLead");                      // creator @ 0x821EA908
 }
 
-/** gdaiDataMgr::Load @ 0x821EAED0 | size: 0x310 (was atSingleton_AED0_g) */
+/** gdaiDataMgr::Load @ 0x821EAED0 | size: 0x310 */
 void gdaiDataMgr::Load() {
     rage_DebugLog("Loading AI data...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/ai");
@@ -90,7 +90,7 @@ void gdaiDataMgr::Load() {
 }
 
 /**
- * gdaiDataMgr::CreateMissingNodes @ 0x821EB270 | size: 0x584 (was xe_B270)
+ * gdaiDataMgr::CreateMissingNodes @ 0x821EB270 | size: 0x584
  *
  * Without any levels in the file one empty level is made. It does not get the
  * groups of settings, as the loop only covers what the file had.
@@ -155,7 +155,7 @@ void gdaiDataMgr::CreateMissingNodes() {
 // Difficulty
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdaiDataMgr::SetDifficulty @ 0x821EADE8 | size: 0xE4 (was pongPlayer_ADE8_p42) */
+/** gdaiDataMgr::SetDifficulty @ 0x821EADE8 | size: 0xE4 */
 void gdaiDataMgr::SetDifficulty(int gameMode, int setting, int /*unused*/) {
     if (gameMode == 1 && g_cheatStates[CHEAT_AI_BATTLE].m_bEntered) {
         m_baseDifficulty = static_cast<float>(m_pData->m_exhibitionAllStar);

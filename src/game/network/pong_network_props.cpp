@@ -82,14 +82,14 @@ void plrPropMgr::Reset() {
     }
 }
 
-/** plrPropMgr::GetPaddleName @ 0x823D48A0 | size: 0x90 (was game_48A0) */
+/** plrPropMgr::GetPaddleName @ 0x823D48A0 | size: 0x90 */
 void plrPropMgr::GetPaddleName(int character, const char** outName) const {
     const gdCrData* const creature = g_pCharDataMgr->m_ppCharacters[character]->m_pCreature;
     const gdAssetData* const asset = g_pPropDataMgr->GetAsset(g_pPropDataMgr->FindAsset(creature->m_paddleAssetName));
     *outName = dynamic_cast<const gdPropData*>(asset)->m_pEntityName;
 }
 
-/** plrPropMgr::LoadPaddle @ 0x823D4930 | size: 0x158 (was ref_fi_4930) */
+/** plrPropMgr::LoadPaddle @ 0x823D4930 | size: 0x158 */
 void plrPropMgr::LoadPaddle(int slot, int character) {
     constexpr int32_t kPaddleVersion = 0x76;
     const char* name = nullptr;

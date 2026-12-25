@@ -14,7 +14,7 @@
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 
-extern void fsmMachine_SetNextState(void* machine, int stateIndex); // @ 0x82222800 (was hsmContext_SetNextState)
+extern void fsmMachine_SetNextState(void* machine, int stateIndex); // @ 0x82222800
 extern void SendContextMessage(int message, int targets, int argumentCount, int arguments); // @ 0x8225E6E0
 
 const int kMessageTargetsUi = 0x40;

@@ -99,7 +99,7 @@ void pongLightGlowCapsule::RegisterFields() {
 }
 
 /**
- * pongLightGlowCapsule::Draw @ 0x8237CC38 | size: 0x428 (was pongBinkMovie_CC38_h)
+ * pongLightGlowCapsule::Draw @ 0x8237CC38 | size: 0x428
  *
  * Three strips: the round end beyond A, the one beyond B, and the tube. The
  * tube repeats the middle column of the texture.
@@ -153,12 +153,12 @@ pongLightGlowMgr::~pongLightGlowMgr() {
     }
 }
 
-/** pongLightGlowMgr::Create @ 0x8237D0D8 | size: 0xF0 (was xe_D0D8) */
+/** pongLightGlowMgr::Create @ 0x8237D0D8 | size: 0xF0 */
 void pongLightGlowMgr::Create() {
     g_pLightGlowMgr = new pongLightGlowMgr;
 }
 
-/** pongLightGlowMgr::LoadGlows @ 0x8237D1C8 | size: 0x1F8 (was atSingleton_D1C8_g) */
+/** pongLightGlowMgr::LoadGlows @ 0x8237D1C8 | size: 0x1F8 */
 void pongLightGlowMgr::LoadGlows() {
     const int levelCount = g_pLevelDataManager->m_levelCount;
     m_ppFiles = new XmlTree*[levelCount];
@@ -170,7 +170,7 @@ void pongLightGlowMgr::LoadGlows() {
     }
 }
 
-/** pongLightGlowMgr::LoadLevel @ 0x8237D3C0 | size: 0x90 (was atSingleton_D3C0_g) */
+/** pongLightGlowMgr::LoadLevel @ 0x8237D3C0 | size: 0x90 */
 void pongLightGlowMgr::LoadLevel(XmlTree* pTree, const char* pLevelName) {
     rage_DebugLog("Loading light glows");
     fiAssetManager_PushFolder(&g_assetManager, "tune/level");
@@ -181,7 +181,7 @@ void pongLightGlowMgr::LoadLevel(XmlTree* pTree, const char* pLevelName) {
     rage_DebugLog("light glow tuning load done...");
 }
 
-/** pongLightGlowMgr::SetLevel @ 0x8237D450 | size: 0xD8 (was fxAmbientMgr_D450_p46) */
+/** pongLightGlowMgr::SetLevel @ 0x8237D450 | size: 0xD8 */
 void pongLightGlowMgr::SetLevel(int level) {
     m_squareCount = 0;
     m_capsuleCount = 0;
@@ -203,7 +203,7 @@ void pongLightGlowMgr::SetLevel(int level) {
     m_capsuleCount = capsuleCount;
 }
 
-/** pongLightGlowMgr::Draw @ 0x8237D528 | size: 0x5E8 (was hudFlashBase_D528_g) */
+/** pongLightGlowMgr::Draw @ 0x8237D528 | size: 0x5E8 */
 void pongLightGlowMgr::Draw(bool isBelowFloor) {
     if (m_squareCount <= 0 && m_capsuleCount <= 0) {
         return;

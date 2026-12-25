@@ -118,7 +118,7 @@ const char* gdBlendTargetName::GetTypeName() const {
 }
 
 /**
- * gdBlendTargetName::ConnectToModel @ 0x821D4988 | size: 0x1D4 (was mfMotionClipRAGE_4988_w)
+ * gdBlendTargetName::ConnectToModel @ 0x821D4988 | size: 0x1D4
  *
  * A bone that the skeleton does not have keeps its old index.
  */

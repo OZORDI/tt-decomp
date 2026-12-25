@@ -173,7 +173,7 @@ bool inlineCinematicClock::Advance(float timeStep, bool isHeld) {
     return newTime < end;
 }
 
-/** inlineCinematicClock::Load @ 0x82172F00 | size: 0x52C (was pongCameraMgr_2F00) */
+/** inlineCinematicClock::Load @ 0x82172F00 | size: 0x52C */
 bool inlineCinematicClock::Load(const inlineCinematicRequest* pRequest) {
     const int32_t shot = ActiveCamera_GetShot(g_pActiveCamera);
     GetMatchCamera()->SelectTuning(
@@ -267,7 +267,7 @@ float inlineCinematicClock::GetLookAt(float time, int32_t* pFrom, int32_t* pTo) 
     return 0.0f;
 }
 
-/** inlineCinematicClock::RemoveStep @ 0x82173430 | size: 0xA0 (was pongCameraMgr_3430_2h) */
+/** inlineCinematicClock::RemoveStep @ 0x82173430 | size: 0xA0 */
 void inlineCinematicClock::RemoveStep(int step) {
     float eventTime = -m_eventShift;
     float end = 0.0f;
@@ -470,7 +470,7 @@ bool inlineCameraMgr::Update(float beginTime) {
     return isActive;
 }
 
-/** inlineCameraMgr::CheckBegin @ 0x82173EF0 | size: 0x3A4 (was pongInlineCinematics_3EF0_2h) */
+/** inlineCameraMgr::CheckBegin @ 0x82173EF0 | size: 0x3A4 */
 float inlineCameraMgr::CheckBegin(float pointEndTime) {
     constexpr float kCalledOff = -1.0f;
     constexpr float kMinTimeAfterPoint = 0.45f;               // @ 0x82079CD8
@@ -513,7 +513,7 @@ float inlineCameraMgr::CheckBegin(float pointEndTime) {
     return m_request.m_isCalledOff ? kCalledOff : beginTime;
 }
 
-/** inlineCameraMgr::Request @ 0x82174298 | size: 0x280 (was phBoundCapsule_4298) */
+/** inlineCameraMgr::Request @ 0x82174298 | size: 0x280 */
 bool inlineCameraMgr::Request(inlineCinematicRequest* pRequest) {
     inlineCinematicClock clock;
     if (!clock.Load(pRequest)) {
@@ -565,7 +565,7 @@ bool inlineCameraMgr::Request(inlineCinematicRequest* pRequest) {
     return true;
 }
 
-/** inlineCameraMgr::SendStartMessage @ 0x82174518 | size: 0x1A0 (was pongInlineCinematics_4518_wrh) */
+/** inlineCameraMgr::SendStartMessage @ 0x82174518 | size: 0x1A0 */
 void inlineCameraMgr::SendStartMessage() {
     if (HasScene()) {
         Post(kStartMessages[m_request.m_type]);

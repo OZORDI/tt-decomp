@@ -111,7 +111,7 @@ bool geomBoxes::TestSegmentToBox(const cmVec4& start, const cmVec4& delta, const
     return false;
 }
 
-/** LimitCameraPosition @ 0x82176360 | size: 0x180 (was phBoundCapsule_6360_wrh) */
+/** LimitCameraPosition @ 0x82176360 | size: 0x180 */
 bool LimitCameraPosition(const cmVec4& position, const cmVec4& boxMin, const cmVec4& boxMax, const boxSides& minSides,
                          const boxSides& maxSides, cmVec4* pResult) {
     constexpr cmVec4 kConeSize = {4.7f, 2.2f, 6.0f, 0.0f};    // @ 0x825CACF0
@@ -144,7 +144,7 @@ bool LimitCameraPosition(const cmVec4& position, const cmVec4& boxMin, const cmV
     return !(position.x == pResult->x && position.y == pResult->y && position.z == pResult->z);
 }
 
-/** KeepCameraInHall @ 0x82175E38 | size: 0x300 (was phBoundCapsule_5E38_g) */
+/** KeepCameraInHall @ 0x82175E38 | size: 0x300 */
 cmMatrix34 KeepCameraInHall(const cmMatrix34& camera, const boxSides& minSides, const boxSides& maxSides) {
     constexpr float kViewDistance = 50.0f;
     cmMatrix34 result = camera;

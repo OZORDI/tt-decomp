@@ -41,12 +41,12 @@ bool MatchToken(void* tokenizer, const char* name, bool consume, Compare equal) 
 
 } // namespace
 
-/** fiAsciiTokenizer_CheckTokenNoCase @ 0x822E59C8 (was ph_59C8) | size: 0xB8 — fiAsciiTokenizer: is the next token `name`, ignoring case */
+/** fiAsciiTokenizer_CheckTokenNoCase @ 0x822E59C8 | size: 0xB8 — fiAsciiTokenizer: is the next token `name`, ignoring case */
 bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume) {
     return MatchToken(tokenizer, name, (consume & 0xFF) != 0, EqualIgnoringCase);
 }
 
-/** fiAsciiTokenizer_CheckToken @ 0x822E5908 (was ph_5908) — fiAsciiTokenizer: is the next token exactly `name` */
+/** fiAsciiTokenizer_CheckToken @ 0x822E5908 — fiAsciiTokenizer: is the next token exactly `name` */
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume) {
     return MatchToken(tokenizer, name, consume, EqualExactly);
 }
@@ -56,7 +56,7 @@ void fiAsciiTokenizer_ExpectToken(void* tokenizer, const char* name) {
     static_cast<rage::fiAsciiTokenizer*>(tokenizer)->ExpectToken(name);
 }
 
-/** fiAsciiTokenizer_SkipBlock @ 0x822E5CC8 (was ph_5CC8) | size: 0x7C — reads up to the "}" of an opened block */
+/** fiAsciiTokenizer_SkipBlock @ 0x822E5CC8 | size: 0x7C — reads up to the "}" of an opened block */
 void fiAsciiTokenizer_SkipBlock(void* tokenizer) {
     char token[100];
     int depth = 1;
@@ -71,7 +71,7 @@ void fiAsciiTokenizer_SkipBlock(void* tokenizer) {
 }
 
 /**
- * rage_ConstructArray @ 0x820C0170 (was phJoint3Dof_0170_g) | size: 0x48
+ * rage_ConstructArray @ 0x820C0170 | size: 0x48
  *
  * Compiler helper: calls `constructor` for each of `count` array elements that
  * are `stride` bytes apart.

@@ -48,7 +48,7 @@ uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second 
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
 struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
-extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the ball prediction
+extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
 extern void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);            // @ 0x820D2038
@@ -103,7 +103,7 @@ void SetIdentity(vec3 (&matrix)[4]) {
 
 }  // namespace
 
-/** IsOfflineMatch @ 0x822823E0 | size: 0x50 (was io_23E0). Not in training either. */
+/** IsOfflineMatch @ 0x822823E0 | size: 0x50. Not in training either. */
 bool IsOfflineMatch() {
     return !g_pGameData->IsOnlineMatch() && g_gameLogicType == GAME_LOGIC_MATCH;
 }
@@ -463,12 +463,12 @@ void gmBallNode::Process(const pongMessage* message) {
     }
 }
 
-/** gmBallNode::gmBallNode @ 0x822809B8 | size: 0x160 (was ph_09B8) */
+/** gmBallNode::gmBallNode @ 0x822809B8 | size: 0x160 */
 gmBallNode::gmBallNode() {
     SetIdentity(m_lastMatrix);
 }
 
-/** pongBallInstance::pongBallInstance @ 0x8227F870 | size: 0x120 (was cmOperatorCtor_F870_w) */
+/** pongBallInstance::pongBallInstance @ 0x8227F870 | size: 0x120 */
 pongBallInstance::pongBallInstance() {
     m_bLogCollisions = 0;
     SetIdentity(reinterpret_cast<vec3 (&)[4]>(m_lastMatrix));

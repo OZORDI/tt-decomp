@@ -141,7 +141,7 @@ void gdPlyrLimits::RegisterFields() {
 }
 
 /**
- * gdPlyrLimits::GetRevolutions @ 0x8220E1B0 | size: 0x174 (was gdSpin_GetRevolutions, util_E1B0)
+ * gdPlyrLimits::GetRevolutions @ 0x8220E1B0 | size: 0x174
  *
  * Swings of type 8 and 9 share their values, and so do the two directions of
  * the spin along Y.

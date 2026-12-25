@@ -25,7 +25,7 @@ static phVec4 GetRelativeResponse(phJoint* joint, const phVec4* axis) {
     return childChange.m_angular - (parentChange.m_angular + passed.m_angular);
 }
 
-/** phJoint::GetAxisResponse @ 0x8225AE38 | size: 0x1C0 (was phJoint1Dof_AE38) — the part about `axis` */
+/** phJoint::GetAxisResponse @ 0x8225AE38 | size: 0x1C0 — the part about `axis` */
 float phJoint::GetAxisResponse(const phVec4* axis) {
     return phDot3(*axis, GetRelativeResponse(this, axis));
 }

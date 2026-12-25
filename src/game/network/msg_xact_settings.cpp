@@ -43,12 +43,12 @@ uint16_t IndexOf(const NameEntry* entry, const uint16_t* hashTable, uint16_t has
 
 }  // namespace
 
-/** GlobalSettings::GetHeader @ 0x8244B380 | size: 0x8 (was ph_vt3DB0_53_GetField132) */
+/** GlobalSettings::GetHeader @ 0x8244B380 | size: 0x8 */
 const GlobalSettingsHeader* GlobalSettings::GetHeader() {
     return m_pHeader;
 }
 
-/** GlobalSettings::GetAt @ 0x8244B7A0 | size: 0x3C (was ph_vt3DB0_45_GetOffsetPtr) — used for texts and curves. */
+/** GlobalSettings::GetAt @ 0x8244B7A0 | size: 0x3C — used for texts and curves. */
 const void* GlobalSettings::GetAt(uint32_t offset) {
     return reinterpret_cast<const uint8_t*>(Header(this)) + offset;
 }
@@ -60,22 +60,22 @@ const CategoryData* GlobalSettings::GetCategory(uint16_t category) {
     return Table<CategoryData>(this, &GlobalSettingsHeader::m_categoriesOffset) + category;
 }
 
-/** GlobalSettings::GetCategoryLimit @ 0x8244B5C0 | size: 0x30 (was ph_vt3DB0_46_GetBoundType) */
+/** GlobalSettings::GetCategoryLimit @ 0x8244B5C0 | size: 0x30 */
 uint8_t GlobalSettings::GetCategoryLimit(uint16_t category) {
     return Category(this, category)->m_limit.m_limit;
 }
 
-/** GlobalSettings::GetLimitBehavior @ 0x8244B5F0 | size: 0x34 (was ph_vt3DB0_47_GetBoundFlags3) */
+/** GlobalSettings::GetLimitBehavior @ 0x8244B5F0 | size: 0x34 */
 uint8_t GlobalSettings::GetLimitBehavior(uint16_t category) {
     return static_cast<uint8_t>(Category(this, category)->m_limit.Behavior());
 }
 
-/** GlobalSettings::GetParentCategory @ 0x8244B628 | size: 0x30 (was ph_vt3DB0_48_GetBoundMaterial) */
+/** GlobalSettings::GetParentCategory @ 0x8244B628 | size: 0x30 */
 uint16_t GlobalSettings::GetParentCategory(uint16_t category) {
     return Category(this, category)->m_parentCategory;
 }
 
-/** GlobalSettings::GetCategoryFileVolume @ 0x8244B658 | size: 0x30 (was ph_vt3DB0_49_GetBoundIndex) */
+/** GlobalSettings::GetCategoryFileVolume @ 0x8244B658 | size: 0x30 */
 uint8_t GlobalSettings::GetCategoryFileVolume(uint16_t category) {
     return Category(this, category)->m_volume;
 }

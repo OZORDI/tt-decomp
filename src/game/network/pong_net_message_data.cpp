@@ -60,7 +60,7 @@ netBallHitData::netBallHitData() {
     m_flags = 0;
 }
 
-/** netBallHitData::operator= @ 0x821E6470 | size: 0xFC (was util_6470) */
+/** netBallHitData::operator= @ 0x821E6470 | size: 0xFC */
 netBallHitData& netBallHitData::operator=(const netBallHitData& other) {
     m_qualityAndForces[0] = other.m_qualityAndForces[0];
     m_qualityAndForces[1] = other.m_qualityAndForces[1];

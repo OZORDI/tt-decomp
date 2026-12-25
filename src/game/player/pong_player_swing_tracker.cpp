@@ -132,7 +132,7 @@ void pongSwingTracker::FinalizeServeSetup() {
 }
 
 /**
- * pongSwingTracker::StopVibration @ 0x8219FCD8 | size: 0xF4 (was ref_fi_FCD8)
+ * pongSwingTracker::StopVibration @ 0x8219FCD8 | size: 0xF4
  *
  * Ends the vibration of the controller of a person.
  */

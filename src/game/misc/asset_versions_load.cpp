@@ -72,7 +72,7 @@ void UseCharacterVersions(const assetVersionsChar& versions) {
 }  // namespace
 
 /**
- * LoadAssetVersions @ 0x822284A8 | size: 0x420 (was rage_84A8)
+ * LoadAssetVersions @ 0x822284A8 | size: 0x420
  *
  * The functions that create the nodes are 0x822280A0, 0x82228250 and 0x82228420, copies of CreateXmlNode.
  */

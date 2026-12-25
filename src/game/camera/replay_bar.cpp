@@ -19,7 +19,7 @@ extern int32_t g_screenWidth;                   // @ 0x825C9014
 extern int32_t g_screenHeight;                  // @ 0x825C9018
 extern float g_blendCurveOffset;                // @ 0x825C8078  0.01
 
-extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80 (was game_2E80)  sends the matrices to the shader registers
+extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80  sends the matrices to the shader registers
 
 namespace {
 
@@ -44,7 +44,7 @@ void SetViewport(void* viewport) {
 
 }  // namespace
 
-/** DrawReplayBar @ 0x82312700 | size: 0x460 (was pongShadowMap_2700_g) */
+/** DrawReplayBar @ 0x82312700 | size: 0x460 */
 void DrawReplayBar(void*) {
     void* const previousViewport = g_pHudOverlay;
     SetViewport(g_pGrcDeviceAlt);

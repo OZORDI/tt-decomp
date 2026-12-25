@@ -46,7 +46,7 @@ void ClearDrawBuckets() {
 
 }  // namespace
 
-/** pongRenderThread::pongRenderThread @ 0x822C0420 | size: 0x1B8 (was xam_0420_g) */
+/** pongRenderThread::pongRenderThread @ 0x822C0420 | size: 0x1B8 */
 pongRenderThread::pongRenderThread(uint32_t stackSize) : m_stackSize(stackSize) {
     m_hFlashSemaphore = CreateSemaphoreA(nullptr, 1, 1, nullptr);
     m_hMovieSemaphore = CreateSemaphoreA(nullptr, 1, 1, nullptr);
@@ -61,7 +61,7 @@ pongRenderThread::pongRenderThread(uint32_t stackSize) : m_stackSize(stackSize) 
     m_threadId = rage_RegisterThread(ThreadMain, this, m_stackSize, 8, "pongRenderThread__Thread", 1, 5);
 }
 
-/** pongRenderThread::~pongRenderThread @ 0x822C0628 | size: 0xE0 (was pg_0628_g) */
+/** pongRenderThread::~pongRenderThread @ 0x822C0628 | size: 0xE0 */
 pongRenderThread::~pongRenderThread() {
     if (m_bRunning) {
         sysThread_WaitTimeout(m_hFinished, kForever);
@@ -140,7 +140,7 @@ void pongRenderThread::Sync() {
     sysIpcSetEvent(m_hDraw);
 }
 
-/** pongRenderThread::Run @ 0x822C0C48 | size: 0x2A0 (was pg_0C48_g) — the times it can print are left out, see Sync. */
+/** pongRenderThread::Run @ 0x822C0C48 | size: 0x2A0 — the times it can print are left out, see Sync. */
 void pongRenderThread::Run() {
     bool ownsDevice = false;
     bool isFree = false;
@@ -182,7 +182,7 @@ void pongRenderThread::Run() {
     sysIpcSetEvent(m_hExited);
 }
 
-/** 0x822C0390 | size: 0x18 (was pg_0390_g) */
+/** 0x822C0390 | size: 0x18 */
 void pongRenderThread::ThreadMain(void* thread) {
     static_cast<pongRenderThread*>(thread)->Run();
     ExitThread(0);

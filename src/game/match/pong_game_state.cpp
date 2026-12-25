@@ -129,7 +129,7 @@ void pongGameState::onUpdate() {
     }
 }
 
-/** pongGameState::Restart @ 0x823D76A8 | size: 0xE0 (was game_76A8) — plays the match again from the start. */
+/** pongGameState::Restart @ 0x823D76A8 | size: 0xE0 — plays the match again from the start. */
 void pongGameState::Restart() {
     g_pGameLogic->Abort();
     g_pGameData->m_bFarSide[0] = g_pGameData->m_bFarSideAtStart[0];
@@ -141,7 +141,7 @@ void pongGameState::Restart() {
     g_pReplayMgr->Reset();
 }
 
-/** pongGameState::GoToFrontEnd @ 0x823D7788 | size: 0xCC (was game_7788_1) */
+/** pongGameState::GoToFrontEnd @ 0x823D7788 | size: 0xCC */
 void pongGameState::GoToFrontEnd() {
     if (m_pMachine->m_currentState == GAME_STATE_FRONTEND) {
         return;
@@ -153,7 +153,7 @@ void pongGameState::GoToFrontEnd() {
     }
 }
 
-/** pongGameState::SaveAndLeave @ 0x823D7858 | size: 0xD0 (was game_7858) */
+/** pongGameState::SaveAndLeave @ 0x823D7858 | size: 0xD0 */
 void pongGameState::SaveAndLeave() {
     m_bWaitsForSaveFile = true;
     ++g_pShell->m_nPendingUpdates;

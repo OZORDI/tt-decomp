@@ -29,7 +29,7 @@ void gdBallFudgeData::RegisterFields() {
 }
 
 /**
- * gdBallFudgeMgr::Load @ 0x821D9D90 | size: 0x278 (was atSingleton_9D90_g)
+ * gdBallFudgeMgr::Load @ 0x821D9D90 | size: 0x278
  *
  * The children of an element are the hit zones it is for; only their names count.
  */

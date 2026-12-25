@@ -15,7 +15,7 @@
 #include <cstdio>
 #include <cstring>
 
-extern "C" void XMemFree(void* ptr, uint32_t attributes);             // @ 0x820C02D0 (was _locale_register) — frees a physical allocation
+extern "C" void XMemFree(void* ptr, uint32_t attributes);             // @ 0x820C02D0 — frees a physical allocation
 
 /**
  * grmModelFactory::sm_DeclMap in the messages of the original. Its functions there:

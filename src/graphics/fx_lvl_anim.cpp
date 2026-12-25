@@ -48,18 +48,18 @@ void fxLvlAnimData::Load(rage::fiAsciiTokenizer& tokenizer) {
 
 // ── fxLvlAnim ───────────────────────────────────────────────────────────────
 
-/** fxLvlAnim::fxLvlAnim @ 0x8237F2B0 | size: 0xCC (was game_F2B0) */
+/** fxLvlAnim::fxLvlAnim @ 0x8237F2B0 | size: 0xCC */
 fxLvlAnim::fxLvlAnim(const rage::ResourceMap& map) :
     m_pAnimation(m_pAnimation), m_data(map), m_state(kStopped), m_timeToWait(0.0f), m_runCount(0), m_pNext(m_pNext) {
     rage::Relocate(m_pAnimation, map);
-    rage::RelocateObject(m_pNext, map);     // a function of its own, 0x823807A0 (was game_07A0_h), in the original
+    rage::RelocateObject(m_pNext, map);     // a function of its own, 0x823807A0, in the original
 }
 
 fxLvlAnim::~fxLvlAnim() {
     delete m_pNext;
 }
 
-/** fxLvlAnim::Update @ 0x8237F3E0 | size: 0x150 (was atSingleton_F3E0_h) */
+/** fxLvlAnim::Update @ 0x8237F3E0 | size: 0x150 */
 void fxLvlAnim::Update() {
     const float speed = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(g_pReplayMgr) : 1.0f;
 
@@ -89,7 +89,7 @@ void fxLvlAnim::Update() {
     }
 }
 
-/** fxLvlAnim::Restart @ 0x8237F530 | size: 0xA8 (was util_F530) */
+/** fxLvlAnim::Restart @ 0x8237F530 | size: 0xA8 */
 void fxLvlAnim::Restart() {
     constexpr float kRandomScale = 1.1920929e-07f;      // 2^-23
     const float part = m_data.m_hasRandomPause ? static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale : 1.0f;
@@ -112,7 +112,7 @@ fxLvlAnimSet::~fxLvlAnimSet() {
     Clear();
 }
 
-/** fxLvlAnimSet::Clear @ 0x82387480 | size: 0x60 (was rage_7480_1) */
+/** fxLvlAnimSet::Clear @ 0x82387480 | size: 0x60 */
 void fxLvlAnimSet::Clear() {
     delete m_pFirst;
     m_pFirst = nullptr;

@@ -77,7 +77,7 @@ namespace rage {
 
 // ── phMaterial ───────────────────────────────────────────────────────────────────────────────────
 
-/** phMaterial::Load @ 0x82410B68 | size: 0x90 (was atSingleton_0B68_p46). The two labels are not checked. */
+/** phMaterial::Load @ 0x82410B68 | size: 0x90. The two labels are not checked. */
 void phMaterial::Load(fiAsciiTokenizer& tokenizer) {
     char label[0x40];
     label[0] = '\0';
@@ -88,7 +88,7 @@ void phMaterial::Load(fiAsciiTokenizer& tokenizer) {
     m_friction = tokenizer.GetFloat();
 }
 
-/** phMaterial::Save @ 0x82410BF8 | size: 0xC0 (was pongSurface_0BF8_2hr) */
+/** phMaterial::Save @ 0x82410BF8 | size: 0xC0 */
 void phMaterial::Save(fiAsciiTokenizer& tokenizer) const {
     SaveFloat(tokenizer, "\telasticity: ", m_elasticity);
     SaveFloat(tokenizer, "\tfriction: ", m_friction);
@@ -96,7 +96,7 @@ void phMaterial::Save(fiAsciiTokenizer& tokenizer) const {
 
 // ── phSurface ────────────────────────────────────────────────────────────────────────────────────
 
-/** phSurface::Load @ 0x82410CB8 | size: 0x1F8 (was ph_0CB8). The values have a fixed order. */
+/** phSurface::Load @ 0x82410CB8 | size: 0x1F8. The values have a fixed order. */
 void phSurface::Load(fiAsciiTokenizer& tokenizer) {
     phMaterial::Load(tokenizer);
     LoadFloat(tokenizer, "grip:", m_grip);
@@ -114,7 +114,7 @@ void phSurface::Load(fiAsciiTokenizer& tokenizer) {
     }
 }
 
-/** phSurface::Save @ 0x82410EB0 | size: 0x2B8 (was pongSurface_0EB0_fw) */
+/** phSurface::Save @ 0x82410EB0 | size: 0x2B8 */
 void phSurface::Save(fiAsciiTokenizer& tokenizer) const {
     phMaterial::Save(tokenizer);
     SaveFloat(tokenizer, "\tgrip: ", m_grip);
@@ -209,7 +209,7 @@ bool phMaterialMgrImpl::IsDefaultName(const char* name) const {
     return strcmp(name, m_default.m_pName) == 0;
 }
 
-/** Fills the default material or a new one. @ 0x8222AA18 | size: 0xE0 (was phMaterialMgrImpl_AA18_wrh) */
+/** Fills the default material or a new one. @ 0x8222AA18 | size: 0xE0 */
 void phMaterialMgrImpl::LoadFile(fiStreamBuf* pStream, const char* name) {
     fiAsciiTokenizer tokenizer;
     tokenizer.Start(name, pStream);

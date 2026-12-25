@@ -28,7 +28,7 @@ fragList<fragPage>* Pages() {
 
 }  // namespace
 
-/** fragPageHeap::AddPool @ 0x8212AD70 (was cmOperatorCtor_AD70_w) | size: 0xE8 */
+/** fragPageHeap::AddPool @ 0x8212AD70 | size: 0xE8 */
 void fragPageHeap::AddPool(uint32_t /*pageSize*/, uint32_t /*pageCount*/) {
     uint32_t* pools = phGuestPtr<uint32_t>(m_pPools);
     int index = 0;
@@ -47,7 +47,7 @@ void fragPageHeap::AddPool(uint32_t /*pageSize*/, uint32_t /*pageCount*/) {
     pools[index] = AddressOf(pool);
 }
 
-/** fragPageHeap::AllocatePage @ 0x8212AE58 (was SinglesNetworkClient_AE58_w) | size: 0xF0 */
+/** fragPageHeap::AllocatePage @ 0x8212AE58 | size: 0xF0 */
 fragPage* fragPageHeap::AllocatePage(uint32_t minSize) {
     for (int i = 0; i < m_count; i++) {
         fragPagePool* pool = phGuestPtr<fragPagePool>(phGuestPtr<const uint32_t>(m_pPools)[i]);

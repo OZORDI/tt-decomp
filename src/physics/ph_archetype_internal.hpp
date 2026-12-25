@@ -12,7 +12,7 @@
 
 #include <stdint.h>
 
-extern "C" void* rage_Alloc(uint32_t byteCount);           // operator new @ 0x820DEC88 (was xe_EC88)
+extern "C" void* rage_Alloc(uint32_t byteCount);           // operator new @ 0x820DEC88
 
 extern uint8_t  g_phBoundRefCounting;  // @ 0x826064E1
 extern "C" uint32_t g_phCollisionFlags;    // @ 0x825C48E8

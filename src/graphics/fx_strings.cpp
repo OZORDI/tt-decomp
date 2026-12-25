@@ -26,14 +26,14 @@ float Clamp(float value, float lower, float upper) {
 
 // ── Strings ─────────────────────────────────────────────────────────────────
 
-/** fxString::fxString @ 0x82382F00 | size: 0x98 (was fxBallTrail_2F00_p46) */
+/** fxString::fxString @ 0x82382F00 | size: 0x98 */
 fxString::fxString(const rage::ResourceMap& map) : m_points(map), m_isReset(m_isReset) {
     for (fxStringPoint*& point : m_points) {
         rage::Relocate(point, map);
     }
 }
 
-/** fxString::~fxString @ 0x82382F98 | size: 0xD4 (was atSingleton_2F98_fw) */
+/** fxString::~fxString @ 0x82382F98 | size: 0xD4 */
 fxString::~fxString() {
     for (fxStringPoint* point : m_points) {
         delete point;
@@ -57,7 +57,7 @@ void fxString::Init(const AnimSkeleton* skeleton) {
 }
 
 /**
- * fxStringPoint::Update @ 0x82382C00 | size: 0x300 (was LocomotionStateAnim_2C00_fw)
+ * fxStringPoint::Update @ 0x82382C00 | size: 0x300
  *
  * The bone is pulled to where the skeleton has it. The farther away it is,
  * the wider and the slower it sways.
@@ -109,14 +109,14 @@ void fxStringPoint::Update(float timeStep) {
 
 // ── Groups ──────────────────────────────────────────────────────────────────
 
-/** fxStringGroup::fxStringGroup @ 0x82383158 | size: 0xC8 (was game_3158) */
+/** fxStringGroup::fxStringGroup @ 0x82383158 | size: 0xC8 */
 fxStringGroup::fxStringGroup(const rage::ResourceMap& map) : m_strings(map) {
     for (fxString*& string : m_strings) {
         rage::RelocateObject(string, map);
     }
 }
 
-/** fxStringGroup::~fxStringGroup @ 0x82383220 | size: 0x114 (was atSingleton_3220) */
+/** fxStringGroup::~fxStringGroup @ 0x82383220 | size: 0x114 */
 fxStringGroup::~fxStringGroup() {
     for (fxString* string : m_strings) {
         delete string;
@@ -124,7 +124,7 @@ fxStringGroup::~fxStringGroup() {
     m_strings.Reset();
 }
 
-/** fxStringGroup::Update @ 0x82383338 | size: 0xEC (was game_3338) */
+/** fxStringGroup::Update @ 0x82383338 | size: 0xEC */
 void fxStringGroup::Update(float timeStep) {
     for (fxString* string : m_strings) {
         if (string->m_isReset) {

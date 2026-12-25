@@ -226,7 +226,7 @@ struct Sound {
     void SetChannelVolumes(ChannelVolumes* volumes);     // @ 0x82453F28
     bool UsesWaveBank(const WaveBank* bank);             // @ 0x82453D70
     bool IsAnyWaveBusy();                               // @ 0x82453F68
-    void SetNotifyOnLoop(int32_t argument);                  // @ 0x824542D0 (was FirstPlayEventSlot24)
+    void SetNotifyOnLoop(int32_t argument);                  // @ 0x824542D0
     int32_t GetEndTimeTracked();                         // @ 0x82454B78
     int32_t GetEndTimeSimple();                          // @ 0x82455A60
 
@@ -246,7 +246,7 @@ struct Sound {
     void CancelEvent(ScheduledEvent* event);             // @ 0x82453C80
     bool     LoopsForever();                             // @ 0x82454158
     bool     IsLooping();                                // @ 0x824541C0
-    int32_t  GetTimeToLoopEnd();                         // @ 0x82454228 (was GetLoopEndTime)
+    int32_t  GetTimeToLoopEnd();                         // @ 0x82454228
     bool     PlaysEventType3();                  // @ 0x82454B38
     ScheduledMarker* FindUpcomingMarker(bool takeFirst, uint32_t minMarker,
                                         uint32_t maxMarker);  // @ 0x82454BE0

@@ -118,7 +118,7 @@ void ReadOptionalVector(fiAsciiTokenizer& tokenizer, const char* name, float (&v
 }
 
 /**
- * crBoneData::LoadDof @ 0x8214D9B8 | size: 0xE4 (was atSingleton_D9B8_w; the name is a guess)
+ * crBoneData::LoadDof @ 0x8214D9B8 | size: 0xE4 (the name is a guess)
  *
  * An axis is free unless it is locked at a value. Returns whether it is.
  */
@@ -162,7 +162,7 @@ void ClearAxes(AnimBone& bone) {
 }
 
 /**
- * crBoneData::Load_v100 @ 0x8214D6E8 | size: 0x2CC (was atSingleton_D6E8)
+ * crBoneData::Load_v100 @ 0x8214D6E8 | size: 0x2CC
  *
  * The first format: only the root moves, and all bones turn freely.
  */
@@ -207,7 +207,7 @@ bool LoadBoneV100(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
 }
 
 /**
- * crBoneData::Load_v101 @ 0x8214DAA0 | size: 0x53C (was atSingleton_DAA0)
+ * crBoneData::Load_v101 @ 0x8214DAA0 | size: 0x53C
  *
  * Each axis has an entry of its own. A locked one gives the rest pose.
  */
@@ -253,7 +253,7 @@ bool LoadBoneV101(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
 }
 
 /**
- * crBoneData::Load_v104 @ 0x8214DFE0 | size: 0x638 (was atSingleton_DFE0; named after the first version that
+ * crBoneData::Load_v104 @ 0x8214DFE0 | size: 0x638 (named after the first version that
  * uses it)
  *
  * The rest pose has entries of its own, and a bone can have extra rotations.
@@ -306,7 +306,7 @@ bool LoadBoneV104(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
 // ---------------------------------------------------------------------------
 
 /**
- * crSkeletonData::BuildBoneIds @ 0x8214C160 | size: 0x1BC (was cmOperatorCtor_C160_w; the name is a guess)
+ * crSkeletonData::BuildBoneIds @ 0x8214C160 | size: 0x1BC (the name is a guess)
  *
  * Lists the bones by id, unless the ids are the indices.
  */
@@ -346,7 +346,7 @@ void BuildBoneIds(AnimSkeletonData* data) {
 }
 
 /**
- * crSkeletonData::FindMirrorBones @ 0x8214C028 | size: 0x138 (was cmOperatorCtor_C028_wrh; the name is a guess)
+ * crSkeletonData::FindMirrorBones @ 0x8214C028 | size: 0x138 (the name is a guess)
  *
  * Pairs each bone whose name ends in "_l" with the one that ends in "_r".
  */
@@ -376,7 +376,7 @@ void FindMirrorBones(AnimSkeletonData* data) {
     }
 }
 
-/** crSkeletonData::CountAxes @ 0x8214BEE8 | size: 0x13C (was atSingleton_BEE8_2hr; the name is a guess) */
+/** crSkeletonData::CountAxes @ 0x8214BEE8 | size: 0x13C (the name is a guess) */
 void CountAxes(AnimSkeletonData* data) {
     data->m_translationAxisCount = 0;
     data->m_rotationAxisCount = 0;
@@ -422,7 +422,7 @@ void BuildJointFrames(AnimSkeletonData* data) {
 }
 
 /**
- * crSkeletonData::Finish @ 0x8214B988 | size: 0x490 (was cmOperatorCtor_B988_w; the name is a guess)
+ * crSkeletonData::Finish @ 0x8214B988 | size: 0x490 (the name is a guess)
  *
  * Works out everything that is not in the file.
  */
@@ -492,7 +492,7 @@ AnimBone* NewBones(uint32_t count) {
     return bones;
 }
 
-/** crSkeletonData::Load @ 0x8214B638 | size: 0x2A0 (was ph_B638) */
+/** crSkeletonData::Load @ 0x8214B638 | size: 0x2A0 */
 bool LoadSkeleton(AnimSkeletonData* data, const char* name, fiStreamBuf* stream) {
     fiAsciiTokenizer tokenizer;
     tokenizer.Start(name, stream);
@@ -549,7 +549,7 @@ bool LoadSkeleton(AnimSkeletonData* data, const char* name, fiStreamBuf* stream)
 
 }  // namespace
 
-/** AnimBone::AnimBone @ 0x8214D620 | size: 0xC4 (was LocomotionStateAnim_D620_p46) */
+/** AnimBone::AnimBone @ 0x8214D620 | size: 0xC4 */
 AnimBone::AnimBone()
     : m_name(nullptr), m_flags(0), m_nextSibling(nullptr), m_firstChild(nullptr), m_parent(nullptr), m_index(0),
       m_id(0), m_mirrorIndex(0), m_translationAxisCount(0), m_rotationAxisCount(0), m_scaleAxisCount(0) {
@@ -589,7 +589,7 @@ AnimSkeletonData* AnimSkeletonData_AllocateAndLoad(const char* name, fiStreamBuf
     return nullptr;
 }
 
-/** AnimSkeletonData::AnimSkeletonData @ 0x8214B370 | size: 0x174 (was SinglesNetworkClient_B370_w) */
+/** AnimSkeletonData::AnimSkeletonData @ 0x8214B370 | size: 0x174 */
 AnimSkeletonData::AnimSkeletonData(const rage::ResourceMap& map) {
     rage::Relocate(m_boneIds, map);
     rage::Relocate(m_bones, map);

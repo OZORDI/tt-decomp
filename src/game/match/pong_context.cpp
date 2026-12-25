@@ -124,14 +124,14 @@ void pongContextBase::Draw() {
     OnDraw();
 }
 
-/** pongContextBase::DrawOverlay @ 0x82412D30 | size: 0x60 (was CallHooks19To21) */
+/** pongContextBase::DrawOverlay @ 0x82412D30 | size: 0x60 */
 void pongContextBase::DrawOverlay() {
     OnPreDrawOverlay();
     OnDrawOverlay();
     OnPostDrawOverlay();
 }
 
-/** pongContextBase::DrawDebug @ 0x82412D90 | size: 0x10 (was CallHook22) */
+/** pongContextBase::DrawDebug @ 0x82412D90 | size: 0x10 */
 void pongContextBase::DrawDebug() {
     OnDrawDebug();
 }

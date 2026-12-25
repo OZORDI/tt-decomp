@@ -31,9 +31,9 @@ using namespace pongGuest;
 extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
 extern sysParam g_networkedShotTester;      // @ 0x825CB3C0
 
-extern void  gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the prediction
-extern int32_t gdBallPredictData_FindFirstBounced(gdBallPredictData* ball);          // @ 0x821D8990 (was BallPath_FindFirstBounced)
-extern int32_t gdBallPredictData_FindEndOfBounced(gdBallPredictData* ball, int32_t first);  // @ 0x821D8A30 (was BallPath_FindEndOfBounced)
+extern void  gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the prediction
+extern int32_t gdBallPredictData_FindFirstBounced(gdBallPredictData* ball);          // @ 0x821D8990
+extern int32_t gdBallPredictData_FindEndOfBounced(gdBallPredictData* ball, int32_t first);  // @ 0x821D8A30
 extern void  PostGameMessagef(int messageId, int flags, const char* format, ...);    // @ 0x8225E480
 
 namespace {
@@ -136,7 +136,7 @@ bool FindMissingBounce(gdBallPredictData* path, bool needsNegativeZ, int32_t fir
 
 }  // namespace
 
-/** IsFiniteVector @ 0x82280358 | size: 0x98 (was atSingleton_0358_2h) */
+/** IsFiniteVector @ 0x82280358 | size: 0x98 */
 bool IsFiniteVector(const vec3* vector) {
     const auto isFinite = [](const float& value) {
         return (reinterpret_cast<const uint32_t&>(value) & 0x7F800000) != 0x7F800000;
@@ -146,7 +146,7 @@ bool IsFiniteVector(const vec3* vector) {
 
 // ── One step ────────────────────────────────────────────────────────────────
 
-/** ballPredict_Step @ 0x82288368 | size: 0x8FC (was phBoundCapsule_8368_g) */
+/** ballPredict_Step @ 0x82288368 | size: 0x8FC */
 void ballPredict_Step(gdBallPredictSample* sample, int32_t queue) {
     const pongShot* const shot = CurrentShot();
     alignas(16) vec3 velocity = sample->m_velocity;
@@ -255,7 +255,7 @@ void ballPredict_Step(gdBallPredictSample* sample, int32_t queue) {
 
 // ── The path after a hit ────────────────────────────────────────────────────
 
-/** gdBallPredictManager_MarkHittable @ 0x821D38E8 | size: 0x374 (was atSingleton_38E8_2h) */
+/** gdBallPredictManager_MarkHittable @ 0x821D38E8 | size: 0x374 */
 void gdBallPredictManager_MarkHittable(gdBallPredictManager* state, int32_t /*unused*/, int32_t first, int32_t end,
                                        int32_t /*unused2*/) {
     auto& ring = state->GetCorrectedPath()->m_queue.m_ring;
@@ -271,7 +271,7 @@ void gdBallPredictManager_MarkHittable(gdBallPredictManager* state, int32_t /*un
 }
 
 /**
- * ballPredict_SlowStart @ 0x82289738 | size: 0x2D0 (was phBoundCapsule_9738_fw)
+ * ballPredict_SlowStart @ 0x82289738 | size: 0x2D0
  *
  * When the paddle is faster than the ball, the ball leaves it with the speed
  * of the paddle; in 15 samples the times go back to those of the flight.
@@ -431,7 +431,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
 
 // ── Outcome ─────────────────────────────────────────────────────────────────
 
-/** ballPredict_FindOutcome @ 0x82289A08 | size: 0x104 (was atSingleton_9A08_h) */
+/** ballPredict_FindOutcome @ 0x82289A08 | size: 0x104 */
 void ballPredict_FindOutcome(int32_t /*unused*/) {
     gdBallPredictData* const path = CorrectedPath();
     path->m_outcome.Reset();
@@ -447,7 +447,7 @@ void ballPredict_FindOutcome(int32_t /*unused*/) {
 }
 
 /**
- * ballPredict_FindFault @ 0x82289B10 | size: 0x37C (was atSingleton_9B10)
+ * ballPredict_FindFault @ 0x82289B10 | size: 0x37C
  *
  * A serve must bounce on the server's side first, then every ball on the other
  * side. If it does, the samples after that bounce can be hit.
@@ -483,7 +483,7 @@ void ballPredict_FindFault(int32_t /*unused*/) {
 }
 
 /**
- * ballPredict_FindSecondBounce @ 0x82289E90 | size: 0x654 (was atSingleton_9E90_h)
+ * ballPredict_FindSecondBounce @ 0x82289E90 | size: 0x654
  *
  * For a ball without a fault so far: finds a second bounce, if need be by
  * flying further than the path goes.
@@ -562,7 +562,7 @@ void ballPredict_FindSecondBounce(int32_t /*unused*/) {
 }
 
 /**
- * ballPredict_FindShortBall @ 0x8228A4E8 | size: 0x1A0 (was atSingleton_A4E8_2h)
+ * ballPredict_FindShortBall @ 0x8228A4E8 | size: 0x1A0
  *
  * Marks a ball that comes down to the table's height close to the table and
  * can still be hit there.
@@ -581,7 +581,7 @@ void ballPredict_FindShortBall(int32_t /*unused*/, pongnet_misc::TimedBitSet* ou
         outcome->m_pWords[0] |= gdBallPredictData::kOutcomeShort;
 }
 
-/** ballPredict_Extrapolate @ 0x8228A688 | size: 0x14C (was atSingleton_A688_h) */
+/** ballPredict_Extrapolate @ 0x8228A688 | size: 0x14C */
 void ballPredict_Extrapolate(gdBallPredictSample* sample, int32_t* outEvent) {
     *outEvent = 0;
     const float floor = TableDims()->m_surfaceY - BallRadius();
@@ -610,7 +610,7 @@ void ballPredict_Extrapolate(gdBallPredictSample* sample, int32_t* outEvent) {
 
 // ── Every frame ─────────────────────────────────────────────────────────────
 
-/** gdBallPredictManager_Sample @ 0x821D3C60 | size: 0x1B0 (was pongLerpQueue_3C60_g) */
+/** gdBallPredictManager_Sample @ 0x821D3C60 | size: 0x1B0 */
 void gdBallPredictManager_Sample(gdBallPredictManager* state, float time, gdBallPredictSample* outSample) {
     if (!gdBallPredictManager_IsCorrecting(state)) {
         state->GetCorrectedPath()->m_queue.SampleTo(time, outSample);
@@ -624,7 +624,7 @@ void gdBallPredictManager_Sample(gdBallPredictManager* state, float time, gdBall
 }
 
 /**
- * ballPredict_Advance @ 0x82287930 | size: 0x220 (was gdBallPredictData_7930_g)
+ * ballPredict_Advance @ 0x82287930 | size: 0x220
  *
  * When the path is used up the ball is given to the physics.
  */
@@ -659,7 +659,7 @@ void ballPredict_Advance(int32_t queue, bool record) {
 }
 
 /**
- * ballPredict_UpdateBall @ 0x822870C8 | size: 0x868 (was pg_70C8_g)
+ * ballPredict_UpdateBall @ 0x822870C8 | size: 0x868
  *
  * Moves the ball along its path and tells the game what it passes: bounces,
  * the net, the highest point, the edges of the table, the players, the floor.

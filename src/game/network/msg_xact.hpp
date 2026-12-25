@@ -29,13 +29,13 @@
 extern "C" void RtlInitializeCriticalSection(void* criticalSection);  // @ 0x82585ECC
 extern "C" void RtlEnterCriticalSection(void* criticalSection);  // @ 0x82585E0C
 extern "C" void RtlLeaveCriticalSection(void* criticalSection);  // @ 0x82585DFC
-extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @ 0x820C01B8 (was rage_01B8)
-extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0 (was _locale_register)
+extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @ 0x820C01B8
+extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0
 
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
-extern "C" void* GetCurrentThreadId();                                   // @ 0x82566B78 (was _crt_tls_fiber_setup)  GetCurrentThreadId
-extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88 (was xe_EC88)  operator new
-int32_t  XactWave_CreateEvents(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110 (was msgMsgSink_9110_w)  create the events
+extern "C" void* GetCurrentThreadId();                                   // @ 0x82566B78  GetCurrentThreadId
+extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88  operator new
+int32_t  XactWave_CreateEvents(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110  create the events
 
 namespace xact {
 

@@ -114,7 +114,7 @@ const gdInputSeqDef g_inputSequences[gdInputSeq::kSequenceCount] = {
     { "Cheat_AIBattle", true, 12, 29, 10, kCheatAIBattle },
 };
 
-/** gdInputSeq::CreateArray @ 0x8220D158 | size: 0x104 (was atSingleton_D158_h) */
+/** gdInputSeq::CreateArray @ 0x8220D158 | size: 0x104 */
 gdInputSeq* gdInputSeq::CreateArray(int32_t count) {
     gdInputSeq* const sequences = new gdInputSeq[count];
     for (int32_t i = 0; i < count; ++i) {
@@ -123,7 +123,7 @@ gdInputSeq* gdInputSeq::CreateArray(int32_t count) {
     return sequences;
 }
 
-/** gdInputSeq::Set @ 0x8220D318 | size: 0x100 (was atSingleton_D318_fw) */
+/** gdInputSeq::Set @ 0x8220D318 | size: 0x100 */
 void gdInputSeq::Set(const gdInputSeqDef& def) {
     bool isValid = true;
     for (int32_t i = 0; i < def.m_stepCount; ++i) {

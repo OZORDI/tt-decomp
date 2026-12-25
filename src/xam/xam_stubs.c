@@ -54,7 +54,7 @@ static uint32_t DecodeUtf8(const uint8_t** pText, const uint8_t* end)
 }
 
 /**
- * MultiByteToWideChar @ 0x82566FA8 (was RtlMultiByteToUnicodeN_6FA8_w) | size: 0xD8
+ * MultiByteToWideChar @ 0x82566FA8 | size: 0xD8
  *
  * This is MultiByteToWideChar. A sourceLength of -1 means a terminated string,
  * whose terminator is converted too. Returns the number of UTF-16 units, or 0

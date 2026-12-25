@@ -237,14 +237,14 @@ void atStringMap::Rehash(int bucketCount) {
     delete[] oldBuckets;
 }
 
-/** atListedStringMap::Create @ 0x821764E0 | size: 0xF8 (was game_64E0) */
+/** atListedStringMap::Create @ 0x821764E0 | size: 0xF8 */
 atListedStringMap* atListedStringMap::Create(int bucketCount, int /*poolSize*/, int /*maxKeyLength*/,
                                              bool usesCurrentHeap) {
     AlternateAllocatorScope alternateAllocator(!usesCurrentHeap);
     return new atListedStringMap(bucketCount, usesCurrentHeap);
 }
 
-/** atListedStringMap::Destroy @ 0x820C88D8 | size: 0x80 (was rage_88D8) */
+/** atListedStringMap::Destroy @ 0x820C88D8 | size: 0x80 */
 void atListedStringMap::Destroy(atListedStringMap* map) {
     auto** link = reinterpret_cast<atListedStringMap**>(&g_threadpool_head);
     while (*link != nullptr && *link != map) {

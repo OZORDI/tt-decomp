@@ -144,7 +144,7 @@ bool pongSaveFile::HasWork() const {
     return false;
 }
 
-/** pongSaveFile::AddGameData @ 0x822BC440 | size: 0x150 (was atSingleton_C440_g) */
+/** pongSaveFile::AddGameData @ 0x822BC440 | size: 0x150 */
 void pongSaveFile::AddGameData() {
     gdOptionsValues::RegisterStructure();
     gdProfileOptionsValues::RegisterStructure();

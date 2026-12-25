@@ -52,7 +52,7 @@ void ReleaseTexture(grcTexture*& texture) {
 
 // ── lvlLevelPiece ───────────────────────────────────────────────────────────
 
-/** lvlLevelPiece::lvlLevelPiece @ 0x82241B30 | size: 0xCC (was game_1B30) */
+/** lvlLevelPiece::lvlLevelPiece @ 0x82241B30 | size: 0xCC */
 lvlLevelPiece::lvlLevelPiece(const rage::ResourceMap& map) :
     sgPhysicalObject(map), m_pSkeleton(m_pSkeleton), m_unk84(m_unk84) {
     rage::RelocateObject(m_pSkeleton, map);
@@ -96,7 +96,7 @@ void lvlLevelPiece::Update() {
 
 // ── lvlLevel ────────────────────────────────────────────────────────────────
 
-/** lvlLevel::lvlLevel @ 0x82241C00 | size: 0x288 (was game_1C00) */
+/** lvlLevel::lvlLevel @ 0x82241C00 | size: 0x288 */
 lvlLevel::lvlLevel(const rage::ResourceMap& map) :
     sgNode(map), m_pieceCount(m_pieceCount), m_pPieces(m_pPieces), m_pEnvironmentMap(m_pEnvironmentMap),
     m_pEnvironmentMap2(m_pEnvironmentMap2), m_pGroundMap(m_pGroundMap), m_pFloorShadows(m_pFloorShadows),
@@ -117,7 +117,7 @@ lvlLevel::lvlLevel(const rage::ResourceMap& map) :
     }
 }
 
-/** lvlLevel::~lvlLevel @ 0x822414C8 | size: 0x148 (was rage_14C8) */
+/** lvlLevel::~lvlLevel @ 0x822414C8 | size: 0x148 */
 lvlLevel::~lvlLevel() {
     if (m_pPieces != nullptr) {
         for (int i = 0; i < m_pieceCount; ++i) {
@@ -204,7 +204,7 @@ void lvlLevel::AddPiecesToLevel() {
     }
 }
 
-/** lvlLevel::RemoveFromLevel @ 0x822419C0 | size: 0x68 (was game_19C0) */
+/** lvlLevel::RemoveFromLevel @ 0x822419C0 | size: 0x68 */
 void lvlLevel::RemoveFromLevel() {
     if (!m_isActive) {
         return;
@@ -233,7 +233,7 @@ void lvlLevel::SetActive(bool isActive) {
     }
 }
 
-/** lvlLevel::UpdateVisiblePieces @ 0x82241A28 | size: 0x108 (was lvlLevelMgr_1A28_fw) */
+/** lvlLevel::UpdateVisiblePieces @ 0x82241A28 | size: 0x108 */
 void lvlLevel::UpdateVisiblePieces(const gdLevelData& data, bool checksCinematic) {
     uint32_t visiblePieces = 0;
     for (int i = 0; i < m_pieceCount; ++i) {
@@ -260,7 +260,7 @@ void lvlTableTop::CreateFixedObject() {
 }
 
 /**
- * lvlTableTop::PublishTableSize @ 0x82241EC8 | size: 0x138 (was lvlLevelMgr_1EC8_wrh)
+ * lvlTableTop::PublishTableSize @ 0x82241EC8 | size: 0x138
  *
  * The first part of a composite bound is the board, and the rest of it is the
  * net. Without a composite the net gets the height of a real one.

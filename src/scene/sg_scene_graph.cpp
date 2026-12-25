@@ -37,7 +37,7 @@ void sgSceneGraph::CreateVisitors() {
     m_pTerminate = new sgTraverseTerminate;
 }
 
-/** sgSceneGraph::Load @ 0x823D9B70 | size: 0xD8 (was atSingleton_9B70) */
+/** sgSceneGraph::Load @ 0x823D9B70 | size: 0xD8 */
 bool sgSceneGraph::Load() {
     char* const name = rage_strDuplicate("scenegraph.xml");
     rage_free(m_pFileName);
@@ -86,7 +86,7 @@ void sgTraverseTerminate::Apply(sgNode* node) { node->Terminate(); }
 
 // ── sgIterator ──────────────────────────────────────────────────────────────
 
-/** sgIterator::FindAfter @ 0x823DA0F8 | size: 0x40 (was pongGameContext_A0F8_h) */
+/** sgIterator::FindAfter @ 0x823DA0F8 | size: 0x40 */
 xmlNode* sgIterator::FindAfter(const xmlNode* node) const {
     for (const xmlNode* parent = node->m_pParent; parent != nullptr && parent != m_pRoot; parent = parent->m_pParent) {
         if (parent->m_pNextSibling != nullptr) {
@@ -96,7 +96,7 @@ xmlNode* sgIterator::FindAfter(const xmlNode* node) const {
     return nullptr;
 }
 
-/** sgIterator::Next @ 0x823D9FD0 | size: 0x9C (was pongGameContext_9FD0_w) */
+/** sgIterator::Next @ 0x823D9FD0 | size: 0x9C */
 void sgIterator::Next() {
     xmlNode* next = nullptr;
     if (m_pCurrent != nullptr) {
@@ -111,7 +111,7 @@ void sgIterator::Next() {
     SkipOtherNodes();
 }
 
-/** sgIterator::SkipOtherNodes @ 0x823DA070 | size: 0x88 (was pongGameContext_A070) */
+/** sgIterator::SkipOtherNodes @ 0x823DA070 | size: 0x88 */
 void sgIterator::SkipOtherNodes() {
     if (m_pCurrent == nullptr) {
         return;

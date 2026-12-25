@@ -555,7 +555,7 @@ bool pongShot::ComputePostHitVelocity(const vec3* ball, const vec3* target, floa
 
 // ── The hit ─────────────────────────────────────────────────────────────────
 
-/** pongShot::OnHit @ 0x82282758 | size: 0x90 (was pg_2758_w) */
+/** pongShot::OnHit @ 0x82282758 | size: 0x90 */
 void pongShot::OnHit() {
     g_currentInputSlot = m_slot;
     g_lastBallHitTime = GetMatchTiming()->m_time;
@@ -620,7 +620,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
 }
 
 /**
- * pongShot::PostSpinMessage @ 0x82282C50 | size: 0x21C (was pg_2C50_fw)
+ * pongShot::PostSpinMessage @ 0x82282C50 | size: 0x21C
  *
  * Tells the others how the ball was spun: 27 to 32 for the kinds of swing 8 to
  * 10, otherwise 26 for a strong side spin and 22 to 25 for the X axis. The

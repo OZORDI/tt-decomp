@@ -100,7 +100,7 @@ void PopFolder() {
 
 // ── Tuning ──────────────────────────────────────────────────────────────────
 
-/** fxBallSplashLook::RegisterFields @ 0x82389950 | size: 0x174 (was pongHairData_9950_fw) */
+/** fxBallSplashLook::RegisterFields @ 0x82389950 | size: 0x174 */
 void fxBallSplashLook::RegisterFields(rage::datParser* parser) {
     parser->AddValue(1, "Enable", &m_isEnabled);
     parser->AddValue(9, "TopSpinColor", m_topspinColor);
@@ -121,7 +121,7 @@ void fxBallSplash2D::ResetLooks() {
     }
 }
 
-/** fxBallSplash2D::LoadTuning @ 0x82389AC8 | size: 0x10C (was pongHairData_9AC8_g) */
+/** fxBallSplash2D::LoadTuning @ 0x82389AC8 | size: 0x10C */
 void fxBallSplash2D::LoadTuning() {
     rage::datParser parser("BallSplashData");
     for (int i = 0; i < kMarkCount; ++i)
@@ -137,7 +137,7 @@ void fxBallSplash2D::LoadTuning() {
     PopFolder();
 }
 
-/** fxBallShadow::LoadTuning @ 0x8238A968 | size: 0x100 (was pongHairData_A968_g) */
+/** fxBallShadow::LoadTuning @ 0x8238A968 | size: 0x100 */
 void fxBallShadow::LoadTuning() {
     rage::datParser parser("BallShadowData");
     parser.AddValue(9, "Color", s_shadowColor);
@@ -174,7 +174,7 @@ fxBallSplash2D* fxBallSplash2D::Reset() {
     return this;
 }
 
-/** fxBallSplash2D::StartMark @ 0x8238A8C8 | size: 0xA0 (was fxBallSplash2D_A8C8_h) */
+/** fxBallSplash2D::StartMark @ 0x8238A8C8 | size: 0xA0 */
 __attribute__((always_inline)) inline void fxBallSplash2D::StartMark(int mark) {
     if (!g_ballSplashLooks[mark].m_isEnabled)
         return;
@@ -189,7 +189,7 @@ __attribute__((always_inline)) inline void fxBallSplash2D::StartMark(int mark) {
 }
 
 /**
- * fxBallSplash2D::Process @ 0x82389C50 | size: 0x384 (was fxBallSplash2D_rtti_7198_1)
+ * fxBallSplash2D::Process @ 0x82389C50 | size: 0x384
  *
  * The mark before the paddle gets the spin of the ball as it is now, the one on
  * the table the spin it has after the bounce.
@@ -221,7 +221,7 @@ void fxBallSplash2D::Process(const pongMessage* message) {
 }
 
 /**
- * fxBallSplash2D::Update @ 0x82389FD8 | size: 0x350 (was phBoundCapsule_9FD8_g)
+ * fxBallSplash2D::Update @ 0x82389FD8 | size: 0x350
  *
  * Turns and resizes the two marks. The first one plays its size and angle
  * backwards. A ball with topspin has other sizes and times.
@@ -277,7 +277,7 @@ void fxBallSplash2D::Update() {
     }
 }
 
-/** fxBallSplash2D::SaveDrawData @ 0x8238A328 | size: 0x15C (was fxBallSplash2D_rtti_71A8_1) — copies the marks for the frame. */
+/** fxBallSplash2D::SaveDrawData @ 0x8238A328 | size: 0x15C — copies the marks for the frame. */
 void fxBallSplash2D::SaveDrawData() {
     const uint32_t frame = g_phFrameIndex;
     vec3& velocity = m_frameVelocities[frame];
@@ -292,7 +292,7 @@ void fxBallSplash2D::SaveDrawData() {
         m_frameMarks[frame][i] = m_marks[i];
 }
 
-/** fxBallSplash2D::Render @ 0x8238A488 | size: 0x440 (was fxBallSplash2D_rtti_71A8_0) */
+/** fxBallSplash2D::Render @ 0x8238A488 | size: 0x440 */
 void fxBallSplash2D::Render(int) {
     if (Ball() == nullptr)
         return;
@@ -341,7 +341,7 @@ void fxBallSplash2D::Render(int) {
 
 // ── Shadow ──────────────────────────────────────────────────────────────────
 
-/** fxBallShadow::SaveDrawData @ 0x8238AA68 | size: 0x6C (was fxBallShadow_rtti_7188_1) */
+/** fxBallShadow::SaveDrawData @ 0x8238AA68 | size: 0x6C */
 void fxBallShadow::SaveDrawData() {
     const pongBallInstance* const ball = Ball();
     if (ball == nullptr)

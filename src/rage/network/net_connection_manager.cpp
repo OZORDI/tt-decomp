@@ -8,7 +8,7 @@
 #include "rage/network/net_message.hpp"
 #include "xam/xapi.h"
 
-extern "C" void* GetCurrentThreadId();     // GetCurrentThreadId @ 0x82566B78 (was _crt_tls_fiber_setup)
+extern "C" void* GetCurrentThreadId();     // GetCurrentThreadId @ 0x82566B78
 
 namespace rage {
 

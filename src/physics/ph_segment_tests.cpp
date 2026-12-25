@@ -702,7 +702,7 @@ bool phPolygonLayout_TestSegmentTwoSided(const phPolygonLayout* polygon, const p
 }
 
 /**
- * phPlane_FromPoints @ 0x821330C0 | size: 0xC8 (was atSingleton_30C0_p33)
+ * phPlane_FromPoints @ 0x821330C0 | size: 0xC8
  *
  * The normal is (v1 - v0) x (v2 - v0), or zero if the points are on a line.
  */

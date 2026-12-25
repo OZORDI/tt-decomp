@@ -13,7 +13,7 @@
 #include <stddef.h>
 #include <string.h>
 
-void Crt_SetLastNtError(int32_t status);        /* status -> last error @ 0x8242BF10 (was game_CrtFatalExit_thunk) */
+void Crt_SetLastNtError(int32_t status);        /* status -> last error @ 0x8242BF10 */
 
 enum {
     kErrorPathNotFound     = 3,
