@@ -21,6 +21,7 @@
 #include "graphics/grc_font.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 #include <initializer_list>
@@ -762,7 +763,7 @@ int pcrSwingSolver::CollectSamples(const pcrSwingSet* set, gdBallPredictSample* 
     auto& ring = BallPath()->m_queue.m_ring;
     const vec3& first  = ring.At(path.m_first).m_position;
     const vec3& second = ring.At(path.m_first + 1).m_position;
-    const float halfStep = std::sqrt(DistanceSquared(first, second)) * 0.5f;
+    const float halfStep = rage::RefinedLength(DistanceSquared(first, second)) * 0.5f;
     const float margin   = RangeOfZone(set->m_hitZone).m_maxFudgeDist + halfStep;
 
     alignas(16) vec3 lower = set->m_space->m_lower;
