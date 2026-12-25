@@ -12,9 +12,14 @@ extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty 
 /** Consumes the next token and returns true if it equals name, else leaves it unread. */
 extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8 (was ph_59C8)
 
+/** The w lanes of the three axes keep what they had. */
 inline void SetIdentity(float* matrix) {
-    std::memset(matrix, 0, 16 * sizeof(float));
-    matrix[0] = matrix[5] = matrix[10] = 1.0f;
+    for (int axis = 0; axis < 3; axis++) {
+        for (int lane = 0; lane < 3; lane++) {
+            matrix[4 * axis + lane] = axis == lane ? 1.0f : 0.0f;
+        }
+    }
+    std::memset(&matrix[12], 0, 4 * sizeof(float));
 }
 
 inline void CopyMatrix(float* out, const float* matrix) {

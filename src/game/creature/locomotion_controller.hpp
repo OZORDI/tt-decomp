@@ -103,7 +103,12 @@ struct LocomotionActionSettings {
     uint8_t m_pad48[0x20];        // +0x48
 };
 
-/** Tuning values of one mode; 0x44 bytes in the original. */
+/**
+ * Tuning values of one mode; 0x44 bytes in the original.
+ *
+ * The compiler makes the destructors of the arrays: 0x820E7520 is that of an array of this class, 0x820E74B8 and
+ * 0x820E7628 belong to m_transitions and the arrays in it, and 0x820E7588 deletes the elements of m_actions.
+ */
 struct LocomotionSpeedSettings {
     struct AngleRange {
         float m_begin;  // +0x00  degrees
@@ -117,7 +122,6 @@ struct LocomotionSpeedSettings {
     /** Frees the arrays. @ 0x820E3A50 */
     void Clear();
 
-    // Destructors of arrays: of this class 0x820E7520, of the arrays in it 0x820E74B8, 0x820E7588 and 0x820E7628.
     ~LocomotionSpeedSettings() { Clear(); }     // @ 0x820E39C0
 
     /** Looks for (from, to), then (from, any), then (any, any). @ 0x820DF220 */

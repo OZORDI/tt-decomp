@@ -10,6 +10,7 @@
 #include "game/data/gd_game_data.hpp"
 
 #include <cmath>
+#include <utility>
 
 using namespace pongGuest;
 
@@ -42,9 +43,10 @@ void InsertByScore(pongShotCandidate* candidate, int32_t count, pongShotCandidat
     int32_t place = 0;
     while (place < count && !(candidate->m_score >= sorted[place]->m_score))
         ++place;
-    for (int32_t i = count; i > place; --i)
-        sorted[i] = sorted[i - 1];
-    sorted[place] = candidate;
+
+    // The candidate that is taken out of each place goes to the next one.
+    for (int32_t i = place; i < count + 1; ++i)
+        std::swap(candidate, sorted[i]);
 }
 
 /** Picks from the good serves: the further `value` is in its range, the later. */
