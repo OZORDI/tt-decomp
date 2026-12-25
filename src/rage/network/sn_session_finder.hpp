@@ -42,7 +42,8 @@ struct snNotifyFoundOnline final : snNotifyBase {
 /** rage::snSessionFinder, vtable @ 0x82074124, size 0x10D28 */
 class snSessionFinder final : public hsmContext {
 public:
-    using Notifier = rlNotifier<snSessionFinder, snFinderNotifyCode, snNotifyBase>;
+    using NotifyCode = snFinderNotifyCode;
+    using Notifier = rlNotifier<snSessionFinder, snNotifyBase>;
 
     snSessionFinder();                               // @ 0x823EEB50
     ~snSessionFinder() override;                     // [0] @ 0x823EED30, body @ 0x823AAE90
@@ -160,7 +161,7 @@ private:
     bool IsKnown(const rlSessionInfo& info) const;   // inlined in the original
     /** Another console searches for sessions. @ 0x823EF298 */
     uint32_t OnMessage(const netAddress& from, int connection, netBitBuffer& message);
-    void OnFinderChanged(rlSessionFinder* finder, int code, void* argument);   // @ 0x823EF438
+    void OnFinderChanged(rlSessionFinder* finder, rlSessionFinder::NotifyCode code, void* argument);   // @ 0x823EF438
 
     Notifier m_notifier;                                    // +0x0006C
     netConnectionManager::MessageHandler m_messageHandler;  // +0x00088

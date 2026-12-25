@@ -46,7 +46,8 @@ struct snPeer {
 /** rage::snSession, vtable @ 0x82072854, size 0x25D0 */
 class snSession final : public hsmContext {
 public:
-    using Notifier = rlNotifier<snSession, snNotifyCode, snNotifyBase>;
+    using NotifyCode = snNotifyCode;
+    using Notifier = rlNotifier<snSession, snNotifyBase>;
     using MemberMap = IntrusiveMap<snMember, netGamerId, &snMember::m_idLink>;
     using PeerMap = IntrusiveMap<snPeer, rlPeerDescriptor, &snPeer::m_addressLink, rlPeerDescriptorLess>;
 

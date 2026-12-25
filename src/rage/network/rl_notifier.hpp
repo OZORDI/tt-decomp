@@ -21,20 +21,20 @@
 
 namespace rage {
 
-/** A function with the object that it belongs to. rage::atFunctor3 in the original. */
-template <class Source, class Code, class Argument> class NotifyFunctor {
+/** A member function with three arguments, together with its object. */
+template <class Result, class First, class Second, class Third> class atFunctor3 {
 public:
-    virtual ~NotifyFunctor() = default;
+    virtual ~atFunctor3() = default;
 
-    void operator()(Source* source, Code code, Argument* argument) const {
-        m_function(m_object, source, code, argument);
+    Result operator()(First first, Second second, Third third) const {
+        return m_function(m_object, first, second, third);
     }
 
     /** Sets a member function: Bind<T, &T::Method>(object). */
-    template <class T, void (T::*Method)(Source*, Code, Argument*)> void Bind(T* object) {
+    template <class T, Result (T::*Method)(First, Second, Third)> void Bind(T* object) {
         m_object = object;
-        m_function = [](void* self, Source* source, Code code, Argument* argument) {
-            (static_cast<T*>(self)->*Method)(source, code, argument);
+        m_function = [](void* self, First first, Second second, Third third) {
+            return (static_cast<T*>(self)->*Method)(first, second, third);
         };
     }
     void Unbind() {
@@ -43,57 +43,55 @@ public:
     }
 
 private:
-    void* m_object = nullptr;                                     // +0x04
-    void (*m_function)(void*, Source*, Code, Argument*) = nullptr;   // +0x08
+    void* m_object = nullptr;                                          // +0x04
+    Result (*m_function)(void*, First, Second, Third) = nullptr;   // +0x08
 };
 
-template <class Source, class Code, class Argument> class rlNotifier;
-
-/** A function that is called. NotifyHandler of the notifier in the original. */
-template <class Source, class Code, class Argument>
-class rlNotifyHandler : public NotifyFunctor<Source, Code, Argument> {
+/** Calls handlers when something happens to a Source. They can be added and removed while they are being called. */
+template <class Source, class Argument> class rlNotifier {
 public:
-    using Notifier = rlNotifier<Source, Code, Argument>;
+    using Code = typename Source::NotifyCode;
 
-    rlNotifyHandler() = default;
-    rlNotifyHandler(const rlNotifyHandler&) = delete;
-    rlNotifyHandler& operator=(const rlNotifyHandler&) = delete;
-    ~rlNotifyHandler() override { Unregister(); }   // @ 0x823E9078 for rlSession, 0x822F9888, 0x82336F38
+    /** A function that is called. */
+    class NotifyHandler : public atFunctor3<void, Source*, const Code, Argument*> {
+    public:
+        NotifyHandler() = default;
+        NotifyHandler(const NotifyHandler&) = delete;
+        NotifyHandler& operator=(const NotifyHandler&) = delete;
+        ~NotifyHandler() override { Unregister(); }   // @ 0x823E9078 for rlSession, 0x822F9888, 0x82336F38
 
-    /** The other handlers are called before this one. Inlined in the original. */
-    void Register(Notifier& notifier) { notifier.Add(this); }
-    void Unregister() {
-        if (m_pNotifier != nullptr) {
-            m_pNotifier->Remove(this);
+        /** The other handlers are called before this one. Inlined in the original. */
+        void Register(rlNotifier& notifier) { notifier.Add(this); }
+        void Unregister() {
+            if (m_pNotifier != nullptr) {
+                m_pNotifier->Remove(this);
+            }
         }
-    }
 
-    ListLinks<rlNotifyHandler> m_links;   // +0x0C
-    Notifier* m_pNotifier = nullptr;      // +0x14
-};
-
-/** Handlers can be added and removed while they are being called. */
-template <class Source, class Code, class Argument>
-class rlNotifier : public SafeList<rlNotifyHandler<Source, Code, Argument>> {
-public:
-    using NotifyHandler = rlNotifyHandler<Source, Code, Argument>;
+        ListLinks<NotifyHandler> m_links;    // +0x0C
+        rlNotifier* m_pNotifier = nullptr;   // +0x14
+    };
 
     /** The original also has a copy that is not inlined. @ 0x82329DD0 */
     void Add(NotifyHandler* handler) {
-        this->PushBack(handler);
+        m_handlers.PushBack(handler);
         handler->m_pNotifier = this;
     }
     /** Inlined everywhere. The handler does not have to be in the list. */
     void Remove(NotifyHandler* handler) {
-        SafeList<NotifyHandler>::Remove(handler);
+        m_handlers.Remove(handler);
         handler->m_pNotifier = nullptr;
     }
 
     void Notify(Source* source, Code code, Argument* argument) {   // @ 0x82371BF8
-        for (typename rlNotifier::Iterator iterator(*this); iterator.Get() != nullptr; iterator.Next()) {
+        for (typename SafeList<NotifyHandler>::Iterator iterator(m_handlers); iterator.Get() != nullptr;
+             iterator.Next()) {
             (*iterator.Get())(source, code, argument);
         }
     }
+
+private:
+    SafeList<NotifyHandler> m_handlers;   // +0x00
 };
 
 } // namespace rage
