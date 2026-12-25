@@ -20,6 +20,10 @@ bool hostMovie_ReadFrame(hostMovie* /*movie*/, const hostMoviePlanes& /*planes*/
     return false;
 }
 
+uint32_t hostMovie_ReadSound(hostMovie* /*movie*/, float* /*samples*/, uint32_t /*count*/) {
+    return 0;
+}
+
 void hostMovie_Close(hostMovie* /*movie*/) {}
 
 #endif  // TT_PLATFORM_DESKTOP

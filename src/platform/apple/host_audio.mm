@@ -2,7 +2,8 @@
  * host_audio.mm — sound output with AVAudioEngine, for macOS and iOS
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. One source node asks the game's mixer for samples; the engine converts the rate. The
+ * Not part of the original game. A source node asks the game's mixer for samples and another one the movie; the engine converts
+ * the rate and adds them. The
  * engine stops by itself when the output changes (headphones, another device) or, on iOS, when a call comes in. It is
  * started again on a queue of its own, because the notifications come on queues of the system.
  */
@@ -24,15 +25,21 @@ namespace {
 constexpr uint32_t kSurroundChannels = 6;
 constexpr uint32_t kChunk = 512;
 
-struct Output {
-    AVAudioEngine*    m_engine = nil;
-    dispatch_queue_t  m_queue = nil;          // for everything but the filling
-    NSMutableArray*   m_observers = nil;
+struct Source {
+    AVAudioSourceNode* m_node = nil;
+    uint32_t          m_sampleRate = 0;
     uint32_t          m_channelCount = 0;     // of the game
     os_unfair_lock    m_lock = OS_UNFAIR_LOCK_INIT;
     HostAudioFill     m_fill = nullptr;       // under m_lock; null when closed
     void*             m_context = nullptr;
     float             m_samples[kChunk * kSurroundChannels];    // only for the thread of the output
+};
+
+struct Output {
+    AVAudioEngine*    m_engine = nil;         // while a source is open
+    dispatch_queue_t  m_queue = nil;          // for everything but the filling
+    NSMutableArray*   m_observers = nil;
+    Source            m_sources[HOST_AUDIO_SOURCE_COUNT];
 } s_output;
 
 /** The channels of the center and the back go to both sides with half their power, as usual for this layout. */
@@ -46,31 +53,31 @@ void MixToStereo(const float* pSamples, uint32_t frameCount, float* pLeft, float
 }
 
 /** In the thread of the output. */
-void Fill(uint32_t frameCount, AudioBufferList* pOutput) {
+void Fill(Source& source, uint32_t frameCount, AudioBufferList* pOutput) {
     const uint32_t outputCount = pOutput->mNumberBuffers;    // one buffer for each channel
-    const uint32_t channelCount = s_output.m_channelCount;
-    os_unfair_lock_lock(&s_output.m_lock);
+    const uint32_t channelCount = source.m_channelCount;
+    os_unfair_lock_lock(&source.m_lock);
     for (uint32_t done = 0; done < frameCount;) {
         const uint32_t count = std::min(frameCount - done, kChunk);
-        if (s_output.m_fill != nullptr) {
-            s_output.m_fill(s_output.m_context, s_output.m_samples, count);
+        if (source.m_fill != nullptr) {
+            source.m_fill(source.m_context, source.m_samples, count);
         } else {
-            std::memset(s_output.m_samples, 0, sizeof(s_output.m_samples));
+            std::memset(source.m_samples, 0, sizeof(source.m_samples));
         }
         if (channelCount == kSurroundChannels && outputCount == 2) {
-            MixToStereo(s_output.m_samples, count, static_cast<float*>(pOutput->mBuffers[0].mData) + done,
+            MixToStereo(source.m_samples, count, static_cast<float*>(pOutput->mBuffers[0].mData) + done,
                         static_cast<float*>(pOutput->mBuffers[1].mData) + done);
         } else {
             for (uint32_t channel = 0; channel < outputCount; ++channel) {
                 float* const pChannel = static_cast<float*>(pOutput->mBuffers[channel].mData) + done;
                 for (uint32_t i = 0; i < count; ++i) {
-                    pChannel[i] = channel < channelCount ? s_output.m_samples[i * channelCount + channel] : 0.0f;
+                    pChannel[i] = channel < channelCount ? source.m_samples[i * channelCount + channel] : 0.0f;
                 }
             }
         }
         done += count;
     }
-    os_unfair_lock_unlock(&s_output.m_lock);
+    os_unfair_lock_unlock(&source.m_lock);
 }
 
 void Report(const char* pWhat, NSError* error) {
@@ -110,32 +117,43 @@ void Observe(NSNotificationName name, id object, void (^handler)(NSNotification*
         }]];
 }
 
-/** On m_queue. A new engine with the source connected to the mixer. */
-bool Build(uint32_t sampleRate) {
-    AVAudioEngine* const engine = [AVAudioEngine new];
+/** On m_queue. Connects a source to the mixer, also while the engine runs. */
+void Connect(Source& source) {
+    AVAudioEngine* const engine = s_output.m_engine;
     const AVAudioChannelCount deviceChannels = [engine.outputNode outputFormatForBus:0].channelCount;
-    if (deviceChannels == 0) {
+    AVAudioFormat* format = nil;
+    if (source.m_channelCount == kSurroundChannels && deviceChannels >= kSurroundChannels) {
+        format = [[AVAudioFormat alloc]
+            initStandardFormatWithSampleRate:source.m_sampleRate
+                               channelLayout:[AVAudioChannelLayout layoutWithLayoutTag:kAudioChannelLayoutTag_MPEG_5_1_A]];
+    } else {
+        format = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:source.m_sampleRate
+                                                                channels:std::min(source.m_channelCount, 2u)];
+    }
+    Source* const pSource = &source;
+    source.m_node = [[AVAudioSourceNode alloc]
+        initWithFormat:format
+           renderBlock:^OSStatus(BOOL*, const AudioTimeStamp*, AVAudioFrameCount frameCount, AudioBufferList* pOutput) {
+               Fill(*pSource, frameCount, pOutput);
+               return noErr;
+           }];
+    [engine attachNode:source.m_node];
+    [engine connect:source.m_node to:engine.mainMixerNode format:format];
+}
+
+/** On m_queue. A new engine with all open sources. */
+bool Build() {
+    AVAudioEngine* const engine = [AVAudioEngine new];
+    if ([engine.outputNode outputFormatForBus:0].channelCount == 0) {
         std::fprintf(stderr, "[audio] there is no output\n");
         return false;
     }
-    AVAudioFormat* format = nil;
-    if (s_output.m_channelCount == kSurroundChannels && deviceChannels >= kSurroundChannels) {
-        format = [[AVAudioFormat alloc]
-            initStandardFormatWithSampleRate:sampleRate
-                               channelLayout:[AVAudioChannelLayout layoutWithLayoutTag:kAudioChannelLayoutTag_MPEG_5_1_A]];
-    } else {
-        format = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:sampleRate
-                                                                channels:std::min(s_output.m_channelCount, 2u)];
-    }
-    AVAudioSourceNode* const source = [[AVAudioSourceNode alloc]
-        initWithFormat:format
-           renderBlock:^OSStatus(BOOL*, const AudioTimeStamp*, AVAudioFrameCount frameCount, AudioBufferList* pOutput) {
-               Fill(frameCount, pOutput);
-               return noErr;
-           }];
-    [engine attachNode:source];
-    [engine connect:source to:engine.mainMixerNode format:format];
     s_output.m_engine = engine;
+    for (Source& source : s_output.m_sources) {
+        if (source.m_sampleRate != 0) {
+            Connect(source);
+        }
+    }
     return true;
 }
 
@@ -146,7 +164,7 @@ void RemoveObservers() {
     s_output.m_observers = nil;
 }
 
-void AddObservers(uint32_t sampleRate) {
+void AddObservers() {
     s_output.m_observers = [NSMutableArray new];
     Observe(AVAudioEngineConfigurationChangeNotification, s_output.m_engine, ^(NSNotification*) { Start(); });
 #if TT_PLATFORM_IOS
@@ -159,56 +177,71 @@ void AddObservers(uint32_t sampleRate) {
     });
     Observe(AVAudioSessionMediaServicesWereResetNotification, session, ^(NSNotification*) {
         RemoveObservers();    // the old engine is dead
-        if (Build(sampleRate)) {
-            AddObservers(sampleRate);
+        if (Build()) {
+            AddObservers();
             Start();
         }
     });
-#else
-    (void)sampleRate;
 #endif
 }
 
 }  // namespace
 
-bool hostAudio_Open(uint32_t sampleRate, uint32_t channelCount, HostAudioFill fill, void* context) {
+bool hostAudio_Open(HostAudioSource which, uint32_t sampleRate, uint32_t channelCount, HostAudioFill fill, void* context) {
     if (channelCount == 0 || channelCount > kSurroundChannels) {
         return false;
     }
-    if (s_output.m_queue == nil) {
-        s_output.m_queue = dispatch_queue_create("audio", DISPATCH_QUEUE_SERIAL);
-    }
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ s_output.m_queue = dispatch_queue_create("audio", DISPATCH_QUEUE_SERIAL); });
+    Source& source = s_output.m_sources[which];
     __block bool isOpen = false;
     dispatch_sync(s_output.m_queue, ^{
-        s_output.m_channelCount = channelCount;
-        if (!ActivateSession() || !Build(sampleRate)) {
+        source.m_sampleRate = sampleRate;
+        source.m_channelCount = channelCount;
+        os_unfair_lock_lock(&source.m_lock);
+        source.m_fill = fill;
+        source.m_context = context;
+        os_unfair_lock_unlock(&source.m_lock);
+        if (s_output.m_engine != nil) {
+            Connect(source);
+        } else if (ActivateSession() && Build()) {
+            AddObservers();
+        } else {
             return;
         }
-        os_unfair_lock_lock(&s_output.m_lock);
-        s_output.m_fill = fill;
-        s_output.m_context = context;
-        os_unfair_lock_unlock(&s_output.m_lock);
-        AddObservers(sampleRate);
         Start();
         isOpen = s_output.m_engine.isRunning;
     });
     if (!isOpen) {
-        hostAudio_Close();
+        hostAudio_Close(which);
     }
     return isOpen;
 }
 
-void hostAudio_Close(void) {
+void hostAudio_Close(HostAudioSource which) {
     if (s_output.m_queue == nil) {
         return;
     }
-    os_unfair_lock_lock(&s_output.m_lock);    // from here on nobody calls the old function
-    s_output.m_fill = nullptr;
-    os_unfair_lock_unlock(&s_output.m_lock);
+    Source& source = s_output.m_sources[which];
+    os_unfair_lock_lock(&source.m_lock);    // from here on nobody calls the old function
+    source.m_fill = nullptr;
+    os_unfair_lock_unlock(&source.m_lock);
     dispatch_sync(s_output.m_queue, ^{
-        RemoveObservers();
-        [s_output.m_engine stop];
-        s_output.m_engine = nil;
+        source.m_sampleRate = 0;
+        bool isUsed = false;
+        for (const Source& other : s_output.m_sources) {
+            isUsed |= other.m_sampleRate != 0;
+        }
+        if (isUsed) {
+            if (source.m_node != nil) {
+                [s_output.m_engine detachNode:source.m_node];
+            }
+        } else {
+            RemoveObservers();
+            [s_output.m_engine stop];
+            s_output.m_engine = nil;
+        }
+        source.m_node = nil;
     });
 }
 

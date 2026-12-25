@@ -940,6 +940,8 @@ elseif(APPLE)
     find_library(IOKIT_LIBRARY IOKit REQUIRED)
     find_library(COREVIDEO_LIBRARY CoreVideo REQUIRED)
     find_library(AVFAUDIO_LIBRARY AVFAudio REQUIRED)
+    find_library(AVFOUNDATION_LIBRARY AVFoundation REQUIRED)
+    find_library(COREMEDIA_LIBRARY CoreMedia REQUIRED)
     find_library(COREHAPTICS_LIBRARY CoreHaptics REQUIRED)
     find_library(GAMECONTROLLER_LIBRARY GameController REQUIRED)
     target_link_libraries(${PROJECT_NAME}
@@ -949,6 +951,8 @@ elseif(APPLE)
         ${IOKIT_LIBRARY}
         ${COREVIDEO_LIBRARY}
         ${AVFAUDIO_LIBRARY}
+        ${AVFOUNDATION_LIBRARY}
+        ${COREMEDIA_LIBRARY}
         ${COREHAPTICS_LIBRARY}
         ${GAMECONTROLLER_LIBRARY}
     )
