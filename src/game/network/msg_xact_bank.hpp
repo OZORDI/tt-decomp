@@ -41,6 +41,7 @@ enum PlayEventSlot : uint32_t {
     kPlayEventGetReleaseTick = 0x70,
     kPlayEventSetChannelMatrix = 0x74,
     kPlayEventUpdateChannelMatrix = 0x78,
+    kPlayEventContinueWith   = 0x7C,  // only for events that choose among several waves
 };
 
 struct WaveEventLink {

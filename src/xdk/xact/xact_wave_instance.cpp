@@ -29,8 +29,7 @@ constexpr uint8_t kLoopForever = 0xFF;
 
 // Clears a flag that an interrupt sets, and says whether it was set.
 bool TakeFlag(int32_t* flag) {
-    int32_t expected = 1;
-    return __atomic_compare_exchange_n(flag, &expected, 0, false, __ATOMIC_RELAXED, __ATOMIC_RELAXED);
+    return __sync_val_compare_and_swap(flag, 1, 0) != 0;
 }
 
 Sound* SoundOf(ScheduledEvent* event) {
@@ -180,7 +179,7 @@ void WaveInstanceBase::CheckEnd() {
         ListNode* next = m_pNextWave;
         if (next != nullptr) {
             m_pNextWave = nullptr;
-            CallSlot(m_pPlayEvent, kPlayEventSetWaveInstance, next);
+            CallSlot(m_pPlayEvent, kPlayEventContinueWith, next);
             m_pPlayEvent = nullptr;
             CallSlot(next, kSlotInstancePlay, 0, 0);
             ReleasePlayEvent();
