@@ -16,6 +16,7 @@
 #include "game/pong_controls.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/math/rounded_product.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/network/sn_session.hpp"
 
@@ -284,7 +285,7 @@ void FormatTime(char* text, float seconds) {
         seconds = -seconds;
     }
     const uint32_t minutes = ToUnsigned(seconds * 0.016666668f);
-    const float remainder = seconds - static_cast<float>(minutes) * 60.0f;
+    const float remainder = seconds - rage::RoundedProduct(static_cast<float>(minutes), 60.0f);
     const uint32_t wholeSeconds = ToUnsigned(remainder);
     const uint32_t milliseconds =
         ToUnsigned((remainder - static_cast<float>(wholeSeconds)) * 1000.0f);
