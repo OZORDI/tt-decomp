@@ -576,7 +576,9 @@ XmlTree* const* FindCutSceneAnimation(const char* fileName) {
 
 /** Expanded inline in the original, where the caller calls AllocateBuckets (0x82346C60). */
 void CreateCutSceneAnimations(int bucketCount) {
-    g_cutSceneAnimations.AllocateBuckets(static_cast<uint16_t>(bucketCount));
+    if (g_cutSceneAnimations.GetBucketCount() == 0) {
+        g_cutSceneAnimations.AllocateBuckets(static_cast<uint16_t>(bucketCount));
+    }
 }
 
 void DeleteCutSceneAnimations() {
