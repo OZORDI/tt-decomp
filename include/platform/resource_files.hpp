@@ -16,6 +16,7 @@ struct fiStream;
 #define hostResource_ReportMissing(name) static_cast<void>(0)
 #define hostResource_ReportNotStreamed(name) static_cast<void>(0)
 #define hostResource_GetMemorySize(size) (size)
+#define hostResource_IsThere(object) true
 #else
 /**
  * rage_LoadBuild calls it with the header, already in the byte order of the host. True: the host has dealt with the
@@ -33,5 +34,9 @@ void hostResource_ReportNotStreamed(const char* name);
  *  made: 8 bytes for each pointer. tools/assets/rules.py has the same limit. */
 constexpr uint32_t hostResource_GetMemorySize(uint32_t size) {
     return size + size / 8;
+}
+/** For the places where the game reads from an object that a file may not have. The console can read near address 0. */
+constexpr bool hostResource_IsThere(const void* object) {
+    return object != nullptr;
 }
 #endif

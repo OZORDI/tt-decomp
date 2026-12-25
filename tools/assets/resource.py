@@ -86,6 +86,40 @@ class Resource:
 
     # ── Reading ──────────────────────────────────────────────────────────────────────────────────
 
+    def missed(self):
+        """{text: number} of what a rule leaves out because its array is too short. Nothing leads to it, so it is not in the
+        converted file, but the game would use the place. Found by what stands there: the vtable of a class that is in the file,
+        or behind an array of pointers one more pointer to a known object."""
+        def word(address):
+            return struct.unpack_from(">I", self.data, address - self.base)[0]
+        tables, starts = {}, [region.address for region in self.sorted]
+        for region in self.sorted:
+            if region.kind[0] == "class" and any(m["name"].startswith("_vptr$") and m["offset"] == 0 for _, m in self.first(region.kind[1])):
+                tables[word(region.address)] = region.kind[1]
+        users = {}
+        for region in self.sorted:
+            users.setdefault(describe(region.kind), set()).add(region.user)
+        out = Counter()
+        for address, size in self.unknown():
+            before = self.sorted[bisect.bisect_right(starts, address) - 1]
+            for at in range((address + 3) // 4 * 4, address + size - 3, 4):
+                if word(at) in tables:
+                    name = tables[word(at)]
+                    fields = ", ".join(sorted(users[describe(["class", name])]))
+                    out[f"nothing leads to a {name}; too short may be: {fields}"] += 1
+            end = before.address + before.size
+            if before.kind[0] == "pointer" and address == end and size >= 4 and word(end) in self.at:
+                out[f"{before.user} may be too short: behind it is one more pointer"] += 1
+        return out
+
+    def first(self, name):
+        """The members at the start of a class, those of its bases included: [(class, member)]"""
+        for m in self.layouts.classes[name]["members"]:
+            if m["offset"] == 0:
+                yield name, m
+                if m["name"] == "(base)":
+                    yield from self.first(m["type"][1])
+
     def value(self, address, kind):
         at = address - self.base
         if kind[0] == "pointer":
