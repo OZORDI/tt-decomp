@@ -232,7 +232,7 @@ void CShelvingFilterEffect::UpdateCoefficients() {
         const float less = amplitude - 1.0f;
         const float beta = static_cast<float>(
             sqrt((static_cast<float>(pow(amplitude, 2.0)) + 1.0f) / m_slope - static_cast<float>(pow(less, 2.0))));
-        const float betaSine = sine * beta;
+        const float betaSine = ScaleRounded(sine, beta);
 
         const float scale = 1.0f / ((less * cosine + more) + betaSine);
         m_low.m_b0 = ((more - less * cosine) + betaSine) * amplitude * scale;
@@ -250,7 +250,7 @@ void CShelvingFilterEffect::UpdateCoefficients() {
         const float less = amplitude - 1.0f;
         const float beta = static_cast<float>(
             sqrt((static_cast<float>(pow(amplitude, 2.0)) + 1.0f) / m_slope - static_cast<float>(pow(less, 2.0))));
-        const float betaSine = sine * beta;
+        const float betaSine = ScaleRounded(sine, beta);
 
         const float scale = 1.0f / ((more - less * cosine) + betaSine);
         m_high.m_b0 = ((less * cosine + more) + betaSine) * amplitude * scale;
@@ -446,7 +446,7 @@ void CBiquadFilterEffect::UpdateCoefficients() {
     case kLowPass2Pole:
     case kLowPass4Pole: {
         const float resonance = m_resonance * (m_mode == kLowPass4Pole ? 0.5f : 1.0f);
-        const float alpha = static_cast<float>(sinh(1.0f / (resonance * 2.0f))) * sine;
+        const float alpha = ScaleRounded(static_cast<float>(sinh(1.0f / (resonance * 2.0f))), sine);
         const float scale = 1.0f / (alpha + 1.0f);
         c.m_b0 = scale * ((1.0f - cosine) * 0.5f);
         c.m_b1 = scale * (1.0f - cosine);
@@ -458,7 +458,7 @@ void CBiquadFilterEffect::UpdateCoefficients() {
     case kHighPass2Pole:
     case kHighPass4Pole: {
         const float resonance = m_resonance * (m_mode == kHighPass4Pole ? 0.5f : 1.0f);
-        const float alpha = static_cast<float>(sinh(1.0f / (resonance * 2.0f))) * sine;
+        const float alpha = ScaleRounded(static_cast<float>(sinh(1.0f / (resonance * 2.0f))), sine);
         const float scale = 1.0f / (alpha + 1.0f);
         c.m_b0 = scale * ((cosine + 1.0f) * 0.5f);
         c.m_b1 = (-1.0f - cosine) * scale;

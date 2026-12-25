@@ -118,12 +118,6 @@ int32_t CPeakMeterEffect::Process(void* frameBuffer) {
     return kEffectOk;
 }
 
-/** A product that is rounded by itself, because the original uses it twice. */
-static inline float ScaleRounded(float value, float scale) {
-#pragma clang fp contract(off)
-    return value * scale;
-}
-
 /** Part of Process: stores a stereo mix of 5.1 sound as channels 6 and 7, always in the first history row. */
 void CPeakMeterEffect::DownmixToStereo(const float* samples) {
     const float* left = samples;
@@ -530,13 +524,13 @@ void CDelayEffect::UpdateCoefficients() {
     constexpr float kTwoPi = 6.28318548f;
     constexpr float kTwiceSampleRate = 96000.0f;
 
-    const float highCut = m_highCutFrequency * kTwoPi;
+    const float highCut = ScaleRounded(m_highCutFrequency, kTwoPi);
     const float highCutScale = 1.0f / (highCut + kTwiceSampleRate);
     m_highCutB0 = highCutScale * highCut;
     m_highCutB1 = highCutScale * highCut;
     m_highCutA1 = (kTwiceSampleRate - highCut) * highCutScale;
 
-    const float lowCut = m_lowCutFrequency * kTwoPi;
+    const float lowCut = ScaleRounded(m_lowCutFrequency, kTwoPi);
     const float lowCutScale = 1.0f / (lowCut + kTwiceSampleRate);
     m_lowCutB0 = lowCutScale * kTwiceSampleRate;
     m_lowCutB1 = -(lowCutScale * kTwiceSampleRate);
