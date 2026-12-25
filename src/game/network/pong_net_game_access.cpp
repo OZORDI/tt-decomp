@@ -33,7 +33,7 @@ extern int32_t g_gameLogicType;               // @ 0x825C9A2C
 }
 extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
 
-void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
+void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0
 
 namespace pongnet {
 

@@ -65,10 +65,10 @@ struct plrSwingLogic : rage::datBase {
     int32_t TakeSwingType(int32_t slot) const;      // @ 0x82199A70
     void ResetValues(float unused, uint32_t word);  // @ 0x82199310
     void Reset();                                   // @ 0x821992A0
-    void LowerFocusMeter(float delta);              // @ 0x82199C08 (was LowerValueA)
-    void RaiseFocusMeterGhost(float delta, uint32_t playerBit);  // @ 0x82199AE0 (was RaiseValueB)
-    void StepSettling();                            // @ 0x82199C90 (was StepCommit)
-    void SettleGhost(bool restart);                 // @ 0x82199E48 (was RequestCommit)
+    void LowerFocusMeter(float delta);              // @ 0x82199C08
+    void RaiseFocusMeterGhost(float delta, uint32_t playerBit);  // @ 0x82199AE0
+    void StepSettling();                            // @ 0x82199C90
+    void SettleGhost(bool restart);                 // @ 0x82199E48
 };
 
 static_assert(sizeof(void*) != 4 || (sizeof(plrSwingLogic) == 0x50 && offsetof(plrSwingLogic, m_focusLevel) == 0x2C
