@@ -91,8 +91,7 @@ void pongServeMeter::Update(bool isFull) {
         ++m_turnCount;
         if (isFull && !m_stopsWhenFull)
             m_stopsWhenFull = 1;
-    }
-    if (!m_isRising) {
+    } else if (!m_isRising) {
         m_fallTimeLeft -= m_speed * g_timeManager.m_realFrameTime;
         if (m_fallTimeLeft < 0.0f) {
             m_riseTimeLeft = m_riseTime;
@@ -184,7 +183,7 @@ void pongPlayer_UpdateServeMeter(pongPlayer* player) {
         meter->m_fillTime = 0.0f;
         for (int turn = 0; turn < kFillTurns; ++turn) {
             const float speed = static_cast<float>(Clamp(SpeedForTurn(meter->m_difficulty, turn), 0.0, kMaxSpeed));
-            meter->m_fillTime = __builtin_fmaf(1.0f / speed, meter->m_riseTime, meter->m_fillTime);
+            meter->m_fillTime += 1.0f / speed * meter->m_riseTime;
         }
         const float step = g_cm_frameTime;
         Float_Approach(&player->m_serveSpin, 100.0f, 100.0f / player->m_pServeMeter->m_fillTime, step);
@@ -213,8 +212,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         pongShot* const header = ShotHeader(player->m_inputSlotIdx);
         if (!header->m_isServeWanted && !header->m_isServeReady) {
             header->m_isServeWanted = 1;
-            const bool isStarted = false;
-            pongSync_SetFlag(&player->m_isServeStarted, &isStarted);
+            player->m_isServeStarted.Set(false);
         }
     }
     vec3 angularVelocity;
@@ -243,9 +241,9 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
             const vec3 local = FindServeSet(serve, isLeft)->GetBallContactPosition(i);
             const float* place = MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx);
             vec3 position;
-            position.x = __builtin_fmaf(place[0], local.x, __builtin_fmaf(place[8], local.z, place[4] * local.y)) + place[12];
-            position.y = __builtin_fmaf(place[1], local.x, __builtin_fmaf(place[9], local.z, place[5] * local.y)) + place[13];
-            position.z = __builtin_fmaf(place[2], local.x, __builtin_fmaf(place[10], local.z, place[6] * local.y)) + place[14];
+            position.x = place[8] * local.z + place[4] * local.y + place[0] * local.x + place[12];
+            position.y = place[9] * local.z + place[5] * local.y + place[1] * local.x + place[13];
+            position.z = place[10] * local.z + place[6] * local.y + place[2] * local.x + place[14];
             position.w = local.w;
             shot->m_ballPos = position;
 
