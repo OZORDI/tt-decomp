@@ -25,11 +25,11 @@
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/time_manager.hpp"
 
 extern void* g_pPlayerMgr;              // @ 0x82606430
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
-extern "C" float g_frameTimer[24];      // @ 0x825CAEB8  timer; [2] is the length of a frame
 
 /** Two corners of a player's half of the court. */
 extern float pongMover_GetMaxSpeed(const pongMover* mover);                                 // @ 0x820CB4D0  speed of a full input
@@ -324,7 +324,7 @@ AnimClip* pongLocomotionController::FindClip(const char* name) {
 
 /** pongLocomotionController::GetFrameTime @ 0x820D4040 | size: 0xC */
 float pongLocomotionController::GetFrameTime() const {
-    return g_frameTimer[2];
+    return g_timeManager.m_frameTime;
 }
 
 /** pongLocomotionController::GetMoverSpeeds @ 0x820D4050 | size: 0x1A8. The character's speeds replace those of the settings. */

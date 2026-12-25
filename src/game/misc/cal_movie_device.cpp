@@ -13,10 +13,10 @@
 #include <cstring>
 
 extern "C" {
-void* GetCurrentThreadId(void);                        // @ 0x82566B78 (was _crt_tls_fiber_setup) - returns the current thread id
-void* D3D_MakeRingSpace(void* device);                 // @ 0x8235A980 (was rage_A980) - makes room, returns the new write pointer
-void* D3D_AllocCommandMemory(void* device, uint32_t dwordCount, uint32_t alignment);  // @ 0x8235A088 (was grc_A088) - command memory
-void D3D_SetSurfaceClip(void* device, int32_t x, int32_t y, int32_t width, int32_t height);  // @ 0x823537B0 (was game_37B0)
+void* GetCurrentThreadId(void);                        // @ 0x82566B78 - returns the current thread id
+void* D3D_MakeRingSpace(void* device);                 // @ 0x8235A980 - makes room, returns the new write pointer
+void* D3D_AllocCommandMemory(void* device, uint32_t dwordCount, uint32_t alignment);  // @ 0x8235A088 - command memory
+void D3D_SetSurfaceClip(void* device, int32_t x, int32_t y, int32_t width, int32_t height);  // @ 0x823537B0
 void D3D_ClearF(void* device, uint32_t flags, const void* rect, const float* color,
                 float depth, uint32_t stencil);          // @ 0x8235CFD8 - clears one rectangle
 }

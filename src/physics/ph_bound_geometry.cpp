@@ -9,17 +9,18 @@
 
 #include "ph_bound_geometry.hpp"
 #include "ph_heap.hpp"
+#include "rage/debug_log.h"
+#include "rage/rage_allocator.h"
 
 extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
-extern "C" void rage_DebugLog(const char* format, ...);
 void phCollisionPairArrayInit(void* polygon);     // @ 0x8221FD78, resets one phPolygonLayout
-extern "C" void rage_free(void*);                 // @ 0x820C00C0
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88
-namespace rage { bool ph_TestCollisionBit9(); }   // @ 0x8228C1C8
+namespace rage { bool ph_WarnsAboutBounds(); }   // @ 0x8228C1C8
 
 /** @ 0x82290F78 | size: 0x8C */
-phBoundGeometry::phBoundGeometry() : m_pMaterials(0), m_currentMaterial(0), m_materialCount(0), m_padA9() {
+phBoundGeometry::phBoundGeometry()
+    : m_pMaterials(0), m_currentMaterial(0), m_materialCount(0), m_reservedAfterMaterialCount() {
     m_type = PH_BOUND_GEOMETRY;
 }
 
@@ -193,7 +194,7 @@ void phBoundGeometry::CalculateExtents() {
     ComputeSphereAndBox(&center, &m_radiusAboutCentroid, &m_boxMin, &m_boxMax);
     m_centroidOffset = center;
     m_hasCentroidOffset = phAnyNonZero3(center);
-    m_radiusAboutOrigin = m_radiusAboutCentroid + sqrtf(phDot3(center, center));
+    m_radiusAboutOrigin = m_radiusAboutCentroid + phLengthFromSquare(phDot3(center, center));
 }
 
 /** Slot 6 @ 0x82293D88 | size: 0x84 */
@@ -298,8 +299,7 @@ void phBoundPolyhedron::CalculateCenter(phVec4* outCenter) const {
         *outCenter = *outCenter + middle * weight;
         total += weight;
     }
-    *outCenter = *outCenter * (1.0f / total);
-    outCenter->w = 0.0f;
+    *outCenter = phDivide3(*outCenter, total);
 }
 
 // ── Neighbors ──────────────────────────────────────────────────────────────
@@ -371,7 +371,7 @@ void phBoundGeometry::FindNeighbors(const char* fileName) {
                 if (polygon.m_neighbor[j] == 0xFFFF && other.m_neighbor[previous] == 0xFFFF) {
                     polygon.m_neighbor[j] = static_cast<uint16_t>(otherIndex);
                     other.m_neighbor[previous] = static_cast<uint16_t>(i);
-                } else if (rage::ph_TestCollisionBit9()) {
+                } else if (rage::ph_WarnsAboutBounds()) {
                     rage_DebugLog("More than two polygons are incident at the same edge in file '%s'.", fileName);
                 }
             }

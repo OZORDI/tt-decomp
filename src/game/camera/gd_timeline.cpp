@@ -9,9 +9,7 @@
 
 #include "replay_data.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  gdReplayMgr
-
-/** WrapInclusive @ 0x820DC4E8 | size: 0x58 (was pg_C4E8_g) */
+/** WrapInclusive @ 0x820DC4E8 | size: 0x58 */
 int WrapInclusive(int value, int low, int high) {
     if (high == low) return low;
     if (high < low) return value;
@@ -81,44 +79,44 @@ void gdEvent::SetForPlayer(gdEventType type, int32_t player) {
     SetAttributes(&m_attributes, {{kAttributePlayer, {player}}});
 }
 
-/** gdEvent::SetPaddleHit @ 0x82215F28 | size: 0xA8 (was pongCSReplayDirector_5F28_wrh) */
+/** gdEvent::SetPaddleHit @ 0x82215F28 | size: 0xA8 */
 void gdEvent::SetPaddleHit(int32_t player, float, int32_t) {
     SetForPlayer(kEventPaddleHit, player);
 }
 
-/** gdEvent::SetScore @ 0x82215FD0 | size: 0xA8 (was pongCSReplayDirector_5FD0_wrh) */
+/** gdEvent::SetScore @ 0x82215FD0 | size: 0xA8 */
 void gdEvent::SetScore(int32_t player) {
     SetForPlayer(kEventScore, player);
 }
 
-/** gdEvent::SetNetCollide @ 0x82216078 | size: 0x128 (was pongCSReplayDirector_6078_wrh) */
+/** gdEvent::SetNetCollide @ 0x82216078 | size: 0x128 */
 void gdEvent::SetNetCollide(int32_t player, bool isOver) {
     m_type = kEventNetCollide;
     SetAttributes(&m_attributes, {{kAttributePlayer, {player}}, {kAttributeNetOutcome, {isOver}}});
 }
 
-/** gdEvent::SetLunge @ 0x822161A0 | size: 0x128 (was pongCSReplayDirector_61A0_wrh) */
+/** gdEvent::SetLunge @ 0x822161A0 | size: 0x128 */
 void gdEvent::SetLunge(int32_t player, int32_t stroke) {
     SetStroke(this, kEventLunge, player, stroke);
 }
 
-/** gdEvent::SetJustInTime @ 0x822162C8 | size: 0x128 (was pongCSReplayDirector_62C8_wrh) */
+/** gdEvent::SetJustInTime @ 0x822162C8 | size: 0x128 */
 void gdEvent::SetJustInTime(int32_t player, int32_t stroke) {
     SetStroke(this, kEventJustInTime, player, stroke);
 }
 
-/** gdEvent::SetOverTheTable @ 0x822163F0 | size: 0x128 (was pongCSReplayDirector_63F0_wrh) */
+/** gdEvent::SetOverTheTable @ 0x822163F0 | size: 0x128 */
 void gdEvent::SetOverTheTable(int32_t player, int32_t stroke) {
     SetStroke(this, kEventOverTheTable, player, stroke);
 }
 
-/** gdEvent::SetTableEndHit @ 0x82216518 | size: 0x128 (was pongCSReplayDirector_6518_wrh) */
+/** gdEvent::SetTableEndHit @ 0x82216518 | size: 0x128 */
 void gdEvent::SetTableEndHit(int32_t player, int32_t tableEnd) {
     m_type = kEventTableEndHit;
     SetAttributes(&m_attributes, {{kAttributePlayer, {player}}, {kAttributeTableEnd, {tableEnd}}});
 }
 
-/** gdEvent::SetTableSideHit @ 0x82216640 | size: 0x198 (was pongCSReplayDirector_6640_wrh) */
+/** gdEvent::SetTableSideHit @ 0x82216640 | size: 0x198 */
 void gdEvent::SetTableSideHit(int32_t player, int32_t tableEnd, int32_t tableSide) {
     m_type = kEventTableSideHit;
     SetAttributes(&m_attributes, {{kAttributePlayer, {player}},
@@ -126,12 +124,12 @@ void gdEvent::SetTableSideHit(int32_t player, int32_t tableEnd, int32_t tableSid
                                   {kAttributeTableSide, {tableSide}}});
 }
 
-/** gdEvent::SetSlam @ 0x822167D8 | size: 0x128 (was pongCSReplayDirector_67D8_wrh) */
+/** gdEvent::SetSlam @ 0x822167D8 | size: 0x128 */
 void gdEvent::SetSlam(int32_t player, int32_t stroke) {
     SetStroke(this, kEventSlam, player, stroke);
 }
 
-/** gdEvent::SetSwingSpeed @ 0x82216900 | size: 0x130 (was pongCSReplayDirector_6900_wrh) */
+/** gdEvent::SetSwingSpeed @ 0x82216900 | size: 0x130 */
 void gdEvent::SetSwingSpeed(int32_t player, float speed) {
     m_type = kEventSwingSpeed;
     gdAttribute speedAttribute = {kAttributeSpeed, {}};
@@ -139,13 +137,13 @@ void gdEvent::SetSwingSpeed(int32_t player, float speed) {
     SetAttributes(&m_attributes, {{kAttributePlayer, {player}}, speedAttribute});
 }
 
-/** gdEvent::SetReturnOut @ 0x82216A30 | size: 0x120 (was pongCSReplayDirector_6A30_wrh) */
+/** gdEvent::SetReturnOut @ 0x82216A30 | size: 0x120 */
 void gdEvent::SetReturnOut(int32_t tableEnd, int32_t tableSide) {
     m_type = kEventReturnOut;
     SetAttributes(&m_attributes, {{kAttributeTableEnd, {tableEnd}}, {kAttributeTableSide, {tableSide}}});
 }
 
-/** gdEvent::HasAttributes @ 0x82215CE8 | size: 0x120 (was pongCameraMgr_5CE8_2hr) */
+/** gdEvent::HasAttributes @ 0x82215CE8 | size: 0x120 */
 bool gdEvent::HasAttributes(const gdAttribute* pWanted, int32_t wantedCount) const {
     if (pWanted == nullptr) return true;
 
@@ -160,7 +158,7 @@ bool gdEvent::HasAttributes(const gdAttribute* pWanted, int32_t wantedCount) con
     return true;
 }
 
-/** gdEvent::ReadAttributes @ 0x82215E08 | size: 0x120 (was pongCameraMgr_5E08_wrh) */
+/** gdEvent::ReadAttributes @ 0x82215E08 | size: 0x120 */
 bool gdEvent::ReadAttributes(gdAttribute* pWanted, int32_t wantedCount) const {
     if (pWanted == nullptr) return true;
 
@@ -182,7 +180,7 @@ bool gdEvent::ReadAttributes(gdAttribute* pWanted, int32_t wantedCount) const {
 
 // ── gdTimeline ──────────────────────────────────────────────────────────────
 
-/** gdTimeline::gdTimeline @ 0x82216B50 | size: 0xD8 (was xe_6B50) */
+/** gdTimeline::gdTimeline @ 0x82216B50 | size: 0xD8 */
 gdTimeline::gdTimeline(int32_t, gdAttributeBuffer* pAttributes)
     : m_pAttributes(pAttributes), m_pEvents(new gdEvent[kEventCount]) {}
 
@@ -200,7 +198,7 @@ void gdTimeline::ClearAttributes(gdAttributeRange* pRange) {
     *pRange = {};
 }
 
-/** gdTimeline::Add @ 0x82216C90 | size: 0x178 (was pongCSReplayDirector_6C90_wrh) */
+/** gdTimeline::Add @ 0x82216C90 | size: 0x178 */
 gdEvent* gdTimeline::Add(const gdEventTime& time) {
     gdEvent* const pEvent = &m_pEvents[m_end.m_index];
     m_end.m_index = (m_end.m_index + 1) % m_end.m_size;
@@ -216,7 +214,7 @@ gdEvent* gdTimeline::Add(const gdEventTime& time) {
 }
 
 /**
- * gdTimelineCursor::Advance @ 0x82215B10 | size: 0xB8 (was pg_5B10_fw)
+ * gdTimelineCursor::Advance @ 0x82215B10 | size: 0xB8
  *
  * In a range that wraps, a cursor outside of it does not move. The ends are compared without sign.
  */
@@ -232,7 +230,7 @@ void gdTimelineCursor::Advance(const int32_t& begin, const int32_t& end) {
     }
 }
 
-/** gdTimelineCursor::Retreat @ 0x82215BC8 | size: 0xB8 (was pg_5BC8_fw) */
+/** gdTimelineCursor::Retreat @ 0x82215BC8 | size: 0xB8 */
 void gdTimelineCursor::Retreat(const int32_t& begin, const int32_t& end) {
     if (static_cast<uint32_t>(end) > static_cast<uint32_t>(begin)) {
         m_index = WrapInclusive(m_index - 1, begin, end);
@@ -245,7 +243,7 @@ void gdTimelineCursor::Retreat(const int32_t& begin, const int32_t& end) {
     }
 }
 
-/** gdTimeline::FindNextEvent @ 0x82216E08 | size: 0x15C (was pongCameraMgr_6E08) */
+/** gdTimeline::FindNextEvent @ 0x82216E08 | size: 0x15C */
 bool gdTimeline::FindNextEvent(EventQuery* pQuery, int32_t type, const gdAttribute* pAttributes,
                                int32_t attributeCount) const {
     int32_t index = m_begin.m_index;
@@ -305,7 +303,7 @@ bool gdTimeline::FindInWindow(EventQuery* pQuery, int32_t type, Matcher hasAttri
     return true;
 }
 
-/** gdTimeline::FindEventInWindow @ 0x82216F68 | size: 0x310 (was pg_6F68) */
+/** gdTimeline::FindEventInWindow @ 0x82216F68 | size: 0x310 */
 bool gdTimeline::FindEventInWindow(EventQuery* pQuery, int32_t type, const gdAttribute* pAttributes,
                                    int32_t attributeCount) {
     return FindInWindow(pQuery, type, [=](const gdEvent& event) {
@@ -314,7 +312,7 @@ bool gdTimeline::FindEventInWindow(EventQuery* pQuery, int32_t type, const gdAtt
 }
 
 /**
- * gdTimeline::ReadEventInWindow @ 0x82217278 | size: 0x308 (was pongCameraMgr_7278_2h)
+ * gdTimeline::ReadEventInWindow @ 0x82217278 | size: 0x308
  *
  * The compiler built the original for its only use, with the type kEventSwingSpeed and one attribute.
  */

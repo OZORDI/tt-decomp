@@ -76,7 +76,7 @@ void Cut_SetSurface(phMeshCut* cut, const phBoundRibbon* bound, float t, float d
     cut->m_normal = normal;
     cut->m_feature = PH_POLYGON_FACE;
     cut->m_compositePart = 0xFFFF;
-    cut->m_unk3C = -1;
+    cut->m_reservedAfterMaterial = -1;
     cut->m_part = 0;
     cut->m_materialId = bound->m_materialId;
 }
@@ -221,7 +221,7 @@ bool phBoundRibbon::CutBorder(const phVec4* start, const phVec4* end, const phVe
     cut->m_materialId = 0;
     cut->m_normal = normal;
     cut->m_compositePart = 0xFFFF;
-    cut->m_unk3C = -1;
+    cut->m_reservedAfterMaterial = -1;
     cut->m_feature = PH_POLYGON_EDGE;
     return true;
 }
@@ -540,7 +540,7 @@ bool phBoundRibbon::AddImpactsFromCuts(phMeshCut* /* cuts */, phImpactListLayout
         }
     }
     if (room <= 0 && (g_phCollisionFlags & kReportFullList) != 0) {
-        rage_DebugLog("FindImpacts: Completely filled impact list");
+        rage_DebugLog("FindImpacts: Completely filled intersection table!");
     }
     if (count > 0) {
         impacts->m_count += count;

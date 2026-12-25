@@ -17,9 +17,11 @@
 #include "graphics/grc_state.hpp"
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/data/dat_parser.hpp"
+#include "rage/debug_log.h"
 #include "rage/grmodel/grm_shader.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "graphics/color.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
@@ -31,12 +33,10 @@ using namespace pongGuest;
 
 extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
-extern uint8_t  g_cheatStates[];                   // @ 0x825C5EC8  the cheats; [0x10] no effects of the ball
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
 
 extern int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
 extern int     WrapInclusive(int value, int low, int high);                             // @ 0x820DC4E8
-extern "C" void rage_DebugLog(const char* format, ...);                                  // @ 0x8240E6D0
 
 fxTrailDataMgr* g_pTrailDataMgr = nullptr;    // @ 0x8271A394
 
@@ -185,7 +185,7 @@ void fxTrail::Reset() {
     m_lengthScale    = 1.0f;
     m_isFirst        = true;
     m_alpha          = 1.0f;
-    m_unkB464        = 0.0f;
+    m_reservedAfterIsFirst        = 0.0f;
 }
 
 /** fxTrail::SetLook @ 0x82381208 | size: 0x2C */
@@ -206,7 +206,7 @@ void fxTrail::AddPosition(const vec3* position, const vec3* otherEnd) {
     if (m_isFirst) {
         m_lastPosition  = *position;
         m_isFirst       = false;
-        m_unkB464       = 0.0f;
+        m_reservedAfterIsFirst       = 0.0f;
         m_firstPosition = *position;
         distance        = kSectionStep;
     }
@@ -393,7 +393,7 @@ void fxBallTrail::SaveDrawData() {
     m_isShown[frame] = true;
     alignas(16) vec3 velocity = {};
     alignas(16) vec3 angularVelocity;
-    if (*g_gameBallStatePtr == nullptr || g_cheatStates[0x10]) {
+    if (*g_gameBallStatePtr == nullptr || g_cheatStates[CHEAT_NO_BALL_SPIN].m_bEntered) {
         m_isShown[frame] = false;
         return;
     }

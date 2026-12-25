@@ -22,11 +22,12 @@ extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, emp
 namespace {
 
 /** Creates a document and tells it about the elements of a ladder file. Expanded inline. */
-XmlTree* CreateLadderTree() {
+XmlTree* CreateLadderTree(const gdLadder& ladder, const gdDifficultyLadder& difficultyLadder,
+                          const gdLadderMatch& match) {
     XmlTree* const tree = new XmlTree;
-    tree->AddNodeType<gdLadder>("gdLadder");                        // creator @ 0x821F1EF8
-    tree->AddNodeType<gdDifficultyLadder>("gdDifficultyLadder");    // creator @ 0x821F1BC8
-    tree->AddNodeType<gdLadderMatch>("gdLadderMatch");              // creator @ 0x821F13E8
+    tree->AddNodeType(ladder);              // creator @ 0x821F1EF8
+    tree->AddNodeType(difficultyLadder);    // creator @ 0x821F1BC8
+    tree->AddNodeType(match);               // creator @ 0x821F13E8
     return tree;
 }
 
@@ -60,11 +61,16 @@ void pongLadder::Load() {
     rage_DebugLog("Loading offline tournament ladder...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/tourney");
 
-    m_commonTree.AddNodeType<gdLadderCommonData>("gdLadderCommonData"); // creator @ 0x821F1088
-    m_commonTree.AddNodeType<gdRivalry>("gdRivalry");                   // creator @ 0x821F08E0
-    m_commonTree.AddNodeType<gdRivalryData>("gdRivalryData");           // creator @ 0x821F06A8
-    m_commonTree.AddNodeType<gdTier>("gdTier");                         // creator @ 0x821F0D80
-    m_commonTree.AddNodeType<gdTierMember>("gdTierMember");             // creator @ 0x821F0BE0
+    const gdLadderCommonData commonData;
+    m_commonTree.AddNodeType(commonData);   // creator @ 0x821F1088
+    const gdRivalry rivalry;
+    m_commonTree.AddNodeType(rivalry);      // creator @ 0x821F08E0
+    const gdRivalryData rivalryData;
+    m_commonTree.AddNodeType(rivalryData);  // creator @ 0x821F06A8
+    const gdTier tier;
+    m_commonTree.AddNodeType(tier);         // creator @ 0x821F0D80
+    const gdTierMember tierMember;
+    m_commonTree.AddNodeType(tierMember);   // creator @ 0x821F0BE0
     m_commonTree.Load("ladder_common_data", 0, 1);
     m_pCommonData = static_cast<gdLadderCommonData*>(m_commonTree.m_pRoot);
 
@@ -85,12 +91,15 @@ void pongLadder::Load() {
 
     const int characterCount = g_pCharDataMgr->m_count;
     m_characterTrees.SetCount(characterCount + 1);
+    const gdLadder ladder;
+    const gdDifficultyLadder difficultyLadder;
+    const gdLadderMatch match;
     for (int i = 0; i < characterCount; ++i) {
         m_characterTrees[i] = nullptr;
         char fileName[0x40];
         snprintf(fileName, sizeof(fileName), "%s%s",
                  g_pCharDataMgr->m_ppCharacters[i]->m_pCreature->m_modelNames[0][0], "_ladder");
-        XmlTree* const tree = CreateLadderTree();
+        XmlTree* const tree = CreateLadderTree(ladder, difficultyLadder, match);
         if (tree->Load(fileName, 1, 1)) {
             m_characterTrees[i] = tree;
         } else {
@@ -98,7 +107,7 @@ void pongLadder::Load() {
         }
     }
 
-    XmlTree* const defaultTree = CreateLadderTree();
+    XmlTree* const defaultTree = CreateLadderTree(ladder, difficultyLadder, match);
     defaultTree->Load("char_default_ladder", 0, 1);
     m_characterTrees[characterCount] = defaultTree;
 

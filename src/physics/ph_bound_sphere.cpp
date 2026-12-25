@@ -69,12 +69,12 @@ void phBoundSphere::CalculateExtents() {
         const phVec4 offset = m_centroidOffset;
         m_boxMax = m_boxMax + offset;
         m_boxMin = m_boxMin + offset;
-        m_radiusAboutOrigin += sqrtf(phDot3(offset, offset));
+        m_radiusAboutOrigin += phLengthFromSquare(phDot3(offset, offset));
     }
 }
 
 /** @ 0x822954C8 | size: 0x7C. The factory passes 1.0 in f1, which is not read. */
-phBoundSphere::phBoundSphere() : m_radius(phSplat(1.0f)), m_materialId(0), m_pad84() {
+phBoundSphere::phBoundSphere() : m_radius(phSplat(1.0f)), m_materialId(0), m_reservedAfterMaterial() {
     m_type = PH_BOUND_SPHERE;
     m_radiusAboutCentroid = 1.0f;
     m_centroidOffset = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -118,16 +118,15 @@ bool phBoundSphere::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
     float distance = 0.0f;
     if (distanceSq > 1e-6f) {  // @ 0x82079B10
         distance = sqrtf(distanceSq);
-        normal = local * (1.0f / distance);
-        normal.w = 0.0f;
+        normal = phDivide3(local, distance);
     }
     const float depth = radius - distance;
-    hit->m_position = *point + normal * depth;
+    hit->m_position = phAddScaled(*point, normal, depth);
     hit->m_normal = normal;
     hit->m_t = 0.0f;
     hit->m_depth = depth;
     hit->m_materialId = m_materialId;
-    hit->m_unk3C = -1;
+    hit->m_reservedAfterMaterial = -1;
     hit->m_part = 0;
     hit->m_feature = 2;
     hit->m_startsOutside = 0;
@@ -165,7 +164,7 @@ bool phBoundSphere::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
         hit->m_startsOutside = 1;
         hit->m_compositePart = 0;
         hit->m_materialId = m_materialId;
-        hit->m_unk3C = -1;
+        hit->m_reservedAfterMaterial = -1;
         hit->m_position = segment->start + travelled;
         hit->m_normal = phNormalize3(start + travelled);
         const float behind = -phDot3(segment->end - hit->m_position, hit->m_normal);
@@ -239,11 +238,11 @@ static bool TestSphereAt(const phBoundSphere* sphere, const phVec4& center, cons
         float distance = 0.0f;
         if (distanceSq > 1e-12f) {  // @ 0x82079C58
             distance = sqrtf(distanceSq);
-            normal = phScale3(relative, 1.0f / distance);
+            normal = phDivide3(relative, distance);
         }
         const float depth = reach - distance;
         phSegmentHit_SetCommon(hit, 0.0f, depth, 0, sphere->m_materialId, depth < radius);
-        hit->m_position = center - normal * (distance - sphere->m_radiusAboutCentroid);
+        hit->m_position = phSubtractScaled(center, normal, distance - sphere->m_radiusAboutCentroid);
         hit->m_normal = normal;
     }
     return true;
@@ -281,26 +280,26 @@ bool phBoundSphere::TestWorldSphereVec(const phVec4* center, phVec4* outPosition
     phVec4 normal = {0.0f, 1.0f, 0.0f, 0.0f};  // @ 0x825CB7A0
     float distance = 0.0f;
     if (distanceSq > 1e-12f) {
-        distance = sqrtf(distanceSq);
-        normal = phScale3(relative, 1.0f / distance);
+        distance = phLengthFromSquare(distanceSq);
+        normal = phDivide3(relative, distance);
     }
     *outDepth = reach - phSplat(distance);
     *outNormal = normal;
     const phVec4 above = phSplat(distance) - m_radius;
-    *outPosition = {center->x - normal.x * above.x, center->y - normal.y * above.y, center->z - normal.z * above.z,
-                    center->w - normal.w * above.w};
+    *outPosition = {-fmaf(normal.x, above.x, -center->x), -fmaf(normal.y, above.y, -center->y),
+                    -fmaf(normal.z, above.z, -center->z), -fmaf(normal.w, above.w, -center->w)};
     return true;
 }
 
 /** A vector perpendicular to `axis`, from its smallest component. Not normalised. */
 static phVec4 PerpendicularTo(const phVec4& axis) {
     if (axis.x <= axis.y && axis.x <= axis.z) {
-        return {-(axis.y * axis.y) - axis.z * axis.z, axis.x * axis.y, axis.z * axis.x, 0.0f};
+        return {-fmaf(axis.z, axis.z, axis.y * axis.y), axis.x * axis.y, axis.z * axis.x, 0.0f};
     }
     if (axis.y <= axis.z) {
-        return {axis.y * axis.x, -(axis.x * axis.x) - axis.z * axis.z, axis.y * axis.z, 0.0f};
+        return {axis.y * axis.x, -fmaf(axis.z, axis.z, axis.x * axis.x), axis.y * axis.z, 0.0f};
     }
-    return {axis.z * axis.x, axis.z * axis.y, -(axis.x * axis.x) - axis.y * axis.y, 0.0f};
+    return {axis.z * axis.x, axis.z * axis.y, -fmaf(axis.y, axis.y, axis.x * axis.x), 0.0f};
 }
 
 /**
@@ -317,7 +316,7 @@ bool phBoundSphere::TestMovingSphere(const phVec4* start, const phVec4* travel, 
         from = from - m_centroidOffset;
     }
     float t = phSegment_NearestToOrigin(&from, travel);
-    phVec4 nearest = *travel * t + from;
+    phVec4 nearest = phAddScaled(from, *travel, t);
     float distanceSq = phDot3(nearest, nearest);
     const float reach = m_radiusAboutCentroid + radius;
     if (distanceSq > reach * reach) {
@@ -334,32 +333,33 @@ bool phBoundSphere::TestMovingSphere(const phVec4* start, const phVec4* travel, 
             }
             const float distance = sqrtf(distanceSq);
             depth = reach - distance;
-            normal = phScale3(nearest, 1.0f / distance);
-            position = nearest - normal * (radius - depth);
+            normal = phDivide3(nearest, distance);
+            position = phSubtractScaled(nearest, normal, radius - depth);
         } else {
             if (!(travelLength > 1e-6f) || t <= 0.0f) {  // @ 0x82079B10
                 return false;
             }
             const float inverse = 1.0f / travelLength;
+            const phVec4 direction = *travel * inverse;
             if (t >= 1.0f) {
                 // Nearest point of the whole line, not of the segment.
-                t = -phDot3(from, *travel * inverse) * inverse;
-                nearest = *travel * t + from;
+                t = -phDot3(from, direction) * inverse;
+                nearest = phAddScaled(from, *travel, t);
                 distanceSq = phDot3(nearest, nearest);
             }
             const float halfChordSq = reach * reach - distanceSq;
             const float halfChord = halfChordSq > 1e-6f ? sqrtf(halfChordSq) : 0.0f;
-            depth = travelLength - t * travelLength + halfChord;
+            depth = halfChord - fmaf(t, travelLength, -travelLength);
             if (depth > travelLength || depth < 0.0f) {
                 return false;
             }
             if (hit == nullptr) {
                 return true;
             }
-            const phVec4 contact = nearest - *travel * inverse * halfChord;
-            t = t - halfChord * inverse;
+            const phVec4 contact = phSubtractScaled(nearest, direction, halfChord);
+            t = -fmaf(halfChord, inverse, -t);
             normal = phNormalize3(contact);
-            position = contact - normal * radius;
+            position = phSubtractScaled(contact, normal, radius);
         }
     } else {
         // The path runs through the center.
@@ -379,16 +379,16 @@ bool phBoundSphere::TestMovingSphere(const phVec4* start, const phVec4* travel, 
             if (!(travelLength > 1e-6f)) {
                 return false;
             }
-            depth = (1.0f - t) * travelLength + m_radiusAboutCentroid + radius;
+            depth = fmaf(1.0f - t, travelLength, m_radiusAboutCentroid) + radius;
             if (depth > travelLength) {
                 return false;
             }
             if (hit == nullptr) {
                 return true;
             }
-            normal = phScale3(*travel, 1.0f / -travelLength);
+            normal = phDivide3(*travel, -travelLength);
         }
-        position = normal * m_radiusAboutCentroid + nearest;
+        position = phAddScaled(nearest, normal, m_radiusAboutCentroid);
     }
 
     if (m_hasCentroidOffset) {

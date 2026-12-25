@@ -53,7 +53,7 @@ extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
                                        unsigned int, unsigned int);          // @ 0x8214B8D8
 
-extern void pongCreature_EnlargeBound(void* creature);          // @ 0x820C56B0 (was game_56B0)
+extern void pongCreature_EnlargeBound(void* creature);          // @ 0x820C56B0
 
 namespace {
 
@@ -99,7 +99,7 @@ void SetIdentity(float (*matrix)[4]) {
 // ── Slot ────────────────────────────────────────────────────────────────────
 
 /**
- * pongPlayer_SetSlot @ 0x8218B6F0 | size: 0x3DC (was pongPlayer_B6F0_g)
+ * pongPlayer_SetSlot @ 0x8218B6F0 | size: 0x3DC
  *
  * Gives the player and everything that belongs to it the slot 0 or 1 (another
  * value keeps the old one), then resets and activates the player.
@@ -206,7 +206,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     player->m_rememberedServeSpeed = 0.65f;  // @ 0x825C8110
 }
 
-/** pongPlayer_StartCloth @ 0x8218BAD0 | size: 0x64 (was game_BAD0) */
+/** pongPlayer_StartCloth @ 0x8218BAD0 | size: 0x64 */
 void pongPlayer_StartCloth(pongPlayer* player) {
     pongCreature* const creature = player->m_creature;
     const int32_t slot = player->m_inputSlotIdx;
@@ -217,7 +217,7 @@ void pongPlayer_StartCloth(pongPlayer* player) {
 }
 
 /**
- * pongPlayer_ShowAccessories @ 0x8218BBE0 | size: 0xF8 (was pongPlayer_BBE0_g)
+ * pongPlayer_ShowAccessories @ 0x8218BBE0 | size: 0xF8
  *
  * Fades the accessories in (section non-zero) or out, at once in play mode 7.
  */
@@ -297,7 +297,7 @@ void pongPlayer_Deactivate(pongPlayer* player) {
     rage_DebugLog("EXIT pongPlayer::Deactivate()");
 }
 
-/** pongPlayer_AddToLevel @ 0x8218E890 | size: 0x90 (was game_E890) */
+/** pongPlayer_AddToLevel @ 0x8218E890 | size: 0x90 */
 void pongPlayer_AddToLevel(pongPlayer* player) {
     pongCreature_EnlargeBound(player->m_creature);
     for (int32_t i = 0; i < player->m_accessoryCount; ++i)
@@ -311,7 +311,7 @@ void pongPlayer_AddToLevel(pongPlayer* player) {
     }
 }
 
-/** pongPlayer_RemoveFromLevel @ 0x8218E920 | size: 0x188 (was game_E920) */
+/** pongPlayer_RemoveFromLevel @ 0x8218E920 | size: 0x188 */
 void pongPlayer_RemoveFromLevel(pongPlayer* player) {
     rage::phSimulator* const simulator = rage::phSimulator_Current();
     pongCreature* const creature = player->m_creature;
@@ -334,7 +334,7 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
 
 // ── Reset ───────────────────────────────────────────────────────────────────
 
-/** pongPlayer_Reset @ 0x8218BEE0 | size: 0x7AC (was pongPlayer_BEE0_g). Back to how a player is before a point. */
+/** pongPlayer_Reset @ 0x8218BEE0 | size: 0x7AC. Back to how a player is before a point. */
 void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     g_unk825C8104 = -3.40282347e+38f;
     if (isFullReset) {

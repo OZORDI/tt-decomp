@@ -28,7 +28,7 @@ void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float timeLeft, flo
     if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player))
         return;
     pongMover* mover = player->m_creature->m_mover;
-    mover->m_unk1C = 1.0f;
+    mover->m_targetShare = 1.0f;
     mover->m_topSpeed = topSpeed;
     mover->m_topSpeedSquared = topSpeed * topSpeed;
     if (mover->m_flags & 2)

@@ -15,6 +15,7 @@
 #include "game/match/match_timing.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_net_data.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/table_dims.hpp"
 
 #include <cfloat>
@@ -27,7 +28,6 @@ extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
 extern float    g_lastBallHitTime;         // @ 0x82606574  time of the hit
 extern float    g_ballHitTime;             // @ 0x8260657C
 extern float    g_gravity[];               // @ 0x825CBCE0  gravity
-extern uint8_t  g_cheatStates[];           // @ 0x825C5EC8  options; [0x30] big ball
 
 extern "C" int32_t g_postHitVelocityCalls;  // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
 float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPower for the last hit
@@ -59,13 +59,13 @@ float Dot(const vec3& a, const vec3& b) {
 }
 /** With the unused fourth component of the vector unit, which is not always 0. */
 vec3 Cross(const vec3& a, const vec3& b) {
-    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a._pad * b._pad - a._pad * b._pad };
+    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a.w * b.w - a.w * b.w };
 }
 vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
-    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a._pad + b._pad * scale };
+    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a.w + b.w * scale };
 }
 vec3 Scaled(const vec3& v, float scale) {
-    return { v.x * scale, v.y * scale, v.z * scale, v._pad * scale };
+    return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
 }
 
 bool HasSameSign(float a, float b) {
@@ -80,7 +80,7 @@ float WrapAngle(float angle) {
 
 /** The height above which the ball clears the net: more for the big ball. */
 float NetTop() {
-    const bool isBigBall = g_cheatStates[0x30] && IsOfflineMatch();
+    const bool isBigBall = g_cheatStates[CHEAT_BIG_BALL].m_bEntered && IsOfflineMatch();
     const pongTableDims* const table = TableDims();
     return table->m_surfaceY + (isBigBall ? table->m_pNet->m_bigBallClearance : table->m_pNet->m_clearance)
          + g_extraNetHeight;
@@ -555,7 +555,7 @@ bool pongShot::ComputePostHitVelocity(const vec3* ball, const vec3* target, floa
 
 // ── The hit ─────────────────────────────────────────────────────────────────
 
-/** pongShot::OnHit @ 0x82282758 | size: 0x90 (was pg_2758_w) */
+/** pongShot::OnHit @ 0x82282758 | size: 0x90 */
 void pongShot::OnHit() {
     g_currentInputSlot = m_slot;
     g_lastBallHitTime = GetMatchTiming()->m_time;
@@ -620,7 +620,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
 }
 
 /**
- * pongShot::PostSpinMessage @ 0x82282C50 | size: 0x21C (was pg_2C50_fw)
+ * pongShot::PostSpinMessage @ 0x82282C50 | size: 0x21C
  *
  * Tells the others how the ball was spun: 27 to 32 for the kinds of swing 8 to
  * 10, otherwise 26 for a strong side spin and 22 to 25 for the X axis. The

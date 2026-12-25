@@ -74,7 +74,7 @@ bool IsAnySpinButtonDown(const pongPlayer* player) {
 }  // namespace
 
 /**
- * pongPlayer_ChargeSwing @ 0x82193A68 | size: 0xBE0 (was pongPlayer_3A68_g)
+ * pongPlayer_ChargeSwing @ 0x82193A68 | size: 0xBE0
  *
  * Turns the strength of the four spin directions, each 0 to 1, into spin and
  * force of the shot and takes what they cost from the meter. A serve gets its
@@ -262,7 +262,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
 }
 
 /**
- * pongPlayer_IsSpinTooEarly @ 0x82194648 | size: 0xD4 (was game_4648)
+ * pongPlayer_IsSpinTooEarly @ 0x82194648 | size: 0xD4
  *
  * Whether a spin button is held while the swing is still running and the ball
  * is in none of the zones of IsZoneOfGroup.
@@ -276,7 +276,7 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
 }
 
 /**
- * pongPlayer_AimAgainstSpin @ 0x82194720 | size: 0x4E4 (was pongPlayer_4720_g)
+ * pongPlayer_AimAgainstSpin @ 0x82194720 | size: 0x4E4
  *
  * The spin of the ball that comes in pushes the return to the side and up or
  * down. A spin of the own shot that works against it reduces that. The push
@@ -371,7 +371,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
 }
 
 /**
- * pongSwingTracker::GetPressure @ 0x8219FDD0 | size: 0x280 (was pongPlayer_FDD0_g)
+ * pongSwingTracker::GetPressure @ 0x8219FDD0 | size: 0x280
  *
  * How much a fast ball troubles the player: 0 below a speed of 18, more the
  * faster it is and the further the player is from the end of the area to stand

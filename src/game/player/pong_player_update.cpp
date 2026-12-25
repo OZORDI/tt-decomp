@@ -423,7 +423,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     pongBlender* const blender = player->m_creature->m_blender;
     const bool isMoving = blender->m_locomotion && blender->m_locomotion->m_isEnabled;
     if (!(isMoving && isSettled && !blender->IsPlayingAlternative())
-        && !g_pAudioTuning->m_playsFootSoundsAtRest) {
+        && !g_pAudioTuning->m_alwaysUseProceduralFootsteps) {
         return;
     }
 
@@ -450,13 +450,13 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
         int sound = msgAudio::kFootSideStep;
         if (!isServing) {
             const float random = NextRandomFraction();
-            const float chanceA = tuning.m_footSoundChances[0];
+            const float chanceA = tuning.m_rallyFootworkProbabilities[0];
             if (random < chanceA)
                 sound = msgAudio::kFootContact;
-            else if (!(random < tuning.m_footSoundChances[1] + chanceA))
+            else if (!(random < tuning.m_rallyFootworkProbabilities[1] + chanceA))
                 sound = msgAudio::kFootScuff;
         }
-        if (g_gameTime - feet.m_lastSoundTime > tuning.m_minFootSoundInterval) {
+        if (g_gameTime - feet.m_lastSoundTime > tuning.m_footworkMinTime) {
             PostGameMessagef(sound, SlotMask(player->m_inputSlotIdx), "ffff", 1.0f, 1.0f, 1.0f, 1.0f);
             feet.m_lastSoundTime = g_gameTime;
         }

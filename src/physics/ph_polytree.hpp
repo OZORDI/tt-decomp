@@ -25,23 +25,24 @@ void FixupResourcePointer(void* node);       // @ 0x82121B00 (was snListNode_Ini
 
 // ── Layout ──────────────────────────────────────────────────────────────────
 
-/** A cell. Bit 0 of the word tells a leaf from a pointer to the children. */
+/**
+ * A cell. Bit 0 of the word tells a leaf from a pointer to the children. The original stores the two numbers of a
+ * leaf as halves; here they are parts of the word, so that the bit is the same one in either byte order.
+ */
 union phPolytreeCell {
     uint32_t m_pChildren;  // phPolytreeCell[]; the word before the array is its length
-    struct {
-        uint16_t m_first;         // +0x00  in phPolytree::m_pIndices; 0xFFFF for an empty leaf
-        uint16_t m_countAndLeaf;  // +0x02  number of polygons * 2 + 1
-    };
+    uint32_t m_leaf;       // place of the first polygon in phPolytree::m_pIndices << 16 | number of polygons * 2 + 1
 
-    bool IsLeaf() const { return (m_pChildren & 1) != 0; }
-    int  PolygonCount() const { return m_countAndLeaf >> 1; }
+    bool IsLeaf() const { return (m_leaf & 1) != 0; }
+    int  FirstPolygon() const { return static_cast<int>(m_leaf >> 16); }
+    int  PolygonCount() const { return static_cast<int>((m_leaf & 0xFFFF) >> 1); }
     phPolytreeCell* Child(int index) const {
         return phGuestPtr<phPolytreeCell>(m_pChildren + index * static_cast<uint32_t>(sizeof(phPolytreeCell)));
     }
-    void SetEmpty() {
-        m_countAndLeaf = 1;
-        m_first = 0xFFFF;
+    void SetLeaf(uint32_t firstPolygon, uint32_t polygonCount) {
+        m_leaf = (firstPolygon << 16) | ((polygonCount << 1) & 0xFFFF) | 1;
     }
+    void SetEmpty() { SetLeaf(0xFFFF, 0); }
 };
 static_assert(sizeof(phPolytreeCell) == 4, "phPolytreeCell");
 
@@ -53,13 +54,13 @@ struct phPolytree {
     uint32_t m_pIndices;      // +0x10  uint16_t[], the polygons of the leaves
     int32_t  m_indexCount;    // +0x14
     float    m_stepSize;      // +0x18  a segment walk goes half of this into the next cell
-    uint8_t  m_pad1C[4];      // +0x1C
+    uint8_t  m_paddingAfterStepSize[4];  // +0x1C
     phVec4   m_boxMin;        // +0x20
     phVec4   m_boxMax;        // +0x30
     int32_t  m_maxHeight;     // +0x40  only for the tools, as the next two
     int32_t  m_maxPerCell;    // +0x44  polygons
     float    m_maxDuplication;  // +0x48  how often a polygon may be listed on average
-    uint32_t m_unk4C;         // +0x4C
+    uint32_t m_reservedAfterMaxDuplication;  // +0x4C  only cleared, purpose unknown
 };
 PH_CHECK_OFFSET(phPolytree, m_boxMin, 0x20);
 static_assert(sizeof(phPolytree) == 0x50, "phPolytree");
@@ -83,8 +84,8 @@ template <class Tree> struct phPolytreeArray {
     int32_t m_capacity;   // +0x00  0: the items are not owned
     int32_t m_count;      // +0x04
     void*   m_pItems;     // +0x08
-    int32_t m_unk0C;      // +0x0C
-    int32_t m_unk10;      // +0x10
+    int32_t m_reservedAfterItems;  // +0x0C  only cleared, purpose unknown
+    int32_t m_reservedAtEnd;  // +0x10  only cleared, purpose unknown
 
     phPolytreeArray() { Reset(); }
     ~phPolytreeArray() { Reset(); }
@@ -100,8 +101,8 @@ template <class Tree> struct phPolytreeArray {
         }
         m_count = 0;
         m_capacity = 0;
-        m_unk0C = 0;
-        m_unk10 = 0;
+        m_reservedAfterItems = 0;
+        m_reservedAtEnd = 0;
     }
 };
 
@@ -211,7 +212,7 @@ template <class Tree> struct phPolytreeCode {
         if (cell->IsLeaf()) {
             int count = Work::polygonCount;
             for (int i = 0; count < Tree::MaxPolygons() && i < cell->PolygonCount(); i++) {
-                const int polygon = Work::indices[cell->m_first + i];
+                const int polygon = Work::indices[cell->FirstPolygon() + i];
                 if (phBitSet_TestAndSet(Work::polygonIsListed, polygon) || (withBox && !TouchesBox(polygon))) {
                     continue;
                 }
@@ -486,7 +487,7 @@ template <class Tree> struct phPolytreeCode {
                 return false;
             }
             for (int i = 0; i < cell->PolygonCount(); i++) {
-                const int index = Work::indices[cell->m_first + i];
+                const int index = Work::indices[cell->FirstPolygon() + i];
                 if (phBitSet_TestAndSet(Work::polygonIsListed, index)) {
                     // Tested in an earlier leaf; the hit may be in this one.
                     if (hit != nullptr && hasHit && hit->m_part == index && hit->m_t <= 1.0f) {
@@ -508,7 +509,7 @@ template <class Tree> struct phPolytreeCode {
                 hit->m_normal = polygonHit.m_normal;
                 hit->m_t = polygonHit.m_t;
                 hit->m_depth = polygonHit.m_depth;
-                hit->m_unk3C = polygonHit.m_unk3C;
+                hit->m_reservedAfterMaterial = polygonHit.m_reservedAfterMaterial;
                 hit->m_part = static_cast<uint16_t>(index);
                 hit->m_feature = polygonHit.m_feature;
                 hit->m_startsOutside = polygonHit.m_startsOutside;
@@ -616,7 +617,7 @@ template <class Tree> struct phPolytreeCode {
         tree->m_maxDuplication = 3.0f;
         tree->m_maxHeight = 8;
         tree->m_maxPerCell = 15;
-        tree->m_unk4C = 0;
+        tree->m_reservedAfterMaxDuplication = 0;
     }
 
     /**
@@ -641,14 +642,12 @@ template <class Tree> struct phPolytreeCode {
             return cellsLeft;
         }
         fiAsciiTokenizer_CheckToken(tokenizer, "t", true);
-        cell->m_countAndLeaf = static_cast<uint16_t>(phTokenizer_GetInt(tokenizer) << 1);
-        cell->m_pChildren |= 1;
-        cell->m_first = static_cast<uint16_t>(Work::loadPosition);
-        cell->m_pChildren |= 1;
+        const uint32_t polygonCount = static_cast<uint32_t>(phTokenizer_GetInt(tokenizer));
+        cell->SetLeaf(static_cast<uint32_t>(Work::loadPosition), polygonCount);
         Work::loadPosition += cell->PolygonCount();
         for (int i = 0; i < cell->PolygonCount(); i++) {
             const uint16_t polygon = static_cast<uint16_t>(phTokenizer_GetInt(tokenizer));
-            Work::indices[cell->m_first + i] = polygon;
+            Work::indices[cell->FirstPolygon() + i] = polygon;
         }
         return cellsLeft - 1;
     }

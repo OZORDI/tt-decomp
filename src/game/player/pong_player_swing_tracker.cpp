@@ -63,7 +63,7 @@ void pongSwingTracker::ProcessInputVector(uint8_t flags, float x, float y, float
     alignas(16) const vec3 target = entry->GetTargetPosition(0);
     const vec3& offset = entry->m_tableTargetKick;
     m_position = { target.x + offset.x, target.y + offset.y, target.z + offset.z,
-                   target._pad + offset._pad };
+                   target.w + offset.w };
 
     const float side = FieldAt<float>(MatchSlots()->GetPlayerMatrix(m_pOwner->m_inputSlotIdx), 0x38);
     const int32_t direction = side * inputX >= 0.0f ? -1 : 1;
@@ -132,7 +132,7 @@ void pongSwingTracker::FinalizeServeSetup() {
 }
 
 /**
- * pongSwingTracker::StopVibration @ 0x8219FCD8 | size: 0xF4 (was ref_fi_FCD8)
+ * pongSwingTracker::StopVibration @ 0x8219FCD8 | size: 0xF4
  *
  * Ends the vibration of the controller of a person.
  */

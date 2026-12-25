@@ -6,25 +6,27 @@ The goal is source code that does exactly what the original does and reads as if
 
 ## Status
 
-As of 23 December 2026. The image holds 16,653 functions. 11,884 of them belong to the game and the engine; the rest are Microsoft and RAD libraries, which are not decompiled ([list](docs/LIBRARY_CODE.md)).
+As of 25 December 2026. The image holds 16,653 functions. 11,884 of them belong to the game and the engine; the rest are Microsoft and RAD libraries, which are not decompiled ([list](docs/LIBRARY_CODE.md)).
 
 |Game and engine functions|Count|
 |-|-|
-|With code of their own|9,446 (79.5%, or 89.3% by size)|
-|Without own code, checked: made by the compiler, by a template or identical to another|about 1,250|
-|Without own code, probably covered, proof still weak|about 320|
-|Not settled: covered by shared code or still missing|about 860|
+|With code of their own|9,464|
+|Covered by other code: made by the compiler, by a template or identical to another|2,410|
+|Code exists, evidence being repeated|10|
+|Proven to do what the original does|about 8,650 (73%)|
+|Passed a test that did not compare everything, to be repeated|1,563|
+|Not proven yet|1,667|
 
 **What works**
 
 - The whole program compiles and links on macOS (Apple Silicon) without undefined names.
-- It runs through its start-up: managers, physics, all 14 game states and the front end.
+- It runs through its start-up: managers, physics, all 14 game states and the front end, and keeps running frame after frame.
 
 **What does not work yet**
 
-- **It is not playable.** It stops in the first frame, and there is no picture or sound: the host versions of Direct3D, XAudio and Bink mostly do nothing ([details](docs/LINKING.md)).
-- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. In the last full test about 4,250 of 9,745 results matched and about 5,500 were not proven: real bugs, tests that ran too little of the code, and false alarms. Many have been fixed since, and a new count with a better tester is under way.
-- The original game files are in Xbox 360 format and cannot be loaded yet.
+- **It is not playable.** The window opens but shows no picture of the game yet, there is no sound, and a match cannot start because the characters are not loaded ([details](docs/LINKING.md)).
+- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 1,667 functions that proof is missing: some still differ, for others the test reaches too little of the code. They are mostly the large ones. Another 1,563 passed, but their tests did not compare every call or accepted small differences in floating point numbers. They are being repeated with a stricter tester.
+- The original game files are in Xbox 360 format. They are converted ahead of time by separate scripts, which do not cover everything yet. The files themselves are not part of this repository.
 - Some code still shows where it came from: raw offsets, `unk` names and calls by slot number. It is being cleaned up step by step.
 
 ## Building

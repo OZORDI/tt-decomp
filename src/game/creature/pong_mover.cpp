@@ -34,7 +34,7 @@ void TurnRound(float* matrix) {
 pongMover::pongMover(const rage::ResourceMap& map) {
     m_posX = 0.0f;
     m_posZ = 0.0f;
-    for (float* value : {&m_timeLeft, &m_unk1C, &m_stickX, &m_stickZ, &m_lastStickX, &m_lastStickZ}) {
+    for (float* value : {&m_timeLeft, &m_targetShare, &m_stickX, &m_stickZ, &m_lastStickX, &m_lastStickZ}) {
         *value = 0.0f;
     }
     m_inputX = 0.0f;
@@ -64,7 +64,7 @@ void pongMover::Reset(bool isLocalPlayer) {
 
     m_posX = rest[12];
     m_posZ = rest[14];
-    for (float* value : {&m_timeLeft, &m_unk1C, &m_stickX, &m_stickZ, &m_lastStickX, &m_lastStickZ}) {
+    for (float* value : {&m_timeLeft, &m_targetShare, &m_stickX, &m_stickZ, &m_lastStickX, &m_lastStickZ}) {
         *value = 0.0f;
     }
     m_inputX = 0.0f;
@@ -129,7 +129,7 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
     }
 }
 
-/** Matrix_IsIdentity @ 0x820C3C70 (was game_3C70) | size: 0xD4 */
+/** Matrix_IsIdentity @ 0x820C3C70 | size: 0xD4 */
 uint8_t Matrix_IsIdentity(const float* matrix) {
     for (int row = 0; row < 4; row++) {
         const float* const identityRow = &g_identityMatrix.m_aRows[row].x;

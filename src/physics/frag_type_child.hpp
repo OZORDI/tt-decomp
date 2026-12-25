@@ -41,7 +41,7 @@ struct fragTypeChildLayout {
     uint32_t m_pBreakEvents;               // +0x0AC
     evtPlayerLayout m_collisionPlayer; // +0x0B0
     evtPlayerLayout m_breakPlayer;     // +0x17C
-    uint32_t m_pad248[2];                  // +0x248
+    uint32_t m_reservedAfterBreakPlayer[2];  // +0x248  purpose unknown
 };
 static_assert(sizeof(fragTypeChildLayout) == 0x250, "fragTypeChildLayout");
 
@@ -69,7 +69,7 @@ struct fragTypeLayout {
     enum Flags : uint8_t {
         kNeedsCacheEntry = 1 << 0,     // to move: several groups, or the first bone can turn
         kHasTurningChildren = 1 << 1,  // some child is on a bone that can turn
-        kUnkBit2 = 1 << 2,             // from flag 1 << 2 of the skeleton data
+        kHasJointFrames = 1 << 2,      // some bone has rotations of its own, see AnimSkeletonData
         kCloneBoundPartsInCache = 1 << 3,
     };
     static constexpr uint8_t kNoArtAsset = 0xFF;
@@ -106,13 +106,13 @@ struct fragTypeLayout {
     uint8_t  m_damageRegions;      // +0x1AD  each has its own health; they come first, for the first child
     uint8_t  m_placedChildCount;   // +0x1AE  children placed at a bone
     uint8_t  m_flags;              // +0x1AF
-    uint32_t m_unk1B0;             // +0x1B0
+    uint32_t m_reservedAfterFlags;  // +0x1B0  purpose unknown
     uint32_t m_pSkeletons[2];      // +0x1B4  AnimSkeleton; may be null
     uint8_t  m_entityClass;        // +0x1BC  what a function of the manager makes of the name
     uint8_t  m_becomeRope;         // +0x1BD
     uint8_t  m_artAssetId;         // +0x1BE
     uint8_t  m_attachBottomEnd;    // +0x1BF
-    uint32_t m_unk1C0[4];          // +0x1C0
+    uint32_t m_reservedAtEnd[4];   // +0x1C0  purpose unknown
 };
 static_assert(offsetof(fragTypeLayout, m_groupCount) == 0x1AA, "fragTypeLayout");
 static_assert(offsetof(fragTypeLayout, m_attachBottomEnd) == 0x1BF, "fragTypeLayout");

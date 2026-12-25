@@ -65,14 +65,14 @@ struct pongBlender : public rage::datBase, public pongMessageSink {
     void Reset();                                         // @ 0x820CBBC8
 
     // ── What plays now (pong_player_state.cpp) ─────────────────────────
-    bool IsSwinging() const;                              // @ 0x820CD550 (was IsSwingTimerActive)
-    bool IsServing() const;                               // @ 0x820CD598 (was IsRecovering)
-    bool IsJunkSwinging() const;                          // @ 0x820CD5F0 (was IsSwingPhaseBlocked)
-    bool IsEmoting() const;                               // @ 0x820CD660 (was IsCreatureStateReady)
-    bool IsReactingToPoint() const;                       // @ 0x820CD6B8 (was IsCreatureState2Active)
-    bool CanStartJunkSwing() const;                       // @ 0x820CC3C8 (was CanAcceptSwingInput)
-    bool IsAnticipating() const;                          // @ 0x820CDCD8 (was IsBeforeSwingPeak)
-    bool IsPastBlendOut() const;                          // @ 0x820CDA58 (was IsSwingApexReached)
+    bool IsSwinging() const;                              // @ 0x820CD550
+    bool IsServing() const;                               // @ 0x820CD598
+    bool IsJunkSwinging() const;                          // @ 0x820CD5F0
+    bool IsEmoting() const;                               // @ 0x820CD660
+    bool IsReactingToPoint() const;                       // @ 0x820CD6B8
+    bool CanStartJunkSwing() const;                       // @ 0x820CC3C8
+    bool IsAnticipating() const;                          // @ 0x820CDCD8
+    bool IsPastBlendOut() const;                          // @ 0x820CDA58
     bool IsSwingSystemIdle() const;                       // @ 0x820CDDC0
     bool IsInReturnPosition() const;                      // @ 0x820CDE98
     /** How far the running clip moved the creature. @ 0x820CD7B0 */

@@ -43,9 +43,9 @@ extern void*    g_messageSinks[256];    // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[];  // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 
-extern void pongMover_UpdateVelocity(void* physicsBound);                   // @ 0x820CA080 (was phBoundCapsule_A080_g)
-extern void gdBallPredictManager_BlendToTarget(void* queue);                // @ 0x821D3410 (was pongLerpQueue_3410_g)
-extern void pongCreature_UpdateReplay(void* creature);                      // @ 0x820C59C0 (was pongCreature_59C0_g)
+extern void pongMover_UpdateVelocity(void* physicsBound);                   // @ 0x820CA080
+extern void gdBallPredictManager_BlendToTarget(void* queue);                // @ 0x821D3410
+extern void pongCreature_UpdateReplay(void* creature);                      // @ 0x820C59C0
 extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
 extern void* g_pMatchData;                                                  // @ 0x825EAB2C
 extern void* g_pCameraMgr;                                                  // @ 0x8260641C
@@ -89,7 +89,7 @@ void pongPlayer::UpdateReplay() {
 }
 
 /**
- * pongBlender::SelectSwing @ 0x820CBF18 (was pongPlayer_BF18_g) | size: 0x3A4
+ * pongBlender::SelectSwing @ 0x820CBF18 | size: 0x3A4
  *
  * Picks the swing to play and stores the outcome in m_swingSelectResult, which
  * is also the return value:
@@ -156,7 +156,7 @@ int32_t pongBlender::SelectSwing(const uint32_t* swingFlags, float strength, boo
 }
 
 /**
- * pongPlayer_SetPlayMode @ 0x82195C00 (was pongPlayer_5C00_g) | size: 0x14C
+ * pongPlayer_SetPlayMode @ 0x82195C00 | size: 0x14C
  *
  * Changes the play mode. Every mode but 1 first drops the creature's queued
  * swing. A real change clears the action state of a player that is not driven
@@ -191,7 +191,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
 }
 
 /**
- * pongPlayer::EndTrails @ 0x821987B0 | size: 0x90 (was UpdateCreatureSlotAnims)
+ * pongPlayer::EndTrails @ 0x821987B0 | size: 0x90
  *
  * Goes over the trails that have points. With resetFlag set they are cleared at
  * once, otherwise they start to fade out.
@@ -213,7 +213,7 @@ void pongPlayer::EndTrails(uint8_t resetFlag) {
 }
 
 /**
- * pongPlayer::RegisterMessageSinks @ 0x8218BB38 | size: 0xA4 (was RegisterDebugDrawEntries)
+ * pongPlayer::RegisterMessageSinks @ 0x8218BB38 | size: 0xA4
  *
  * Appends up to three objects to the list of message sinks: the reticle at
  * +0x1840, the look-at controller of the creature if it has one, and this
@@ -237,7 +237,7 @@ void pongPlayer::RegisterMessageSinks() {
 }
 
 /**
- * pongPlayer::UpdatePaddleMatrix @ 0x82194C08 | size: 0xA8 (was UpdateOpponentBoundTransform)
+ * pongPlayer::UpdatePaddleMatrix @ 0x82194C08 | size: 0xA8
  *
  * Puts the paddle where the attachment of the character holds it, in its matrix
  * at +0x20.
@@ -259,7 +259,7 @@ void pongPlayer::UpdatePaddleMatrix() {
 }
 
 /**
- * pongPlayer_IsServing @ 0x8218C690 | size: 0x118 (was game_C690)
+ * pongPlayer_IsServing @ 0x8218C690 | size: 0x118
  *
  * In training only slot 0 serves, and only in the two drills for the serve.
  * Otherwise the match data tell. (For a spectator the original also casts the

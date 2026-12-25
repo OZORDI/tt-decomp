@@ -9,9 +9,9 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
+extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480
 void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
 extern void* g_pMatchData;          // @ 0x825EAB2C  the match score
 
@@ -99,7 +99,7 @@ void MatchScore::SetExchanged(const netMatchState* source) {
     }
 }
 
-/** MatchScore::GetPlayedGameCount @ 0x82100F58 | size: 0xEC (was game_0F58) */
+/** MatchScore::GetPlayedGameCount @ 0x82100F58 | size: 0xEC */
 int MatchScore::GetPlayedGameCount() const {
     int count = 0;
     for (int i = 0; i < kGameSlots; ++i) {

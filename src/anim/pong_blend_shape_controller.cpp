@@ -11,12 +11,12 @@
 #include "game/data/player_slots.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 
 #include <cmath>
 #include <cstring>
 #include <vector>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, no-op in the shipped game
 extern void* g_pPlayerMgr;                        // @ 0x82606430
 
 namespace {

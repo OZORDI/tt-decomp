@@ -54,7 +54,7 @@ sysParam g_dirtyPlayerOption("dirtyPlayerAssert");      // @ 0x825CAF18
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
-extern "C" int32_t Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
+extern "C" int32_t Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 
 extern "C" void rage_free(void* memory);                // @ 0x820C00C0
 extern "C" void XMemFreeDefault(void* memory, uint32_t attributes);  // @ 0x82566C20
@@ -122,7 +122,7 @@ void PlaceMissing(int32_t side) {
 
 // ── Construction ────────────────────────────────────────────────────────────
 
-/** plrPlayerMgr::CharacterStream::CharacterStream @ 0x821883B0 | size: 0x28 (was phJoint3Dof_83B0_2hr) */
+/** plrPlayerMgr::CharacterStream::CharacterStream @ 0x821883B0 | size: 0x28 */
 plrPlayerMgr::CharacterStream::CharacterStream() :
     m_pBuffer(nullptr), m_character(-1), m_variation(-1), m_bReady(0), m_bLoading(0), m_pLoad(nullptr),
     m_pPlayer(nullptr) {}
@@ -136,7 +136,7 @@ void plrPlayerMgr::ClearRequests() {
     }
 }
 
-/** plrPlayerMgr::plrPlayerMgr @ 0x82188BE8 | size: 0x154 (was phJoint3Dof_8BE8_fw) */
+/** plrPlayerMgr::plrPlayerMgr @ 0x82188BE8 | size: 0x154 */
 plrPlayerMgr::plrPlayerMgr() {
     g_pPlayerMgr = this;
     ClearRequests();
@@ -178,7 +178,7 @@ const char* plrPlayerMgr::GetTypeName() const {
     return "plrPlayerMgr";
 }
 
-/** plrPlayerMgr::Initialize @ 0x82188DD8 | size: 0x5FC (was plrPlayerMgr_vfn_23) */
+/** plrPlayerMgr::Initialize @ 0x82188DD8 | size: 0x5FC */
 void plrPlayerMgr::Initialize() {
     constexpr uint32_t kSinkGroups = 0x82;
     RegisterMessageSink(this, kSinkGroups);
@@ -243,7 +243,7 @@ void plrPlayerMgr::Initialize() {
 }
 
 /**
- * plrPlayerMgr::OnSequenceEntered @ 0x8218AED0 | size: 0x6C (was pongPlayer_AED0_p39)
+ * plrPlayerMgr::OnSequenceEntered @ 0x8218AED0 | size: 0x6C
  *
  * Only the log line depends on whether the sequence is one of the manager's.
  */
@@ -257,7 +257,7 @@ void plrPlayerMgr::OnSequenceEntered(const plrPlayerMgr* manager, int controller
     rage_DebugLog("controller %d: got callback for unknown sequence %s", controller, sequence->m_pName);
 }
 
-/** plrPlayerMgr::Terminate @ 0x821893D8 | size: 0xEC (was plrPlayerMgr_vfn_24) */
+/** plrPlayerMgr::Terminate @ 0x821893D8 | size: 0xEC */
 void plrPlayerMgr::Terminate() {
     UnregisterMessageSink(this);
     m_pPlayers[0] = nullptr;
@@ -284,7 +284,7 @@ void plrPlayerMgr::Terminate() {
     sysIpcHandle_Close(m_hQuitDoneEvent);
 }
 
-/** plrPlayerMgr::Reset @ 0x821894C8 | size: 0x80 (was plrPlayerMgr_vfn_25) */
+/** plrPlayerMgr::Reset @ 0x821894C8 | size: 0x80 */
 void plrPlayerMgr::Reset() {
     for (pongPlayer* player : m_pPlayers) {
         if (player != nullptr) {
@@ -296,7 +296,7 @@ void plrPlayerMgr::Reset() {
 
 // ── Each frame ──────────────────────────────────────────────────────────────
 
-/** plrPlayerMgr::Update @ 0x82189548 | size: 0xB8 (was plrPlayerMgr_vfn_27) */
+/** plrPlayerMgr::Update @ 0x82189548 | size: 0xB8 */
 void plrPlayerMgr::Update() {
     for (pongPlayer* player : m_pPlayers) {
         if (player != nullptr) {
@@ -311,7 +311,7 @@ void plrPlayerMgr::Update() {
     UpdatePlayers(isEnabled, SLOT_COUNT);
 }
 
-/** plrPlayerMgr::UpdatePlayers @ 0x82189600 | size: 0x138 (was plrPlayerMgr_vfn_31) */
+/** plrPlayerMgr::UpdatePlayers @ 0x82189600 | size: 0x138 */
 void plrPlayerMgr::UpdatePlayers(const bool* isEnabled, int count) {
     for (int i = 0; i < count; ++i) {
         if (isEnabled[i] && m_pPlayers[i] != nullptr) {
@@ -322,7 +322,7 @@ void plrPlayerMgr::UpdatePlayers(const bool* isEnabled, int count) {
             }
         }
     }
-    g_pShell->m_unk23C = g_frameNumber;
+    g_pShell->m_playerUpdateFrame = g_frameNumber;
     for (int i = 0; i < count; ++i) {
         if (isEnabled[i] && m_pPlayers[i] != nullptr && !IsReplay()) {
             m_pPlayers[i]->Update2();
@@ -330,7 +330,7 @@ void plrPlayerMgr::UpdatePlayers(const bool* isEnabled, int count) {
     }
 }
 
-/** plrPlayerMgr::PostUpdate @ 0x821899E8 | size: 0x88 (was plrPlayerMgr_vfn_28) */
+/** plrPlayerMgr::PostUpdate @ 0x821899E8 | size: 0x88 */
 void plrPlayerMgr::PostUpdate() {
     const bool isReplay = IsReplay();
     for (pongPlayer* player : m_pPlayers) {
@@ -340,7 +340,7 @@ void plrPlayerMgr::PostUpdate() {
     }
 }
 
-/** plrPlayerMgr::Draw @ 0x82189A70 | size: 0x5C (was plrPlayerMgr_vfn_29) */
+/** plrPlayerMgr::Draw @ 0x82189A70 | size: 0x5C */
 void plrPlayerMgr::Draw() {
     for (pongPlayer* player : m_pPlayers) {
         if (player != nullptr) {
@@ -349,7 +349,7 @@ void plrPlayerMgr::Draw() {
     }
 }
 
-/** plrPlayerMgr::DrawDebug @ 0x82189AD0 | size: 0x4 (was plrPlayerMgr_vfn_30) */
+/** plrPlayerMgr::DrawDebug @ 0x82189AD0 | size: 0x4 */
 void plrPlayerMgr::DrawDebug() {
     pcrActivationCategory_DrawDebug();
 }
@@ -364,7 +364,7 @@ void plrPlayerMgr::EndLoad(int slot) {
 }
 
 /**
- * plrPlayerMgr::UpdateLoading @ 0x82189738 | size: 0x2B0 (was plrPlayerMgr_vfn_32)
+ * plrPlayerMgr::UpdateLoading @ 0x82189738 | size: 0x2B0
  *
  * Puts characters that the loader has finished into the game, and starts to
  * load the ones that were asked for.
@@ -409,7 +409,7 @@ void plrPlayerMgr::UpdateLoading() {
     }
 }
 
-/** plrPlayerMgr::Process @ 0x82189B48 | size: 0x28C (was plrPlayerMgr_rtti_9AB0_1) */
+/** plrPlayerMgr::Process @ 0x82189B48 | size: 0x28C */
 void plrPlayerMgr::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kLoadPlayerReq: {
@@ -460,7 +460,7 @@ void plrPlayerMgr::Process(const pongMessage* message) {
 
 // ── Setting up a match ──────────────────────────────────────────────────────
 
-/** plrPlayerMgr::AvoidSameVariation @ 0x82189DD8 | size: 0xEC (was plrPlayerMgr_9DD8_p33). Only in a network match. */
+/** plrPlayerMgr::AvoidSameVariation @ 0x82189DD8 | size: 0xEC. Only in a network match. */
 void plrPlayerMgr::AvoidSameVariation(int slot) {
     if (!g_pGameData->IsOnlineMatch()) {
         return;
@@ -478,7 +478,7 @@ void plrPlayerMgr::AvoidSameVariation(int slot) {
     }
 }
 
-/** plrPlayerMgr::StartReplay @ 0x82189EC8 | size: 0x198 (was pongPlayer_9EC8_g) */
+/** plrPlayerMgr::StartReplay @ 0x82189EC8 | size: 0x198 */
 void plrPlayerMgr::StartReplay() {
     for (int i = 0; i < SLOT_COUNT; ++i) {
         if (pongPlayer* const player = m_pPlayers[i]) {
@@ -514,7 +514,7 @@ void plrPlayerMgr::StartReplay() {
     replay->Init(getSkeleton(0), getSkeleton(1));
 }
 
-/** plrPlayerMgr::SetUpPlayers @ 0x8218AF40 | size: 0x394 (was pongPlayer_AF40) */
+/** plrPlayerMgr::SetUpPlayers @ 0x8218AF40 | size: 0x394 */
 void plrPlayerMgr::SetUpPlayers() {
     gdGameData* const match = MatchSlots();
     pongPlayer* const first  = m_pPlayers[m_slotPlayers[0]];
@@ -577,21 +577,21 @@ static void LoadAll(plrPlayerMgr* manager, int lod) {
     }
 }
 
-/** plrPlayerMgr::LoadAllCharacters @ 0x8218A060 | size: 0xA4 (was game_A060) */
+/** plrPlayerMgr::LoadAllCharacters @ 0x8218A060 | size: 0xA4 */
 void plrPlayerMgr::LoadAllCharacters() {
     rage_DebugLog("\n----- Loading All Hi-Res Characters -----");
     LoadAll(this, 0);
     rage_DebugLog("----- Hi-Res Character Load Complete -----\n");
 }
 
-/** plrPlayerMgr::LoadAllLowResCharacters @ 0x8218A108 | size: 0xA4 (was game_A108) */
+/** plrPlayerMgr::LoadAllLowResCharacters @ 0x8218A108 | size: 0xA4 */
 void plrPlayerMgr::LoadAllLowResCharacters() {
     rage_DebugLog("\n----- Loading All Low-Res Characters -----");
     LoadAll(this, 1);
     rage_DebugLog("----- Low-Res Character Load Complete -----\n");
 }
 
-/** plrPlayerMgr::UnloadCharacter @ 0x8218AE10 | size: 0xBC (was pongPlayer_AE10_g). Destroys the player of a stream, which must have one. */
+/** plrPlayerMgr::UnloadCharacter @ 0x8218AE10 | size: 0xBC. Destroys the player of a stream, which must have one. */
 void plrPlayerMgr::UnloadCharacter(int slot, int lod) {
     const int row = m_slotPlayers[slot];
     CharacterStream& stream = m_streams[row][lod];
@@ -614,7 +614,7 @@ void plrPlayerMgr::UnloadCharacter(int slot, int lod) {
     stream.m_pPlayer = nullptr;
 }
 
-/** plrPlayerMgr::RequestPlayerLoad @ 0x8218A698 | size: 0x2B0 (was pongPlayer_A698) */
+/** plrPlayerMgr::RequestPlayerLoad @ 0x8218A698 | size: 0x2B0 */
 void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int lod, bool isWaiting) {
     const int row = m_slotPlayers[slot];
     CharacterStream& stream = m_streams[row][lod];
@@ -668,14 +668,14 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
     sysIpcSetEvent(m_hRequestEvents[row]);
 }
 
-/** plrPlayerMgr::SetLoading @ 0x8218A438 | size: 0x54 (was pg_A438_g) */
+/** plrPlayerMgr::SetLoading @ 0x8218A438 | size: 0x54 */
 void plrPlayerMgr::SetLoading(int slot, bool isLoading) {
     const int player = m_slotPlayers[slot];
     ScopedLock lock(m_hLoadLocks[player]);
     m_bLoading[player] = isLoading;
 }
 
-/** plrPlayerMgr::StartLoad @ 0x8218A948 | size: 0x204 (was pg_A948) */
+/** plrPlayerMgr::StartLoad @ 0x8218A948 | size: 0x204 */
 void plrPlayerMgr::StartLoad(int slot, int character, int variation, int lod) {
     gdCharData* const data = GetCharacter(character);
     const char* const fileName = data->m_pCreature->m_modelNames[lod][variation];
@@ -707,7 +707,7 @@ void plrPlayerMgr::StartLoad(int slot, int character, int variation, int lod) {
     --g_assetManager.m_folderDepth;
 }
 
-/** plrPlayerMgr::UpdateLoad @ 0x8218AB50 | size: 0x190 (was ke_AB50) */
+/** plrPlayerMgr::UpdateLoad @ 0x8218AB50 | size: 0x190 */
 bool plrPlayerMgr::UpdateLoad(int slot, int lod, bool isWaiting) {
     const int row = m_slotPlayers[slot];
     CharacterStream& stream = m_streams[row][lod];
@@ -739,7 +739,7 @@ bool plrPlayerMgr::UpdateLoad(int slot, int lod, bool isWaiting) {
     return true;
 }
 
-/** plrPlayerMgr::CancelLoad @ 0x8218A1B0 | size: 0xD4 (was pg_A1B0_g) */
+/** plrPlayerMgr::CancelLoad @ 0x8218A1B0 | size: 0xD4 */
 void plrPlayerMgr::CancelLoad(int slot, int lod) {
     CharacterStream& stream = Stream(slot, lod);
     if (!stream.m_bLoading) {
@@ -754,7 +754,7 @@ void plrPlayerMgr::CancelLoad(int slot, int lod) {
     stream.m_pPlayer   = nullptr;
 }
 
-/** plrPlayerMgr::FinishLoad @ 0x8218ACE0 | size: 0x130 (was game_ACE0). The player takes part from now on. */
+/** plrPlayerMgr::FinishLoad @ 0x8218ACE0 | size: 0x130. The player takes part from now on. */
 void plrPlayerMgr::FinishLoad(int slot, int lod) {
     const int row = m_slotPlayers[slot];
     CharacterStream& stream = m_streams[row][lod];
@@ -783,7 +783,7 @@ void plrPlayerMgr::FinishLoad(int slot, int lod) {
 
 // ── The loader ──────────────────────────────────────────────────────────────
 
-/** plrPlayerMgr::StartLoader @ 0x8218A490 | size: 0x150 (was xam_A490_g) */
+/** plrPlayerMgr::StartLoader @ 0x8218A490 | size: 0x150 */
 void plrPlayerMgr::StartLoader() {
     for (int slot = 0; slot < SLOT_COUNT; ++slot) {
         m_hRequestEvents[slot]  = xam_CreateEvent(nullptr, 0, 0, nullptr);
@@ -804,7 +804,7 @@ bool plrPlayerMgr::HasStopped(int slot) {
 }
 
 /**
- * plrPlayerMgr::RunLoader @ 0x821883D8 | size: 0x760 (was pg_83D8_g)
+ * plrPlayerMgr::RunLoader @ 0x821883D8 | size: 0x760
  *
  * The thread. Between two steps it looks whether it should stop.
  */

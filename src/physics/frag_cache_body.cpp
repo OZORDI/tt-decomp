@@ -172,7 +172,7 @@ int BodyBuilder::FindParentBone(const fragTypeChildLayout* child, int bone, int*
 }
 
 bool BodyBuilder::UsesJointRotations() const {
-    return ManagerUnkFlag() && reinterpret_cast<const fragType*>(m_type)->HasFlagBit2();
+    return UsesJointFrames() && reinterpret_cast<const fragType*>(m_type)->HasJointFrames();
 }
 
 void BodyBuilder::AddChild(int index) {
@@ -521,7 +521,7 @@ void fragCacheEntry::CreateArticulatedBody(const fragState* from) {
         return;
     }
     const fragTypeLayout* type = GetType(Inst());
-    if (Inst()->vfn_45() != -1) {
+    if (Inst()->GetArticulationBlocker() != -1) {
         return;
     }
     BodyBuilder builder(this, type, from);

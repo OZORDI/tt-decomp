@@ -12,6 +12,7 @@
 #include "ph_impact_list.hpp"
 #include "ph_polygon_overlap.hpp"
 #include "ph_segment_tests.hpp"
+#include "rage/debug_log.h"
 
 #include <cmath>
 
@@ -19,8 +20,6 @@ extern float g_phNearlyStillDistance;    // @ 0x825C48E0
 
 extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8
 extern "C" float g_cm_frameTime;         // @ 0x825CAEC0
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0
 
 /** The corners of each face, in order around it. @ 0x8202CF10 */
 static const uint16_t kFaceCorners[6][4] = {
@@ -94,7 +93,7 @@ bool phBoundBox::FindImpactsToSphere(phImpactListLayout* impacts) {
     phSegmentHit_Reset(&hit);
     phVec4 positionB = {0.0f, 0.0f, 0.0f, 0.0f};
     bool found = false;
-    const float travelLength = sqrtf(phDot3(localTravel, localTravel));
+    const float travelLength = phLengthFromSquare(phDot3(localTravel, localTravel));
     if (travelLength > 1e-6f) {
         const phVec4 start = localCenter - localTravel;
         if (TestMovingSphere(&start, &localTravel, otherRadius, travelLength, &hit, true)) {

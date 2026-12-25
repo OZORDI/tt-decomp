@@ -82,7 +82,7 @@ void pongCreature::ProcessSwingDecision(const uint32_t* swingFlags, bool reselec
             locomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
             locomotion->m_stopTime = strength;
             locomotion->m_hasStopTarget = true;
-            locomotion->m_stopTarget = {target.x, target.y, target.z, target._pad};
+            locomotion->m_stopTarget = {target.x, target.y, target.z, target.w};
         } else if (pongLocomotionController* const boundLocomotion = pongMover_GetLocomotion(m_mover)) {
             boundLocomotion->m_isMoverIgnored = true;
         }

@@ -60,7 +60,7 @@ void InterpolateGridPosition(const pongGridPoint& point, uint8_t side, vec3* out
     outPosition->x += offset->x;
     outPosition->y += offset->y;
     outPosition->z += offset->z;
-    outPosition->_pad += offset->_pad;
+    outPosition->w += offset->w;
 }
 
 /** pongGridCell::Reset @ 0x8219E748 | size: 0x68 */
@@ -232,7 +232,7 @@ const vec3* pongSwingGrid::UpdateTargetPosition() {
         target->x + m_targetOffset.x,
         target->y + m_targetOffset.y,
         target->z + m_targetOffset.z,
-        target->_pad + m_targetOffset._pad,
+        target->w + m_targetOffset.w,
     };
     return &m_targetPosition;
 }

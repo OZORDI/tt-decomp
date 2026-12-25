@@ -33,10 +33,10 @@ struct plrPropMgr : sgNode {
     ~plrPropMgr() override;                         // [0]  @ 0x823D45C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x823D4630
     void RegisterFields() override;                 // [21] @ 0x823D4730
-    const char* GetTypeName() const override;       // [22] @ 0x823D4668 (was GetKey)
-    void Initialize() override;                     // [23] @ 0x823D47A0 (was AllocateBuffers)
-    void Terminate() override;                      // [24] @ 0x823D47F8 (was FreeBuffers)
-    void Reset() override;                          // [25] @ 0x823D4860 (was ResetPaddles)
+    const char* GetTypeName() const override;       // [22] @ 0x823D4668
+    void Initialize() override;                     // [23] @ 0x823D47A0
+    void Terminate() override;                      // [24] @ 0x823D47F8
+    void Reset() override;                          // [25] @ 0x823D4860
 
     /** Loads the paddle of a character for a player, unless he has it already. @ 0x823D4930 */
     void LoadPaddle(int slot, int character);

@@ -280,7 +280,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
 }
 
 /**
- * gdGameData_GetHitForce @ 0x821C9A10 | size: 0x15C (was game_9A10)
+ * gdGameData_GetHitForce @ 0x821C9A10 | size: 0x15C
  *
  * Stores the force that a swing gets on top of m_forceIncrease of its shot, and
  * returns it. It depends on the level at +0x1888 of the player and on whether
@@ -309,7 +309,7 @@ float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float /*unused1*/,
 }
 
 /**
- * pongShot_LimitSpeed @ 0x82283458 | size: 0x270 (was pongPlayer_3458_g)
+ * pongShot_LimitSpeed @ 0x82283458 | size: 0x270
  *
  * Works out how far the ball flies to the end of the table when it passes
  * over the target, and keeps the shot from getting there in less than
@@ -349,7 +349,7 @@ void pongShot_LimitSpeed(void* header, float* speed, float* force) {
 }
 
 /**
- * pongPlayer_ReadSpinButtons @ 0x82191B10 | size: 0x414 (was pongPlayer_1B10_g)
+ * pongPlayer_ReadSpinButtons @ 0x82191B10 | size: 0x414
  *
  * Collects the four spin directions from the buttons 50 to 53 and the right
  * stick of a person, or from what the computer has chosen, and passes them on
@@ -447,7 +447,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
 }
 
 /**
- * pongPlayer_UpdateTargetIntensity @ 0x82192AE0 | size: 0x1EC (was game_2AE0)
+ * pongPlayer_UpdateTargetIntensity @ 0x82192AE0 | size: 0x1EC
  *
  * Sets where the two intensities of the HUD go after a swing: m_targetIntensity
  * follows how much the last event changed the intensity of the point, and
@@ -487,7 +487,7 @@ void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung) {
 }
 
 /**
- * pongPlayer_SpendMeterForSwing @ 0x821937E0 | size: 0x284 (was pongPlayer_37E0_g)
+ * pongPlayer_SpendMeterForSwing @ 0x821937E0 | size: 0x284
  *
  * Takes the price of a swing in some hit zones off the meter; it depends on
  * how the levels at +0x1888 of the two players differ. What the meter does not
@@ -532,7 +532,7 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
 }
 
 /**
- * pongPlayer_RememberStick @ 0x82196180 | size: 0x140 (was pongPlayer_6180_g)
+ * pongPlayer_RememberStick @ 0x82196180 | size: 0x140
  *
  * Notes the direction of the left stick of a person when a swing starts, for
  * the change that pongPlayer_ForgetStick watches for.

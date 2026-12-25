@@ -65,7 +65,7 @@ struct pcrEmoteBlender;
 struct pcrPostPointBlender;
 struct vec3 {
     float x, y, z;
-    float _pad;  // 16-byte aligned on PPC AltiVec
+    float w;  // fills the vector register, not part of the position
 };
 class fxBoneSpringAnim;  // graphics/fx_body_springs.hpp
 class fxBoobs;
