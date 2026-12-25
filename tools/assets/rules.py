@@ -7,6 +7,9 @@ after loading; its address in the game is given. Members without an entry are po
     "T*[n]"        an array of pointers  "text"     characters up to a zero
     "none"         set when the game runs; becomes null
 
+The rule of a member that is itself an array header of the cloth code (phClothArray) says what the elements are, and that of
+an array of addresses what each of them leads to. of(address, class) gives the members of another object.
+
 T is a class, or u8, u16, u32, i32, f32. Members that hold an address as uint32_t need an entry too.
 """
 
@@ -32,6 +35,31 @@ POINTERS = {
     "rage::phBoundOTGrid": {"m_pCells": "rage::phBoundOctree[m_cellCountZ * m_cellCountX]"},
     "phBoundRef": {"m_address": "rage::phBound"},
     "phPolytree": {"m_pRoot": "phPolytreeCell", "m_pBound": "rage::phBound", "m_pIndices": "u16[m_indexCount]"},
+    # lvlTable 0x82243A68, with the net: 0x823D7E30, 0x823D87B8, 0x8233EDD0, 0x82339BC0, 0x8233A6D8
+    "lvlTable": {"m_instances": "u32[2]", "m_pCloths": "environmentClothLayout", "m_pSphereCollider": "rage::phCollider",
+                 "m_pSphereInstance": "rage::phInst", "m_pSphereBound": "rage::phBound", "m_pSphereArchetype": "rage::phArchetype"},
+    "rage::phCollider": {"m_pInstance": "rage::phInst", "m_pSleep": "none", "m_pMaxPushInstance": "none",
+                         "m_pLastMaxPushInstance": "none"},
+    "environmentClothLayout": {"m_pVtable": "none", "m_pDrawable": "rmcDrawable", "m_pBehavior": "rage::phClothVerletBehavior",
+                               "m_pBound": "rage::phBound", "m_pController": "clothControllerLayout",
+                               "m_pInstance": "phClothVerletInst", "m_pArchetype": "rage::phArchetype"},
+    "phClothVerletInst": {"m_pUnk50": "none"},
+    "clothControllerLayout": {"m_pVtable": "none", "m_pCloth": "rage::phVerletCloth", "m_pDrawable": "rmcDrawable",
+                              "m_pPointOfVertex": "i32[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",
+                              "m_pVertexOfPoint": "i32[of(m_pCloth, 'rage::phVerletCloth')['m_startPositionCount']]",
+                              "m_pPullOffsets": "phVec4[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",
+                              "m_pMaxDistances": "phVec4[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",
+                              "m_pPullFactors": "phVec4[vertices(m_pDrawable, m_lod, m_model, m_geometry)]"},
+    "rage::phVerletCloth": {"m_pInst": "rage::phInst", "m_pEdgeVertices": "i32[2 * m_edgeVertexCount]",
+                            "m_pStartPositions": "phVec4[m_startPositionCount]", "m_pPositions": "phVec4[m_vertexCapacity]",
+                            "m_pLastPositions": "phVec4[m_lastPositionCapacity]", "m_pPolygonOfVertex": "rage::phClothPolygonMap",
+                            "m_pEdges": "rage::phVerletEdge[m_storedEdgeCount]",
+                            "m_pSecondEdges": "rage::phVerletEdge[m_secondEdgeCount]",
+                            "m_pEdgeRangeIndices": "i32[m_edgeRangeIndexCount]", "m_pPartMotions": "phMat44[m_partMotionCount]",
+                            "m_pMotionOfPart": "i32[m_motionOfPartCount]", "m_collisionParts": "i32[m_count]",
+                            "m_verticesOfPart": "rage::phClothArray[m_count]", "m_edgeRanges": "i32[m_count]"},
+    "rage::phClothArray": {"m_pElements": "i32[m_count]"},              # in m_verticesOfPart
+    "rage::phClothPolygonMap": {"m_pCurrent": "u16[m_currentCount]", "m_pStart": "u32[m_startCount]", "m_unk10": "u32[m_unk14]"},
     # rmcDrawable 0x8225CAC0, pongDrawable 0x82224AD8
     "rmcDrawable": {"m_pBoneBuffers": "none", "m_pBoneMemory": "none", "m_pBoneMatrices": "none", "m_pPreviousBoneMatrices": "none"},
     "pongDrawable": {"m_pBound": "rage::phBound"},

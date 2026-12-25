@@ -217,6 +217,12 @@ class Image:
                 table[:, at:at + size] = source[:, at:at + size].reshape(count, -1, 2)[:, :, ::-1].reshape(count, size)
         return out.tobytes()
 
+    def layouts(self):
+        """{class: digest of its host layout} for each class that has an object in the file. The digest of the root alone would
+        not do: it covers what is inside a class, not what the class points to."""
+        names = {region.kind[1] for region in self.r.sorted if region.kind[0] == "class"}
+        return {name: self.host.digest(name) for name in sorted(names)}
+
     def bytes(self):
         out = bytearray(self.size)
         out[:len(self.memory)] = self.memory.tobytes()

@@ -12,9 +12,11 @@
 #include "graphics/fx_lvl_anim.hpp"
 #include "graphics/grc_texture_xenon.hpp"
 #include "graphics/grc_vertex_buffer.hpp"
+#include "physics/environment_cloth.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_bound.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "physics/ph_collider.hpp"
 #include "physics/ph_physics.hpp"
 #include "physics/ph_polytree.hpp"
 #include "rage/animation/anim_channel.hpp"
@@ -59,6 +61,14 @@ struct ResourceClasses {
     phPolygonLayout* m_36;
     phBoundRef* m_37;
     phMat44* m_38;
+    rage::phCollider* m_39;
+    environmentClothLayout* m_50;
+    clothControllerLayout* m_51;
+    phClothVerletInst* m_52;
+    rage::phClothVerletBehavior* m_53;
+    rage::phVerletCloth* m_54;
+    rage::phVerletEdge* m_55;
+    rage::phClothPolygonMap* m_56;
 
     AnimChannelRawFloat* m_40;
     AnimChannelRawVector* m_41;

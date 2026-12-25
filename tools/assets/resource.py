@@ -218,18 +218,37 @@ class Resource:
             elif rule != "none":
                 if numbers is None:
                     numbers = self.members(address, name)
+                if kind == ["class", "rage::phClothArray"]:
+                    at, kind = address + offset, BASES["u32"]
+                    count = self.value(at + 4, BASES["u16"])
+                    self.links[at] = self.value(at, kind)
+                    self.follow(self.links[at], rule, {"m_count": count}, user)
+                    continue
                 if kind[0] == "array":
-                    self.problems[f"{user}: a rule for an array of pointers"] += 1
+                    for i in range(kind[2]):
+                        at = address + offset + 4 * i
+                        self.links[at] = self.value(at, BASES["u32"])
+                        self.follow(self.links[at], rule, numbers, user)
                     continue
                 self.links[address + offset] = self.value(address + offset, kind)
                 self.follow(self.value(address + offset, kind), rule, numbers, user)
             elif kind[0] == "base":
                 self.links[address + offset] = 0
 
+    def vertices(self, drawable, lod, model, geometry):
+        """Number of vertices of a part of a drawable."""
+        u32 = BASES["u32"]
+        lods = next(o for _, n, o, _, _ in self.fields("rmcDrawable") if n == "m_lodGroup") \
+            + next(o for _, n, o, _, _ in self.fields("rmcLodGroup") if n == "m_pLods")
+        models = self.value(self.value(drawable + lods + 4 * lod, u32), u32)
+        geometries = self.members(self.value(models + 4 * model, u32), "grmModel")["m_pGeometries"]
+        part = geometries + geometry * self.layouts.classes["grmGeometry"]["size"]
+        return self.members(self.value(part, u32), "grmGeometryBuffers")["m_vertexCount"]
+
     def follow(self, target, rule, numbers, user):
         if target == 0:
             return
-        kind, count = parse(rule, numbers)
+        kind, count = parse(rule, {**numbers, "of": self.members, "vertices": self.vertices})
         self.add(target, kind, count, user)
 
 
