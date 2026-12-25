@@ -163,16 +163,16 @@ void cmSampleCamMotorPlant::Move(cmBlockUpdateData* pData, const cmBlock* /*pRoo
         return;
     }
 
-    pData->m_pInput->m_unk09 = true;
-    pData->m_pInput->m_unk08 = true;
+    pData->m_pInput->m_canWrite = true;
+    pData->m_pInput->m_canRead = true;
     const cmVec4 position = TransformPoint(GetPlatformPosition(pData), *pData->m_pMatrix);
     for (cmDofState* pState : {pData->m_pInput, pData->m_pOutput}) {
         WriteSlot(pState, CAM_SLOT_PLATFORM_X, position.x);
         WriteSlot(pState, CAM_SLOT_PLATFORM_Y, position.y);
         WriteSlot(pState, CAM_SLOT_PLATFORM_Z, position.z);
     }
-    pData->m_pInput->m_unk08 = true;
-    pData->m_pInput->m_unk09 = false;
+    pData->m_pInput->m_canRead = true;
+    pData->m_pInput->m_canWrite = false;
 }
 
 /** cmSampleCamMotorPlant::Apply @ 0x821835A0 | size: 0x434 */

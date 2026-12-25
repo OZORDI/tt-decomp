@@ -18,8 +18,10 @@ class cmTuningSet;
 struct cmDofState {
     cmValueSet* m_pValues;                                  // +0x00
     uint32_t    m_writtenSlots;                             // +0x04  one bit per value
-    bool        m_reservedFlag;                             // +0x08  always set and never read, purpose unknown
-    bool        m_reservedOutputFlag;                       // +0x09  set for the output only, never read
+    // Named by their use: the input can be written only while cmSampleCamMotorPlant::Move writes to it. The game never
+    // reads them.
+    bool        m_canRead;                                  // +0x08
+    bool        m_canWrite;                                 // +0x09
 
     void MarkWritten(uint32_t slots) { m_writtenSlots |= slots; }
 };
