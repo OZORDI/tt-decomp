@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "fx_lvl_anim.hpp"
+#include "platform/layout.h"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/at_map.hpp"
 #include "rage/at_queue.hpp"
@@ -107,6 +108,6 @@ struct fxAmbAnimSet {
     fxAmbAnim*             m_pCurrent;       // +0x24  null = none; the last one while the file is read
     atQueue<fxAmbAnim*, 4> m_queue;          // +0x28
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxAmbAnimData) == 0x70, "fxAmbAnimData");
-static_assert(sizeof(void*) != 4 || sizeof(fxAmbAnim) == 0x90, "fxAmbAnim");
-static_assert(sizeof(void*) != 4 || sizeof(fxAmbAnimSet) == 0x44, "fxAmbAnimSet");
+TT_ASSERT_SIZE(fxAmbAnimData, 0x70);
+TT_ASSERT_SIZE(fxAmbAnim, 0x90);
+TT_ASSERT_SIZE(fxAmbAnimSet, 0x44);

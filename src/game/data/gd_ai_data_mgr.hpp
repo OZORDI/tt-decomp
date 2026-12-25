@@ -44,13 +44,13 @@ public:
     gdaiNodeArray<gdaiDifficulty> m_difficulties;   // +0x18
     gdaiNodeArray<gdaiSkillStats> m_skillStats;     // +0x20
     gdaiNodeArray<gdaiComeBackLogic> m_comeBackLogics;  // +0x28
-    int32_t m_unk30;                                // +0x30
+    int32_t m_reservedAfterComeBackLogics;          // +0x30  purpose unknown
     // Added to the settings of one kind, as the computer player learns in a match.
-    float m_unk34 = 0.0f;                           // +0x34
+    float m_reservedBeforeDefPos = 0.0f;            // +0x34  only cleared, with the others
     float m_defPosLearned = 0.0f;                   // +0x38
     float m_shotSelectionLearned = 0.0f;            // +0x3C
     float m_meterLogicLearned = 0.0f;               // +0x40
-    float m_unk44 = 0.0f;                           // +0x44
+    float m_reservedAfterMeterLogic = 0.0f;         // +0x44  only cleared, with the others
     float m_shotTimingLearned = 0.0f;               // +0x48
     float m_baseDifficulty = 10.0f;                 // +0x4C
     float m_difficulty = 10.0f;                     // +0x50
@@ -65,8 +65,8 @@ public:
     void SetDifficulty(int gameMode, int setting, int unused);
     /** Goes back to the settings of the level. Expanded inline in the original. */
     void ForgetLearned() {
-        m_unk34 = m_defPosLearned = m_shotSelectionLearned = m_meterLogicLearned = 0.0f;
-        m_shotTimingLearned = m_unk44 = 0.0f;
+        m_reservedBeforeDefPos = m_defPosLearned = m_shotSelectionLearned = m_meterLogicLearned = 0.0f;
+        m_shotTimingLearned = m_reservedAfterMeterLogic = 0.0f;
     }
     void SetDifficultyOffset(float offset);         // written out in 0x821EA4B8
     const gdaiDifficulty* GetLevel(float difficulty) const;     // @ 0x821EB1E0
@@ -123,11 +123,11 @@ extern gdaiDataMgr* g_pAIDataMgr;              // @ 0x8271A330
 inline void gdaiDataMgr::SetDifficultyOffset(float offset) {
     const double raised = offset + m_baseDifficulty >= 0.0f ? offset + m_baseDifficulty : 0.0;
     const float last = static_cast<float>(m_difficulties.m_count) - 1.0f;
-    m_unk34 = 0.0f;
+    m_reservedBeforeDefPos = 0.0f;
     m_defPosLearned = 0.0f;
     m_shotSelectionLearned = 0.0f;
     m_meterLogicLearned = 0.0f;
     m_shotTimingLearned = 0.0f;
-    m_unk44 = 0.0f;
+    m_reservedAfterMeterLogic = 0.0f;
     m_difficulty = static_cast<float>(raised - last >= 0.0 ? last : raised);
 }

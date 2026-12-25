@@ -10,6 +10,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "platform/platform.h"
+
+/** The heap of the host has no fixed size. A heap that the game makes only to reserve memory is not needed there. */
+#define HOST_HEAP_IS_UNLIMITED (!TT_PLATFORM_XBOX360)
+
 #ifdef __cplusplus
 extern "C" {
 #endif

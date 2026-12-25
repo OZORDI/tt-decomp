@@ -15,7 +15,7 @@
 
 extern "C" void  sysMemAllocator_Free(void* memory);                      // @ 0x82186228
 extern "C" void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment);  // @ 0x821861A0
-extern "C" void* GetCurrentThreadId(void);                                // @ 0x82566B78 (was _crt_tls_fiber_setup)  returns the current thread id
+extern "C" void* GetCurrentThreadId(void);                                // @ 0x82566B78  returns the current thread id
 namespace rage {
 extern bool g_bTextureEndianDirty;                                        // @ 0x82606562
 }
@@ -817,7 +817,7 @@ void grcVertexAdjacency::Build(grcVertexBuffer& buffer, float tolerance) {
             }
         }
         atArray<int32_t>& neighbors = (*this)[i];
-        neighbors.Resize(static_cast<uint16_t>(neighborCount));
+        neighbors.Resize(neighborCount);
         neighborCount = 0;
         for (int j = 0; j < count; ++j) {
             if (j != i && IsNear(position, buffer.GetPosition(j), tolerance)) {

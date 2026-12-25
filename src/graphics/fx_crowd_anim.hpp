@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/data/xml_data_node.hpp"
+#include "platform/layout.h"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/at_queue.hpp"
 
@@ -55,7 +56,7 @@ struct fxCrowdAnim : xmlDataNode {
     float     m_randomRange[2] = {};        // +0x2C  "RandomRange"  also of the speed
     AnimClip* m_pClips[kPartCount] = {};    // +0x34  owned
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxCrowdAnim) == 0x40, "fxCrowdAnim");
+TT_ASSERT_SIZE(fxCrowdAnim, 0x40);
 
 /** Plays the animations of a spectator one after another. The class of the original is not known. 0x40 bytes. */
 struct fxCrowdPlayer {
@@ -93,4 +94,4 @@ private:
     /** @ 0x82386E50 */
     void AdvancePhase(float& phase, const fxCrowdAnim* pAnim, bool isCurrent);
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxCrowdPlayer) == 0x40, "fxCrowdPlayer");
+TT_ASSERT_SIZE(fxCrowdPlayer, 0x40);

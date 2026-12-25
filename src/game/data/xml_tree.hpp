@@ -18,7 +18,7 @@ using XmlTree = rage::xmlTree;     // the name that the project uses
 struct XmlNodeTypeItem {
     virtual ~XmlNodeTypeItem() = default;
 
-    uint32_t m_unk04;
+    uint32_t m_reservedAtStart;     // +0x04  purpose unknown
     XmlNodeTypeItem* m_pNext;       // +0x08
 };
 

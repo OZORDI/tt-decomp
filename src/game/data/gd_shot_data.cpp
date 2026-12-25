@@ -12,7 +12,7 @@
 #include "rage/fiAssetManager.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);     // debug text, compiled out
-extern void* crAnimation_Construct(const char* name, int unk1, int unk2);   // @ 0x82248F98
+extern void* crAnimation_Construct(const char* name, int openFlag, int unused);   // @ 0x82248F98
 
 extern void* g_pActiveCamera;   // @ 0x8271A32C  ActiveCamera
 
@@ -22,10 +22,10 @@ bool IsEmpty(const char* pText) {
     return pText == nullptr || *pText == '\0';
 }
 
-template <typename Node>
-int32_t FindByName(const xmlArray<Node*>& entries, const char* pName) {
+template <typename Node, typename Name>
+int32_t FindByName(const xmlArray<Node*>& entries, Name Node::*name, const char* pName) {
     for (int32_t i = 0; i < entries.m_count; ++i) {
-        if (std::strcmp(pName, entries[i]->m_pName) == 0) {
+        if (std::strcmp(pName, entries[i]->*name) == 0) {
             return i;
         }
     }
@@ -191,22 +191,22 @@ void gdShotDataMgr::AddNodeTypes() {
 
 /** gdShotDataMgr::FindCam @ 0x821DD9F0 | size: 0x80 */
 int32_t gdShotDataMgr::FindCam(const char* pName) const {
-    return FindByName(m_cams, pName);
+    return FindByName(m_cams, &gdCamData::m_pName, pName);
 }
 
 /** gdShotDataMgr::FindView @ 0x821DDA70 | size: 0x80 */
 int32_t gdShotDataMgr::FindView(const char* pName) const {
-    return FindByName(m_views, pName);
+    return FindByName(m_views, &gdViewData::m_pName, pName);
 }
 
 /** gdShotDataMgr::FindShot @ 0x821DDAF0 | size: 0x80 */
 int32_t gdShotDataMgr::FindShot(const char* pName) const {
-    return FindByName(m_shots, pName);
+    return FindByName(m_shots, &gdShotData::m_pName, pName);
 }
 
 /** gdShotDataMgr::FindShotSet @ 0x821DDB70 | size: 0x80 */
 int32_t gdShotDataMgr::FindShotSet(const char* pName) const {
-    return FindByName(m_shotSets, pName);
+    return FindByName(m_shotSets, &gdShotSet::m_name, pName);
 }
 
 /** gdShotDataMgr::Load @ 0x821DDD90 | size: 0x470 */

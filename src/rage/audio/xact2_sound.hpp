@@ -8,6 +8,7 @@
 #pragma once
 
 #include "aud_driver.hpp"
+#include "platform/layout.h"
 #include "xact2_types.hpp"
 
 namespace rage {
@@ -110,7 +111,7 @@ struct xact2Sound {
 private:
     void SetOutputVolume(uint8_t output, float volume);
 };
-static_assert(sizeof(void*) != 4 || sizeof(xact2Sound) == 0x108, "layout of the original");
+TT_ASSERT_SIZE(xact2Sound, 0x108);
 
 constexpr int32_t kXact2NumSfx = 240;
 constexpr int32_t kXact2NumStreams = 16;

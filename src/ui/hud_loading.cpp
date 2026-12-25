@@ -182,17 +182,17 @@ void hudLoadingScreen::OnEnter() {
 
         CopyLocalizedText("match_info", m_matchInfo, sizeof(m_matchInfo));
         switch (g_pGameData->m_gameType) {
-        case 1:
-        case 2:
-            SetLoadingType(0);
+        case gdGameData::GAME_EXHIBITION_ONE_PLAYER:
+        case gdGameData::GAME_EXHIBITION_TWO_PLAYERS:
+            SetLoadingType(OFFLINE_EXHIBITION);
             break;
-        case 3:
+        case gdGameData::GAME_TOURNAMENT:
             SetUpTournament();
             break;
-        case 4:
-            SetLoadingType(1);
+        case gdGameData::GAME_ONLINE_EXHIBITION:
+            SetLoadingType(ONLINE_EXHIBITION);
             break;
-        case 5:
+        case gdGameData::GAME_ONLINE_TOURNAMENT:
             SetUpRoundRobin();
             break;
         }

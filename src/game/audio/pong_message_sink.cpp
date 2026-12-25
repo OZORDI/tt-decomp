@@ -106,8 +106,8 @@ void RemoveExtension(const char* pString) {
     }
 }
 
-void PlayHudSound(const char* pName, uint32_t driverValue, float reverbVolume = 0.0f) {
-    GetManager().Play2dSound(pName, GetManager().m_pHudGroup, driverValue, 1.0f, reverbVolume);
+void PlayHudSound(const char* pName, uint32_t panTable, float reverbVolume = 0.0f) {
+    GetManager().Play2dSound(pName, GetManager().m_pHudGroup, panTable, 1.0f, reverbVolume);
 }
 
 /** Plays a cue of the announcer. */

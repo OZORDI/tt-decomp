@@ -331,7 +331,7 @@ void cvCurveNurbs<T>::Combine(T* result, const T* points, int last, const float*
 }
 
 template <class T>
-float cvCurveNurbs<T>::Evaluate(T* point, int unk, float u, float previousSpeed, T* tangent) {
+float cvCurveNurbs<T>::Evaluate(T* point, int unused, float u, float previousSpeed, T* tangent) {
     const float segmentCount = (float)(uint32_t)GetSegmentCount();
     float t = segmentCount * u;
     if (t < 0.0f) {
@@ -358,7 +358,7 @@ float cvCurveNurbs<T>::Evaluate(T* point, int unk, float u, float previousSpeed,
 }
 
 template <class T>
-void cvCurveNurbs<T>::EvaluateDerivative(T* point, int unk, float u, T* derivative, T* tangent) {
+void cvCurveNurbs<T>::EvaluateDerivative(T* point, int unused, float u, T* derivative, T* tangent) {
     const float t = std::max((float)(uint32_t)GetSegmentCount() * u, 0.0f);
     const int last = CalcWeights(t);
     Combine(point, this->m_points, last, m_weights);
@@ -381,7 +381,7 @@ void cvCurveNurbs<T>::EvaluateDerivative(T* point, int unk, float u, T* derivati
 }
 
 template <class T>
-void cvCurveNurbs<T>::EvaluateMany(int count, const Base* const* curves, T* points, int unk, float u,
+void cvCurveNurbs<T>::EvaluateMany(int count, const Base* const* curves, T* points, int unused, float u,
                                    T* const* derivatives) {
     const float t = std::max((float)(uint32_t)GetSegmentCount() * u, 0.0f);
     const int last = CalcWeights(t);

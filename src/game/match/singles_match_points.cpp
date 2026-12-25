@@ -34,7 +34,7 @@ constexpr float kScoringSyncTime = 0.15f;
 
 /** The tips do not wait for the dialog of the end of the game. */
 bool AreTipsWaiting() {
-    return !GetScore()->IsGameOver() && pongHelpTipMgr::IsAnyWaiting();
+    return !GetScore()->IsGameOver() && helpTipsManager::IsAnyWaiting();
 }
 
 void Swipe() {
@@ -47,16 +47,16 @@ void Swipe() {
 
 // ── who gets the point ──────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::statePointScoringSync::OnEnter @ 0x82109A58 | size: 0xB8 */
-void gmLogicSinglesMatch::statePointScoringSync::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::statePointScoringSync::onEnterState @ 0x82109A58 | size: 0xB8 */
+void gmLogicSinglesMatch::statePointScoringSync::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     g_pointEndTimeLeft = g_pGameData->m_bTimedPoints ? GetScore()->m_timer.m_remaining : -1.0f;
     GetClient()->GetBallOwner().m_isLocked = true;
     Sync(kPointScoringSync, kScoringSyncTime);
 }
 
-/** gmLogicSinglesMatch::statePointScoringSync::OnUpdate @ 0x82109B30 | size: 0x68 */
-void gmLogicSinglesMatch::statePointScoringSync::OnUpdate() {
+/** gmLogicSinglesMatch::statePointScoringSync::onUpdate @ 0x82109B30 | size: 0x68 */
+void gmLogicSinglesMatch::statePointScoringSync::onUpdate() {
     if (GetClient() == nullptr) {
         SetNextState(kPointScoring);
     } else if (!GetClient()->IsSyncing()) {
@@ -71,9 +71,9 @@ void gmLogicSinglesMatch::statePointScoringNet::AskPeer() {
         netCallback{this, reinterpret_cast<void*>(&OnScoreReceived), nullptr, netCallback::kWithEvent});
 }
 
-/** gmLogicSinglesMatch::statePointScoringNet::OnEnter @ 0x82109CB0 | size: 0xD8 */
-void gmLogicSinglesMatch::statePointScoringNet::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::statePointScoringNet::onEnterState @ 0x82109CB0 | size: 0xD8 */
+void gmLogicSinglesMatch::statePointScoringNet::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     Send(msgNet::kDisableRemotePlyrPosUpdate, kEventSendNow);
     if (GetClient() != nullptr) {
         AskPeer();
@@ -82,8 +82,8 @@ void gmLogicSinglesMatch::statePointScoringNet::OnEnter(int /*previousState*/) {
     }
 }
 
-/** gmLogicSinglesMatch::statePointScoringNet::OnUpdate @ 0x82109DA8 | size: 0x188 */
-void gmLogicSinglesMatch::statePointScoringNet::OnUpdate() {
+/** gmLogicSinglesMatch::statePointScoringNet::onUpdate @ 0x82109DA8 | size: 0x188 */
+void gmLogicSinglesMatch::statePointScoringNet::onUpdate() {
     constexpr float kShortestDelay = 0.017f;
     if (GetClient() == nullptr) {
         m_pLogic->AwardPoint();
@@ -140,23 +140,23 @@ void gmLogicSinglesMatch::statePointScoringNet::ResolveScore() {
     }
 }
 
-/** gmLogicSinglesMatch::statePostPointScoringSync::OnEnter @ 0x8210A0F0 | size: 0x60 */
-void gmLogicSinglesMatch::statePostPointScoringSync::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::statePostPointScoringSync::onEnterState @ 0x8210A0F0 | size: 0x60 */
+void gmLogicSinglesMatch::statePostPointScoringSync::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     Sync(kPostPointScoringSync, kScoringSyncTime);
 }
 
-/** gmLogicSinglesMatch::statePostPointScoringSync::OnUpdate @ 0x8210A150 | size: 0x90 */
-void gmLogicSinglesMatch::statePostPointScoringSync::OnUpdate() {
+/** gmLogicSinglesMatch::statePostPointScoringSync::onUpdate @ 0x8210A150 | size: 0x90 */
+void gmLogicSinglesMatch::statePostPointScoringSync::onUpdate() {
     if (GetClient() == nullptr || !GetClient()->IsSyncing()) {
         m_pLogic->AwardPoint();
         SetNextState(kPostPoint);
     }
 }
 
-/** gmLogicSinglesMatch::statePointScoring::OnEnter @ 0x82109BA8 | size: 0xE0 */
-void gmLogicSinglesMatch::statePointScoring::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSinglesMatch::statePointScoring::onEnterState @ 0x82109BA8 | size: 0xE0 */
+void gmLogicSinglesMatch::statePointScoring::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     if (g_pGameData->m_bTimedPoints) {
         if (GetClient() == nullptr) {
             g_pointEndTimeLeft = GetScore()->m_timer.m_remaining;
@@ -173,11 +173,11 @@ void gmLogicSinglesMatch::statePointScoring::OnEnter(int previousState) {
 
 // ── after the point ─────────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::statePostPoint::OnEnter @ 0x8210A1F0 | size: 0x1C8 */
-void gmLogicSinglesMatch::statePostPoint::OnEnter(int /*previousState*/) {
+/** gmLogicSinglesMatch::statePostPoint::onEnterState @ 0x8210A1F0 | size: 0x1C8 */
+void gmLogicSinglesMatch::statePostPoint::onEnterState(int /*previousState*/) {
     constexpr float kGameOverDelay = 5.0f;
 
-    stateBase::OnEnter(0);
+    stateBase::onEnterState(0);
     m_time = 0.0f;
     m_isOver = false;
     m_isLeaving = false;
@@ -224,8 +224,8 @@ void gmLogicSinglesMatch::statePostPoint::End(EndReason reason) {
     }
 }
 
-/** gmLogicSinglesMatch::statePostPoint::OnUpdate @ 0x8210A3C8 | size: 0x150 */
-void gmLogicSinglesMatch::statePostPoint::OnUpdate() {
+/** gmLogicSinglesMatch::statePostPoint::onUpdate @ 0x8210A3C8 | size: 0x150 */
+void gmLogicSinglesMatch::statePostPoint::onUpdate() {
     if (GetClient() == nullptr) {
         m_isDecided = true;
     } else if (GetClient()->m_pPendingEmote != nullptr) {
@@ -304,9 +304,9 @@ void gmLogicSinglesMatch::statePostPoint::OnMessage(const pongMessage* message) 
 
 // ── the cut scene ───────────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::statePostPointCS::OnEnter @ 0x8210B420 | size: 0x140 */
-void gmLogicSinglesMatch::statePostPointCS::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::statePostPointCS::onEnterState @ 0x8210B420 | size: 0x140 */
+void gmLogicSinglesMatch::statePostPointCS::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     if (g_pGameData->IsOnlineMatch()) {
         g_canSkipCutScenes = false;
     }
@@ -387,10 +387,10 @@ const postPointDecision* gmLogicSinglesMatch::statePostPointCS::DecideEmote() {
 
 // ── the replay ──────────────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnEnter @ 0x8210AAF8 | size: 0xA0 */
-void gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnEnter(int previousState) {
+/** gmLogicSinglesMatch::stateReplayNegotiationPreSync::onEnterState @ 0x8210AAF8 | size: 0xA0 */
+void gmLogicSinglesMatch::stateReplayNegotiationPreSync::onEnterState(int previousState) {
     constexpr float kExtraTime = 0.05f;
-    stateBase::OnEnter(previousState);
+    stateBase::onEnterState(previousState);
     if (GetClient() != nullptr && !GetScore()->m_isForfeited) {
         Sync(kReplayNegotiationPreSync, kExtraTime);
     } else {
@@ -398,8 +398,8 @@ void gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnEnter(int previousSta
     }
 }
 
-/** gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnUpdate @ 0x8210ABB8 | size: 0xA8 */
-void gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnUpdate() {
+/** gmLogicSinglesMatch::stateReplayNegotiationPreSync::onUpdate @ 0x8210ABB8 | size: 0xA8 */
+void gmLogicSinglesMatch::stateReplayNegotiationPreSync::onUpdate() {
     if (GetClient() == nullptr || GetScore()->m_isForfeited) {
         SetNextState(kReplay);
     } else if (!GetClient()->IsSyncing()) {
@@ -407,8 +407,8 @@ void gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnUpdate() {
     }
 }
 
-/** gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnExit @ 0x8210AB98 | size: 0x20 */
-void gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnExit(int nextState) {
+/** gmLogicSinglesMatch::stateReplayNegotiationPreSync::onExitState @ 0x8210AB98 | size: 0x20 */
+void gmLogicSinglesMatch::stateReplayNegotiationPreSync::onExitState(int nextState) {
     if (nextState == kReplay) {
         Send(msgGame::kExitPostPtCS, kEventSendNow);
     }
@@ -421,9 +421,9 @@ void gmLogicSinglesMatch::stateReplayNegotiation::AskPeer() {
         netCallback{this, reinterpret_cast<void*>(&OnReplayReceived), nullptr, netCallback::kWithEvent});
 }
 
-/** gmLogicSinglesMatch::stateReplayNegotiation::OnEnter @ 0x8210AC90 | size: 0xC8 */
-void gmLogicSinglesMatch::stateReplayNegotiation::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSinglesMatch::stateReplayNegotiation::onEnterState @ 0x8210AC90 | size: 0xC8 */
+void gmLogicSinglesMatch::stateReplayNegotiation::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     if (GetClient() != nullptr && !GetScore()->m_isForfeited) {
         AskPeer();
     } else {
@@ -431,8 +431,8 @@ void gmLogicSinglesMatch::stateReplayNegotiation::OnEnter(int previousState) {
     }
 }
 
-/** gmLogicSinglesMatch::stateReplayNegotiation::OnUpdate @ 0x8210AD70 | size: 0x1C0 */
-void gmLogicSinglesMatch::stateReplayNegotiation::OnUpdate() {
+/** gmLogicSinglesMatch::stateReplayNegotiation::onUpdate @ 0x8210AD70 | size: 0x1C0 */
+void gmLogicSinglesMatch::stateReplayNegotiation::onUpdate() {
     if (GetClient() == nullptr || GetScore()->m_isForfeited) {
         SetNextState(kReplay);
         return;
@@ -456,8 +456,8 @@ void gmLogicSinglesMatch::stateReplayNegotiation::OnUpdate() {
     }
 }
 
-/** gmLogicSinglesMatch::stateReplayNegotiation::OnExit @ 0x8210AD58 | size: 0x18 */
-void gmLogicSinglesMatch::stateReplayNegotiation::OnExit(int /*nextState*/) {
+/** gmLogicSinglesMatch::stateReplayNegotiation::onExitState @ 0x8210AD58 | size: 0x18 */
+void gmLogicSinglesMatch::stateReplayNegotiation::onExitState(int /*nextState*/) {
     Send(msgGame::kExitPostPtCS, kEventSendNow);
 }
 
@@ -467,9 +467,9 @@ void gmLogicSinglesMatch::stateReplayNegotiation::OnReplayReceived(stateReplayNe
     std::memcpy(&state->m_peer, data, sizeof(state->m_peer));
 }
 
-/** gmLogicSinglesMatch::stateReplay::OnEnter @ 0x8210AFD0 | size: 0x168 */
-void gmLogicSinglesMatch::stateReplay::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::stateReplay::onEnterState @ 0x8210AFD0 | size: 0x168 */
+void gmLogicSinglesMatch::stateReplay::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     Send(msgGame::kEnterReplayState, kEventSendNow);
     const bool isChosen = GetPostPointMgr()->m_replay.m_isChosen;
     m_isTransitionStarted = false;
@@ -496,8 +496,8 @@ void gmLogicSinglesMatch::stateReplay::StartTransition() {
     }
 }
 
-/** gmLogicSinglesMatch::stateReplay::OnUpdate @ 0x8210B170 | size: 0x1B0 */
-void gmLogicSinglesMatch::stateReplay::OnUpdate() {
+/** gmLogicSinglesMatch::stateReplay::onUpdate @ 0x8210B170 | size: 0x1B0 */
+void gmLogicSinglesMatch::stateReplay::onUpdate() {
     constexpr float kFramesOfTransition = 2.0f;
 
     if (m_isSkipRequested) {
@@ -523,9 +523,9 @@ void gmLogicSinglesMatch::stateReplay::OnUpdate() {
     }
 }
 
-/** gmLogicSinglesMatch::stateReplay::OnExit @ 0x8210B138 | size: 0x38 */
-void gmLogicSinglesMatch::stateReplay::OnExit(int /*nextState*/) {
-    stateBase::OnExit(0);
+/** gmLogicSinglesMatch::stateReplay::onExitState @ 0x8210B138 | size: 0x38 */
+void gmLogicSinglesMatch::stateReplay::onExitState(int /*nextState*/) {
+    stateBase::onExitState(0);
     Send(msgGame::kExitReplayState, kEventSendNow);
 }
 
@@ -554,16 +554,16 @@ void gmLogicSinglesMatch::stateReplay::Leave() {
 
 // ── stateHelpTips ───────────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::stateHelpTips::OnEnter @ 0x8210A8E8 | size: 0x48 */
-void gmLogicSinglesMatch::stateHelpTips::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::stateHelpTips::onEnterState @ 0x8210A8E8 | size: 0x48 */
+void gmLogicSinglesMatch::stateHelpTips::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     m_areTipsShown = false;
     m_isDone = false;
     StartNextPoint();
 }
 
-/** gmLogicSinglesMatch::stateHelpTips::OnUpdate @ 0x8210A930 | size: 0x80 */
-void gmLogicSinglesMatch::stateHelpTips::OnUpdate() {
+/** gmLogicSinglesMatch::stateHelpTips::onUpdate @ 0x8210A930 | size: 0x80 */
+void gmLogicSinglesMatch::stateHelpTips::onUpdate() {
     if (m_isDone) {
         StartNextPoint();
         m_isDone = false;

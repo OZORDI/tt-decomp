@@ -231,7 +231,7 @@ static void CopyEvents(uint32_t* set, uint32_t from) {
     evtSet_CopyFrom(phGuestPtr<evtSetLayout>(*set), phGuestPtr<const evtSetLayout>(from));
 }
 
-/** @ 0x821232F0 (was pongNetMessageHolder_32F0_w) | size: 0x184 */
+/** @ 0x821232F0 | size: 0x184 */
 void fragTypeChild_CopyTuning(fragTypeChildLayout* child, const fragTypeChildLayout* from) {
     child->m_minDamageForce = from->m_minDamageForce;
     child->m_damageHealth = from->m_damageHealth;
