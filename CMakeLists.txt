@@ -66,6 +66,7 @@ set(SOURCES
     src/platform/stand_in_objects.cpp
     src/platform/host_ball_test.cpp
     src/platform/audio.cpp
+    src/platform/button_script.cpp
     src/platform/system.c
 
     # CRT layer

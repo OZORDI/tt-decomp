@@ -47,6 +47,7 @@ On Apple's systems the program reads only files that were converted ahead of tim
 |`TT_CONVERTED_PATH`|folder with the converted archives, `converted/assets` if it is not set|
 |`TT_CACHE_PATH`|folder for everything the program writes|
 |`TT_PICTURES`, `TT_PICTURE_PATH`|numbers of pictures to save, and where; for checks of the renderer|
+|`TT_BUTTONS`|buttons pressed at certain pictures, like `1500:start,1700:down,1750:a`; for checks of the menus, see `src/platform/button_script.hpp`|
 
 ## Oldest systems
 

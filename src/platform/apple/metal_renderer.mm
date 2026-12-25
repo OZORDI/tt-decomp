@@ -17,6 +17,7 @@
 #include "platform/apple/metal_objects.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <condition_variable>
 #include <cstdio>
@@ -142,7 +143,7 @@ struct State {
     std::vector<uint64_t>        m_windowUsedByEncoder;
 
     CAMetalLayer*                m_layer;
-    uint32_t                     m_pictureCount = 0;
+    std::atomic<uint32_t>        m_pictureCount = 0;
     uint32_t                     m_drawCount = 0, m_skippedCount = 0;    // in this picture
 };
 
@@ -1076,6 +1077,10 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         s_state.m_skippedCount = 0;
         Commit();
     }
+}
+
+uint32_t hostRenderer_GetPictureNumber() {
+    return s_state.m_pictureCount;
 }
 
 void hostRenderer_ForgetTexture(const D3DResource* pTexture) {
