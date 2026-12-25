@@ -401,7 +401,7 @@ void phMeshCuts_ToWorld(const phMat44* matrix, const phMat44* otherMatrix, phMes
         if ((cut->m_flags & PH_CUT_INNER_EDGE) != 0) {
             phMesh_RotateInPlace(*matrix, &cut->m_edgeNormal);
             phMesh_RotateInPlace(*otherMatrix, &cut->m_normal);
-            cut->m_position = cut->m_normal * cut->m_depth + cut->m_end;
+            cut->m_position = phAddScaled(cut->m_end, cut->m_normal, cut->m_depth);
         } else {
             phMesh_RotateInPlace(*matrix, &cut->m_normal);
             phMesh_TransformInPlace(*matrix, &cut->m_position);

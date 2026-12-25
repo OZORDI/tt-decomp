@@ -48,7 +48,7 @@ public:
         void (*m_pOnChange)(void* listener) = nullptr;      // +0x08
 
         /** @ 0x82199108 */
-        void Set(bool isSet) {
+        void Set(const bool& isSet) {
             if (m_isSet != isSet) {
                 if (m_pOnChange != nullptr) {
                     m_pOnChange(m_pListener);
