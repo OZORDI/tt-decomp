@@ -20,14 +20,14 @@ struct aiPlayer;
 
 /** Where the computer walks to before its serve, and when it presses which button. The type is not in the RTTI. */
 struct aiServePlan {
-    uint8_t  _pad00[4];         // +0x00
+    uint8_t  m_paddingAtStart[4];  // +0x00
     float    m_timeLeft;        // +0x04  until the serve is started
     float    m_timeBase;        // +0x08
-    uint8_t  _pad0C[4];         // +0x0C
+    uint8_t  m_paddingAfterTimeBase[4];  // +0x0C
     float    m_timeRange;       // +0x10
     float    m_walkTime;        // +0x14
     float    m_walkTimeLeft;    // +0x18
-    uint8_t  _pad1C[8];         // +0x1C
+    uint8_t  m_paddingAfterWalkTimeLeft[8];  // +0x1C
     float    m_rangeX;          // +0x24
     float    m_rangeZ;          // +0x28
     float    m_offsetZ;         // +0x2C
@@ -35,13 +35,12 @@ struct aiServePlan {
     float    m_targetZ;         // +0x34
     uint8_t  m_hasTarget;       // +0x38
     uint8_t  m_isWalking;       // +0x39
-    uint8_t  _pad3A[2];         // +0x3A
     float    m_secondBase;      // +0x3C
     float    m_secondRange;     // +0x40
     float    m_secondValue;     // +0x44
     float    m_waitTime;        // +0x48  time since m_isWaiting was set
     uint8_t  m_isWaiting;       // +0x4C
-    uint8_t  m_unk4D;           // +0x4D
+    uint8_t  m_reservedAfterIsWaiting;  // +0x4D  set by Restart; purpose unknown, nothing reads it
 
     void Restart();                                         // @ 0x821A6A98
     bool Update(pongPlayer* player, aiPlayer* ai);          // @ 0x821A68C0
@@ -63,13 +62,13 @@ struct aiChance {
  */
 struct aiSpin : rage::datBase {
     float    m_presses[4];      // +0x04  +Y, -Y, -X, +X; input of pongBallHitData::SetSpin
-    uint8_t  _pad14[8];         // +0x14
+    uint8_t  m_paddingAfterPresses[8];  // +0x14
     float    m_chancePositiveY; // +0x1C
     float    m_chanceNegativeY; // +0x20
-    uint8_t  _pad24[8];         // +0x24
+    uint8_t  m_paddingAfterChanceNegativeY[8];  // +0x24
     float    m_chanceNegativeX; // +0x2C
     float    m_chancePositiveX; // +0x30
-    aiChance m_unk34[4];        // +0x34
+    aiChance m_reservedChances[4];  // +0x34  Choose limits them; purpose unknown, nothing else uses them
     uint8_t  m_useNegativeY;    // +0x54
     uint8_t  m_usePositiveY;    // +0x55
     uint8_t  m_usePositiveX;    // +0x56
@@ -94,16 +93,16 @@ struct aiShotMemory {
 
     struct alignas(16) Entry {
         int32_t m_kind;             // +0x00
-        int32_t m_unk04;            // +0x04
-        uint8_t _pad08[8];          // +0x08
+        int32_t m_reservedAfterKind;  // +0x04  only cleared, purpose unknown
+        uint8_t m_paddingBeforePosition[8];  // +0x08
         vec3    m_position;         // +0x10  KIND_POSITION
         int32_t m_playerIndex;      // +0x20  KIND_POSITION
-        uint8_t _pad24[32];         // +0x24
+        uint8_t m_paddingAfterPlayerIndex[32];  // +0x24
         int32_t m_spinDirection;    // +0x44  KIND_SHOT
         int32_t m_swingType;        // +0x48  KIND_SHOT
         uint8_t m_isLocked;         // +0x4C
         uint8_t m_isEmpty;          // +0x4D  not looked at when set
-        uint8_t _pad4E[2];          // +0x4E
+        uint8_t m_paddingAfterIsEmpty[2];  // +0x4E
     };
 
     Entry   m_shots[kEntryCount];       // +0x000
@@ -130,58 +129,54 @@ struct aiPlayer : rage::datBase {
 
     float        m_wanderTimeLeft;      // +0x004
     float        m_wanderInterval;      // +0x008
-    uint8_t      _pad00C[4];            // +0x00C
+    uint8_t      m_paddingAfterWanderInterval[4];  // +0x00C
     float        m_wanderDistance;      // +0x010
-    uint8_t      _pad014[12];           // +0x014
+    uint8_t      m_paddingAfterWanderDistance[12];  // +0x014
     vec3         m_wanderOffset;        // +0x020
     pongPlayer*  m_pPlayer;             // +0x030
     aiServePlan* m_pServePlan;          // +0x034
     aiSpin*      m_pSpin;               // +0x038
     uint8_t      m_mustChooseCatchPosition;     // +0x03C  set by Reset
     uint8_t      m_hasReadyPosition;    // +0x03D  see UpdateReadyPosition
-    uint8_t      _pad03E[18];           // +0x03E
+    uint8_t      m_paddingAfterHasReadyPosition[18];  // +0x03E
     vec3         m_leftPositions[kPositionCount];   // +0x050  beside the path of the ball
     vec3         m_rightPositions[kPositionCount];  // +0x230
     int32_t      m_leftPositionCount;   // +0x410
     int32_t      m_rightPositionCount;  // +0x414
     float        m_positionRange;       // +0x418  depth covered by those positions
-    uint8_t      _pad41C[36];           // +0x41C
+    uint8_t      m_paddingAfterPositionRange[36];  // +0x41C
     vec3         m_catchPosition;       // +0x440  where the ball will be hit
     vec3         m_readyPosition;       // +0x450  where the next shot is waited for
     uint8_t      m_hasStartedSwing;     // +0x460
-    uint8_t      _pad461[3];            // +0x461
-    float        m_unk464;              // +0x464
-    uint8_t      _pad468[4];            // +0x468
+    float        m_reservedAfterStartedSwing;  // +0x464  only cleared, purpose unknown
+    uint8_t      m_paddingBeforeIsWalkingToCatch[4];  // +0x468
     uint8_t      m_isWalkingToCatch;    // +0x46C
-    uint8_t      _pad46D[7];            // +0x46D
+    uint8_t      m_paddingAfterIsWalkingToCatch[7];  // +0x46D
     float        m_serveTimer;          // +0x474
     float        m_serveTimerStart;     // +0x478
-    uint8_t      _pad47C[4];            // +0x47C
+    uint8_t      m_paddingAfterServeTimerStart[4];  // +0x47C
     vec3         m_walkTarget;          // +0x480  +4 is 1 when it is set
     uint8_t      m_mustRepeatWalk;      // +0x490  could not walk because of a swing
-    uint8_t      _pad491[3];            // +0x491
     float        m_walkHoldTime;        // +0x494  second argument of WalkTo
-    uint8_t      _pad498[28];           // +0x498
+    uint8_t      m_paddingAfterWalkHoldTime[28];  // +0x498
     float        m_counterNegativeXChance;  // +0x4B4  0 to 1, rises with 0.1
     float        m_avoidShortShotChance;  // +0x4B8  0 to 1, rises with 0.1
     float        m_strengthX;           // +0x4BC
     float        m_strengthY;           // +0x4C0
-    uint8_t      _pad4C4[12];           // +0x4C4
+    uint8_t      m_paddingAfterStrengthY[12];  // +0x4C4
     float        m_incomingSpin[3];     // +0x4D0  X and Y of the spin of the opponent's shot, 0
-    uint8_t      _pad4DC[4];            // +0x4DC
+    uint8_t      m_paddingAfterIncomingSpin[4];  // +0x4DC
     uint8_t      m_hasOpponentHit;      // +0x4E0  set when the opponent hits the ball in a rally
     uint8_t      m_isSwingPressed;      // +0x4E1
     uint8_t      m_isCatchPositionChosen;  // +0x4E2  set once m_catchPosition has been chosen
-    uint8_t      m_unk4E3;              // +0x4E3
+    uint8_t      m_reservedAfterCatchChosen;  // +0x4E3  only cleared, purpose unknown
     float        m_reactionStart;       // +0x4E4  match time, 0 when there is nothing to react to
     float        m_reactionTime;        // +0x4E8
-    float        m_unk4EC;              // +0x4EC
+    float        m_reservedAfterReactionTime;  // +0x4EC  only cleared, purpose unknown
     uint8_t      m_hasServed;           // +0x4F0
-    uint8_t      _pad4F1[3];            // +0x4F1
     float        m_softShotForce;       // +0x4F4
     uint8_t      m_hasSeenShot;         // +0x4F8  the shot of the opponent is in m_memory
     uint8_t      m_wantsShortServe;     // +0x4F9
-    uint8_t      _pad4FA[2];            // +0x4FA
     float        m_extraDepth;          // +0x4FC  0 to 1.25, how much further back than usual to wait
     float        m_sideOffset;          // +0x500  added to the X of m_readyPosition
     int32_t      m_aimDirection;        // +0x504  see SetAim
@@ -190,16 +185,14 @@ struct aiPlayer : rage::datBase {
     float        m_aimHoldTime;         // +0x510
     float        m_aimHoldLimit;        // +0x514
     uint8_t      m_usesTouch;           // +0x518
-    uint8_t      _pad519[3];            // +0x519
     int32_t      m_catchPositionCount;  // +0x51C
     uint8_t      m_isAimFinal;          // +0x520
     uint8_t      m_isAimStopped;        // +0x521
     uint8_t      m_isAimHeld;           // +0x522
     uint8_t      m_aimsForEdge;         // +0x523
-    uint8_t      _pad524[12];           // +0x524
+    uint8_t      m_paddingAfterAimsForEdge[12];  // +0x524
     vec3         m_catchPositions[kPositionCount];  // +0x530  on the side of m_catchPosition
     uint8_t      m_wantsOnFire;         // +0x710  the meter has been full
-    uint8_t      _pad711[3];            // +0x711
     float        m_minNetDistance;      // +0x714
     float        m_aimNearEdgeFactor;   // +0x718  0.1 unless the lead is above 2
 
@@ -212,15 +205,14 @@ struct aiPlayer : rage::datBase {
     float        m_aimNearEdgeChance;   // +0x730  chance to aim closer to the edge
     float        m_wideFactor;          // +0x734
     float        m_spinCounterFactor;   // +0x738
-    float        m_unk73C;              // +0x73C
+    float        m_reservedFactor;  // +0x73C  PrepareShot compares a random value with it, but both ways go on alike
     float        m_shortFactor;         // +0x740  also used as a chance itself
     float        m_longFactor;          // +0x744
-    uint8_t      _pad748[4];            // +0x748
+    uint8_t      m_paddingAfterLongFactor[4];  // +0x748
     float        m_combineSpinFactor;   // +0x74C
     int32_t      m_serveLetCount;       // +0x750
     float        m_catchWalkTime;       // +0x754
     uint8_t      m_isShortShotPlanned;  // +0x758
-    uint8_t      _pad759[3];            // +0x759
     float        m_aimX;                // +0x75C
     float        m_aimY;                // +0x760
     uint8_t      m_isShotPlanned;       // +0x764
@@ -228,10 +220,9 @@ struct aiPlayer : rage::datBase {
     uint8_t      m_aimsNearEdge;        // +0x766
     uint8_t      m_aimsShort;           // +0x767
     uint8_t      m_attacksWide;         // +0x768
-    uint8_t      _pad769[3];            // +0x769
     float        m_serveMeterTarget;    // +0x76C  0 to 100
     float        m_serveChargeTarget;   // +0x770  pongBallHitData +0x13C at which the serve is started
-    uint8_t      _pad774[12];           // +0x774
+    uint8_t      m_paddingAfterServeChargeTarget[12];  // +0x774
     aiShotMemory m_memory;              // +0x780
 
     // ai_player.cpp

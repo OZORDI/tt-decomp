@@ -20,9 +20,9 @@ struct gdLevelData;
 class fxCharacterAmbient : public fxAmbientBase, public pongRenderable {
 public:
     const char*         m_pName;            // +0x14
-    uint8_t             m_unk18[0x58];      // +0x18
+    uint8_t             m_skippedAfterName[0x58];  // +0x18  not looked at here
     bool                m_isShown;          // +0x70
-    uint8_t             m_unk71[0x63];      // +0x71
+    uint8_t             m_skippedAfterIsShown[0x63];  // +0x71  not looked at here
     bool                m_isOnPosZSide;     // +0xD4  as his player
     fxCharacterAmbient* m_pNext;            // +0xD8
 };
@@ -80,7 +80,7 @@ public:
     int32_t             m_crowdVersion;                     // +0x40
     float               m_characterBufferSize = 0.0f;       // +0x44  "AmbientBufferSize"
     void*               m_pCharacterBuffer = nullptr;       // +0x48  only if the size is not 0
-    uint32_t            m_unk4C[4] = {};                    // +0x4C
+    uint32_t            m_reservedAfterCharacterBuffer[4] = {};  // +0x4C  only cleared, purpose unknown
     uint32_t            m_visiblePieces = ~0u;               // +0x5C  of the level, a bit for each
 
     void LoadCrowd(const gdLevelData& level);               // @ 0x8237ED28

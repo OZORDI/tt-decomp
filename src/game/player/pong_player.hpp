@@ -26,7 +26,7 @@
  *     m_pActionState  +0x1F0  aiPlayer
  *
  * Field offsets are given beside each member below. They were read from the
- * original code; the few still unknown are named m_unkXX.
+ * original code; members of unknown purpose are named m_reserved and by their neighbour.
  *
  * The animations are those of the creature, see pongBlender in pong_blender.hpp.
  *
@@ -43,6 +43,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "game/data/gd_game_data.hpp"
 #include "game/player/plr_swing_logic.hpp"
 #include "game/player/pong_hit_timing.hpp"
 #include "game/match/pong_context.hpp"
@@ -53,10 +54,9 @@
 // Forward declarations
 class fxHairGroup;
 class fxTrail;
-class gdGameData;
 class pongRemotePlayer;  // game/network/pong_remote_player.hpp
 struct aiPlayer;         // ai_player.hpp
-struct pongSwingTracker;  // pong_player_internal.hpp
+struct shotTarget;  // pong_player_internal.hpp
 struct pongCreature;
 struct pcrCreature;
 struct pcrSwingBlender;
@@ -101,13 +101,13 @@ struct pongPlayer;
 
 /** The meter that a serve is loaded with. */
 struct pongServeMeter {
-    float   m_unk00;            // +0x00
+    float   m_cycleTime;  // +0x00  named by its value: m_riseTime and m_fallTime together; nothing reads it
     float   m_riseTimeLeft;     // +0x04
     float   m_riseTime;         // +0x08
     float   m_fallTimeLeft;     // +0x0C
     float   m_fallTime;         // +0x10
     float   m_stoppedValue;     // +0x14  0 to 100, 0 while it runs
-    uint8_t _pad18[4];          // +0x18
+    uint8_t m_paddingAfterStoppedValue[4];  // +0x18
     uint8_t m_isRising;         // +0x1C
     uint8_t m_isIdle;           // +0x1D
     uint8_t m_isStopRequested;  // +0x1E
@@ -125,7 +125,7 @@ struct pongServeMeter {
     // Written out at every place in the original.
     /** Back to the state before a serve. m_isWaitingForRelease is left alone. */
     void Clear() {
-        m_unk00 = 0.0f;
+        m_cycleTime = 0.0f;
         m_riseTimeLeft = 0.0f;
         m_riseTime = 0.0f;
         m_fallTimeLeft = 0.0f;
@@ -147,7 +147,7 @@ struct pongServeMeter {
     /** Lets the meter run, 0.45 seconds up and as long down. */
     void Start() {
         Clear();
-        m_unk00 = 0.9f;             // @ 0x825C4930
+        m_cycleTime = 0.9f;  // @ 0x825C4930
         m_riseTimeLeft = 0.45f;
         m_riseTime = 0.45f;
         m_fallTimeLeft = 0.45f;
@@ -167,18 +167,18 @@ struct pongServeMeter {
 /** Values for the shaders of a player. The two sources are not identified. */
 struct pongPlayerShaderParams : rage::datBase {  // vtable @ 0x8203A8F8
     pongPlayer* m_player;       // +0x04
-    const void* m_unk08;        // +0x08
-    const void* m_unk0C;        // +0x0C
+    const void* m_pPositiveSource;  // +0x08  its value at +0x28 raises m_difference; named by its use
+    const void* m_pNegativeSource;  // +0x0C  its value at +0x28 lowers m_difference; named by its use
     uint8_t     m_isEnabled;    // +0x10
-    uint8_t     _pad11[0x0F];   // +0x11
+    uint8_t     m_paddingAfterIsEnabled[0x0F];  // +0x11
     int32_t     m_scaledSweatVar;  // +0x20  a grmShaderGroupVar that gets m_sweat times m_sweatScale; 0 = none
     int32_t     m_sweatVar;     // +0x24  one that gets m_sweat
     float       m_sweatScale;   // +0x28
-    float       m_unk2C;        // +0x2C  from m_unk0C
-    float       m_unk30;        // +0x30  from m_unk08
+    float       m_negativeValue;  // +0x2C  from m_pNegativeSource
+    float       m_positiveValue;  // +0x30  from m_pPositiveSource
     float       m_sweat;        // +0x34
-    uint8_t     _pad38[4];      // +0x38
-    float       m_unk3C;        // +0x3C  25 times the difference, -1 to 1
+    uint8_t     m_paddingAfterSweat[4];  // +0x38
+    float       m_difference;  // +0x3C  25 times m_positiveValue - m_negativeValue, -1 to 1
 
     void UpdateParams();
     /** Gives the values to the shaders of the player. */
@@ -186,23 +186,8 @@ struct pongPlayerShaderParams : rage::datBase {  // vtable @ 0x8203A8F8
 };
 
 static_assert(sizeof(void*) != 4 || (offsetof(pongPlayerShaderParams, m_player) == 0x04
-                                     && offsetof(pongPlayerShaderParams, m_unk3C) == 0x3C),
+                                     && offsetof(pongPlayerShaderParams, m_difference) == 0x3C),
               "pongPlayerShaderParams layout");
-
-/** A call that waits until something else has happened. */
-struct pongDeferredCall {
-    uint8_t m_isPending;             // +0x00
-    void*   m_argument;              // +0x04
-    void  (*m_function)(void*);      // +0x08
-
-    void Flush() {
-        if (!m_isPending)
-            return;
-        if (m_function)
-            m_function(m_argument);
-        m_isPending = 0;
-    }
-};
 
 /** What a creature is doing, see pongCreature_SetPlayMode. Nothing sets 6, but every test treats it as a rally. */
 enum PlayMode {
@@ -237,15 +222,14 @@ struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderab
     void Render(int bucket) override;                     // @ 0x8218E6E8
     void SaveDrawData() override;                         // @ 0x8218E860
 
-    uint8_t             m_unk018;            // +0x018  set when the player is hidden by message 0x837
-    uint8_t             _pad019[0x0C];       // +0x019
+    uint8_t             m_reservedHiddenFlag;  // +0x018  set when EnterSTInit hides the player; purpose unknown, nothing reads it
+    uint8_t             m_paddingAfterHiddenFlag[0x0C];  // +0x019
     uint8_t             m_logsHitZone;       // +0x025
     uint8_t             m_hasHitBall;        // +0x026  cleared by every swing
-    uint8_t             _pad027[5];          // +0x027
+    uint8_t             m_paddingAfterHasHitBall[5];  // +0x027
     uint8_t             m_bActivated;        // +0x02C  0: Update logs "player is not active"
-    uint8_t             _pad02D[3];          // +0x02D
     pongPaddle*         m_pPaddle;           // +0x030
-    uint8_t             _pad034[12];         // +0x034
+    uint8_t             m_paddingAfterPaddle[12];  // +0x034
     phMat44             m_attachmentMatrices[6];  // +0x040  head, neck, ankles and toes, see gdCrData::ATTACHMENT_HEAD
     uint32_t            m_pBall;             // +0x1C0  guest address of the ball object
     pongCreature*       m_creature;          // +0x1C4  the body of this player
@@ -254,26 +238,24 @@ struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderab
     int32_t             m_inputSlotIdx;      // +0x1D0 (+464) — player's button/input slot index
     int32_t             m_isRemote;          // +0x1D4  -1 after a full reset; cleared by Deactivate
     int32_t             m_networkIndex;      // +0x1D8  -1 after a full reset
-    uint8_t             _pad1DC[1];          // +0x1DC
+    uint8_t             m_paddingAfterNetworkIndex[1];  // +0x1DC
     uint8_t             m_isStickSwingEnabled;  // +0x1DD  the stick counts as a swing button
     uint8_t             m_isInSwPInit;       // +0x1DE
     uint8_t             m_isSoftShotPressed;  // +0x1DF
     uint8_t             m_isSoftShotReleased;  // +0x1E0
     uint8_t             m_isPoseNew[2];      // +0x1E1  for each frame: the last pose does not count for the motion blur
-    uint8_t             _pad1E3[1];          // +0x1E3
     float               m_firstTargetX;      // +0x1E4  compared with the target of a shot, like m_firstTargetY
     float               m_firstTargetY;      // +0x1E8
-    pongSwingTracker*   m_pSwingTracker;     // +0x1EC
+    shotTarget*   m_pShotTarget;     // +0x1EC
     aiPlayer*           m_pActionState;      // +0x1F0
     pongRemotePlayer*   m_pMessageHandler;   // +0x1F4
     pongHitTiming       m_hitTiming;         // +0x1F8
-    uint8_t             _pad17E4[4];         // +0x17E4
+    uint8_t             m_paddingAfterHitTiming[4];  // +0x17E4
     float               m_serveLockTime;     // +0x17E8
     uint32_t            m_serveLockReason;   // +0x17EC
     pongServeMeter*     m_pServeMeter;       // +0x17F0
     pongPlayerShaderParams* m_pShaderParams;  // +0x17F4
     uint8_t             m_isSpinStickCentered;  // +0x17F8  set while the spin stick is in its dead zone
-    uint8_t             _pad17F9[3];         // +0x17F9
     fxStringGroup*      m_pStrings;          // +0x17FC
     fxHairGroup*        m_pHair;             // +0x1800
     fxTrail*            m_pTrails[4];        // +0x1804  behind the arm; only the first one is used
@@ -288,82 +270,72 @@ struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderab
     float               m_spinDefense;       // +0x184C
     float               m_speedDefense;      // +0x1850
     uint8_t             m_isSpinDefenseEnabled;  // +0x1854
-    uint8_t             m_unk1855;           // +0x1855  set by every hit
-    uint8_t             _pad1856[2];         // +0x1856
-    uint32_t            m_unk1858;           // +0x1858  cleared by every hit
+    uint8_t             m_reservedHitFlag;  // +0x1855  set by every hit; purpose unknown, nothing reads it
+    uint32_t            m_reservedHitWord;  // +0x1858  cleared by every hit; purpose unknown, nothing reads it
     plrSwingLogic       m_swingLogic;        // +0x185C
-    uint32_t            m_trailSwingType;    // +0x18AC  cleared by EndTrails
+    int32_t             m_trailSwingType;    // +0x18AC  cleared by EndTrails
     float               m_swingStrengthX;    // +0x18B0  passed to 0x8219EF38
     float               m_swingStrengthY;    // +0x18B4  passed to 0x8219EF38
     uint8_t             m_hasQueuedSwing;    // +0x18B8
     uint8_t             m_isSwingPending;    // +0x18B9
     uint8_t             m_isServeReminderDone;  // +0x18BA
-    uint8_t             _pad18BB[1];         // +0x18BB
     float               m_hitLogTime;        // +0x18BC  match time of the last hit, only for the log
     float               m_anticipationTime;  // +0x18C0  match time at which the last swing was final
     float               m_buttonPressTime;   // +0x18C4  match time, by the log text of FinalizeSwing
-    uint8_t             m_unk18C8;           // +0x18C8
-    uint8_t             m_unk18C9;           // +0x18C9
+    uint8_t             m_reservedServeFlag;  // +0x18C8  set by a serve; purpose unknown, nothing reads it
+    uint8_t             m_reservedAfterServeFlag;  // +0x18C9  only cleared, purpose unknown
     uint8_t             m_isServeTossed;     // +0x18CA
     uint8_t             m_isButtonSwingEnabled;  // +0x18CB
-    uint8_t             _pad18CC[4];         // +0x18CC
+    uint8_t             m_paddingAfterIsButtonSwingEnabled[4];  // +0x18CC
     float               m_serveSpinLeft;     // +0x18D0
     float               m_serveSpinRight;    // +0x18D4
     float               m_serveSpinUp;       // +0x18D8
     float               m_serveSpinDown;     // +0x18DC
     float               m_swingTypeStartTime;  // +0x18E0
     uint8_t             m_isSpinStickUsed;   // +0x18E4
-    uint8_t             _pad18E5[3];         // +0x18E5
     float               m_maxSpinStick;      // +0x18E8
     uint8_t             m_hasReachedBall;    // +0x18EC  cleared by FinalizeServeSetup
-    uint8_t             _pad18ED[3];         // +0x18ED
     float               m_serveHitDelay;     // +0x18F0
     float               m_serveTossTime;     // +0x18F4
     float               m_preServeStartTime;  // +0x18F8
     uint8_t             m_isServeMeterSideKnown;  // +0x18FC
-    uint8_t             _pad18FD[3];         // +0x18FD
     float               m_spinCost;          // +0x1900
-    uint8_t             _pad1904[4];         // +0x1904
+    uint8_t             m_paddingAfterSpinCost[4];  // +0x1904
     float               m_spinChargeLeft;    // +0x1908
     float               m_spinChargeRight;   // +0x190C
     float               m_spinChargeUp;      // +0x1910
     float               m_spinChargeDown;    // +0x1914
     pongFootSounds      m_footSounds;          // +0x1918
     uint8_t             m_ignoresItzButtons;  // +0x1950
-    uint8_t             _pad1951[3];         // +0x1951
     float               m_intensity;         // +0x1954
     float               m_intensityGhost;    // +0x1958
     uint8_t             m_isIntensityRising;  // +0x195C
     uint8_t             m_isIntensityFalling;  // +0x195D
-    uint8_t             _pad195E[2];         // +0x195E
     float               m_targetIntensity;   // +0x1960
     float               m_settledIntensity;  // +0x1964
     float               m_onFireAmount;      // +0x1968  0 to 1; follows the byte +0xC4 of the player in the match data
     uint8_t             m_isPointOver;       // +0x196C
     uint8_t             m_isServeReady;      // +0x196D
-    uint8_t             _pad196E[2];         // +0x196E
     float               m_rememberedStickX;  // +0x1970
     float               m_rememberedStickY;  // +0x1974
-    pongDeferredCall    m_isServeStarted;    // +0x1978  synced: a gdGameData::NotifiedFlag
+    gdGameData::NotifiedFlag m_isServeStarted;  // +0x1978  synced
     float               m_serveSpinTime;     // +0x1984
     uint8_t             m_isAutoServing;     // +0x1988
     uint8_t             m_isStickRemembered;  // +0x1989  set while a reset is pending (pongPlayer_ForgetStick)
-    uint8_t             _pad198A[2];         // +0x198A
     int32_t             m_remembersStick;    // +0x198C
-    uint8_t             _pad1990[20];        // +0x1990
+    uint8_t             m_paddingAfterRemembersStick[20];  // +0x1990
     float               m_standingStartTime;  // +0x19A4
     float               m_serveSpinFactor;   // +0x19A8
     float               m_stickHoldTime;     // +0x19AC
     float               m_spinPushX;         // +0x19B0  push of the ball's spin to the side, see pongPlayer_AimAgainstSpin
     float               m_spinPushY;         // +0x19B4  the same up and down
-    uint8_t             _pad19B8[8];         // +0x19B8
+    uint8_t             m_paddingAfterSpinPushY[8];  // +0x19B8
     uint8_t             m_isSpinUpPressed;   // +0x19C0
     uint8_t             m_isSpinDownPressed;  // +0x19C1
     uint8_t             m_isSpinLeftPressed;  // +0x19C2
     uint8_t             m_isSpinRightPressed;  // +0x19C3
     uint8_t             m_isServeCharging;   // +0x19C4
     uint8_t             m_isServeSpinReleased;  // +0x19C5
-    uint8_t             _pad19C6[2];         // +0x19C6
     float               m_serveSpin;         // +0x19C8
     float               m_serveDelay;        // +0x19CC
     float               m_spinWheelSpeed;    // +0x19D0
@@ -372,17 +344,15 @@ struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderab
     uint8_t             m_isSpinBlocked;     // +0x19D6
     uint8_t             m_isChoosingSwingType;  // +0x19D7
     uint8_t             m_isSwingInputLocked;  // +0x19D8
-    uint8_t             _pad19D9[3];         // +0x19D9
     uint32_t            m_swingFlags;        // +0x19DC  input of ProcessSwingDecision
     uint8_t             m_hasHitInSwing;     // +0x19E0
     uint8_t             m_isAimingSwing;     // +0x19E1
     uint8_t             m_isOTTZone;         // +0x19E2  non-zero limits the spin value to [-4, 31]
-    uint8_t             _pad19E3[1];         // +0x19E3
     float               m_rememberedRallySpeed;  // +0x19E4
     float               m_rememberedServeSpeed;  // +0x19E8
-    uint8_t             m_unk19EC;           // +0x19EC
+    uint8_t             m_reservedAfterServeSpeed;  // +0x19EC  only cleared, purpose unknown
     uint8_t             m_isStickReleasable;  // +0x19ED
-    uint8_t             _pad19EE[4];         // +0x19EE
+    uint8_t             m_paddingAfterIsStickReleasable[4];  // +0x19EE
     uint8_t             m_isRemotePosUpdateEnabled;  // +0x19F2  report walking and standing, see pongPlayer_SendMovement
     uint8_t             m_bNetDirtyEnabled;  // +0x19F3  network dirty tracking enabled
     uint32_t            m_netDirtyFlags;     // +0x19F4  network dirty bitfield
@@ -399,7 +369,7 @@ struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderab
     void UpdatePaddleMatrix();                            // @ 0x82194C08 (was UpdateOpponentBoundTransform)
 
     // ── Shots and serves (pong_player_shot.cpp) ────────────────────────
-    void UpdateSwingTracker();                            // @ 0x82192CD0 (was UpdateSwingTrajectory)
+    void UpdateShotTarget();                            // @ 0x82192CD0 (was UpdateSwingTrajectory)
     void WalkToRestPosition();                            // @ 0x82195D50 (was InitMovementAndContact)
     void UpdateAlpha();                                   // @ 0x8218CD48
     void ResetServePosition();                            // @ 0x821936D8
@@ -409,20 +379,13 @@ struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderab
 
     // ── Network dirty flags (pong_player_net.cpp) ──────────────────────
     // The Vt variants are the thunks at 0x82199188..0x821991E8.
-    void MarkFocusMeterChanged();                         // @ 0x82198AC0 (was MarkNetDirtyPosition)
-    void MarkFocusMeterGhostChanged();                    // @ 0x82198AE0 (was MarkNetDirtyRotation)
-    void MarkFocusLevelChanged();                         // @ 0x82198B00 (was MarkNetDirtyVelocity)
-    void MarkOnFire0Changed();                            // @ 0x82198B20 (was MarkNetDirtyAnimation)
-    void MarkOnFire1Changed();                            // @ 0x82198B40 (was MarkNetDirtyShotState)
-    void MarkOnFire2Changed();                            // @ 0x82198B60 (was MarkNetDirtyStamina)
-    void MarkServeStartedChanged();                       // @ 0x82198B80 (was MarkNetDirtyScore)
-    void VtMarkFocusMeterChanged();                       // @ 0x82199188 (was VtMarkNetDirtyPosition)
-    void VtMarkFocusMeterGhostChanged();                  // @ 0x82199198 (was VtMarkNetDirtyRotation)
-    void VtMarkFocusLevelChanged();                       // @ 0x821991A8 (was VtMarkNetDirtyVelocity)
-    void VtMarkOnFire0Changed();                          // @ 0x821991B8 (was VtMarkNetDirtyAnimation)
-    void VtMarkOnFire1Changed();                          // @ 0x821991C8 (was VtMarkNetDirtyShotState)
-    void VtMarkOnFire2Changed();                          // @ 0x821991D8 (was VtMarkNetDirtyStamina)
-    void VtMarkServeStartedChanged();                     // @ 0x821991E8 (was VtMarkNetDirtyScore)
+    void MarkFocusMeterChanged();                         // @ 0x82198AC0
+    void MarkFocusMeterGhostChanged();                    // @ 0x82198AE0
+    void MarkFocusLevelChanged();                         // @ 0x82198B00
+    void MarkOnFire0Changed();                            // @ 0x82198B20
+    void MarkOnFire1Changed();                            // @ 0x82198B40
+    void MarkOnFire2Changed();                            // @ 0x82198B60
+    void MarkServeStartedChanged();                       // @ 0x82198B80
 };
 
 static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_attachmentMatrices) == 0x40

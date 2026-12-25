@@ -53,17 +53,14 @@ pongPlayer::pongPlayer(const rage::ResourceMap& map) {
     m_serveLockTime = 0.0f;
     m_serveLockReason = 0;
     rage::Relocate(m_pAccessories, map);
-    m_isServeStarted.m_isPending = 0;
-    m_isServeStarted.m_argument = nullptr;
-    m_isServeStarted.m_function = nullptr;
 
     PlaceMember(m_creature, map, [&](pongCreature* creature) {
         new (creature) pongCreature(map);
     });
     PlaceMember(m_pActionState, map, [&](aiPlayer* ai) { new (ai) aiPlayer(map); });
     PlaceMember(m_pMessageHandler, map, [](pongRemotePlayer* remote) { new (remote) pongRemotePlayer; });
-    PlaceMember(m_pSwingTracker, map, [](pongSwingTracker* tracker) {
-        new (tracker) pongSwingTracker;
+    PlaceMember(m_pShotTarget, map, [](shotTarget* tracker) {
+        new (tracker) shotTarget;
         tracker->m_gridA.Construct();
         tracker->m_gridB.Construct();
     });
@@ -93,7 +90,7 @@ pongPlayer::~pongPlayer() {
         DeleteMember(m_pAccessories[i]);
     }
     DeleteMember(m_pBoobs);
-    DeleteMember(m_pSwingTracker);
+    DeleteMember(m_pShotTarget);
     DeleteMember(m_pActionState);
     DeleteMember(m_pMessageHandler);
     FreeMember(m_pServeMeter);
