@@ -25,7 +25,7 @@ public:
     int  GetFilter() const override;                                                  // [15] @ 0x8215DDE8
     void SetFilter(int filter) override;                                              // [16] @ 0x8215DDE0
     void SetLodBias(float bias) override;                                             // [17] @ 0x82122748
-    void GetLodBias(float& bias, int& unk) const override;                            // [18] @ 0x8215DDF0
+    void GetLodBias(float& bias, int& reserved) const override;                            // [18] @ 0x8215DDF0
     D3DResource* GetTexturePtr() override;                                            // [20] @ 0x8215FC98
     bool LockRect(int layer, int mipLevel, grcTextureLock& lock) override;            // [21] @ 0x8215FAB0
     void UnlockRect(const grcTextureLock& lock) override;                             // [22] @ 0x8215FB70
@@ -71,7 +71,7 @@ public:
     char*        m_pName;       // +0x10
     uint16_t     m_width;       // +0x14
     uint16_t     m_height;      // +0x16
-    uint32_t     m_unk18;       // +0x18
+    uint32_t     m_reservedAfterHeight;  // +0x18  only cleared, purpose unknown
     bool         m_bClampU;     // +0x1C
     bool         m_bClampV;     // +0x1D
     uint8_t      m_filter;      // +0x1E  0 = nearest pixel, otherwise linear
@@ -103,7 +103,7 @@ public:
     D3DResource*          m_pSavedDepthSurface;      // +0x28
     int32_t               m_savedScreenWidth;        // +0x2C
     int32_t               m_savedScreenHeight;       // +0x30
-    uint32_t              m_unk34;                   // +0x34
+    uint32_t              m_reservedAfterSavedHeight;  // +0x34  only cleared, purpose unknown
     grcRenderTargetXenon* m_pDepthTarget;            // +0x38
     grcRenderTargetXenon* m_pBackBuffer;             // +0x3C
     grcRenderTargetXenon* m_pBackBufferDepth;        // +0x40

@@ -51,9 +51,9 @@ inline const netPlayerHitRecord& LastHit(int playerIndex) {
 inline uint32_t LastShotKind() {
     return LastHit(0).m_hit.m_swingType;
 }
-/** Byte at +0x182 of a hit record. The focus shot drill needs it set. */
+/** Whether it was a focus shot. */
 inline bool IsFocusHit(const netPlayerHitRecord& record) {
-    return record.m_unk106[0x182 - 0x106] != 0;
+    return record.m_isFocusShot != 0;
 }
 
 // ── Random numbers ───────────────────────────────────────────────────────

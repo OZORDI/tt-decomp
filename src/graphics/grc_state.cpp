@@ -18,7 +18,7 @@ grcTextureStage g_grcDefaultTextureStages[kGrcTextureStageCount] = {
     {nullptr, 1, 0}, {nullptr, 1, 1}, {nullptr, 1, 2}, {nullptr, 1, 3},
     {nullptr, 1, 4}, {nullptr, 1, 5}, {nullptr, 1, 6}, {nullptr, 1, 7},
 };
-uint32_t g_unk_825EBC38 = 0;    // @ 0x825EBC38  bit 0 set by the resets, not read
+uint32_t g_grcResetFlags = 0;    // @ 0x825EBC38  bit 0 set by the resets, not read
 int32_t g_grcMaxLighting = 1;
 bool g_bTexturesEnabled = true;
 
@@ -79,10 +79,10 @@ void grcState_Reset() {
         g_grcTextureStages[i] = stage;
         g_grcDeviceTextureStages[i].m_pTexture =
             reinterpret_cast<grcTexture*>(~reinterpret_cast<uintptr_t>(stage.m_pTexture));
-        g_grcDeviceTextureStages[i].m_unk4 = ~stage.m_unk4;
-        g_grcDeviceTextureStages[i].m_unk8 = ~stage.m_unk8;
+        g_grcDeviceTextureStages[i].m_reservedNumber = ~stage.m_reservedNumber;
+        g_grcDeviceTextureStages[i].m_reservedStageNumber = ~stage.m_reservedStageNumber;
     }
-    g_unk_825EBC38 = 1;
+    g_grcResetFlags = 1;
     g_grmShaderFx_flushRequired = ~0u;
     g_grmShaderFx_forceResetFlag = ~0u;
     grcState_Flush();
@@ -98,11 +98,11 @@ void grcState_SetDefaults() {
         const grcTextureStage& deviceStage = g_grcDeviceTextureStages[i];
         g_grcTextureStages[i] = stage;
         const uint32_t differences = (stage.m_pTexture != deviceStage.m_pTexture ? 1u : 0u) |
-                                     (stage.m_unk4 != deviceStage.m_unk4 ? 2u : 0u) |
-                                     (stage.m_unk8 != deviceStage.m_unk8 ? 4u : 0u);
+                                     (stage.m_reservedNumber != deviceStage.m_reservedNumber ? 2u : 0u) |
+                                     (stage.m_reservedStageNumber != deviceStage.m_reservedStageNumber ? 4u : 0u);
         g_grmShaderFx_forceResetFlag = (g_grmShaderFx_forceResetFlag & ~(7u << (i * 4))) | differences << (i * 4);
     }
-    g_unk_825EBC38 |= 1;
+    g_grcResetFlags |= 1;
 }
 
 /** grcState_Flush @ 0x8215B138 | size: 0x6B0 */
@@ -125,9 +125,9 @@ void grcState_Flush() {
             g_pD3DDevice->Unbind(g_pD3DDevice->m_pTextures[i]);
         }
     }
-    if (isChanged(grcsUnk8) || isChanged(grcsUnk15)) {
-        g_grcDeviceState[grcsUnk8] = g_grcState[grcsUnk8];
-        g_grcDeviceState[grcsUnk15] = g_grcState[grcsUnk15];
+    if (isChanged(grcsReservedAfterDepthWrite) || isChanged(grcsReservedBeforeFillMode)) {
+        g_grcDeviceState[grcsReservedAfterDepthWrite] = g_grcState[grcsReservedAfterDepthWrite];
+        g_grcDeviceState[grcsReservedBeforeFillMode] = g_grcState[grcsReservedBeforeFillMode];
     }
     if (isChanged(grcsCullMode)) {
         SendState(grcsCullMode, D3DRS_CULLMODE, kCullModes[g_grcState[grcsCullMode]]);
@@ -207,7 +207,7 @@ grcLightGroup& grcLightGroup::operator=(const grcLightGroup& other) {
     }
     m_ambient = other.m_ambient;
     m_count = other.m_count;
-    m_unk212 = other.m_unk212;
+    m_reservedCount = other.m_reservedCount;
     return *this;
 }
 

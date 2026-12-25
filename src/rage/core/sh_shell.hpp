@@ -66,8 +66,8 @@ public:
     virtual void EndDraw();                             // [29] @ 0x82229BA0
     virtual void EndFrame();                            // [30] @ 0x82229F30
     virtual void DrawBlackFrame();                      // [31] @ 0x822BD8A8  before there is anything to show
-    virtual void vfn_32() { vfn_33(); }                 // [32] @ 0x8248EC78
-    virtual void vfn_33() {}                            // [33]
+    virtual void RunReservedHook() { onReservedHook(); }  // [32] @ 0x8248EC78; no caller found, purpose unknown
+    virtual void onReservedHook() {}                    // [33] purpose unknown
 
     /** Frames of the display for each frame of the program, 0 = as fast as possible. */
     void SetFramelock(float framelock);
