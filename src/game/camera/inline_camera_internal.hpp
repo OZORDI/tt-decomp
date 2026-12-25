@@ -67,14 +67,14 @@ inline int GetPlayerByDistance(bool isNear) {
 }
 
 inline const pongPlayer* GetPlayer(int slot) {
-    return reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
+    return plrPlayerMgr::GetPlayer(slot);
 }
 
 inline const cmVec4& GetPlayerPosition(int slot) {
     return FieldAt<cmVec4>(GetPlayer(slot), 0x70);
 }
 inline const cmVec4& GetPaddlePosition(int slot) {
-    return static_cast<const pongPaddle*>(GetPlayer(slot)->m_pPaddle)->m_matrix.m_aRows[3];
+    return GetPlayer(slot)->m_pPaddle->m_matrix.m_aRows[3];
 }
 
 inline const pongTableDims& GetTable() {

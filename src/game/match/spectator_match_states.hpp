@@ -18,6 +18,7 @@ public:
     void OnExit(int nextState) override;            // [12] @ 0x8238DA18
 
 protected:
+    /** Some states call the function of the logic, which is the same machine, directly. */
     void SetNextState(int state) { m_pMachine->SetNextState(state); }
 
     SpectatorNetworkClient* GetClient() const { return m_pLogic->m_pClient; }

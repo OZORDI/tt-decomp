@@ -239,7 +239,7 @@ void pongMotionBlur::Begin() {
     pongDrawBucket_SetDefaultStates(0);
     grcSetState(grcsColorWrite, 0);
     for (int i = 0; i < 2; ++i) {
-        const pongPlayer* const pPlayer = reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(i));
+        const pongPlayer* const pPlayer = plrPlayerMgr::GetPlayer(i);
         if (pPlayer != nullptr && pPlayer->m_creature->m_isVisible) {
             pPlayer->m_creature->DrawDepth();
         }

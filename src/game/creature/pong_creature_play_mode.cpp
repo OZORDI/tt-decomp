@@ -4,6 +4,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "anim/pcr_anim_blenders.hpp"
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_face_anim_blender.hpp"
 #include "game/data/gd_char_data.hpp"
@@ -108,9 +109,13 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
     change._pad = (toVelocity->_pad * toVelocity->_pad - fromVelocity->_pad * fromVelocity->_pad) * 0.0f;
     *out = change;
     const float acceleration = pongMover_GetMaxAcceleration(mover);
-    out->x = change.x / acceleration * 0.5f;
-    out->y = change.y / acceleration * 0.5f;
-    out->z = change.z / acceleration * 0.5f;
+    // One step of refinement, as in the original: without any acceleration the way is NaN and not infinite.
+    const float estimate = 1.0f / acceleration;
+    const float inverse = estimate + estimate * (1.0f - estimate * acceleration);
+    out->x = change.x * inverse * 0.5f;
+    out->y = change.y * inverse * 0.5f;
+    out->z = change.z * inverse * 0.5f;
+    out->_pad = change._pad * inverse * 0.5f;
     return out;
 }
 
@@ -118,43 +123,43 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
 void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
     pongBlender* const blender = creature->m_blender;
     int32_t& currentMode = creature->m_playMode;
-    uint8_t& isEmoteStarted = FieldAt<uint8_t>(blender, 0x14);
+    uint8_t& isEmoteStarted = blender->m_isEmoteStarted;
     pongMover* const mover = creature->m_mover;
 
     if (currentMode == playMode) {
         if (!isEmoteStarted && playMode == PLAY_MODE_EMOTE) {
             isEmoteStarted = 1;
-            CallVirtual<void>(blender->m_pEmoteBlender, 3);
+            blender->m_emoteBlender->Reset();
         }
         return;
     }
 
     if (currentMode == PLAY_MODE_RESTING && playMode == PLAY_MODE_WAITING) {
-        FieldAt<uint8_t>(blender, 0x13) = 0;
-        blender->m_pLocomotion->Start(1, nullptr, 0);
+        blender->m_isInServeMode = 0;
+        blender->m_locomotion->Start(1, nullptr, 0);
         mover->m_flags &= ~4;
     } else if (currentMode == PLAY_MODE_EMOTE) {
         creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
         isEmoteStarted = 0;
-        CallVirtual<void>(blender->m_pEmoteBlender, 3);
+        blender->m_emoteBlender->Reset();
         const PlayerManagerView* players = GetPlayerManager();
         mover->Reset(pongPlayer_IsServing(
-            reinterpret_cast<const pongPlayer*>(players->m_pPlayers[players->m_slotPlayers[creature->m_playerIndex]])));
+            players->m_pPlayers[players->m_slotPlayers[creature->m_playerIndex]]));
     }
 
     if (currentMode == PLAY_MODE_RALLY)
         creature->m_isInRally = 0;
     if (currentMode != PLAY_MODE_RESTING && playMode == PLAY_MODE_SERVE) {
-        pongBlender_PrepareServe(blender);
+        blender->PrepareServe();
         mover->m_flags |= 4;
         const float maxSpeed = pongMover_GetMaxSpeed(mover);
         g_useDebugRestMatrix = 0;
         mover->m_inputX = Clamp(mover->m_inputX, -maxSpeed, maxSpeed);
         mover->m_inputZ = Clamp(mover->m_inputZ, -maxSpeed, maxSpeed);
     } else if (playMode == PLAY_MODE_EMOTE) {
-        pongBlender_Reset(blender);
+        blender->Reset();
         isEmoteStarted = 1;
-        CallVirtual<void>(blender->m_pEmoteBlender, 3);
+        blender->m_emoteBlender->Reset();
     } else if (playMode == PLAY_MODE_RESTING) {
         const float* place = MatchSlots()->GetPlayerMatrix(mover->m_playerIndex);
         for (int i = 0; i < 16; ++i)
@@ -186,7 +191,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
  * result into bone matrices. Then the head and the eyes are turned.
  */
 void pongCreature::UpdatePose() {
-    pongPlayer* const blender = m_blender;
+    pongBlender* const blender = m_blender;
     if (blender != nullptr) {
         blender->UpdateAnimationState();
         if (m_mover != nullptr && m_playerIndex >= 0 && !blender->IsEmoting() &&
@@ -201,7 +206,7 @@ void pongCreature::UpdatePose() {
     AnimSkeleton_CalcBoneMatrices(m_skeleton);
 
     if (m_hasLookAt && !g_optionNoHeadIk.IsSet() && !g_isLookAtDisabled) {
-        AnimFrame* const frame = reinterpret_cast<AnimFrame*>(&blender->m_animFrame);
+        AnimFrame* const frame = &blender->m_frame;
         m_lookAtController->UpdateBody();
         m_lookAtController->ApplyToFrame(frame, false);
         m_lookAtController->UpdateFace();
@@ -243,9 +248,9 @@ void pongCreature::StartEmote(bool resetSimulated) {
 
     pongBlender* const blender = m_blender;
     float motion[4] = {0.0f, 0.0f, 0.0f};  // up to the start time; the fourth lane is not set in the original
-    if (CallVirtual<bool>(blender->m_pEmoteBlender, 5, clip, motion, request.m_startTime)) {
-        if (auto* const face = GuestPtr<pcrFaceAnimBlender>(blender->m_faceBlender)) {
-            face->StartEmote(clip->m_name, request.m_startTime);
+    if (blender->m_emoteBlender->Start(clip, motion, request.m_startTime)) {
+        if (blender->m_faceBlender) {
+            blender->m_faceBlender->StartEmote(clip->m_name, request.m_startTime);
         }
     }
     m_isEmoteStarted = 1;
