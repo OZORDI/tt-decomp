@@ -161,7 +161,7 @@ static char** AddListedBanks(const char* pExtension, const char* pListName, bool
         return nullptr;
     }
 
-    rage::fiAsciiTokenizer tokenizer;
+    rage::fiTokenizer tokenizer;
     rage::audOpenTokenizer(&tokenizer, pListName, pStream);
     rage::audSkipLabel(&tokenizer);
     *pNumBanks = tokenizer.GetInt();

@@ -36,7 +36,7 @@ public:
     }
 
 private:
-    rage::fiAsciiTokenizer m_tokenizer;
+    rage::fiTokenizer m_tokenizer;
 };
 
 }  // namespace

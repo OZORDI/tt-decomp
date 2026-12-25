@@ -106,7 +106,7 @@ void fxSpecialFx::LoadLevel(const char* pName, int32_t level) {
         return;
     }
     // The name is that of the current level and not of the one that is read.
-    rage::fiAsciiTokenizer tokenizer;
+    rage::fiTokenizer tokenizer;
     tokenizer.Start(g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pName, pStream);
     const int count = tokenizer.MatchIntField("");    // labels are skipped, and are not in the image
     for (int i = 0; i < count; ++i) {

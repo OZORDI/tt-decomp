@@ -54,7 +54,7 @@ void cmMetafileTuningSet::LoadDescriptions(const char* pFileName) {
         return;
     }
 
-    fiAsciiTokenizer tokenizer;
+    fiTokenizer tokenizer;
     tokenizer.Start(pFileName, pStream);
     int tokenCount = 0;
     do {
@@ -337,7 +337,7 @@ cmTuningDiff* cmDiffTuningSet::LoadDiff(const char* pFileName) {
     cmTuningDiff* const pDiff = new cmTuningDiff;
     pDiff->m_nameHash = cmHashName(pFileName, 0);
 
-    fiAsciiTokenizer tokenizer;
+    fiTokenizer tokenizer;
     tokenizer.Start(pFileName, pStream);
     int tokenCount = 0;
     do {

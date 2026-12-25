@@ -57,7 +57,7 @@ bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDesc
         return false;
     }
 
-    fiAsciiTokenizer tokenizer;
+    fiTokenizer tokenizer;
     audOpenTokenizer(&tokenizer, pName, pStream);
     audSkipLabel(&tokenizer);
     const float version = tokenizer.GetFloat();

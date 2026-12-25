@@ -290,7 +290,7 @@ bool rmcDrawable::Load(const char* pName, rmcTypeFileParser* pParser, bool regis
     if (pStream == nullptr) {
         return false;
     }
-    rage::fiAsciiTokenizer tokenizer;
+    rage::fiTokenizer tokenizer;
     grmStartTokenizer(tokenizer, pName, pStream);
     const bool isLoaded = Load(tokenizer, pParser, registersLoaders);
     fiStream_Close(pStream);
