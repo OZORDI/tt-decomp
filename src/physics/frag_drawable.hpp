@@ -121,6 +121,7 @@ public:
     phMat44*                m_pExtraBoundMatrices;    // +0x10C
     uint16_t                m_extraBoundCount;        // +0x110
     bool                    m_bLoadsSkeleton;         // +0x112  true
+    bool                    m_unk113;                 // +0x113  false; nothing known reads it
     fragLocatorMap          m_locators;               // +0x114
     ConstString             m_skeletonType;           // +0x120
 
