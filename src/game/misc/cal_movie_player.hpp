@@ -38,7 +38,7 @@ struct CCalEvent {
 
 // What a decoder tells about its pictures.
 struct CCalVideoFormat {
-    uint8_t m_unk00[0x38];                // +0x00
+    uint8_t m_skippedBeforeWidth[0x38];   // +0x00  the part that CCalMediaInfo describes
     int32_t m_width;                      // +0x38  read through 0x824834D0
     int32_t m_height;                     // +0x3C  read through 0x820F0730
 };
@@ -56,12 +56,12 @@ struct CCalPicture {
     union {
         struct {
             uint8_t* m_pPlanes[3];        // +0x0C  Y, U, V
-            uint32_t m_unk18[3];          // +0x18
+            uint32_t m_reservedAfterPlanes[3];  // +0x18  not used, purpose unknown
             uint32_t m_pitches[3];        // +0x24  bytes
         } m_yuv;
         struct {
             uint32_t* m_pPixels;          // +0x0C
-            uint32_t m_unk10;             // +0x10
+            uint32_t m_reservedAfterPixels;  // +0x10  not used, purpose unknown
             uint32_t m_pitch;             // +0x14  bytes
         } m_rgb;
     };
@@ -116,12 +116,12 @@ struct CCalStreamOutput : CCalObject {
     virtual int32_t Render(uint32_t bytes) = 0;                         // [20] 0x8000000A = no room yet
     virtual void Stop(int32_t mode) = 0;                                // [21] CCalStopMode, audio only
 
-    int32_t GetUnk38(void** outObject);                                 // @ 0x82483AD8 (audio output)
+    int32_t GetVoice(void** outVoice);                                  // @ 0x82483AD8 (audio output)
     int32_t RenderWholeFrame();                                         // @ 0x82483F00 (video output)
 
-    uint32_t m_unk2C[3];                  // +0x2C
-    void* m_pUnk38;                       // +0x38  audio: object reference counted by the sound library
-    uint32_t m_unk3C[16];                 // +0x3C
+    uint32_t m_sampleAndCallback[3];      // +0x2C  the sample; for audio also the callback of type 1 and its context
+    void* m_pVoice;                       // +0x38  audio: object reference counted by the sound library
+    uint32_t m_skippedBeforeWidth[16];    // +0x3C
     int32_t m_width;                      // +0x7C  video
     int32_t m_height;                     // +0x80  video
 };
@@ -190,8 +190,8 @@ enum CCalPlayFlag {
 enum CCalPlayerCallback {
     kCalCallbackVideoDrain = 1,           // once per video sample that has left the output
     kCalCallbackStateChange = 2,
-    kCalCallbackOutput3 = 3,              // passed on to the video output as type 3
-    kCalCallbackOutput4 = 4,              // passed on to the video output as type 4
+    kCalCallbackBeforeDraw = 3,           // the video output calls it before it draws a picture
+    kCalCallbackAfterDraw = 4,            // the video output calls it after it has drawn a picture
 };
 
 // Events 0-3 are auto-reset, events 4-7 manual-reset and initially signalled:
@@ -238,26 +238,26 @@ struct CCalMoviePlayer : CCalObject {
     virtual void ResetMembers();                                              // [38] @ 0x8248E0E8
     virtual int32_t PreparePlayback();                                        // [39] @ 0x8248E968
 
-    virtual void WaitForEvent0();                                             // [40] @ 0x8248ED88
-    virtual void WaitForEvent1();                                             // [41] @ 0x8248EDA0
-    virtual void WaitForEvent2();                                             // [42] @ 0x8248EDB8
-    virtual void WaitForEvent3();                                             // [43] @ 0x8248EDD0
-    virtual void WaitForEvent4();                                             // [44] @ 0x8248EDE8
-    virtual void WaitForEvent5();                                             // [45] @ 0x8248EE00
-    virtual void WaitForEvent6();                                             // [46] @ 0x8248EE18
-    virtual void WaitForEvent7();                                             // [47] @ 0x8248EE30
-    virtual void SignalEvent0();                                              // [48] @ 0x8248EE48
-    virtual void SignalEvent1();                                              // [49] @ 0x8248EE58
-    virtual void SignalEvent2();                                              // [50] @ 0x8248EE68
-    virtual void SignalEvent3();                                              // [51] @ 0x8248EE78
-    virtual void SignalEvent4();                                              // [52] @ 0x8248EE88
-    virtual void SignalEvent5();                                              // [53] @ 0x8248EE98
-    virtual void SignalEvent6();                                              // [54] @ 0x8248EEA8
-    virtual void SignalEvent7();                                              // [55] @ 0x8248EEB8
-    virtual void ResetEvent4();                                               // [56] @ 0x8248EEC8
-    virtual void ResetEvent5();                                               // [57] @ 0x8248EED0
-    virtual void ResetEvent6();                                               // [58] @ 0x8248EED8
-    virtual void ResetEvent7();                                               // [59] @ 0x8248EEE0
+    virtual void WaitForAudioRoom();                                          // [40] @ 0x8248ED88
+    virtual void WaitForVideoRoom();                                          // [41] @ 0x8248EDA0
+    virtual void WaitForAudioSamples();                                       // [42] @ 0x8248EDB8
+    virtual void WaitForVideoSamples();                                       // [43] @ 0x8248EDD0
+    virtual void WaitForAudioFillParked();                                    // [44] @ 0x8248EDE8
+    virtual void WaitForVideoFillParked();                                    // [45] @ 0x8248EE00
+    virtual void WaitForAudioRenderParked();                                  // [46] @ 0x8248EE18
+    virtual void WaitForVideoRenderParked();                                  // [47] @ 0x8248EE30
+    virtual void SignalAudioRoom();                                           // [48] @ 0x8248EE48
+    virtual void SignalVideoRoom();                                           // [49] @ 0x8248EE58
+    virtual void SignalAudioSamples();                                        // [50] @ 0x8248EE68
+    virtual void SignalVideoSamples();                                        // [51] @ 0x8248EE78
+    virtual void SignalAudioFillParked();                                     // [52] @ 0x8248EE88
+    virtual void SignalVideoFillParked();                                     // [53] @ 0x8248EE98
+    virtual void SignalAudioRenderParked();                                   // [54] @ 0x8248EEA8
+    virtual void SignalVideoRenderParked();                                   // [55] @ 0x8248EEB8
+    virtual void ResetAudioFillParked();                                      // [56] @ 0x8248EEC8
+    virtual void ResetVideoFillParked();                                      // [57] @ 0x8248EED0
+    virtual void ResetAudioRenderParked();                                    // [58] @ 0x8248EED8
+    virtual void ResetVideoRenderParked();                                    // [59] @ 0x8248EEE0
 
     virtual int32_t GetAudioState();                                          // [60] @ 0x8248EEE8
     virtual int32_t GetVideoState();                                          // [61] @ 0x8248EEF0
@@ -275,12 +275,12 @@ struct CCalMoviePlayer : CCalObject {
 
     CCalChannel* m_pChannel;              // +0x2C
     void* m_pDevice;                      // +0x30  graphics device
-    void* m_pOutput3Callback;             // +0x34
-    void* m_pOutput4Callback;             // +0x38
+    void* m_pBeforeDrawCallback;          // +0x34
+    void* m_pAfterDrawCallback;           // +0x38
     void* m_pVideoDrainCallback;          // +0x3C
     void* m_pStateChangeCallback;         // +0x40
-    void* m_pOutput3Context;              // +0x44
-    void* m_pOutput4Context;              // +0x48
+    void* m_pBeforeDrawContext;           // +0x44
+    void* m_pAfterDrawContext;            // +0x48
     void* m_pVideoDrainContext;           // +0x4C
     void* m_pStateChangeContext;          // +0x50
     CCalEvent m_events[8];                // +0x54
