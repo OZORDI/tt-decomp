@@ -120,7 +120,7 @@ void fxCrowdGfx::AddToBuckets() {
 
 /** fxCrowdGfx::SaveDrawData @ 0x82385A40 | size: 0x70 */
 void fxCrowdGfx::SaveDrawData() {
-    rage::cmMatrix34* const pMatrices = m_pFrameMatrices[g_phFrameIndex];
+    rage::Matrix34* const pMatrices = m_pFrameMatrices[g_phFrameIndex];
     if ((*m_pDrawable->m_lodGroup.m_pLods[0])[0]->m_flags & grmModel::kMeshIsSkinned) {
         AnimSkeleton_GetSkinMatrices(m_pSkeleton, reinterpret_cast<float (*)[16]>(pMatrices));
     } else {
@@ -137,7 +137,7 @@ void fxCrowdGfx::Render(int /*bucket*/) {
 
     FindVisibleSlots();
     if (m_visibleCount > 0) {
-        const rage::cmMatrix34* const pMatrices = m_pFrameMatrices[g_phFrameCounter];
+        const rage::Matrix34* const pMatrices = m_pFrameMatrices[g_phFrameCounter];
         FXLConstant viewProjection[4];
         std::memcpy(viewProjection, &viewport.m_worldViewProjection, sizeof(viewProjection));
         SetVertexConstants(kViewProjectionRegister, viewProjection, 4);

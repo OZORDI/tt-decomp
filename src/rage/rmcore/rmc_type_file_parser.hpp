@@ -11,13 +11,14 @@
 
 #include <cstdint>
 
+#include "rage/data/dat_base.hpp"
 #include "rage/net_callback.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 
 namespace rage {
 
 /** [vtable @ 0x82050078] */
-class rmcTypeFileParser {
+class rmcTypeFileParser : public rage::datBase {
 public:
     static constexpr int kMaxSections = 16;
     static constexpr int kMaxEntities = 20;
@@ -30,7 +31,7 @@ public:
     };
 
     rmcTypeFileParser();                       // @ 0x8225DD70
-    virtual ~rmcTypeFileParser() {}            // [0] @ 0x823083F8
+    ~rmcTypeFileParser() override {}           // [0] @ 0x823083F8
 
     /** The entity "all" stands for those without a function of their own. unused is always null. @ 0x8225DDE8 */
     void RegisterLoader(const char* pSection, const char* pEntity, netCallback loader, void* unused = nullptr);

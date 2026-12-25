@@ -8,6 +8,7 @@
 
 #include "rage/at_array.hpp"
 #include "rage/const_string.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 
 /** Index of a parameter that shaders of a group have; 0 = none. */
@@ -16,11 +17,11 @@ typedef int32_t grmShaderGroupVar;
 namespace rage {
 
 /** [vtable @ 0x8202F528] */
-class grmShaderGroup {
+class grmShaderGroup : public rage::datBase {
 public:
     grmShaderGroup();                                           // @ 0x820F2160
     explicit grmShaderGroup(const grcResourceMap& map);         // @ 0x820F3010
-    virtual ~grmShaderGroup();                                  // [0] @ 0x820F21D8, body @ 0x820F2228
+    ~grmShaderGroup() override;                                 // [0] @ 0x820F21D8, body @ 0x820F2228
 
     /** Reads the number of shaders and for each one the preset or template and its files with values. @ 0x820F25D8 */
     void Load(rage::fiBaseTokenizer& tokenizer);

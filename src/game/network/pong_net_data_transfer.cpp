@@ -34,7 +34,7 @@ void SendRequestedData(NetworkClient& client, NetDataRequestQueue& requests) {
     requests.m_block.Clear();
 }
 
-void ReceiveDataFailure(NetDataQuery& query, rage::netBitBuffer& buffer) {
+void ReceiveDataFailure(NetDataQuery& query, rage::datBitBuffer& buffer) {
     const PooledMessage<DataRequestFailedMessage> message;
     message->Read(buffer);
     if (query.m_requestState != 0) {
@@ -42,7 +42,7 @@ void ReceiveDataFailure(NetDataQuery& query, rage::netBitBuffer& buffer) {
     }
 }
 
-void ReceiveData(NetDataQuery& query, rage::netBitBuffer& buffer) {
+void ReceiveData(NetDataQuery& query, rage::datBitBuffer& buffer) {
     constexpr int kWaitingForData = 2;
 
     if (query.m_requestState != kWaitingForData) {

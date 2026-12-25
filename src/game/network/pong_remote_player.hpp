@@ -88,7 +88,7 @@ uint32_t ComputePercentage(float part, float rest);
 class pongRemotePlayer : public rage::datBase {
 public:
     pongRemotePlayer();                            // @ 0x8239D940
-    virtual ~pongRemotePlayer();                   // [0] @ 0x8239C9B0, deleting 0x8239C960
+    ~pongRemotePlayer() override;                  // [0] @ 0x8239C9B0, deleting 0x8239C960
     virtual void SetPlayer(pongPlayer* player);    // [1] @ 0x8239CA28 (shared code)
     virtual void Update();                         // [2] @ 0x8239CA30
     virtual void Reset();                          // [3] @ 0x8239CBC8

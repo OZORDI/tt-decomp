@@ -427,7 +427,7 @@ bool grcTextureFactory::LoadTune(const char* pFileName) {
     }
 
     grcTextureTune tune;
-    rage::fiAsciiTokenizer tokenizer;
+    rage::fiTokenizer tokenizer;
     tokenizer.m_pStream = pStream;
     tokenizer.m_lineNumber = 1;
     tokenizer.m_currentChar = ' ';

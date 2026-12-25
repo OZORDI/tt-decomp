@@ -113,7 +113,7 @@ void netConnectionManager::Shutdown() {
 void netConnectionManager::CreateConnections(int count) {
     m_connections.Create(static_cast<uint16_t>(count));
     for (int i = 0; i < count; ++i) {
-        netConnection& element = m_connections.Append();
+        CxnRecord& element = m_connections.Append();
         element.m_channel.Reset();
         element.m_channel.Init(i, m_protocolId, &m_messages);
         m_freeConnections.PushBack(&element);
@@ -127,18 +127,18 @@ void netConnectionManager::AddHandler(MessageHandler* handler) {
 
 // ── connections ─────────────────────────────────────────────────────────────
 
-netConnection* netConnectionManager::GetConnection(int connection) const {
+netConnectionManager::CxnRecord* netConnectionManager::GetConnection(int connection) const {
     return GetUsedConnection(connection);
 }
 
 bool netConnectionManager::IsOpen(int connection) const {
-    const netConnection* const element = GetUsedConnection(connection);
+    const CxnRecord* const element = GetUsedConnection(connection);
     return element != nullptr && element->m_channel.IsOpen();
 }
 
 int32_t netConnectionManager::GetPing(int connection) const {
     constexpr int32_t kNotMeasured = -1;
-    const netConnection* const element = GetUsedConnection(connection);
+    const CxnRecord* const element = GetUsedConnection(connection);
     if (element == nullptr || element->m_channel.GetPolicies().m_qosInterval == 0) {
         return kNotMeasured;
     }
@@ -153,20 +153,20 @@ int netConnectionManager::FindConnection(const netAddress& address) {
 
 void netConnectionManager::SetPolicies(const netChannelPolicies& policies) {
     m_policies = policies;
-    SafeList<netConnection>::Iterator iterator(m_usedConnections);
+    atSafeDLListSimple<CxnRecord>::Iterator iterator(m_usedConnections);
     for (; iterator.Get() != nullptr; iterator.Next()) {
         iterator.Get()->m_channel.SetPolicies(policies);
     }
 }
 
 void netConnectionManager::SetConnectionPolicies(int connection, const netChannelPolicies& policies) {
-    if (netConnection* const element = GetUsedConnection(connection)) {
+    if (CxnRecord* const element = GetUsedConnection(connection)) {
         element->m_channel.SetPolicies(policies);
     }
 }
 
 const netChannelPolicies* netConnectionManager::GetConnectionPolicies(int connection) const {
-    const netConnection* const element = GetUsedConnection(connection);
+    const CxnRecord* const element = GetUsedConnection(connection);
     return element != nullptr ? &element->m_channel.GetPolicies() : nullptr;
 }
 
@@ -188,7 +188,7 @@ int netConnectionManager::AcceptConnection(const netAddress& address) {
     return connection;
 }
 
-int netConnectionManager::RequestConnection(const netAddress& address, netBitBuffer* message) {
+int netConnectionManager::RequestConnection(const netAddress& address, datBitBuffer* message) {
     Print("Requesting connection to %d.%d.%d.%d:%d...", address);
     if (FindConnection(address) >= 0) {
         Print("Connection to %d.%d.%d.%d:%d already exists", address);
@@ -199,7 +199,7 @@ int netConnectionManager::RequestConnection(const netAddress& address, netBitBuf
         return kNoConnection;
     }
     const int connection = AddConnection(address);
-    netConnection* const element = GetConnection(connection);
+    CxnRecord* const element = GetConnection(connection);
     if (!Send(connection, *message, kReliable, nullptr)) {
         rage_DebugLog("Error sending initial message on connection:%d", connection);
         if (connection >= 0) {
@@ -222,8 +222,8 @@ int netConnectionManager::AddConnection(const netAddress& address) {
         Print("Cannot create a new connection to: %d.%d.%d.%d:%d - no more available connections", address);
         return kNoConnection;
     }
-    const SafeList<netConnection>::Iterator iterator(m_freeConnections);
-    netConnection* const element = iterator.Get();
+    const atSafeDLListSimple<CxnRecord>::Iterator iterator(m_freeConnections);
+    CxnRecord* const element = iterator.Get();
     netChannel& channel = element->m_channel;
     channel.Restart();
     channel.Open(address);
@@ -237,7 +237,7 @@ int netConnectionManager::AddConnection(const netAddress& address) {
 }
 
 bool netConnectionManager::CloseConnection(int connection) {
-    netConnection* const element = GetUsedConnection(connection);
+    CxnRecord* const element = GetUsedConnection(connection);
     if (element == nullptr) {
         PrintInvalidConnection(connection);
         return false;
@@ -265,7 +265,7 @@ bool netConnectionManager::CloseConnection(int connection) {
 
 void netConnectionManager::DropConnection(int connection, uint32_t reason) {
     rage_DebugLog("Dropping connection:%d", connection);
-    netConnection* const element = GetUsedConnection(connection);
+    CxnRecord* const element = GetUsedConnection(connection);
     if (element == nullptr) {
         return;
     }
@@ -283,7 +283,7 @@ void netConnectionManager::DropConnection(int connection, uint32_t reason) {
 }
 
 bool netConnectionManager::KillConnection(int connection) {
-    netConnection* const element = GetUsedConnection(connection);
+    CxnRecord* const element = GetUsedConnection(connection);
     if (element == nullptr) {
         PrintInvalidConnection(connection);
         return false;
@@ -307,7 +307,7 @@ bool netConnectionManager::KillConnection(int connection) {
 }
 
 bool netConnectionManager::CheckConnection(int connection) {
-    netConnection* const element = GetUsedConnection(connection);
+    CxnRecord* const element = GetUsedConnection(connection);
     if (element == nullptr) {
         PrintInvalidConnection(connection);
         return false;
@@ -326,9 +326,9 @@ bool netConnectionManager::CheckConnection(int connection) {
 
 // ── sending ─────────────────────────────────────────────────────────────────
 
-bool netConnectionManager::Broadcast(netBitBuffer& message) {
+bool netConnectionManager::Broadcast(datBitBuffer& message) {
     netPacket packet(m_protocolId, false);
-    netBitBuffer copy;
+    datBitBuffer copy;
     copy.InitCopy(&message);
     copy.SetHeaderReliable(false);
     copy.SetHeaderBroadcast(true);
@@ -344,14 +344,14 @@ bool netConnectionManager::Broadcast(netBitBuffer& message) {
     return isSent;
 }
 
-bool netConnectionManager::SendUnconnected(const netAddress& address, netBitBuffer& message) {
+bool netConnectionManager::SendUnconnected(const netAddress& address, datBitBuffer& message) {
     netPacket packet(m_protocolId, false);
     packet.Add(message);
     return m_pSocket->SendTo(address, &packet, packet.GetSize());
 }
 
-bool netConnectionManager::Send(int connection, netBitBuffer& message, uint32_t flags, uint16_t* sequence) {
-    netConnection* const element = GetUsedConnection(connection);
+bool netConnectionManager::Send(int connection, datBitBuffer& message, uint32_t flags, uint16_t* sequence) {
+    CxnRecord* const element = GetUsedConnection(connection);
     if (element == nullptr) {
         PrintInvalidConnection(connection);
         return false;
@@ -405,11 +405,11 @@ void netConnectionManager::SendQueued(int connection, uint32_t kinds) {
 
 // ── receiving ───────────────────────────────────────────────────────────────
 
-void netConnectionManager::Dispatch(const netAddress& from, int connection, netBitBuffer& message) {
+void netConnectionManager::Dispatch(const netAddress& from, int connection, datBitBuffer& message) {
     constexpr int kHeaderBits = 8 * netPacket::kMinMessageSize;
 
     bool isHandled = false;
-    SafeList<MessageHandler>::Iterator iterator(m_messageHandlers);
+    atSafeDLListSimple<MessageHandler>::Iterator iterator(m_messageHandlers);
     for (; iterator.Get() != nullptr; iterator.Next()) {
         const MessageHandler& handler = *iterator.Get();
         if (!handler.IsBound()) {
@@ -435,7 +435,7 @@ void netConnectionManager::Dispatch(const netAddress& from, int connection, netB
     }
 }
 
-bool netConnectionManager::ReceiveMessages(const netAddress& from, netConnection& element, const netPacket& packet,
+bool netConnectionManager::ReceiveMessages(const netAddress& from, CxnRecord& element, const netPacket& packet,
                                            int count, int& droppedCount) {
     netChannel& channel = element.m_channel;
     const int connection = channel.GetId();
@@ -454,7 +454,7 @@ bool netConnectionManager::ReceiveMessages(const netAddress& from, netConnection
         element.m_lastAcknowledged = acknowledged;
     }
 
-    netBitBuffer message;
+    datBitBuffer message;
     message.InitForMessage();
     bool isMessage = packet.GetFirst(message);
     for (int i = 0; isMessage && i < count && channel.CanSend(); ++i) {
@@ -480,12 +480,12 @@ bool netConnectionManager::ReceivePacket(const netAddress& from, netPacket& pack
         return false;
     }
     const int count = packet.m_messageCount;
-    netConnection* const element = GetUsedConnection(FindConnection(from));
+    CxnRecord* const element = GetUsedConnection(FindConnection(from));
     if (element != nullptr && (packet.m_flags & netPacket::kUnconnected) == 0) {
         return ReceiveMessages(from, *element, packet, count, droppedCount);
     }
 
-    netBitBuffer message;
+    datBitBuffer message;
     message.InitForMessage();
     bool isMessage = packet.GetFirst(message);
     for (int i = 0; isMessage && i < count; ++i) {

@@ -96,7 +96,7 @@ void cmBlock::Update(cmBlockUpdateData* pData) {
 
 /** cmBlock::ShiftOrigin @ 0x822774B8 | size: 0x90 */
 void cmBlock::ShiftOrigin(const cmVec4& position) {
-    cmMatrix34 matrix;
+    Matrix34 matrix;
     matrix.m_aRows[0] = {1.0f, 0.0f, 0.0f, 0.0f};
     matrix.m_aRows[1] = {0.0f, 1.0f, 0.0f, 0.0f};
     matrix.m_aRows[2] = {0.0f, 0.0f, 1.0f, 0.0f};
