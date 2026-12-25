@@ -123,12 +123,17 @@ inline phVec4 phDivide3(const phVec4& v, float divisor) {
     return phScale(v, {reciprocal, reciprocal, reciprocal, fmaf(estimate, -(estimate * divisor), estimate)});
 }
 
+/** The estimate that the vector code starts from, rounded once; 0 for 0. The console's own has fewer correct bits. */
+inline float phEstimateReciprocalRoot(float value) {
+    return value == 0.0f ? 0.0f : static_cast<float>(1.0 / sqrt(static_cast<double>(value)));
+}
+
 /**
  * 1 / sqrt(lengthSq) as the vector code computes it, or 0 for 0: an estimate gets one step of Newton's method, whose
  * products are not rounded before they are added. If lengthSq is out of range, the result is not a number.
  */
 inline float phReciprocalLength(float lengthSq) {
-    const float estimate = lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq);
+    const float estimate = phEstimateReciprocalRoot(lengthSq);
     const float error = -fmaf(lengthSq, estimate * estimate, -1.0f);
     return fmaf(error, 0.5f * estimate, estimate);
 }
@@ -138,7 +143,7 @@ inline phVec4 phNormalize3(const phVec4& v) {
     const float lengthSq = phDot3(v, v);
     const float scale = phReciprocalLength(lengthSq);
     // The constants 0x825CB7C0 and 0x825CB7D0 have 0 as w, so the estimate stays as it is there.
-    const float estimate = lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq);
+    const float estimate = phEstimateReciprocalRoot(lengthSq);
     return phScale(v, {scale, scale, scale, fmaf(-(lengthSq * (estimate * estimate)), 0.0f, estimate)});
 }
 
