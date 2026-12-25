@@ -19,6 +19,7 @@
 #include "graphics/grc_setup.hpp"
 #include "platform/host_heap.h"
 #include "rage/archives.hpp"
+#include "rage/at_singleton.hpp"
 #include "rage/dirty_disc.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
@@ -186,8 +187,8 @@ static int GameMain() {
     }
     MountArchives(mainArchive);
 
-    g_pGameData = new gdGameData;
-    g_pMatchData = new MatchData;
+    g_pGameData = new atSingleton<gdGameData>;
+    g_pMatchData = new atSingleton<MatchData>;
     g_pGameData->CreateManagers();
 
     shShellParams params = {};
@@ -203,7 +204,7 @@ static int GameMain() {
     params.m_heap = HOST_HEAP_IS_UNLIMITED ? nullptr : &heap;
     params.m_reservedAfterHeap = 0x40;
     params.m_reservedAtEnd = 4;
-    g_pShell = new pongShell;
+    g_pShell = new atSingleton<pongShell>;
     g_pShell->Start(&params);
     g_isStarting = false;
     g_pShell->m_bUpdateEnabled = true;
