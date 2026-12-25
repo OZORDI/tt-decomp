@@ -64,7 +64,7 @@ protected:
     /** The matrix of the skeleton itself, or, with extra joint rotations, one that is made in `space`. */
     const phMat44& FindLocal(const AnimSkeleton* skeleton, const crBoneData* bone, phMat44* space) const;
     const phMat44& FindWorld(const AnimSkeleton* skeleton, const crBoneData* bone, phMat44* space) const;
-    phMat44 GetLocal(const AnimSkeleton* skeleton, const crBoneData* bone) const;
+    void ReadLocal(const AnimSkeleton* skeleton, const crBoneData* bone, phMat44* matrix) const;
     void SetLocal(AnimSkeleton* skeleton, const crBoneData* bone, const phMat44& matrix) const;
     phMat44 GetWorld(const AnimSkeleton* skeleton, const crBoneData* bone) const;
 };
@@ -82,9 +82,12 @@ inline const phMat44& crIKSolverBase::FindLocal(const AnimSkeleton* skeleton, co
     return *space;
 }
 
-inline phMat44 crIKSolverBase::GetLocal(const AnimSkeleton* skeleton, const crBoneData* bone) const {
-    alignas(16) phMat44 space;
-    return FindLocal(skeleton, bone, &space);
+inline void crIKSolverBase::ReadLocal(const AnimSkeleton* skeleton, const crBoneData* bone, phMat44* matrix) const {
+    if (m_hasPlainMatrices) {
+        *matrix = *reinterpret_cast<const phMat44*>(skeleton->m_localBones[bone->m_index].m_matrix);
+    } else {
+        AnimSkeleton_GetLocalMatrix(skeleton, bone, &matrix->row[0].x);
+    }
 }
 
 inline void crIKSolverBase::SetLocal(AnimSkeleton* skeleton, const crBoneData* bone, const phMat44& matrix) const {

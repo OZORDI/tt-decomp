@@ -163,7 +163,7 @@ void crIKSolverLimbBase::Solve(AnimSkeleton* skeleton, const crIKPart* part, con
     phMat44& tip = pose[5];
     for (int i = 0; i < 6; i++) {
         if (bones[i] != nullptr) {
-            pose[i] = GetLocal(skeleton, bones[i]);
+            ReadLocal(skeleton, bones[i], &pose[i]);
             saved[i] = pose[i];
         }
     }

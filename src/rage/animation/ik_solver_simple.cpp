@@ -57,7 +57,7 @@ crIKSolverSimple::~crIKSolverSimple() {
 /** Keeps the pose from before. If there is no solution of the last frame, this is taken for it. */
 void crIKSolverSimple::SaveMatrices(const AnimSkeleton* skeleton, const Chain& chain, phMat44* saved) {
     for (int i = 0; i < chain.m_count; i++) {
-        saved[i] = GetLocal(skeleton, chain.GetBone(i));
+        ReadLocal(skeleton, chain.GetBone(i), &saved[i]);
         if (!m_hasLastMatrices) {
             m_lastMatrices[i] = saved[i];
         }
@@ -119,7 +119,8 @@ void crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& chain
 /** Turns one bone within its limits. Returns by how much it differs from the last frame. */
 float crIKSolverSimple::TurnBone(AnimSkeleton* skeleton, const crBoneData* bone, const phMat44& turnMatrix,
                                  const phMat44& last) const {
-    alignas(16) phMat44 local = GetLocal(skeleton, bone);
+    alignas(16) phMat44 local;
+    ReadLocal(skeleton, bone, &local);
     Matrix_PreMultiplyRotation(Floats(local), Floats(turnMatrix));
     if (m_hasLimits) {
         alignas(16) phVec4 eulers;
@@ -141,7 +142,8 @@ void crIKSolverSimple::Finish(AnimSkeleton* skeleton, const Chain& chain, const 
                               float weight) {
     for (int i = 0; i < chain.m_count; i++) {
         const crBoneData* bone = chain.GetBone(i);
-        alignas(16) phMat44 local = GetLocal(skeleton, bone);
+        alignas(16) phMat44 local;
+        AnimSkeleton_GetLocalMatrix(skeleton, bone, Floats(local));
         if (speedScale < kFullWeight) {
             Matrix_Interpolate(Floats(local), Floats(m_lastMatrices[i]), Floats(local), speedScale);
         }
@@ -149,7 +151,7 @@ void crIKSolverSimple::Finish(AnimSkeleton* skeleton, const Chain& chain, const 
         if (weight < kFullWeight) {
             Matrix_Interpolate(Floats(local), Floats(saved[i]), Floats(local), weight);
         }
-        SetLocal(skeleton, bone, local);
+        AnimSkeleton_SetLocalMatrix(skeleton, bone, Floats(local));
     }
     AnimSkeleton_CalcBoneMatrices(skeleton);
 }
