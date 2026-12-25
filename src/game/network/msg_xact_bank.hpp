@@ -108,6 +108,10 @@ struct WaveEntry {
 
     void     Clear();                                     // @ 0x82451B98
     void     CopyFrom(const void* source);                // @ 0x82451BB8
+    uint32_t MsToSamples(uint32_t time) const;            // @ 0x82451E18
+    uint32_t SamplesToBytes(uint32_t samples, uint32_t* remainder) const;  // @ 0x82451F60, 0 for XMA
+    uint32_t GetLoopStartInSamples() const;               // @ 0x82451E60
+    uint32_t GetLoopStartSample() const;                  // @ 0x82452048
     int32_t  GetFormatTag() const;                        // @ 0x82451BE0
     bool     IsPcm() const;                               // @ 0x82451C08
     uint32_t GetChannelCount() const;                     // @ 0x82451D20
@@ -165,6 +169,7 @@ struct WaveBuffer {
     WaveBuffer* Construct();                              // @ 0x8245BF40
     void        FreeMemory();                             // @ 0x8245BFA0
     Result      Allocate(uint32_t size, bool isLoop);     // @ 0x8245BFC0
+    uint32_t    SetDataFromRead(uint32_t bytesRead);      // @ 0x8245C030
 };
 static_assert(sizeof(WaveBuffer) == 0x8C, "WaveBuffer is overlaid on guest memory");
 constexpr uint32_t kWavePacketSize = 0x58;  // the part for the voice
@@ -188,9 +193,21 @@ enum WaveBankSlot : uint32_t {
     kSlotGetWaveBankName = 0x14,
     kSlotGetWaveCount  = 0x18,
     kSlotReadWaveData  = 0x38,
+    kSlotGetReadResult = 0x3C,
     kSlotGetSectorSize = 0x40,
+    kSlotAllocateStreamBuffers = 0x44,
+    kSlotGetLoopBuffer = 0x48,
     kSlotOnFileRead    = 0x4C,
 };
+
+/** The OVERLAPPED structure of one read. */
+struct FileRead {
+    uint32_t m_status[2];   // +0x00  written by the system
+    uint32_t m_offset;      // +0x08
+    uint32_t m_offsetHigh;  // +0x0C
+    uint32_t m_event;       // +0x10
+};
+static_assert(sizeof(FileRead) == 0x14, "FileRead is overlaid on guest memory");
 
 // Where a wave that is being played stands.
 enum WaveState : int32_t {
@@ -199,6 +216,19 @@ enum WaveState : int32_t {
     kWavePlaying   = 3,
     kWaveStopping  = 4,
     kWaveStopped   = 5,
+};
+
+// WaveInstance::m_streamFlags
+constexpr uint8_t kStreamPlayWhenPrepared = 0x20;
+constexpr uint8_t kStreamLoopIsRead       = 0x40;
+constexpr uint8_t kStreamNothingToRead    = 0x80;
+
+constexpr uint8_t kLoopForever = 0xFF;  // WaveInstance::m_loopCount
+
+// How WaveInstance::StopStreaming stops.
+enum WaveStopMode : uint32_t {
+    kWaveStopNow       = 0,
+    kWaveStopAfterLoop = 1,
 };
 
 // One wave being played from a bank: list node of WaveBank::m_preparedWaves.
@@ -232,6 +262,7 @@ struct WaveInstanceBase {
     void PostNotification(NotificationType type);                  // @ 0x8244A6C8
     void SetVoice(struct Voice* voice);                            // @ 0x8244A4F8
     void CountLoop();                                              // @ 0x8244A380
+    Result FindStartSample(const WaveEntry* entry, int32_t startTime, uint32_t* startSample);  // @ 0x8244A7F8
     void SetVolume(float volume);                                  // @ 0x8244A3F0
     void SetReverbSend(float volume);                              // @ 0x8244A410
     void SetPitch(float pitch);                                    // @ 0x8244A458
@@ -267,8 +298,32 @@ struct WaveInstance : WaveInstanceBase {
 
     WaveInstance* ConstructStreaming(Engine* engine, WaveBank* bank, uint16_t waveIndex,
                                      ScheduledEvent* playEvent);   // @ 0x8245C078
+
+    // ── table of streamed waves, 0x820054E8 ──
+    Result PrepareStreaming(uint8_t loopCount, int32_t choosesNextWave, int32_t startTime);  // [1] @ 0x8245CB18
+    Result PlayStreaming();                                        // [2] @ 0x8245CFA8
+    Result StopStreaming(uint32_t mode);                           // [3] @ 0x8245C108  WaveStopMode
+    Result StopCue(int32_t immediate);                             // [4] @ 0x8245C200
+    int32_t IsReading();                                           // [5] @ 0x8245C238
+    void UpdateStreaming();                                        // [6] @ 0x8245C638
+    uint32_t GetLoopEndTime();                                     // [7] @ 0x8245C420
+    uint32_t GetEndTime();                                         // [8] @ 0x8245C4E8
+    void DestroyStreaming();                                       // @ 0x8245C560
+
+private:
+    Result StartVoice();                                           // @ 0x8245C350
+    bool IsBeingRead(WaveBuffer* buffer);
+    bool RepeatsItself() const { return (m_flags & kWaveChoosesNextWave) == 0 && m_loopCount != 0; }
+    void ReleaseBuffers();
+    Result CreateVoice(uint8_t bufferCount);
+    Result ReadFirstPart(uint32_t startOffset, uint32_t loopEnd);
+    bool QueueLoopBuffer();
+    void SubmitPlayBuffer();
+    void Repeat();
+    void ReadNextPart();
 };
 static_assert(sizeof(WaveInstance) == 0xD8, "WaveInstance is overlaid on guest memory");
+WaveInstance* DeleteStreamingWave(WaveInstance* wave, uint32_t flags);    // [0] @ 0x8245CFD8
 
 // Handed to the voice with a packet and given back when it has been played.
 struct PacketContext {
@@ -318,13 +373,18 @@ struct WaveBank {
     Result PrepareWave(uint16_t index, ScheduledEvent* playEvent,
                        GuestPtr<WaveInstance>* result);            // @ 0x82457FF8
     int32_t RoundUpToSector(uint32_t size);                            // @ 0x82457EF8
+    uint32_t RoundDownToSector(uint32_t offset);                       // @ 0x82457F68
+    Result ReadFile(uint32_t file, void* memory, uint32_t size, FileRead* read);  // @ 0x82458150
+    Result ReadBankFile(void* memory, uint32_t size, FileRead* read);  // @ 0x824581D8, the offset counts from the bank
+    int32_t ReleaseLoopBuffer(uint16_t index);                         // @ 0x824586C0
+    WaveBank* ConstructBase(Engine* engine);                           // @ 0x82456090
+    WaveBank* ConstructStreaming(Engine* engine);                      // @ 0x824585A0
     Result AllocateStreamBuffers(uint16_t index, GuestPtr<WaveBuffer>* first,
                                  GuestPtr<WaveBuffer>* second, bool allowSingle);                   // @ 0x82458218
     Result GetLoopBuffer(uint16_t index, GuestPtr<WaveBuffer>* result);        // @ 0x82458708
     Result GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loopMs);  // @ 0x82455F40
     void   GetWaveFormat(uint16_t index, uint32_t* format);            // @ 0x82455C10
     void   DestroyBase();                                              // @ 0x82456138
-    WaveBank* ConstructBase(Engine* engine);                           // @ 0x82456090
     Result Destroy();                                                  // @ 0x82455DC0
     Result GetState(uint32_t* state);                                  // @ 0x82455D50
     void   CheckWaveEnds();                                            // @ 0x82456030

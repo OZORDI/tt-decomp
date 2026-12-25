@@ -824,6 +824,8 @@ set(LIBRARY_SOURCES
     src/xdk/xact/xact_effect_parameter.cpp
     src/xdk/xact/xact_play_event.cpp
     src/xdk/xact/xact_rpc_curve.cpp
+    src/xdk/xact/xact_streaming_bank.cpp
+    src/xdk/xact/xact_streaming_wave.cpp
     src/xdk/xact/xact_wave_instance.cpp
 )
 add_library(tt_library_code STATIC ${LIBRARY_SOURCES})

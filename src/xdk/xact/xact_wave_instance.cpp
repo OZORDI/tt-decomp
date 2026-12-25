@@ -25,8 +25,6 @@ constexpr uint32_t kSlotInstancePlay        = 0x08;
 constexpr uint32_t kSlotObservableDetach    = 0x04;
 constexpr uint32_t kSlotBankPrepareWave     = 0x24;
 
-constexpr uint8_t kLoopForever = 0xFF;
-
 // Clears a flag that an interrupt sets, and says whether it was set.
 bool TakeFlag(int32_t* flag) {
     return __sync_val_compare_and_swap(flag, 1, 0) != 0;
