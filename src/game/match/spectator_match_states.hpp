@@ -202,7 +202,7 @@ private:
     bool IsOver();
     void Finish(bool isSwipeWanted);                                    // @ 0x8238F558
 
-    float m_startTime = 0.0f;           // +0x0C  not initialised in the original
+    float m_startTime = 0.0f;           // +0x0C
 };
 
 /** Vtable @ 0x8206BD3C */
@@ -221,7 +221,7 @@ public:
 private:
     void Leave();                                                       // @ 0x8238FA20
 
-    bool m_isReplaying = false;         // +0x0C  not initialised in the original
+    bool m_isReplaying;                 // +0x0C  set by OnEnter, not by the constructor
 };
 
 /** Vtable @ 0x8206BD8C. Shows how a player feels about the point. */

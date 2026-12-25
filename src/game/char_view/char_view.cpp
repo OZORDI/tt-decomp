@@ -138,11 +138,13 @@ void ClearSilhouette(pongPlayer* player) {
     }
 }
 
-xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {     // @ 0x8230A598
+/** CreateSettings @ 0x8230A598 | size: 0x68 */
+xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {
     return new charViewData;
 }
 
-xmlNode* CreateCharSettings(xmlNode*, XmlTree*, const char*) { // @ 0x8230A508
+/** CreateCharSettings @ 0x8230A508 | size: 0x90 */
+xmlNode* CreateCharSettings(xmlNode*, XmlTree*, const char*) {
     return new charViewCharData;
 }
 
