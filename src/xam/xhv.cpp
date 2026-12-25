@@ -61,8 +61,10 @@ public:
     int32_t SetMaxDecodePackets(uint32_t) override { return kNotImplemented; }
     int32_t GetRemoteTalkers(uint32_t*, uint64_t*) override { return kNotImplemented; }
     int32_t IsHeadsetPresent(uint32_t) override { return kNotImplemented; }
-    int32_t vfn_16() override { return kNotImplemented; }
-    int32_t vfn_17() override { return kNotImplemented; }
+    int32_t SetRemoteTalkerOutputVoice(uint64_t, void*) override { return kNotImplemented; }
+    int32_t SetRemoteTalkerEffectParam(uint64_t, int32_t, uint8_t, uint8_t, uint8_t, const void*) override {
+        return kNotImplemented;
+    }
 
 private:
     ~SilentEngine() = default;
