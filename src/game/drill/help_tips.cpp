@@ -119,16 +119,26 @@ void pongHelpTipMgr::Create() {
 
 /** pongHelpTipMgr::Init @ 0x82116490 | size: 0x5E8 */
 void pongHelpTipMgr::Init() {
-    m_tree.AddNodeType<hitTipData>("HitTip");                                       // creator @ 0x82115BE8
-    m_tree.AddNodeType<serveTipData>("ServeTip");                                   // creator @ 0x82115CC8
-    m_tree.AddNodeType<focusMeterTipData>("FocusMeterTip");                         // creator @ 0x82115DA0
-    m_tree.AddNodeType<forcedFromTableCenterTipData>("ForcedFromTableCenterTip");   // creator @ 0x82115E78
-    m_tree.AddNodeType<noSoftShotsTipData>("NoSoftShotsTip");                       // creator @ 0x82115F48
-    m_tree.AddNodeType<tooFarFromTableTipData>("TooFarFromTableTip");               // creator @ 0x82116020
-    m_tree.AddNodeType<badSoftShotTipData>("BadSoftShotTip");                       // creator @ 0x821160F8
-    m_tree.AddNodeType<backspinTipData>("BadBackSpinDefenseTip");                   // creator @ 0x821161D0
-    m_tree.AddNodeType<firstServeTipData>("FirstServeTip");                         // creator @ 0x82116298
-    m_tree.AddNodeType<reviewOnlyTipData>("ReviewOnlyTip");                         // creator @ 0x82116368
+    const hitTipData hitTip;
+    m_tree.AddNodeType(hitTip);  // creator @ 0x82115BE8
+    const serveTipData serveTip;
+    m_tree.AddNodeType(serveTip);  // creator @ 0x82115CC8
+    const focusMeterTipData focusMeterTip;
+    m_tree.AddNodeType(focusMeterTip);  // creator @ 0x82115DA0
+    const forcedFromTableCenterTipData forcedFromTableCenterTip;
+    m_tree.AddNodeType(forcedFromTableCenterTip);  // creator @ 0x82115E78
+    const noSoftShotsTipData noSoftShotsTip;
+    m_tree.AddNodeType(noSoftShotsTip);  // creator @ 0x82115F48
+    const tooFarFromTableTipData tooFarFromTableTip;
+    m_tree.AddNodeType(tooFarFromTableTip);  // creator @ 0x82116020
+    const badSoftShotTipData badSoftShotTip;
+    m_tree.AddNodeType(badSoftShotTip);  // creator @ 0x821160F8
+    const backspinTipData backspinTip;
+    m_tree.AddNodeType(backspinTip);  // creator @ 0x821161D0
+    const firstServeTipData firstServeTip;
+    m_tree.AddNodeType(firstServeTip);  // creator @ 0x82116298
+    const reviewOnlyTipData reviewOnlyTip;
+    m_tree.AddNodeType(reviewOnlyTip);  // creator @ 0x82116368
     RegisterMessageSink(this, kMessageSelector);
 }
 

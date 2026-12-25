@@ -122,7 +122,8 @@ void gdStatsMgr::Load() {
 
 /** gdStatsMgr::LoadThresholds @ 0x821E1A18 | size: 0x198 */
 void gdStatsMgr::LoadThresholds() {
-    m_thresholdTree.AddNodeType<statsThresholdData>("Thresholds");  // creator @ 0x821E1080
+    const statsThresholdData statsThreshold;
+    m_thresholdTree.AddNodeType(statsThreshold);  // creator @ 0x821E1080
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/stats");
     rage_DebugLog("Loading stats data...");
     m_thresholdTree.Load("stats.xml", 0, 1);
@@ -140,8 +141,10 @@ void gdStatsMgr::LoadThresholds() {
 
 /** gdStatsMgr::LoadList @ 0x821E1BB0 | size: 0x218 */
 void gdStatsMgr::LoadList() {
-    m_listTree.AddNodeType<listItemData>("Item");                   // creator @ 0x821E0F10
-    m_listTree.AddNodeType<listData>("List");                       // creator @ 0x821E0FD0
+    const listItemData listItem;
+    m_listTree.AddNodeType(listItem);  // creator @ 0x821E0F10
+    const listData listNode;
+    m_listTree.AddNodeType(listNode);  // creator @ 0x821E0FD0
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/stats");
     rage_DebugLog("Loading stats list data...");
     m_listTree.Load("list.xml", 0, 1);
