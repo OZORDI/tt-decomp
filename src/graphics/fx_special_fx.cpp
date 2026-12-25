@@ -100,7 +100,7 @@ void fxSpecialFx::Initialize() {
 /** fxSpecialFx::LoadLevel @ 0x82427600 | size: 0x264 */
 void fxSpecialFx::LoadLevel(const char* pName, int32_t level) {
     fiAssetManager_PushFolder(&g_assetManager, "$/rmptx/levelfx");
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pName, "levelfx", 1, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pName, "levelfx", 1, true);
     --g_assetManager.m_folderDepth;
     if (pStream == nullptr) {
         return;
@@ -129,7 +129,7 @@ void fxSpecialFx::LoadLevel(const char* pName, int32_t level) {
         pEmitter->m_matrix.m_aRows[3] = position;
         pEmitter->Start();
     }
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
 }
 
 /** fxSpecialFx::AddEmitter @ 0x82427868 | size: 0x15C */

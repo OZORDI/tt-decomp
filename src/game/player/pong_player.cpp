@@ -269,7 +269,7 @@ bool pongPlayer_IsServing(const pongPlayer* player) {
     switch (g_gameLogicType) {
     case GAME_LOGIC_MATCH:
     case GAME_LOGIC_SPECTATOR:
-        return static_cast<const MatchScore*>(g_pMatchData)->m_server == player->m_inputSlotIdx;
+        return static_cast<const MatchData*>(g_pMatchData)->m_server == player->m_inputSlotIdx;
     case GAME_LOGIC_TRAINING: {
         const int32_t drill = static_cast<const gmLogicSwingPractice*>(g_pGameLogic)->m_drill;
         return player->m_inputSlotIdx == 0 && (drill == DRILL_SERVE_METER || drill == DRILL_SERVE_AIM);

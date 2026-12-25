@@ -12,7 +12,10 @@
 
 #include <vector>
 
-struct AnimFrame;
+namespace rage {
+struct crAnimFrame;
+}
+using rage::crAnimFrame;
 
 namespace rage {
 
@@ -61,7 +64,7 @@ struct mfRegisteredRoot {
      * clip, to the common path. @ 0x822335F0
      */
     void Update(const mfRootOffsets& offsets, const std::vector<float>& weights,
-                const std::vector<AnimFrame*>& frames);
+                const std::vector<crAnimFrame*>& frames);
 
     mfRootOffsets                   m_offsets;                       // +0x000
     uint8_t                         m_paddingAfterOffsets[8];        // +0x168
@@ -74,6 +77,6 @@ struct mfRegisteredRoot {
 };
 
 /** Blends frames into out, which takes over the first one that has a weight. @ 0x822E0898 */
-void BlendFrames(const std::vector<float>& weights, const std::vector<AnimFrame*>& frames, AnimFrame* out);
+void BlendFrames(const std::vector<float>& weights, const std::vector<crAnimFrame*>& frames, crAnimFrame* out);
 
 }  // namespace rage

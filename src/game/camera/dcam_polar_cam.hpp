@@ -16,6 +16,8 @@ struct dcamSphere {
     float        m_radius;  // +0x10
 };
 
+namespace rage {
+
 /**
  * dcamPolarCam — vtable @ 0x82056E04, 0x450 bytes.
  */
@@ -84,3 +86,7 @@ private:
     void BuildMatrix(float distance, float azimuth, float incline, rage::cmMatrix34* pMatrix) const;
     void UpdateMatrix();                   // @ 0x823F7880
 };
+
+}  // namespace rage
+
+using rage::dcamPolarCam;

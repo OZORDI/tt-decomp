@@ -53,7 +53,7 @@ extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);       
 namespace {
 
 
-// Buttons, as indices into ControllerRecord::m_pButtons.
+// Buttons, as indices into gdInputData::m_pButtons.
 constexpr int kButtonAccept = 2;
 constexpr int kButtonCostume = 3;
 constexpr int kButtonBack = 4;
@@ -218,7 +218,7 @@ void pongCharViewContext::OnUpdate() {
     }
     m_pHud->Update();
 
-    const ControllerRecord* const controller = &g_pInputDataMgr->m_records[m_controller];
+    const gdInputData* const controller = &g_pInputDataMgr->m_records[m_controller];
     if (m_view == VIEW_FAR) {
         HandleFarInput(controller);
     } else if (m_view == VIEW_NEAR) {
@@ -415,7 +415,7 @@ void pongCharViewContext::ChangeSelection(int step, bool costumeOnly, bool delay
 }
 
 /** pongCharViewContext::HandleFarInput @ 0x8230B138 | size: 0x284 */
-void pongCharViewContext::HandleFarInput(const ControllerRecord* controller) {
+void pongCharViewContext::HandleFarInput(const gdInputData* controller) {
     ButtonState* const buttons = controller->m_pButtons;
     if (CheckButtonPressed(&buttons[kButtonPrevious])) {
         if (FindCharacter(-1) != m_character) {
@@ -451,7 +451,7 @@ void pongCharViewContext::HandleFarInput(const ControllerRecord* controller) {
 }
 
 /** pongCharViewContext::HandleNearInput @ 0x8230B3C0 | size: 0x12C */
-void pongCharViewContext::HandleNearInput(const ControllerRecord* controller) {
+void pongCharViewContext::HandleNearInput(const gdInputData* controller) {
     ButtonState* const buttons = controller->m_pButtons;
     if (CheckButtonPressed(&buttons[kButtonBack])) {
         m_view = VIEW_ZOOMING_OUT;

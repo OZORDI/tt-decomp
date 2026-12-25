@@ -27,7 +27,7 @@ void snSessionFinder::Init(netConnectionManager* connections) {
     rage_DebugLog("Initializing session finder");
     m_pConnections = connections;
     m_root.InitRoot(this, &m_root);
-    Start(reinterpret_cast<rageAllocator*>(&m_allocator), &m_root);
+    Start(reinterpret_cast<sysMemAllocator*>(&m_allocator), &m_root);
     m_isInitialized = 1;
     EnterRoot();
 }

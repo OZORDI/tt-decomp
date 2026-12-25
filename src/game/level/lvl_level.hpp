@@ -14,8 +14,12 @@
 
 struct AnimSkeleton;
 struct gdLevelData;
+namespace rage {
 class grcTexture;
 class grmEdgeModel;
+}
+using rage::grcTexture;
+using rage::grmEdgeModel;
 struct fxLvlAnimSet;
 namespace rage { struct ResourceMap; }
 

@@ -66,8 +66,8 @@ bool fontData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_FONT_DATA);
 }
 
-/** fontData::RegisterFields @ 0x8240BD08 | size: 0xE8 */
-void fontData::RegisterFields() {
+/** fontData::AddValues @ 0x8240BD08 | size: 0xE8 */
+void fontData::AddValues() {
     RegisterSerializedField(this, "Name", &m_pFontName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Face", &m_face, &g_faceFieldType, 0);
     RegisterSerializedField(this, "Indent", &m_indent, &g_xmlType_Int, 0);
@@ -115,8 +115,8 @@ bool cellData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_CELL_DATA);
 }
 
-/** cellData::RegisterFields @ 0x8240BF00 | size: 0xB0 */
-void cellData::RegisterFields() {
+/** cellData::AddValues @ 0x8240BF00 | size: 0xB0 */
+void cellData::AddValues() {
     RegisterSerializedField(this, "Text", &m_pText, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Font", &m_pFontName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Align", &m_alignment, &g_alignmentFieldType, 0);
@@ -160,8 +160,8 @@ bool creditsData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_CREDITS_DATA);
 }
 
-/** creditsData::RegisterFields @ 0x8240C120 | size: 0x64 */
-void creditsData::RegisterFields() {
+/** creditsData::AddValues @ 0x8240C120 | size: 0x64 */
+void creditsData::AddValues() {
     RegisterSerializedField(this, "NoGap", &m_bNoGap, &g_boolFieldType, 0);
     RegisterSerializedField(this, "Flags", &m_flags, &g_xmlType_Int, 0);
 }
@@ -180,8 +180,8 @@ bool creditsSettings::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_CREDITS_SETTINGS);
 }
 
-/** creditsSettings::RegisterFields @ 0x8240C308 | size: 0x118 */
-void creditsSettings::RegisterFields() {
+/** creditsSettings::AddValues @ 0x8240C308 | size: 0x118 */
+void creditsSettings::AddValues() {
     RegisterSerializedField(this, "OffsetClamp", &m_offsetClamp, &g_floatFieldType, 0);
     RegisterSerializedField(this, "InitialOffset", &m_initialOffset, &g_floatFieldType, 0);
     RegisterSerializedField(this, "InitialSpeed", &m_initialSpeed, &g_floatFieldType, 0);
@@ -206,8 +206,8 @@ bool frontendData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_FRONTEND_DATA);
 }
 
-/** frontendData::RegisterFields @ 0x8240BC38 | size: 0x64 */
-void frontendData::RegisterFields() {
+/** frontendData::AddValues @ 0x8240BC38 | size: 0x64 */
+void frontendData::AddValues() {
     RegisterSerializedField(this, "DrawCharacterStall", &m_drawCharacterStall, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "LockedLevelBlur", &m_lockedLevelBlur, &g_floatFieldType, 0);
 }
@@ -237,8 +237,8 @@ bool dialogData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_DIALOG_DATA);
 }
 
-/** dialogData::RegisterFields @ 0x8240AEB0 | size: 0x64 */
-void dialogData::RegisterFields() {
+/** dialogData::AddValues @ 0x8240AEB0 | size: 0x64 */
+void dialogData::AddValues() {
     RegisterSerializedField(this, "ID", &m_id, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Lines", &m_lineCount, &g_xmlType_Int, 0);
 }

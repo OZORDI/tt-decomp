@@ -133,7 +133,7 @@ void fragType_Destructor(fragTypeLayout* type) {
     rage_free(phGuestPtr(type->m_pSelfCollisionA));
     if (type->m_pChildren != 0 && phGuestPtr<const uint32_t>(type->m_pChildren)[0] == type->m_pWholeChild) {
         // It is deleted with the children, and its drawable is that of the whole object.
-        phGuestPtr<fragTypeChildLayout>(type->m_pWholeChild)->m_pDrawable = 0;
+        phGuestPtr<fragTypeChild>(type->m_pWholeChild)->m_pDrawable = 0;
         type->m_pWholeChild = 0;
     }
     for (const uint32_t skeleton : type->m_pSkeletons) {
@@ -271,7 +271,7 @@ void fragType_SortGroups(const uint32_t* groups, uint32_t* sorted, uint8_t group
             sorted[count] = groups[i];
             newParents[count] = parent == -1 ? kNone : newIndices[parent];
             if (group->m_firstChild != kNone) {
-                phGuestPtr<fragTypeChildLayout>(children[group->m_firstChild])->m_groupIndex = count;
+                phGuestPtr<fragTypeChild>(children[group->m_firstChild])->m_groupIndex = count;
             }
             count++;
         }
@@ -337,8 +337,8 @@ void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
         const int firstTuned = tuned->m_firstChild;
         const int lastTuned = tuned->m_childCount - 1;
         for (int j = 0; j < childCount; j++) {
-            const fragTypeChildLayout* from = GetChild(tuning, firstTuned + (j < lastTuned ? j : lastTuned));
-            fragTypeChildLayout* child = const_cast<fragTypeChildLayout*>(GetChild(type, firstChild + j));
+            const fragTypeChild* from = GetChild(tuning, firstTuned + (j < lastTuned ? j : lastTuned));
+            fragTypeChild* child = const_cast<fragTypeChild*>(GetChild(type, firstChild + j));
             const float oldPristineMass = child->m_pristineMass;
             const float oldDamagedMass = child->m_damagedMass;
             mass += from->m_pristineMass;
@@ -357,8 +357,8 @@ void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
     }
     memcpy(type->m_damping, tuning->m_damping, sizeof(type->m_damping));
     if (type->m_pWholeChild != 0 && tuning->m_pWholeChild != 0) {
-        fragTypeChild_CopyTuning(phGuestPtr<fragTypeChildLayout>(type->m_pWholeChild),
-                                 phGuestPtr<const fragTypeChildLayout>(tuning->m_pWholeChild));
+        fragTypeChild_CopyTuning(phGuestPtr<fragTypeChild>(type->m_pWholeChild),
+                                 phGuestPtr<const fragTypeChild>(tuning->m_pWholeChild));
     }
     type->m_minMoveForce = tuning->m_minMoveForce;
     type->m_becomeRope = tuning->m_becomeRope;
@@ -404,7 +404,7 @@ fragTypeLayout* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const c
  * The name must have a folder. The tuning data are in a file with the last part of the folder as its name.
  */
 fragTypeLayout* fragType_LoadByName(const char* name) {
-    fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "type", 1, true);
+    fiStream* stream = fiStream_OpenAll(&g_assetManager, name, "type", 1, true);
     char folder[0x100];
     phNormalizePath(folder, name, sizeof(folder));
     *strrchr(folder, '/') = '\0';
@@ -422,7 +422,7 @@ fragTypeLayout* fragType_LoadByName(const char* name) {
     const uint32_t tuneFolder = Tuning() != nullptr ? Tuning()->m_pTuneFolder : 0;
     fiAssetManager_PushFolder(&g_assetManager,
                               tuneFolder != 0 ? phGuestPtr<const char>(tuneFolder) : "$/tune/types/fragments");
-    fiStreamBuf* tuneStream = fiStreamBuf_OpenAll(&g_assetManager, tuneName, "tune", 1, true);
+    fiStream* tuneStream = fiStream_OpenAll(&g_assetManager, tuneName, "tune", 1, true);
     g_assetManager.m_folderDepth--;
     rage_DebugLog("\x1b[34mRegenerating fragment type %s", folder);
     rage::fiAsciiTokenizer tokenizer;
@@ -439,9 +439,9 @@ fragTypeLayout* fragType_LoadByName(const char* name) {
     fragTypeLayout* type = fragType_LoadFiles(&tokenizer, tuneStream != nullptr ? &tuneTokenizer : nullptr, folder);
     g_assetManager.m_folderDepth--;
     if (tuneStream != nullptr) {
-        fiStreamBuf_Close(tuneStream);
+        fiStream_Close(tuneStream);
     }
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
     return type;
 }
 

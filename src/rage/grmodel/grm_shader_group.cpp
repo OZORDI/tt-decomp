@@ -155,7 +155,7 @@ static grcTextureDictionary* LoadTexturesOfFolder() {
 }
 
 /** Reads the rest of a block in braces, with a space after each word. */
-static void ReadBlock(rage::fiAsciiTokenizer& tokenizer, char (&text)[0x400]) {
+static void ReadBlock(rage::fiBaseTokenizer& tokenizer, char (&text)[0x400]) {
     char word[0x100];
     int depth = 1;
     text[0] = '\0';
@@ -175,23 +175,23 @@ static void ReadBlock(rage::fiAsciiTokenizer& tokenizer, char (&text)[0x400]) {
 
 /** Replaces a file name by the text in the file. If it cannot be read, the name stays. */
 static void ReadVarFile(char (&text)[0x400]) {
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, text, "sva", 0, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, text, "sva", 0, true);
     if (pStream == nullptr) {
         return;
     }
     const int32_t size = pStream->m_pDevice->Size(pStream->m_handle);
     if (size > static_cast<int32_t>(sizeof(text)) - 1) {
         rage_DebugLog("Tuning data '%s' too long!", text);
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
         return;
     }
-    fiStreamBuf_Read(pStream, text, size);
+    fiStream_Read(pStream, text, size);
     text[size] = '\0';
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
 }
 
 /** grmShaderGroup::Load @ 0x820F25D8 | size: 0xA38 */
-void grmShaderGroup::Load(rage::fiAsciiTokenizer& tokenizer) {
+void grmShaderGroup::Load(rage::fiBaseTokenizer& tokenizer) {
     grcTextureDictionary* pOwnTextures = nullptr;
     if (g_pTextureDictionary == nullptr && s_createsTextureDictionary) {
         pOwnTextures = LoadTexturesOfFolder();

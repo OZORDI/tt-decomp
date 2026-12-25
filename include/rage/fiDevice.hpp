@@ -19,6 +19,8 @@ struct fiFindData {
     uint32_t m_attributes;      // +0x110  Win32 file attributes
 };
 
+namespace rage {
+
 /**
  * fiDevice — a place that files can be in (vtable @ 0x8205A1DC)
  *
@@ -76,6 +78,10 @@ struct fiDevice {
     static bool Unmount(const char* path);
 };
 
+}  // namespace rage
+
+using rage::fiDevice;
+
 /** One mounted path (0x114 bytes). */
 struct fiMount {
     static constexpr int kMaxPathLength = 0x104;
@@ -88,6 +94,8 @@ struct fiMount {
     fiMount() {}                                            // @ 0x822E11C0
     fiMount& operator=(const fiMount& other) = default;     // @ 0x822E2330
 };
+
+namespace rage {
 
 /** Blocks of memory that are read like files: "memory:$<address>,<size>,<owned>:<text>". */
 struct fiDeviceMemory : fiDevice {                                        // vtable @ 0x8205A2AC
@@ -137,6 +145,12 @@ struct fiDeviceTcpIp : fiDevice {                                         // vta
     uint64_t GetFileTime(const char*) override { return 0; }                    // [13]
     bool SetFileTime(const char*, uint64_t) override { return false; }          // [14]
 };
+
+}  // namespace rage
+
+using rage::fiDeviceMemory;
+using rage::fiDeviceLocal;
+using rage::fiDeviceTcpIp;
 
 /** Read when the first archive is mounted. */
 extern int g_maxMounts;                 // @ 0x825C4820

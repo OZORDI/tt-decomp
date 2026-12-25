@@ -23,7 +23,7 @@ namespace rage {
 
 /** Array of bones (atArray). */
 struct crIKBoneList {
-    ResourcePointer<AnimBone>* m_bones = nullptr;  // +0x00
+    ResourcePointer<crBoneData>* m_bones = nullptr;  // +0x00
     uint16_t                   m_count = 0;        // +0x04
     uint16_t                   m_capacity = 0;     // +0x06
 
@@ -34,7 +34,7 @@ struct crIKBoneList {
     void Allocate(uint16_t capacity);
 
     void Reset(uint16_t capacity);
-    void Add(AnimBone* bone) { m_bones[m_count++] = bone; }
+    void Add(crBoneData* bone) { m_bones[m_count++] = bone; }
 };
 
 // ── Bone finders ────────────────────────────────────────────────────────────
@@ -47,8 +47,8 @@ struct crIKBoneList {
 class crIKBodyBoneFinder {
 public:
     virtual ~crIKBodyBoneFinder() {}                                                                 // [0] @ 0x82136568
-    virtual int GetBoneCount(const AnimSkeletonData* skeleton, int query, char side) = 0;             // [1]
-    virtual AnimBone* FindBone(const AnimSkeletonData* skeleton, int query, int index, char side) = 0;  // [2]
+    virtual int GetBoneCount(const crSkeletonData* skeleton, int query, char side) = 0;             // [1]
+    virtual crBoneData* FindBone(const crSkeletonData* skeleton, int query, int index, char side) = 0;  // [2]
 };
 
 /** Array of names. */
@@ -76,11 +76,11 @@ public:
     /** The last two are not read: the constructor always takes kPatterns. @ 0x82137200 */
     crIKBodyBoneFinderByName(const char* const* names, int nameCount, const char* const* patterns, int patternCount);
     ~crIKBodyBoneFinderByName() override;                                                                 // [0] @ 0x82136618
-    int GetBoneCount(const AnimSkeletonData* skeleton, int query, char side) override;                     // [1] @ 0x82137748
-    AnimBone* FindBone(const AnimSkeletonData* skeleton, int query, int index, char side) override;        // [2] @ 0x82137838
+    int GetBoneCount(const crSkeletonData* skeleton, int query, char side) override;                     // [1] @ 0x82137748
+    crBoneData* FindBone(const crSkeletonData* skeleton, int query, int index, char side) override;        // [2] @ 0x82137838
 
     /** Looks for a bone with any of the patterns; number 0 stands for none. @ 0x82137570 */
-    AnimBone* FindByName(const AnimSkeletonData* skeleton, const char* name, int number, char side) const;
+    crBoneData* FindByName(const crSkeletonData* skeleton, const char* name, int number, char side) const;
 
 private:
     /** Splits the name of a query; does not use the finder. @ 0x82137640 */
@@ -104,11 +104,11 @@ public:
 
     virtual ~crIKPart() {}                                                               // [0] @ 0x82136520
     virtual int GetType() const = 0;                                                     // [1]
-    virtual bool Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) = 0;  // [2]
+    virtual bool Init(const crSkeletonData* skeleton, crIKBodyBoneFinder* finder) = 0;  // [2]
     virtual int GetBoneCount() const = 0;                                                // [3]
-    virtual AnimBone* GetBone(int index) const = 0;                                      // [4]
-    virtual AnimBone* GetEndBone() const = 0;                                            // [5]  the one that a solver places
-    virtual AnimBone* GetTipBone() const { return nullptr; }                             // [6]  beyond the end bone
+    virtual crBoneData* GetBone(int index) const = 0;                                      // [4]
+    virtual crBoneData* GetEndBone() const = 0;                                            // [5]  the one that a solver places
+    virtual crBoneData* GetTipBone() const { return nullptr; }                             // [6]  beyond the end bone
 };
 
 /** The root, a series of spine bones, the pelvis. [vtable @ 0x820336B0] */
@@ -118,14 +118,14 @@ public:
     explicit crIKSpine(const ResourceMap& map);                                          // @ 0x82136668
     ~crIKSpine() override;                                                               // [0] @ 0x82135A28
     int GetType() const override { return kSpine; }                                      // [1]
-    bool Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) override;     // [2] @ 0x821366D0
+    bool Init(const crSkeletonData* skeleton, crIKBodyBoneFinder* finder) override;     // [2] @ 0x821366D0
     int GetBoneCount() const override;                                                   // [3] @ 0x821359E0
-    AnimBone* GetBone(int index) const override;                                         // [4] @ 0x82136878
-    AnimBone* GetEndBone() const override;                                               // [5] @ 0x821359F0
+    crBoneData* GetBone(int index) const override;                                         // [4] @ 0x82136878
+    crBoneData* GetEndBone() const override;                                               // [5] @ 0x821359F0
 
-    ResourcePointer<AnimBone> m_rootBone;                 // +0x04
+    ResourcePointer<crBoneData> m_rootBone;                 // +0x04
     crIKBoneList              m_spineBones;               // +0x08
-    ResourcePointer<AnimBone> m_pelvisBone;               // +0x10
+    ResourcePointer<crBoneData> m_pelvisBone;               // +0x10
     float                     m_reservedAfterPelvisBone;  // +0x14  written by pongSkelLookAtDriver, but no solver reads it
     float                     m_maxSpeed;                 // +0x18  radians per second, 0 for no limit
     uint32_t                  m_reservedAfterMaxSpeed;    // +0x1C  purpose unknown
@@ -140,14 +140,14 @@ public:
     explicit crIKHead(const ResourceMap& map);                                           // @ 0x821368C8
     ~crIKHead() override;                                                                // [0] @ 0x82135AA0
     int GetType() const override { return kHead; }                                       // [1]
-    bool Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) override;     // [2] @ 0x82136930
+    bool Init(const crSkeletonData* skeleton, crIKBodyBoneFinder* finder) override;     // [2] @ 0x82136930
     int GetBoneCount() const override { return m_neckBones.m_count + 2; }                // [3] shares 0x821359E0
-    AnimBone* GetBone(int index) const override;                                         // [4] @ 0x82136AD8
-    AnimBone* GetEndBone() const override { return m_headBone; }                         // [5]
+    crBoneData* GetBone(int index) const override;                                         // [4] @ 0x82136AD8
+    crBoneData* GetEndBone() const override { return m_headBone; }                         // [5]
 
-    ResourcePointer<AnimBone> m_spineBone;              // +0x04
+    ResourcePointer<crBoneData> m_spineBone;              // +0x04
     crIKBoneList              m_neckBones;              // +0x08
-    ResourcePointer<AnimBone> m_headBone;               // +0x10
+    ResourcePointer<crBoneData> m_headBone;               // +0x10
     float                     m_reservedAfterHeadBone;  // +0x14  see crIKSpine
     float                     m_maxSpeed;               // +0x18  radians per second, 0 for no limit
     uint32_t                  m_reservedAfterMaxSpeed;  // +0x1C  purpose unknown
@@ -172,18 +172,18 @@ public:
 
     crIKLimb() = default;
     explicit crIKLimb(const ResourceMap& map);                                           // @ 0x82136B20
-    bool Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) override;     // [2] @ 0x82136B98
+    bool Init(const crSkeletonData* skeleton, crIKBodyBoneFinder* finder) override;     // [2] @ 0x82136B98
     int GetBoneCount() const override { return kBoneCount; }                             // [3]
-    AnimBone* GetBone(int index) const override;                                         // [4] @ 0x82137178
-    AnimBone* GetEndBone() const override { return m_bones[kAppendage]; }                // [5] @ 0x82135B18
-    AnimBone* GetTipBone() const override { return m_bones[kTip]; }                      // [6] @ 0x82488838
+    crBoneData* GetBone(int index) const override;                                         // [4] @ 0x82137178
+    crBoneData* GetEndBone() const override { return m_bones[kAppendage]; }                // [5] @ 0x82135B18
+    crBoneData* GetTipBone() const override { return m_bones[kTip]; }                      // [6] @ 0x82488838
     virtual bool IsArm() const { return false; }                                         // [7]
     virtual bool IsLeg() const { return false; }                                         // [8]
 
     float                     m_upperRollShare;     // +0x04  how much of the twist of the upper bone its roll bone takes
     float                     m_lowerRollShare;     // +0x08
     float                     m_appendageShare;     // +0x0C  how much of the new twist of the appendage the lower bone takes
-    ResourcePointer<AnimBone> m_bones[kBoneCount];  // +0x10
+    ResourcePointer<crBoneData> m_bones[kBoneCount];  // +0x10
     phVec4                    m_rollAxis;           // +0x30  along the bones
     phVec4                    m_bendAxis;           // +0x40  of the elbow or the knee
     char                      m_side;               // +0x50  'l' or 'r'
@@ -232,11 +232,11 @@ public:
     crIKBodyBase() = default;
     explicit crIKBodyBase(const ResourceMap& map);    // inlined
     virtual ~crIKBodyBase() {}                                                           // [0] @ 0x82135B20
-    virtual bool Init(const AnimSkeletonData* skeleton, const crIKFinderList& finders);  // [1] @ 0x82135B68
+    virtual bool Init(const crSkeletonData* skeleton, const crIKFinderList& finders);  // [1] @ 0x82135B68
     virtual int GetPartCount() const = 0;                                                // [2]
     virtual crIKPart* GetPart(int index) = 0;                                            // [3]
 
-    ResourcePointer<const AnimSkeletonData> m_skeleton;  // +0x04
+    ResourcePointer<const crSkeletonData> m_skeleton;  // +0x04
 };
 
 /** [vtable @ 0x82033794] */
@@ -247,7 +247,7 @@ public:
     ~crIKBodyHumanoid() override;                              // [0] @ 0x82135D50
     int GetPartCount() const override { return 6; }            // [2]
     crIKPart* GetPart(int index) override;                     // [3] @ 0x82136248
-    virtual bool InitByName(const AnimSkeletonData* skeleton);  // [4] @ 0x82135EC0
+    virtual bool InitByName(const crSkeletonData* skeleton);  // [4] @ 0x82135EC0
 
     crIKArms* m_arms;   // +0x08
     crIKLegs* m_legs;   // +0x0C

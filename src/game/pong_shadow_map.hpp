@@ -17,7 +17,10 @@
 #include "rage/misc/rage_cm_types.hpp"
 
 struct gmBallNode;
+namespace rage {
 class grcRenderTarget;
+}
+using rage::grcRenderTarget;
 
 /** An axis aligned box. */
 struct pongShadowBounds {
@@ -222,8 +225,12 @@ extern int32_t g_shadowBones[pongShadowMap::kPlayerCount][kShadowBoneCount];
 /** Half the size of the table, and its height. @ 0x825CA480 */
 extern const rage::cmVec4 g_shadowTableLimits;
 
+namespace rage {
 class grmShaderGroup;
 class grmShader;
+}
+using rage::grmShaderGroup;
+using rage::grmShader;
 extern grmShaderGroup* g_pShadowShaderGroup;    // @ 0x826063DC
 extern grmShader* g_pShadowDepthShader;    // @ 0x826063E0
 extern grmShader* g_pShadowMapShader;      // @ 0x826063E4

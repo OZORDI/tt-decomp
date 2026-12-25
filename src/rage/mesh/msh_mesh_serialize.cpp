@@ -504,12 +504,12 @@ void mshMesh::Serialize(mshSerializer& s) {
 bool mshLoadMesh(const char* pName, mshMesh& mesh) {
     constexpr uint8_t kBinaryMark = 0x1A;
 
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pName, "mesh", 0, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pName, "mesh", 0, true);
     if (pStream == nullptr) {
         return false;
     }
     uint8_t first;
-    const int size = fiStreamBuf_Read(pStream, &first, 1);
+    const int size = fiStream_Read(pStream, &first, 1);
     if (size == 1 && first == kBinaryMark) {
         rage::fiBinTokenizer tokenizer;
         tokenizer.Start(pName, pStream);
@@ -517,13 +517,13 @@ bool mshLoadMesh(const char* pName, mshMesh& mesh) {
         mesh.Serialize(s);
     } else {
         if (size != 1 || first != '\r') {
-            fiStreamBuf_Reset(pStream, 0);
+            fiStream_Reset(pStream, 0);
         }
         rage::fiAsciiTokenizer tokenizer;
         tokenizer.Start(pName, pStream);
         mshSerializer s(tokenizer, false);
         mesh.Serialize(s);
     }
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     return true;
 }

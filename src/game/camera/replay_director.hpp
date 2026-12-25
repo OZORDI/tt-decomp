@@ -18,7 +18,7 @@ class pongCSReplayDirector : public sgNode, public msgMsgSink {
 public:
     ~pongCSReplayDirector() override = default;           // [0]  @ 0x824222C8; through the second vtable 0x82423D90
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x82422460
-    void RegisterFields() override {}                     // [21]
+    void AddValues() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x824223B0
     void Initialize() override;                           // [23] @ 0x82422340
     void Terminate() override;                            // [24] @ 0x82422398

@@ -8,7 +8,10 @@
 
 #include <cstdint>
 
+namespace rage {
 class grcTexture;
+}
+using rage::grcTexture;
 
 /** 0x28 bytes. The object is at *0x8271A830. */
 class ConsoleBanner {
