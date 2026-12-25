@@ -32,7 +32,7 @@ private:
     // Expanded inline in the original.
     void MarkSegment();
     void RecordEvent(const pongMessage& message);
-    void RecordSwing(int32_t playerId);
+    void RecordSwing(const pongMessage& message);
     void RecordBeyondTable();
     gdEvent* AddEvent() const;
 };
