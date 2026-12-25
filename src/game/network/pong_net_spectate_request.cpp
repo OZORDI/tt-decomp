@@ -23,12 +23,10 @@ int32_t g_spectateRequestUsers = 0;   // @ 0x826066BC
 
 namespace {
 
-/** Tells a player that this machine wants to watch his match. @ 0x823A8290 */
-void SendConnectRequest(int session, int index) {
-    const PooledMessage<SpectatorConnectRequest> message;
-    if (Gamer* gamer = g_pLiveManager->GetSessionGamer(session, index)) {
-        SendReliableMessage(FindGamerConnection(gamer), *message);
-    }
+/** Tells a player that this machine wants to watch his match. False if nobody has that place. @ 0x823A8290 */
+bool SendConnectRequest(int session, int index, SpectatorConnectRequest& message) {
+    Gamer* gamer = g_pLiveManager->GetSessionGamer(session, index);
+    return gamer != nullptr && SendReliableMessage(FindGamerConnection(gamer), message);
 }
 
 } // namespace
@@ -110,7 +108,8 @@ void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
             }
             rage_DebugLog("Requesting to spectate off gamer:\"%s\"", gamer->GetName());
             client->Connect(FindGamerConnection(gamer));
-            SendConnectRequest(session, player);
+            const PooledMessage<SpectatorConnectRequest> message;
+            SendConnectRequest(session, player, *message);
             state = SpectateRequest::kAsked;
             request->m_deadline = now + kTimeoutMs;
             request->m_flags &= static_cast<uint8_t>(~SpectateRequest::kIsTimedOut);

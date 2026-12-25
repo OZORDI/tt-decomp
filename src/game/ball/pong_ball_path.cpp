@@ -299,6 +299,12 @@ void ballPredict::SlowStart(const vec3* paddleVelocity, int32_t /*unused*/) {
     }
 }
 
+inline void gdBallPredictData::SetInitialBallAngVelocity(const vec3& angVelocity) {
+    if (!(Dot(angVelocity, angVelocity) < 1e6f))
+        rage_DebugLog("gdBallPredictData::SetInitialBallAngVelocity() - angVelocity is bad");
+    m_initialAngularVelocity = angVelocity;
+}
+
 /**
  * ballPredict::ProcessHit @ 0x82287B50 | size: 0x818
  *
@@ -422,9 +428,7 @@ void ballPredict::ProcessHit(pongBallHitData* hit, const vec3* velocity, const v
     CorrectedPath()->GetNextVelocity(&startVelocity, &startSpin);
     pongBallHitData::GetAngularVelocity(&hit->m_spinAxis, &startSpin, hit, false);
     gdBallPredictData* const path = CorrectedPath();
-    if (!(Dot(startSpin, startSpin) < 1e6f))
-        rage_DebugLog("gdBallPredictData::SetInitialBallAngVelocity() - angVelocity is bad");
-    path->m_initialAngularVelocity = startSpin;
+    path->SetInitialBallAngVelocity(startSpin);
     path->m_initialVelocity        = startVelocity;
     PostGameMessagef(34, kEventSendNow, "i", 1);
 }

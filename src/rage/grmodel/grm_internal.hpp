@@ -22,11 +22,7 @@ bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int co
 
 /** Prepares a tokenizer for a file. The name is only for messages. */
 inline void grmStartTokenizer(rage::fiBaseTokenizer& tokenizer, const char* pName, fiStream* pStream) {
-    tokenizer.m_pFileName = pName;
-    tokenizer.m_lineNumber = 1;
-    tokenizer.m_pStream = pStream;
-    tokenizer.m_currentChar = ' ';
-    tokenizer.m_lineState = rage::fiAsciiTokenizer::kLineStart;
+    tokenizer.Start(pName, pStream);
 }
 
 /** strcat that stops at the end of the buffer. */

@@ -176,7 +176,7 @@ grcTexture* PortraitManager::GetTexture(int slot, int index) const {
 /** PortraitManager::GetName @ 0x822FB8D8 | size: 0x70 */
 const char* PortraitManager::GetName(int slot, int id, int variation) const {
     if (slot == SLOT_LEVEL) {
-        return g_pLevelDataManager->GetLevel(id)->m_pName;
+        return g_pLevelDataManager->GetLevel(id)->m_pLevelName;
     }
     return g_pCharDataMgr->m_ppCharacters[id]->m_pCreature->m_modelNames[0][variation];
 }

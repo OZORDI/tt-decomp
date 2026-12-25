@@ -46,9 +46,9 @@ float cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsign
 
 // ── Tuning, read from $/tune/intensity/intensity.tune ───────────────────
 
-float g_replayThreshold      = 0.8f;   // @ 0x825C808C  "PointIntensityReplayThresh"
-float g_cutsceneThreshold    = 0.25f;  // @ 0x825C8090  "PointIntensityCutsceneThresh"
-float g_miniEmoteThreshold   = 0.5f;   // @ 0x825C8094  "MiniEmotePointIntensityThresh"
+float g_pointIntensityReplayThresh      = 0.8f;   // @ 0x825C808C  "PointIntensityReplayThresh"
+float g_pointIntensityCutsceneThresh    = 0.25f;  // @ 0x825C8090  "PointIntensityCutsceneThresh"
+float g_miniEmotePointIntensityThresh   = 0.5f;   // @ 0x825C8094  "MiniEmotePointIntensityThresh"
 float g_maxPointIntensity    = 10.0f;  // @ 0x825C8098  "MaxPointIntensity"
 float g_maxGameIntensity     = 10.0f;  // @ 0x825C809C  "MaxGameIntensity"
 float g_maxMatchIntensity    = 7.0f;   // @ 0x825C80A0  "MaxMatchIntensity"
@@ -57,16 +57,16 @@ float g_pointRanges[5] = {0.2f, 0.4f, 0.6f, 0.8f, 1.0f};  // @ 0x825C80A4  "Poin
 float g_gameRanges[5]  = {0.2f, 0.4f, 0.6f, 0.8f, 1.0f};  // @ 0x825C80B8  "GameIntensityRangeLow" ... "High"
 float g_midMatchIntensity    = 1.0f;   // @ 0x825C80CC  "MidMatchIntensity"
 float g_endMatchIntensity    = 2.0f;   // @ 0x825C80D0  "EndMatchIntensity"
-float g_biasMatchWeight      = 0.2f;   // @ 0x825C80D4  "PlayerBiasMatchWeight"
-float g_biasRegionalWeight   = 0.4f;   // @ 0x825C80D8  "PlayerBiasRegionalWeight"
-float g_biasRelationshipWeight = 0.4f; // @ 0x825C80DC  "PlayerBiasRelationshipWeight"
-float g_lobHeight            = 2.0f;   // @ 0x825C80E0  "LobHeightMeters"
-int32_t g_deepRallyStart     = 20;     // @ 0x825C80E4  "DeepRallyStartingThreshold"
-int32_t g_deepRallyIncrement = 5;      // @ 0x825C80E8  "DeepRallyThresholdIncrement"
-float g_deepRallySeconds     = 25.0f;  // @ 0x825C80EC  "DeepRallyTimerSeconds"
+float g_playerBiasMatchWeight      = 0.2f;   // @ 0x825C80D4  "PlayerBiasMatchWeight"
+float g_playerBiasRegionalWeight   = 0.4f;   // @ 0x825C80D8  "PlayerBiasRegionalWeight"
+float g_playerBiasRelationshipWeight = 0.4f; // @ 0x825C80DC  "PlayerBiasRelationshipWeight"
+float g_lobHeightMeters            = 2.0f;   // @ 0x825C80E0  "LobHeightMeters"
+int32_t g_deepRallyStartingThreshold     = 20;     // @ 0x825C80E4  "DeepRallyStartingThreshold"
+int32_t g_deepRallyThresholdIncrement = 5;      // @ 0x825C80E8  "DeepRallyThresholdIncrement"
+float g_deepRallyTimerSeconds     = 25.0f;  // @ 0x825C80EC  "DeepRallyTimerSeconds"
 float g_deepRallyDescentTime = 3.0f;   // @ 0x825C80F0  "DeepRallyDescentTime"
 float g_deepFocusDescentTime = 3.0f;   // @ 0x825C80F4  "DeepFocusDescentTime"
-int32_t g_rallyMusicStart    = 10;     // @ 0x825C80F8  "RallyMusicStartThreshold"
+int32_t g_rallyMusicStartThreshold    = 10;     // @ 0x825C80F8  "RallyMusicStartThreshold"
 float g_startMatchIntensity  = 0.0f;   // @ 0x82606434  "StartMatchIntensity"
 
 uint32_t g_lastMissedSwingFrame = 0;   // @ 0x8271A3A0
@@ -195,7 +195,7 @@ void plyrIntensityMgr::Reset() {
     m_longestRally = 0;
     m_totalRallyCount = 0;
     m_pointCount = 0;
-    m_deepRallyCount = g_deepRallyStart;
+    m_deepRallyCount = g_deepRallyStartingThreshold;
     m_isDeepRallyFalling = 0;
     m_hasDeepRallyFallen = 0;
     m_gameNumber = 0;
@@ -233,11 +233,11 @@ void plyrIntensityMgr::Update() {
 
     if (!m_isDeepRallyFalling && m_rallyCount >= m_deepRallyCount) {
         m_deepRallyTime += g_audRealFrameTime;
-        if (m_deepRallyTime > g_deepRallySeconds) {
+        if (m_deepRallyTime > g_deepRallyTimerSeconds) {
             PostEvent(msgIntensity::kDeepRallyBeginDescent, kToAll);
             m_deepRallyTime = 0.0f;
             m_isDeepRallyFalling = 1;
-            m_deepRallyCount += g_deepRallyIncrement;
+            m_deepRallyCount += g_deepRallyThresholdIncrement;
         }
     }
     if (m_isDeepRallyFalling) {
@@ -358,7 +358,7 @@ void plyrIntensityMgr::HandleRallyCount(int32_t count) {
         m_longestRally = count;
     if (count == m_deepRallyCount)
         PostEvent(msgIntensity::kDeepRallyThresholdReached, kToAll);
-    if (count == g_rallyMusicStart)
+    if (count == g_rallyMusicStartThreshold)
         PostEvent(msgIntensity::kRallyMusicThresholdReached, kNow);
 
     const gdCharIntensityFactors& factors = Factors(this, m_lastBounceSide < 0 ? 0 : m_lastBounceSide);
@@ -459,7 +459,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     const gdCharIntensityFactors& factors = Factors(this, player);
     const float farDistance = factors.m_farShotDist * factors.m_farShotDist;
     const vec3& position = reinterpret_cast<const vec3&>(ball->GetLastMatrix()->row[3]);
-    if (farDistance <= DotRoundedOnce(position, position))
+    if (farDistance <= rage::DotProduct3(position, position))
         PostEvent(msgIntensity::kFarShot, target);
 
     alignas(16) vec3 across;  // the fourth component is not set
@@ -616,7 +616,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
         break;
 
     case MESSAGE_BALL_APEX:
-        if (m_rallyCount > 0 && m_isPointRunning && GetBallMatrix()[3].y >= g_lobHeight)
+        if (m_rallyCount > 0 && m_isPointRunning && GetBallMatrix()[3].y >= g_lobHeightMeters)
             PostEvent(msgIntensity::kLobApex, kToAll);
         break;
     case MESSAGE_NET_TOUCHED:
@@ -764,9 +764,9 @@ void plyrIntensityMgr::ApplyEvent(const pongMessage* event) {
         }
         wasShown = 1;
     };
-    request(g_replayThreshold, m_wasReplayShown, m_isReplayDue, msgIntensity::kShowReplay);
-    request(g_cutsceneThreshold, m_wasCutsceneShown, m_isCutsceneDue, msgIntensity::kShowCutscene);
-    request(g_miniEmoteThreshold, m_wasMiniEmoteShown, m_isMiniEmoteDue, msgIntensity::kShowMiniEmote);
+    request(g_pointIntensityReplayThresh, m_wasReplayShown, m_isReplayDue, msgIntensity::kShowReplay);
+    request(g_pointIntensityCutsceneThresh, m_wasCutsceneShown, m_isCutsceneDue, msgIntensity::kShowCutscene);
+    request(g_miniEmotePointIntensityThresh, m_wasMiniEmoteShown, m_isMiniEmoteDue, msgIntensity::kShowMiniEmote);
 }
 
 namespace {
@@ -779,7 +779,7 @@ float WeighIntensities(const plyrIntensityMgr* manager, int32_t player, float po
     const float game = 1.0f / g_maxGameIntensity
                      * ClampToRange(manager->m_gameIntensity[player], 0.0f, g_maxGameIntensity);
     const float match = ClampToRange(manager->m_matchIntensity, 0.0f, g_maxMatchIntensity) / g_maxMatchIntensity;
-    return __builtin_fmaf(point, pointFactor, game * gameFactor) + match * matchFactor;
+    return point * pointFactor + game * gameFactor + match * matchFactor;
 }
 
 }  // namespace
@@ -838,7 +838,7 @@ void plyrIntensityMgr::LoadTuning() {
     readFloat("RallyGameFactor", m_rallyGameFactor);
     readFloat("RallyMatchFactor", m_rallyMatchFactor);
     readFloat("RallyIntensityThreshold", m_rallyIntensityThreshold);
-    readFloat("PointIntensityReplayThresh", g_replayThreshold);
+    readFloat("PointIntensityReplayThresh", g_pointIntensityReplayThresh);
     readFloat("MaxPointIntensity", g_maxPointIntensity);
     readFloat("MaxGameIntensity", g_maxGameIntensity);
     readFloat("MaxMatchIntensity", g_maxMatchIntensity);
@@ -855,18 +855,18 @@ void plyrIntensityMgr::LoadTuning() {
     readFloat("StartMatchIntensity", g_startMatchIntensity);
     readFloat("MidMatchIntensity", g_midMatchIntensity);
     readFloat("EndMatchIntensity", g_endMatchIntensity);
-    readFloat("PlayerBiasMatchWeight", g_biasMatchWeight);
-    readFloat("PlayerBiasRegionalWeight", g_biasRegionalWeight);
-    readFloat("PlayerBiasRelationshipWeight", g_biasRelationshipWeight);
-    readFloat("LobHeightMeters", g_lobHeight);
-    readInt("DeepRallyStartingThreshold", g_deepRallyStart);
-    readInt("DeepRallyThresholdIncrement", g_deepRallyIncrement);
-    readFloat("DeepRallyTimerSeconds", g_deepRallySeconds);
+    readFloat("PlayerBiasMatchWeight", g_playerBiasMatchWeight);
+    readFloat("PlayerBiasRegionalWeight", g_playerBiasRegionalWeight);
+    readFloat("PlayerBiasRelationshipWeight", g_playerBiasRelationshipWeight);
+    readFloat("LobHeightMeters", g_lobHeightMeters);
+    readInt("DeepRallyStartingThreshold", g_deepRallyStartingThreshold);
+    readInt("DeepRallyThresholdIncrement", g_deepRallyThresholdIncrement);
+    readFloat("DeepRallyTimerSeconds", g_deepRallyTimerSeconds);
     readFloat("DeepRallyDescentTime", g_deepRallyDescentTime);
     readFloat("DeepFocusDescentTime", g_deepFocusDescentTime);
-    readInt("RallyMusicStartThreshold", g_rallyMusicStart);
-    readFloat("PointIntensityCutsceneThresh", g_cutsceneThreshold);
-    readFloat("MiniEmotePointIntensityThresh", g_miniEmoteThreshold);
+    readInt("RallyMusicStartThreshold", g_rallyMusicStartThreshold);
+    readFloat("PointIntensityCutsceneThresh", g_pointIntensityCutsceneThresh);
+    readFloat("MiniEmotePointIntensityThresh", g_miniEmotePointIntensityThresh);
 
     fiStream_Close(stream);
     --g_assetManager.m_folderDepth;

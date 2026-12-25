@@ -95,7 +95,7 @@ bool gdCSActionData::IsType(uint32_t typeId) const {
 
 /** gdCSActionData::AddValues @ 0x8240E8D0 | size: 0x1C. Inlined in the actions that have more fields. */
 void gdCSActionData::AddValues() {
-    RegisterSerializedField(this, "EndDependent", &m_isEndDependent, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "EndDependent", &m_endDependent, &g_boolFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -53,7 +53,7 @@ struct pongGraphicsManager {
     pongShadowMap*         m_pShadowMap;           // +0x08
     pongGammaControl*      m_pGammaControl;        // +0x0C
     int32_t                m_pixelRegisters;       // +0x10
-    FXLHANDLE              m_shaderTimeVar;        // +0x14  "globalShaderTime"
+    FXLHANDLE              m_globalShaderTimeVar;        // +0x14  "globalShaderTime"
     FXLHANDLE              m_groundFogVar;         // +0x18
 };
 

@@ -238,7 +238,7 @@ bool pcrAnimObserved::IsType(uint32_t typeId) const {
 /** pcrAnimObserved::AddValues @ 0x820CED80 | size: 0x64 */
 void pcrAnimObserved::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_animName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "Mutex", &m_isExclusive, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "Mutex", &m_mutex, &g_boolFieldType, 0);
 }
 
 /** pcrAnimObserved::GetTypeName @ 0x820CED28 | size: 0xC */
@@ -328,11 +328,11 @@ void pcrAnimObserver::OnClipPlayed(const char* clipName, float previousPhase, fl
         bool anyFired = false;
         for (int i = 0; i < observed->m_eventCount; ++i) {
             anyFired |= observed->m_events[i]->FireIfPassed(this, previousPhase, phase);
-            if (anyFired && observed->m_isExclusive) {
+            if (anyFired && observed->m_mutex) {
                 break;
             }
         }
-        if (anyFired && observed->m_isExclusive) {
+        if (anyFired && observed->m_mutex) {
             return;
         }
     }

@@ -75,7 +75,7 @@ public:
 
     /** @ 0x821EE848 — `isForced` ignores cheats and m_bCanUnlock. */
     void Unlock(int controller, int group, const char* name, int dialogId, bool isForced);
-    void UnlockGroup(int controller, int group, int dialogId);          // @ 0x821EFA98
+    void UnlockGroup(int controller, int group);                        // @ 0x821EFA98
 
     /** Unlocks what the players have earned. `event` is a gdUnlockEvent. @ 0x821EE9F8 */
     void Update(int event);
