@@ -127,6 +127,7 @@ struct gdLevelData : public xmlDataNode {
     int32_t m_biasCount = 0;                            // +0xBC
     gdLevelRegionalBias** m_ppBiases = nullptr;         // +0xC0  not freed
     uint8_t m_paddingAfterBiases[0xC];                  // +0xC4
+    // Four light groups are constructed by a function of the compiler, 0x821DC4F8.
     grcLightGroup m_lights[kLightGroupCount];           // +0xD0  by LightGroup
     /** What the lights are made from. */
     LightSettings m_lightSettings[kLightGroupCount];    // +0x950
