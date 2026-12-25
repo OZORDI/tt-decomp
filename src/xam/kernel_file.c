@@ -92,8 +92,15 @@ static hostAssetResult OpenAsset(const char* path, hostAsset** asset)
     const char* const root = hostFiles_GetGameFolder();
     const size_t length = strlen(root);
     *asset = NULL;
-    return strncmp(path, root, length) == 0 && path[length] == '/' ? hostAsset_Open(path + length + 1, asset)
-                                                                   : HOST_ASSET_ORIGINAL;
+    if (strncmp(path, root, length) != 0 || path[length] != '/') {
+        return HOST_ASSET_ORIGINAL;
+    }
+    const hostAssetResult result = hostAsset_Open(path + length + 1, asset);
+    const char* const extension = strrchr(path, '.');
+    if (result == HOST_ASSET_REFUSED && extension != NULL && strcasecmp(extension, ".rpf") == 0 && access(path, F_OK) == 0) {
+        _Exit(2);       /* the reason is in the log; without its archive the game would only complain about the disc */
+    }
+    return result;
 }
 
 static int StatAsset(const hostAsset* asset, struct stat* status)

@@ -214,6 +214,7 @@ void operator delete(void* memory, std::size_t /*size*/) noexcept {
 void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint32_t* size) {
     fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, g_resourceExtension, 0, true);
     if (stream == nullptr) {
+        hostResource_ReportMissing(name);
         return nullptr;
     }
     pgResourceHeader header;
@@ -248,6 +249,7 @@ void* rage_ReloadResource(void* buffer, int32_t bufferSize, const char* name, in
                           uint32_t* base, uint32_t* size) {
     fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, g_resourceExtension, 0, true);
     if (stream == nullptr) {
+        hostResource_ReportMissing(name);
         return nullptr;
     }
     auto* const header = static_cast<pgResourceHeader*>(buffer);
