@@ -7,7 +7,7 @@
 
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
-#include "globals.h"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -75,7 +75,7 @@ mfMotionClip::~mfMotionClip() = default;
 /** mfMotionClipRAGE::mfMotionClipRAGE @ 0x822DF910 | size: 0x188 */
 mfMotionClipRAGE::mfMotionClipRAGE(int id) : mfMotionClip(id) {
     std::memset(m_unk130, 0, sizeof(m_unk130));
-    std::memcpy(m_displacement, g_identityMatrix, sizeof(m_displacement));
+    std::memcpy(m_displacement, &g_identityMatrix, sizeof(m_displacement));
 }
 
 /** mfMotionClipRAGE::~mfMotionClipRAGE @ 0x822DFAE8 | size: 0xC8 */

@@ -68,6 +68,10 @@ inline phVec4 operator*(const phVec4& v, float s) {
     return {v.x * s, v.y * s, v.z * s, v.w * s};
 }
 
+inline phVec4 phScale(const phVec4& a, const phVec4& b) {
+    return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
+}
+
 /** Scales x, y and z and clears w, as the vector reciprocal code does. */
 inline phVec4 phScale3(const phVec4& v, float s) {
     return {v.x * s, v.y * s, v.z * s, 0.0f};
@@ -81,31 +85,44 @@ inline float phDot3(const phVec4& a, const phVec4& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
+/** The vector unit computes w with the others, which leaves 0 unless w is out of range. */
 inline phVec4 phCross3(const phVec4& a, const phVec4& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a.w * b.w - a.w * b.w};
 }
 
 /**
  * v / |v|, all four lanes scaled by the 3D length. A zero vector stays zero.
- * The original refines a vrsqrtefp estimate, so its last bits differ.
+ * As in the original, an estimate of 1 / |v| gets one Newton step in x, y and z:
+ * if the squared length is out of range, the result is not a number.
  */
 inline phVec4 phNormalize3(const phVec4& v) {
+    const phVec4 one = {1.0f, 1.0f, 1.0f, 0.0f};   // @ 0x825CB7C0
+    const phVec4 half = {0.5f, 0.5f, 0.5f, 0.0f};  // @ 0x825CB7D0
     const float lengthSq = phDot3(v, v);
-    return v * (lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq));
+    const float estimate = lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq);
+    const phVec4 error = one - phSplat(lengthSq * (estimate * estimate));
+    return phScale(v, phScale(error, half * estimate) + phSplat(estimate));
+}
+
+/** v . (x, y, z) + w. The vector unit rounds such a sum only once, at the end. */
+inline float phSumProducts(const phVec4& v, float x, float y, float z, float w = 0.0f) {
+    return static_cast<float>(static_cast<double>(v.x) * x + static_cast<double>(v.y) * y +
+                              static_cast<double>(v.z) * z + w);
 }
 
 /** Point transform: v.x*row0 + v.y*row1 + v.z*row2 + row3. The vector code leaves v.x in w. */
 inline phVec4 phTransformPoint(const phMat44& m, const phVec4& v) {
-    phVec4 result = m.row[0] * v.x + m.row[1] * v.y + m.row[2] * v.z + m.row[3];
-    result.w = v.x;
-    return result;
+    const phVec4* row = m.row;
+    return {phSumProducts(v, row[0].x, row[1].x, row[2].x, row[3].x),
+            phSumProducts(v, row[0].y, row[1].y, row[2].y, row[3].y),
+            phSumProducts(v, row[0].z, row[1].z, row[2].z, row[3].z), v.x};
 }
 
 /** Direction transform. The vector code leaves x in w. */
 inline phVec4 phRotate(const phMat44& m, const phVec4& v) {
-    phVec4 result = m.row[0] * v.x + m.row[1] * v.y + m.row[2] * v.z;
-    result.w = result.x;
-    return result;
+    const phVec4* row = m.row;
+    const float x = phSumProducts(v, row[0].x, row[1].x, row[2].x);
+    return {x, phSumProducts(v, row[0].y, row[1].y, row[2].y), phSumProducts(v, row[0].z, row[1].z, row[2].z), x};
 }
 
 /** Inverse of phRotate for a rotation matrix. */

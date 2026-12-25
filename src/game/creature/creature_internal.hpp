@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include "game/data/player_slots.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 #include <cstdint>
 #include <cstring>
 
@@ -18,7 +19,6 @@ extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty 
 extern "C" void rage_free(void* ptr);                       // @ 0x820C00C0
 
 extern uint8_t g_phBoundRefCounting;                   // @ 0x826064E1
-extern "C" const float g_identityMatrix[16];            // @ 0x825CB800
 
 /** Deletes an object through vtable slot 0 (the original's deleting destructor). */
 inline void DeleteObject(void* object) {

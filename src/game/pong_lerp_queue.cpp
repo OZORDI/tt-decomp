@@ -11,6 +11,7 @@
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -19,7 +20,6 @@
 using namespace pongGuest;
 
 extern uint8_t g_isReplayInterpolationDisabled;        // @ 0x8260648C  zero in the image
-extern "C" const float g_identityMatrix[16];           // @ 0x825CB800
 
 namespace {
 
@@ -266,7 +266,7 @@ gdBallPredictSample* pongLerpQueue::Sample(float time) {
  * match clock and more than one frame is left until the start; else clears it.
  */
 void SwingPlan_UpdateInTime(SwingPlan* state, float minimumTime) {
-    const float timeLeft = state->m_snapshot.m_time - static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
+    const float timeLeft = state->m_snapshot.m_time - g_pongMatchTiming->m_time;
     if (timeLeft > minimumTime && state->m_timeUntilStart > g_cm_frameTime)
         state->m_flags |= 0x02;
     else
@@ -544,5 +544,5 @@ pongReplayFudge::pongReplayFudge() : m_time(0.0f) {
         vector->y = 0.0f;
         vector->z = 0.0f;
     }
-    std::memcpy(m_matrix, g_identityMatrix, sizeof(m_matrix));
+    std::memcpy(m_matrix, &g_identityMatrix, sizeof(m_matrix));
 }

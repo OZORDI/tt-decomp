@@ -29,6 +29,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 using rage::cmMatrix34;
 
@@ -41,7 +42,6 @@ static_assert(sizeof(pongMotionBlur) == 0x189E0, "size of pongMotionBlur");
 
 extern "C" {
 struct gmBallNode;
-extern const float g_identityMatrix[16];       // @ 0x825CB800
 extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 }
 extern void* g_pHudOverlay;     // @ 0x825EBAA0  the current cameraViewport
@@ -68,8 +68,7 @@ static cameraViewport& Viewport() {
 }
 
 static void SetIdentity() {
-    const cmMatrix34& identity = *reinterpret_cast<const cmMatrix34*>(g_identityMatrix);
-    Viewport().SetWorldMatrix(identity, identity);
+    Viewport().SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 }
 
 static void EnableAlphaToMask() {

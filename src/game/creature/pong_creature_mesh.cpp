@@ -16,6 +16,7 @@
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern sysParam PARAM_cpuskin;    // @ 0x825C9F64
 
@@ -86,8 +87,7 @@ void pongCreature::DrawDepth() const {
             auto* const viewport = static_cast<cameraViewport*>(g_pHudOverlay);
             if (model->m_bMemExport) {
                 if (current != kIdentity) {
-                    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
-                    viewport->SetWorldMatrix(identity, identity);
+                    viewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
                     current = kIdentity;
                 }
             } else if (current != model->m_bone) {

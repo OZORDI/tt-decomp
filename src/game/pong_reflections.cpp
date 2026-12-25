@@ -27,8 +27,8 @@
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
-extern "C" const float g_identityMatrix[16];                       // @ 0x825CB800
 extern void* g_pPlayerMgr;                                         // @ 0x82606430
 struct pongPlayer;
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640
@@ -236,8 +236,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     m_mirror.m_aRows[3] = {0.0f, isFloor ? 0.0f : kTwiceTableHeight, 0.0f, 0.0f};
 
     pongDrawBucket_SetDefaultStates(-1);
-    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     rage::cmVec4 cameraPosition = pongCameraMgr_GetViewport(g_pCameraMgr)->m_camera.m_aRows[3];
     cameraPosition.w = 1.0f;

@@ -18,11 +18,11 @@
 #include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
 
-extern "C" const float g_identityMatrix[16];            // @ 0x825CB800
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
@@ -221,8 +221,7 @@ void pongLightGlowMgr::Draw(bool isBelowFloor) {
         }
     }
 
-    const cmMatrix34& identity = *reinterpret_cast<const cmMatrix34*>(g_identityMatrix);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcSetState(grcsBlendSet, grcbsAdd);
     grcSetState(grcsDepthWrite, 0);
     g_grcMaxLighting = grclmNone;

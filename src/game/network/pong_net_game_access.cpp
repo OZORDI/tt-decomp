@@ -8,7 +8,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/match/gm_logic.hpp"
-#include "game/match/match_clock.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "game/network/pong_live_manager.hpp"
@@ -28,7 +28,6 @@ extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — de
 
 extern void* g_pMatchData;                    // @ 0x825EAB2C  MatchScore
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
-extern void* g_pongMatchTiming;               // @ 0x8271A2E8  pongMatchClock
 
 extern int32_t g_gameLogicType;               // @ 0x825C9A2C
 }
@@ -82,7 +81,7 @@ netBallHitData& GetPredictedHit() {
 }
 
 float GetGameTime() {
-    return static_cast<const pongMatchClock*>(g_pongMatchTiming)->m_time;
+    return g_pongMatchTiming->m_time;
 }
 
 float GetFrameTime() {

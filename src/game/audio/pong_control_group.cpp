@@ -114,8 +114,7 @@ void pongControlGroup::RegisterParameters(void* pRecord) {
 float pongControlGroup::GetMasterVolume() const {
     float option = 1.0f;
     if (m_option >= kPongVolumeMusic && m_option <= kPongVolumeCrowd) {
-        option = static_cast<float>(static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_aVolumes[m_option]) *
-                 0.1f;
+        option = static_cast<float>(g_pOptionsData->m_values.m_volumes[m_option]) * 0.1f;
     }
     const float fade = IsMixFixed() ? 1.0f : m_masterFade.m_value;
     const float volume = audControlGroup::GetMasterVolume();

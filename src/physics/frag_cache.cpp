@@ -18,8 +18,6 @@
 #include <float.h>
 #include <string.h>
 
-extern const float g_identityMatrix[16];     // @ 0x825CB800
-
 struct AnimSkeletonData;
 int   AnimSkeletonData_Release(AnimSkeletonData* data);                 // @ 0x82126A90
 void  evtPlayer_Stop(rage::evtPlayerLayout* player, float time);  // @ 0x82221110

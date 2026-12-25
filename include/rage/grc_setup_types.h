@@ -5,23 +5,14 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
+#include "time_base.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* Platform shim: __mftb() reads the PowerPC timebase.
- * On host x86-64 / arm64 we substitute RDTSC / monotonic counter. */
-#if defined(__x86_64__) || defined(_M_X64)
-#  include <x86intrin.h>
-static inline uint64_t __mftb(void) { return __rdtsc(); }
-#elif defined(__aarch64__) || defined(_M_ARM64)
-static inline uint64_t __mftb(void) {
-    uint64_t v; __asm__ volatile("mrs %0, cntvct_el0" : "=r"(v)); return v;
-}
-#else
-static inline uint64_t __mftb(void) { return 0; }
-#endif
+/** The time base register, by the name of the compiler intrinsic. */
+static inline uint64_t __mftb(void) { return ReadTimeBase(); }
 
 /* ── grcNameRecord (4 fields, exact layout TBD) ───────────────────────── */
 struct grcNameRecord {

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <iterator>
 
 #include "game/creature/locomotion_controller.hpp"
@@ -19,10 +20,10 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_singles_client.hpp"
 #include "physics/ph_level.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
-extern "C" const float g_identityMatrix[16];      // @ 0x825CB800
 
 using pongnet::ToGuest;
 
@@ -377,7 +378,7 @@ void pongRemotePlayer::PlaceMarker(float x, float z) {
     m_pMarker->m_position[2] = z;
 
     float* matrix = GetMover(m_pPlayer).m_remoteRestMatrix;
-    std::copy(std::begin(g_identityMatrix), std::end(g_identityMatrix), matrix);
+    std::memcpy(matrix, &g_identityMatrix, sizeof(g_identityMatrix));
     matrix[12] = x;
     matrix[14] = z;
 }
@@ -389,8 +390,7 @@ void pongRemotePlayer::RemoveMarker() {
     }
     m_markers.Free(m_pMarker);
     m_pMarker = nullptr;
-    std::copy(std::begin(g_identityMatrix), std::end(g_identityMatrix),
-              GetMover(m_pPlayer).m_remoteRestMatrix);
+    std::memcpy(GetMover(m_pPlayer).m_remoteRestMatrix, &g_identityMatrix, sizeof(g_identityMatrix));
 }
 
 /** pongRemotePlayer::PrepareServe @ 0x8239D468 | size: 0x11C */
