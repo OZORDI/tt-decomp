@@ -141,11 +141,11 @@ struct ResourceClasses {
     LookAtWanderer* m_77;
     ClipPlayer* m_78;
     rage::fragTypeLayout* m_80;
-    rage::fragTypeChildLayout* m_81;
+    rage::fragTypeChild* m_81;
     rage::fragTypeGroupLayout* m_82;
     rage::fragDrawable* m_83;
-    rage::evtSetLayout* m_84;
-    rage::evtInstanceLayout* m_85;
+    rage::evtSet* m_84;
+    rage::evtInstance* m_85;
 
     rage::swfFILE* m_110;
     rage::swfSHAPE* m_111;
@@ -176,5 +176,7 @@ struct ResourceClasses {
     decltype(sizeof(cvCurveNurbsWM<Vector3WM>)) m_97;
     decltype(sizeof(rage::atMap<const char*, pongAnimationInfo*>::Entry)) m_93;
     decltype(sizeof(rage::ResourceOwner<grbBlendShape>)) m_91;
+    decltype(sizeof(rage::ResourceOwner<rage::crAnimChannel>)) m_102;
+    decltype(sizeof(rage::atMap<const char*, rage::crAnimation*>::Entry)) m_103;
 };
 ResourceClasses g_resourceClasses;

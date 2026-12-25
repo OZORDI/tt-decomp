@@ -23,6 +23,6 @@ struct fiStream;
 bool hostResource_Load(fiStream* stream, const pgResourceHeader& header, uint32_t* base, uint32_t* size, void** ppImage);
 /** The same for rage_ReloadResource, which returns null if this is true. */
 bool hostResource_Reload(fiStream* stream, const pgResourceHeader& header);
-/** There is no such file: ends the program with its name, because most callers use the object without a check. */
-[[noreturn]] void hostResource_ReportMissing(const char* name);
+/** There is no such file. If the game's archives are used, this ends the program with the name, because most callers use the object without a check. */
+void hostResource_ReportMissing(const char* name);
 #endif
