@@ -448,7 +448,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_isSpinLeftPressed = 0;
     player->m_isSpinRightPressed = 0;
     player->m_isServeMeterSideKnown = 0;
-    if (!static_cast<const pongShell*>(g_pShell)->m_bClearColor)
+    if (!g_pShell->m_bClearColor)
         pongPlayer_SetSide(player, MatchSlots()->m_bFarSide[player->m_inputSlotIdx]);
     player->m_pReticle->m_isVisible = 1;
     player->m_isServeStarted.Flush();

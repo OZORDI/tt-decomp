@@ -322,7 +322,7 @@ void plrPlayerMgr::UpdatePlayers(const bool* isEnabled, int count) {
             }
         }
     }
-    static_cast<pongShell*>(g_pShell)->m_unk23C = g_frameNumber;
+    g_pShell->m_unk23C = g_frameNumber;
     for (int i = 0; i < count; ++i) {
         if (isEnabled[i] && m_pPlayers[i] != nullptr && !IsReplay()) {
             m_pPlayers[i]->Update2();

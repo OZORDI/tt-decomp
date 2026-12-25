@@ -198,7 +198,7 @@ static_assert(sizeof(void*) != 4 || (offsetof(pongSwingTracker, m_position) == 0
 
 // ── Globals ──────────────────────────────────────────────────────────────
 class gdReplayMgr;
-extern void*    g_pShell;                 // @ 0x825EAB30
+extern pongShell* g_pShell;               // @ 0x825EAB30
 extern float    g_inputScoreByPlayer[];   // @ 0x825EAB40
 extern gdReplayMgr* g_pReplayMgr;         // @ 0x8271A2EC
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
@@ -229,7 +229,7 @@ inline gdGameData* MatchSlots() {
     return g_pGameData;
 }
 inline const pongShell* GameShell() {
-    return static_cast<const pongShell*>(g_pShell);
+    return g_pShell;
 }
 inline pongTableDims* TableDims() {
     return static_cast<pongTableDims*>(g_pTableDims);

@@ -22,7 +22,6 @@ static constexpr float kStickDeadZone = 0.26f;       // @ 0x825C80FC (its negati
 static constexpr float kStickScale    = 1.3513514f;  // @ 0x82079FB4  1 / (1 - 0.26)
 static constexpr float kNegativeScale = 3.0f;        // @ 0x825C2EA0
 
-extern void* g_pOptionsData;            // @ 0x8271A364  from +0x50 on 12 bytes for every controller
 extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
 
 /**
