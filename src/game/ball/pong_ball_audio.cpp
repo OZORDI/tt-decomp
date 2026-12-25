@@ -115,7 +115,7 @@ pongBallAudio::pongBallAudio() {
     paddle->SetRolloff(0.0f);
     audControl_SetGroup(focus, Manager()->m_pBallGroup);
     focus->m_panTable = 0;
-    focus->SetEffect(g_pAudioTuning->m_voiceEffect);
+    focus->SetEffect(g_pAudioTuning->m_ballDelayFxIndex);
     audControl_SetVolume(focus, 0.0f);
     focus->m_effectVolume = 1.0f;
     focus->m_changes |= rage::kAudChangeEffectVolume;
@@ -178,7 +178,7 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
         m_contactFrame = static_cast<int32_t>(g_frameNumber);
 
     const bool isAtTable = position->y >= TableDims()->m_surfaceY - 0.12f;
-    const bool startsRolling = isAtTable ? m_tableContacts > tuning.m_minRollContacts[0] : m_highContacts >= tuning.m_minRollContacts[1];
+    const bool startsRolling = isAtTable ? m_tableContacts > tuning.m_tableSettleBounceCount : m_highContacts >= tuning.m_bogusBallImpactCount;
     if (startsRolling && !m_isRolling && !Manager()->m_isTimeWarp) {
         bool hasSound = false;
         if (collision == BALL_HIT_TABLE) {
@@ -217,34 +217,34 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
         if (isPong) {
             rage_snprintf(name, sizeof(name), "%s:PONG_BALL_TABLE", bank);
             hasSound     = impact->SetSound(name);
-            reverbVolume = tuning.m_impactReverbVolumes[5];
+            reverbVolume = tuning.m_ballReverbSends[5];
         } else if (isBigBall) {
             rage_snprintf(name, sizeof(name), "HUD:KICKBALL_TABLE");
             hasSound     = impact->SetSound(name);
-            reverbVolume = tuning.m_impactReverbVolumes[5];
+            reverbVolume = tuning.m_ballReverbSends[5];
         } else if (impactSquared >= m_smashImpact * kImpactScale) {
             rage_snprintf(name, sizeof(name), "%s:BALL_TABLE_SMASH", bank);
             hasSound     = impact->SetSound(name);
-            reverbVolume = tuning.m_impactReverbVolumes[3];
+            reverbVolume = tuning.m_ballReverbSends[3];
         } else if (impactSquared >= m_hardImpact * kImpactScale) {
             rage_snprintf(name, sizeof(name), "%s:BALL_TABLE_HARD", bank);
             hasSound     = impact->SetSound(name);
-            reverbVolume = tuning.m_impactReverbVolumes[2];
+            reverbVolume = tuning.m_ballReverbSends[2];
         } else if (impactSquared >= m_mediumImpact * kImpactScale) {
             rage_snprintf(name, sizeof(name), "%s:BALL_TABLE_MEDIUM", bank);
             hasSound     = impact->SetSound(name);
-            reverbVolume = tuning.m_impactReverbVolumes[1];
+            reverbVolume = tuning.m_ballReverbSends[1];
         } else {
             rage_snprintf(name, sizeof(name), "%s:BALL_TABLE_SOFT", bank);
             hasSound     = impact->SetSound(name);
-            reverbVolume = tuning.m_impactReverbVolumes[0];
+            reverbVolume = tuning.m_ballReverbSends[0];
         }
         ++m_tableContacts;
         break;
 
     case BALL_HIT_NET:
         rage_snprintf(name, sizeof(name), isPong ? "%s:PONG_BALL_NET" : "%s:BALL_NET", bank);
-        reverbVolume = tuning.m_impactReverbVolumes[isPong ? 5 : 4];
+        reverbVolume = tuning.m_ballReverbSends[isPong ? 5 : 4];
         hasSound     = impact->SetSound(name);
         if (IsSoonAfter(m_netFrame, 2.0f))
             hasSound = false;
@@ -273,18 +273,18 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
     case BALL_HIT_UNKNOWN: {
         const char* loudness;
         if (impactSquared >= m_smashImpact * kImpactScale) {
-            reverbVolume = tuning.m_impactReverbVolumes[2];
+            reverbVolume = tuning.m_ballReverbSends[2];
             loudness     = "_HARD";
         } else if (impactSquared >= m_hardImpact * kImpactScale) {
-            reverbVolume = tuning.m_impactReverbVolumes[1];
+            reverbVolume = tuning.m_ballReverbSends[1];
             loudness     = "_MEDIUM";
         } else {
-            reverbVolume = tuning.m_impactReverbVolumes[0];
+            reverbVolume = tuning.m_ballReverbSends[0];
             loudness     = "_SOFT";
         }
         if (material == kNetMaterial) {
             rage_snprintf(name, sizeof(name), isPong ? "%s:PONG_BALL_NET" : "%s:BALL_NET", bank);
-            reverbVolume = tuning.m_impactReverbVolumes[isPong ? 5 : 4];
+            reverbVolume = tuning.m_ballReverbSends[isPong ? 5 : 4];
             volume       = 0.5f;
         } else if (!hasOtherSounds) {
             if (material == kFloorMaterial && position->y <= BallRestHeight() && MatchSlots()->m_trainingType > 0)
@@ -345,19 +345,19 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
     if (isPong) {
         rage_snprintf(name, sizeof(name), "%s:PONG_BALL_PADDLE", bank);
         paddle->SetSound(name);
-        reverbVolume = g_pAudioTuning->m_impactReverbVolumes[5];
+        reverbVolume = g_pAudioTuning->m_ballReverbSends[5];
     } else if (isBigBall) {
         rage_snprintf(name, sizeof(name), "HUD:KICKBALL_PADDLE");
         paddle->SetSound(name);
-        reverbVolume = g_pAudioTuning->m_impactReverbVolumes[5];
-    } else if (rally > g_pAudioTuning->m_rallyHitStart) {
+        reverbVolume = g_pAudioTuning->m_ballReverbSends[5];
+    } else if (rally > g_pAudioTuning->m_rallyPaddlehitStartDepth) {
         const char* const cue = paddleType == 0   ? "BALL_PADDLE_RALLYHIT"
                                 : paddleType == 1 ? "BALL_PENPADDLE_RALLYHIT"
                                                   : "BALL_PROPADDLE_RALLYHIT";
         rage_snprintf(name, sizeof(name), "%s:%s", bank, cue);
         paddle->SetSound(name);
-        const float start  = g_pAudioTuning->m_rallyHitStart;
-        const float lowest = g_pAudioTuning->m_rallyHitMinVolume;
+        const float start  = g_pAudioTuning->m_rallyPaddlehitStartDepth;
+        const float lowest = g_pAudioTuning->m_rallyPaddlehitStartVolume;
         volume = 1.0f / (1.0f - start) * (rally - start) * (1.0f - lowest) + lowest;
         reverbVolume = volume;
     } else {
@@ -367,7 +367,7 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
         else if (loudness < 2 && NextRandomFraction() > 0.5f)
             ++loudness;
         if (static_cast<uint32_t>(loudness) < kTrickyLoudness)
-            reverbVolume = g_pAudioTuning->m_impactReverbVolumes[loudness];
+            reverbVolume = g_pAudioTuning->m_ballReverbSends[loudness];
         else if (loudness == kTrickyLoudness)
             reverbVolume = 0.0f;
         rage_snprintf(name, sizeof(name), "%s:%s", bank, kPaddleCues[loudness][paddleType]);
@@ -378,10 +378,10 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
         rage::audControl* const focus = &m_focusSound;
         focus->SetSound(name);
         const pongAudioTuning& tuning = *g_pAudioTuning;
-        const int32_t effect = tuning.m_voiceEffect;
+        const int32_t effect = tuning.m_ballDelayFxIndex;
         if (Manager()->m_isEnabled) {
-            SendVoiceParameter(effect, 5, isTimeWarp ? tuning.m_timeWarpVoiceParameter5 : tuning.m_voiceParameter5);
-            SendVoiceParameter(effect, 6, isTimeWarp ? tuning.m_timeWarpVoiceParameter6 : tuning.m_voiceParameter6);
+            SendVoiceParameter(effect, 5, isTimeWarp ? tuning.m_ballDelayTimeSlowmo : tuning.m_ballDelayTime);
+            SendVoiceParameter(effect, 6, isTimeWarp ? tuning.m_ballDelayFeedbackSlowmo : tuning.m_ballDelayFeedback);
         }
         float focusMeter = 0.0f;
         if (const pongPlayer* const player = plrPlayerMgr::GetPlayer(slot))

@@ -301,5 +301,5 @@ public:
     void Use() override;                    // @ 0x823BA640
 
     uint8_t m_playerIndex = 0xFF;           // +0x08
-    uint8_t m_unk09;                        // +0x09  not initialised and not sent
+    uint8_t m_startsAtOnce;                 // +0x09  for a spectator, who gets the message late as it is; not sent
 };

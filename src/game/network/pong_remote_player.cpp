@@ -250,7 +250,7 @@ void pongRemotePlayer::Reset() {
     SetActive(pongnet::PlayerRemoteFlag(m_pPlayer) == 1);
     m_move.Reset();
     m_serve.Reset();
-    m_unk168 = false;
+    m_isServeResponseSuppressed = false;
     m_unk169 = false;
     m_isSwingStarted = false;
 }

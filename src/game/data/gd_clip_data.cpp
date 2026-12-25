@@ -60,7 +60,7 @@ const char* gdEnvelope::GetTypeName() const {
 
 // ── gdCameraDest ────────────────────────────────────────────────
 
-/** gdCameraDest::~gdCameraDest @ 0x8220BB80 | size: 0x64 (scalar deleting wrapper at 0x8220BBE8) */
+/** gdCameraDest::~gdCameraDest @ 0x8220BB80 | size: 0x64, deleting destructor @ 0x8220BBE8 */
 gdCameraDest::~gdCameraDest() {
     rage_free(m_pAction);
     rage_free(m_pOrCondition);
@@ -129,7 +129,7 @@ void gdCameraDest::Bind() {
 
 // ── gdCameraInst ────────────────────────────────────────────────
 
-/** gdCameraInst::~gdCameraInst @ 0x8220C0B8 | size: 0x7C (scalar deleting wrapper at 0x8220C068) */
+/** gdCameraInst::~gdCameraInst @ 0x8220C0B8 | size: 0x7C, deleting destructor @ 0x8220C068 */
 gdCameraInst::~gdCameraInst() {
     m_dests.Clear();
     m_pDef = nullptr;
@@ -198,7 +198,7 @@ bool gdCameraInst::IsOneshot() const {
 
 // ── gdCameraDef ─────────────────────────────────────────────────
 
-/** gdCameraDef::~gdCameraDef @ 0x8220C558 | size: 0x78 (scalar deleting wrapper at 0x8220C508) */
+/** gdCameraDef::~gdCameraDef @ 0x8220C558 | size: 0x78, deleting destructor @ 0x8220C508 */
 gdCameraDef::~gdCameraDef() {
     m_insts.Clear();
     rage_free(m_pEntryCondition);
@@ -273,8 +273,10 @@ const char* gdCameraDef::GetTypeName() const {
 
 // ── gdLogicalClipDataMgr ────────────────────────────────────────
 
-/** gdLogicalClipDataMgr::~gdLogicalClipDataMgr @ 0x8220CC58 | size: 0x74 (scalar deleting wrapper at 0x8220CC08) */
-gdLogicalClipDataMgr::~gdLogicalClipDataMgr() = default;
+/** gdLogicalClipDataMgr::~gdLogicalClipDataMgr @ 0x8220CC58 | size: 0x74, deleting destructor @ 0x8220CC08 */
+gdLogicalClipDataMgr::~gdLogicalClipDataMgr() {
+    m_defs.Clear();
+}
 
 /**
  * gdLogicalClipDataMgr::AddNodeTypes @ 0x8220CCD0 | size: 0x11C
