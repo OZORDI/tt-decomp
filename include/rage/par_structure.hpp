@@ -123,6 +123,12 @@ public:
 protected:
     bool HasFlag(parMemberFlags flag) const { return (GetFlags() & flag) != 0; }
 
+    /** The value that the member has in an instance. */
+    template <typename T>
+    T& Field(const void* instance) const {
+        return *static_cast<T*>(GetField(instance));
+    }
+
     parMemberData* m_data;      // +0x04
 };
 

@@ -18,10 +18,11 @@ VectorND::VectorND(int16_t dimension) : m_dimension(dimension), m_pData(std::mak
 /**
  * VectorND::DotColumn @ 0x8241DFC8 | size: 0xD8
  *
- * Product of this vector, as a row, with a column of the matrix. lastRow is included. The original has another
- * parameter before lastRow, which it does not use, and handles four elements per iteration in the same order.
+ * Product of this vector, as a row, with a column of the matrix. lastRow is included. The first parameter is
+ * not read. The original handles four elements per iteration in the same order.
  */
-double VectorND::DotColumn(int16_t lastRow, const MatrixMND& matrix, int32_t column) const {
+double VectorND::DotColumn(int32_t /*unused*/, int16_t lastRow, const MatrixMND& matrix,
+                           int32_t column) const {
     double sum = 0.0;
     for (int32_t row = 0; row <= lastRow; ++row) {
         sum = std::fma(m_pData[row], matrix.m_pRowPtrs[row][column], sum);

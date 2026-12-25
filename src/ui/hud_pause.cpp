@@ -98,7 +98,7 @@ hudPause::hudPause() {
     m_previousPage = PAGE_NONE;
 }
 
-/** hudPause::~hudPause @ 0x82312CB8 (scalar deleting wrapper at 0x82312C68) */
+/** hudPause::~hudPause @ 0x82312CB8, deleting destructor @ 0x82312C68 */
 hudPause::~hudPause() {
     delete m_pMovieInfo;
 }

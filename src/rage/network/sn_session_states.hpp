@@ -95,7 +95,7 @@ private:
             };
 
             bool HasChildren() const override { return true; }               // [1] @ 0x8210CBD0
-            const char* GetName() const override { return ""; }              // [2] @ 0x823C9F18
+            const char* GetName() const override { return "Idle"; }          // [2] @ 0x823C9F18
             void AddChildren() override { AddChild(m_arbGuestRegistering); }         // [5] @ 0x823EE740
             void ResetChildren() override { ResetChild(m_arbGuestRegistering); }     // [6] @ 0x823E2930
             void OnEvent(const hsmEvent& event, bool& isHandled) override;   // [12] @ 0x823E3CC8

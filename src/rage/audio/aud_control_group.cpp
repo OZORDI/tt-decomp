@@ -33,7 +33,7 @@ audControlGroup::audControlGroup(bool muteOnPause, const char* pName)
     g_audControlGroups = this;
 }
 
-/** audControlGroup::~audControlGroup @ 0x82162638 | size: 0x50 and 0x82162688 | size: 0x7C */
+/** audControlGroup::~audControlGroup @ 0x82162688 | size: 0x7C, deleting destructor @ 0x82162638 */
 audControlGroup::~audControlGroup() {
     rage_free(m_pName);
 
@@ -42,8 +42,6 @@ audControlGroup::~audControlGroup() {
         ppLink = &(*ppLink)->m_pNext;
     }
     *ppLink = m_pNext;
-
-    rage_free(m_pFileName);
 }
 
 /** Gives up one use and deletes the group after the last one. Inlined in the original; also at 0x82162708. */
