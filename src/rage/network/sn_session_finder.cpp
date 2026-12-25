@@ -2,13 +2,12 @@
  * sn_session_finder.cpp — finds sessions in the local network or on Xbox Live, and answers to searches
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/sn_session_finder.hpp"
 
 #include <cstring>
 
 #include "rage/network/sn_session.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 

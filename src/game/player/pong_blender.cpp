@@ -218,7 +218,7 @@ vec3 pongBlender::GetPaddleVelocity() const {
             velocity.x *= speed;
             velocity.y *= speed;
             velocity.z *= speed;
-            velocity._pad *= speed;
+            velocity.w *= speed;
         }
     } else if (IsServing()) {
         const pcrSwingBlend* const clips = m_serveBlender->m_serve->m_blends[m_serveBlender->m_blend];

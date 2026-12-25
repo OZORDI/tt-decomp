@@ -73,12 +73,12 @@ public:
     int32_t           m_moods[kMaxChoices];                     // +0x04  the next ones, an fxCrowdMood each
     int32_t           m_moodCount;                              // +0x14
     float             m_moodWeights[kMaxChoices];               // +0x18  part of the audience, all together 1
-    bool              m_unk28;                                  // +0x28
+    bool              m_reservedFlag;                           // +0x28  only cleared, by fxAmbientMgr::Reset; purpose unknown
     bool              m_isRowdy;                                // +0x29  the audience prefers one of the characters
     int32_t           m_size;                                   // +0x2C  1: full crowd, 0: small crowd
-    randomOrder*      m_pOrder30;                               // +0x30  of the archetypes; owned
-    randomOrder*      m_pOrder34;                               // +0x34  is shuffled but not used; owned
-    void*             m_unk38;                                  // +0x38  always null
+    randomOrder*      m_pArchetypeOrder;                        // +0x30  of the archetypes; owned
+    randomOrder*      m_pUnusedOrder;                           // +0x34  is shuffled but not used; owned
+    void*             m_pReservedAfterOrders;                   // +0x38  always null
     fxCrowdArchetype* m_pArchetypes[kArchetypeCount];           // +0x3C  owned
     int32_t           m_archetypeCount;                         // +0x6C
     fxCrowdAnimSet*   m_pAnims[kSeriesCount][kCrowdMoodCount];  // +0x70  owned, but not the animations in them

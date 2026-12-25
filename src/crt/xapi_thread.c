@@ -13,7 +13,7 @@
 #include <stddef.h>
 #include <string.h>
 
-void Crt_SetLastNtError(int32_t status);        /* status -> last error @ 0x8242BF10 (was game_CrtFatalExit_thunk) */
+void Crt_SetLastNtError(int32_t status);        /* status -> last error @ 0x8242BF10 */
 void _initterm_e(int isStarting);               /* thread start and end hooks @ 0x8242C118 */
 
 extern void* __imp_ExThreadObjectType;          /* @ 0x82000900 */
@@ -75,7 +75,7 @@ void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const
     return ReportNewObject(status, handle);
 }
 
-/** CreateSemaphoreA @ 0x82566D28 (was xam_6D28_g) | size: 0x98 */
+/** CreateSemaphoreA @ 0x82566D28 | size: 0x98 */
 void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name)
 {
     (void)attributes;

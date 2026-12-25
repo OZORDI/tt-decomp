@@ -17,19 +17,18 @@
 #include "ph_world.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
+#include "rage/time_manager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <string.h>
 
-extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame timer; [3] is the number of frames in a second
 
-extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
 void  FixupResourcePointer(void* reference);                            // @ 0x82121B00 (was snListNode_Init)  relocates one pointer
-void  rage_free(void* block);                                           // @ 0x820C00C0
 
 sysParam PARAM_fragcachewarn("fragcachewarn");  // @ 0x825CA1F0  number of warnings that are printed
 int g_fragCacheWarningCount = 0;                // @ 0x826063B4
@@ -345,7 +344,7 @@ static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState&
                                  &phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_boundMatrix.row[0].x);
         Matrix_PostMultiply(&matrix, &matrices[i]);
         Matrix_PostMultiply(&matrix, &inst->m_matrix);
-        if (!ManagerUnkFlag() || !reinterpret_cast<const fragType*>(type)->HasFlagBit2()) {
+        if (!UsesJointFrames() || !reinterpret_cast<const fragType*>(type)->HasJointFrames()) {
             bones[bone] = matrix;
             continue;
         }
@@ -427,7 +426,7 @@ void fragInst::SetLinksFromPose() {
     if (m_pCacheEntry == 0) {
         return;
     }
-    const float framesPerSecond = g_frameTimer[3];
+    const float framesPerSecond = g_timeManager.m_frameRate;
     fragState& state = phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state;
     bool isDone[32] = {};
     const fragTypeLayout* type = rage::GetType(this);
@@ -501,7 +500,7 @@ void fragInst::PlaceParts() {
 
         fragSkeletonLayout* skeleton = phGuestPtr<fragSkeletonLayout>(state.m_pSkeleton);
         alignas(16) phMat44 boneMatrix;
-        if (ManagerUnkFlag() && reinterpret_cast<const fragType*>(type)->HasFlagBit2()) {
+        if (UsesJointFrames() && reinterpret_cast<const fragType*>(type)->HasJointFrames()) {
             AnimSkeleton_GetBoneMatrixByIndex(reinterpret_cast<const AnimSkeleton*>(skeleton), bone, &boneMatrix.row[0].x);
         } else {
             boneMatrix = phGuestPtr<const phMat44>(skeleton->m_pBoneMatrices)[bone];

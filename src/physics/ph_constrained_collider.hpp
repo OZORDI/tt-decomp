@@ -35,19 +35,19 @@ struct phConstrainedCollider : phCollider {
     phVec4  m_turnAxis;           // +0x1E0  axis for m_turnFreedom
     int32_t m_pushFreedom;        // +0x1F0  Freedom
     int32_t m_turnFreedom;        // +0x1F4  Freedom
-    uint8_t _pad1F8[8];           // +0x1F8
+    uint8_t m_paddingAfterTurnFreedom[8];  // +0x1F8
     float   m_restRotation[4];    // +0x200  quaternion
     phVec4  m_maxAngle;           // +0x210
     phVec4  m_minAngle;           // +0x220
     float   m_turnRestitution;    // +0x230  part of the speed kept at a turn limit
     int32_t m_turnLimit;          // +0x234  TurnLimit or 0
-    uint8_t _pad238[8];           // +0x238
+    uint8_t m_paddingAfterTurnLimit[8];  // +0x238
     phVec4  m_gravityPoint;       // +0x240  where gravity acts, in the axes of m_matrix
     phVec4  m_maxPosition;        // +0x250
     phVec4  m_minPosition;        // +0x260
     float   m_pushRestitution;    // +0x270  part of the speed kept at a position limit
     int32_t m_positionLimit;      // +0x274  PositionLimit or 0
-    uint8_t _pad278[8];           // +0x278
+    uint8_t m_paddingAfterPositionLimit[8];  // +0x278
 
     phConstrainedCollider();                                                   // @ 0x822DA7E8
     ~phConstrainedCollider() override;                                              // [0]  @ 0x822DA918

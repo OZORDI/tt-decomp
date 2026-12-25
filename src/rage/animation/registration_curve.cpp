@@ -74,15 +74,6 @@ datSerialize& SerializePoints(datSerialize& stream, std::vector<mfRegistrationTr
     return stream;
 }
 
-/** Runs the constructor for resources on an object that is already there. */
-template <class T>
-void LoadInPlace(T*& pointer, const ResourceMap& map) {
-    Relocate(pointer, map);
-    if (pointer != nullptr) {
-        new (pointer) T(map);
-    }
-}
-
 }  // namespace
 
 /** NormalizeWeights @ 0x82234450 | size: 0x68 */
@@ -107,8 +98,8 @@ mfRegistrationTrack::mfRegistrationTrack()
 /** mfRegistrationTrack::mfRegistrationTrack @ 0x822349E0 | size: 0xE8 */
 mfRegistrationTrack::mfRegistrationTrack(const ResourceMap& map)
     : m_curve3(m_curve3), m_curve2(m_curve2), m_unk20(m_unk20), m_unk24(m_unk24), m_unk28(m_unk28) {
-    LoadInPlace(m_curve3, map);
-    LoadInPlace(m_curve2, map);
+    RelocateObject(m_curve3, map);
+    RelocateObject(m_curve2, map);
 }
 
 /** mfRegistrationTrack::~mfRegistrationTrack @ 0x82234AC8 | size: 0x88 */
@@ -172,9 +163,9 @@ mfRegistrationCurveData::mfRegistrationCurveData(const ResourceMap& map)
     : m_frames(m_frames), m_rootOffsets(m_rootOffsets), m_masterClock(m_masterClock),
       m_masterClockFrames(m_masterClockFrames),
       m_masterClip(m_masterClip) {
-    LoadInPlace(m_frames, map);
-    LoadInPlace(m_rootOffsets, map);
-    LoadInPlace(m_masterClock, map);
+    RelocateObject(m_frames, map);
+    RelocateObject(m_rootOffsets, map);
+    RelocateObject(m_masterClock, map);
 }
 
 /** mfRegistrationCurveData::~mfRegistrationCurveData @ 0x8222E200 | size: 0xB0, deleting destructor @ 0x8222E070 */
@@ -211,11 +202,11 @@ void mfRegistrationCurveData::Serialize(datSerialize& stream) {
     }
 
     if (m_frames == nullptr) {
-        m_frames = new cvCurveNurbs<mfClipFrames>;
+        m_frames = new cvCurveNurbsWM<mfClipFrames>;
     }
     m_frames->Serialize(stream);
     if (m_rootOffsets == nullptr) {
-        m_rootOffsets = new cvCurveNurbs<mfRootOffsets>;
+        m_rootOffsets = new cvCurveNurbsWM<mfRootOffsets>;
     }
     m_rootOffsets->Serialize(stream);
 }

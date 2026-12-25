@@ -14,7 +14,7 @@ namespace rage {
 
 /** The virtual functions of a rage::sysMemAllocator that are used here. */
 struct audHeap {
-    virtual void     Slot0() = 0;
+    virtual void     DeletingDestructor() = 0;                         // [0] not called here
     virtual void*    Allocate(uint32_t size, uint32_t alignment) = 0;  // [1]
     virtual void     Free(void* memory) = 0;                           // [2]
     virtual uint32_t GetSize(const void* memory) = 0;                  // [3]

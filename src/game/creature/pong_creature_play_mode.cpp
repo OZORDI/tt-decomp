@@ -106,7 +106,7 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
     change.y = std::fabs(toVelocity->y * toVelocity->y - fromVelocity->y * fromVelocity->y) * 0.0f;
     change.z = std::fabs(toVelocity->z * toVelocity->z - fromVelocity->z * fromVelocity->z) * signZ;
     // The callers add this one too. 0 for all finite velocities.
-    change._pad = (toVelocity->_pad * toVelocity->_pad - fromVelocity->_pad * fromVelocity->_pad) * 0.0f;
+    change.w = (toVelocity->w * toVelocity->w - fromVelocity->w * fromVelocity->w) * 0.0f;
     *out = change;
     const float acceleration = pongMover_GetMaxAcceleration(mover);
     // One step of refinement, as in the original: without any acceleration the way is NaN and not infinite.
@@ -115,7 +115,7 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
     out->x = change.x * inverse * 0.5f;
     out->y = change.y * inverse * 0.5f;
     out->z = change.z * inverse * 0.5f;
-    out->_pad = change._pad * inverse * 0.5f;
+    out->w = change.w * inverse * 0.5f;
     return out;
 }
 

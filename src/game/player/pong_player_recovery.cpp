@@ -31,7 +31,7 @@ float MatchClock() {
 }
 
 vec3 AddVec(const vec3& a, const vec3& b) {
-    return { a.x + b.x, a.y + b.y, a.z + b.z, a._pad + b._pad };
+    return { a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w };
 }
 
 }  // namespace
@@ -54,7 +54,7 @@ void pcrServeBlender::Reset() {
     m_serve = nullptr;
     m_blend = -1;
     m_fixedClip = -1;
-    m_unkCC = 0;
+    m_reservedAfterFixedClip = 0;
     m_fixedFrame = 0;
     m_isLockedCallback = {};
 }
@@ -168,7 +168,7 @@ void pcrServeBlender::Update(bool startClip, bool useAlternate) {
     if (!MatchSlots()->m_bFarSide[slot]) {
         const vec3 movement = m_motion;
         m_motion = { g_hitVectorFlip.x - movement.x, g_hitVectorFlip.y - movement.y,
-                     g_hitVectorFlip.z - movement.z, g_hitVectorFlip._pad - movement._pad };
+                     g_hitVectorFlip.z - movement.z, g_hitVectorFlip.w - movement.w };
     }
 
     m_creature->m_animObserver->OnClipPlayed(clips->GetHeaviestClip()->m_name, m_previousPhase, m_phase);

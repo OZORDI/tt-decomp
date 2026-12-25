@@ -115,7 +115,7 @@ public:
     bool m_bInTournamentMenu = false;               // +0x48
     bool m_bMustAskToContinue = false;              // +0x49  about the saved tournament, once the page is complete
     bool m_bPastStart = false;                      // +0x4A  somebody has pressed Start
-    uint8_t m_unk4B = 0;                            // +0x4B  no use found
+    uint8_t m_reservedAfterPastStart = 0;           // +0x4B  no use found
     int32_t m_framesStalled[2];                     // +0x4C  compared with "DrawCharacterStall", not initialised
     bool m_bShowPlayer[2] = {};                     // +0x54
     char m_clipNames[2][0x80];                      // +0x56  only the first byte is cleared

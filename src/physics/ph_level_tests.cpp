@@ -39,7 +39,7 @@ void CopyHit(phSegmentHit* hit, const phSegmentHit& source, const phInst* instan
     hit->m_t = source.m_t;
     hit->m_depth = source.m_depth;
     hit->m_materialId = source.m_materialId;
-    hit->m_unk3C = source.m_unk3C;
+    hit->m_reservedAfterMaterial = source.m_reservedAfterMaterial;
     hit->m_part = source.m_part;
     hit->m_feature = source.m_feature;
     hit->m_startsOutside = source.m_startsOutside;
@@ -418,7 +418,7 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
             hit->m_t = 0.0f;
             hit->m_startsOutside = 1;
             hit->m_materialId = 0;
-            hit->m_unk3C = -1;
+            hit->m_reservedAfterMaterial = -1;
             hit->m_pInstance = AddressOf(other);
             hit->m_position = impact.m_position[1 - side];
             hit->m_normal = isFirst ? phVec4{0.0f, 0.0f, 0.0f, 0.0f} - impact.m_normal : impact.m_normal;

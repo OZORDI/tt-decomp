@@ -8,10 +8,10 @@
 #include <cstring>
 
 #include "localized_text.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 /** Whether the next token is this one. Another one stays in the stream. @ 0x822E5908 */
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);
 

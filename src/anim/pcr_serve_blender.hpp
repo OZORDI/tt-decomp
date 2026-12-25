@@ -53,7 +53,7 @@ struct pcrServeBlender : rage::datBase {
     int32_t                  m_blend;            // +0x28  index in the serve's m_blends, -1 when reset
     uint8_t                  m_isWaiting;        // +0x2C  the serve may not start yet
     float                    m_startTime;        // +0x30  match time when the clip started, -1 when reset
-    uint8_t                  m_unk34[0x0C];      // +0x34
+    uint8_t                  m_paddingAfterStartTime[0x0C];  // +0x34
     vec3                     m_position;         // +0x40  of the creature
     netCallback              m_onRelease;        // +0x50  the ball leaves the hand
     netCallback              m_isLockedCallback;  // +0x60  asks whether the serve is locked, see IsLocked
@@ -62,11 +62,11 @@ struct pcrServeBlender : rage::datBase {
     FilteredAnimFrame        m_blendFrame;       // +0x94
     float                    m_previousPhase;    // +0xA8  before the last update
     float                    m_phase;            // +0xAC  0 to 1, 1 when the serve is over
-    ConstString              m_unkB0;            // +0xB0
+    ConstString              m_reservedText;     // +0xB0  purpose unknown
     XmlTree                  m_tree;             // +0xB4
     xmlNode*                 m_root;             // +0xC4  parent of all serves
     int32_t                  m_fixedClip;        // +0xC8  -1 when reset
-    uint32_t                 m_unkCC;            // +0xCC
+    uint32_t                 m_reservedAfterFixedClip;  // +0xCC  purpose unknown
     uint32_t                 m_fixedFrame;       // +0xD0
 
     explicit pcrServeBlender(const rage::ResourceMap& map);  // @ 0x820DD568

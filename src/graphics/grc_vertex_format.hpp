@@ -34,9 +34,9 @@ struct grcFvf {
     uint8_t  m_stride;          // +0x10  bytes of a vertex
     uint8_t  m_flags;           // +0x11  1 = the position is already transformed
     bool     m_bAligned;        // +0x12  round vertices up to 16 bytes
-    uint8_t  m_unk13;           // +0x13
+    uint8_t  m_reservedAfterAligned;  // +0x13  only cleared, purpose unknown
 
-    grcFvf() : m_channels(0), m_formats(), m_stride(0), m_flags(0), m_bAligned(false), m_unk13(0) {}
+    grcFvf() : m_channels(0), m_formats(), m_stride(0), m_flags(0), m_bAligned(false), m_reservedAfterAligned(0) {}
     /** For an object that a resource file already filled in. */
     explicit grcFvf(const grcResourceMap&) {}
 

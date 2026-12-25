@@ -22,7 +22,7 @@
 extern void* g_pCameraMgr;     // @ 0x8260641C
 extern void* g_pDrawBucketManager;  // @ 0x826064F4
 
-extern void Matrix_PostMultiply(void* matrix, void* transform);         // matrix = matrix * transform @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g)
+extern void Matrix_PostMultiply(void* matrix, void* transform);         // matrix = matrix * transform @ 0x820C3AD8
 
 struct pongDrawBucketManager;
 void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8

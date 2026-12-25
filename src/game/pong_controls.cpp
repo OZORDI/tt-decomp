@@ -5,9 +5,8 @@
 
 #include "pong_controls.hpp"
 
+#include "rage/debug_log.h"
 #include "rage/time_manager.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 
@@ -88,7 +87,7 @@ bool CheckButtonReleased(void* record) {
     return !IsDown(state->m_current, state->m_flip) && IsDown(state->m_previous, state->m_flip);
 }
 
-/** ButtonState::GetAxis @ 0x821E00D8 | size: 0x60 (was game_00D8) */
+/** ButtonState::GetAxis @ 0x821E00D8 | size: 0x60 */
 float ButtonState::GetAxis() const {
     const float value = (static_cast<float>(m_current ^ m_flip) - 127.5f) * 0.007843138f;   // 1 / 127.5
     if (value < -1.0f)
@@ -153,7 +152,7 @@ void ControllerSequences::Restart() {
 }
 
 /**
- * ControllerSequences::Entry::Update @ 0x8220D418 | size: 0x228 (was game_D418)
+ * ControllerSequences::Entry::Update @ 0x8220D418 | size: 0x228
  *
  * Every step has a button and the times before which it is too early and after which it is
  * too late. Another button of the range that the sequence watches starts it over.

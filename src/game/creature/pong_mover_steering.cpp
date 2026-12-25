@@ -65,7 +65,7 @@ float pongMover_GetTargetShare(const pongMover* mover) {
     constexpr uint8_t kFlagUsesCallback = 1 << 4;
     if (mover->m_flags & (kFlagHoldsTarget | kFlagUsesCallback))
         return 1.0f;
-    return mover->m_unk1C;
+    return mover->m_targetShare;
 }
 
 /**
@@ -75,7 +75,7 @@ float pongMover_GetTargetShare(const pongMover* mover) {
  * the target.
  */
 vec3* pongMover_CalcVelocityTo(vec3* out, const pongMover* mover, const vec3* from, const vec3* to) {
-    const vec3 way = { to->x - from->x, to->y - from->y, to->z - from->z, to->_pad - from->_pad };
+    const vec3 way = { to->x - from->x, to->y - from->y, to->z - from->z, to->w - from->w };
     const float sideDistance = std::fabs(to->x - from->x);
     out->x = out->y = out->z = 0.0f;
     const float distance = sqrtf(way.x * way.x + way.z * way.z);
@@ -87,7 +87,7 @@ vec3* pongMover_CalcVelocityTo(vec3* out, const pongMover* mover, const vec3* fr
         const float estimate = 1.0f / sqrtf(lengthSquared);
         inverseLength = estimate + estimate * 0.5f * (1.0f - lengthSquared * estimate * estimate);
     }
-    *out = { way.x * inverseLength, way.y * inverseLength, way.z * inverseLength, way._pad * inverseLength };
+    *out = { way.x * inverseLength, way.y * inverseLength, way.z * inverseLength, way.w * inverseLength };
 
     float share;
     if (distance / timeLeft > pongMover_GetMaxSpeed(mover)) {
@@ -101,7 +101,7 @@ vec3* pongMover_CalcVelocityTo(vec3* out, const pongMover* mover, const vec3* fr
     out->x *= speed;
     out->y *= speed;
     out->z *= speed;
-    out->_pad *= speed;
+    out->w *= speed;
     return out;
 }
 

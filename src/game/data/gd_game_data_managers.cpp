@@ -123,7 +123,7 @@ void gdGameData::CreateManagers() {
 
     g_pAssetRootMgr->Init();
     for (int i = 0; i < 4; ++i) {
-        g_pInputDataMgr->m_records[i].m_pUnk010 = nullptr;
+        g_pInputDataMgr->m_records[i].m_pReservedRecord = nullptr;
         g_pInputDataMgr->m_records[i].m_mapper.m_padIndex = i;
     }
     g_pVibMgr->AddNodeTypes();
@@ -185,7 +185,7 @@ void gdGameData::DeleteManagers() {
     g_pReplayMgr->StopThread();
     g_pPortraits->Free();
     for (ControllerRecord& record : g_pInputDataMgr->m_records) {
-        delete record.m_pUnk010;        // its destructor @ 0x821E0C38
+        delete record.m_pReservedRecord;  // its destructor @ 0x821E0C38
     }
 
     Delete(g_pTrainingSaveData);

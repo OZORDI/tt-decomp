@@ -72,7 +72,7 @@ rage::cmVec4 g_grcSpriteRight;      // @ 0x82715FC0
 Axes g_grcSpriteAxes[512];          // @ 0x82715FD0  turned by a multiple of 1/512 turn
 rage::cmVec4 g_grcSpriteForward;    // @ 0x82719FD0
 
-/** grcSprite_SetCamera @ 0x8240FE58 | size: 0x200 (was phBoundCapsule_FE58_g) */
+/** grcSprite_SetCamera @ 0x8240FE58 | size: 0x200 */
 void grcSprite_SetCamera() {
     const rage::cmMatrix34& camera = static_cast<const cameraViewport*>(g_pHudOverlay)->m_camera;
     g_grcSpriteRight   = camera.m_aRows[0];
@@ -101,7 +101,7 @@ void grcSprite_SetCamera() {
     }
 }
 
-/** grcSprite_Draw @ 0x82410058 | size: 0x2CC (was fxBallSpinTex_0058) */
+/** grcSprite_Draw @ 0x82410058 | size: 0x2CC */
 void grcSprite_Draw(int frame, float angle, float x, float y, float z, float halfWidth, float halfHeight, uint32_t color) {
     const grcSpriteFrame& part = g_grcSpriteFrames[frame];
     const rage::cmVec4* pRight = &g_grcSpriteRight;
@@ -119,7 +119,7 @@ void grcSprite_Draw(int frame, float angle, float x, float y, float z, float hal
     grcVertex(x - rightX + upX, y - rightY + upY, z - rightZ + upZ, 0.0f, 0.0f, 0.0f, color, part.m_left, part.m_bottom);
 }
 
-/** grcSprite_DrawKey @ 0x82410328 | size: 0xF4 (was fxBallSpinTex_0328_h) */
+/** grcSprite_DrawKey @ 0x82410328 | size: 0xF4 */
 void grcSprite_DrawKey(int frame, int key, float time, float x, float y, float z) {
     const grcSpriteKey& state = g_grcSpriteKeys[key];
     const float age = time - state.m_time;

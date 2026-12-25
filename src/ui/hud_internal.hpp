@@ -13,7 +13,6 @@
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 extern int32_t g_pausingPlayer;             // @ 0x825C478C
-extern void fsmMachine_SetNextState(void* machine, int stateIndex);     // @ 0x82222800
 
 inline void* CreateManualResetEvent() {
     return xam_CreateEvent(nullptr, 1, 0, nullptr);
@@ -55,6 +54,6 @@ inline void PauseMatch(int player) {
     request.m_speed = 1.0f;
     request.m_priority = 0;
     request.m_flags &= static_cast<uint8_t>(~pongMatchTiming::SpeedRequest::kIsTimeWarp);
-    fsmMachine_SetNextState(g_pShell, GAME_STATE_PAUSE);
+    g_pShell->SetNextState(GAME_STATE_PAUSE);
     g_pausingPlayer = player;
 }

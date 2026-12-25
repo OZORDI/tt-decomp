@@ -5,10 +5,9 @@
 
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/par_stream.hpp"
 #include "rage/par_tree.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0
 
 namespace rage {
 

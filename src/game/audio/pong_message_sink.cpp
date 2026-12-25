@@ -23,10 +23,10 @@
 #include "pong_audio_manager.hpp"
 #include "pong_audio_tuning.hpp"
 #include "rage/audio/aud_driver.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "game/data/gd_game_data.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
 extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C
@@ -202,7 +202,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
             if (pBall->m_pAudio) {
                 pBall->m_pAudio->PlayPaddle(&pBall->Position(), player);
             }
-            m_unk2C = 0.0f;
+            m_reservedTime = 0.0f;
             m_quietTime = 0.0f;
             m_rally = {};
             break;
@@ -267,7 +267,7 @@ void audMsgSink::OnGameMessage(const pongMessage& message) {
             break;
         case msgGame::kExitFrontend:
             manager.m_isInFrontend = false;
-            m_unk2C = 0.0f;
+            m_reservedTime = 0.0f;
             m_quietTime = 0.0f;
             break;
         case msgGame::kEnterAttractState:
@@ -330,7 +330,7 @@ void audMsgSink::OnGameMessage(const pongMessage& message) {
             if (++m_pauseCount == 1) {
                 manager.Play2dSound("HUD:MENU_PAUSE", manager.m_pUiGroup, 0, 1.0f, 0.0f);
                 manager.PauseAll();
-                m_unk2C = 0.0f;
+                m_reservedTime = 0.0f;
                 m_quietTime = 0.0f;
             }
             break;
@@ -499,13 +499,13 @@ void audMsgSink::OnGameMessage(const pongMessage& message) {
         case msgGame::kEnterTimeWarp:
             manager.m_isTimeWarp = true;
             if (GetInlineCinematic() == 0) {
-                manager.m_unk59 = true;
+                manager.m_isTimeWarpWithoutCinematic = true;
             }
             break;
         case msgGame::kExitTimeWarp:
             if (manager.m_isTimeWarp) {
                 manager.m_isTimeWarp = false;
-                manager.m_unk59 = false;
+                manager.m_isTimeWarpWithoutCinematic = false;
             }
             break;
     }
@@ -893,7 +893,7 @@ void audMsgSink::OnInlineMessage(const pongMessage& message) {
         case msgInline::kEnvelopeCutOut:
             if (manager.m_isTimeWarp) {
                 manager.m_isTimeWarp = false;
-                manager.m_unk59 = false;
+                manager.m_isTimeWarpWithoutCinematic = false;
             }
             break;
         case msgInline::kEnvelopeTransitionInStart:
@@ -1121,7 +1121,7 @@ void audMsgSink::UpdateTimers() {
     const gdGameData* const pMatch = GetAudioMatch();
 
     if (!manager.m_isBeforeGame && !manager.m_isPostMatchUi && !isHeldUp && !GetIntensityMgr()->m_isPointRunning) {
-        m_unk2C += g_cm_frameTime;
+        m_reservedTime += g_cm_frameTime;
         m_quietTime += g_cm_frameTime;
     }
     if (GetIntensityMgr()->m_isPointRunning && !isHeldUp && HasPassed(m_calloutDelay, g_cm_frameTime)) {

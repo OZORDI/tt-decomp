@@ -271,7 +271,7 @@ inline bool phCapsule_FindImpactsToCapsule(Capsule* capsuleA, phImpactListLayout
         if (depth < 0.0f) {
             return false;
         }
-        normal = phScale3(between, 1.0f / distance);
+        normal = phDivide3(between, distance);
         if (!still) {
             // Where the nearest point of B was before the step. If it has passed the axis of A, push it back.
             const phVec4 inB = phUnrotate(*matrixB, phTransformPoint(*matrixA, nearestB) - matrixB->row[3]);

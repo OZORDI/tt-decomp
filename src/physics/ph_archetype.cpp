@@ -272,8 +272,8 @@ phArchetypePhys::phArchetypePhys() {
     m_mass = 1.0f;
     m_invMass = 1.0f;
     m_gravityFactor = 1.0f;
-    m_pad28[0] = 0;
-    m_pad28[1] = 0;
+    m_reservedAfterGravityFactor[0] = 0;
+    m_reservedAfterGravityFactor[1] = 0;
     for (int axis = 0; axis < 3; axis++) {
         m_angInertia[axis] = 1.0f;
         m_invAngInertia[axis] = 1.0f;
@@ -416,7 +416,7 @@ phArchetypeDamp::phArchetypeDamp() {
     m_type = PH_ARCHETYPE_DAMP;
     memset(m_damping, 0, sizeof m_damping);
     memset(m_dampingEnabled, 0, sizeof m_dampingEnabled);
-    memset(m_padB6, 0, sizeof m_padB6);
+    memset(m_reservedAfterDampingEnabled, 0, sizeof m_reservedAfterDampingEnabled);
 }
 
 /**
