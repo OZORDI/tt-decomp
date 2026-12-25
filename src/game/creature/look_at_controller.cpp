@@ -14,6 +14,7 @@
 
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/player/pong_player.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
 
@@ -57,7 +58,7 @@ float NextRandomFraction() {
     return static_cast<float>(NextRandom() & 0x7FFFFF) * 1.1920929e-07f;  // @ 0x82079E68
 }
 
-const MatchPlayer* GetPlayer(uint32_t playerIndex) {
+const pongPlayer* GetPlayer(uint32_t playerIndex) {
     return GetMatchPlayer(playerIndex);
 }
 
@@ -65,7 +66,7 @@ const phMat44& GetBallMatrix() {
     return (*g_gameBallStatePtr)->m_matrix;
 }
 
-const phMat44& GetHeadMatrix(const MatchPlayer* player) {
+const phMat44& GetHeadMatrix(const pongPlayer* player) {
     const pongCreature* const creature = player->m_creature;
     return reinterpret_cast<const phMat44*>(creature->m_skeleton->m_boneMatrices)[creature->m_headBone->m_index];
 }
@@ -79,7 +80,7 @@ bool IsForPlayer(const pongMessage* message, int32_t playerIndex) {
  * @ 0x820D23A8 | size: 0x264
  */
 void GetMainTarget(phMat44* out, int32_t mode, bool isBallTarget, int32_t playerIndex, bool isAllowed) {
-    const MatchPlayer* const opponent = GetPlayer(playerIndex ^ 1);
+    const pongPlayer* const opponent = GetPlayer(playerIndex ^ 1);
     if (!isAllowed) {
         if (isBallTarget) {
             *out = GetBallMatrix();
@@ -226,7 +227,7 @@ void LookAtReactions::Update(pongLookAtController* controller) {
         g_lookAtPointPlayer = static_cast<int32_t>(NextRandom() & 0x7FFFFFFF) % 2;
     }
 
-    const MatchPlayer* const player = GetPlayer(m_playerIndex);
+    const pongPlayer* const player = GetPlayer(m_playerIndex);
     const bool isWalking =
         player != nullptr && player->m_creature != nullptr &&
         (pongBlender_IsPlayingAlternative(static_cast<pongBlender*>(player->m_creature->m_blender)) & 0xFF) != 0;
@@ -234,7 +235,7 @@ void LookAtReactions::Update(pongLookAtController* controller) {
     switch (m_mode) {
     case MODE_OPPONENT:
         if (controller->m_wanderer == nullptr) {
-            if (const MatchPlayer* const opponent = GetPlayer(m_playerIndex ^ 1)) {
+            if (const pongPlayer* const opponent = GetPlayer(m_playerIndex ^ 1)) {
                 controller->m_target.m_position = GetHeadMatrix(opponent).row[3];
                 controller->m_target.m_isNew = true;
             }

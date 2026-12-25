@@ -20,6 +20,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/player/pong_player.hpp"
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
@@ -362,11 +363,11 @@ int pongLocomotionController::GetSpeedIndex() {
     if (Slots().m_onFire[playerIndex][2].m_isSet) {
         return 3;
     }
-    const MatchPlayer* const player = GetMatchPlayer(playerIndex);
+    const pongPlayer* const player = GetMatchPlayer(playerIndex);
     if (player == nullptr) {
         return 0;
     }
-    const netBallHitData& hit = ((const netPlayerHitRecord*)g_ballHitData)[player->m_index].m_hit;
+    const netBallHitData& hit = ((const netPlayerHitRecord*)g_ballHitData)[player->m_inputSlotIdx].m_hit;
     const bool isSpecialShot = hit.m_swingType >= 6 && hit.m_swingType <= 11;
     if (hit.IsFinalized() && isSpecialShot) {
         return 2;
