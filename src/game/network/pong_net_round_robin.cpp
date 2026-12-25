@@ -396,7 +396,7 @@ void PongNetRoundRobinCoordinator::WatchPeer(int spectatorIndex) {
 }
 
 /** PongNetRoundRobinCoordinator::OnMessage @ 0x823A2370 | size: 0x408 */
-int PongNetRoundRobinCoordinator::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
+int PongNetRoundRobinCoordinator::OnMessage(const rage::rlPeerDescriptor* from, int connection, netBitBuffer& buffer) {
     constexpr int kHeaderBits = 0x30;
     const int32_t type = buffer.GetMessageType();
     if (PongNetGameModeCoordinator::OnMessage(from, connection, buffer) == kHandled) {
@@ -507,10 +507,8 @@ void PongNetRoundRobinCoordinator::OnSpectatorForfeit(Gamer* gamer) {
 
 /** PongNetRoundRobinCoordinator::UpdateInternalRequest @ 0x823A3940 | size: 0x2F4 */
 void PongNetRoundRobinCoordinator::UpdateInternalRequest(uint32_t now) {
-    if (m_pInternalRequest != nullptr) {
-        UpdateSpectateRequest(m_pInternalRequest, SpectateKind::kInternal,
-                              &m_pData->m_matches[m_pInternalRequest->m_match], now);
-    }
+    UpdateSpectateRequest(m_pInternalRequest, SpectateKind::kInternal, &m_pData->m_matches[m_pInternalRequest->m_match],
+                          now);
 }
 
 /** PongNetRoundRobinCoordinator::UpdateExternalRequest @ 0x823A32E0 | size: 0x528 */

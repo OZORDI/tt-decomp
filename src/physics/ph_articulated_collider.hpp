@@ -51,6 +51,8 @@ struct phArticulatedCollider : phCollider {
     phArticulatedBody* Body() const { return phGuestPtr<phArticulatedBody>(m_pBody); }
 
     phArticulatedCollider();                                                       // @ 0x8224E430
+    /** Adds a pair of parts that can hit each other. Name from its debug text. Inlined in the original. */
+    void SetPartsCanCollide(int partA, int partB);
 
     ~phArticulatedCollider() override;                                              // [0]  @ 0x8224E580
     void Reset() override;                                                        // [1]  @ 0x8224E6D8

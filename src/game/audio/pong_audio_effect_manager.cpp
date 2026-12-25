@@ -74,12 +74,12 @@ void pongAudioEffectManager::InitSounds() {
     m_heartbeat.SetSound("HUD:HEARTBEAT_LP");
     audControl_SetGroup(&m_heartbeat, static_cast<pongAudioManager*>(g_pAudioManager)->m_pHudGroup);
     m_heartbeat.m_panTable = kPanTable;
-    audControl_SetVolume(&m_heartbeat, 1.0f);
+    m_heartbeat.SetVolume(1.0f);
     for (rage::audControl& tone : m_deepRallyTones) {
         tone.SetSound("HUD:DEEPRALLY_TONE_LP");
         audControl_SetGroup(&tone, static_cast<pongAudioManager*>(g_pAudioManager)->m_pRallyEffectsGroup);
         tone.m_panTable = kPanTable;
-        audControl_SetVolume(&tone, 1.0f);
+        tone.SetVolume(1.0f);
     }
     m_masteringOption = g_pOptionsData->m_values.m_speakers;
     SetMasteringEffect();

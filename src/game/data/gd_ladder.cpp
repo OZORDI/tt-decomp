@@ -187,13 +187,13 @@ const char* gdTierMember::GetTypeName() const {
 /** gdTier::~gdTier @ 0x821F0E10 | size: 0x70, deleting destructor @ 0x821150D8 */
 gdTier::~gdTier() {
     m_members.Clear();
-    rage_free(m_pName);
+    rage_free(m_pTierName);
 }
 
 /** gdTier::PostLoadProperties @ 0x821F0EA0 | size: 0x70 */
 void gdTier::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
-    if (IsEmpty(m_pName)) {
+    if (IsEmpty(m_pTierName)) {
         rage_DebugLog("gdTier::PostLoadProperties() - 'TierName' not specified");
     }
 }
@@ -218,7 +218,7 @@ bool gdTier::IsType(uint32_t typeId) const {
 
 /** gdTier::AddValues @ 0x821F0E80 | size: 0x20 */
 void gdTier::AddValues() {
-    RegisterSerializedField(this, "TierName", &m_pName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "TierName", &m_pTierName, &g_stringFieldType, 0);
 }
 
 /** gdTier::GetTypeName @ 0x821F0D70 | size: 0xC */
@@ -284,7 +284,7 @@ void gdLadderMatch::FindOpponent() {
     }
     const xmlArray<gdTier*>& tiers = g_pTournamentData->m_pCommonData->m_tiers;
     for (int i = 0; i < tiers.m_count; ++i) {
-        if (IsSame(m_pOpponentName, tiers[i]->m_pName)) {
+        if (IsSame(m_pOpponentName, tiers[i]->m_pTierName)) {
             m_opponentType = OPPONENT_TIER;
             m_opponent = i;
             return;

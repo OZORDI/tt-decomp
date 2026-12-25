@@ -280,7 +280,7 @@ bool gdUnlockConditionLevel::IsFulfilled(int, int) {
         return false;
     }
     const gdLevelData* const data = g_pLevelDataManager->GetLevel(level);
-    return data != nullptr && strcmp(m_pName, data->m_pName) == 0;
+    return data != nullptr && strcmp(m_pName, data->m_pLevelName) == 0;
 }
 
 /** gdUnlockConditionChar::~gdUnlockConditionChar, code shared with other nodes @ 0x821D05D8 */
@@ -568,7 +568,7 @@ bool gdUnlockConditionAce::IsType(uint32_t typeId) const {
 /** gdUnlockConditionAce::AddValues @ 0x8221AA78 | size: 0x64 */
 void gdUnlockConditionAce::AddValues() {
     RegisterSerializedField(this, "Count", &m_count, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "AtLeastDiff", &m_minDifficulty, &g_difficultyFieldType, 0);
+    RegisterSerializedField(this, "AtLeastDiff", &m_atLeastDiff, &g_difficultyFieldType, 0);
 }
 
 /** gdUnlockConditionAce::GetTypeName @ 0x82214130 | size: 0xC */
@@ -579,7 +579,7 @@ const char* gdUnlockConditionAce::GetTypeName() const {
 /** gdUnlockConditionAce::IsFulfilled @ 0x8221A9F8 | size: 0x80 */
 bool gdUnlockConditionAce::IsFulfilled(int, int player) {
     const int aces = GetMatchStat(player, gdStatsMatch::VALUE_ACES);
-    return g_pOptionsData->m_values.m_difficulty >= m_minDifficulty && aces >= m_count;
+    return g_pOptionsData->m_values.m_difficulty >= m_atLeastDiff && aces >= m_count;
 }
 
 /** gdUnlockConditionRallyCount::IsType @ 0x8221AAE0 | size: 0x48 */

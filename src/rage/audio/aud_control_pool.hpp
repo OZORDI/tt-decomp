@@ -73,4 +73,3 @@ private:
 }  // namespace rage
 
 void audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8
-void audControl_SetVolume(rage::audControl* pControl, float volume);                  // @ 0x82162218

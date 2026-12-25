@@ -166,7 +166,7 @@ POINTERS = {
     "aRandomizer": {"m_pItems": "i32[m_capacity]"},
     "fxCrowdGfx": {"m_pFrameMatrices": "f32[16 * m_boneCount]", "m_pShaders": "none", "m_pGeometries": "none", "m_pVisibleSlots": "none"},
     "fxCrowdPlayer": {"m_pCurrent": "none", "m_pNext": "none"},
-    # Flash movies: swfFILE 0x823F9EA0, swfOBJECT::Construct 0x824037F8, swfFRAME 0x82405E90
+    # Flash movies: swfFILE 0x823F9EA0, swfOBJECT::Fixup 0x824037F8, swfFRAME 0x82405E90
     "rage::swfFILE": {"m_ppObjects": "rage::swfOBJECT*[m_objectCount]"},
     "rage::swfEXPORTMAP": {"m_ppBuckets": "rage::swfEXPORTMAP::Entry*[m_bucketCount]"},                # 0x823FA0B0
     "rage::swfSPRITE": {"m_pFrames": "rage::swfFRAME[m_frameCount]", "m_pInstance": "none"},          # 0x82403758
@@ -193,7 +193,7 @@ SIZES = {"D3DResource": 0x28}
 # Classes that end with a text of any length: the object goes on behind the end of the class.
 TAILS = {"rage::swfFONT": "m_name"}
 
-# Classes whose memory is taken with the size in the file, which may become larger: rage_LoadResource. Others have a fixed buffer.
+# Classes whose memory is taken with the size in the file, which may become larger: rage_LoadBuild. Others have a fixed buffer.
 GROWING = ("rage::swfFILE",)
 
 # The class that an object really has: a number in it, and the class for each number.

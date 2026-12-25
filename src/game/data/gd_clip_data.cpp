@@ -66,12 +66,12 @@ gdCameraDest::~gdCameraDest() {
     rage_free(m_pOrCondition);
     rage_free(m_pAndCondition);
     rage_free(m_pCondition);
-    rage_free(m_pInstanceName);
+    rage_free(m_pCameraInstanceName);
 }
 
 /** gdCameraDest::PostLoadProperties @ 0x8220BE70 | size: 0x54 */
 void gdCameraDest::PostLoadProperties() {
-    if (IsEmpty(m_pInstanceName)) {
+    if (IsEmpty(m_pCameraInstanceName)) {
         rage_DebugLog("gdCameraDest::PostLoadProperties--no name specified");
     }
     xmlDataNode::PostLoadProperties();
@@ -84,7 +84,7 @@ bool gdCameraDest::IsType(uint32_t typeId) const {
 
 /** gdCameraDest::AddValues @ 0x8220BD48 | size: 0x124 */
 void gdCameraDest::AddValues() {
-    RegisterSerializedField(this, "CameraInstanceName", &m_pInstanceName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "CameraInstanceName", &m_pCameraInstanceName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Condition", &m_pCondition, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AndCondition", &m_pAndCondition, &g_stringFieldType, 0);
     RegisterSerializedField(this, "OrCondition", &m_pOrCondition, &g_stringFieldType, 0);
@@ -104,9 +104,9 @@ const char* gdCameraDest::GetTypeName() const {
 void gdCameraDest::Bind() {
     xmlDataNode* const pGraph = static_cast<xmlDataNode*>(static_cast<xmlDataNode*>(m_pParent)->m_pParent);
     if (pGraph->IsType(gdCameraDef::kTypeId)) {
-        m_pTarget = FindByName(static_cast<gdCameraDef*>(pGraph)->m_insts, m_pInstanceName);
+        m_pTarget = FindByName(static_cast<gdCameraDef*>(pGraph)->m_insts, m_pCameraInstanceName);
         if (m_pTarget == nullptr) {
-            rage_DebugLog("gdCameraDest - couldn't bind CameraInst %s\n", m_pInstanceName);
+            rage_DebugLog("gdCameraDest - couldn't bind CameraInst %s\n", m_pCameraInstanceName);
         }
     } else {
         rage_DebugLog("bad parent to parent to (sic) gdCameraDest: '%s'", pGraph->GetName());
@@ -123,7 +123,7 @@ void gdCameraDest::Bind() {
     const gdCameraInst* const pSource = static_cast<gdCameraInst*>(pParent);
     if (!pSource->IsOneshot()) {
         rage_DebugLog("no condition for dest CamInst '%s' (of src CamInst '%s'), so src CamDef '%s' must be a Oneshot.",
-                      m_pInstanceName, pSource->m_pName, pSource->m_pDefinitionName);
+                      m_pCameraInstanceName, pSource->m_pName, pSource->m_pDefinitionName);
     }
 }
 
