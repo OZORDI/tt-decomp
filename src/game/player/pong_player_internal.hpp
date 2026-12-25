@@ -77,11 +77,17 @@ struct pongGridEdge {
 };
 
 // One cell of the 3x3 grid. Cells start at +0x3D0 (margin added) and +0x730.
+/** Place on one half of the table, as fractions of its width and length. */
+struct pongGridPoint {
+    float x;
+    float z;
+};
+
 struct pongGridCell {
     uint8_t m_mode;                // +0x00
     uint8_t m_zone;                // +0x01
     uint8_t _pad02[2];             // +0x02
-    float   m_center[2];           // +0x04  X and Z as fractions of the court area
+    pongGridPoint m_center;        // +0x04
     uint8_t _pad0C[4];             // +0x0C
     vec3    m_target;              // +0x10  written by UpdateTarget
     vec3    m_corner[4];           // +0x20
@@ -398,7 +404,7 @@ void pongSync_SetFloat(pongSyncFloat* target, const float* value);        // @ 0
 void pongSync_SetWord(pongSyncWord* target, const uint32_t* value);       // @ 0x82199EA8
 
 // pong_player_grid.cpp
-void InterpolateGridPosition(const float* fractions, uint8_t side, vec3* outPosition,
+void InterpolateGridPosition(const pongGridPoint& point, uint8_t side, vec3* outPosition,
                              const vec3* cornerA, const vec3* cornerB,
                              const vec3* offset);                         // @ 0x8219E590
 

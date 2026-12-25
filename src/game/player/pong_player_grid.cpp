@@ -43,19 +43,19 @@ void pongTableDims::GetZoneCorners(uint8_t side, vec3* outCornerA, vec3* outCorn
 /**
  * InterpolateGridPosition @ 0x8219E590 | size: 0xB0
  *
- * Point between two corners at the given X and Z fractions, just above the
+ * Position between two corners at a point of the grid, just above the
  * table, plus an offset. For the other side of the table the fractions count
  * from corner B.
  */
-void InterpolateGridPosition(const float* fractions, uint8_t side, vec3* outPosition,
+void InterpolateGridPosition(const pongGridPoint& point, uint8_t side, vec3* outPosition,
                              const vec3* cornerA, const vec3* cornerB,
                              const vec3* offset) {
     const vec3* from = side ? cornerB : cornerA;
     const vec3* to   = side ? cornerA : cornerB;
 
     outPosition->y = TableDims()->m_surfaceY + g_blendCurveOffset;
-    outPosition->x = __builtin_fmaf(to->x - from->x, fractions[0], from->x);
-    outPosition->z = __builtin_fmaf(to->z - from->z, fractions[1], from->z);
+    outPosition->x = __builtin_fmaf(to->x - from->x, point.x, from->x);
+    outPosition->z = __builtin_fmaf(to->z - from->z, point.z, from->z);
 
     outPosition->x += offset->x;
     outPosition->y += offset->y;
@@ -67,8 +67,7 @@ void InterpolateGridPosition(const float* fractions, uint8_t side, vec3* outPosi
 void pongGridCell::Reset() {
     for (vec3& corner : m_corner)
         corner = {};
-    m_center[0] = g_kFloatZero;
-    m_center[1] = g_kFloatZero;
+    m_center = {g_kFloatZero, g_kFloatZero};
     m_target = {};
     g_gridCellOffset = {};
     m_zone = 0;
@@ -150,24 +149,20 @@ void pongSwingGrid::InitializeCells(int /*columns*/, int /*rows*/, uint8_t mode)
         for (int j = 0; j < 3; ++j) {
             pongGridCell& cell     = m_cells[i * 3 + j];
             pongGridCell& cellFlat = m_cellsFlat[i * 3 + j];
-            const float center[2] = {
-                static_cast<float>(j + 1 + j) * kCellSize * 0.5f,
-                static_cast<float>(i + 1 + i) * kCellSize * 0.5f,
-            };
-            for (int axis = 0; axis < 2; ++axis) {
-                cell.m_center[axis]     = center[axis];
-                cellFlat.m_center[axis] = center[axis];
-            }
+            const float x = static_cast<float>(j + 1 + j) * kCellSize * 0.5f;
+            const float z = static_cast<float>(i + 1 + i) * kCellSize * 0.5f;
+            cell.m_center = {x, z};
+            cellFlat.m_center = {x, z};
 
-            alignas(16) vec3 position = {};
-            alignas(16) vec3 positionFlat = {};
+            alignas(16) vec3 position, positionFlat;    // the fourth lanes are left unset
+            position.x = position.y = position.z = 0.0f;
+            positionFlat.x = positionFlat.y = positionFlat.z = 0.0f;
             for (int corner = 0; corner < 4; ++corner) {
-                const float fractions[2] = {
-                    center[0] + kCornerSign[corner][0] * kHalfCellSize,
-                    center[1] + kCornerSign[corner][1] * kHalfCellSize,
-                };
-                InterpolateGridPosition(fractions, mode, &position, &cornerA, &cornerB, &m_offset);
-                InterpolateGridPosition(fractions, mode, &positionFlat, &cornerA, &cornerB,
+                const float cornerX = x + kCornerSign[corner][0] * kHalfCellSize;
+                const float cornerZ = z + kCornerSign[corner][1] * kHalfCellSize;
+                InterpolateGridPosition({cornerX, cornerZ}, mode, &position, &cornerA, &cornerB,
+                                        &m_offset);
+                InterpolateGridPosition({cornerX, cornerZ}, mode, &positionFlat, &cornerA, &cornerB,
                                         &noOffset);
                 cell.m_corner[corner]     = position;
                 cellFlat.m_corner[corner] = positionFlat;
@@ -204,7 +199,7 @@ void pongSwingGrid::InitializeEdges(int /*columns*/, int /*rows*/, uint8_t mode,
     vec3 cornerA, cornerB;
     TableDims()->GetZoneCorners(mode, &cornerA, &cornerB, m_zone, 1);
 
-    const auto setEdge = [&](pongGridEdge& edge, const float (&start)[2], const float (&end)[2],
+    const auto setEdge = [&](pongGridEdge& edge, pongGridPoint start, pongGridPoint end,
                              const vec3& offset) {
         InterpolateGridPosition(start, mode, &edge.m_start, &cornerA, &cornerB, &offset);
         InterpolateGridPosition(end, mode, &edge.m_end, &cornerA, &cornerB, &offset);
@@ -214,17 +209,15 @@ void pongSwingGrid::InitializeEdges(int /*columns*/, int /*rows*/, uint8_t mode,
     // The original visits both borders of each cell and skips finished lines.
     for (int line = 0; line < 4; ++line) {
         const float x = static_cast<float>(line) * kCellSize;
-        const float start[2] = {x, 0.0f}, end[2] = {x, 1.0f};
-        setEdge(m_columnEdges[line], start, end, m_offset);
+        setEdge(m_columnEdges[line], {x, 0.0f}, {x, 1.0f}, m_offset);
         if (includeFlat)
-            setEdge(m_columnEdgesFlat[line], start, end, noOffset);
+            setEdge(m_columnEdgesFlat[line], {x, 0.0f}, {x, 1.0f}, noOffset);
     }
     for (int line = 0; line < 4; ++line) {
         const float z = static_cast<float>(line) * kCellSize;
-        const float start[2] = {0.0f, z}, end[2] = {1.0f, z};
-        setEdge(m_rowEdges[line], start, end, m_offset);
+        setEdge(m_rowEdges[line], {0.0f, z}, {1.0f, z}, m_offset);
         if (includeFlat)
-            setEdge(m_rowEdgesFlat[line], start, end, noOffset);
+            setEdge(m_rowEdgesFlat[line], {0.0f, z}, {1.0f, z}, noOffset);
     }
 }
 
