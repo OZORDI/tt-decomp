@@ -38,7 +38,6 @@ extern bool  IsOfflineMatch();                    // @ 0x822823E0
 extern void  ballPredict_ProcessHit(pongBallHitData* shot, const vec3* velocity, const vec3* spin, float time,
                                     bool unused, bool keepsQueue);                   // @ 0x82287B50
 extern float ph_Atan2fSafe(float y, float x);                                        // @ 0x820D0550
-namespace rage { void ReleaseSingleton(void* object); }                             // @ 0x821A9420  destructor of rage::xmlNode
 extern void  ph_SinCos(float* outCos, float* outSin, float angle);                   // @ 0x820D04F0
 
 namespace {
@@ -139,12 +138,9 @@ float PushOut(float value, float edge) {
 
 // ── The shot table ──────────────────────────────────────────────────────────
 
-pongShot::pongShot() {
-    m_hit.Construct();
-}
+pongShot::pongShot() = default;
 
 pongShot::~pongShot() {
-    rage::ReleaseSingleton(&m_hit);
     m_pVtable = 0x820276C4;  // rage::datBase
 }
 

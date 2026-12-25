@@ -27,7 +27,6 @@ extern uint8_t g_pongBallHitDataIsServe;  // @ 0x8260648D  receives IsServe whil
 extern void* g_pActiveCamera;        // @ 0x8271A32C
 extern float g_spinTilt;             // @ 0x82606498  angle about X given to every spin, 0 in the image
 
-extern "C" void xmlNodeStruct_BaseInitialize(void* node);  // @ 0x821A8988
 float SafeAcos(float x);                 // @ 0x8227DD20
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
 extern void Vector_RotateX(float* vec, float angle);       // @ 0x8223AB00
@@ -37,12 +36,8 @@ namespace {
 constexpr float kTwoPi = 6.28318548f;  // @ 0x8202C02C
 }
 
-/** pongBallHitData::Construct @ 0x821D5E70 | size: 0x100 (was game_5E70) */
-pongBallHitData* pongBallHitData::Construct() {
-    constexpr uint32_t kVtable = 0x8203E59C;
-
-    m_pVtable = kVtable;
-    std::memset(m_reservedAfterVtable, 0, sizeof(m_reservedAfterVtable));
+/** pongBallHitData::pongBallHitData @ 0x821D5E70 | size: 0x100 (was game_5E70) */
+pongBallHitData::pongBallHitData() {
     new (&m_quality) netBallHitData();  // +0x10 to +0xC8 are what is sent over the network
 
     m_swingState = 0;
@@ -66,12 +61,12 @@ pongBallHitData* pongBallHitData::Construct() {
     m_finalSpeed = 0.0f;
     m_pacedSpeed = 0.0f;
     m_isNetHit = 0;
-    return this;
 }
 
-/** pongBallHitData::CopyFrom @ 0x821D3FC8 | size: 0x144 (was gdCharIntensityFactors_3FC8_p46) */
-pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
-    std::memcpy(m_reservedAfterVtable, other.m_reservedAfterVtable, sizeof(m_reservedAfterVtable));
+inline void pongBallHitData::CopyMembers(const pongBallHitData& other) {
+    m_pParent = other.m_pParent;
+    m_pNextSibling = other.m_pNextSibling;
+    m_pFirstChild = other.m_pFirstChild;
     SentData() = other.SentData();
     m_swingState       = other.m_swingState;
     m_isLocked         = other.m_isLocked;
@@ -101,7 +96,17 @@ pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
     m_finalSpeed = other.m_finalSpeed;
     m_pacedSpeed = other.m_pacedSpeed;
     m_isNetHit = other.m_isNetHit;
-    return this;
+}
+
+/** pongBallHitData::operator= @ 0x821D3FC8 | size: 0x144 (was gdCharIntensityFactors_3FC8_p46) */
+pongBallHitData& pongBallHitData::operator=(const pongBallHitData& other) {
+    CopyMembers(other);
+    return *this;
+}
+
+/** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 (was atSingleton_6318_w) */
+pongBallHitData::pongBallHitData(const pongBallHitData& other) : xmlDataNode() {
+    CopyMembers(other);
 }
 
 /** Equality of two pairs of vectors. @ 0x821D4F80 | size: 0x90 (was gdBallPredictData_4F80_2hr) */
@@ -131,11 +136,6 @@ bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* s
         && isEqual(second->m_serveHitVelocity, first->m_serveHitVelocity) && isEqual(second->m_serveHitAngularVelocity, first->m_serveHitAngularVelocity)
         && second->m_rallyCount == first->m_rallyCount && second->m_servesThisGame == first->m_servesThisGame
         && second->m_gameCount == first->m_gameCount && ((second->m_flags ^ first->m_flags) & 0xF000) == 0;
-}
-
-/** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 (was atSingleton_6318_w) */
-pongBallHitData::pongBallHitData(const pongBallHitData& other) {
-    memcpy(this, &other, sizeof(*this));
 }
 
 /** pongBallHitData::Reset @ 0x821D5F70 | size: 0xE0 (was pongPlayer_5F70_g) */
@@ -298,23 +298,23 @@ void pongBallHitData::AddSpin(const float presses[4], float /*least*/, float mos
 }
 
 /**
- * pongBallHitData::OnFieldsLoaded @ 0x821D6900 | size: 0x30
+ * pongBallHitData::PostLoadProperties @ 0x821D6900 | size: 0x30
  *
  * Replaces all flags by the IsServe that was read and kFlagLoaded.
  */
-void pongBallHitData::OnFieldsLoaded() {
+void pongBallHitData::PostLoadProperties() {
     m_flags = static_cast<uint16_t>((g_pongBallHitDataIsServe ? kFlagServe : 0) | kFlagLoaded);
     ClearSerializedFields();
 }
 
 /** pongBallHitData::IsType @ 0x821D65C0 | size: 0x48 */
-bool pongBallHitData::IsType(uint32_t typeId) {
+bool pongBallHitData::IsType(uint32_t typeId) const {
     constexpr uint32_t kTypeBallHitData = 0x825C761C;
     return IsTypeOrBase(typeId, kTypeBallHitData);
 }
 
-/** pongBallHitData::GetKey @ 0x821D65B0 | size: 0xC */
-const char* pongBallHitData::GetKey() {
+/** pongBallHitData::GetTypeName @ 0x821D65B0 | size: 0xC */
+const char* pongBallHitData::GetTypeName() const {
     return "pongBallHitData";  // @ 0x8203E464
 }
 
