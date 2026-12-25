@@ -71,9 +71,14 @@ public:
             void (*m_pCall)(const GamerCallback* callback, Gamer* gamer);            // +0x0C  not set without a manager
 
             GamerCallback() = default;
-            /** @ 0x823B3E58 */
-            GamerCallback(pongLiveManager* manager, void (*function)(pongLiveManager* manager, Gamer* gamer))
-                : m_pFunction(manager != nullptr ? function : nullptr), m_functionRest(0), m_pManager(manager), m_pCall(&Call) {}
+            /** @ 0x823B3E58  leaves m_functionRest as it is without a manager */
+            GamerCallback(pongLiveManager* manager, void (*const& function)(pongLiveManager* manager, Gamer* gamer))
+                : m_pManager(manager), m_pCall(&Call) {
+                if (manager != nullptr) {
+                    m_pFunction = function;
+                    m_functionRest = 0;
+                }
+            }
 
             /** Does nothing without a function. */
             void operator()(Gamer* gamer) const {
