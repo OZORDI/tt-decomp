@@ -486,8 +486,10 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
         GetViewPlanes(nearClip, viewport.m_farClip, viewport.m_fieldOfView, viewport.GetAspectRatio(), planes,
                       kPlaneOffset);
         cmMatrix34 view = camera;
-        const cmMatrix34 cameraCopy = view;
-        grcInvert(view, cameraCopy);
+        {
+            const cmMatrix34 cameraCopy = view;    // the corners below use its place again
+            grcInvert(view, cameraCopy);
+        }
 
         cmVec4 visible[kMaxPoints];
         int visibleCount = 0;    // not set in the original, but ClipLine always writes it
