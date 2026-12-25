@@ -230,7 +230,11 @@ extern "C" void fiStreamBuf_Printf(fiStreamBuf* stream, const char* format, ...)
     char text[0x400];
     va_list arguments;
     va_start(arguments, format);
-    const int length = vsnprintf(text, sizeof(text), format, arguments);
+#if defined(__powerpc__)
+    const int length = vsprintf(text, format, arguments);
+#else
+    const int length = std::min(vsnprintf(text, sizeof(text), format, arguments), static_cast<int>(sizeof(text)) - 1);
+#endif
     va_end(arguments);
-    fiStreamBuf_Write(stream, text, length < 0 ? 0 : std::min(length, static_cast<int>(sizeof(text)) - 1));
+    fiStreamBuf_Write(stream, text, length < 0 ? 0 : length);
 }
