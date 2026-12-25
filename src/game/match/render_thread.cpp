@@ -53,7 +53,7 @@ pongRenderThread::pongRenderThread(uint32_t stackSize) : m_stackSize(stackSize) 
     m_hFlashSemaphore = CreateSemaphoreA(nullptr, 1, 1, nullptr);
     m_hMovieSemaphore = CreateSemaphoreA(nullptr, 1, 1, nullptr);
     m_hDraw = CreateEvent();
-    m_hFinished = CreateEvent();
+    m_Finished = CreateEvent();
     m_hAcquireDevice = CreateEvent();
     m_hReleaseDevice = CreateEvent();
     m_hAcquiredDevice = CreateEvent();
@@ -66,14 +66,14 @@ pongRenderThread::pongRenderThread(uint32_t stackSize) : m_stackSize(stackSize) 
 /** pongRenderThread::~pongRenderThread @ 0x822C0628 | size: 0xE0 */
 pongRenderThread::~pongRenderThread() {
     if (m_bRunning) {
-        sysThread_WaitTimeout(m_hFinished, kForever);
+        sysThread_WaitTimeout(m_Finished, kForever);
     }
     m_job = renderThreadJob();
     sysIpcSetEvent(m_hExit);
     sysIpcSetEvent(m_hDraw);
     sysThread_WaitTimeout(m_hExited, kForever);
     // The original forgets the four events of the device.
-    for (void* const handle : {m_hFlashSemaphore, m_hMovieSemaphore, m_hDraw, m_hFinished, m_hExit, m_hExited}) {
+    for (void* const handle : {m_hFlashSemaphore, m_hMovieSemaphore, m_hDraw, m_Finished, m_hExit, m_hExited}) {
         sysIpcHandle_Close(handle);
     }
 }
@@ -111,7 +111,7 @@ void pongRenderThread::Stop() {
         sysIpcSetEvent(m_hDraw);
     }
     sysThread_WaitTimeout(m_hReleasedDevice, kForever);
-    sysThread_WaitTimeout(m_hFinished, 0);      // resets it
+    sysThread_WaitTimeout(m_Finished, 0);      // resets it
     m_job = renderThreadJob();
     grcDevice_AcquireThreadOwnership(g_pD3DDevice);
     ClearDrawBuckets();
@@ -138,8 +138,8 @@ void pongRenderThread::Sync() {
     }
     const uint64_t start = ReadTimeBase();
     if (!s_isFirstSync) {
-        if (!IsSet(m_hFinished)) {
-            sysThread_WaitTimeout(m_hFinished, kForever);
+        if (!IsSet(m_Finished)) {
+            sysThread_WaitTimeout(m_Finished, kForever);
         } else if (g_isRenderTimingLogged) {
             rage_DebugLog("m_Finished was ready for Sync()");
         }
@@ -198,7 +198,7 @@ void pongRenderThread::Run() {
         if (g_isRenderTimingLogged) {
             LogTimeSince("Time after CB = %f(%f)", start);
         }
-        sysIpcSetEvent(isFree ? m_hDraw : m_hFinished);
+        sysIpcSetEvent(isFree ? m_hDraw : m_Finished);
     }
     rage_DebugLog("pongRenderThread Exiting");
     if (ownsDevice) {

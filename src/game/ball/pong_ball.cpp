@@ -196,7 +196,7 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
     if (collision == BALL_HIT_UNKNOWN) {
         const char* name = material->m_pName;
         if (material->m_type == pongSurface::PONG_MATERIAL) {
-            soundIndex = static_cast<const pongSurface*>(material)->m_soundEffect;
+            soundIndex = static_cast<const pongSurface*>(material)->m_sndFx;
             if (soundIndex < 0) {
                 rage_DebugLog("[pongBallInstance] got a material with a bad sound index: %s", name);
                 soundIndex = 0;

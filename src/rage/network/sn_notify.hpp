@@ -85,11 +85,11 @@ struct snNotifyGamerRemoved final : snNotifyBase {
 
 /** vtable @ 0x820736A4 */
 struct snNotifyPeerDropped final : snNotifyBase {
-    snNotifyPeerDropped(int32_t connection, const rlPeerAddress& address)
+    snNotifyPeerDropped(int32_t connection, const rlPeerDescriptor& address)
         : m_connection(connection), m_address(address) {}
 
     int32_t m_connection;       // +0x04
-    rlPeerAddress m_address;    // +0x08
+    rlPeerDescriptor m_address;    // +0x08
 };
 
 } // namespace rage
