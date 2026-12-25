@@ -33,10 +33,10 @@ struct phMorphGeometry : phBoundGeometry {
     uint32_t m_pWeights;           // +0xB4  float[], one for each target
     uint32_t m_pDifferences;       // +0xB8  phVec4[], one for each target; only used when loading
     uint16_t m_targetCount;        // +0xBC
-    uint8_t  m_unkBE[2];           // +0xBE
+    uint8_t  m_padBE[2];           // +0xBE
     uint32_t m_pMovingVertices;    // +0xC0  int32_t[], those that differ between the targets
     int32_t  m_movingVertexCount;  // +0xC4
-    uint8_t  m_unkC8[8];           // +0xC8
+    uint8_t  m_padC8[8];           // +0xC8
 };
 PH_CHECK_OFFSET32(phMorphGeometry, m_pTargets, 0xB0);
 PH_CHECK_OFFSET32(phMorphGeometry, m_pMovingVertices, 0xC0);

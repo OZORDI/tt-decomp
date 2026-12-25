@@ -186,7 +186,7 @@ public:
     bool IsTimeline() const { return m_type == kSprite || m_type == kFile; }
 
     uint8_t m_type;                             // +0x04
-    uint8_t m_unk05[3];                         // +0x05
+    uint8_t m_pad05[3];                         // +0x05
 
 protected:
     swfOBJECT() {}                              // leaves the fields of the image alone

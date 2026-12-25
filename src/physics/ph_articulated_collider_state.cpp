@@ -10,7 +10,7 @@
  *
  * The names follow the D3DRS_ and D3DSAMP_ states of the Xbox 360 Direct3D: the
  * functions sit in the order of the two tables of states that the device has.
- * D3DDevice_GetState_2F5C is the only one without a known state.
+ * The name of the pair at +0x2F5C (SRGBWriteEnable) is inferred.
  *
  * Setters change the shadow copy of a GPU register and set a bit in one of the
  * 64-bit dirty masks at +0x20, +0x28 and +0x30, so that the register is sent
@@ -681,15 +681,20 @@ uint32_t D3DDevice_GetRenderState_Wrap9(const void* device) {
     return GetBits(device, 0x2D70, 16, 0xF);
 }
 
-/** D3DDevice_SetState_2F5C @ 0x82354D58 | size: 0x14 */
-void D3DDevice_SetState_2F5C(void* device, uint32_t value) {
+/**
+ * D3DDevice_SetRenderState_SRGBWriteEnable @ 0x82354D58 (was D3DDevice_SetState_2F5C) | size: 0x14
+ *
+ * Named after its place in the table of states (0x825C41B0), which has the order of D3DRENDERSTATETYPE: it follows
+ * ColorWriteEnable3, is off by default, and is kept once for each of the four render targets. Nothing calls it.
+ */
+void D3DDevice_SetRenderState_SRGBWriteEnable(void* device, uint32_t value) {
     for (uint32_t offset = 0x2F5C; offset <= 0x2F68; offset += 4) {
         FieldAt<uint32_t>(device, offset) = value;
     }
 }
 
-/** D3DDevice_GetState_2F5C @ 0x82354D70 | size: 0x8 */
-uint32_t D3DDevice_GetState_2F5C(const void* device) {
+/** D3DDevice_GetRenderState_SRGBWriteEnable @ 0x82354D70 (was D3DDevice_GetState_2F5C) | size: 0x8 */
+uint32_t D3DDevice_GetRenderState_SRGBWriteEnable(const void* device) {
     return FieldAt<uint32_t>(device, 0x2F5C);
 }
 
