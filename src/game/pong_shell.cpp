@@ -137,7 +137,7 @@ void pongShell::OnBeforeUpdate() {
     for (int32_t i = 0; i < rage::g_audNumListeners; ++i) {
         rage::audListener& listener = rage::g_audListeners[i];
         listener.m_previousPosition = listener.m_position;
-        listener.m_unk70 = listener.m_matrix;
+        listener.m_previousMatrix = listener.m_matrix;
         listener.m_isDopplerDisabled = false;
     }
     rage::g_audNumListeners = 0;

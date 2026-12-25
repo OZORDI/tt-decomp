@@ -176,7 +176,7 @@ struct audListener {
     audVector m_position;                 // +0x10
     audVector m_previousPosition;         // +0x20
     audMatrix m_matrix;                   // +0x30
-    audMatrix m_reservedMatrix;           // +0x70  only written by Reset, purpose unknown
+    audMatrix m_previousMatrix;           // +0x70  written with m_previousPosition, never read
 
     void Reset();                                                          // @ 0x821613C8
     static void Add(const audMatrix& matrix, const audVector* pPosition);  // @ 0x82160EE8
