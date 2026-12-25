@@ -21,9 +21,9 @@
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);       // @ 0x821C9C00
 extern pongLiveManager* g_pLiveManager;                  // @ 0x8271A7B0
-extern ControllerRecords* g_pInputDataMgr;                  // @ 0x8271A31C
+extern gdInputDataMgr* g_pInputDataMgr;                  // @ 0x8271A31C
 extern gameLoop* g_pShell;                                  // @ 0x825EAB30
-extern void* g_pMatchData;                                  // @ 0x825EAB2C  the MatchScore
+extern void* g_pMatchData;                                  // @ 0x825EAB2C  the MatchData
 extern uint8_t g_gamerTypeDescriptor[];                     // @ 0x825DEECC  type descriptor of Gamer
 
 namespace {
@@ -52,8 +52,8 @@ enum Value : uint32_t {
     PROPERTY_SECOND_POINTS = 0x1000000C,
 };
 
-const MatchScore* GetScore() {
-    return static_cast<const MatchScore*>(g_pMatchData);
+const MatchData* GetScore() {
+    return static_cast<const MatchData*>(g_pMatchData);
 }
 
 /** Name of the model of the character of a player. */

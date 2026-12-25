@@ -38,14 +38,14 @@ constexpr const char* kMachineVersion = "pongcam.1";
 constexpr int32_t kWithRestartCondition = 2;
 
 /** Reads a token that has no use here. */
-void SkipToken(fiAsciiTokenizer& tokenizer) {
+void SkipToken(fiBaseTokenizer& tokenizer) {
     char unused;
     tokenizer.GetToken(&unused, 1);
 }
 
 /** Reads one of the tokens of which only the first letter counts. */
 template <int kSize>
-char ReadLetter(fiAsciiTokenizer& tokenizer) {
+char ReadLetter(fiBaseTokenizer& tokenizer) {
     char token[kSize];
     tokenizer.GetToken(token, kSize);
     return token[0];
@@ -58,7 +58,7 @@ char* DuplicateString(const char* pText) {
 }
 
 /** ReadLine @ 0x8217F920 | size: 0xB4 — the next line that is not empty, allocated with new. */
-char* ReadLine(fiAsciiTokenizer& tokenizer) {
+char* ReadLine(fiBaseTokenizer& tokenizer) {
     char line[0x200];
     while (tokenizer.ReadLine(line, sizeof(line), '\n', false) == 0) {
     }
@@ -80,7 +80,7 @@ int32_t FindValue(const char* pName, const cmValueSet& values) {
 }
 
 /** Bits 0 to 2 of the number in the file are the flags kWorldSpace, kCommitsAtOnce and kLatched. */
-void ReadFlags(fiAsciiTokenizer& tokenizer, cmOperator* pOperator) {
+void ReadFlags(fiBaseTokenizer& tokenizer, cmOperator* pOperator) {
     const int32_t flags = tokenizer.GetInt();
     if ((flags & 1) != 0) {
         pOperator->m_flags |= cmOperator::kWorldSpace;
@@ -123,7 +123,7 @@ cmOperator* CreateProbeOperator(const char* pName, cmProbe* pProbe) {
 // ── Values ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmCompiledMachineBank::ReadType @ 0x82180CA8 | size: 0x110 */
-cmDimType cmCompiledMachineBank::ReadType(fiAsciiTokenizer& tokenizer) {
+cmDimType cmCompiledMachineBank::ReadType(fiBaseTokenizer& tokenizer) {
     switch (ReadLetter<4>(tokenizer)) {
         case 'B': return CM_DIM_BOOL;
         case 'F': return CM_DIM_FLOAT;
@@ -135,7 +135,7 @@ cmDimType cmCompiledMachineBank::ReadType(fiAsciiTokenizer& tokenizer) {
 }
 
 /** cmCompiledMachineBank::ReadValue @ 0x8217F278 | size: 0x644 */
-bool cmCompiledMachineBank::ReadValue(fiAsciiTokenizer& tokenizer, cmNodePort* pPort) {
+bool cmCompiledMachineBank::ReadValue(fiBaseTokenizer& tokenizer, cmNodePort* pPort) {
     char name[0x40];
     const char letter = ReadLetter<0x10>(tokenizer);
     switch (letter) {
@@ -208,13 +208,13 @@ bool cmCompiledMachineBank::ReadValue(fiAsciiTokenizer& tokenizer, cmNodePort* p
 }
 
 /** cmCompiledMachineBank::SkipValue @ 0x8217F8C0 | size: 0x60 */
-void cmCompiledMachineBank::SkipValue(fiAsciiTokenizer& tokenizer) {
+void cmCompiledMachineBank::SkipValue(fiBaseTokenizer& tokenizer) {
     ReadLetter<0x10>(tokenizer);
     SkipToken(tokenizer);
 }
 
 /** cmCompiledMachineBank::ReadOperator @ 0x8217F9D8 | size: 0xD9C */
-cmOperator* cmCompiledMachineBank::ReadOperator(const char* pName, cmBlock* pBlock, fiAsciiTokenizer& tokenizer) {
+cmOperator* cmCompiledMachineBank::ReadOperator(const char* pName, cmBlock* pBlock, fiBaseTokenizer& tokenizer) {
     if (pName[0] == '*') {
         return ReadSpecialOperator(pName + 1, pBlock, tokenizer);
     }
@@ -237,7 +237,7 @@ cmOperator* cmCompiledMachineBank::ReadOperator(const char* pName, cmBlock* pBlo
 }
 
 cmOperator* cmCompiledMachineBank::ReadSpecialOperator(const char* pName, cmBlock* pBlock,
-                                                       fiAsciiTokenizer& tokenizer) {
+                                                       fiBaseTokenizer& tokenizer) {
     cmOperatorSet* const pOperators = m_pRunner->m_pOperators;
     atArray<cmProbe>& sharedProbes = *m_pRunner->m_data.m_pProbes;
 
@@ -325,7 +325,7 @@ cmOperator* cmCompiledMachineBank::ReadSpecialOperator(const char* pName, cmBloc
 }
 
 /** cmCompiledMachineBank::SkipOperator @ 0x82180778 | size: 0x3B4 */
-void cmCompiledMachineBank::SkipOperator(fiAsciiTokenizer& tokenizer) {
+void cmCompiledMachineBank::SkipOperator(fiBaseTokenizer& tokenizer) {
     char token[0x20];
     tokenizer.GetToken(token, sizeof(token));
     const int32_t portCount = tokenizer.GetInt();
@@ -365,7 +365,7 @@ void cmCompiledMachineBank::SkipOperator(fiAsciiTokenizer& tokenizer) {
 }
 
 /** cmCompiledMachineBank::ReadPort @ 0x82180B30 | size: 0x174 */
-bool cmCompiledMachineBank::ReadPort(fiAsciiTokenizer& tokenizer, cmBlock* pBlock, cmNodePort* pPort) {
+bool cmCompiledMachineBank::ReadPort(fiBaseTokenizer& tokenizer, cmBlock* pBlock, cmNodePort* pPort) {
     SkipToken(tokenizer);
     const int32_t operatorCount = tokenizer.GetInt();
     if (operatorCount == 0) {
@@ -389,7 +389,7 @@ bool cmCompiledMachineBank::ReadPort(fiAsciiTokenizer& tokenizer, cmBlock* pBloc
 // ── Probes ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmCompiledMachineBank::ReadSharedProbe @ 0x82181CF0 | size: 0x240 */
-bool cmCompiledMachineBank::ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t index) {
+bool cmCompiledMachineBank::ReadSharedProbe(fiBaseTokenizer& tokenizer, int32_t index) {
     const char shape = ReadLetter<0x10>(tokenizer);
     const int32_t typeFlags = tokenizer.GetInt();
     cmNodePort start, end, radius;
@@ -435,7 +435,7 @@ bool cmCompiledMachineBank::ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t
 }
 
 /** cmCompiledMachineBank::ReadBlockProbe @ 0x82181AB0 | size: 0x240 */
-bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock* pBlock) {
+bool cmCompiledMachineBank::ReadBlockProbe(fiBaseTokenizer& tokenizer, cmBlock* pBlock) {
     const char shape = ReadLetter<0x10>(tokenizer);
     const int32_t typeFlags = tokenizer.GetInt();
     cmNodePort start, end, radius;
@@ -483,7 +483,7 @@ bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock*
 // ── Blocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmCompiledMachineBank::ReadState @ 0x82181780 | size: 0x330 */
-bool cmCompiledMachineBank::ReadState(fiAsciiTokenizer& tokenizer, cmSimple* pSimple, cmMachine* pMachine,
+bool cmCompiledMachineBank::ReadState(fiBaseTokenizer& tokenizer, cmSimple* pSimple, cmMachine* pMachine,
                                       cmStateMachine* pStateMachine) {
     const int32_t blockIndex = tokenizer.GetInt();
     const int32_t portCount = tokenizer.GetInt();
@@ -528,7 +528,7 @@ bool cmCompiledMachineBank::ReadState(fiAsciiTokenizer& tokenizer, cmSimple* pSi
 }
 
 /** cmCompiledMachineBank::ReadBlock @ 0x82181F30 | size: 0x498 */
-bool cmCompiledMachineBank::ReadBlock(fiAsciiTokenizer& tokenizer, int32_t cachedOperatorCount, int32_t itemCount,
+bool cmCompiledMachineBank::ReadBlock(fiBaseTokenizer& tokenizer, int32_t cachedOperatorCount, int32_t itemCount,
                                       cmBlock* pBlock) {
     cmCachedOperatorList& cachedOperators = pBlock->m_cachedOperators;
     if (cachedOperatorCount > 0) {
@@ -626,7 +626,7 @@ bool cmCompiledMachineBank::ReadBlock(fiAsciiTokenizer& tokenizer, int32_t cache
 }
 
 /** cmCompiledMachineBank::ReadAction @ 0x821823C8 | size: 0x1C4 */
-bool cmCompiledMachineBank::ReadAction(fiAsciiTokenizer& tokenizer) {
+bool cmCompiledMachineBank::ReadAction(fiBaseTokenizer& tokenizer) {
     const int32_t index = tokenizer.GetInt();
     char name[0x40];
     tokenizer.GetToken(name, sizeof(name));
@@ -651,7 +651,7 @@ bool cmCompiledMachineBank::ReadAction(fiAsciiTokenizer& tokenizer) {
 
 /** What the file has about a machine before its items. Expanded inline in the original. */
 struct MachineHeader {
-    explicit MachineHeader(fiAsciiTokenizer& tokenizer) {
+    explicit MachineHeader(fiBaseTokenizer& tokenizer) {
         m_index = tokenizer.GetInt();
         char name[0x40];
         tokenizer.GetToken(name, sizeof(name));
@@ -679,7 +679,7 @@ struct MachineHeader {
 };
 
 /** cmCompiledMachineBank::ReadSimpleMachine @ 0x82182798 | size: 0x278 */
-bool cmCompiledMachineBank::ReadSimpleMachine(fiAsciiTokenizer& tokenizer) {
+bool cmCompiledMachineBank::ReadSimpleMachine(fiBaseTokenizer& tokenizer) {
     const MachineHeader header(tokenizer);
     cmSimple* const pMachine = new cmSimple(header.m_pName, header.m_end, header.m_slotMask);
     pMachine->AddStateMachine(header.m_slotMask);
@@ -690,7 +690,7 @@ bool cmCompiledMachineBank::ReadSimpleMachine(fiAsciiTokenizer& tokenizer) {
 }
 
 /** cmCompiledMachineBank::ReadMachine @ 0x82182590 | size: 0x204 */
-bool cmCompiledMachineBank::ReadMachine(fiAsciiTokenizer& tokenizer) {
+bool cmCompiledMachineBank::ReadMachine(fiBaseTokenizer& tokenizer) {
     const MachineHeader header(tokenizer);
     cmGang* const pMachine = CreateMachine(header.m_pName, "", header.m_end, header.m_slotMask);
     m_pBlock = pMachine;
@@ -701,7 +701,7 @@ bool cmCompiledMachineBank::ReadMachine(fiAsciiTokenizer& tokenizer) {
 // ── The file ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmCompiledMachineBank::Load @ 0x82180DB8 | size: 0x9C4 */
-bool cmCompiledMachineBank::Load(fiAsciiTokenizer& tokenizer, const char* /*pVersion*/) {
+bool cmCompiledMachineBank::Load(fiBaseTokenizer& tokenizer, const char* /*pVersion*/) {
     char version[0x80];
     std::sprintf(version, "%s.%s", kVersion, kMachineVersion);
     char token[0x80];

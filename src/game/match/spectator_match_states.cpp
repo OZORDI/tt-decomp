@@ -119,13 +119,13 @@ void gmLogicSpectator::statePreGame::onEnterState(int previousState) {
         Send(msgGame::kEnterPreGame, kEventSendNow, 1);
         m_pLogic->m_score = netScoreEvent();
 
-        MatchScore* pScore = GetScore();
+        MatchData* pScore = GetScore();
         pScore->m_points[0] = pScore->m_points[1] = 0;
         if (!pScore->m_bNoMessages) {
             PostGameMessagef(msgGame::kSetScores, kEventToEveryone, "ii", 0, 0);
             pScore = GetScore();
         }
-        pScore->m_pointWinner = MatchScore::kNoWinner;
+        pScore->m_pointWinner = MatchData::kNoWinner;
         const int32_t server = g_pGameData->m_bFarSide[0] ? 0 : 1;
         pScore->m_server = server;
         pScore->m_hitter = server;
@@ -219,7 +219,7 @@ void gmLogicSpectator::statePreServe::onEnterState(int previousState) {
     Send(msgBall::kDisableCollideTable, kEventToEveryone);
     Send(msgBall::kDisableCollidePaddles, kEventToEveryone);
 
-    MatchScore* pScore = GetScore();
+    MatchData* pScore = GetScore();
     pScore->m_hitter = pScore->m_server;
     if (!pScore->IsMatchOver()) {
         Send(pScore->m_server == 0 ? msgGame::kReadyServeA : msgGame::kReadyServeB, kEventSendNow);

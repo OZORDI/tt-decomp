@@ -146,9 +146,9 @@ bool gmBallNode::IsType(uint32_t typeId) const {
     }
 }
 
-/** gmBallNode::RegisterFields @ 0x82280B98 | size: 0x1B0 */
-void gmBallNode::RegisterFields() {
-    sgPhysicalObject::RegisterFields();
+/** gmBallNode::AddValues @ 0x82280B98 | size: 0x1B0 */
+void gmBallNode::AddValues() {
+    sgPhysicalObject::AddValues();
     const auto add = [this](const char* name, void* field, const void* type) {
         RegisterSerializedField(this, name, field, type, 0);
     };

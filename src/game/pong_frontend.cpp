@@ -292,7 +292,7 @@ void pongFrontendContext::Restart(bool isReturning) {
             pongPlayer_Reset(player, true);
         }
     }
-    for (ControllerRecord& record : g_pInputDataMgr->m_records) {
+    for (gdInputData& record : g_pInputDataMgr->m_records) {
         record.SetBindings(0);
     }
 

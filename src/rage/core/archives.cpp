@@ -148,7 +148,7 @@ void MountArchives(const char* mainArchive) {
 
         Path contentsPath;
         snprintf(contentsPath, sizeof(contentsPath), "%s\\contents.txt", mountPath);
-        fiStreamBuf* const contents = fiStream_OpenOnDevice(contentsPath, archive.m_packfile);
+        fiStream* const contents = fiStream_OpenOnDevice(contentsPath, archive.m_packfile);
         if (contents == nullptr) {
             continue;
         }
@@ -167,7 +167,7 @@ void MountArchives(const char* mainArchive) {
             Path addedMountPath;
             LoadAndMount(added, source, entry.m_folder, addedMountPath);
         }
-        fiStreamBuf_Close(contents);
+        fiStream_Close(contents);
     }
     if (g_diskCache != nullptr) {
         g_diskCache->Resume(false);

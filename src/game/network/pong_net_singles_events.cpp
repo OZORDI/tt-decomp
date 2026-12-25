@@ -383,7 +383,7 @@ void SinglesNetworkClient::SendBallHit(const pongGameEvent& event) {
 }
 
 void SinglesNetworkClient::SendReplayScore(int8_t emotePlayer, bool isEmoteChosen, bool isReplayChosen) {
-    const MatchScore* match = GetMatch();
+    const MatchData* match = GetMatch();
     const PooledMessage<ScoreMessage> message;
     netScoreEvent& score = message->m_event;
     score.m_reservedAtStart = -1;

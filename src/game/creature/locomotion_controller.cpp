@@ -131,10 +131,10 @@ void LocomotionController::Start(int mode, const float* world, int stance) {
 }
 
 /** LocomotionController::FindClip @ 0x820E6978 | size: 0x40 */
-AnimClip* LocomotionController::FindClip(const char* name) {
+crAnimation* LocomotionController::FindClip(const char* name) {
     char path[256];
     std::sprintf(path, "..\\default\\%s", name);
-    return (AnimClip*)crAnimation_Construct(path, 0, 0);
+    return (crAnimation*)crAnimation_Construct(path, 0, 0);
 }
 
 /** LocomotionController::GetFrameTime @ 0x820DF638 | size: 0xC */

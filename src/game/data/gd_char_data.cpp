@@ -47,8 +47,8 @@ bool gdPlyrAttr::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_PLAYER_ATTR);
 }
 
-/** gdPlyrAttr::RegisterFields @ 0x8220DC28 | size: 0x428 */
-void gdPlyrAttr::RegisterFields() {
+/** gdPlyrAttr::AddValues @ 0x8220DC28 | size: 0x428 */
+void gdPlyrAttr::AddValues() {
     RegisterSerializedField(this, "TopSpin", &m_topSpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "BackSpin", &m_backSpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Strength", &m_strength, &g_floatFieldType, 0);
@@ -104,8 +104,8 @@ bool gdPlyrLimits::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_PLAYER_LIMITS);
 }
 
-/** gdPlyrLimits::RegisterFields @ 0x8220E3E8 | size: 0x3B8 */
-void gdPlyrLimits::RegisterFields() {
+/** gdPlyrLimits::AddValues @ 0x8220E3E8 | size: 0x3B8 */
+void gdPlyrLimits::AddValues() {
     RegisterSerializedField(this, "MaxTopSpinRPS", &m_maxTopSpinRPS, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxBackSpinRPS", &m_maxBackSpinRPS, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxSideSpinRPS", &m_maxSideSpinRPS, &g_floatFieldType, 0);
@@ -190,8 +190,8 @@ bool powerZoneData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_POWER_ZONE_DATA);
 }
 
-/** powerZoneData::RegisterFields @ 0x8220D958 | size: 0x100 */
-void powerZoneData::RegisterFields() {
+/** powerZoneData::AddValues @ 0x8220D958 | size: 0x100 */
+void powerZoneData::AddValues() {
     RegisterSerializedField(this, "PZone", &m_pZone, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Strength", &m_strength, &g_floatFieldType, 0);
     RegisterSerializedField(this, "VertSpin", &m_vertSpin, &g_floatFieldType, 0);
@@ -222,8 +222,8 @@ bool gdAudData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_AUDIO_DATA);
 }
 
-/** gdAudData::RegisterFields @ 0x822176D8 | size: 0x160 */
-void gdAudData::RegisterFields() {
+/** gdAudData::AddValues @ 0x822176D8 | size: 0x160 */
+void gdAudData::AddValues() {
     RegisterSerializedField(this, "CharacterID", &m_characterId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "AudioName", &m_pAudioName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AudioSuffix", &m_pAudioSuffix, &g_stringFieldType, 0);
@@ -251,8 +251,8 @@ bool gdCharEmoFactors::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_CHAR_EMOTION_FACTORS);
 }
 
-/** gdCharEmoFactors::RegisterFields @ 0x821D2DF8 | size: 0xC0 */
-void gdCharEmoFactors::RegisterFields() {
+/** gdCharEmoFactors::AddValues @ 0x821D2DF8 | size: 0xC0 */
+void gdCharEmoFactors::AddValues() {
     RegisterSerializedField(this, "ScoreVal", &m_scoreVal, &g_floatFieldType, 0);
     RegisterSerializedField(this, "RallyCount", &m_rallyCount, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ScoreDiff", &m_scoreDiff, &g_floatFieldType, 0);
@@ -274,8 +274,8 @@ bool gdCharSweatFactors::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_CHAR_SWEAT_FACTORS);
 }
 
-/** gdCharSweatFactors::RegisterFields @ 0x821D2FB0 | size: 0xF8 */
-void gdCharSweatFactors::RegisterFields() {
+/** gdCharSweatFactors::AddValues @ 0x821D2FB0 | size: 0xF8 */
+void gdCharSweatFactors::AddValues() {
     RegisterSerializedField(this, "SwingVal", &m_swingVal, &g_floatFieldType, 0);
     RegisterSerializedField(this, "HiRallyMultiplier", &m_hiRallyMultiplier, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ITZVal", &m_itzVal, &g_floatFieldType, 0);
@@ -302,8 +302,8 @@ bool gdCharIntensityFactors::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_CHAR_INTENSITY_FACTORS);
 }
 
-/** gdCharIntensityFactors::RegisterFields @ 0x821D28E0 | size: 0x428 */
-void gdCharIntensityFactors::RegisterFields() {
+/** gdCharIntensityFactors::AddValues @ 0x821D28E0 | size: 0x428 */
+void gdCharIntensityFactors::AddValues() {
     RegisterSerializedField(this, "AceServe", &m_aceServe, &g_floatFieldType, 0);
     RegisterSerializedField(this, "PointWin", &m_pointWin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "LungeRet", &m_lungeRet, &g_floatFieldType, 0);
@@ -361,8 +361,8 @@ bool gdCharPlayerBias::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_CHAR_PLAYER_BIAS);
 }
 
-/** gdCharPlayerBias::RegisterFields @ 0x821D27B8 | size: 0x68 */
-void gdCharPlayerBias::RegisterFields() {
+/** gdCharPlayerBias::AddValues @ 0x821D27B8 | size: 0x68 */
+void gdCharPlayerBias::AddValues() {
     RegisterSerializedField(this, "OpponentName", &m_pOpponentName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "BiasRating", &m_biasRating, &g_xmlType_Int, 0);
 }
@@ -415,8 +415,8 @@ bool gdCharData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_CHAR_DATA);
 }
 
-/** gdCharData::RegisterFields @ 0x821D19F8 | size: 0x120 */
-void gdCharData::RegisterFields() {
+/** gdCharData::AddValues @ 0x821D19F8 | size: 0x120 */
+void gdCharData::AddValues() {
     RegisterSerializedField(this, "TournamentLevel", &m_pTournamentLevelName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "ArenaLevel", &m_pArenaLevelName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "HomeLevel", &m_pHomeLevelName, &g_stringFieldType, 0);

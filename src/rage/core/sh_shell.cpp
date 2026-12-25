@@ -167,8 +167,8 @@ void shShell::Start(void* argument) {
         m_bPostRenderOn = true;
     }
 
-    if (fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, "scenegraph", "xml", 1, true)) {
-        fiStreamBuf_Close(stream);
+    if (fiStream* const stream = fiStream_OpenAll(&g_assetManager, "scenegraph", "xml", 1, true)) {
+        fiStream_Close(stream);
     } else {
         rage_DebugLog("is SysTrayRfs running?  (can't find scenegraph.xml)");
     }

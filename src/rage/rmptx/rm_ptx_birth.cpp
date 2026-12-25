@@ -155,7 +155,7 @@ void rmPtxBirth::AddValues(rage::datParser& parser) {
  * Behind the values are two or more keys. The labels of the numbers are skipped, and are not in the image.
  */
 bool rmPtxBirth::Read(const char* pName) {
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pName, "rmptx", 0, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pName, "rmptx", 0, true);
     if (pStream == nullptr) {
         rage_DebugLog("[rmPtxBirth] Could not open %s", pName);
         return false;
@@ -170,7 +170,7 @@ bool rmPtxBirth::Read(const char* pName) {
     }
     const int keyCount = tokenizer.MatchIntField("");
     if (keyCount < 2) {
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
         return false;
     }
     m_hasAngles = false;
@@ -188,7 +188,7 @@ bool rmPtxBirth::Read(const char* pName) {
         }
         m_keyframe.Add(time, size, color, acceleration, drag);
     }
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     CreateFrames();
     const int lastFrame = m_rowCount * m_columnCount - 1;
     if (lastFrame > 255) {

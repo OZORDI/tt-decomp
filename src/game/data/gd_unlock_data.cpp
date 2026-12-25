@@ -113,8 +113,8 @@ bool gdUnlockRuleData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_UNLOCK_RULE);
 }
 
-/** gdUnlockRuleData::RegisterFields @ 0x8221B6E0 | size: 0xC4 */
-void gdUnlockRuleData::RegisterFields() {
+/** gdUnlockRuleData::AddValues @ 0x8221B6E0 | size: 0xC4 */
+void gdUnlockRuleData::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Hint", &m_hint, &g_stringFieldType, 0);
     RegisterSerializedField(this, "DialogID", &m_dialogId, &g_xmlType_Int, 0);
@@ -154,8 +154,8 @@ bool gdUnlockItemRuleData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_UNLOCK_ITEM_RULE);
 }
 
-/** gdUnlockItemRuleData::RegisterFields @ 0x8221C2A0 | size: 0x64 */
-void gdUnlockItemRuleData::RegisterFields() {
+/** gdUnlockItemRuleData::AddValues @ 0x8221C2A0 | size: 0x64 */
+void gdUnlockItemRuleData::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Required", &m_required, &g_xmlType_Int, 0);
 }
@@ -214,8 +214,8 @@ bool gdUnlockItemData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_UNLOCK_ITEM);
 }
 
-/** gdUnlockItemData::RegisterFields @ 0x8221C3C8 | size: 0x100 */
-void gdUnlockItemData::RegisterFields() {
+/** gdUnlockItemData::AddValues @ 0x8221C3C8 | size: 0x100 */
+void gdUnlockItemData::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "NumRequired", &m_requiredRuleCount, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "DialogID", &m_dialogId, &g_xmlType_Int, 0);

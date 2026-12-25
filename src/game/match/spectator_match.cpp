@@ -49,10 +49,10 @@ void gmLogicSpectator::CreateStates(void* /*argument*/) {
 /** gmLogicSpectator::Reset @ 0x8238C860 | size: 0x88 */
 void gmLogicSpectator::Reset() {
     fsmMachine::Reset();
-    MatchScore* const pScore = GetScore();
+    MatchData* const pScore = GetScore();
     pScore->m_hitter = -1;
     pScore->m_server = -1;
-    pScore->m_pointWinner = MatchScore::kNoWinner;
+    pScore->m_pointWinner = MatchData::kNoWinner;
     pScore->Reset();
     m_score = netScoreEvent();
 }
@@ -88,7 +88,7 @@ void gmLogicSpectator::ChooseServer() {
     if (m_pClient == nullptr || m_pClient->m_matchDataKind != kWithPlaces) {
         return;
     }
-    MatchScore* const pScore = GetScore();
+    MatchData* const pScore = GetScore();
     const int points = pScore->m_points[0] + pScore->m_points[1];
     const int games = pScore->m_games[0] + pScore->m_games[1];
     const int servesPerTurn = g_pOptionsData->m_values.m_pointsPerServe == kFiveServes ? 5 : 2;
@@ -236,7 +236,7 @@ void gmLogicSpectator::CatchUp(int32_t player) {
 
 /** gmLogicSpectator::SyncRallyCount @ 0x8238D3B0 | size: 0x7C */
 void gmLogicSpectator::SyncRallyCount(int32_t player) {
-    MatchScore* const pScore = GetScore();
+    MatchData* const pScore = GetScore();
     const int32_t count = g_ballHitData[player].m_hit.RallyCount() + 1;
     if (pScore->m_rallyCount != count) {
         rage_DebugLog("SyncRallyCount: setting rally count from %d to %d", pScore->m_rallyCount, count);
@@ -263,7 +263,7 @@ void gmLogicSpectator::CountHit() {
 void gmLogicSpectator::ApplyScore() {
     constexpr uint8_t kNobody = 0xFF;
 
-    GetScore()->m_pointWinner = m_score.m_pointWinner == kNobody ? MatchScore::kNoWinner : m_score.m_pointWinner;
+    GetScore()->m_pointWinner = m_score.m_pointWinner == kNobody ? MatchData::kNoWinner : m_score.m_pointWinner;
     s_postPointDelay = m_score.m_postPointDelay;
     s_isLet = m_score.m_isLet;
 
@@ -304,8 +304,8 @@ void gmLogicSpectator::AwardPoint() {
 
     GetScore()->m_isPointOver = true;
     ApplyScore();
-    MatchScore* pScore = GetScore();
-    if (pScore->m_pointWinner == MatchScore::kNoWinner) {
+    MatchData* pScore = GetScore();
+    if (pScore->m_pointWinner == MatchData::kNoWinner) {
         return;
     }
     if (pScore->m_pointWinner == 0) {
@@ -329,7 +329,7 @@ void gmLogicSpectator::AwardPoint() {
 
     pScore = GetScore();
     const int32_t game = pScore->m_games[0] + pScore->m_games[1];
-    if (game < MatchScore::kGameSlots) {
+    if (game < MatchData::kGameSlots) {
         pScore->m_gamePoints[0][game] = pScore->m_points[0];
         pScore->m_gamePoints[1][game] = pScore->m_points[1];
     }

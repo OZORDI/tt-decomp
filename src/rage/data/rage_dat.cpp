@@ -30,7 +30,7 @@ bool datBitBufferDefaultAllocator::CanAllocate(std::uint32_t sizeBytes) const {
 void* datBitBufferDefaultAllocator::Allocate(std::uint32_t sizeBytes) {
     sysMemAllocator_InitMainThread();
 
-    rageAllocator* const heap = static_cast<rageAllocator*>(HostPointer(rage_GetThreadBlock()[kThreadCurrentHeap]));
+    sysMemAllocator* const heap = static_cast<sysMemAllocator*>(HostPointer(rage_GetThreadBlock()[kThreadCurrentHeap]));
     return heap->vtable->Allocate(heap, sizeBytes, kBitBufferAlignment);
 }
 

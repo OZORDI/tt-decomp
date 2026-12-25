@@ -93,7 +93,7 @@ void CreateTrainingSaveData() {
 void gdGameData::CreateManagers() {
     g_pAssetRootMgr = new atSingleton<gdAssetRootMgr>;
     g_pZoneSequences = new ControllerSequenceSet[ControllerSequenceSet::kSetCount];
-    g_pInputDataMgr = new atSingleton<ControllerRecords>;
+    g_pInputDataMgr = new atSingleton<gdInputDataMgr>;
     g_pVibMgr = new atSingleton<gdVibMgr>;
     g_ballTuning = new atSingleton<gdBallFudgeMgr>;
     Reset();
@@ -184,7 +184,7 @@ void gdGameData::Load() {
 void gdGameData::DeleteManagers() {
     g_pReplayMgr->StopThread();
     g_pPortraits->Free();
-    for (ControllerRecord& record : g_pInputDataMgr->m_records) {
+    for (gdInputData& record : g_pInputDataMgr->m_records) {
         delete record.m_pReservedRecord;  // its destructor @ 0x821E0C38
     }
 

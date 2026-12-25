@@ -113,15 +113,15 @@ static void LoadSettings() {
         return;
     }
     auto* pStream =
-        static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, g_audDriverSettingsName, "xgs", 0, 1));
+        static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, g_audDriverSettingsName, "xgs", 0, 1));
     if (pStream == nullptr) {
         rage_DebugLog("xact2System: Unable to find global settings file '%s'", g_audDriverSettingsName);
         return;
     }
     s_settingsSize = pStream->m_pDevice->Size(pStream->m_handle);
     s_pSettingsData = audSampleAlloc(s_settingsSize, kNoAlignment, nullptr);
-    fiStreamBuf_Read(pStream, s_pSettingsData, s_settingsSize);
-    fiStreamBuf_Close(pStream);
+    fiStream_Read(pStream, s_pSettingsData, s_settingsSize);
+    fiStream_Close(pStream);
 }
 
 static void CreateMainSubmix() {

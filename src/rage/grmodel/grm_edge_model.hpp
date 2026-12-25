@@ -13,6 +13,8 @@
 namespace rage { struct ResourceMap; }
 using grcResourceMap = rage::ResourceMap;
 
+namespace rage {
+
 /** Edges and the triangles that they separate, in packets of limited size. [vtable @ 0x8206A070] 60 bytes. */
 class grmEdgeModel : public rage::datBase {
 public:
@@ -56,11 +58,11 @@ public:
 
     /** Loads an *.em file, in text or in binary form. Returns null if it is neither. The name can have up to 39
      *  characters. @ 0x82375F40 */
-    static grmEdgeModel* Create(fiStreamBuf* pStream, const char* pName);
+    static grmEdgeModel* Create(fiStream* pStream, const char* pName);
 
     /** Reads the edges and divides them into packets. The alternate allocator of the thread is selected
      *  afterwards. @ 0x823764A0 */
-    void Load(rage::fiAsciiTokenizer& tokenizer);
+    void Load(rage::fiBaseTokenizer& tokenizer);
 
     bool    m_bIsOptimized;    // +0x04  from the file
     Packet* m_pPackets;        // +0x08
@@ -68,3 +70,7 @@ public:
     char    m_name[40];        // +0x10
     int32_t m_boneCount;       // +0x38
 };
+
+}  // namespace rage
+
+using rage::grmEdgeModel;

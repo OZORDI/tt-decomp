@@ -14,7 +14,10 @@
 #include "platform/layout.h"
 #include "scene/sg_node.hpp"
 
+namespace rage {
 class grcTexture;
+}
+using rage::grcTexture;
 
 /** All emitters that were made from one file. 136 bytes. The name is ours. */
 struct fxEffect {
@@ -65,7 +68,7 @@ struct fxSpecialFx : sgNode, pongRenderable {
     fxSpecialFx() { g_pSpecialFx = this; }
     ~fxSpecialFx() override;                             // [0]  @ 0x82427050 (body 0x824270A0)
     bool IsType(uint32_t typeId) const override;         // [20] @ 0x82426F08
-    void RegisterFields() override {}                    // [21]
+    void AddValues() override {}                    // [21]
     const char* GetTypeName() const override;            // [22] @ 0x82426F40
     void Initialize() override;                          // [23] @ 0x82427408
     void Reset() override;                               // [25] @ 0x824274E8

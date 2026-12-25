@@ -59,8 +59,8 @@ const char* hitTipData::GetTypeName() const {
     return "HitTip";
 }
 
-/** hitTipData::RegisterFields @ 0x821F21D0 | size: 0xC8 */
-void hitTipData::RegisterFields() {
+/** hitTipData::AddValues @ 0x821F21D0 | size: 0xC8 */
+void hitTipData::AddValues() {
     xmlDataNode* const node = this;
     RegisterSerializedField(node, "Type", &m_type, &g_hitTipFieldType, 0);
     RegisterCounts(node, m_counts);
@@ -97,8 +97,8 @@ const char* serveTipData::GetTypeName() const {
     return "ServeTip";
 }
 
-/** serveTipData::RegisterFields @ 0x821F2368 | size: 0xA8 */
-void serveTipData::RegisterFields() {
+/** serveTipData::AddValues @ 0x821F2368 | size: 0xA8 */
+void serveTipData::AddValues() {
     xmlDataNode* const node = this;
     RegisterSerializedField(node, "Type", &m_type, &g_serveTipFieldType, 0);
     RegisterCounts(node, m_counts);
@@ -131,8 +131,8 @@ const char* focusMeterTipData::GetTypeName() const {
     return "FocusMeterTip";
 }
 
-/** focusMeterTipData::RegisterFields @ 0x821F24E0 | size: 0x6C */
-void focusMeterTipData::RegisterFields() {
+/** focusMeterTipData::AddValues @ 0x821F24E0 | size: 0x6C */
+void focusMeterTipData::AddValues() {
     RegisterSerializedField(static_cast<xmlDataNode*>(this), "FocusMeterFills", &m_focusMeterFills, &g_xmlType_Int, 0);
     RegisterSerializedField(static_cast<xmlDataNode*>(this), "FocusShotsUsed", &m_focusShotsUsed, &g_xmlType_Int, 0);
 }
@@ -160,8 +160,8 @@ const char* forcedFromTableCenterTipData::GetTypeName() const {
     return "ForcedFromTableCenterTip";
 }
 
-/** forcedFromTableCenterTipData::RegisterFields @ 0x821F2608 | size: 0x1C */
-void forcedFromTableCenterTipData::RegisterFields() {
+/** forcedFromTableCenterTipData::AddValues @ 0x821F2608 | size: 0x1C */
+void forcedFromTableCenterTipData::AddValues() {
     RegisterSerializedField(static_cast<xmlDataNode*>(this), "AtLeastPointLost", &m_atLeastPointLost, &g_xmlType_Int, 0);
 }
 
@@ -192,8 +192,8 @@ const char* noSoftShotsTipData::GetTypeName() const {
     return "NoSoftShotsTip";
 }
 
-/** noSoftShotsTipData::RegisterFields @ 0x821F26C0 | size: 0x6C */
-void noSoftShotsTipData::RegisterFields() {
+/** noSoftShotsTipData::AddValues @ 0x821F26C0 | size: 0x6C */
+void noSoftShotsTipData::AddValues() {
     RegisterSerializedField(static_cast<xmlDataNode*>(this), "AtLeastGame", &m_atLeastGame, &g_xmlType_Int, 0);
     RegisterSerializedField(static_cast<xmlDataNode*>(this), "SoftShotsUsed", &m_softShotsUsed, &g_xmlType_Int, 0);
 }
@@ -221,8 +221,8 @@ const char* tooFarFromTableTipData::GetTypeName() const {
     return "TooFarFromTableTip";
 }
 
-/** tooFarFromTableTipData::RegisterFields @ 0x821F27E8 | size: 0x1C */
-void tooFarFromTableTipData::RegisterFields() {
+/** tooFarFromTableTipData::AddValues @ 0x821F27E8 | size: 0x1C */
+void tooFarFromTableTipData::AddValues() {
     RegisterSerializedField(static_cast<xmlDataNode*>(this), "TimesPerGame", &m_timesPerGame, &g_xmlType_Int, 0);
 }
 
@@ -249,8 +249,8 @@ const char* badSoftShotTipData::GetTypeName() const {
     return "BadSoftShotTip";
 }
 
-/** badSoftShotTipData::RegisterFields @ 0x821F28A0 | size: 0x1C */
-void badSoftShotTipData::RegisterFields() {
+/** badSoftShotTipData::AddValues @ 0x821F28A0 | size: 0x1C */
+void badSoftShotTipData::AddValues() {
     RegisterSerializedField(static_cast<xmlDataNode*>(this), "TimesPerMatch", &m_timesPerMatch, &g_xmlType_Int, 0);
 }
 
@@ -300,7 +300,7 @@ const char* reviewOnlyTipData::GetTypeName() const {
     return "ReviewOnlyTip";
 }
 
-/** reviewOnlyTipData::RegisterFields @ 0x821F2A48 | size: 0x1C */
-void reviewOnlyTipData::RegisterFields() {
+/** reviewOnlyTipData::AddValues @ 0x821F2A48 | size: 0x1C */
+void reviewOnlyTipData::AddValues() {
     RegisterSerializedField(static_cast<xmlDataNode*>(this), "DialogID", &m_dialogId, &g_xmlType_Int, 0);
 }

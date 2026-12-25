@@ -32,8 +32,8 @@ bool gdITZData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdITZData::RegisterFields @ 0x82213308 | size: 0xC0 */
-void gdITZData::RegisterFields() {
+/** gdITZData::AddValues @ 0x82213308 | size: 0xC0 */
+void gdITZData::AddValues() {
     RegisterSerializedField(this, "BaseHitDelta", &m_baseHitDelta, &g_floatFieldType, 0);
     RegisterSerializedField(this, "BaseLosePointDelta", &m_baseLosePointDelta, &g_floatFieldType, 0);
     RegisterSerializedField(this, "BaseITZSwingCost", &m_baseSwingCost, &g_floatFieldType, 0);

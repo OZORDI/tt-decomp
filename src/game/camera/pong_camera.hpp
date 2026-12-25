@@ -178,7 +178,7 @@ public:
     pongCameraMgr();
     ~pongCameraMgr() override;                            // [0]  @ 0x821658E0; through msgMsgSink 0x82166DB8
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x821657F8
-    void RegisterFields() override {}                     // [21]
+    void AddValues() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x82165830 (was GetKey)
     void Initialize() override;                           // [23] @ 0x82165960
     void Terminate() override;                            // [24] @ 0x82165F30 (was Destroy)
