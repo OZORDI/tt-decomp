@@ -69,7 +69,7 @@ D3DBuffer* CreateBuffer(ResourceKind kind, uint32_t size) {
     }
     D3DBuffer* const pBuffer = static_cast<D3DBuffer*>(hostHeap_AllocateZeroed(sizeof(D3DBuffer), 0));
     pBuffer->m_common = D3DResource::kD3DCreated | kind << 16 | 1;
-    pBuffer->m_unk08 = 0xFFFF0000;
+    pBuffer->m_baseFlush = 0xFFFF0000;
     pBuffer->m_address = HostAddress(pMemory);
     pBuffer->m_size = size;
     return pBuffer;
@@ -216,7 +216,7 @@ D3DResource* D3DDevice_CreateSurface(uint32_t width, uint32_t height, D3DFORMAT 
     SetFormat(*pSurface, format);
     words.m_word1 = (words.m_word1 & ~0x3Fu) | dataFormat;
     pSurface->m_common = common;
-    pSurface->m_unk08[0] = 0xFFFF0000;
+    pSurface->m_baseFlush = 0xFFFF0000;
     pSurface->m_size = tileCount * kTileBytes;
     pSurface->m_surfaceInfo = multiSample << 16;
     pSurface->m_base = firstTile & 0xFFF;

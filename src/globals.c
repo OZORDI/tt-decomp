@@ -69,7 +69,7 @@ const float g_identityMatrix[16] = {
 // CRT/Exit System Globals
 // ============================================================================
 
-uint8_t g_allocatorInitFlag = 0;
+uint32_t g_allocatorInitFlag = 0;
 
 void** g_atexit_table_cur = NULL;
 void** g_atexit_table_start = NULL;

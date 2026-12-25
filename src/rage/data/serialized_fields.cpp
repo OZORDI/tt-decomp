@@ -125,12 +125,6 @@ void RegisterSerializedField(void* obj, const char* name, void* field, const voi
     RegisterField(name, field, type);
 }
 
-void sub_821A8F58(void* obj, const char* name, void* field, void* type, int flags) {
-    (void)obj;
-    (void)flags;
-    RegisterField(name, field, type);
-}
-
 /**
  * ClearSerializedFields @ 0x821A8988 | size: 0xBC
  *
