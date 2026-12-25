@@ -19,7 +19,7 @@ extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88
 namespace rage { bool ph_TestCollisionBit9(); }   // @ 0x8228C1C8
 
 /** @ 0x82290F78 | size: 0x8C */
-phBoundGeometry::phBoundGeometry() : m_pMaterials(0), m_currentMaterial(0), m_materialCount(0), m_unkA9() {
+phBoundGeometry::phBoundGeometry() : m_pMaterials(0), m_currentMaterial(0), m_materialCount(0), m_padA9() {
     m_type = PH_BOUND_GEOMETRY;
 }
 

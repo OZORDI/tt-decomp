@@ -130,7 +130,7 @@ void SpectatorNetworkClient::OnSwingStarted(netBitBuffer& buffer) {
 
 void SpectatorNetworkClient::OnJunkSwingStarted(netBitBuffer& buffer) {
     auto* message = ReceiveDelayed<JunkSwingStartedMessage>(buffer);
-    message->m_unk09 = true;
+    message->m_startsAtOnce = true;
     pongnet::GetClock()->Add(message);
     SendToSpectators(*message, 0);
 }

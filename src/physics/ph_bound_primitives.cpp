@@ -15,7 +15,7 @@ extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1, bounds are only released 
 phBound::phBound()
     : m_type(PH_BOUND_UNSET), m_hasCentroidOffset(false), m_hasCGOffset(false), m_updatesWorldSpace(false),
       m_radiusAboutCentroid(0.0f), m_radiusAboutOrigin(0.0f), m_boxMax(), m_boxMin(), m_centroidOffset(),
-      m_cgOffset(), m_refCount(1), m_unk62() {}
+      m_cgOffset(), m_refCount(1), m_pad62() {}
 
 /** @ 0x8228CEE0 | size: 0x94 */
 int phBound::Release(bool destroy) {

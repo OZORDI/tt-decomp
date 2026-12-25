@@ -5,10 +5,17 @@
 
 #include "rage/animation/anim_player.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/at_map.hpp"
 #include "rage/debug_log.h"
 
 #include <cmath>
 #include <cstring>
+
+/**
+ * A map with texts as its keys. Nothing in the game fills it; at the end of the program it is destroyed @ 0x8224D458.
+ * The type of the values and the name are a guess: the code only shows 4 bytes that are not freed.
+ */
+static rage::atMap<atString, AnimClip*> s_clipsByName;    // @ 0x82619D10
 
 extern float g_frameTimer[];  // @ 0x825CAEB8  [2] is the frame time, 1/60 at start
 

@@ -199,7 +199,7 @@ cvCurve<T>::~cvCurve() {
 
 template <class T>
 void cvCurve<T>::Serialize(rage::datSerialize& stream) {
-    stream.UnsignedChar(m_unk04);
+    stream.UnsignedChar(m_type);
     stream.Bool(m_isLooping);
     rage::datSerializeArray<T, uint16_t> points = {m_points, &m_points, &m_pointCount, m_pointCount};
     SerializeElements(stream, points);

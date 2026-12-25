@@ -97,7 +97,7 @@ struct FrameClock {
     uint32_t m_isFixed;          // +0x2C  the frame time does not follow the real time
     uint8_t  m_unk30;
     uint8_t  m_unk31;            // +0x31
-    uint8_t  m_unk32[2];
+    uint8_t  m_pad32[2];
     uint32_t m_fixedStepCount;   // +0x34  0 for real time
 };
 PH_CHECK_OFFSET(FrameClock, m_fixedStepCount, 0x34);

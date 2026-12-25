@@ -61,7 +61,7 @@ struct replayBallTrack {
     replayBallSample* SampleWithBounces(float time);
 
     replayBallRing m_ring;          // +0x0000
-    uint8_t           m_unkA8CC[4];
+    uint8_t           m_padA8CC[4];
     replayBallSample     m_sample;  // +0xA8D0
 };
 static_assert(sizeof(replayBallTrack) == 0xA900, "replayBallTrack size");

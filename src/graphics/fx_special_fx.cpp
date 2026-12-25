@@ -161,8 +161,8 @@ rmPtxEmitter* fxSpecialFx::TakeEmitter(const char* pName, int32_t /*unused1*/, i
     }
     for (int i = 0; i < pEffect->m_instances.GetCount(); ++i) {
         fxEffect::Instance& instance = *pEffect->m_instances[i];
-        if (!instance.m_unk00 && !instance.m_isUsed) {
-            instance.m_unk00 = true;
+        if (!instance.m_isTaken && !instance.m_isUsed) {
+            instance.m_isTaken = true;
             instance.m_isUsed = true;
             return instance.m_pEmitter;
         }

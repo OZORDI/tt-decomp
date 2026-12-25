@@ -85,14 +85,14 @@ void cmMetafileTuningSet::AddTuning(cmTuningType type, cmTuningDescription* pDes
     pDescription->m_pName = rage_strDuplicate(name);
     pDescription->m_type = type;
     if (type == CM_TUNING_FLOAT || type == CM_TUNING_INT || type == CM_TUNING_BOOL || type == CM_TUNING_VECTOR) {
-        for (float& number : pDescription->m_unk08) {
-            number = tokenizer.GetFloat();
-        }
+        pDescription->m_min = tokenizer.GetFloat();
+        pDescription->m_max = tokenizer.GetFloat();
+        pDescription->m_step = tokenizer.GetFloat();
         tokenizer.SkipLine();
     } else {
-        pDescription->m_unk08[2] = 0.0f;
-        pDescription->m_unk08[1] = 0.0f;
-        pDescription->m_unk08[0] = 0.0f;
+        pDescription->m_step = 0.0f;
+        pDescription->m_max = 0.0f;
+        pDescription->m_min = 0.0f;
     }
 
     SetCount(index + 1);

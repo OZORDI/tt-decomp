@@ -245,7 +245,7 @@ bool SinglesNetworkClient::OnPlayerEvent(const pongGameEvent& event) {
     case msgNet::kJunkSwingStarted: {
         const PooledMessage<JunkSwingStartedMessage> message;
         message->m_playerIndex = NetworkIndex(PlayerOf(event));
-        message->m_unk09 = 0;
+        message->m_startsAtOnce = 0;
         message->m_time = pongnet::GetFrameTime();
         SendToAll(*message, 0);
         return true;

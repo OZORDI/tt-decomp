@@ -90,7 +90,6 @@ static float GetRefreshRate() {
     return mode.m_refreshRate;
 }
 
-shShell::shShell() = default;
 shShell::~shShell() = default;
 
 // ─────────────────────────────────────────────────────────────────────────────

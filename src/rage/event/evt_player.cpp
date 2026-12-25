@@ -123,7 +123,7 @@ void evtSet_ResourceConstruct(evtSetLayout* set, const grcResourceMap* map) {
         evtInstanceLayout* event = phGuestPtr<evtInstanceLayout>(phGuestPtr<uint32_t>(set->m_pEvents)[i]);
         evtTypeLayout* type = evtType_FindByHash(event->m_typeNameHash);
         typedef void (*PlaceFunction)(evtFunctionLayout*, evtInstanceLayout*, const grcResourceMap*);
-        reinterpret_cast<PlaceFunction>(HostPointer(type->m_place.m_pFunction))(&type->m_place, event, map);
+        reinterpret_cast<PlaceFunction>(HostPointer(type->m_place.m_pInvoke))(&type->m_place, event, map);
         event->m_pType = phGuestAddress(type);
         event->m_typeNameHash = ComputeHash(type->m_name);
     }
@@ -162,7 +162,7 @@ void evtSet_CopyFrom(evtSetLayout* set, const evtSetLayout* from) {
     for (int i = 0; i < from->m_count; i++) {
         const uint32_t* const source = &phGuestPtr<const uint32_t>(from->m_pEvents)[i];
         evtTypeLayout* const type = phGuestPtr<evtTypeLayout>(phGuestPtr<const evtInstanceLayout>(*source)->m_pType);
-        const Create create = reinterpret_cast<Create>(HostPointer(type->m_create.m_pFunction));
+        const Create create = reinterpret_cast<Create>(HostPointer(type->m_create.m_pInvoke));
         evtInstanceLayout* const event = create(&type->m_create);
         event->m_pType = phGuestAddress(type);
         event->m_typeNameHash = ComputeHash(type->m_name);

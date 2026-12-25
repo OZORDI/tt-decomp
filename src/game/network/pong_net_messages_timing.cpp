@@ -134,11 +134,11 @@ void ForceSessionTimeSyncMessage::Print() {
 /** TimedGameUpdateTimerMessage::Read @ 0x823B7C00 | size: 0x68 */
 void TimedGameUpdateTimerMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    buffer.ReadFloat(&m_unk08);
+    buffer.ReadFloat(&m_timer);
 }
 
 /** TimedGameUpdateTimerMessage::Write @ 0x823B7C68 | size: 0x4C */
 void TimedGameUpdateTimerMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendFloat(m_unk08);
+    buffer.AppendFloat(m_timer);
 }
