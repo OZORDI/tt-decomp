@@ -827,7 +827,7 @@ void pongFrontendContext::Process(const pongMessage* message) {
         break;
     }
     case msgGame::kLoadPlayerDone:
-        m_framesStalled[GetPlayer(message)] = 0;
+        m_clips[GetPlayer(message)] = CLIP_IDLE;
         break;
     case msgPlyr::kEmoteAnimDone: {
         const int slot = GetPlayer(message);

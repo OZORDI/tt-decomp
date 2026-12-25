@@ -71,6 +71,12 @@ set(SOURCES
     src/platform/stand_in_objects.cpp
     src/platform/host_ball_test.cpp
     src/platform/audio.cpp
+    src/platform/host_mixer.cpp
+    src/platform/host_xma.c
+    src/platform/sound_source.cpp
+    src/platform/xact_functions.cpp
+    src/platform/xact_interface.cpp
+    src/platform/xact_voices.cpp
     src/platform/button_script.cpp
     src/platform/system.c
 
@@ -826,10 +832,18 @@ set(LIBRARY_SOURCES
     src/rage/audio/xaudio_api.cpp
     src/xam/voice_chat.c
     src/xdk/xact/xact_effect_parameter.cpp
+    src/xdk/xact/xact_engine.cpp
+    src/xdk/xact/xact_memory_wave_bank.cpp
+    src/xdk/xact/xact_notifications.cpp
+    src/xdk/xact/xact_parameter_event.cpp
     src/xdk/xact/xact_play_event.cpp
     src/xdk/xact/xact_rpc_curve.cpp
+    src/xdk/xact/xact_settings.cpp
+    src/xdk/xact/xact_sound_bank.cpp
     src/xdk/xact/xact_streaming_bank.cpp
     src/xdk/xact/xact_streaming_wave.cpp
+    src/xdk/xact/xact_varied_play_event.cpp
+    src/xdk/xact/xact_wave_events.cpp
     src/xdk/xact/xact_wave_instance.cpp
 )
 add_library(tt_library_code STATIC ${LIBRARY_SOURCES})
@@ -948,6 +962,20 @@ target_link_libraries(${PROJECT_NAME}
 )
 if(NOT APPLE)
     target_link_libraries(${PROJECT_NAME} ${OPENGL_LIBRARIES} GLEW::GLEW)
+endif()
+
+# The decoder for XMA, the format of most sounds: libavcodec of FFmpeg. Without it the game runs and these sounds are silent.
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    find_package(PkgConfig)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(AVCODEC IMPORTED_TARGET libavcodec libavutil)
+    endif()
+endif()
+if(AVCODEC_FOUND)
+    set_source_files_properties(src/platform/host_xma.c PROPERTIES COMPILE_DEFINITIONS TT_HAS_LIBAVCODEC=1)
+    target_link_libraries(${PROJECT_NAME} PkgConfig::AVCODEC)
+else()
+    message(WARNING "libavcodec was not found: the sounds in XMA will be silent")
 endif()
 
 # Platform-specific linking

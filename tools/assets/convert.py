@@ -30,6 +30,8 @@ from .store import Store
 
 VERSION = 2             # to be raised when a change of the converter changes what it writes; the game wants the same number
 MARK = 0x54544356       # "TTCV" at +0x10 of a converted resource file, a word that the game does not read
+SOUNDS = "audio"        # the folder of the sound banks: the game opens that archive itself, see src/platform/apple/host_assets.cpp
+FIRST = "assets/assets.rpf"     # the game does not start without the files in it
 LIMIT = 0xFFFFFFFF      # the game keeps the places of the files in 32 bits
 
 # The class of the first object, by the path of the file
@@ -64,6 +66,9 @@ class Converter:
         if different:
             raise SystemExit(f"macOS and iOS lay out {len(different)} classes differently ({different[:3]}): this needs two sets")
 
+    def is_wanted(self, path):
+        return not self.wanted or any(all(part in path for part in w.split("/")) for w in self.wanted)
+
     def is_new(self, path, source):
         old = self.store.files.get(path)
         return (old is not None and old["source"] == source and old["converter"] == VERSION and old["rules"] == RULES
@@ -90,7 +95,7 @@ class Converter:
             self.missing[path.split("/")[-3] if path.count("/") > 2 else path] += 1
             return None
         source = hashlib.sha256(stored).hexdigest()
-        if self.wanted and not any(all(part in path for part in w.split("/")) for w in self.wanted):
+        if not self.is_wanted(path):
             # One outdated file would make the game refuse the whole archive, so what was there is converted again.
             if path not in self.store.files or self.is_new(path, source):
                 self.count["not asked for"] += 1
@@ -181,9 +186,11 @@ def main():
     parser.add_argument("--game", type=Path, default=ROOT / "gamefiles")
     parser.add_argument("--output", type=Path, default=OUTPUT / "assets")
     options = parser.parse_args()
-    archives = sorted(p for p in (options.game / "assets").rglob("*") if p.suffix.lower() == ".rpf")
+    assets = options.game / "assets"
+    archives = sorted(p for p in assets.rglob("*")
+                      if p.suffix.lower() == ".rpf" and p.relative_to(assets).parts[0].lower() != SOUNDS)
     if not archives:
-        raise SystemExit(f"no archives in {options.game / 'assets'}")
+        raise SystemExit(f"no archives in {assets}")
     if options.list:
         kinds = Counter()
         for path in archives:
@@ -196,6 +203,8 @@ def main():
         return
     started = time.time()
     converter = Converter(Store(options.output), options.wanted, options.check)
+    if not converter.is_wanted(FIRST) and not any(name.startswith(FIRST) for name in converter.store.files):
+        raise SystemExit(f"nothing of {FIRST} is converted yet, and the game does not start without it: name it too")
     for path in archives:
         name = path.relative_to(options.game).as_posix()
         try:

@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 
 namespace xact {
@@ -62,5 +63,33 @@ inline constexpr int32_t kVolumeLevels[256] = {
     336, 344, 351, 359, 367, 375, 383, 390, 398, 406, 413, 421, 428, 436, 443, 451, 458, 465, 473, 480, 487, 495, 502,
     509, 516, 523, 531, 538, 545, 552, 559, 566, 573, 579, 586, 593, 600,
 };
+
+/** 1/100 dB to a factor. The most is 64 dB. */
+inline float LevelToFactor(float level) {
+    constexpr int32_t kMaxLevel = 6400;
+
+    int32_t hundredths = static_cast<int32_t>(level);
+    if (hundredths > kMaxLevel) {
+        hundredths = kMaxLevel;
+    }
+    return static_cast<float>(std::pow(10.0, hundredths * 0.0005));
+}
+
+/** 1/100 semitones to octaves, at most two up or down. */
+inline float CentsToPitch(float cents) {
+    constexpr int16_t kMaxCents = 2400;
+
+    const auto rounded = static_cast<int16_t>(static_cast<int32_t>(cents));
+    if (rounded >= kMaxCents) {
+        return 2.0f;
+    }
+    if (rounded <= -kMaxCents) {
+        return -2.0f;
+    }
+    return static_cast<float>(rounded) * (1.0f / 1200.0f);
+}
+
+/** Octaves to 1/100 semitones. */
+uint16_t PitchToCents(float pitch);  // @ 0x82452278
 
 }  // namespace xact

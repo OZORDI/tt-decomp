@@ -279,10 +279,9 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
         }
 
         case msgGame::kServeToss: {
-            const int32_t playerId = message.GetPlayerID();
-            const bool isPosZ = GetCourtSide(playerId) == 0;
+            const bool isPosZ = GetCourtSide(message.GetPlayerID()) == 0;
             m_lastHitter = isPosZ;
-            const pcrPlayback* const pServe = PlaybackOf(playerId);
+            const pcrPlayback* const pServe = PlaybackOf(message.GetPlayerID());
             if (pServe->m_endTime > GetTime() && pServe->m_isServe) {
                 g_swapNearFar = pServe->m_isKindOne ? !isPosZ : isPosZ;
                 GetMatchCamera()->m_isLineParityNegX = g_swapNearFar;

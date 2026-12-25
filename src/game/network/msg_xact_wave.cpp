@@ -154,7 +154,7 @@ Result WaveEntry::GetLoops(WaveBuffer* buffer) const {
     }
     const auto* source = &m_loopStart;
     for (uint32_t i = 0; i < count; ++i, source += 2) {
-        WaveBuffer::Loop& loop = buffer->m_loops[i];
+        WaveLoop& loop = buffer->m_loops[i];
         loop.m_start = source[0];
         loop.m_length = source[1] >> 4;
         loop.m_subframeEnd = (source[1] >> 2) & 3;
@@ -331,17 +331,17 @@ uint32_t WaveBank::GetStreamBufferSize(const WaveEntry& entry) {
 
 /**
  * WaveBank::AllocateStreamBuffers @ 0x82458218 | size: 0x2D4
- * A wave that fits in two buffers' worth of memory (three with `allowSingle`)
+ * A wave that fits in two buffers' worth of memory (three if it is repeated)
  * is loaded whole into one buffer; longer ones alternate between two.
  */
 Result WaveBank::AllocateStreamBuffers(uint16_t index, GuestPtr<WaveBuffer>* first,
-                                       GuestPtr<WaveBuffer>* second, bool allowSingle) {
+                                       GuestPtr<WaveBuffer>* second, uint8_t loopCount) {
     WaveReference wave = {};
     GetWave(index, &wave);
     const uint32_t playLength = wave.m_entry.GetPlayLength();
     uint32_t bufferSize = GetStreamBufferSize(wave.m_entry);
     int32_t bufferCount = 2;
-    if (playLength <= bufferSize * 2 || (allowSingle && playLength <= bufferSize * 3)) {
+    if (playLength <= bufferSize * 2 || (loopCount != 0 && playLength <= bufferSize * 3)) {
         bufferCount = 1;
         bufferSize = RoundUpToSector(playLength);
     }
@@ -357,13 +357,13 @@ Result WaveBank::AllocateStreamBuffers(uint16_t index, GuestPtr<WaveBuffer>* fir
         }
     }
     if (result >= 0) {
-        if (allowSingle && bufferCount == 1) {
-            result = buffers[0]->Allocate(bufferSize, allowSingle);
+        if (loopCount != 0 && bufferCount == 1) {
+            result = buffers[0]->Allocate(bufferSize, loopCount);
             // Fills in the loop fields; its own result is ignored.
             wave.m_entry.GetLoops(buffers[0]);
         } else {
             for (int32_t i = 0; i < bufferCount && result >= 0; ++i) {
-                result = buffers[i]->Allocate(bufferSize, false);
+                result = buffers[i]->Allocate(bufferSize, 0);
             }
         }
     }
@@ -423,7 +423,7 @@ Result WaveBank::GetLoopBuffer(uint16_t index, GuestPtr<WaveBuffer>* result) {
         return kOutOfMemory;
     }
     WaveBuffer* buffer = static_cast<WaveBuffer*>(memory)->Construct();
-    Result status = buffer->Allocate(bufferSize, false);
+    Result status = buffer->Allocate(bufferSize, 0);
     if (status < 0) {
         return status;  // the original leaks `buffer` here
     }
@@ -481,14 +481,14 @@ void WaveBuffer::FreeMemory() {
 }
 
 /** WaveBuffer::Allocate @ 0x8245BFC0 | size: 0x70 */
-Result WaveBuffer::Allocate(uint32_t size, bool isLoop) {
+Result WaveBuffer::Allocate(uint32_t size, uint8_t loopCount) {
     m_pMemory = XMemAlloc(size, kMemTagWaveData);
     if (m_pMemory == nullptr) {
         return kOutOfMemory;
     }
     m_pData = 0;
     m_byteCount = size;
-    m_loopCount = isLoop ? 1 : 0;
+    m_loopCount = loopCount;
     m_pContext = ToGuest(&m_pWaveInstance);
     m_capacity = size;
     return kOk;
