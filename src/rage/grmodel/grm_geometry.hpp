@@ -8,6 +8,7 @@
 
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_vertex_buffer.hpp"
+#include "platform/layout.h"
 #include "rage/resource_pointer.hpp"
 
 namespace rage { struct ResourceMap; }
@@ -129,7 +130,5 @@ struct grmGeometry {
 
 extern "C" int32_t g_grmMemExportFrameCount;    // @ 0x825C9A6C
 
-#if defined(__powerpc__)
-static_assert(sizeof(grmGeometryBuffers) == 72, "size of grmGeometryBuffers");
-static_assert(sizeof(grmGeometry) == 40, "size of grmGeometry");
-#endif
+TT_ASSERT_SIZE(grmGeometryBuffers, 72);
+TT_ASSERT_SIZE(grmGeometry, 40);

@@ -46,7 +46,8 @@ void UseAssetVersions(const assetVersions& versions) {
     g_shellHudVersion = versions.m_shellHud;
     g_controllerHudVersion = versions.m_controllerHud;
     g_unlocksHudVersion = versions.m_unlocksHud;
-    // A fault of the original: the comma makes the last line of the text an argument of its own.
+    // The comma in front of the last line makes that line the first argument, so that every number is shown one line
+    // too low.
     rage_DebugLog("got asset version numbers:\n"
                   "          levels: %d\n"
                   "  level ambients: %d\n"
@@ -73,11 +74,10 @@ void UseAssetVersions(const assetVersions& versions) {
                   "     unlocks hud: %d\n",
                   versions.m_level, versions.m_levelAmbient, versions.m_charAmbient, versions.m_frontEnd,
                   versions.m_pauseMenu, versions.m_dialogMenu, versions.m_hud, versions.m_loadingScreen,
-                  versions.m_creditsScreen, versions.m_leaderboard, versions.m_bootScreen,
-                  versions.m_legalScreen, versions.m_propPaddle, versions.m_crowdAmbient,
-                  versions.m_instCrowdAmbient, versions.m_charViewMenu, versions.m_trainingPopUp,
-                  versions.m_trainingHud, versions.m_subTitleHud, versions.m_listHud, versions.m_shellHud,
-                  versions.m_controllerHud, versions.m_unlocksHud);
+                  versions.m_creditsScreen, versions.m_leaderboard, versions.m_bootScreen, versions.m_legalScreen,
+                  versions.m_propPaddle, versions.m_crowdAmbient, versions.m_instCrowdAmbient, versions.m_charViewMenu,
+                  versions.m_trainingPopUp, versions.m_trainingHud, versions.m_subTitleHud, versions.m_listHud,
+                  versions.m_shellHud, versions.m_controllerHud, versions.m_unlocksHud);
 }
 
 void UseCharacterVersions(const assetVersionsChar& versions) {

@@ -241,9 +241,9 @@ extern "C" bool IsInsideCourtBox(const vec3* pos) {
 /**
  * pongPlayer_ForgetStick @ 0x821962C0 | size: 0x88
  *
- * Finishes the reset that m_isStickRemembered marks as pending, then sets the byte at
- * +0x86 of the creature's mover to `enable`. Enabling also clears the vector
- * at +0xD0 of that mover.
+ * Finishes the reset that m_isStickRemembered marks as pending, then sets
+ * m_isStickForgotten of the creature's mover to `enable`. Enabling also clears
+ * m_reservedVector of that mover.
  */
 extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable) {
     if (self->m_isStickRemembered) {
@@ -260,9 +260,9 @@ extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable) {
 
     pongMover* const mover = self->m_creature->m_mover;
     if (enable) {
-        reinterpret_cast<vec3&>(mover->m_unkD0) = {};
-        mover->m_unk86 = 1;
+        reinterpret_cast<vec3&>(mover->m_reservedVector) = {};
+        mover->m_isStickForgotten = 1;
     } else {
-        mover->m_unk86 = 0;
+        mover->m_isStickForgotten = 0;
     }
 }

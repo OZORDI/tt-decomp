@@ -255,10 +255,17 @@ bool rlSession::CanChangeFlags(uint32_t flags, const rlSessionInfo* info) const 
         rage_DebugLog("Cannot change flags - owner:\"%s\" is not online", m_pOwner->GetName());
         return false;
     }
-    // The original has another message for the second case, but a mistake keeps it from being used.
-    if (!isModifiable && (!IsIdle() || (m_isArbitrated && m_startCount != 0))) {
-        rage_DebugLog("These flags:0x%08x can only be changed on an idle session", flags);
-        return false;
+    if (!isModifiable) {
+        if (!IsIdle() || (m_isArbitrated && m_startCount != 0)) {
+            rage_DebugLog("These flags:0x%08x can only be changed on an idle session", flags);
+            return false;
+        }
+        // Never true: the condition above already has this case.
+        if (m_isArbitrated && m_startCount > 0) {
+            rage_DebugLog(
+                "These flags:0x%08x cannot be changed on an arbitrated session that has already started", flags);
+            return false;
+        }
     }
     return true;
 }

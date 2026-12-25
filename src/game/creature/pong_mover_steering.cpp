@@ -13,6 +13,7 @@
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 
@@ -55,7 +56,7 @@ const vec3& GetPosition(const pongMover* mover) {
 }  // namespace
 
 /**
- * pongMover_GetTargetShare @ 0x820CB598 | size: 0x58 (was ph_GetCapsuleRadius)
+ * pongMover_GetTargetShare @ 0x820CB598 | size: 0x58
  *
  * Share of the way to the target in the movement; the stick has the rest. It is
  * 1 while the target is held or a callback steers.
@@ -69,7 +70,7 @@ float pongMover_GetTargetShare(const pongMover* mover) {
 }
 
 /**
- * pongMover_CalcVelocityTo @ 0x820CA9A0 | size: 0x1A8 (was phBoundCapsule_A9A0_g)
+ * pongMover_CalcVelocityTo @ 0x820CA9A0 | size: 0x1A8
  *
  * Velocity from one point to another: the highest speed far away, less near
  * the target.
@@ -80,13 +81,7 @@ vec3* pongMover_CalcVelocityTo(vec3* out, const pongMover* mover, const vec3* fr
     out->x = out->y = out->z = 0.0f;
     const float distance = sqrtf(way.x * way.x + way.z * way.z);
     const float timeLeft = mover->m_timeLeft;
-    // With the step of refinement of the original: a way too long for its square gives NaN and not 0.
-    const float lengthSquared = way.x * way.x + way.y * way.y + way.z * way.z;
-    float inverseLength = 0.0f;
-    if (lengthSquared != 0.0f) {
-        const float estimate = 1.0f / sqrtf(lengthSquared);
-        inverseLength = estimate + estimate * 0.5f * (1.0f - lengthSquared * estimate * estimate);
-    }
+    const float inverseLength = rage::RefinedInverseRoot(way.x * way.x + way.y * way.y + way.z * way.z);
     *out = { way.x * inverseLength, way.y * inverseLength, way.z * inverseLength, way.w * inverseLength };
 
     float share;
@@ -106,7 +101,7 @@ vec3* pongMover_CalcVelocityTo(vec3* out, const pongMover* mover, const vec3* fr
 }
 
 /**
- * pongMover_GetTargetVelocity @ 0x820CA640 | size: 0x14C (was phBoundCapsule_A640_g)
+ * pongMover_GetTargetVelocity @ 0x820CA640 | size: 0x14C
  *
  * Velocity to m_posX and m_posZ. The mover keeps its movement while the target
  * has no share, and stops when it has arrived.
@@ -137,7 +132,7 @@ vec3* pongMover_GetTargetVelocity(vec3* out, pongMover* mover) {
 }
 
 /**
- * pongMover_GetDirectTargetVelocity @ 0x820CA790 | size: 0x20C (was phBoundCapsule_A790_g)
+ * pongMover_GetDirectTargetVelocity @ 0x820CA790 | size: 0x20C
  *
  * Velocity that reaches m_posX and m_posZ in the next step, unless that is too
  * fast. m_steeringCallback can replace the calculation.
@@ -171,7 +166,7 @@ vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover) {
 }
 
 /**
- * pongMover_UpdateSpeedUp @ 0x820CA390 | size: 0xF4 (was game_A390)
+ * pongMover_UpdateSpeedUp @ 0x820CA390 | size: 0xF4
  *
  * m_isSpeedingUp is set once the stick was let go for a moment. It ends, and
  * with it the acceleration of m_usesSpeedUpAcceleration, when the player has moved for
@@ -212,7 +207,7 @@ void pongMover_UpdateSpeedUp(pongMover* mover) {
 }
 
 /**
- * pongMover_LimitAtAreaEdge @ 0x820CA488 | size: 0x1B4 (was phBoundCapsule_A488_g)
+ * pongMover_LimitAtAreaEdge @ 0x820CA488 | size: 0x1B4
  *
  * Lowers a velocity so that the creature can still stop before it leaves the
  * area of its player.

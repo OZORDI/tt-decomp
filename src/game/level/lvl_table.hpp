@@ -9,6 +9,7 @@
 
 #include "physics/environment_cloth.hpp"
 #include "physics/ph_collider.hpp"
+#include "platform/layout.h"
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "scene/sg_physical.hpp"
 
@@ -84,8 +85,8 @@ private:
     void SetSphereRadius(float radius);
     phBoundSphere* SphereBound() const;
 };
-static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_hitPosition) == 0x80, "lvlTable");
-static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_penetrationVar) == 0xAC, "lvlTable");
-static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_pCloths) == 0xDC, "lvlTable");
-static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_instances) == 0xEC, "lvlTable");
-static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_pSphereArchetype) == 0x108, "lvlTable");
+TT_ASSERT_OFFSET(lvlTable, m_hitPosition, 0x80);
+TT_ASSERT_OFFSET(lvlTable, m_penetrationVar, 0xAC);
+TT_ASSERT_OFFSET(lvlTable, m_pCloths, 0xDC);
+TT_ASSERT_OFFSET(lvlTable, m_instances, 0xEC);
+TT_ASSERT_OFFSET(lvlTable, m_pSphereArchetype, 0x108);
