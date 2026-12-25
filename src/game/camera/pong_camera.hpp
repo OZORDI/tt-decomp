@@ -202,14 +202,15 @@ public:
     /** How far what m_focusTarget tells is from the camera. @ 0x82166370 */
     float GetFocusDistance() const;
 
-    cameraViewport*   m_pViewport = nullptr;              // +0x14
-    cameraViewport*   m_pFrameViewports = nullptr;        // +0x18  one for each buffered frame
-    int32_t           m_currentCamera = 0;                // +0x1C
-    camBaseCS*        m_pCameras[kCameraCount] = {};      // +0x20  see Camera
-    camViewCS*        m_pView = nullptr;                  // +0x28
-    pongCineCamMgr*   m_pCinematics = nullptr;            // +0x2C
-    CMtoCSAdapter*    m_pMatchCamera = nullptr;           // +0x30  same as m_pCameras[0]
-    pongCMCamera*     m_pCMCamera = nullptr;              // +0x34
+    // Set by Initialize; the constructor of the original leaves them as they are.
+    cameraViewport*   m_pViewport;                        // +0x14
+    cameraViewport*   m_pFrameViewports;                  // +0x18  one for each buffered frame
+    int32_t           m_currentCamera;                    // +0x1C
+    camBaseCS*        m_pCameras[kCameraCount];           // +0x20  see Camera
+    camViewCS*        m_pView;                            // +0x28
+    pongCineCamMgr*   m_pCinematics;                      // +0x2C
+    CMtoCSAdapter*    m_pMatchCamera;                     // +0x30  same as m_pCameras[0]
+    pongCMCamera*     m_pCMCamera;                        // +0x34
     int32_t           m_focusTarget = 0;                  // +0x38  a dofTrackingType
 
 private:

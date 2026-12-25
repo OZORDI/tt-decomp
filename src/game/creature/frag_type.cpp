@@ -5,7 +5,7 @@
 
 #include "frag_type.hpp"
 
-/** fragType::UsesLocalPose @ 0x820C5378 | size: 0x20 */
-bool fragType::UsesLocalPose() const {
-    return (m_flags & kUsesLocalPose) != 0;
+/** fragType::HasJointFrames @ 0x820C5378 | size: 0x20 */
+bool fragType::HasJointFrames() const {
+    return (m_flags & kHasJointFrames) != 0;
 }

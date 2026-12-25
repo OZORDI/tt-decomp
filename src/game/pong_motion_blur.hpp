@@ -49,8 +49,8 @@ public:
 
     grcRenderTarget*  m_pFrameCopy;                          // +0x00000
     grcRenderTarget*  m_pDepthCopy;                          // +0x00004
-    grcRenderTarget*  m_pUnk00008;                           // +0x00008  always null
-    uint32_t          m_unk0000C;                            // +0x0000C
+    grcRenderTarget*  m_pReservedTarget;                     // +0x00008  always null
+    uint32_t          m_reservedAfterTargets;                // +0x0000C  purpose unknown
     cameraMatrix44    m_previousViewProjection;              // +0x00010
     cameraMatrix44    m_previousView;                        // +0x00050
     bool              m_bEnabled;                            // +0x00090  no option -nomotionblur
@@ -58,20 +58,20 @@ public:
     bool              m_isCutNext[kFrameCount];              // +0x00093  the same for the frame after it
     int32_t           m_objectCount;                         // +0x00098
     rmcDrawable*      m_pObjects[kMaxObjects];               // +0x0009C
-    uint32_t          m_unk000DC;                            // +0x000DC
+    uint32_t          m_reservedAfterObjects;                // +0x000DC  purpose unknown
     rage::cmMatrix34  m_objectMatrices[kMaxObjects];         // +0x000E0
     rage::cmMatrix34  m_previousObjectMatrices[kMaxObjects]; // +0x004E0
     float             m_objectScales[kMaxObjects];           // +0x008E0  first of the "mbVariables"
-    bool              m_unk00920[kMaxObjects];               // +0x00920  false
+    bool              m_reservedObjectFlags[kMaxObjects];    // +0x00920  false
     float             m_objectStrengths[kMaxObjects];        // +0x00930  second of the "mbVariables"
     int32_t           m_characterCount;                      // +0x00970
     rmcDrawable*      m_pCharacters[kMaxCharacters];         // +0x00974
-    uint32_t          m_pad00984[3];                         // +0x00984
+    uint32_t          m_paddingAfterCharacters[3];           // +0x00984
     rage::cmMatrix34  m_previousBones[kMaxCharacters][kMaxBones];  // +0x00990
     const rage::cmMatrix34* m_pBones[kMaxCharacters];        // +0x18990
     float             m_characterScales[kMaxCharacters];     // +0x189A0
     grmShader*        m_pShader;                             // +0x189B0  "pong_motionblur"
-    uint32_t          m_unk189B4;                            // +0x189B4
+    uint32_t          m_reservedAfterShader;                 // +0x189B4  purpose unknown
     int32_t           m_testMaskVariant;                     // +0x189B8  see grmRegisterVariant
     int32_t           m_netVariant;                          // +0x189BC
     bool              m_bActive;                             // +0x189C0

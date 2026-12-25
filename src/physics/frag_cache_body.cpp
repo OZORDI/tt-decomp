@@ -172,7 +172,7 @@ int BodyBuilder::FindParentBone(const fragTypeChildLayout* child, int bone, int*
 }
 
 bool BodyBuilder::UsesJointRotations() const {
-    return ManagerUnkFlag() && reinterpret_cast<const fragType*>(m_type)->UsesLocalPose();
+    return UsesJointFrames() && reinterpret_cast<const fragType*>(m_type)->HasJointFrames();
 }
 
 void BodyBuilder::AddChild(int index) {
