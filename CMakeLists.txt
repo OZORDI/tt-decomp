@@ -70,9 +70,11 @@ set(SOURCES
     src/platform/resource_files.cpp
     src/platform/stand_in_objects.cpp
     src/platform/host_ball_test.cpp
+    src/platform/host_sound_test.cpp
     src/platform/audio.cpp
     src/platform/host_mixer.cpp
     src/platform/host_xma.c
+    src/platform/sound_effects.cpp
     src/platform/sound_source.cpp
     src/platform/xact_functions.cpp
     src/platform/xact_interface.cpp

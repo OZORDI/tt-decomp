@@ -12,6 +12,7 @@
 
 #include "platform/host_log.h"
 #include "platform/host_mixer.hpp"
+#include "platform/sound_effects.hpp"
 #include "rage/audio/xact2_sound.hpp"
 #include "rage/audio/xact2_types.hpp"
 #include "rage/audio/xaudio_api.hpp"
@@ -22,7 +23,7 @@ constexpr int32_t kSuccess = 0;
 constexpr int32_t kNotImplemented = static_cast<int32_t>(0x80004001);    // E_NOTIMPL
 
 int32_t RefuseEffect() {
-    HOST_NOT_IMPLEMENTED("sound effects of the library");
+    HOST_NOT_IMPLEMENTED("the reverb of the sound");
     return kNotImplemented;
 }
 
@@ -42,22 +43,33 @@ namespace rage {
 // ── XAudio ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 constexpr uint8_t kReverbEffect = 3;    // the number that the driver registers it under, see xact2_system.cpp
-static uint8_t s_effectTypeCount = 0;
 
-static void RegisterEffects(const xaudEffectRegistrations* effects) {
-    for (uint8_t i = 0; effects != nullptr && i < effects->m_count; ++i) {
-        effects->m_pEntries[i].m_id = s_effectTypeCount++;
+/** The game has one effect at most in each voice. */
+static void SetEffects(xaudVoice* voice, const xaudEffectChain* effects, uint32_t channelCount) {
+    if (effects == nullptr || effects->m_count == 0) {
+        return;
+    }
+    const uint8_t type = effects->m_ppEffects[0]->m_id;
+    mixer_SetEffect(voice, SoundEffect::Create(type, channelCount));
+    if (mixer_GetEffect(voice) == nullptr) {
+        HOST_NOT_IMPLEMENTED("an effect of the sound could not be created");
+        if (type == kReverbEffect) {
+            mixer_SetVolume(voice, 0.0f);    // it would repeat the sound itself
+        }
     }
 }
 
 int32_t xaudInitialize(const xaudInitParams* params) {
-    RegisterEffects(params->m_pEffectTypes);
+    SoundEffect::Register(params->m_pEffectTypes);
     mixer_Start();
+    if (params->m_pMastering != nullptr) {
+        SetEffects(mixer_GetMastering(), params->m_pMastering->m_pEffects, kMixerChannels);
+    }
     return kSuccess;
 }
 
 int32_t xaudRegisterEffects(xaudEffectRegistrations* effects) {
-    RegisterEffects(effects);
+    SoundEffect::Register(effects);
     return kSuccess;
 }
 
@@ -107,12 +119,7 @@ int32_t xaudCreateSubmixVoice(const xaudSubmixDesc* desc, xaudVoice** voice) {
         return kNotImplemented;
     }
     SetOutputs(*voice, desc->m_pOutputs);
-    if (desc->m_pEffects != nullptr && desc->m_pEffects->m_count != 0) {
-        HOST_NOT_IMPLEMENTED("the effects of the sound: no reverb, and the others leave the sound as it is");
-        if (desc->m_pEffects->m_ppEffects[0]->m_id == kReverbEffect) {
-            mixer_SetVolume(*voice, 0.0f);    // it would repeat the sound itself
-        }
-    }
+    SetEffects(*voice, desc->m_pEffects, desc->m_channels);
     return kSuccess;
 }
 
@@ -121,11 +128,23 @@ int32_t xaudReleaseVoice(xaudVoice* voice) {
     return kSuccess;
 }
 
-int32_t xaudEnableEffect(xaudVoice* /*voice*/, uint8_t /*effect*/, bool /*enable*/) { return kSuccess; }
-
-int32_t xaudSetEffectParam(xaudVoice* /*voice*/, uint8_t /*effect*/, uint8_t /*param*/, uint8_t /*type*/,
-                           const xaudParamValue* /*value*/) {
+int32_t xaudEnableEffect(xaudVoice* voice, uint8_t /*effect*/, bool enable) {
+    auto* const pEffect = static_cast<SoundEffect*>(mixer_GetEffect(voice));
+    if (pEffect == nullptr) {
+        return kNotImplemented;
+    }
+    MixerLock lock;
+    pEffect->Enable(enable);
     return kSuccess;
+}
+
+int32_t xaudSetEffectParam(xaudVoice* voice, uint8_t /*effect*/, uint8_t param, uint8_t type, const xaudParamValue* value) {
+    auto* const pEffect = static_cast<SoundEffect*>(mixer_GetEffect(voice));
+    if (pEffect == nullptr) {
+        return kNotImplemented;
+    }
+    MixerLock lock;
+    return pEffect->SetParameter(param, type, *value);
 }
 
 int32_t xaudSetOutputVolumes(xaudVoice* voice, const xaudOutputVolumeList* volumes) {
