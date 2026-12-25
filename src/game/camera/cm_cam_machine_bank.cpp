@@ -26,20 +26,22 @@ enum SampleParameter {
     SAMPLE_PARAM_SUBJECT   = 15,    // position; what the camera looks at
 };
 
-constexpr uint32_t kFocusSlots = CamSlotBit(CAM_SLOT_FOCUS_DISTANCE) | CamSlotBit(CAM_SLOT_FOCUS_EDGE) |
-                                 CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT);
-constexpr uint32_t kHeadSlots = CamSlotBit(CAM_SLOT_HEAD_BEARING) | CamSlotBit(CAM_SLOT_HEAD_TILT) |
-                                CamSlotBit(CAM_SLOT_HEAD_ROLL);
-constexpr uint32_t kCraneSlots = CamSlotBit(CAM_SLOT_CRANE_X) | CamSlotBit(CAM_SLOT_CRANE_Y) |
-                                 CamSlotBit(CAM_SLOT_CRANE_Z) | CamSlotBit(CAM_SLOT_CRANE_BEARING);
-constexpr uint32_t kPlatformSlots = CamSlotBit(CAM_SLOT_PLATFORM_X) | CamSlotBit(CAM_SLOT_PLATFORM_Y) |
-                                    CamSlotBit(CAM_SLOT_PLATFORM_Z) | CamSlotBit(CAM_SLOT_PLATFORM_BEARING);
-constexpr uint32_t kDebugSlots = CamSlotBit(CAM_SLOT_DEBUG_HEAD_POSITION) |
-                                 CamSlotBit(CAM_SLOT_DEBUG_HEAD_ORIENTATION);
-constexpr uint32_t kPlaceSlots = kCraneSlots | kPlatformSlots;
-constexpr uint32_t kCameraSlots = kFocusSlots | kHeadSlots | kPlaceSlots;
+/** The slots that belong together. */
+enum CameraSlots : uint32_t {
+    kFocusSlots    = CamSlotBit(CAM_SLOT_FOCUS_DISTANCE) | CamSlotBit(CAM_SLOT_FOCUS_EDGE) |
+                     CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT),
+    kHeadSlots     = CamSlotBit(CAM_SLOT_HEAD_BEARING) | CamSlotBit(CAM_SLOT_HEAD_TILT) |
+                     CamSlotBit(CAM_SLOT_HEAD_ROLL),
+    kCraneSlots    = CamSlotBit(CAM_SLOT_CRANE_X) | CamSlotBit(CAM_SLOT_CRANE_Y) | CamSlotBit(CAM_SLOT_CRANE_Z) |
+                     CamSlotBit(CAM_SLOT_CRANE_BEARING),
+    kPlatformSlots = CamSlotBit(CAM_SLOT_PLATFORM_X) | CamSlotBit(CAM_SLOT_PLATFORM_Y) |
+                     CamSlotBit(CAM_SLOT_PLATFORM_Z) | CamSlotBit(CAM_SLOT_PLATFORM_BEARING),
+    kDebugSlots    = CamSlotBit(CAM_SLOT_DEBUG_HEAD_POSITION) | CamSlotBit(CAM_SLOT_DEBUG_HEAD_ORIENTATION),
+    kPlaceSlots    = kCraneSlots | kPlatformSlots,
+    kCameraSlots   = kFocusSlots | kHeadSlots | kPlaceSlots,
+};
 
-// The three operators are classes inside of the functions that use them in the referenceal.
+// The three operators are classes inside of the functions that use them in the original.
 
 /** movePushed — whether the movement is more than a little. vtable @ 0x82037EDC */
 class movePushed : public cmNaryOperator<1> {
@@ -86,12 +88,12 @@ void nullZone::EvaluateFloat(float* pOut) {
     *pOut = amount * maxSpeed;
 }
 
-/** Gives a value to the block of a state. Expanded inline in the referenceal. */
+/** Gives a value to the block of a state. Expanded inline in the original. */
 void AddPort(cmStateMachine* pStateMachine, int32_t state, const cmNodePort& port) {
     pStateMachine->m_states[state]->m_ports.Append(16) = port;
 }
 
-/** Goes to another state at the end of the block. Expanded inline in the referenceal. */
+/** Goes to another state at the end of the block. Expanded inline in the original. */
 void SetNextState(cmStateMachine* pStateMachine, int32_t state, int32_t next) {
     cmTransition* const pTransition = pStateMachine->AddTransition(state, next);
     pStateMachine->m_states[state]->m_pNext = pTransition;
