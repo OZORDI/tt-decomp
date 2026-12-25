@@ -113,11 +113,9 @@ int32_t ReadVariable(hudFlashBase* screen, const char* name, int32_t fallback) {
     return value != nullptr ? value->ToInt() : fallback;
 }
 
-xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {      // @ 0x8230CF90
-    frontendData* const settings = new frontendData;
-    settings->m_drawCharacterStall = 0;
-    settings->m_lockedLevelBlur = 0.0f;
-    return settings;
+/** CreateSettings @ 0x8230CF90 | size: 0x8C */
+xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {
+    return new frontendData;
 }
 
 void DrawBackground() {
