@@ -165,9 +165,9 @@ pongShadowLevel::pongShadowLevel() : m_casterCount(0), m_boundsCount(0), m_blur(
 /** pongShadowMap::pongShadowMap @ 0x821444B0 | size: 0x1B0 */
 pongShadowMap::pongShadowMap()
     : m_pLevels(nullptr), m_pLevel(nullptr), m_bEnabled(!PARAM_noshadowdraw.IsSet()), m_pTable(nullptr),
-      m_pFloor(nullptr), m_pReservedAfterFloor(nullptr), m_miscVar(0), m_colorVar(0), m_compositeVar(0),
-      m_poissonVar(0),
-      m_intensityScaleVar(0), m_playerAlpha{1.0f, 1.0f}, m_bCastsShadow{}, m_selfShadowCount(0), m_pBall(nullptr) {
+      m_pFloor(nullptr), m_pReservedAfterFloor(nullptr), m_shadowmapMiscVar(0), m_shadowmapShadowColorVar(0), m_shadowmapLightCompositMatrixVar(0),
+      m_shadowPoissonVar(0),
+      m_intensityMapScaleVar(0), m_playerAlpha{1.0f, 1.0f}, m_bCastsShadow{}, m_selfShadowCount(0), m_pBall(nullptr) {
     s_misc = FXLConstant();
 }
 
@@ -308,16 +308,16 @@ void pongShadowMap::Init() {
     g_pShadowDepthShader->Load("pong_shadowdepth", 0, nullptr, nullptr);
     g_pShadowMapShader = g_pGrmShaderFactory->Create("pong_shadowmap", 0, nullptr);
     g_pShadowMapShader->Load("pong_shadowmap", 0, nullptr, nullptr);
-    m_textureVar = grcEffect::LookupGlobalVar("ShadowTexture", true);
-    m_depthVar = grcEffect::LookupGlobalVar("ShadowDepthTexture", true);
-    m_depthLinearVar = grcEffect::LookupGlobalVar("ShadowDepthLinearTexture", true);
-    m_depth2Var = grcEffect::LookupGlobalVar("ShadowDepth2Texture", true);
-    m_depth2LinearVar = grcEffect::LookupGlobalVar("ShadowDepth2LinearTexture", true);
-    m_colorVar = grcEffect::LookupGlobalVar("Shadowmap_ShadowColor", true);
-    m_compositeVar = grcEffect::LookupGlobalVar("Shadowmap_LightCompositMatrix", true);
-    m_miscVar = grcEffect::LookupGlobalVar("Shadowmap_Misc", true);
-    m_poissonVar = grcEffect::LookupGlobalVar("Shadow_Poisson", true);
-    m_intensityScaleVar = grcEffect::LookupGlobalVar("IntensityMapScale", true);
+    m_shadowTextureVar = grcEffect::LookupGlobalVar("ShadowTexture", true);
+    m_shadowDepthTextureVar = grcEffect::LookupGlobalVar("ShadowDepthTexture", true);
+    m_shadowDepthLinearTextureVar = grcEffect::LookupGlobalVar("ShadowDepthLinearTexture", true);
+    m_shadowDepth2TextureVar = grcEffect::LookupGlobalVar("ShadowDepth2Texture", true);
+    m_shadowDepth2LinearTextureVar = grcEffect::LookupGlobalVar("ShadowDepth2LinearTexture", true);
+    m_shadowmapShadowColorVar = grcEffect::LookupGlobalVar("Shadowmap_ShadowColor", true);
+    m_shadowmapLightCompositMatrixVar = grcEffect::LookupGlobalVar("Shadowmap_LightCompositMatrix", true);
+    m_shadowmapMiscVar = grcEffect::LookupGlobalVar("Shadowmap_Misc", true);
+    m_shadowPoissonVar = grcEffect::LookupGlobalVar("Shadow_Poisson", true);
+    m_intensityMapScaleVar = grcEffect::LookupGlobalVar("IntensityMapScale", true);
     CreateTargets();
 }
 
@@ -494,8 +494,8 @@ void pongShadowMap::GenerateShadowMaps() {
         const int32_t oldVariant = g_grmForcedVariant;
         g_pGrmOverrideShader = g_pShadowDepthShader;
         pongDrawBucket_SetDefaultStates(0);
-        if (m_textureVar != 0) {
-            grcEffect::SetGlobalVar(m_textureVar, m_pFloor);
+        if (m_shadowTextureVar != 0) {
+            grcEffect::SetGlobalVar(m_shadowTextureVar, m_pFloor);
         }
         s_resolveFlags.m_color = 0xFFFFFFFF;
         pongGetGraphicsManager()->SetPixelRegisters(kDepthPixelRegisters);
@@ -575,9 +575,9 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
             !m_bCastsShadow[player][g_phFrameCounter]) {
             continue;
         }
-        if (pongShowsFrontEndLevel() && set == 0 && m_colorVar != 0) {
+        if (pongShowsFrontEndLevel() && set == 0 && m_shadowmapShadowColorVar != 0) {
             const FXLConstant color = {{0.0f, 0.0f, 0.0f, m_playerAlpha[player]}};
-            grcEffect::SetGlobalVar(m_colorVar, &color, 1);
+            grcEffect::SetGlobalVar(m_shadowmapShadowColorVar, &color, 1);
         }
         phUpdateObject& creature = *GetPlayer(player)->m_creature;
         creature.DrawShadow(set == 0, 1.0f);
@@ -652,8 +652,8 @@ void pongShadowMap::DrawSelfShadows(int set, int pass, bool clears) {
                 const cameraMatrix44 view = current.m_view;
                 const cameraMatrix44 projection = current.m_projection;
                 grcMultiply(caster.m_composite, projection, view);
-                if (m_compositeVar != 0) {
-                    SetMatrices(m_compositeVar, &caster.m_composite, 1);
+                if (m_shadowmapLightCompositMatrixVar != 0) {
+                    SetMatrices(m_shadowmapLightCompositMatrixVar, &caster.m_composite, 1);
                 }
                 grcState_FlushIfNeeded();
                 g_grmForcedVariant = g_selfShadowVariant;
@@ -750,8 +750,8 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
         // The floor starts with the shadows that never change.
         const auto* const pLevelMgr = static_cast<const lvlLevelMgr*>(g_pLevelMgr);
         const lvlLevel* const pLevel = pongShowsFrontEndLevel() ? pLevelMgr->m_pFrontEndLevel : pLevelMgr->m_pLevel;
-        if (m_textureVar != 0 && pLevel != nullptr) {
-            grcEffect::SetGlobalVar(m_textureVar, pLevel->m_pFloorShadows);
+        if (m_shadowTextureVar != 0 && pLevel != nullptr) {
+            grcEffect::SetGlobalVar(m_shadowTextureVar, pLevel->m_pFloorShadows);
         }
         g_grmForcedVariant = g_preShadowVariant;
         g_pShadowMapShader->BeginDraw(0, true, 0);
@@ -775,10 +775,10 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
         for (int row = 0; row < 4; ++row) {
             grcTransform(composite.m[row], projection.m[row], viewProjection);
         }
-        SetMatrices(m_compositeVar, &composite, 1);
-        if (m_miscVar != 0) {
+        SetMatrices(m_shadowmapLightCompositMatrixVar, &composite, 1);
+        if (m_shadowmapMiscVar != 0) {
             s_misc.f[3] = plane.w;
-            grcEffect::SetGlobalVar(m_miscVar, s_misc);
+            grcEffect::SetGlobalVar(m_shadowmapMiscVar, s_misc);
         }
         grcSetState(grcsColorWrite, i == 0 ? 1 : i == 1 ? 2 : 4);
 
@@ -833,8 +833,8 @@ void pongShadowMap::BlurTable() {
     m_pLevel->m_blur = s_tableBlur;
     SetShaderVars(0);
     m_pLevel->m_blur = oldBlur;
-    if (m_textureVar != 0) {
-        grcEffect::SetGlobalVar(m_textureVar, m_pTable);
+    if (m_shadowTextureVar != 0) {
+        grcEffect::SetGlobalVar(m_shadowTextureVar, m_pTable);
     }
     for (int i = 0; i < 3; ++i) {
         DrawBounds(m_accumulated[kTable + i], false);
@@ -866,8 +866,8 @@ void pongShadowMap::BlurFloor() {
     g_pGrmOverrideShader = g_pShadowMapShader;
     g_grmForcedVariant = g_blurShadowVariant;
     SetShaderVars(0);
-    if (m_textureVar != 0) {
-        grcEffect::SetGlobalVar(m_textureVar, m_pFloor);
+    if (m_shadowTextureVar != 0) {
+        grcEffect::SetGlobalVar(m_shadowTextureVar, m_pFloor);
     }
     for (int i = 0; i < 3; ++i) {
         DrawBounds(m_accumulated[kFloor + i], false);
@@ -911,15 +911,15 @@ void pongShadowMap::SetShaderVars(int set) {
         }
         ++count;
     }
-    if (m_colorVar != 0) {
-        grcEffect::SetGlobalVar(m_colorVar, colors, kMaxColors);
+    if (m_shadowmapShadowColorVar != 0) {
+        grcEffect::SetGlobalVar(m_shadowmapShadowColorVar, colors, kMaxColors);
     }
-    if (m_miscVar != 0) {
+    if (m_shadowmapMiscVar != 0) {
         s_misc.f[2] = m_pLevel->m_casters[set].m_depthBias;
-        grcEffect::SetGlobalVar(m_miscVar, s_misc);
+        grcEffect::SetGlobalVar(m_shadowmapMiscVar, s_misc);
     }
-    if (m_compositeVar != 0) {
-        SetMatrices(m_compositeVar, composites, set > 0 ? 2 : 1);
+    if (m_shadowmapLightCompositMatrixVar != 0) {
+        SetMatrices(m_shadowmapLightCompositMatrixVar, composites, set > 0 ? 2 : 1);
     }
 
     // The samples of the blur, in texture coordinates. Not set if a parameter is missing, as in the original.
@@ -931,14 +931,14 @@ void pongShadowMap::SetShaderVars(int set) {
         offsetX = offsetY = 0.0f;
         scaleX = blur / static_cast<float>(width);
         scaleY = blur / static_cast<float>(height);
-    } else if (m_depthVar != 0 && m_depthLinearVar != 0) {
+    } else if (m_shadowDepthTextureVar != 0 && m_shadowDepthLinearTextureVar != 0) {
         const int player = set - 1;
         grcRenderTarget* pTarget = GetSelfShadow(player, 0);
-        grcEffect::SetGlobalVar(m_depthVar, pTarget);
-        grcEffect::SetGlobalVar(m_depthLinearVar, pTarget);
+        grcEffect::SetGlobalVar(m_shadowDepthTextureVar, pTarget);
+        grcEffect::SetGlobalVar(m_shadowDepthLinearTextureVar, pTarget);
         grcRenderTarget* const pSecond = GetSelfShadow(player, 1);
-        grcEffect::SetGlobalVar(m_depth2Var, pSecond);
-        grcEffect::SetGlobalVar(m_depth2LinearVar, pSecond);
+        grcEffect::SetGlobalVar(m_shadowDepth2TextureVar, pSecond);
+        grcEffect::SetGlobalVar(m_shadowDepth2LinearTextureVar, pSecond);
         if (static_cast<void*>(pTarget) == static_cast<void*>(g_pNoneTexture)) {
             pTarget = pSecond;
         }
@@ -965,11 +965,11 @@ void pongShadowMap::SetShaderVars(int set) {
         pSample[0] = s_samples[i][0] * scaleX + offsetX;
         pSample[1] = s_samples[i][1] * scaleY + offsetY;
     }
-    if (static_cast<int32_t>(m_poissonVar) >= 0) {
-        grcEffect::SetGlobalVar(m_poissonVar, samples, kSampleCount / 2);
+    if (static_cast<int32_t>(m_shadowPoissonVar) >= 0) {
+        grcEffect::SetGlobalVar(m_shadowPoissonVar, samples, kSampleCount / 2);
     }
-    if (m_intensityScaleVar != 0) {
-        grcEffect::SetGlobalVar(m_intensityScaleVar, s_intensityMapScale);
+    if (m_intensityMapScaleVar != 0) {
+        grcEffect::SetGlobalVar(m_intensityMapScaleVar, s_intensityMapScale);
     }
 }
 

@@ -371,8 +371,8 @@ void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
             manager.m_pShader->m_effect.SetMatrix(var, reinterpret_cast<const FXLConstant*>(&matrix));
         }
     };
-    setMatrix(manager.m_lightProjectionVar, toCookie);
-    setMatrix(manager.m_worldVar, world);
+    setMatrix(manager.m_lightProjMtxVar, toCookie);
+    setMatrix(manager.m_worldMtxVar, world);
 
     for (int i = 0; i < kNoiseLayerCount; ++i) {
         cmMatrix34 noise;
@@ -396,7 +396,7 @@ void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
         grcMultiply(toNoise, worldToPlane);
         grcMultiply(toNoise, m_projection.m_projection);
         grcMultiply(toNoise, ToMatrix44(noise));
-        setMatrix(manager.m_shadowProjectionVars[i], toNoise);
+        setMatrix(manager.m_lightProjMtxSVars[i], toNoise);
     }
 }
 
@@ -464,16 +464,16 @@ void fxLightShaft::Draw() {
                 effect.SetVar(var, value);
             }
         };
-        setVar(manager.m_lightPositionVar, reinterpret_cast<const FXLConstant&>(position));
-        if (manager.m_projectionVar != 0) {
-            effect.SetMatrix(manager.m_projectionVar, reinterpret_cast<const FXLConstant*>(&viewport.m_projection));
+        setVar(manager.m_lightPosVar, reinterpret_cast<const FXLConstant&>(position));
+        if (manager.m_projMatVar != 0) {
+            effect.SetMatrix(manager.m_projMatVar, reinterpret_cast<const FXLConstant*>(&viewport.m_projection));
         }
-        setVar(manager.m_cookieTextureVar, m_pCookies[m_pTune->m_useSquareCookie]);
-        setVar(manager.m_noiseTextureVar, m_pNoise);
-        setVar(manager.m_falloffDistanceVar, farSize.z);
-        setVar(manager.m_falloffExponentVar, m_pTune->m_lightFalloffExp);
-        setVar(manager.m_sampleColorVar, m_pTune->m_sampleColorMod * opacity);
-        setVar(manager.m_particleColorVar, reinterpret_cast<const FXLConstant&>(m_pTune->m_ptxColorMod));
+        setVar(manager.m_cookieTexVar, m_pCookies[m_pTune->m_useSquareCookie]);
+        setVar(manager.m_noiseTexVar, m_pNoise);
+        setVar(manager.m_lightFalloffDistVar, farSize.z);
+        setVar(manager.m_lightFalloffExpVar, m_pTune->m_lightFalloffExp);
+        setVar(manager.m_sampleColorModVar, m_pTune->m_sampleColorMod * opacity);
+        setVar(manager.m_ptxColorModVar, reinterpret_cast<const FXLConstant&>(m_pTune->m_ptxColorMod));
         setVar(manager.m_noiseScaleVar, m_pTune->m_noiseScale);
 
         constexpr int kAllChannels = 0xF;

@@ -329,17 +329,17 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
     if (m_pData->m_refractTrail) {
         const pongPostEffects* const effects = static_cast<const pongPostEffects*>(g_renderContext);
         if (!effects->m_bIsDrawingCourt) {
-            if (m_pShader->m_frameTextureVar != 0)
-                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_frameTextureVar, effects->m_pCourt);
-            if (m_pShader->m_bumpTextureVar != 0)
-                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_bumpTextureVar, m_pShader->m_pBumpTexture);
+            if (m_pShader->m_fbDlTexVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_fbDlTexVar, effects->m_pCourt);
+            if (m_pShader->m_bumpDlTexVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_bumpDlTexVar, m_pShader->m_pBumpTexture);
             const float screenSize[2] = {1280.0f, 720.0f};
-            if (m_pShader->m_screenSizeVar != 0)
-                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_screenSizeVar, screenSize);
+            if (m_pShader->m_screenResVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_screenResVar, screenSize);
         }
         if (isVolume) {
-            if (m_pShader->m_bumpTextureVar != 0)
-                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_bumpTextureVar, m_pShader->m_pTrailTexture);
+            if (m_pShader->m_bumpDlTexVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_bumpDlTexVar, m_pShader->m_pTrailTexture);
             g_grmForcedVariant = g_refractingSpriteVariant;
         }
         fxBallTrailShader* const shader = m_pShader;

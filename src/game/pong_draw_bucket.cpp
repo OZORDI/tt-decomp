@@ -295,8 +295,8 @@ void pongDrawBucket_SetDefaultStates(int bucket) {
     // The effects of the bucket read the shadow map or its counterpart for the hidden pass.
     if (bucket == 17 || bucket == 18 || bucket == 0) {
         const pongShadowMap& shadowMap = *pongGetGraphicsManager()->m_pShadowMap;
-        if (shadowMap.m_textureVar != 0) {
-            grcEffect::SetGlobalVar(shadowMap.m_textureVar, bucket == 18 ? shadowMap.m_pFloor : shadowMap.m_pTable);
+        if (shadowMap.m_shadowTextureVar != 0) {
+            grcEffect::SetGlobalVar(shadowMap.m_shadowTextureVar, bucket == 18 ? shadowMap.m_pFloor : shadowMap.m_pTable);
         }
     }
 
@@ -529,7 +529,7 @@ void pongDrawBucketManager::Draw() {
     if (!m_bEnabled) {
         return;
     }
-    if (const FXLHANDLE timeVar = pongGetGraphicsManager()->m_shaderTimeVar) {
+    if (const FXLHANDLE timeVar = pongGetGraphicsManager()->m_globalShaderTimeVar) {
         grcEffect::SetGlobalVar(timeVar, g_gameTime);
     }
     for (int i = 0; i < m_buckets.GetCount(); ++i) {

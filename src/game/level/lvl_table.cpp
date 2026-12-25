@@ -143,10 +143,10 @@ void PlaceCloth(uint32_t& cloth, const rage::ResourceMap& map) {
 /** lvlTable::lvlTable @ 0x82243A68 | size: 0x2E0 */
 lvlTable::lvlTable(const rage::ResourceMap& map)
     : sgPhysicalObject(map), m_hitPosition(m_hitPosition), m_hitVelocity(m_hitVelocity), m_strength(m_strength),
-      m_timeSinceHit(m_timeSinceHit), m_reserved(m_reserved), m_penetrationVar(m_penetrationVar),
-      m_centerVar(m_centerVar), m_impactVectorVar(m_impactVectorVar), m_impactPointVar(m_impactPointVar), m_upperLeftVar(m_upperLeftVar),
-      m_lowerRightVar(m_lowerRightVar), m_positiveRangeVar(m_positiveRangeVar),
-      m_negativeRangeVar(m_negativeRangeVar), m_sizeVar(m_sizeVar), m_constraintsVar(m_constraintsVar),
+      m_timeSinceHit(m_timeSinceHit), m_reserved(m_reserved), m_netPenetrationVar(m_netPenetrationVar),
+      m_netCenterPointVar(m_netCenterPointVar), m_netImpactVecVar(m_netImpactVecVar), m_netImpactPointVar(m_netImpactPointVar), m_netUpperLeftVar(m_netUpperLeftVar),
+      m_netLowerRightVar(m_netLowerRightVar), m_posImpactRangeVar(m_posImpactRangeVar),
+      m_negImpactRangeVar(m_negImpactRangeVar), m_netSizeVar(m_netSizeVar), m_netConstraintsVar(m_netConstraintsVar),
       m_penetration(m_penetration), m_wasHit(m_wasHit), m_pCloths{m_pCloths[0], m_pCloths[1], m_pCloths[2]},
       m_usesClothNet(m_usesClothNet), m_instances(m_instances), m_colliders(m_colliders),
       m_pSphereCollider(m_pSphereCollider), m_pSphereInstance(m_pSphereInstance), m_pSphereBound(m_pSphereBound),
@@ -189,16 +189,16 @@ void lvlTable::FindShaderVars() {
     archetype->m_includeFlags = 2;
 
     grmShaderGroup& shaders = *phGuestPtr<rmcDrawable>(phGuestPtr<phDemoObject>(m_pObject)->m_pDrawable)->m_pShaders;
-    m_penetrationVar   = shaders.LookupVar("netPenetration");
-    m_centerVar        = shaders.LookupVar("netCenterPoint");
-    m_impactVectorVar  = shaders.LookupVar("netImpactVec");
-    m_impactPointVar   = shaders.LookupVar("netImpactPoint");
-    m_upperLeftVar     = shaders.LookupVar("netUpperLeft");
-    m_lowerRightVar    = shaders.LookupVar("netLowerRight");
-    m_positiveRangeVar = shaders.LookupVar("posImpactRange");
-    m_negativeRangeVar = shaders.LookupVar("negImpactRange");
-    m_sizeVar          = shaders.LookupVar("netSize");
-    m_constraintsVar   = shaders.LookupVar("netConstraints");
+    m_netPenetrationVar   = shaders.LookupVar("netPenetration");
+    m_netCenterPointVar        = shaders.LookupVar("netCenterPoint");
+    m_netImpactVecVar  = shaders.LookupVar("netImpactVec");
+    m_netImpactPointVar   = shaders.LookupVar("netImpactPoint");
+    m_netUpperLeftVar     = shaders.LookupVar("netUpperLeft");
+    m_netLowerRightVar    = shaders.LookupVar("netLowerRight");
+    m_posImpactRangeVar = shaders.LookupVar("posImpactRange");
+    m_negImpactRangeVar = shaders.LookupVar("negImpactRange");
+    m_netSizeVar          = shaders.LookupVar("netSize");
+    m_netConstraintsVar   = shaders.LookupVar("netConstraints");
 }
 
 /** lvlTable::~lvlTable @ 0x82242050 | size: 0x150 */
@@ -285,7 +285,7 @@ void lvlTable::Update() {
     if (!Shell().m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         UpdateStrength(timeStep);
     }
-    if (m_penetrationVar == -1) {
+    if (m_netPenetrationVar == -1) {
         return;
     }
     SetShaderVars(timeStep);
@@ -377,16 +377,16 @@ void lvlTable::SetShaderVars(float timeStep) {
     m_penetration = m_strength * swing * 60.0f * 3.0f;
 
     grmShaderGroup& shaders = *phGuestPtr<rmcDrawable>(phGuestPtr<phDemoObject>(m_pObject)->m_pDrawable)->m_pShaders;
-    shaders.SetVar(m_penetrationVar, m_penetration);
-    shaders.SetVar(m_centerVar, ToConstant(center));
-    shaders.SetVar(m_impactVectorVar, ToConstant(m_hitVelocity * timeStep));
-    shaders.SetVar(m_impactPointVar, ToConstant(hit));
-    shaders.SetVar(m_upperLeftVar, ToConstant(upper));
-    shaders.SetVar(m_lowerRightVar, ToConstant(lower));
-    shaders.SetVar(m_positiveRangeVar, positiveRange);
-    shaders.SetVar(m_negativeRangeVar, negativeRange);
-    shaders.SetVar(m_sizeVar, size);
-    shaders.SetVar(m_constraintsVar, reinterpret_cast<const FXLConstant&>(net.m_netConstraints));
+    shaders.SetVar(m_netPenetrationVar, m_penetration);
+    shaders.SetVar(m_netCenterPointVar, ToConstant(center));
+    shaders.SetVar(m_netImpactVecVar, ToConstant(m_hitVelocity * timeStep));
+    shaders.SetVar(m_netImpactPointVar, ToConstant(hit));
+    shaders.SetVar(m_netUpperLeftVar, ToConstant(upper));
+    shaders.SetVar(m_netLowerRightVar, ToConstant(lower));
+    shaders.SetVar(m_posImpactRangeVar, positiveRange);
+    shaders.SetVar(m_negImpactRangeVar, negativeRange);
+    shaders.SetVar(m_netSizeVar, size);
+    shaders.SetVar(m_netConstraintsVar, reinterpret_cast<const FXLConstant&>(net.m_netConstraints));
 }
 
 phBoundSphere* lvlTable::SphereBound() const {

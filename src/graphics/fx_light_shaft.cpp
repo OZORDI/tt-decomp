@@ -45,22 +45,22 @@ void fxLightShaftMgr::Init() {
     m_pShader->Load("pong_lightshaft", 0, nullptr, 0);
 
     const auto lookup = [this](const char* pName) { return m_pShader->m_effect.LookupVar(pName, true); };
-    m_projectionVar = lookup("projMat");
-    m_worldVar = lookup("worldMtx");
-    m_lightProjectionVar = lookup("lightProjMtx");
-    m_shadowProjectionVars[0] = lookup("lightProjMtxS0");
-    m_shadowProjectionVars[1] = lookup("lightProjMtxS1");
-    m_shadowProjectionVars[2] = lookup("lightProjMtxS2");
-    m_shadowProjectionVars[3] = lookup("lightProjMtxS3");
-    m_cookieTextureVar = lookup("CookieTex");
-    m_noiseTextureVar = lookup("NoiseTex");
-    m_particleTextureVar = lookup("PtxTex");
-    m_lightPositionVar = lookup("lightPos");
+    m_projMatVar = lookup("projMat");
+    m_worldMtxVar = lookup("worldMtx");
+    m_lightProjMtxVar = lookup("lightProjMtx");
+    m_lightProjMtxSVars[0] = lookup("lightProjMtxS0");
+    m_lightProjMtxSVars[1] = lookup("lightProjMtxS1");
+    m_lightProjMtxSVars[2] = lookup("lightProjMtxS2");
+    m_lightProjMtxSVars[3] = lookup("lightProjMtxS3");
+    m_cookieTexVar = lookup("CookieTex");
+    m_noiseTexVar = lookup("NoiseTex");
+    m_ptxTexVar = lookup("PtxTex");
+    m_lightPosVar = lookup("lightPos");
     m_isMonoVar = lookup("isMono");
-    m_falloffDistanceVar = lookup("lightFalloffDist");
-    m_falloffExponentVar = lookup("lightFalloffExp");
-    m_sampleColorVar = lookup("sampleColorMod");
-    m_particleColorVar = lookup("ptxColorMod");
+    m_lightFalloffDistVar = lookup("lightFalloffDist");
+    m_lightFalloffExpVar = lookup("lightFalloffExp");
+    m_sampleColorModVar = lookup("sampleColorMod");
+    m_ptxColorModVar = lookup("ptxColorMod");
     m_noiseScaleVar = lookup("noiseScale");
 }
 

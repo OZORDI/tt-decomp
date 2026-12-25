@@ -42,19 +42,19 @@ public:
 
     grmShaderGroup*     m_pShaders;             // +0x14
     grmShader*          m_pShader;              // +0x18  "pong_lightshaft"
-    FXLHANDLE           m_projectionVar;        // +0x1C  "projMat"
-    FXLHANDLE           m_worldVar;             // +0x20
-    FXLHANDLE           m_lightProjectionVar;   // +0x24
-    FXLHANDLE           m_shadowProjectionVars[4];  // +0x28  "lightProjMtxS0" ...
-    FXLHANDLE           m_cookieTextureVar;     // +0x38
-    FXLHANDLE           m_noiseTextureVar;      // +0x3C
-    FXLHANDLE           m_particleTextureVar;   // +0x40  "PtxTex"
-    FXLHANDLE           m_lightPositionVar;     // +0x44
+    FXLHANDLE           m_projMatVar;        // +0x1C  "projMat"
+    FXLHANDLE           m_worldMtxVar;             // +0x20
+    FXLHANDLE           m_lightProjMtxVar;   // +0x24
+    FXLHANDLE           m_lightProjMtxSVars[4];  // +0x28  "lightProjMtxS0" ...
+    FXLHANDLE           m_cookieTexVar;     // +0x38
+    FXLHANDLE           m_noiseTexVar;      // +0x3C
+    FXLHANDLE           m_ptxTexVar;   // +0x40  "PtxTex"
+    FXLHANDLE           m_lightPosVar;     // +0x44
     FXLHANDLE           m_isMonoVar;            // +0x48
-    FXLHANDLE           m_falloffDistanceVar;   // +0x4C
-    FXLHANDLE           m_falloffExponentVar;   // +0x50
-    FXLHANDLE           m_sampleColorVar;       // +0x54
-    FXLHANDLE           m_particleColorVar;     // +0x58
+    FXLHANDLE           m_lightFalloffDistVar;   // +0x4C
+    FXLHANDLE           m_lightFalloffExpVar;   // +0x50
+    FXLHANDLE           m_sampleColorModVar;       // +0x54
+    FXLHANDLE           m_ptxColorModVar;     // +0x58
     FXLHANDLE           m_noiseScaleVar;        // +0x5C
     XmlTree**           m_ppTuneFiles;          // +0x60  one for each level, of fxLightShaftTune
     bool                m_bEnabled;             // +0x64
