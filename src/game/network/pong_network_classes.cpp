@@ -130,11 +130,10 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
     float waitTime = 0.0f;
     Message_ReadArguments(reinterpret_cast<const pongMessage*>(&event), "iif", &connection,
                           &syncState, &waitTime);
-    if (connection == kNoConnection) {
-        return true;
-    }
-
     if (event.m_id == msgNet::kRequestSyncState) {
+        if (connection == kNoConnection) {
+            return true;
+        }
         StateSyncRequestMessage* message = StateSyncRequestMessage::Allocate();
         message->m_pingMs = GetPing(connection);
         message->m_waitTime = waitTime;
@@ -145,7 +144,9 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
         StateSyncMessage* message = StateSyncMessage::Allocate();
         message->m_waitTime = waitTime;
         message->m_syncState = static_cast<int16_t>(syncState);
-        SendMessage(connection, *message, kStateSyncFlags);
+        if (connection != kNoConnection) {
+            SendMessage(connection, *message, kStateSyncFlags);
+        }
         message->ReturnToPool();
     }
     return true;
