@@ -75,6 +75,7 @@ struct Wave {
     void   Update();                                      // @ 0x824598F8
     void   SetVolume(float volume);                       // @ 0x82458D80
     void   SetReverbSend(float value);               // @ 0x82458DA0
+    void   SetPitch(float pitch);                         // @ 0x82458DC0
     void   SetChannelMatrix(ChannelMatrix* matrix);       // @ 0x82458DE0
     void   UpdateChannelMatrix(ChannelMatrix* matrix);    // @ 0x82458E00
     void   SetChannelMap(ChannelVolumes* map);            // @ 0x82458E20

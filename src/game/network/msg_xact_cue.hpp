@@ -67,6 +67,9 @@ struct Track {
     void SwitchToNextWave();                                     // @ 0x8245A380
     Result CreateRpcInstances();                                 // @ 0x82459F30
     void EvaluateRpcInstances();                                 // @ 0x8245A088
+    void SetRpcVolume(float volume);                             // @ 0x82459E40
+    void SetRpcPitch(float pitch);                               // @ 0x82459EC8
+    void UpdatePitch();                                          // @ 0x82459C90
     bool HasReleaseVolumeRpc();                                  // @ 0x82459D88
     Result CreateWave(uint32_t eventOffset, GuestPtr<Wave>* result, int32_t startTime);  // @ 0x82459AE0
     void LoadNextWave(const struct NextWaveEvent* event);        // @ 0x8245A318
@@ -89,7 +92,7 @@ struct RpcInstance {
     uint32_t           m_vtable;      // +0x00  slot 0x00: Apply
     ListNode           m_link;        // +0x04  slot 0x00: deleting destructor
     GuestPtr<Engine>   m_pEngine;     // +0x10
-    GuestPtr<uint16_t> m_pData;       // +0x14  begins with the number of the variable
+    GuestPtr<RpcData>  m_pData;       // +0x14
     GuestPtr<Variable> m_pVariable;   // +0x18
     GuestPtr<Track>    m_pTrack;      // +0x1C  null for a curve of the whole sound
     GuestPtr<Sound>    m_pSound;      // +0x20  null for a curve of a track
@@ -98,8 +101,11 @@ struct RpcInstance {
     int32_t            m_isAttackRunning;  // +0x2C  at 0 the attack time is no longer followed
 
     void Construct();                 // @ 0x82453098
-    Result AttachToSound(Engine* engine, Sound* sound, uint16_t* data);  // @ 0x82453198
-    Result AttachToTrack(Engine* engine, Track* track, uint16_t* data);  // @ 0x82453250
+    Result AttachToSound(Engine* engine, Sound* sound, RpcData* data);   // @ 0x82453198
+    Result AttachToTrack(Engine* engine, Track* track, RpcData* data);   // @ 0x82453250
+    Result AttachToEffect(Engine* engine, RpcData* data);                // @ 0x82453308
+    void Apply(float variable);       // @ 0x82452A30
+    void Destroy();                   // @ 0x82453108
     void Evaluate();                  // @ 0x82452EE0
     void Update();                    // @ 0x82453078
 
@@ -107,7 +113,11 @@ private:
     Result ObserveVariable(Cue* cue);
 };
 static_assert(sizeof(RpcInstance) == 0x30, "RpcInstance is overlaid on guest memory");
+constexpr uint32_t kVtableRpc     = 0x82004A4C;
+constexpr uint32_t kVtableRpcLink = 0x82004A48;
 RpcInstance* CreateRpcArray(uint8_t count);
+void* DeleteRpcInstance(RpcInstance* rpc, uint32_t flags);        // @ 0x8244BC40
+void* DeleteRpcInstanceFromLink(ListNode* link, uint32_t flags);  // @ 0x82453100
 
 // An event waiting to happen: on Sound::m_scheduled when its time is known, on
 // Sound::m_waiting while it waits for m_pReference.
@@ -289,6 +299,10 @@ struct Sound {
     float GetVolume();                                   // @ 0x82454AC0
     void UpdateVolume();                                 // @ 0x82453DC8
     void SetReverbSend(float value);                          // @ 0x82454048
+    float GetPitch() const;                              // @ 0x82454148
+    void UpdatePitch();                                  // @ 0x82453E18
+    void SetRpcVolume(float volume);                     // @ 0x82454020
+    void SetRpcPitch(float pitch);                       // @ 0x824540C0
     void SetChannelMatrix(ChannelMatrix* matrix);        // @ 0x82453E68
     void UpdateChannelMatrix(ChannelMatrix* matrix);     // @ 0x82453EA8
     void SetChannelMap(ChannelVolumes* map);             // @ 0x82453EE8

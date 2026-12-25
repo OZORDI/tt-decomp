@@ -222,7 +222,7 @@ void charViewCS::Update() {
  */
 void charViewCS::UpdateMatrix() {
     const float eulers[3] = {-0.0f, kPi, 0.0f};
-    rage::cmMatrix34 matrix;
+    rage::Matrix34 matrix;
     matrix.Identity();
     Matrix_FromEulersZXY(&matrix.m_aRows[0].x, eulers);
 

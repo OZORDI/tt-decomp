@@ -8,6 +8,7 @@
 
 #include "game/data/xml_data_node.hpp"
 #include "graphics/grc_texture.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 namespace rage { class xmlTree; }
@@ -46,14 +47,8 @@ public:
     int32_t      m_levelPieceAttachment = 0;            // +0x44  "m_levelPieceAttachment"
 };
 
-/** First base of pongLightGlowMgr. [vtable @ 0x820276C4] */
-class pongLightGlowMgrBase {
-public:
-    virtual ~pongLightGlowMgrBase() {}
-};
-
 /** 0x120 bytes. The names of the classes are from the type information. [vtable @ 0x8206A768] */
-class pongLightGlowMgr : public pongLightGlowMgrBase {
+class pongLightGlowMgr : public rage::datBase {
 public:
     static constexpr int kMaxGlowCount = 32;    // of each kind in a level; not checked
 

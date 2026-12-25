@@ -31,6 +31,8 @@ public:
 
     /** The new object becomes g_pSwfInput. Expanded inline in the original. */
     swfINPUT();
+    /** g_pSwfInput is null afterwards. Expanded inline in the original. */
+    ~swfINPUT();
 
     /** Reads the devices that are connected. @ 0x822EAC20 */
     void Update();

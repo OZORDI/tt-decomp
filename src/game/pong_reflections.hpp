@@ -28,7 +28,7 @@ struct pongReflections {
     float            m_floorBrightness;    // +0x10  of the blurred picture
     float            m_tableBrightness;    // +0x14
     bool             m_bIsDrawing;         // +0x18
-    rage::cmMatrix34 m_mirror;             // +0x20
+    rage::Matrix34 m_mirror;             // +0x20
     grcRenderTarget* m_pRefraction;        // +0x60  texture "__refractiontexture"
     grcRenderTarget* m_pFloor;             // +0x64  "__floorreflection"
     grcRenderTarget* m_pTable;             // +0x68  "__tablereflection"

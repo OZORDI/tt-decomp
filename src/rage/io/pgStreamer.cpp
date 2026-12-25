@@ -286,10 +286,9 @@ const pgStreamerRequest* pgStreamer::Read(int32_t file, void* buffer, int32_t of
         rage_DebugLog("pgStreamer::Read - invalid handle");
         return nullptr;
     }
-    {
-        CriticalSectionLock lock(s_pendingLock);
-        AddPendingReads(&s_files[file], 1);
-    }
+    CriticalSectionLock lock(s_pendingLock);
+    AddPendingReads(&s_files[file], 1);
+    lock.Unlock();
     if (g_synchronousOption.IsSet()) {
         ProcessRequest(&request);
         return reinterpret_cast<const pgStreamerRequest*>(static_cast<intptr_t>(-1));
@@ -300,8 +299,9 @@ const pgStreamerRequest* pgStreamer::Read(int32_t file, void* buffer, int32_t of
         rage_DebugLog("pgStreamer::Read - command queue is full");
         // By mistake the original uses the count of all reads as an address
         // here, and takes 1 from what is there.
-        CriticalSectionLock lock(s_pendingLock);
+        lock.Lock();
         AddPendingReads(&s_files[file], -1);
+        lock.Unlock();
     }
     return queued;
 }

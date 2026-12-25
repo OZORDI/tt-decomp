@@ -42,7 +42,7 @@ void xact2InitMasteringEffect() {
     fiAssetManager_PushFolder(&g_assetManager, "$/audio");
     auto* pStream = static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, "effects", "list", 0, 1));
     if (pStream != nullptr) {
-        fiAsciiTokenizer tokenizer;
+        fiTokenizer tokenizer;
         audOpenTokenizer(&tokenizer, "effects.list", pStream);
         audSkipLabel(&tokenizer);
         g_xact2HasMasteringEffect = tokenizer.GetInt() != 0;
@@ -66,7 +66,7 @@ void xact2LoadEffects() {
     fiAssetManager_PushFolder(&g_assetManager, "$/audio");
     auto* pStream = static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, "effects", "list", 0, 1));
     if (pStream != nullptr) {
-        fiAsciiTokenizer tokenizer;
+        fiTokenizer tokenizer;
         audOpenTokenizer(&tokenizer, "effects.list", pStream);
         audSkipLabel(&tokenizer);
         tokenizer.GetInt();  // read by xact2InitMasteringEffect

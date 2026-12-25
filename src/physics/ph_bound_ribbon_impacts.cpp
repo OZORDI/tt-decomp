@@ -411,7 +411,7 @@ bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix,
     const phVec4* vertices = phGuestPtr<const phVec4>(mesh->m_pVertices);
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons);
     const int vertexCount = static_cast<int>(mesh->m_vertexCount);
-    const int lastPolygon = static_cast<int>(mesh->m_polygonCount) - 1;
+    const int lastPolygon = static_cast<int>(mesh->m_NumPolygons) - 1;
 
     // The second half is for the last positions. Without movement the original has no second half, but the search for
     // inner edges reads behind the array all the same; here it finds zeros.

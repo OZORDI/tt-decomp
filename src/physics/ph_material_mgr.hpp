@@ -6,6 +6,7 @@
 
 #include "rage/at_array.hpp"
 #include "rage/at_map.hpp"
+#include "rage/data/dat_base.hpp"
 
 #include <cstdint>
 
@@ -16,9 +17,9 @@ namespace rage {
 class fiBaseTokenizer;
 
 /** How two surfaces act on each other when they touch. The start values are those of a pongSurface. */
-class phMaterial {
+class phMaterial : public rage::datBase {
 public:
-    virtual ~phMaterial() = default;                        // [0]
+    ~phMaterial() override = default;                       // [0]
     virtual void Load(fiBaseTokenizer& tokenizer);         // [1] @ 0x82410B68
     virtual void Save(fiBaseTokenizer& tokenizer) const;   // [2] @ 0x82410BF8
 
@@ -44,11 +45,11 @@ public:
 };
 
 /** The list of materials. Material 0 is the default one.  [vtable @ 0x8204EA3C] */
-class phMaterialMgr {
+class phMaterialMgr : public rage::datBase {
 public:
     static constexpr int32_t kInvalidId = -1;
 
-    virtual ~phMaterialMgr();                                           // [0]  @ 0x82228BE8
+    ~phMaterialMgr() override;                                          // [0]  @ 0x82228BE8
     /** Loads the materials of the current folder. There will be room for some more. */
     virtual void Load(int extraCount) = 0;                              // [1]
     /** Deletes the manager. */

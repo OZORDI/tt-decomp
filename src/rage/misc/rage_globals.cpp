@@ -40,5 +40,5 @@ bool g_bTextureEndianDirty = false;
 
 } // namespace rage
 
-const rage::cmMatrix34 g_identityMatrix = {
+const rage::Matrix34 g_identityMatrix = {
     {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}};

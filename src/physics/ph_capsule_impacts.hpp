@@ -66,8 +66,8 @@ inline CapsuleAxis WorldAxis(const Capsule* capsule, const phMat44* matrix) {
     CapsuleAxis axis;
     axis.center = capsule->m_hasCentroidOffset ? phTransformPoint(*matrix, capsule->m_centroidOffset) : matrix->row[3];
     axis.delta = matrix->row[1] * capsule->m_length.x;
-    axis.low = axis.center - axis.delta * 0.5f;
-    axis.high = axis.center + axis.delta * 0.5f;
+    axis.low = axis.center - phRoundedScale(axis.delta, 0.5f);
+    axis.high = axis.center + phRoundedScale(axis.delta, 0.5f);
     return axis;
 }
 
