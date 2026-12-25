@@ -71,7 +71,7 @@ void cmSampleCamConfigurationState::CopyFrom(const cmConfigurationState& other) 
     m_focusDistance = state.m_focusDistance;
     m_focusEdge = state.m_focusEdge;
     m_camera = state.m_camera;
-    m_unk04 = state.m_unk04;
+    m_reservedAtStart = state.m_reservedAtStart;
 }
 
 /** cmSampleCamConfigurationState::ApplyVertigo @ 0x82182C38 | size: 0x118 */

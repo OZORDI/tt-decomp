@@ -21,6 +21,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
 #include <string.h>
 

@@ -11,10 +11,11 @@ As of 25 December 2026. The image holds 16,653 functions. 11,884 of them belong 
 |Game and engine functions|Count|
 |-|-|
 |With code of their own|9,464|
-|Covered by other code: made by the compiler, by a template or identical to another|2,420|
-|Without code|0|
-|Proven to do what the original does|10,236 (86.1%, or 69.8% by size)|
-|Not proven yet|1,648|
+|Covered by other code: made by the compiler, by a template or identical to another|2,410|
+|Code exists, evidence being repeated|10|
+|Proven to do what the original does|about 8,650 (73%)|
+|Passed a test that did not compare everything, to be repeated|1,563|
+|Not proven yet|1,667|
 
 **What works**
 
@@ -24,7 +25,7 @@ As of 25 December 2026. The image holds 16,653 functions. 11,884 of them belong 
 **What does not work yet**
 
 - **It is not playable.** The window opens but shows no picture of the game yet, there is no sound, and a match cannot start because the characters are not loaded ([details](docs/LINKING.md)).
-- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 1,648 functions that proof is missing: some still differ, for others the test reaches too little of the code. They are mostly the large ones.
+- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 1,667 functions that proof is missing: some still differ, for others the test reaches too little of the code. They are mostly the large ones. Another 1,563 passed, but their tests did not compare every call or accepted small differences in floating point numbers. They are being repeated with a stricter tester.
 - The original game files are in Xbox 360 format. They are converted ahead of time by separate scripts, which do not cover everything yet. The files themselves are not part of this repository.
 - Some code still shows where it came from: raw offsets, `unk` names and calls by slot number. It is being cleaned up step by step.
 

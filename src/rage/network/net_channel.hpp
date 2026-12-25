@@ -26,9 +26,10 @@ struct netChannelPolicies {
     int32_t m_maxRetries = 10;           // +0x08
     int32_t m_keepAliveInterval = 1000;  // +0x0C  0: never
     int32_t m_qosInterval = 1000;        // +0x10  of the pings, 0: never
-    uint8_t m_notifyAcks : 1;            // +0x14  there is a message for each acknowledgement
-    uint8_t m_isCompressed : 1;
-    uint8_t m_reservedFlags : 6;         //        never written
+    // +0x14, a whole word: the original copies all six words of the policies.
+    uint32_t m_notifyAcks : 1;           // there is a message for each acknowledgement
+    uint32_t m_isCompressed : 1;
+    uint32_t m_reservedFlags : 30;       // never written, purpose unknown
 
     netChannelPolicies() : m_notifyAcks(1), m_isCompressed(0) {}
 };

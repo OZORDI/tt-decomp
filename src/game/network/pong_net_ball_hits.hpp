@@ -24,7 +24,7 @@ struct netBallHitRecord {
     void Free();                                 // @ 0x823D00C8
 
     int32_t        m_playerIndex = -1;           // +0x00
-    int32_t        m_unk04 = 0;                  // +0x04  only ever set to 0
+    int32_t        m_reservedAfterPlayer = 0;    // +0x04  only ever set to 0, purpose unknown
     float          m_time = -FLT_MAX;            // +0x08  match time of the copy
     netBallHitData m_hit;                        // +0x10
 

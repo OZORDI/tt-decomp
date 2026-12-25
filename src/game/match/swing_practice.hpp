@@ -65,12 +65,13 @@ public:
     float   m_aimDelay = 0.0f;                      // +0x5C  seconds; of the current drill
     float   m_postPointDelay = 0.0f;                // +0x60
     alignas(16) float m_playerPosition[4];          // +0x70  the middle of his area
-    float   m_unk80 = 0.0f;                         // +0x80  0.1
-    float   m_unk84 = 0.0f;                         // +0x84  0.2
-    bool    m_unk88 = false;                        // +0x88  true
-    bool    m_unk89 = false;                        // +0x89
-    float   m_unk8C = 0.0f;                         // +0x8C
-    float   m_unk90 = 0.0f;                         // +0x90
+    // The next six are set at the start and never read; their purpose is unknown.
+    float   m_reservedAfterPosition = 0.0f;         // +0x80  0.1
+    float   m_reservedBeforeFlags = 0.0f;           // +0x84  0.2
+    bool    m_reservedFlagSet = false;              // +0x88  true
+    bool    m_reservedFlagClear = false;            // +0x89
+    float   m_reservedAfterFlags = 0.0f;            // +0x8C
+    float   m_reservedBeforeRobot = 0.0f;           // +0x90
     gmBallRobot*      m_pRobot = nullptr;           // +0x94
     gmPracticeTarget* m_pTarget = nullptr;          // +0x98
     bool    m_keepsDrill = false;                   // +0x9C  the drill starts again without the menu

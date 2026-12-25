@@ -131,10 +131,9 @@ void pongCreature_MoveTo(pongCreature* creature, const vec3* position) {
     const vec3 move = {position->x - oldPosition.x, position->y - oldPosition.y,
                        position->z - oldPosition.z, position->w - oldPosition.w};
 
-    const auto moveCloth = [&move](ClothSimulation* cloth) {
-        ClothPoints& points = cloth->m_points;
-        for (int index = 0; index < points.m_count; ++index) {
-            for (float (*const array)[4] : {points.m_positions, points.m_previousPositions}) {
+    const auto moveCloth = [&move](const rage::phVerletCloth* cloth) {
+        for (int index = 0; index < cloth->m_vertexCount; ++index) {
+            for (phVec4* const array : {GetPositions(*cloth), GetLastPositions(*cloth)}) {
                 vec3& point = reinterpret_cast<vec3&>(array[index]);
                 point = {point.x + move.x, point.y + move.y, point.z + move.z,
                          point.w + move.w};
@@ -279,25 +278,14 @@ bool pongPlayer_GetHitTime(pongPlayer* player, float* time) {
     return hasSwing;
 }
 
-namespace {
-
-struct statistic {
-    FloatAverager<20> m_average;   // +0x00
-    float             m_maximum;   // +0xC4
-    float             m_minimum;   // +0xC8
-};
-
-}  // namespace
-
 /**
  * pongPlayer_EstimateHitTime @ 0x821A6E40 | size: 0xE0
  *
  * Network time at which the other machine should learn of a hit at `hitTime`,
- * a match time. `statistics` is the object at +0x1F8 of a player. The last
- * argument is not used.
+ * a match time. The last argument is not used.
  */
-float pongPlayer_EstimateHitTime(void* statistics, float hitTime, int32_t /*unused*/) {
-    const auto record = [](statistic& values, float value) {
+float pongPlayer_EstimateHitTime(pongHitTiming* timing, float hitTime, int32_t /*unused*/) {
+    const auto record = [](pongHitTiming::Estimates& values, float value) {
         values.m_average.AddSample(value);
         if (value > values.m_maximum) {
             values.m_maximum = value;
@@ -306,18 +294,18 @@ float pongPlayer_EstimateHitTime(void* statistics, float hitTime, int32_t /*unus
             values.m_minimum = value;
         }
     };
-    float delay = Field<FloatAverager<20>>(statistics, 0x3E4).m_average;
+    float delay = timing->m_hitDelay.m_average;
     if (delay == 0.0f) {
-        delay = Field<FloatAverager<20>>(statistics, 0x000).m_average;
+        delay = timing->m_delay.m_average;
     }
     const float timeLeft = hitTime - GetMatchTiming()->m_time;
     const float frameRatio = pongnet::GetMainClock()->m_pFrameTime->m_frameTimeRatio;
     const float now = pongnet::GetClock()->GetTime();
 
     const float estimate = std::fma(frameRatio, timeLeft, now) + delay;
-    record(Field<statistic>(statistics, 0xBAC), estimate);
-    const float corrected = Field<FloatAverager<20>>(statistics, 0xD44).m_average + estimate;
-    record(Field<statistic>(statistics, 0xC78), corrected);
+    record(timing->m_estimates, estimate);
+    const float corrected = timing->m_errors.m_average.m_average + estimate;
+    record(timing->m_correctedEstimates, corrected);
     return corrected;
 }
 
