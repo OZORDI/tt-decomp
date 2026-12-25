@@ -5,6 +5,7 @@
 
 #include "rage/animation/anim_math.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 #include <cmath>
@@ -12,6 +13,9 @@
 #include <utility>
 
 using namespace rage;
+
+// Of two products in a sum the compiler rounds the second one and joins the first one with the sum. The order of the
+// terms in this file gives the same roundings as in the original.
 
 void ph_SinCos(float* outCos, float* outSin, float angle);     // @ 0x820D04F0
 void ph_BuildRotationMatrixY(void* outMatrix, float angle);     // @ 0x820C3F98
@@ -93,7 +97,7 @@ void Matrix_InvertOrthonormal(float* out, const float* matrix) {
         out[row + 4] = y;
         const float z = matrix[row * 4 + 2];
         out[row + 8] = z;
-        out[row + 12] = -(x * translationX + y * translationY + z * translationZ);
+        out[row + 12] = -(y * translationY + x * translationX + z * translationZ);
     }
 }
 
@@ -202,12 +206,10 @@ void Matrix_Orthonormalize(float* matrix) {
  */
 void Matrix_FromEulersXYZ(void* matrix, void* eulers) {
     const float* angles = (const float*)eulers;
-    const float sx = sinf(angles[0]);
-    const float cx = cosf(angles[0]);
-    const float sy = sinf(angles[1]);
-    const float cy = cosf(angles[1]);
-    const float sz = sinf(angles[2]);
-    const float cz = cosf(angles[2]);
+    float sx = 0.0f, cx = 1.0f, sy = 0.0f, cy = 1.0f, sz = 0.0f, cz = 1.0f;
+    if (angles[0] != 0.0f) ph_SinCos(&cx, &sx, angles[0]);
+    if (angles[1] != 0.0f) ph_SinCos(&cy, &sy, angles[1]);
+    if (angles[2] != 0.0f) ph_SinCos(&cz, &sz, angles[2]);
 
     float* m = (float*)matrix;
     m[0]  = cz * cy;
@@ -228,12 +230,12 @@ void Matrix_FromEulersZXY(float* m, const float* eulers) {
     if (eulers[1] != 0.0f) ph_SinCos(&cy, &sy, eulers[1]);
     if (eulers[2] != 0.0f) ph_SinCos(&cz, &sz, eulers[2]);
 
-    m[0]  = fmaf(sz * sy, sx, cz * cy);
+    m[0]  = sz * sy * sx + cz * cy;
     m[1]  = sz * cx;
-    m[2]  = fmaf(sz * cy, sx, -(cz * sy));
-    m[4]  = fmaf(cz * sy, sx, -(sz * cy));
+    m[2]  = sz * cy * sx - cz * sy;
+    m[4]  = cz * sy * sx - sz * cy;
     m[5]  = cz * cx;
-    m[6]  = fmaf(cz * cy, sx, sz * sy);
+    m[6]  = cz * cy * sx + sz * sy;
     m[8]  = sy * cx;
     m[9]  = -sx;
     m[10] = cy * cx;
@@ -298,15 +300,25 @@ void Quat_ToMatrix(float* matrix, const float* quat) {
     const float z = quat[2] * kSqrtTwo;
     const float w = quat[3] * kSqrtTwo;
 
-    matrix[0]  = 1.0f - (y * y + z * z);
-    matrix[1]  = y * x + w * z;
-    matrix[2]  = z * x - w * y;
-    matrix[4]  = y * x - w * z;
-    matrix[5]  = 1.0f - (x * x + z * z);
-    matrix[6]  = w * x + z * y;
-    matrix[8]  = z * x + w * y;
-    matrix[9]  = z * y - w * x;
-    matrix[10] = 1.0f - (x * x + y * y);
+    const float xx = RoundedProduct(x, x);
+    const float yy = RoundedProduct(y, y);
+    const float zz = RoundedProduct(z, z);
+    const float xy = RoundedProduct(y, x);
+    const float xz = RoundedProduct(z, x);
+    const float yz = RoundedProduct(z, y);
+    const float wx = RoundedProduct(w, x);
+    const float wy = RoundedProduct(w, y);
+    const float wz = RoundedProduct(w, z);
+
+    matrix[0]  = 1.0f - (yy + zz);
+    matrix[1]  = xy + wz;
+    matrix[2]  = xz - wy;
+    matrix[4]  = xy - wz;
+    matrix[5]  = 1.0f - (xx + zz);
+    matrix[6]  = wx + yz;
+    matrix[8]  = xz + wy;
+    matrix[9]  = yz - wx;
+    matrix[10] = 1.0f - (xx + yy);
 }
 
 /**
@@ -371,16 +383,16 @@ void Quat_FromMatrix(float* quat, const float* m) {
  */
 void Quat_Multiply(float* out, const float* a, const float* b) {
     out[3] = a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2];
-    out[0] = a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1];
-    out[1] = a[2] * b[0] + a[1] * b[3] + a[3] * b[1] - a[0] * b[2];
-    out[2] = a[3] * b[2] + a[2] * b[3] + a[0] * b[1] - a[1] * b[0];
+    out[0] = a[0] * b[3] + a[3] * b[0] + a[1] * b[2] - a[2] * b[1];
+    out[1] = a[1] * b[3] + a[2] * b[0] + a[3] * b[1] - a[0] * b[2];
+    out[2] = a[2] * b[3] + a[3] * b[2] + a[0] * b[1] - a[1] * b[0];
 }
 
 /**
  * Quat_MultiplyConjugate @ 0x8223B9A8 | size: 0xD4
  */
 void Quat_MultiplyConjugate(float* out, const float* a, const float* b) {
-    out[3] = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    out[3] = a[0] * b[0] + a[2] * b[2] + a[1] * b[1] + a[3] * b[3];
     out[0] = a[0] * b[3] - a[3] * b[0] - a[1] * b[2] + a[2] * b[1];
     out[1] = a[1] * b[3] - a[3] * b[1] - a[2] * b[0] + a[0] * b[2];
     out[2] = a[2] * b[3] - a[3] * b[2] - a[0] * b[1] + a[1] * b[0];
@@ -391,7 +403,7 @@ static inline void RotateWithoutPerpendicular(const phVec4& quat, const phVec4& 
     out.x = quat.x;
     out.y = quat.y;
     out.z = quat.z;
-    out = out * (phDot3(quat, vec) * 2.0f);
+    out = out * ((vec.x * quat.x + vec.y * quat.y + vec.z * quat.z) * 2.0f);
     out = rage::AddScaled(out, vec, quat.w * quat.w * 2.0f - 1.0f);
 }
 
@@ -533,7 +545,7 @@ bool Quat_FromTwoDirections(float* quat, const float* from, const float* to) {
         unitTo = isZLargest ? phVec4{0.0f, 1.0f, 0.0f, 0.0f} : phVec4{0.0f, 0.0f, 1.0f, 0.0f};
     }
     phVec4& result = AsVector(quat);
-    result = phCross3(unitFrom, unitTo);
+    result = phCross3Scalar(unitFrom, unitTo);
     result.w = w;
     Quat_Normalize(quat);
     return isUnique;
@@ -576,12 +588,12 @@ float Quat_GetTwist(const float* quat, const float* axis) {
     float twist[4];
     Quat_RotateVector(quat, axis, turnedAxis);
     Quat_FromTwoDirections(back, turnedAxis, axis);
-    twist[0] = back[3] * quat[0] + back[0] * quat[3] + back[1] * quat[2] - back[2] * quat[1];
-    twist[1] = back[3] * quat[1] + back[1] * quat[3] + back[2] * quat[0] - back[0] * quat[2];
-    twist[2] = back[3] * quat[2] + back[2] * quat[3] + back[0] * quat[1] - back[1] * quat[0];
+    twist[0] = back[1] * quat[2] + back[3] * quat[0] + back[0] * quat[3] - back[2] * quat[1];
+    twist[1] = back[3] * quat[1] + back[2] * quat[0] + back[1] * quat[3] - back[0] * quat[2];
+    twist[2] = back[3] * quat[2] + back[0] * quat[1] + back[2] * quat[3] - back[1] * quat[0];
     twist[3] = back[3] * quat[3] - back[0] * quat[0] - back[1] * quat[1] - back[2] * quat[2];
 
-    const float sine = fmaf(twist[0], axis[0], fmaf(twist[1], axis[1], twist[2] * axis[2]));
+    const float sine = twist[1] * axis[1] + twist[2] * axis[2] + twist[0] * axis[0];
     const float angle = (float)atan2((double)sine, (double)twist[3]) * 2.0f;
     if (angle > kPi) {
         return angle - kTwoPi;
@@ -594,7 +606,7 @@ void Quat_ScaleAngle(float* quat, float scale) {
     alignas(16) float axis[4];
     float angle;
     Quat_ToAxisAngle(quat, axis, &angle);
-    const float lengthSquared = axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2];
+    const float lengthSquared = phDot3(AsVector(axis), AsVector(axis));
     if (lengthSquared > 0.999f && angle * angle > 0.0f) {
         Quat_FromAxisAngle(quat, axis, angle * scale);
     }
@@ -606,7 +618,7 @@ void Quat_ScaleAngle(float* quat, float scale) {
  * A dot product outside (-1, 1) counts as no rotation.
  */
 float Quat_AngleBetween(const float* a, const float* b) {
-    const float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    const float dot = a[3] * b[3] + a[2] * b[2] + a[1] * b[1] + a[0] * b[0];
     if (dot <= -1.0f || dot >= 1.0f) {
         return 0.0f;
     }
@@ -631,7 +643,6 @@ void Quat_Slerp(float* out, float t, const float* a, const float* b) {
     const float invSine = 1.0f / sine;
     const float weightA = (float)sin((double)(halfAngle - step)) * invSine;
     const float weightB = (float)sin((double)step) * invSine;
-    // Which of the two products is rounded first differs in the original between the first lane and the others.
     out[0] = a[0] * weightA + b[0] * weightB;
     for (int lane = 1; lane < 4; lane++) {
         out[lane] = b[lane] * weightB + a[lane] * weightA;
@@ -658,7 +669,7 @@ void Quat_SlerpInPlace(float* a, float t, const float* b) {
 
 /** Quat_SlerpShort @ 0x82137CA8 (was phBoundCapsule_7CA8_fw) | size: 0xC4 */
 void Quat_SlerpShort(float* out, float t, const float* a, const float* b) {
-    const float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    const float dot = a[3] * b[3] + a[2] * b[2] + a[1] * b[1] + a[0] * b[0];
     if (dot < 0.0f) {
         const float opposite[4] = {-b[0], -b[1], -b[2], -b[3]};
         Quat_Slerp(out, t, a, opposite);
@@ -676,8 +687,8 @@ void Matrix_Interpolate(float* out, const float* a, const float* b, float t) {
     Quat_FromMatrix(rotationA, a);
     Quat_FromMatrix(rotationB, b);
 
-    const float dot = rotationA[0] * rotationB[0] + rotationA[1] * rotationB[1] +
-                      rotationA[2] * rotationB[2] + rotationA[3] * rotationB[3];
+    const float dot = rotationA[1] * rotationB[1] + rotationA[2] * rotationB[2] +
+                      rotationA[0] * rotationB[0] + rotationA[3] * rotationB[3];
     if (dot < 0.0f) {
         for (int lane = 0; lane < 4; lane++) {
             rotationA[lane] = -rotationA[lane];
@@ -839,7 +850,8 @@ float Angle_SoftenChange(float softLimit, float angle, float change) {
         const float range = kPi - softLimit;
         const float sineHigh = sinf((high - softLimit) * kPi / range);
         const float sineLow = sinf((softLow - softLimit) * kPi / range);
-        result = fmaf(range * sineHigh, kInverseTwoPi, high * 0.5f) - fmaf(sineLow * range, kInverseTwoPi, softLow * 0.5f);
+        result = (range * sineHigh * kInverseTwoPi + RoundedProduct(high, 0.5f)) -
+                 (sineLow * range * kInverseTwoPi + RoundedProduct(softLow, 0.5f));
     }
     if (low < softLimit) {
         result += (high > softLimit ? softLimit : high) - low;
