@@ -46,8 +46,8 @@ public:
         void* m_pListener = nullptr;                // +0x04
         void (*m_pOnChange)(void* listener) = nullptr;      // +0x08
 
-        /** @ 0x82199108 */
-        void Set(bool isSet) {
+        /** The value is read again after the call of the listener. @ 0x82199108 */
+        void Set(const bool& isSet) {
             if (m_isSet != isSet) {
                 if (m_pOnChange != nullptr) {
                     m_pOnChange(m_pListener);
