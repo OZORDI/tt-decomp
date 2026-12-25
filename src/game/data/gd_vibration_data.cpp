@@ -336,7 +336,7 @@ gdVibMgr::gdVibMgr() {
     }
 }
 
-/** gdVibMgr::~gdVibMgr @ 0x8220EFE8 | size: 0xC0 (scalar deleting wrapper at 0x8220EF98) */
+/** gdVibMgr::~gdVibMgr @ 0x8220EFE8 | size: 0xC0, deleting destructor @ 0x8220EF98 */
 gdVibMgr::~gdVibMgr() {
     for (gdVibrator* vibrator : m_pVibrators) {
         delete vibrator;

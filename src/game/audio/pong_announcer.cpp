@@ -66,7 +66,7 @@ pongAnnouncer::pongAnnouncer() : m_pControl(new rage::audControl) {
 
     audControl_SetGroup(m_pControl, static_cast<pongAudioManager*>(g_pAudioManager)->m_pAnnouncerGroup);
     m_pControl->m_panTable = 2;
-    m_pControl->m_effect = g_pAudioTuning->m_announcerEffect;
+    m_pControl->m_effect = g_pAudioTuning->m_announcerDelayFxIndex;
     m_pControl->m_changes |= rage::kAudChangeEffect;
     m_pControl->m_isEffectEnabled = false;
     m_boredomCues.Init(kNumBoredomCues, true, false);
@@ -243,7 +243,7 @@ void pongAnnouncer::SayScore(int32_t player) {
     Play(aCue);
 
     if (points.own != points.other && GetAudioScore()->IsServeChange() &&
-        NextRandomFraction() <= g_pAudioTuning->m_bothScoresProbability) {
+        NextRandomFraction() <= g_pAudioTuning->m_announcerReverseShortScoreProbability) {
         snprintf(aCue, sizeof(aCue), "%s:%d_%d", GetBankName(), points.other, points.own);
         Play(aCue);
         m_hasSaidBothScores = true;
@@ -301,7 +301,7 @@ bool pongAnnouncer::PlayEntry(rage::audBankEntry* pEntry) {
 
     m_pPendingEntry = pEntry;
     if (m_pControl->IsActive()) {
-        const float delay = g_pAudioTuning->m_announcerDelay;
+        const float delay = g_pAudioTuning->m_announcerLineTimer;
         const float spread = delay * 0.2f;
         m_delay = spread * 2.0f * NextRandomFraction() + (delay - spread);
     }

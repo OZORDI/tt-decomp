@@ -154,7 +154,7 @@ struct NextWaveEvent : ScheduledEvent {
 // Marker events are larger. A TransitionCue waits for them.
 struct ScheduledMarker : ScheduledEvent {
     uint16_t m_repeatIndex;   // +0x30
-    uint8_t  m_unk32[2];
+    uint8_t  m_pad32[2];
     uint32_t m_pRepeatData;   // +0x34  uint16_t count, uint16_t interval
     uint16_t m_repeatsLeft;   // +0x38
     uint8_t  m_unk3A[6];

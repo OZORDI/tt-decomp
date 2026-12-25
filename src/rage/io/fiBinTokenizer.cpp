@@ -83,10 +83,15 @@ void fiBinTokenizer::GetVector4NoStage(float out[4]) {
 
 int fiBinTokenizer::MatchIntField(const char* /*name*/) { return GetInt(); }
 float fiBinTokenizer::MatchFloatField(const char* /*name*/) { return GetFloat(); }
+/** MatchVector4Field @ 0x822E6EB8 | size: 0x14 */
 void fiBinTokenizer::MatchVector4Field(const char* /*name*/, float out[4]) { GetVector4(out); }
+/** MatchVector3Field @ 0x822E6EA0 | size: 0x14 */
 void fiBinTokenizer::MatchVector3Field(const char* /*name*/, float out[3]) { GetVector3(out); }
+/** MatchVector4NoStageField @ 0x822E6E88 | size: 0x14 */
 void fiBinTokenizer::MatchVector4NoStageField(const char* /*name*/, float out[4]) { GetVector4NoStage(out); }
+/** MatchVector3NoStageField @ 0x822E6E70 | size: 0x14 */
 void fiBinTokenizer::MatchVector3NoStageField(const char* /*name*/, float out[3]) { GetVector3NoStage(out); }
+/** MatchVector2Field @ 0x822E6E58 | size: 0x14 */
 void fiBinTokenizer::MatchVector2Field(const char* /*name*/, float out[2]) { GetVector2(out); }
 
 int fiBinTokenizer::ExpectInt(const char* /*name*/) { return GetInt(); }

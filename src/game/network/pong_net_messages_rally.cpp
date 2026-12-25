@@ -534,7 +534,7 @@ void ServeStartedMessage::Use() {
     alignas(16) const vec3 position = {m_positionX, height, m_positionZ, 0.0f};
     alignas(16) const vec3 secondPosition = {m_endPositionX, height, m_endPositionZ, 0.0f};
     pongPlayer_StartRemoteServe(player, m_time, position, secondPosition);
-    GetRemotePlayer(player)->m_unk168 = m_isInnerIdle == 0;
+    GetRemotePlayer(player)->m_isServeResponseSuppressed = m_isInnerIdle == 0;
 
     const int target = EventPlayer(pongnet::PlayerIndex(player)) | kEvent40;
     if (IsCreatureState3Active(player) && m_isInnerIdle != 0) {
@@ -751,7 +751,7 @@ void JunkSwingStartedMessage::Write(Buffer& buffer) {
 /** JunkSwingStartedMessage::Use @ 0x823BA640 | size: 0x98 */
 void JunkSwingStartedMessage::Use() {
     float delay = 0.0f;
-    if (m_unk09 == 0) {
+    if (m_startsAtOnce == 0) {
         delay = pongnet::GetFrameTime() - m_time + pongnet::GetNetworkTuning()->m_junkSwingSpeedUp;
         if (delay < 0.0f) {
             delay = 0.0f;

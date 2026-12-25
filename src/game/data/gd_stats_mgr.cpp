@@ -77,30 +77,12 @@ void Restore(gdStatValue& value, const SavedGroup& saved, int& nextInt, int& nex
 /** gdStatsMgr::gdStatsMgr @ 0x821E15B0 | size: 0x200 */
 gdStatsMgr::gdStatsMgr() {}
 
-/** gdStatsMgr::~gdStatsMgr @ 0x821E1800 | size: 0x218 */
+/** gdStatsMgr::~gdStatsMgr @ 0x821E1800 | size: 0x218, deleting destructor @ 0x821E17B0 */
 gdStatsMgr::~gdStatsMgr() {
     delete m_pThresholds;
     m_pThresholds = nullptr;
     delete m_pList;
     m_pList = nullptr;
-
-    // The groups have no virtual destructor, so the values of the characters are never freed.
-    for (int player = kPlayerCount - 1; player >= 0; --player) {
-        ::operator delete(m_players[player].m_pMatch);
-        m_players[player].m_pMatch = nullptr;
-        ::operator delete(m_players[player].m_pGame);
-        m_players[player].m_pGame = nullptr;
-    }
-    for (int controller = kControllerCount - 1; controller >= 0; --controller) {
-        ::operator delete(m_sessions[controller]);
-        m_sessions[controller] = nullptr;
-    }
-    for (int controller = kControllerCount - 1; controller >= 0; --controller) {
-        for (gdStatsGroup*& group : m_groups[controller]) {
-            ::operator delete(group);
-            group = nullptr;
-        }
-    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -109,8 +91,8 @@ gdStatsMgr::~gdStatsMgr() {
 
 void gdStatsMgr::Load() {
     for (int controller = 0; controller < kControllerCount; ++controller) {
-        CreateGroups(m_groups[controller]);
-        CreateSession(m_sessions[controller]);
+        CreateGroups(m_groups[controller].m_groups);
+        CreateSession(m_sessions[controller].m_pSession);
         AllocateProfile(controller);
     }
     for (PlayerStats& stats : m_players) {
@@ -122,7 +104,8 @@ void gdStatsMgr::Load() {
 
 /** gdStatsMgr::LoadThresholds @ 0x821E1A18 | size: 0x198 */
 void gdStatsMgr::LoadThresholds() {
-    m_thresholdTree.AddNodeType<statsThresholdData>("Thresholds");  // creator @ 0x821E1080
+    const statsThresholdData statsThreshold;
+    m_thresholdTree.AddNodeType(statsThreshold);  // creator @ 0x821E1080
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/stats");
     rage_DebugLog("Loading stats data...");
     m_thresholdTree.Load("stats.xml", 0, 1);
@@ -140,8 +123,10 @@ void gdStatsMgr::LoadThresholds() {
 
 /** gdStatsMgr::LoadList @ 0x821E1BB0 | size: 0x218 */
 void gdStatsMgr::LoadList() {
-    m_listTree.AddNodeType<listItemData>("Item");                   // creator @ 0x821E0F10
-    m_listTree.AddNodeType<listData>("List");                       // creator @ 0x821E0FD0
+    const listItemData listItem;
+    m_listTree.AddNodeType(listItem);  // creator @ 0x821E0F10
+    const listData listNode;
+    m_listTree.AddNodeType(listNode);  // creator @ 0x821E0FD0
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/stats");
     rage_DebugLog("Loading stats list data...");
     m_listTree.Load("list.xml", 0, 1);
