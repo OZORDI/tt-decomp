@@ -235,8 +235,7 @@ void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
         }
     }
     if (present & 0x40) {
-        const bool isStarted = block.Take<bool>();
-        pongSync_SetFlag(&player->m_isServeStarted, &isStarted);
+        player->m_isServeStarted.Set(block.Take<bool>());
     }
     pongPlayer_SetNetDirtyTracking(player, wasTracking);
     block.m_readPosition = -1;

@@ -394,7 +394,6 @@ void pongMover_Move(void* physicsBound, const vec3* movement,
                        bool clampToCourt);                                // @ 0x820CB208
 
 // pong_player_net.cpp
-void pongSync_SetFlag(gdGameData::NotifiedFlag* target, const bool* value);        // @ 0x82199108
 void pongSync_SetFloat(pongSyncFloat* target, const float* value);        // @ 0x8219CF10
 void pongSync_SetWord(pongSyncWord* target, const uint32_t* value);       // @ 0x82199EA8
 

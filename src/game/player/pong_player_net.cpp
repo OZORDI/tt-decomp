@@ -35,8 +35,9 @@ constexpr float kValueLimit = 1000.0f;  // @ 0x82079D00
 constexpr float kMeterScale = 0.001f;   // @ 0x8202D168
 constexpr int   kCommitStep = 30;
 
+// Reads the value again after the call, so that the listener may change it.
 template <typename Value, typename Synced>
-void SetSynced(Synced* target, Value value) {
+void SetSynced(Synced* target, const Value& value) {
     if (target->m_value == value)
         return;
     if (target->m_pOnChange)
@@ -59,11 +60,6 @@ int32_t TruncateToInt(float value) {
 }
 
 }  // namespace
-
-/** pongSync_SetFlag @ 0x82199108 | size: 0x7C, gdGameData::NotifiedFlag::Set */
-void pongSync_SetFlag(gdGameData::NotifiedFlag* target, const bool* value) {
-    target->Set(*value);
-}
 
 /** pongSync_SetFloat @ 0x8219CF10 | size: 0x7C. A NaN always counts as a change. */
 void pongSync_SetFloat(pongSyncFloat* target, const float* value) {

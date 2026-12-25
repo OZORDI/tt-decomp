@@ -213,8 +213,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         pongShot* const header = ShotHeader(player->m_inputSlotIdx);
         if (!header->m_isServeWanted && !header->m_isServeReady) {
             header->m_isServeWanted = 1;
-            const bool isStarted = false;
-            pongSync_SetFlag(&player->m_isServeStarted, &isStarted);
+            player->m_isServeStarted.Set(false);
         }
     }
     vec3 angularVelocity;
