@@ -258,9 +258,10 @@ void charViewCS::UpdateSound() {
                             std::fabs(m_speeds[CHAR_VIEW_HEIGHT]);
         isMoving = speed >= m_pSettings->m_minAudioMotorSpeed;
     }
-    if (isMoving && !m_sound.IsActive()) {
-        m_sound.Play();
-    } else if (!isMoving && m_sound.IsActive()) {
-        m_sound.Stop();
+    rage::audControl& sound = m_sound;    // called through the vtable
+    if (isMoving && !sound.IsActive()) {
+        sound.Play();
+    } else if (!isMoving && sound.IsActive()) {
+        sound.Stop();
     }
 }
