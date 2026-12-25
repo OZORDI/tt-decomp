@@ -29,6 +29,32 @@ void audVoice::PlayByEntry(const audBankEntry* /*pEntry*/, float /*volume*/, flo
 
 void audVoice::PlayFile(const char* /*pName*/, float /*volume*/, float /*pan*/, float /*pitch*/, bool /*is3d*/) {}
 
+/** audVoice::Play @ 0x821631A0 | size: 0xC */
+void audVoice::Play() {
+    rage_DebugLog("virtual audVoice::Play (no args) used");
+}
+
+/** audVoice::Stop @ 0x821631B0 | size: 0xC */
+void audVoice::Stop() {
+    rage_DebugLog("virtual audVoice::Stop used");
+}
+
+/** audVoice::Release @ 0x821631C0 | size: 0xC */
+void audVoice::Release() {
+    rage_DebugLog("virtual audVoice::Release used");
+}
+
+/** audVoice::SetEffect @ 0x821631D0 | size: 0xC */
+void audVoice::SetEffect(uint32_t /*effect*/, bool /*enable*/) {
+    rage_DebugLog("virtual audVoice::SetEffect used");
+}
+
+/** audVoice::IsPlaying @ 0x821631E0 | size: 0x2C */
+bool audVoice::IsPlaying() {
+    rage_DebugLog("virtual audVoice::IsPlaying used");
+    return false;
+}
+
 /** Takes the voice out of its list; its own links are not changed. Inlined in the original. */
 void audVoice::Unlink() {
     if (m_pPrevious) {

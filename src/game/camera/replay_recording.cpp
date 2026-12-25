@@ -42,7 +42,7 @@ void PushSample(Ring* pRing, const Sample& sample) {
 
 }  // namespace
 
-/** Closes the gap that a point leaves. @ 0x821CE910 | size: 0x11C (was game_E910) */
+/** Closes the gap that a point leaves. @ 0x821CE910 | size: 0x11C */
 void replayBallRing_RemoveAt(replayBallRing* pRing, int32_t index) {
     for (int32_t i = index + 1; i < pRing->m_count; i++) {
         pRing->At(i - 1).CopyFrom(pRing->At(i));
@@ -51,7 +51,7 @@ void replayBallRing_RemoveAt(replayBallRing* pRing, int32_t index) {
     pRing->m_writeIndex = pRing->m_writeIndex == 0 ? replayBallRing::kCapacity - 1 : pRing->m_writeIndex - 1;
 }
 
-/** replayPlayerTrack::Push @ 0x821CEE38 | size: 0xA4 (was game_EE38) */
+/** replayPlayerTrack::Push @ 0x821CEE38 | size: 0xA4 */
 bool replayPlayerTrack::Push(const replayPlayerSample& sample) {
     replayPlayerSample* const pNewest = m_ring.PushSlot();
     if (pNewest == nullptr) {
@@ -66,22 +66,22 @@ bool replayPlayerTrack::Push(const replayPlayerSample& sample) {
     return true;
 }
 
-/** gdReplayMgr::IsBallDue @ 0x821CCEE8 | size: 0xF8 (was pongGameContext_CEE8_wrh) */
+/** gdReplayMgr::IsBallDue @ 0x821CCEE8 | size: 0xF8 */
 bool gdReplayMgr::IsBallDue() const {
     return m_state == kRecording && IsSampleDue(m_ball.m_ring);
 }
 
-/** gdReplayMgr::IsPlayerDue @ 0x821CCFE0 | size: 0x118 (was game_CFE0) */
+/** gdReplayMgr::IsPlayerDue @ 0x821CCFE0 | size: 0x118 */
 bool gdReplayMgr::IsPlayerDue(int32_t side) const {
     return m_state == kRecording && IsSampleDue(m_players[side != 0 ? 1 : 0].m_ring);
 }
 
-/** gdReplayMgr::RecordCrowdSample @ 0x821CD2B0 | size: 0xD0 (was LocomotionStateAnim_D2B0_wrh) */
+/** gdReplayMgr::RecordCrowdSample @ 0x821CD2B0 | size: 0xD0 */
 void gdReplayMgr::RecordCrowdSample(int32_t index, const replayCrowdSample* pSample) {
     PushSample(&m_crowd[index].m_ring, *pSample);
 }
 
-/** gdReplayMgr::RecordJudgeSample @ 0x821CD380 | size: 0xE0 (was fxAmbientMgr_D380_wrh) */
+/** gdReplayMgr::RecordJudgeSample @ 0x821CD380 | size: 0xE0 */
 void gdReplayMgr::RecordJudgeSample(const void* pClip, float clipTime) {
     m_judge.m_sample.m_clipTime = clipTime;
     m_judge.m_sample.m_pClip = pClip;
@@ -99,7 +99,7 @@ void gdReplayMgr::PurgeReplaySampleBallAfterTime(float time) {
     rage_DebugLog("gdReplayMgr::PurgeReplaySampleBallAfterTime(%f) - dropped %d samples", time, dropCount);
 }
 
-/** gdReplayMgr::RecordBallPoint @ 0x821CD0F8 | size: 0x6C (was util_D0F8) */
+/** gdReplayMgr::RecordBallPoint @ 0x821CD0F8 | size: 0x6C */
 void gdReplayMgr::RecordBallPoint(const replayBallSample* pPoint) {
     if (m_ball.m_ring.m_count == replayBallRing::kCapacity) {
         m_ball.m_ring.PopFront();
@@ -107,7 +107,7 @@ void gdReplayMgr::RecordBallPoint(const replayBallSample* pPoint) {
     replayBallRing_InsertByTime(&m_ball.m_ring, pPoint);
 }
 
-/** gdReplayMgr::RecordNetSample @ 0x821CD248 | size: 0x64 (was game_D248) */
+/** gdReplayMgr::RecordNetSample @ 0x821CD248 | size: 0x64 */
 void gdReplayMgr::RecordNetSample(const replayNetSample* pSample) {
     if (m_net.m_ring.m_count == replayNetRing::kCapacity) {
         m_net.m_ring.PopFront();
@@ -115,7 +115,7 @@ void gdReplayMgr::RecordNetSample(const replayNetSample* pSample) {
     replayNetRing_InsertByTime(&m_net.m_ring, pSample);
 }
 
-/** gdReplayMgr::RecordPlayer @ 0x821CD460 | size: 0x198 (was game_D460) */
+/** gdReplayMgr::RecordPlayer @ 0x821CD460 | size: 0x198 */
 void gdReplayMgr::RecordPlayer(int32_t side, const rage::cmVec4* pPosition, const AnimFrame* pPose, float heading) {
     replayPlayerTrack& track = m_players[side != 0 ? 1 : 0];
     replayPlayerSample& sample = track.m_sample;
@@ -143,7 +143,7 @@ void gdReplayMgr::RecordPlayer(int32_t side, const rage::cmVec4* pPosition, cons
     track.Push(sample);
 }
 
-/** gdReplayMgr::StopRecording @ 0x821CD5F8 | size: 0x80 (was xe_D5F8) */
+/** gdReplayMgr::StopRecording @ 0x821CD5F8 | size: 0x80 */
 void gdReplayMgr::StopRecording(int32_t side) {
     if (m_frame[side] > 0) {
         CompressClip(side, m_frame[side], m_clip[side], true);
@@ -152,7 +152,7 @@ void gdReplayMgr::StopRecording(int32_t side) {
 }
 
 /**
- * gdReplayMgr::CompressClip @ 0x821CD678 | size: 0x278 (was pg_D678_gen)
+ * gdReplayMgr::CompressClip @ 0x821CD678 | size: 0x278
  *
  * The players are recorded in the same frames, side 0 first. So the thread starts when side 1 has its frames.
  */
@@ -193,7 +193,7 @@ void gdReplayMgr::CompressClip(int32_t side, int32_t frameCount, int32_t clip, b
     }
 }
 
-/** gdReplayMgr::StartRecording @ 0x821CE0F0 | size: 0xBC (was game_E0F0) */
+/** gdReplayMgr::StartRecording @ 0x821CE0F0 | size: 0xBC */
 void gdReplayMgr::StartRecording() {
     if (!m_isInitialized) {
         return;

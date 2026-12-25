@@ -89,7 +89,7 @@ void CreateTrainingSaveData() {
     g_pTrainingSaveData = new atSingleton<gdTrainingSaveData>;
 }
 
-/** gdGameData::CreateManagers @ 0x821C7948 | size: 0xC88 (was atSingleton_vfn_1) */
+/** gdGameData::CreateManagers @ 0x821C7948 | size: 0xC88 */
 void gdGameData::CreateManagers() {
     g_pAssetRootMgr = new atSingleton<gdAssetRootMgr>;
     g_pZoneSequences = new ControllerSequenceSet[ControllerSequenceSet::kSetCount];
@@ -154,7 +154,7 @@ void gdGameData::LoadLevels() {
     g_pLevelDataManager->Load();
 }
 
-/** gdGameData::Load @ 0x821C85E0 | size: 0x334 (was atSingleton_vfn_3_85E0_1) */
+/** gdGameData::Load @ 0x821C85E0 | size: 0x334 */
 void gdGameData::Load() {
     g_pVibMgr->Load();
     g_ballTuning->Load();
@@ -180,7 +180,7 @@ void gdGameData::Load() {
     }
 }
 
-/** gdGameData::DeleteManagers @ 0x821C8918 | size: 0x56C (was pg_8918_gen) */
+/** gdGameData::DeleteManagers @ 0x821C8918 | size: 0x56C */
 void gdGameData::DeleteManagers() {
     g_pReplayMgr->StopThread();
     g_pPortraits->Free();

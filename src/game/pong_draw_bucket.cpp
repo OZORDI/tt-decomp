@@ -408,11 +408,18 @@ pongDrawBucketManager::~pongDrawBucketManager() {
     g_pDrawBucketManager = nullptr;
 }
 
-/** Reads the label in front of a value. It is not checked. Inlined in the original. */
-static void SkipLabel(rage::fiAsciiTokenizer& tokenizer) {
+/** Skips a bracket. Inlined in the original. */
+static int SkipToken(rage::fiAsciiTokenizer& tokenizer) {
+    char token[64];
+    token[0] = '\0';
+    return tokenizer.GetToken(token, sizeof(token));
+}
+
+/** Reads the label in front of a value: whether it is the expected one, which nobody asks. Inlined in the original. */
+static bool CheckLabel(rage::fiAsciiTokenizer& tokenizer, const char* expected) {
     char label[64];
     label[0] = '\0';
-    tokenizer.GetToken(label, sizeof(label));
+    return tokenizer.GetToken(label, sizeof(label)) != 0 && _stricmp(expected, label) == 0;
 }
 
 /** pongDrawBucketManager::Load @ 0x82227430 | size: 0x438 — wrong numbers are only reported. */
@@ -450,16 +457,16 @@ void pongDrawBucketManager::Load() {
     m_buckets.Resize(bucketCount);
     for (int i = 0; i < bucketCount; ++i) {
         char name[32];
-        SkipLabel(tokenizer);    // "DrawBucket:"
+        CheckLabel(tokenizer, "DrawBucket:");
         tokenizer.rage::fiAsciiTokenizer::GetToken(name, sizeof(name));
-        SkipLabel(tokenizer);    // "{"
+        SkipToken(tokenizer);     // "{"
         if (_stricmp(name, "UI") == 0) {
             m_uiBucketMask = 1u << i;
         } else if (_stricmp(name, "Effects") == 0) {
             m_effectsBucketMask = 1u << i;
         }
 
-        SkipLabel(tokenizer);    // "BucketSize:"
+        CheckLabel(tokenizer, "BucketSize:");
         const int size = tokenizer.GetInt();
         if (size < 1) {
             rage_DebugLog("pongDrawBucketManager::Load() - cannot have %d entries in draw bucket '%s'!", size, name);
@@ -471,7 +478,7 @@ void pongDrawBucketManager::Load() {
         strncpy(m_buckets[i]->m_name, name, sizeof(m_buckets[i]->m_name));
         g_grmBucketNames[i] = m_buckets[i]->m_name;
         m_buckets[i]->Load(&tokenizer);
-        SkipLabel(tokenizer);    // "}"
+        SkipToken(tokenizer);     // "}"
     }
 
     m_buckets[15]->m_bEnabled = false;

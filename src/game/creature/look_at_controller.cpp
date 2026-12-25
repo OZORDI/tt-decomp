@@ -23,7 +23,7 @@
 #include <new>
 
 
-extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
+extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
 
 extern void*       g_pPlayerMgr;                 // @ 0x82606430
@@ -158,7 +158,7 @@ void LookAtWanderer::LookAtPoint() {
     ChooseDuration();
 }
 
-/** LookAtWanderer::Update @ 0x820D2610 | size: 0x120 (was game_2610) */
+/** LookAtWanderer::Update @ 0x820D2610 | size: 0x120 */
 void LookAtWanderer::Update() {
     if (m_timeLeft > 0.0f) {
         m_timeLeft -= g_cm_frameTime;
@@ -230,7 +230,7 @@ void LookAtWanderer::ChoosePointAround(phVec4* out, const phMat44* center, float
 // LookAtReactions
 // ---------------------------------------------------------------------------
 
-/** LookAtReactions::Update @ 0x820D2AA0 | size: 0x2CC (was game_2AA0) */
+/** LookAtReactions::Update @ 0x820D2AA0 | size: 0x2CC */
 void LookAtReactions::Update(pongLookAtController* controller) {
     if ((g_frameNumber & 1) == 0) {
         g_lookAtPointPlayer = static_cast<int32_t>(NextRandom() & 0x7FFFFFFF) % 2;
@@ -279,7 +279,7 @@ void LookAtReactions::Update(pongLookAtController* controller) {
     }
 }
 
-/** LookAtReactions::OnMessage @ 0x820D2D70 | size: 0x624 (was ref_fi_2D70) */
+/** LookAtReactions::OnMessage @ 0x820D2D70 | size: 0x624 */
 void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMessage* message) {
     pongLookAtDriver* const driver = controller->m_driver;
     LookAtWanderer* const wanderer = controller->m_wanderer;
@@ -421,7 +421,7 @@ void pongLookAtController::Process(const pongMessage* message) {
     m_reactions.OnMessage(this, message);
 }
 
-/** pongLookAtController::UpdateBody @ 0x820D2950 | size: 0xEC (was game_2950) */
+/** pongLookAtController::UpdateBody @ 0x820D2950 | size: 0xEC */
 void pongLookAtController::UpdateBody() {
     m_reactions.Update(this);
     if (!g_optionDebugHeadIk.IsSet() && !g_optionDebugHeadXy.IsSet() && m_wanderer != nullptr &&
@@ -434,14 +434,14 @@ void pongLookAtController::UpdateBody() {
     }
 }
 
-/** pongLookAtController::UpdateFace @ 0x820D2A40 | size: 0x60 (was game_2A40) */
+/** pongLookAtController::UpdateFace @ 0x820D2A40 | size: 0x60 */
 void pongLookAtController::UpdateFace() {
     if (m_driver->IsActive()) {
         m_driver->UpdateFace(&m_target);
     }
 }
 
-/** pongLookAtController::ApplyToFrame @ 0x820D28F0 | size: 0x5C (was game_28F0) */
+/** pongLookAtController::ApplyToFrame @ 0x820D28F0 | size: 0x5C */
 void pongLookAtController::ApplyToFrame(AnimFrame* frame, bool isFace) {
     if (m_driver->IsActive()) {
         m_driver->ApplyToFrame(frame, isFace);

@@ -31,12 +31,12 @@ inline bool IsTournamentMatchWon() { return IsTournament() && GetScore()->m_game
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-class gmLogicSinglesMatch::stateBase : public gmLogicState {
+class gmLogicSinglesMatch::stateBase : public gmLogic::stateBase {
 public:
     explicit stateBase(gmLogicSinglesMatch* pLogic) : m_pLogic(pLogic) {}
 
-    void OnEnter(int previousState) override;       // [11] @ 0x82106A60
-    void OnExit(int nextState) override;            // [12] @ 0x82106B18
+    void onEnterState(int previousState) override;  // [11] @ 0x82106A60
+    void onExitState(int nextState) override;       // [12] @ 0x82106B18
     /** Asks for another state. In a network game kPointScoringSync goes before all others. */
     virtual void SetNextState(int state);           // [17] @ 0x82106BB8
     /** The other machine has declared the point. Returns the message that ended it there. */
@@ -70,7 +70,7 @@ public:
 class gmLogicSinglesMatch::stateInit final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                                               // [11] @ 0x82107118
+    void onEnterState(int previousState) override;                                          // [11] @ 0x82107118
     const char* GetName() const override { return "Init"; }                                 // [13] @ 0x823D1958
     bool CanTransitionTo(int nextState) const override { return nextState == kPreMatchSync; }   // [15] @ 0x82103688
 };
@@ -79,8 +79,8 @@ public:
 class gmLogicSinglesMatch::statePreMatchSync final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x82107210
-    void OnEnter(int previousState) override;                           // [11] @ 0x82107178
+    void onUpdate() override;                                           // [10] @ 0x82107210
+    void onEnterState(int previousState) override;                      // [11] @ 0x82107178
     const char* GetName() const override { return "PreMatchSync"; }     // [13] @ 0x82107250
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x821071F0
         return nextState == kPreMatch || nextState == kPreGame;
@@ -95,7 +95,7 @@ private:
 class gmLogicSinglesMatch::statePreMatch final : public stateCutScene {
 public:
     using stateCutScene::stateCutScene;
-    void OnEnter(int previousState) override;                                               // [11] @ 0x82107260
+    void onEnterState(int previousState) override;                                          // [11] @ 0x82107260
     const char* GetName() const override { return "PreMatch"; }                             // [13] @ 0x8238DDC8
     bool CanTransitionTo(int nextState) const override { return nextState == kPreGame; }    // [15] @ 0x82103808
     void OnMessage(const pongMessage* message) override;                                    // [16] @ 0x82107378
@@ -105,7 +105,7 @@ public:
 class gmLogicSinglesMatch::statePreGame final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                                               // [11] @ 0x821073E8
+    void onEnterState(int previousState) override;                                          // [11] @ 0x821073E8
     const char* GetName() const override { return "PreGame"; }                              // [13] @ 0x8238DF80
     bool CanTransitionTo(int nextState) const override { return nextState == kAnticipationCam; }    // [15] @ 0x821073D0
 };
@@ -114,8 +114,8 @@ public:
 class gmLogicSinglesMatch::stateAnticipationCam final : public stateCutScene {
 public:
     using stateCutScene::stateCutScene;
-    void OnEnter(int previousState) override;                           // [11] @ 0x82107528
-    void OnExit(int /*nextState*/) override { stateBase::OnExit(0); }   // [12] @ 0x8210B560
+    void onEnterState(int previousState) override;                      // [11] @ 0x82107528
+    void onExitState(int /*nextState*/) override { stateBase::onExitState(0); }  // [12] @ 0x8210B560
     const char* GetName() const override { return "AnticipationCam"; }  // [13] @ 0x82107708
     bool CanTransitionTo(int nextState) const override { return nextState == kPrePreServe; }    // [15] @ 0x821076F0
     void OnMessage(const pongMessage* message) override;                // [16] @ 0x82107660
@@ -126,8 +126,8 @@ class gmLogicSinglesMatch::statePrePreServe final : public stateBase {
 public:
     using stateBase::stateBase;
     void Reset() override;                                              // [3]  @ 0x82107718
-    void OnUpdate() override;                                           // [10] @ 0x82107948
-    void OnEnter(int previousState) override;                           // [11] @ 0x82107768
+    void onUpdate() override;                                           // [10] @ 0x82107948
+    void onEnterState(int previousState) override;                      // [11] @ 0x82107768
     const char* GetName() const override { return "PrePreServe"; }      // [13] @ 0x82107A80
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x82107928
         return nextState == kPreServe || nextState == kPreServeSpectatorSync;
@@ -142,8 +142,8 @@ private:
 class gmLogicSinglesMatch::statePreServeSpectatorSyncState final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x82107AB8
-    void OnEnter(int previousState) override { stateBase::OnEnter(previousState); }     // [11] @ 0x82107A90
+    void onUpdate() override;                                           // [10] @ 0x82107AB8
+    void onEnterState(int previousState) override { stateBase::onEnterState(previousState); }  // [11] @ 0x82107A90
     const char* GetName() const override { return "PreServeSpectatorSyncState"; }   // [13] @ 0x82107B90
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x82107A98
         return nextState == kPreServeSync || nextState == kPreServe;
@@ -154,8 +154,8 @@ public:
 class gmLogicSinglesMatch::statePreServeSync final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                                               // [10] @ 0x82107C40
-    void OnEnter(int previousState) override;                                               // [11] @ 0x82107BA0
+    void onUpdate() override;                                                               // [10] @ 0x82107C40
+    void onEnterState(int previousState) override;                                          // [11] @ 0x82107BA0
     const char* GetName() const override { return "PreServeSync"; }                         // [13] @ 0x82107CA8
     bool CanTransitionTo(int nextState) const override { return nextState == kPreServe; }   // [15] @ 0x82107C28
 };
@@ -164,7 +164,7 @@ public:
 class gmLogicSinglesMatch::statePreServe final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                                               // [11] @ 0x82107CD0
+    void onEnterState(int previousState) override;                                          // [11] @ 0x82107CD0
     const char* GetName() const override { return "PreServe"; }                             // [13] @ 0x8238E860
     bool CanTransitionTo(int nextState) const override { return nextState == kServeToss; }  // [15] @ 0x82107CB8
     void OnMessage(const pongMessage* message) override;                                    // [16] @ 0x82107D50
@@ -174,7 +174,7 @@ public:
 class gmLogicSinglesMatch::stateServeToss final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x82107DC0
+    void onEnterState(int previousState) override;                      // [11] @ 0x82107DC0
     const char* GetName() const override { return "ServeToss"; }        // [13] @ 0x82108008
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x82107E18
         return nextState == kServeHit || nextState == kPreServe;
@@ -186,8 +186,8 @@ public:
 class gmLogicSinglesMatch::stateServeHit final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x82108018
-    void OnExit(int /*nextState*/) override { stateBase::OnExit(0); }   // [12] @ 0x8210B560
+    void onEnterState(int previousState) override;                      // [11] @ 0x82108018
+    void onExitState(int /*nextState*/) override { stateBase::onExitState(0); }  // [12] @ 0x8210B560
     const char* GetName() const override { return "ServeHit"; }         // [13] @ 0x821082F8
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x82108070
         return nextState == kServeBounce || nextState == kPointScoring || nextState == kPointScoringSync ||
@@ -224,7 +224,7 @@ public:
 class gmLogicSinglesMatch::stateLet final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x82108928
+    void onEnterState(int previousState) override;                      // [11] @ 0x82108928
     const char* GetName() const override { return "Let"; }              // [13] @ 0x82108A00
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x82108908
         return nextState == kPostPoint || nextState == kPointScoringSync;
@@ -238,8 +238,8 @@ public:
 class gmLogicSinglesMatch::stateRallyBase : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x82108A78
-    void OnExit(int nextState) override;                                // [12] @ 0x82108A10
+    void onUpdate() override;                                           // [10] @ 0x82108A78
+    void onExitState(int nextState) override;                           // [12] @ 0x82108A10
     int OnPointDeclared(const pongMessage* message) override;           // [18] @ 0x82109090
     /** The same as AnnouncePoint, for a point that ends here. */
     virtual void AnnounceOwnPoint() {}                                  // [20]
@@ -266,7 +266,7 @@ protected:
 class gmLogicSinglesMatch::stateAwaitServeReturnHit final : public stateRallyBase {
 public:
     using stateRallyBase::stateRallyBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x82109318
+    void onEnterState(int previousState) override;                      // [11] @ 0x82109318
     const char* GetName() const override { return "AwaitServeReturnHit"; }  // [13] @ 0x82109308
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x821090A0
         return nextState == kReturnHit || nextState == kPointScoring || nextState == kPointScoringSync ||
@@ -281,7 +281,7 @@ public:
 class gmLogicSinglesMatch::stateAwaitReturnHit final : public stateRallyBase {
 public:
     using stateRallyBase::stateRallyBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x82109318
+    void onEnterState(int previousState) override;                      // [11] @ 0x82109318
     const char* GetName() const override { return "AwaitReturnHit"; }   // [13] @ 0x82101F50
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x821090A0
         return nextState == kReturnHit || nextState == kPointScoring || nextState == kPointScoringSync ||
@@ -294,7 +294,7 @@ public:
 class gmLogicSinglesMatch::stateReturnHit final : public stateRallyBase {
 public:
     using stateRallyBase::stateRallyBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x82109560
+    void onEnterState(int previousState) override;                      // [11] @ 0x82109560
     const char* GetName() const override { return "ReturnHit"; }        // [13] @ 0x82101F60
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x821095B0
         return nextState == kAwaitReturnHit || nextState == kPointScoring || nextState == kPointScoringSync ||
@@ -308,8 +308,8 @@ public:
 class gmLogicSinglesMatch::statePointScoringSync final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x82109B30
-    void OnEnter(int previousState) override;                           // [11] @ 0x82109A58
+    void onUpdate() override;                                           // [10] @ 0x82109B30
+    void onEnterState(int previousState) override;                      // [11] @ 0x82109A58
     const char* GetName() const override { return "PointScoringSync"; } // [13] @ 0x82109B98
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x82109B10
         return nextState == kPointScoring || nextState == kPointScoringNet;
@@ -321,8 +321,8 @@ public:
 class gmLogicSinglesMatch::statePointScoringNet final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x82109DA8
-    void OnEnter(int previousState) override;                           // [11] @ 0x82109CB0
+    void onUpdate() override;                                           // [10] @ 0x82109DA8
+    void onEnterState(int previousState) override;                      // [11] @ 0x82109CB0
     const char* GetName() const override { return "PointScoringNet"; }  // [13] @ 0x82109F30
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x82109D88
         return nextState == kPostPointScoringSync || nextState == kPostPoint;
@@ -343,8 +343,8 @@ private:
 class gmLogicSinglesMatch::statePostPointScoringSync final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                               // [10] @ 0x8210A150
-    void OnEnter(int previousState) override;                               // [11] @ 0x8210A0F0
+    void onUpdate() override;                                               // [10] @ 0x8210A150
+    void onEnterState(int previousState) override;                          // [11] @ 0x8210A0F0
     const char* GetName() const override { return "PostPointScoringSync"; } // [13] @ 0x8210A1E0
     bool CanTransitionTo(int nextState) const override { return nextState == kPostPoint; }  // [15] @ 0x82109C88
     int OnPointDeclared(const pongMessage*) override { return -1; }     // [18] @ 0x824FF7C8
@@ -354,7 +354,7 @@ public:
 class gmLogicSinglesMatch::statePointScoring final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x82109BA8
+    void onEnterState(int previousState) override;                      // [11] @ 0x82109BA8
     const char* GetName() const override { return "PointScoring"; }     // [13] @ 0x82109CA0
     bool CanTransitionTo(int nextState) const override { return nextState == kPostPoint; }  // [15] @ 0x82109C88
     int OnPointDeclared(const pongMessage*) override { return -1; }     // [18] @ 0x824FF7C8
@@ -364,9 +364,9 @@ public:
 class gmLogicSinglesMatch::statePostPoint final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8210A3C8
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210A1F0
-    void OnExit(int /*nextState*/) override { m_canSkip = false; }      // [12] @ 0x8210A3B8
+    void onUpdate() override;                                           // [10] @ 0x8210A3C8
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210A1F0
+    void onExitState(int /*nextState*/) override { m_canSkip = false; }  // [12] @ 0x8210A3B8
     const char* GetName() const override { return "PostPoint"; }        // [13] @ 0x82101F70
     void Abort() override;                                              // [14] @ 0x8210A518
     bool CanTransitionTo(int nextState) const override { return nextState == kPostPointCS; }    // [15] @ 0x8210A8D0
@@ -393,9 +393,9 @@ private:
 class gmLogicSinglesMatch::stateHelpTips final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8210A930
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210A8E8
-    void OnExit(int /*nextState*/) override {}                          // [12]
+    void onUpdate() override;                                           // [10] @ 0x8210A930
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210A8E8
+    void onExitState(int /*nextState*/) override {}                     // [12]
     const char* GetName() const override { return "HelpTips"; }         // [13] @ 0x8210AAE8
     void Abort() override { m_areTipsShown = false; }                   // [14] @ 0x8210AA40
     bool CanTransitionTo(int nextState) const override { return nextState == kAnticipationCam; }    // [15] @ 0x821073D0
@@ -413,9 +413,9 @@ private:
 class gmLogicSinglesMatch::stateReplayNegotiationPreSync final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8210ABB8
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210AAF8
-    void OnExit(int nextState) override;                                // [12] @ 0x8210AB98
+    void onUpdate() override;                                           // [10] @ 0x8210ABB8
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210AAF8
+    void onExitState(int nextState) override;                           // [12] @ 0x8210AB98
     const char* GetName() const override { return "ReplayNegotiationPreSync"; }     // [13] @ 0x8210AC80
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8210AC60
         return nextState == kReplay || nextState == kReplayNegotiation;
@@ -427,9 +427,9 @@ public:
 class gmLogicSinglesMatch::stateReplayNegotiation final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8210AD70
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210AC90
-    void OnExit(int nextState) override;                                // [12] @ 0x8210AD58
+    void onUpdate() override;                                           // [10] @ 0x8210AD70
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210AC90
+    void onExitState(int nextState) override;                           // [12] @ 0x8210AD58
     const char* GetName() const override { return "ReplayNegotiation"; }    // [13] @ 0x8210AF48
     bool CanTransitionTo(int nextState) const override { return nextState == kReplay; }     // [15] @ 0x8210AF30
     int OnPointDeclared(const pongMessage*) override { return -1; }     // [18] @ 0x824FF7C8
@@ -446,9 +446,9 @@ private:
 class gmLogicSinglesMatch::stateReplay final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8210B170
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210AFD0
-    void OnExit(int nextState) override;                                // [12] @ 0x8210B138
+    void onUpdate() override;                                           // [10] @ 0x8210B170
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210AFD0
+    void onExitState(int nextState) override;                           // [12] @ 0x8210B138
     const char* GetName() const override { return "Replay"; }           // [13] @ 0x8210B400
     void Abort() override;                                              // [14] @ 0x8210AF70
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8210B3E0
@@ -471,9 +471,9 @@ private:
 class gmLogicSinglesMatch::statePostPointCS final : public stateCutScene {
 public:
     using stateCutScene::stateCutScene;
-    void OnReset() override { m_lastPlayer = kNobodyShown; }            // [9]  @ 0x8210B410
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210B420
-    void OnExit(int /*nextState*/) override { stateBase::OnExit(0); }   // [12] @ 0x8210B560
+    void onReset() override { m_lastPlayer = kNobodyShown; }            // [9]  @ 0x8210B410
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210B420
+    void onExitState(int /*nextState*/) override { stateBase::onExitState(0); }  // [12] @ 0x8210B560
     const char* GetName() const override { return "PostPointCS"; }      // [13] @ 0x8210B690
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8210B670
         return nextState == kReplay || nextState == kReplayNegotiationPreSync;
@@ -496,8 +496,8 @@ private:
 class gmLogicSinglesMatch::statePostGame final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8210BBD8
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210B988
+    void onUpdate() override;                                           // [10] @ 0x8210BBD8
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210B988
     const char* GetName() const override { return "PostGame"; }         // [13] @ 0x8210BD48
     void Abort() override;                                              // [14] @ 0x8210BE90
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8210BD20
@@ -519,8 +519,8 @@ private:
 class gmLogicSinglesMatch::statePostPostGame final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8210BF98
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210BED8
+    void onUpdate() override;                                           // [10] @ 0x8210BF98
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210BED8
     const char* GetName() const override { return "PostPostGame"; }     // [13] @ 0x8210C038
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8210C000
         return nextState == kPreGame || (nextState == kUnlockDialog && m_pLogic->m_isPeerGone);
@@ -532,7 +532,7 @@ public:
 class gmLogicSinglesMatch::statePostTourneyMovie final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210C048
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210C048
     const char* GetName() const override { return "PostTourneyMovie"; } // [13] @ 0x8210C140
     bool CanTransitionTo(int nextState) const override { return nextState == kUnlockDialog; }   // [15] @ 0x8210C128
     void OnMessage(const pongMessage* message) override;                // [16] @ 0x8210C0A0
@@ -543,8 +543,8 @@ public:
 class gmLogicSinglesMatch::stateUnlockDialog final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8210C198
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210C150
+    void onUpdate() override;                                           // [10] @ 0x8210C198
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210C150
     const char* GetName() const override { return "UnlockDialog"; }     // [13] @ 0x8210C290
     bool CanTransitionTo(int nextState) const override { return nextState == kSaveDialog; }     // [15] @ 0x8210C278
     int OnPointDeclared(const pongMessage*) override { return -1; }     // [18] @ 0x824FF7C8
@@ -561,8 +561,8 @@ private:
 class gmLogicSinglesMatch::stateSaveDialog final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                                               // [10] @ 0x8210C2E8
-    void OnEnter(int previousState) override;                                               // [11] @ 0x8210C2A0
+    void onUpdate() override;                                                               // [10] @ 0x8210C2E8
+    void onEnterState(int previousState) override;                                          // [11] @ 0x8210C2A0
     const char* GetName() const override { return "SaveDialog"; }                           // [13] @ 0x8210C358
     bool CanTransitionTo(int nextState) const override { return nextState == kPostMatch; }  // [15] @ 0x8210C340
     int OnPointDeclared(const pongMessage*) override { return -1; }     // [18] @ 0x824FF7C8
@@ -572,8 +572,8 @@ public:
 class gmLogicSinglesMatch::statePostMatch final : public stateCutScene {
 public:
     using stateCutScene::stateCutScene;
-    void OnUpdate() override;                                                               // [10] @ 0x8210C530
-    void OnEnter(int previousState) override;                                               // [11] @ 0x8210C368
+    void onUpdate() override;                                                               // [10] @ 0x8210C530
+    void onEnterState(int previousState) override;                                          // [11] @ 0x8210C368
     const char* GetName() const override { return "PostMatch"; }                            // [13] @ 0x8210C5A0
     bool CanTransitionTo(int nextState) const override { return nextState == kPostTourney; }    // [15] @ 0x8210C588
     void OnMessage(const pongMessage* message) override;                                    // [16] @ 0x8210C558
@@ -591,8 +591,8 @@ private:
 class gmLogicSinglesMatch::statePostTourney final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8210C8F8
-    void OnEnter(int previousState) override;                           // [11] @ 0x8210C870
+    void onUpdate() override;                                           // [10] @ 0x8210C8F8
+    void onEnterState(int previousState) override;                      // [11] @ 0x8210C870
     const char* GetName() const override { return "PostTourney"; }      // [13] @ 0x8210CB00
     void Abort() override;                                              // [14] @ 0x8210CAE0
     bool CanTransitionTo(int /*nextState*/) const override { return false; }    // [15] @ 0x8210CAF8

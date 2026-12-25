@@ -11,6 +11,7 @@
 #include "rage/misc/rage_cm_name_table.hpp"
 #include "rage/rmptx/rm_ptx.hpp"
 #include "game/pong_draw_bucket.hpp"
+#include "platform/layout.h"
 #include "scene/sg_node.hpp"
 
 class grcTexture;
@@ -81,6 +82,6 @@ struct fxSpecialFx : sgNode, pongRenderable {
     /** Takes an emitter that is not used. Null if there is none. The other arguments are not read. @ 0x824279C8 */
     rmPtxEmitter* TakeEmitter(const char* pName, int32_t unused1, int32_t unused2, bool unused3, float unused4);
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxEffect) == 0x88, "fxEffect");
-static_assert(sizeof(void*) != 4 || offsetof(fxSpecialFx, m_levelCount) == 0xE4, "fxSpecialFx");
-static_assert(sizeof(void*) != 4 || sizeof(fxSpecialFx) == 0xF4, "fxSpecialFx");
+TT_ASSERT_SIZE(fxEffect, 0x88);
+TT_ASSERT_OFFSET(fxSpecialFx, m_levelCount, 0xE4);
+TT_ASSERT_SIZE(fxSpecialFx, 0xF4);

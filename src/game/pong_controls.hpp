@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "game/data/gd_input_seq.hpp"
+#include "platform/layout.h"
 #include "rage/at_range_array.hpp"
 #include "rage/at_array.hpp"
 #include "rage/io_mapper.hpp"
@@ -71,7 +72,7 @@ struct ControllerSequences {
     ControllerSequenceSet* m_pSet = nullptr;    // +0x18
     Entry             m_entries[kMaxSequences]; // +0x1C  the first eight are for the zone
 };
-static_assert(sizeof(void*) != 4 || sizeof(ControllerSequences) == 0x21C, "ControllerSequences size");
+TT_ASSERT_SIZE(ControllerSequences, 0x21C);
 
 /** What feeds a button of a record, see rage::ioMapper. */
 struct ButtonBinding {

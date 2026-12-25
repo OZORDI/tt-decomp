@@ -18,7 +18,7 @@ extern void* g_pCamShotMgr;                     // @ 0x8271A318  camShotMgr
 
 /** gmLogic::Abort @ 0x82101EE8 | size: 0x20 */
 void gmLogic::Abort() {
-    static_cast<gmLogicState*>(m_pStates[m_currentState])->Abort();
+    static_cast<stateBase*>(m_pStates[m_currentState])->Abort();
 }
 
 /** gmLogic::SelectCameras @ 0x82101C18 | size: 0x1E8 */

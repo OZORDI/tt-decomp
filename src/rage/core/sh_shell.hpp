@@ -100,7 +100,7 @@ public:
 };
 
 /** First state. Goes on with the one that the parameters name. [vtable @ 0x820590C4] */
-class shInit final : public pongStateBase {
+class shInit final : public shStateBase {
 public:
     void onCreate(void* params) override;               // [7]  @ 0x82228E00
     void onDestroy() override {}                        // [8]
@@ -111,7 +111,7 @@ public:
 };
 
 /** Last state. [vtable @ 0x8205910C] */
-class shEnd final : public pongStateBase {
+class shEnd final : public shStateBase {
 public:
     void onCreate(void* /*params*/) override {}         // [7]
     void onDestroy() override {}                        // [8]
