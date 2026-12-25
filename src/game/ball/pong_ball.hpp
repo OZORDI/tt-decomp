@@ -335,7 +335,7 @@ struct pongShot {
 
     // pong_shot_search.cpp
     bool FindServe(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity, float meter,
-                   float unk);                                       // @ 0x822847B8
+                   float spinFraction);                              // @ 0x822847B8
     bool FindVelocity(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity,
                       float speed);                                  // @ 0x822851D0
     int32_t SweepServes(const vec3* ball, const vec3* target, const vec3* spin, pongServeSearch* search,

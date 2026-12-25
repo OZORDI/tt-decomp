@@ -54,10 +54,7 @@ namespace {
 
 using mcMemcardStatus = mcMemcardControl::mcMemcardStatus;
 
-enum DialogAnswer : int32_t {
-    ANSWER_FIRST_BUTTON = 1,    // "choose a device" in most dialogs here
-    ANSWER_THIRD_BUTTON = 3,    // "try again"
-};
+// In most dialogs here RESULT_YES is the button "choose a device" and RESULT_CANCEL is "try again".
 
 constexpr int kBufferSize = 0x4000;
 uint8_t s_buffer[kBufferSize];                                  // @ 0x825EE698  the file in memory
@@ -417,8 +414,8 @@ void pongSaveFile::StartChooseToSave() {
 void pongSaveFile::StartLoad() {
     memset(s_buffer, 0, sizeof(s_buffer));
     if (!m_isSilent) {
-        g_pShellContext->ShowStatus(m_currentSlot, 0, m_currentSlot == SLOT_SETTINGS ? "stxt_shell_loading_settings"
-                                                                                     : "stxt_shell_loading");
+        g_pShellContext->ShowStatus(m_currentSlot, hudShell::ANIM_FILEIO,
+                                    m_currentSlot == SLOT_SETTINGS ? "stxt_shell_loading_settings" : "stxt_shell_loading");
     }
     SetFileWithName();
     SetBuffer(kBufferSize);
@@ -435,8 +432,8 @@ void pongSaveFile::StartSave(bool isKnown, bool canOverwrite) {
         return;
     }
     if (!m_isSilent) {
-        g_pShellContext->ShowStatus(m_currentSlot, 0, m_currentSlot == SLOT_SETTINGS ? "stxt_shell_saving_settings"
-                                                                                     : "stxt_shell_saving");
+        g_pShellContext->ShowStatus(m_currentSlot, hudShell::ANIM_FILEIO,
+                                    m_currentSlot == SLOT_SETTINGS ? "stxt_shell_saving_settings" : "stxt_shell_saving");
     }
     SetFileWithName();
     SetBuffer(size);
@@ -456,7 +453,7 @@ void pongSaveFile::StartSearch() {
 /** pongSaveFile::HideStatus @ 0x821C4FB0 | size: 0xE0 */
 void pongSaveFile::HideStatus() {
     if (!m_isSilent) {
-        g_pShellContext->ShowStatus(-1, -1, nullptr);
+        g_pShellContext->ShowStatus(-1, hudShell::ANIM_NONE, nullptr);
     }
 }
 
@@ -554,9 +551,9 @@ void pongSaveFile::TellGuest(int slot) {
 
 /** pongSaveFile::OnNotFoundAnswer @ 0x821C6108 | size: 0x38 */
 void pongSaveFile::OnNotFoundAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_answer == ANSWER_THIRD_BUTTON) {
+    } else if (g_pDialogManager->m_answer == RESULT_CANCEL) {
         file->StartFind();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -565,7 +562,7 @@ void pongSaveFile::OnNotFoundAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnChooseToLoadAnswer @ 0x821C62F0 | size: 0x30 */
 void pongSaveFile::OnChooseToLoadAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         file->StartChooseToLoad();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -574,9 +571,9 @@ void pongSaveFile::OnChooseToLoadAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnLoadProblemAnswer @ 0x821C6BC0 | size: 0x38 */
 void pongSaveFile::OnLoadProblemAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_answer == ANSWER_THIRD_BUTTON) {
+    } else if (g_pDialogManager->m_answer == RESULT_CANCEL) {
         file->StartChooseToLoad();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -591,7 +588,7 @@ void pongSaveFile::OnSavedSeen(pongSaveFile* file) {
 
 /** pongSaveFile::OnChooseToSaveAnswer @ 0x821C70F8 | size: 0x30 */
 void pongSaveFile::OnChooseToSaveAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         file->StartChooseToSave();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -600,9 +597,9 @@ void pongSaveFile::OnChooseToSaveAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnDeviceLostAnswer @ 0x821C72E8 | size: 0x38 */
 void pongSaveFile::OnDeviceLostAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_answer == ANSWER_THIRD_BUTTON) {
+    } else if (g_pDialogManager->m_answer == RESULT_CANCEL) {
         file->StartSearch();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -611,9 +608,9 @@ void pongSaveFile::OnDeviceLostAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnOverwriteAnswer @ 0x821C74C8 | size: 0x68 */
 void pongSaveFile::OnOverwriteAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_answer == ANSWER_THIRD_BUTTON) {
+    } else if (g_pDialogManager->m_answer == RESULT_CANCEL) {
         file->StartSave(g_saveGameUsers[file->m_currentSlot].GetDevice() != 0, true);
     } else {
         file->m_operation = OPERATION_NONE;

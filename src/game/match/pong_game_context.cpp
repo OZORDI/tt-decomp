@@ -317,7 +317,7 @@ void pongGameContext::Quit(int reason) {
 
 /** pongGameContext::OnJoinAnswer @ 0x823D69E0 | size: 0x15C (was pg_69E0) */
 void pongGameContext::OnJoinAnswer(pongGameContext* context) {
-    if (g_pDialogManager->m_answer == 1) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         if (g_pGameData->IsInOnlineSession()) {
             context->Quit(context->m_bJoinRequested ? QUIT_TO_JOIN : QUIT_ONLINE_MATCH);
         } else {
@@ -331,7 +331,7 @@ void pongGameContext::OnJoinAnswer(pongGameContext* context) {
 
 /** pongGameContext::OnSignInChangeAnswer @ 0x823D6BD0 | size: 0x20 (was pongGameContext_6BD0_p46) */
 void pongGameContext::OnSignInChangeAnswer(pongGameContext* context) {
-    if (g_pDialogManager->m_answer == 1) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         context->Quit(QUIT_MATCH);
     }
 }
@@ -374,8 +374,8 @@ void pongGameContext::AskToJoin() {
                                         g_pInputDataMgr->m_activeIndex);
     if (g_pGameData->IsInOnlineSession()) {
         request.m_pausesGame = false;
-        pongnet::PongNetGameModeCoordinator* const coordinator =
-            pongnet::PongNet::Get()->m_pGameModes->m_pCoordinator;
+        PongNetGameModeCoordinator* const coordinator =
+            PongNet::Get()->m_pGameModes->m_pCoordinator;
         if (g_pLiveManager->IsLocalGamerWatching()) {
             request.m_dialogId = DIALOG_JOIN_LEAVES_SPECTATING;
         } else if (coordinator != nullptr && coordinator->IsFinished()) {

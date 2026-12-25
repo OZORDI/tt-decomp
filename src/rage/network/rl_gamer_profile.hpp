@@ -85,7 +85,7 @@ private:
     // The other members are only set when a write starts.
     XOVERLAPPED m_overlapped;                           // +0x28
     GamerSettings::Value m_values[GamerSettings::kCount];   // +0x44
-    uint32_t m_unk10C[2];                               // +0x10C  not used here
+    uint32_t m_reservedAfterValues[2];                  // +0x10C  never used, purpose unknown
 };
 
 } // namespace rage

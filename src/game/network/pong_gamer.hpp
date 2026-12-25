@@ -13,9 +13,7 @@
 #include "xam/session.h"
 
 class PongNetMessage;
-namespace pongnet {
 class PongNetGameModeManager;
-}
 
 /**
  * Gamer — vtable @ 0x8206E7E0, 0xAE0 bytes
@@ -32,8 +30,8 @@ public:
     };
     /** Sends the changes to the others, true if that has worked. */
     struct ChangeHandler {
-        pongnet::PongNetGameModeManager* m_pManager = nullptr;                      // +0x00
-        bool (*m_pFunction)(pongnet::PongNetGameModeManager* manager, const netGamerId& gamer) = nullptr;   // +0x04
+        PongNetGameModeManager* m_pManager = nullptr;                      // +0x00
+        bool (*m_pFunction)(PongNetGameModeManager* manager, const netGamerId& gamer) = nullptr;   // +0x04
     };
 
     /** What the leaderboards say about him: numbers of matches or tournaments. */
@@ -58,7 +56,7 @@ public:
     void Reset();
     /** The others get the new value. Inlined in the original. */
     void SetTotal(int32_t Totals::* total, int32_t value) {
-        constexpr uint32_t kTotalsChanged = 0x2000;   // pongnet::kGamerStatisticsChanged
+        constexpr uint32_t kTotalsChanged = 0x2000;   // kGamerStatisticsChanged
         m_totals.*total = value;
         if (IsLocal() && m_isShared) {
             m_changes |= kTotalsChanged;
@@ -68,7 +66,7 @@ public:
     SessionFlags m_sessions[2];         // +0x1C0  of the match, and of those who watch
     bool m_isReady;                     // +0x1C6
     bool m_isShared;                    // +0x1C7  the others get his data
-    uint32_t m_changes;                 // +0x1C8  what they have not got yet, see pongnet::netGamerChange
+    uint32_t m_changes;                 // +0x1C8  what they have not got yet, see netGamerChange
     PongNetMessage* m_pInvitation = nullptr;   // +0x1CC  to watch; used when he has a number in the match
     int32_t m_watchedPlayer;            // +0x1D0  number of the one he watches, -1 without one
     GamerSettings m_settings = {};      // +0x1D4

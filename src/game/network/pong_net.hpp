@@ -12,8 +12,6 @@ class NetTuningData;
 
 extern void* g_pPongNet;                    // @ 0x8271A328
 
-namespace pongnet {
-
 class NetBallHitManager;
 struct NetTimedMessageSortedQueue;
 class PongNetGameModeManager;
@@ -127,5 +125,3 @@ private:
 
 /** Creates the ids of the messages and the heap for them. @ 0x82413078 */
 void InitMessages(uint32_t heapSize);
-
-} // namespace pongnet

@@ -57,7 +57,7 @@ void pongFrontendLive::StartCountdown(float time) {
     m_isCountdownRunning = true;
     pongLiveManager::Gamer* const gamer = GetMenuGamer();
     if (gamer != nullptr && gamer->GetLocalIndex() >= 0 && gamer->m_isShared) {
-        gamer->m_changes |= pongnet::kGamerStatisticsChanged;
+        gamer->m_changes |= kGamerStatisticsChanged;
     }
 }
 
@@ -79,7 +79,7 @@ float pongFrontendLive::GetCountdown() {
     if (!m_isCountdownRunning) {
         return kNoCountdown;
     }
-    const pongnet::PongNet* const net = pongnet::PongNet::Get();
+    const PongNet* const net = PongNet::Get();
     const float now = net->m_pClocks[1]->GetFrameTime();
     if (!(now >= m_countdownStart)) {
         return kNoCountdown;
@@ -97,11 +97,11 @@ float pongFrontendLive::GetCountdown() {
 /** pongFrontendLive::EnterSync @ 0x82301E68 | size: 0xD0 */
 void pongFrontendLive::EnterSync() {
     rage_DebugLog("EnterLobbySync");
-    pongnet::SetGamerStep(GetMenuGamer(), STEP_SYNC);
+    SetGamerStep(GetMenuGamer(), STEP_SYNC);
     g_pLiveManager->CacheGamers();
     EnterLimbo(LOBBY_STARTING);
     GoToPage(FE_LIMBO);
-    g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
+    g_pShellContext->ShowStatus(-1, hudShell::ANIM_CONNECT, "stxt_limbo_connecting");
 }
 
 /** pongFrontendLive::UpdateSync @ 0x82301F38 | size: 0x168 */
@@ -117,7 +117,7 @@ void pongFrontendLive::UpdateSync() {
     }
     if (AreAllPlayersAt(STEP_SYNC)) {
         rage_DebugLog("EnterLobbyArb");
-        pongnet::SetGamerStep(GetMenuGamer(), STEP_ARBITRATION);
+        SetGamerStep(GetMenuGamer(), STEP_ARBITRATION);
         if (GetCoordinator() != nullptr) {
             GetCoordinator()->StartSession();
         }
@@ -144,7 +144,7 @@ void pongFrontendLive::UpdateArbitration() {
         const bool hasOpponent = opponent != nullptr && opponent->m_sessions[kMatchSession].m_isMember;
         if (hasOpponent && AreAllPlayersAt(STEP_ARBITRATION)) {
             rage_DebugLog("EnterLobbyReady");
-            pongnet::SetGamerStep(GetMenuGamer(), STEP_READY);
+            SetGamerStep(GetMenuGamer(), STEP_READY);
             return;
         }
     }
@@ -211,13 +211,13 @@ void pongFrontendLive::UpdateLobbyState() {
 
 /** pongFrontendLive::UpdateJoining @ 0x823028A8 | size: 0x470 — until the session is open, or cannot be opened */
 void pongFrontendLive::UpdateJoining() {
-    using SessionEntry = pongnet::PongNetGameModeCoordinator::SessionEntry;
+    using SessionEntry = PongNetGameModeCoordinator::SessionEntry;
 
-    const pongnet::PongNetGameModeManager* const modes = GetModes();
-    const bool isProxy = modes->m_mode == pongnet::kProxy;
+    const PongNetGameModeManager* const modes = GetModes();
+    const bool isProxy = modes->m_mode == kProxy;
     const bool isHost = modes->IsHost();
     const bool isWatching = g_pLiveManager->IsLocalGamerWatching();
-    const pongnet::PongNetGameModeCoordinator* const coordinator = modes->m_pCoordinator;
+    const PongNetGameModeCoordinator* const coordinator = modes->m_pCoordinator;
     const int session = isWatching ? kSpectatorSession : kMatchSession;
 
     const bool mustFail = (isHost && g_lobbyCreateFail.IsSet() && HasNetSession(session)) ||
@@ -274,7 +274,7 @@ void pongFrontendLive::UpdateJoining() {
 
 /** pongFrontendLive::UpdateStarting @ 0x82302D18 | size: 0x198 */
 void pongFrontendLive::UpdateStarting() {
-    const int step = pongnet::GetGamerValue(GetMenuGamer(), pongnet::kGamerStep);
+    const int step = GetGamerValue(GetMenuGamer(), kGamerStep);
     switch (step) {
     case STEP_SYNC:
         UpdateSync();
@@ -318,9 +318,6 @@ void pongFrontendLive::Fail(int32_t failure) {
 
 /** pongFrontendLive::UpdateFailure @ 0x82302FB0 | size: 0x170 */
 void pongFrontendLive::UpdateFailure() {
-    constexpr int kAnswerYes = 1;
-    constexpr int kAnswerNo = 2;
-
     if (!IsPageComplete()) {
         return;
     }
@@ -335,13 +332,13 @@ void pongFrontendLive::UpdateFailure() {
         LeaveLimbo(m_previousPage, LOBBY_NONE);
         return;
     }
-    if (m_failureAnswer == kAnswerYes) {
+    if (m_failureAnswer == RESULT_YES) {
         rage_DebugLog("Search failed -- user chose to create new match");
         LeaveLimbo(FE_CREATE, LOBBY_NONE);
-    } else if (m_failureAnswer == kAnswerNo) {
+    } else if (m_failureAnswer == RESULT_NO) {
         rage_DebugLog("Search failed -- user didn't want to create match");
         LeaveLimbo(m_previousPage, LOBBY_NONE);
-    } else if (m_failureAnswer == 0) {
+    } else if (m_failureAnswer == RESULT_UNKNOWN) {
         rage_DebugLog("CreateNewMatch Dialog aborted?");
     }
     m_lobbyState = LOBBY_NONE;

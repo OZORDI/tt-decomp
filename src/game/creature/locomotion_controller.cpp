@@ -16,7 +16,7 @@
 #include <cmath>
 #include <cstdio>
 
-extern void* crAnimation_Construct(const char* name, int flag1, int flag2);  // @ 0x82248F98
+extern void* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);  // @ 0x82248F98
 extern float ph_Atan2fSafe(float y, float x);   // @ 0x820D0550
 
 namespace {
