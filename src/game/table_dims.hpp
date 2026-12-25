@@ -18,7 +18,7 @@ struct pongTableDims {
     float   m_extentX = 1.522411f; // +0x10  scaled by the factors below to give corner X
     float   m_surfaceY = 0.762755f;  // +0x14  corner Y
     float   m_extentZ = 2.743907f; // +0x18  Z ranges are fractions of half of this
-    uint8_t _pad1C[4];             // +0x1C
+    float   m_extentW;             // +0x1C  fourth component of the size, only copied
     float   m_defaultZone[3] = {0.489f, 0.325f, 0.481f};   // +0x20  {x scale, z scale, z scale}
     float   m_zoneA[3] = {0.489f, 0.097f, 0.482f};         // +0x2C
     float   m_zoneB[3] = {0.306f, 0.2f, 0.15f};            // +0x38

@@ -289,4 +289,5 @@ void lvlTableTop::PublishTableSize() const {
     table.m_extentX  = size.x;
     table.m_surfaceY = bound->m_boxMax.y - netHeight;
     table.m_extentZ  = size.z;
+    table.m_extentW  = size.w;
 }
