@@ -30,10 +30,11 @@ int pongLiveManager::GetMemberCount(int session) const {
 
 /** pongLiveManager::GetMember @ 0x823ACC18 | size: 0xE0 */
 Gamer* pongLiveManager::GetMember(int session, int index) const {
+    const SessionGamers gamers(GetNetSession(session));
     int i = 0;
-    for (Gamer* const gamer : SessionGamers(GetNetSession(session))) {
-        if (i++ == index) {
-            return gamer;
+    for (auto gamer = gamers.begin(); gamer != gamers.end(); ++gamer, ++i) {
+        if (i == index) {
+            return *gamer;
         }
     }
     return nullptr;
@@ -54,9 +55,11 @@ Gamer* pongLiveManager::GetHost(int session) {
         return GetLocalGamer();
     }
     // The original asks for the flag again here and would take another address.
-    for (Gamer* const gamer : SessionGamers(object)) {
-        if (gamer->GetAddress().IsSameConsole(object->GetHostAddress())) {
-            return gamer;
+    const rage::rlPeerDescriptor& host = object->GetHostAddress();
+    const SessionGamers gamers(object);
+    for (auto gamer = gamers.begin(); gamer != gamers.end(); ++gamer) {
+        if (gamer.GetMember().GetAddress().IsSameConsole(host)) {
+            return *gamer;
         }
     }
     return nullptr;

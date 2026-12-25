@@ -124,9 +124,10 @@ void PongNetRoundRobinCoordinator::Update() {
     UpdateFinalize();
 
     // The next round begins when everybody who is left is ready for it.
-    const rage::snSession* const session = GetSession(kMatchSession);
+    pongLiveManager* const manager = g_pLiveManager;
     bool isEverybodyReady = true;
-    for (Gamer* gamer : SessionGamers(session)) {
+    for (int i = 0; i < manager->GetMemberCount(kMatchSession); ++i) {
+        const Gamer* const gamer = manager->GetMember(kMatchSession, i);
         if (gamer != nullptr && !gamer->m_isReady && gamer->m_sessions[0].m_isMember &&
             !gamer->m_sessions[0].m_hasQuit) {
             isEverybodyReady = false;
@@ -134,8 +135,8 @@ void PongNetRoundRobinCoordinator::Update() {
         }
     }
     if (isEverybodyReady) {
-        for (Gamer* gamer : SessionGamers(session)) {
-            if (gamer != nullptr) {
+        for (int i = 0; i < manager->GetMemberCount(kMatchSession); ++i) {
+            if (Gamer* const gamer = manager->GetMember(kMatchSession, i)) {
                 gamer->m_isReady = false;
             }
         }
