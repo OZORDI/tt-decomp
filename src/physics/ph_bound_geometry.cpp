@@ -16,7 +16,7 @@ extern "C" void rage_DebugLog(const char* format, ...);
 void phCollisionPairArrayInit(void* polygon);     // @ 0x8221FD78, resets one phPolygonLayout
 extern "C" void rage_free(void*);                 // @ 0x820C00C0
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88
-namespace rage { bool ph_TestCollisionBit9(); }   // @ 0x8228C1C8
+namespace rage { bool ph_WarnsAboutBounds(); }   // @ 0x8228C1C8
 
 /** @ 0x82290F78 | size: 0x8C */
 phBoundGeometry::phBoundGeometry()
@@ -371,7 +371,7 @@ void phBoundGeometry::FindNeighbors(const char* fileName) {
                 if (polygon.m_neighbor[j] == 0xFFFF && other.m_neighbor[previous] == 0xFFFF) {
                     polygon.m_neighbor[j] = static_cast<uint16_t>(otherIndex);
                     other.m_neighbor[previous] = static_cast<uint16_t>(i);
-                } else if (rage::ph_TestCollisionBit9()) {
+                } else if (rage::ph_WarnsAboutBounds()) {
                     rage_DebugLog("More than two polygons are incident at the same edge in file '%s'.", fileName);
                 }
             }

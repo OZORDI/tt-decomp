@@ -12,7 +12,7 @@ uint32_t phAlignUp4(uint32_t value);                                  // @ 0x820
 void phVec4Zero(void* vectorPtr);                                     // @ 0x820C3AB0
 float phVec3MagSquared(const float* vector);                          // @ 0x820C3AC0
 int  phPolygon_VertexCount(const void* polygon);                      // @ 0x8221FD58
-void phSetByteFlag15(void* polygon, uint8_t materialIndex);           // @ 0x8221FD70
+void phPolygon_StoreMaterialIndex(void* polygon, uint8_t materialIndex);  // @ 0x8221FD70
 
 namespace rage {
 void ph_SetBoundIndices4(void* polygon, uint16_t v0, uint16_t v1, uint16_t v2, uint16_t v3,
@@ -20,7 +20,7 @@ void ph_SetBoundIndices4(void* polygon, uint16_t v0, uint16_t v1, uint16_t v2, u
 void ph_SetBoundIndices3(void* polygon, uint16_t v0, uint16_t v1, uint16_t v2, const void* vertices);  // @ 0x8221FDD0
 void ph_CopyBoundData(void* dest, const void* source);  // copies a polygon                           @ 0x8221FE10
 bool ph_TestCollisionFlag(uint32_t mask);                                                          // @ 0x8228C1A0
-bool ph_TestCollisionBit9();                                                                       // @ 0x8228C1C8
+bool ph_WarnsAboutBounds();                                                                        // @ 0x8228C1C8
 void ph_SetCollisionBits(uint32_t bits, bool enable);                                              // @ 0x82290F30
 }
 using namespace rage;
@@ -119,7 +119,7 @@ static inline bool ReadPolygon(phBoundGeometry* bound, void* tokenizer, int inde
                             static_cast<uint16_t>(v2), phGuestPtr<void>(bound->m_pVertices));
     }
     if (bound->m_materialCount != 0) {
-        phSetByteFlag15(PolygonAt(bound, index), static_cast<uint8_t>(material));
+        phPolygon_StoreMaterialIndex(PolygonAt(bound, index), static_cast<uint8_t>(material));
     }
     return true;
 }
@@ -129,7 +129,7 @@ static inline bool HasUnitNormal(const phBoundGeometry* bound, int index) {
     if (!(phVec3MagSquared(PolygonAt(bound, index)->m_normal) < 0.9f)) {
         return true;
     }
-    if (ph_TestCollisionBit9()) {
+    if (ph_WarnsAboutBounds()) {
         rage_DebugLog("phBoundGeom:Load(ASCII token) - Polygon %i has a non-unit normal", index);
         phPolygon_VertexCount(PolygonAt(bound, index));
     }
@@ -178,7 +178,7 @@ void phBoundGeometry::LoadHeader(void* tokenizer) {
         if (fiAsciiTokenizer_CheckToken(tokenizer, "centroid:", true)) {
             phVec4 centroid;
             phTokenizer_GetVector3(tokenizer, &centroid.x);
-            if (ph_TestCollisionBit9()) {
+            if (ph_WarnsAboutBounds()) {
                 rage_DebugLog("phBoundGeometry::Load_v110(%s) -- 'centroid:' not supported",
                               phTokenizer_GetFileName(tokenizer));
             }
@@ -218,7 +218,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
         SetCGOffset(&g_loadCenterOfGravity);
     }
     if (m_polygonCount == 0) {
-        if (ph_TestCollisionBit9()) {
+        if (ph_WarnsAboutBounds()) {
             rage_DebugLog("phBoundGeom:Load() - found zero polygons in this file");
         }
         return false;
@@ -283,7 +283,7 @@ bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
     if (fiAsciiTokenizer_CheckToken(tokenizer, "centroid:", true)) {
         phVec4 centroid;
         phTokenizer_GetVector3(tokenizer, &centroid.x);
-        if (ph_TestCollisionBit9()) {
+        if (ph_WarnsAboutBounds()) {
             rage_DebugLog("phBoundGeometry::Load_v110(%s) -- 'centroid:' not supported",
                           phTokenizer_GetFileName(tokenizer));
         }
@@ -299,7 +299,7 @@ bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
     const int edgeCount = ReadCount(tokenizer, "edges:");
     m_polygonCount = static_cast<uint32_t>(ReadCount(tokenizer, "polys:"));
     if (m_polygonCount == 0) {
-        if (ph_TestCollisionBit9()) {
+        if (ph_WarnsAboutBounds()) {
             rage_DebugLog("phBoundGeom:Load() - found zero polygons in bound file");
         }
         return false;
@@ -380,7 +380,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
     phTokenizer_SkipToken(&tokenizer, "polys:");
     m_polygonCount = static_cast<uint32_t>(phTokenizer_GetInt(&tokenizer));
     if (m_polygonCount == 0) {
-        if (ph_TestCollisionBit9()) {
+        if (ph_WarnsAboutBounds()) {
             rage_DebugLog("phBoundGeometry:LoadAscii - found zero polygons in %s.bnd.", name);
         }
         fiStreamBuf_Close(stream);
@@ -427,7 +427,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
             ph_SetBoundIndices3(PolygonAt(this, i), static_cast<uint16_t>(v0), static_cast<uint16_t>(v1),
                                 static_cast<uint16_t>(v2), phGuestPtr<void>(m_pVertices));
         }
-        phSetByteFlag15(PolygonAt(this, i), static_cast<uint8_t>(material));
+        phPolygon_StoreMaterialIndex(PolygonAt(this, i), static_cast<uint8_t>(material));
         if (!HasUnitNormal(this, i)) {
             m_polygonCount--;
             i--;
