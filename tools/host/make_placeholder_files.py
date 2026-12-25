@@ -177,8 +177,18 @@ START_MATCH = ["GLOBAL_START_GAME=1"]
 LOADING_NUMBERS = ["current_info_state=0", "tip_action=0", "ReadyToContinue=1", "StartUnLoadMovie=1", "loadTransitionDone=1"]
 
 
+# The sound engine asks for an effect by its number and does not notice if there is none: two of the kind Delay and six of the
+# kind Biquad, after a mastering effect and a global one. The other settings of the sound are 0, but for the number of songs:
+# the game sometimes leaves out song 1 and then looks for another one until it finds it.
+SOUND_EFFECTS = ["Delay"] * 2 + ["Biquad"] * 6
+SOUND_SETTINGS = [2] + [0] * 7 + [0] + list(range(len(SOUND_EFFECTS)))
+
+
 def get_files(starts_match=False):
     files = dict(TEXTS)
+    files["audio/effects.list"] = "\n".join(["MASTER 0", "GLOBAL none", "COUNT %d" % len(SOUND_EFFECTS)]
+                                            + ["EFFECT " + name for name in SOUND_EFFECTS]) + "\n"
+    files["tune/audio/global.data"] = "".join("VALUE %d\n" % value for value in SOUND_SETTINGS + [0] * 300)
     files.update((name, "<root>\n</root>\n") for name in EMPTY)
     files.update(("resource/flash/%s.xeck" % name, "TT-HOST-PLACEHOLDER-MOVIE".ljust(31) + "\n" + "\n".join(MOVIE_ARRAYS) + "\n")
                  for name in MOVIES)

@@ -22,6 +22,7 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -114,11 +115,12 @@ float TransformLane(const cmVec4& point, float x, float y, float z, float offset
                               static_cast<double>(point.z) * z + offset);
 }
 
+/** The w of the result has no meaning; the original leaves the x of `point` there. */
 cmVec4 TransformPoint(const cmVec4& point, const Matrix34& matrix) {
     const cmVec4* const rows = matrix.m_aRows;
     return {TransformLane(point, rows[0].x, rows[1].x, rows[2].x, rows[3].x),
             TransformLane(point, rows[0].y, rows[1].y, rows[2].y, rows[3].y),
-            TransformLane(point, rows[0].z, rows[1].z, rows[2].z, rows[3].z)};
+            TransformLane(point, rows[0].z, rows[1].z, rows[2].z, rows[3].z), point.x};
 }
 
 /** Matrix of something at `position` whose -z axis points along `direction`. */
@@ -452,7 +454,7 @@ void fxLightShaft::Draw() {
     g_pGrmOverrideShader = manager.m_pShader;
     const float distanceX = viewport.m_camera.m_aRows[3].x - m_center.x;
     const float distanceZ = viewport.m_camera.m_aRows[3].z - m_center.z;
-    const float distance = std::sqrt(distanceZ * distanceZ + distanceX * distanceX);
+    const float distance = std::sqrt(distanceZ * distanceZ + rage::RoundedProduct(distanceX, distanceX));
     const cmVec4& farSize = m_pTune->m_farSize;
     const float radius = std::sqrt(farSize.y * farSize.y + farSize.x * farSize.x);
     float opacity = (distance - (radius < 8.0f ? 8.0f : radius)) * (1.0f / 3.0f);
