@@ -79,8 +79,13 @@ struct ButtonBinding {
     uint32_t m_code;
     int32_t  m_button;      // index into ControllerRecord::m_pButtons, -1 ends the list
 };
+/** Each layout starts at a multiple of 16 bytes. */
+struct alignas(16) ButtonLayout {
+    ButtonBinding m_bindings[65];    // +0x000
+};
+static_assert(sizeof(ButtonLayout) == 0x310, "size of ButtonLayout");
 enum { kButtonLayoutCount = 6 };
-extern const ButtonBinding g_buttonLayouts[kButtonLayoutCount][65];     // @ 0x825C6298, 0x310 bytes each
+extern const ButtonLayout g_buttonLayouts[kButtonLayoutCount];     // @ 0x825C6298
 
 /** gdInputData, the record of one controller  [vtable @ 0x82041468], 0x328 bytes in the original. */
 struct ControllerRecord {
@@ -122,7 +127,7 @@ struct ControllerRecord {
 
 inline void ControllerRecord::SetBindings(int layout) {
     m_mapper.m_count = 0;
-    for (const ButtonBinding* binding = g_buttonLayouts[layout]; binding->m_button != -1; ++binding) {
+    for (const ButtonBinding* binding = g_buttonLayouts[layout].m_bindings; binding->m_button != -1; ++binding) {
         m_mapper.Add(binding->m_source, binding->m_code, m_pButtons + binding->m_button);
     }
 }
