@@ -67,6 +67,9 @@ void     hostRenderer_SetTiledSize(uint32_t width, uint32_t height);
 /** Shows a texture that was the destination of a resolve, and begins the next frame. */
 void     hostRenderer_Present(D3DResource* pFrontBuffer);
 
+/** Number of the picture that was shown last, as in TT_PICTURES. Any thread. */
+uint32_t hostRenderer_GetPictureNumber();
+
 /** The memory of a resource has changed, or belongs to another resource now. */
 void     hostRenderer_ForgetTexture(const D3DResource* pTexture);
 

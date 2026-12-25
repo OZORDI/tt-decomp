@@ -87,14 +87,14 @@ enum WaveFormatTag : int32_t {
 
 // Entry of a wave bank as stored in the file, 0x28 bytes.
 struct WaveEntry {
-    uint32_t m_flagsAndDuration;  // +0x00  XMA: duration in samples << 4
-    uint32_t m_format;            // +0x04  bit 0 tag, bits 1..3 channels,
+    BigEndian<uint32_t> m_flagsAndDuration;  // +0x00  XMA: duration in samples << 4
+    BigEndian<uint32_t> m_format;            // +0x04  bit 0 tag, bits 1..3 channels,
                                   //        bits 4..30 sample rate, bit 31 16-bit samples
-    uint32_t m_playOffset;        // +0x08
-    uint32_t m_playLength;        // +0x0C
-    uint32_t m_loopStart;         // +0x10  bytes for PCM, bits for XMA
-    uint32_t m_loopLength;        // +0x14  XMA: packed loop data
-    uint32_t m_otherLoops[4];     // +0x18  XMA: loop start and data of the second and the third stream
+    BigEndian<uint32_t> m_playOffset;        // +0x08
+    BigEndian<uint32_t> m_playLength;        // +0x0C
+    BigEndian<uint32_t> m_loopStart;         // +0x10  bytes for PCM, bits for XMA
+    BigEndian<uint32_t> m_loopLength;        // +0x14  XMA: packed loop data
+    BigEndian<uint32_t> m_otherLoops[4];     // +0x18  XMA: loop start and data of the second and the third stream
 
     void     Clear();                                     // @ 0x82451B98
     void     CopyFrom(const void* source);                // @ 0x82451BB8
@@ -191,7 +191,7 @@ struct WaveInstance {
     uint8_t                  m_flags;            // +0x18
     GuestPtr<WaveBank>       m_pBank;            // +0x1C
     int32_t                  m_state;            // +0x20
-    GuestPtr<void>           m_pVoice;           // +0x24  object of the audio renderer
+    GuestPtr<struct Voice>   m_pVoice;           // +0x24  see xdk/xact/xact_voice.hpp
     GuestPtr<ScheduledEvent> m_pPlayEvent;       // +0x28
     uint16_t                 m_waveIndex;        // +0x2C
     int32_t                  m_hasEnded;         // +0x30  set by interrupt code after the last packet

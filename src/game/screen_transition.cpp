@@ -292,6 +292,12 @@ void pongScrnTransitionMgr::Create() {
     g_pScreenTransitions = new pongScrnTransitionMgr;
 }
 
+pongScrnTransitionMgr::~pongScrnTransitionMgr() {
+    for (pongScrnTransition* const transition : m_pTransitions) {
+        delete transition;
+    }
+}
+
 /** pongScrnTransitionMgr::Init @ 0x82378E18 | size: 0x2F0 */
 void pongScrnTransitionMgr::Init() {
     m_pTransitions[TRANSITION_FREEZE_AND_FADE_OUT] = new pongScrnTransFreezeAndFadeOut;

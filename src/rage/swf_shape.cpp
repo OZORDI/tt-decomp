@@ -227,15 +227,16 @@ void swfSHAPE::Draw(const swfDRAWSTATE& state, swfBUTTONSTATE) {
             if (!state.m_bTextureSet) {
                 g_pSwfSetTexture(fill->m_pBitmap != nullptr ? fill->m_pBitmap->m_pTexture : nullptr);
             }
-            const uint32_t count = (word++)->m_command;
+            uint32_t count = (word++)->m_command;  // never 0
             grcBegin(grcdmTriangleFan, count);
-            for (uint32_t i = 0; i < count; ++i, word += 2) {
+            do {
                 const float x = static_cast<float>(word[0].m_integer);
                 const float y = static_cast<float>(word[1].m_integer);
                 g_grcImmediateColor = state.m_worldColor.Apply(GetFillColor(*fill, x, y), state.m_color[3]);
                 SetTextureCoordinates(s_textureMatrix, x * kTwip, y * kTwip);
                 AddShapeVertex(s_shapeMatrix, x * kTwip, y * kTwip);
-            }
+                word += 2;
+            } while (--count != 0);
             grcEnd();
             break;
         }

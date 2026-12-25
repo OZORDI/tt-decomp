@@ -432,23 +432,27 @@ void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotify
         rage_DebugLog("A system link request occurred!");
         if (GetNetSession(kMatchSession)->GetOnlineSession().GetConfig().m_type == rage::rlSession::kSystemLink) {
             rage_DebugLog("A system link request occurred - accepting it?");
-            static_cast<rage::snNotifySyslinkRequest*>(notification)->m_isAccepted = true;
+            dynamic_cast<rage::snNotifySyslinkRequest*>(notification)->m_isAccepted = true;
         }
         break;
-    case rage::kSnFinderFoundSyslink:
+    case rage::kSnFinderFoundSyslink: {
         m_searchState = kFound;
         rage_DebugLog("A system link session was found!!!");
+        const auto* const found = dynamic_cast<rage::snNotifyFoundSyslink*>(notification);
         if (m_foundCount < kMaxFound) {
-            m_found[m_foundCount++] = static_cast<rage::snNotifyFoundSyslink*>(notification)->m_detail;
+            m_found[m_foundCount++] = found->m_detail;
         }
         break;
-    case rage::kSnFinderFoundOnline:
+    }
+    case rage::kSnFinderFoundOnline: {
         m_searchState = kFound;
         rage_DebugLog("An online session was found!");
+        const auto* const found = dynamic_cast<rage::snNotifyFoundOnline*>(notification);
         if (m_foundCount < kMaxFound) {
-            m_found[m_foundCount++] = static_cast<rage::snNotifyFoundOnline*>(notification)->m_detail;
+            m_found[m_foundCount++] = found->m_detail;
         }
         break;
+    }
     case rage::kSnFinderFoundNothing:
         rage_DebugLog("No search results were found!");
         m_searchState = kFoundNothing;
