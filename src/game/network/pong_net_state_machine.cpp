@@ -25,7 +25,10 @@ void State::Create(StateMachine* machine, void* argument) {
 
 /** Frees the array only; Stop() deletes the states. @ 0x822227A8 */
 StateMachine::~StateMachine() {
-    delete[] m_pStates;
+    if (m_pStates != nullptr) {
+        delete[] m_pStates;
+        m_pStates = nullptr;
+    }
 }
 
 State* StateMachine::GetCurrentState() const {
