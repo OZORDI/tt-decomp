@@ -15,6 +15,8 @@
 #include "game/table_dims.hpp"
 #include "pong_ball.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/cross_product.hpp"
+#include "rage/math/dot_product.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -105,7 +107,7 @@ pongBallHitData& pongBallHitData::operator=(const pongBallHitData& other) {
 }
 
 /** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 */
-pongBallHitData::pongBallHitData(const pongBallHitData& other) : xmlDataNode() {
+pongBallHitData::pongBallHitData(const pongBallHitData& other) : rage::xmlNodeStruct() {
     CopyMembers(other);
 }
 
@@ -168,7 +170,7 @@ void pongBallHitData::Reset() {
 
 /** Vector_ClampLength @ 0x821D4EA0 | size: 0xE0 */
 void Vector_ClampLength(vec3* vector, float minimum, float maximum) {
-    const float lengthSquared = vector->x * vector->x + vector->y * vector->y + vector->z * vector->z;
+    const float lengthSquared = rage::DotProduct3(*vector, *vector);
     float limit;
     if (lengthSquared > maximum * maximum) {
         limit = maximum;
@@ -203,8 +205,8 @@ pongBallHitData::SpinType pongBallHitData::GetSpinType() const {
     return SPIN_TOP;
 }
 
-/** pongBallHitData::Get5938 @ 0x821D5938 | size: 0x5C */
-float pongBallHitData::Get5938() const {
+/** pongBallHitData::GetFastestSpeed @ 0x821D5938 | size: 0x5C */
+float pongBallHitData::GetFastestSpeed() const {
     switch (m_swingType) {
     case 7:
     case 8:
@@ -229,27 +231,15 @@ void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity
     Vector_RotateX(&outVelocity->x, g_spinTilt);
 
     if (!(shot->m_ballPos.z > 0.0f)) {
-        outVelocity->x = -outVelocity->x;
-        outVelocity->y = -outVelocity->y;
-        outVelocity->z = -outVelocity->z;
+        outVelocity->x = 0.0f - outVelocity->x;  // from the null vector @ 0x82606750
+        outVelocity->y = 0.0f - outVelocity->y;
+        outVelocity->z = 0.0f - outVelocity->z;
+        outVelocity->w = 0.0f - outVelocity->w;
     }
     if (!static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)))
         outVelocity->y = -outVelocity->y;
     if (alongShot)
         shot->TurnAlongShot(outVelocity);
-}
-
-/**
- * a x b in all four lanes, as the vector unit does it: the second product is not rounded. The fourth lane is
- * the rounding error of a.w * b.w.
- */
-static vec3 CrossInAllLanes(const vec3& a, const vec3& b) {
-    return {
-        __builtin_fmaf(-a.z, b.y, a.y * b.z),
-        __builtin_fmaf(-a.x, b.z, a.z * b.x),
-        __builtin_fmaf(-a.y, b.x, a.x * b.y),
-        __builtin_fmaf(-a.w, b.w, a.w * b.w),
-    };
 }
 
 /**
@@ -276,7 +266,7 @@ void pongBallHitData::TurnAlongShot(vec3* spin) const {
     axis.x = 0.0f;
     axis.y = 1.0f;
     axis.z = 0.0f;
-    const vec3 across = m_ballPos.z > 0.0f ? CrossInAllLanes(way, axis) : CrossInAllLanes(axis, way);
+    const vec3 across = m_ballPos.z > 0.0f ? rage::CrossProduct(way, axis) : rage::CrossProduct(axis, way);
     *spin = {across.x * spin->x, spin->y, across.z * spin->x, across.w * spin->x};
 }
 
@@ -331,7 +321,7 @@ void pongBallHitData::AddValues() {
     add("Force", &m_force, &g_floatFieldType);
     add("HitForce", &m_hitForce, &g_floatFieldType);
     add("WorldTgtPos", &m_worldTargetPos, &g_vectorFieldType);
-    add("KickPitchOffset", &m_kickPitchOffset, &g_xmlType_Int);
+    add("KickPitchOffset", &m_kickPitchOffset, &g_intFieldType);
     add("BallPos", &m_ballPos, &g_vectorFieldType);
     add("PaddleVel", &m_paddleVelocity, &g_vectorFieldType);
     add("HitElapsedTime", &m_hitElapsedTime, &g_floatFieldType);

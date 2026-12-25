@@ -85,6 +85,5 @@ static_assert(sizeof(FileWaveBank) == 0x140, "FileWaveBank is overlaid on guest 
 
 FileWaveBank* DeleteFileWaveBank(FileWaveBank* bank, uint32_t flags);           // [-]  @ 0x82451930
 FileWaveBank* DeleteFileWaveBankFromLink(ListNode* link, uint32_t flags);       // table 0x820045B4 [0] @ 0x82451560
-NotificationRequest* DeleteNotificationRequest(NotificationRequest* request, uint32_t flags);  // table 0x8200460C [0] @ 0x82451B08
 
 }  // namespace xact

@@ -85,14 +85,15 @@ uint32_t XamInputSetState(uint32_t dwUserIndex, uint32_t dwFlags,
 /** Major version in the top 4 bits, minor in the next 4, then 16 bits of build
  * number and 8 of a fix number. @ 0x825860CC */
 uint32_t XamGetSystemVersion(void);
-/** Not implemented: returns NULL, no listener. @ 0x8258611C */
+/** A bit of `qwAreas` stands for a group of notifications. NtClose ends it. @ 0x8258611C */
 void* XamNotifyCreateListener(uint64_t qwAreas, uint32_t dwMaxVersion);
 void* XNotifyCreateListener(uint64_t qwAreas);                                     /* @ 0x825670A8 */
-/** Returns 0 if there is no notification, which is always so on the host. @ 0x82585F1C */
+/** Returns 0 if there is no notification. The host has XN_SYS_UI and XN_SYS_SIGNINCHANGED. @ 0x82585F1C */
 int32_t XNotifyGetNext(void* hListener, uint32_t dwMsgFilter, uint32_t* pdwId, uint32_t* pParam);
 
-/* The console's own screens. The host has none: all of these fail. */
-uint32_t XamShowSigninUI(uint32_t cPanes, uint32_t dwFlags);                       /* @ 0x8258612C */
+/** Opens the screen of the host's game service. @ 0x8258612C */
+uint32_t XamShowSigninUI(uint32_t cPanes, uint32_t dwFlags);
+/* The console's other screens. The host has none: all of these fail. */
 uint32_t XamShowFriendsUI(uint32_t dwUserIndex);                                   /* @ 0x8258613C */
 uint32_t XamShowGamerCardUIForXUID(uint32_t dwUserIndex, uint64_t xuid);           /* @ 0x8258614C */
 /** Opens the card of another gamer. The original passes a third argument, 0. */
@@ -106,7 +107,8 @@ uint32_t XamShowDirtyDiscErrorUI(uint32_t dwUserIndex);                         
 
 /* ── Users ───────────────────────────────────────────────────────────────── */
 
-/* User 0 is always signed in locally, as "Player1"; nobody else is. */
+/* User 0 is always signed in: as the player of the host's game service, which counts as Xbox Live, or as the local
+ * player "Player 1". Nobody else is. See src/xam/user.c. */
 
 typedef enum _XUSER_SIGNIN_STATE {
     eXUserSigninState_NotSignedIn = 0,
@@ -119,7 +121,7 @@ uint32_t XamUserGetXUID(uint32_t dwUserIndex, uint32_t dwTypes, uint64_t* pXuid)
 uint32_t XamUserGetSigninState(uint32_t dwUserIndex);                              /* @ 0x825867CC */
 /** `cchName` counts the terminator. @ 0x8258682C, through 0x8257B198 */
 uint32_t XamUserGetName(uint32_t dwUserIndex, char* pchName, uint32_t cchName);
-/** Nobody has a privilege, since they all belong to Xbox Live. @ 0x825867AC */
+/** Only a player of the game service can have the privileges for matches and talk. @ 0x825867AC */
 uint32_t XamUserCheckPrivilege(uint32_t dwUserIndex, uint32_t dwPrivilege, int32_t* pfResult);
 
 #ifdef __cplusplus

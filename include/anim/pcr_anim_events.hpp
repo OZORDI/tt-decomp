@@ -6,7 +6,7 @@
  * (pcrAnimEvent). A creature owns one pcrAnimObserver, which looks up the
  * played clip in every loaded file and fires the events that were passed.
  *
- * The pcr classes are read from XML, so they derive from xmlDataNode. Offsets
+ * The pcr classes are read from XML, so they derive from xmlNodeStruct. Offsets
  * in comments are those of the original 32-bit layout.
  */
 #pragma once
@@ -47,7 +47,7 @@ enum AnimEventKind : uint32_t {
 };
 
 /** Base of all events (vtable @ 0x82028CE4). */
-struct pcrAnimEvent : xmlDataNode {
+struct pcrAnimEvent : rage::xmlNodeStruct {
     uint32_t  m_kind = 0;           // +0x10  AnimEventKind, used when a resource is loaded
     int32_t*  m_frames = nullptr;   // +0x14  XML "Frames": key frames that fire the event
     uint16_t  m_frameCount = 0;     // +0x18
@@ -151,7 +151,7 @@ struct pcrAnimEventMsg_s : pcrAnimEventMsg {
 };
 
 /** The events of one clip (vtable @ 0x82028354). */
-struct pcrAnimObserved : xmlDataNode {
+struct pcrAnimObserved : rage::xmlNodeStruct {
     bool           m_mutex = false;  // +0x10  XML "Mutex": stop at the first event that fires
     char*          m_animName = nullptr;   // +0x14  XML "AnimName"
     pcrAnimEvent** m_events = nullptr;     // +0x18

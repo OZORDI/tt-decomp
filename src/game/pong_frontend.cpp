@@ -75,7 +75,7 @@ const int32_t g_pointsPerServe[2] = { 2, 5 };       // @ 0x8202D090
 
 namespace {
 
-constexpr uint32_t TYPE_FRONTEND = 0x825C2BBC;      // see xmlDataNode::IsType
+constexpr uint32_t TYPE_FRONTEND = 0x825C2BBC;      // see xmlNodeStruct::IsType
 const uint32_t kFrontendSelector = 0x16;            // see RegisterMessageSink
 const int kLoadedStream = 1;                        // stream the front end loads characters through
 const int kStartDelay = 30;                         // frames after the context got on top

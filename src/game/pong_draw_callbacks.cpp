@@ -23,6 +23,7 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/pong_light_glow.hpp"
+#include "platform/host_scene.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
@@ -88,6 +89,7 @@ void pongPostEffects_BeginCallback() {
     }
 
     pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
+    hostScene_Begin(*pongCameraMgr_GetViewport(g_pCameraMgr));
     pEffects->Begin(true, false, false);
     pongCameraMgr_UseViewport(g_pCameraMgr);
     if (!hasReflections) {
@@ -109,6 +111,7 @@ void pongPostEffects_EndCallback() {
     }
     pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
     pEffects->End();
+    hostScene_End(pEffects->m_pCourt);
     pEffects->Draw();
     pEffects->SetOverlayStates();
     pongGetGraphicsManager()->m_pGammaControl->Update();
@@ -138,6 +141,7 @@ void pongPostEffects_EndCallback() {
         }
         pongCameraMgr_UseViewport(g_pCameraMgr);
     }
+    hostScene_KeepPicture();
 
     // The shadows of this frame are used up.
     for (bool(&castsShadow)[pongShadowMap::kFrameCount] : static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow) {

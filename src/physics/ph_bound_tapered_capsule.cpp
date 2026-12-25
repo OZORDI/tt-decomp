@@ -194,7 +194,7 @@ bool phBoundTaperedCapsule::TestSegment(const phSegment* segment, phSegmentHit* 
     }
 
     if (hit != nullptr) {
-        const phVec4 travelled = phRoundedScale(segment->end - segment->start, t);
+        const phVec4 travelled = (segment->end - segment->start) * t;
         const phVec4 position = segment->start + travelled;
         phVec4 normal = position;
         if (part == 2) {
@@ -218,8 +218,8 @@ bool phBoundTaperedCapsule::TestSegment(const phSegment* segment, phSegmentHit* 
 }
 
 /**
- * One crossing of a segment, for slot 20. `travelled` leads there from `from`, an end in the capsule's frame. Returns how
- * far the end of the segment is behind the crossing, along the normal and negative.
+ * One crossing of a segment, for slot 20. `travelled` leads there from `from`, an end in the capsule's frame.
+ * Returns how far the end of the segment is behind the crossing, along the normal and negative.
  */
 static float WriteCrossing(const phBoundTaperedCapsule* capsule, const phSegment* segment, const phVec4& from,
                           const phVec4& position, const phVec4& travelled, float t, int part, uint8_t startsOutside,
@@ -259,14 +259,14 @@ int phBoundTaperedCapsule::TestSegmentBothWays(const phSegment* segment, phSegme
     if (first == nullptr) {
         return 1;
     }
-    const phVec4 travelled = phRoundedScale(segment->end - segment->start, tNear);
+    const phVec4 travelled = (segment->end - segment->start) * tNear;
     // The normal of the second crossing gets what this returns as its w, before it is scaled.
     const float sideW =
         WriteCrossing(this, segment, start, segment->start + travelled, travelled, tNear, partNear, 1, 0.0f, first);
     if (crossings == 1 || last == nullptr) {
         return 1;
     }
-    const phVec4 back = phRoundedScale(segment->start - segment->end, 1.0f - tFar);
+    const phVec4 back = (segment->start - segment->end) * (1.0f - tFar);
     WriteCrossing(this, segment, end, back + segment->end, back, tFar, partFar, 0, sideW, last);
     return 2;
 }

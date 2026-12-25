@@ -49,7 +49,7 @@ PackedMatrix g_fragIdentityMatrices[26] = {
 #undef PACKED_IDENTITIES
 #undef PACKED_IDENTITY
 
-fragTypeChild* ChildAt(const fragTypeLayout* type, int index) {
+fragTypeChild* ChildAt(const fragType* type, int index) {
     return const_cast<fragTypeChild*>(GetChild(type, index));
 }
 
@@ -57,7 +57,7 @@ fragTypeChild* ChildAt(const fragTypeLayout* type, int index) {
  * Places the drawables of the type and its children. If the drawable of the child without a group is the common one,
  * all children use it, with the events of that child.
  */
-void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
+void PlaceDrawables(fragType* type, const grcResourceMap* map) {
     phResource_Fixup(&type->m_pWholeChild, map);
     fragTypeChild* const commonChild = phGuestPtr<fragTypeChild>(type->m_pWholeChild);
     const bool isShared = commonChild != nullptr && commonChild->m_pDrawable == type->m_pCommonDrawable;
@@ -115,7 +115,7 @@ void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
 }
 
 /** Puts the bounds of the children into the bound of the type. Returns the mass of the children. */
-float CollectParts(fragTypeLayout* type) {
+float CollectParts(fragType* type) {
     phBoundComposite* const composite = phGuestPtr<phBoundComposite>(type->m_pBound);
     float mass = 0.0f;
     bool isWarned = false;
@@ -138,9 +138,9 @@ float CollectParts(fragTypeLayout* type) {
 }
 
 /** The center of gravity of the bound: that of the first part, or the one of all parts. */
-void SetCenterOfGravity(fragTypeLayout* type) {
+void SetCenterOfGravity(fragType* type) {
     phBoundComposite* const composite = phGuestPtr<phBoundComposite>(type->m_pBound);
-    if ((type->m_flags & fragTypeLayout::kHasTurningChildren) == 0) {
+    if ((type->m_flags & fragType::kHasTurningChildren) == 0) {
         composite->CalculateCenterOfGravity();
         return;
     }
@@ -155,7 +155,7 @@ void SetCenterOfGravity(fragTypeLayout* type) {
 }
 
 /** Everything about the object in one piece that follows from the children. */
-void FinishBound(fragTypeLayout* type, const grcResourceMap* map) {
+void FinishBound(fragType* type, const grcResourceMap* map) {
     if (type->m_pChildMatrices == 0) {
         type->m_pChildMatrices = phGuestAddress(g_fragIdentityMatrices);
     } else {
@@ -185,7 +185,7 @@ void FinishBound(fragTypeLayout* type, const grcResourceMap* map) {
 }  // namespace
 
 /** fragType::fragType @ 0x8211BD60 | size: 0x7A4 */
-fragTypeLayout* fragType_ResourceConstruct(fragTypeLayout* type, const grcResourceMap* map) {
+fragType* fragType_ResourceConstruct(fragType* type, const grcResourceMap* map) {
     type->m_pVtable = kVtableFragType;
     phArchetypePointer_ResourceConstruct(&type->m_pArchetype);
     phArchetypePointer_ResourceConstruct(&type->m_pDamagedArchetype);
@@ -206,7 +206,7 @@ fragTypeLayout* fragType_ResourceConstruct(fragTypeLayout* type, const grcResour
 }
 
 /** For the table of functions at 0x825CA268. fragType_Place @ 0x82126138 | size: 0x10 */
-void fragType_Place(fragTypeLayout* type, const grcResourceMap* map) {
+void fragType_Place(fragType* type, const grcResourceMap* map) {
     if (type != nullptr) {
         fragType_ResourceConstruct(type, map);
     }

@@ -10,6 +10,7 @@
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 #include <cstdio>
@@ -75,7 +76,7 @@ gdCrAttachmentData::gdCrAttachmentData() {
 }
 
 /** gdCrAttachmentData::Create @ 0x821D0648 | size: 0xAC */
-xmlDataNode* gdCrAttachmentData::Create() {
+rage::xmlNodeStruct* gdCrAttachmentData::Create() {
     return new gdCrAttachmentData();
 }
 
@@ -257,7 +258,7 @@ void gdCrData::AddValues() {
                             &g_stringFieldType, 0);
     RegisterSerializedField(this, "ReadyFaceLookAtPoseArrayName", &m_readyFaceLookAtPoses,
                             &g_stringFieldType, 0);
-    RegisterSerializedField(this, "FacialAnimType", &m_facialAnimType, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "FacialAnimType", &m_facialAnimType, &g_intFieldType, 0);
     RegisterSerializedField(this, "ReferenceStoopPitch", &m_referenceStoopPitch, &g_floatFieldType, 0);
     RegisterSerializedField(this, "CeilingVStooping", &m_ceilingVStooping, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FloorVStooping", &m_floorVStooping, &g_floatFieldType, 0);

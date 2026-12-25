@@ -36,7 +36,7 @@ void gdUnlockGroupData::PostLoadProperties() {
     if (m_type < 0 || m_type >= kUnlockGroupTypeCount) {
         rage_DebugLog("Invalid group type found: %d", m_type);
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdUnlockGroupData::PostLoadChildren @ 0x8221C7C0 | size: 0x170 */
@@ -71,7 +71,7 @@ bool gdUnlockGroupData::IsType(uint32_t typeId) const {
 /** gdUnlockGroupData::AddValues @ 0x8221C718 | size: 0xA4 */
 void gdUnlockGroupData::AddValues() {
     RegisterSerializedField(this, "Type", &m_type, &g_unlockGroupFieldType, 0);
-    RegisterSerializedField(this, "PerUpdateLimit", &m_perUpdateLimit, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "PerUpdateLimit", &m_perUpdateLimit, &g_intFieldType, 0);
     RegisterSerializedField(this, "Prefix", &m_pPrefix, &g_stringFieldType, 0);
     RegisterSerializedField(this, "NotifyUser", &m_bNotifyUser, &g_boolFieldType, 0);
 }

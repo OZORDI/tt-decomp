@@ -109,6 +109,20 @@ bool phBoundRibbon::FindVertexSegment(int vertex, const phVec4* points, uint32_t
     return true;
 }
 
+/** The test of MayTouchSlabs, which TestSegmentBothWays has as part of it. */
+static inline bool LineMayTouchSlabs(const phBoundRibbon* ribbon, const phVec4& start, const phVec4& end,
+                                     int startSegment, int endSegment, bool withInside) {
+    const float startHeight = HeightOverSlab(ribbon, start, startSegment);
+    if (!IsOutsideSlab(ribbon, startHeight, startSegment)) {
+        return true;
+    }
+    const float endHeight = HeightOverSlab(ribbon, end, endSegment);
+    if (std::signbit(startHeight) != std::signbit(endHeight) || !IsOutsideSlab(ribbon, endHeight, endSegment)) {
+        return true;
+    }
+    return withInside && startHeight <= 0.0f;
+}
+
 /**
  * @ 0x822A0148 | size: 0x120
  *
@@ -118,15 +132,7 @@ bool phBoundRibbon::FindVertexSegment(int vertex, const phVec4* points, uint32_t
  */
 bool phBoundRibbon::MayTouchSlabs(const phVec4* start, const phVec4* end, int startSegment, int endSegment,
                                   bool withInside) const {
-    const float startHeight = HeightOverSlab(this, *start, startSegment);
-    if (!IsOutsideSlab(this, startHeight, startSegment)) {
-        return true;
-    }
-    const float endHeight = HeightOverSlab(this, *end, endSegment);
-    if (std::signbit(startHeight) != std::signbit(endHeight) || !IsOutsideSlab(this, endHeight, endSegment)) {
-        return true;
-    }
-    return withInside && startHeight <= 0.0f;
+    return LineMayTouchSlabs(this, *start, *end, startSegment, endSegment, withInside);
 }
 
 /** @ 0x8229F160 | size: 0x70. 0 before the start of the edge, 1 past its end, 2 beside it. */
@@ -158,7 +164,7 @@ int phBoundRibbon::TestSegmentBothWays(const phSegment* segment, phSegmentHit* h
     }
     const int endSegment = FindSegment(&segment->end);
     if (!IsOnStrip(this, endSegment) ||
-        !MayTouchSlabs(&segment->start, &segment->end, startSegment, endSegment, false)) {
+        !LineMayTouchSlabs(this, segment->start, segment->end, startSegment, endSegment, false)) {
         return 0;
     }
 

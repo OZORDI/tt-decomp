@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "gd_shot_data.hpp"
+#include "rage/data/xml_field_types.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 extern int WrapInclusive(int value, int low, int high); // @ 0x820DC4E8
