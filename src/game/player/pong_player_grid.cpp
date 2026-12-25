@@ -256,7 +256,7 @@ void pongSwingGrid::ClampMovementToCourtBounds(float* delta) const {
     shorten(delta[2], m_movementLimit.z);
 }
 
-/** pongSwingGrid::Construct @ 0x8219CF90 | size: 0x160 (was game_CF90) */
+/** pongSwingGrid::Construct @ 0x8219CF90 | size: 0x160 */
 pongSwingGrid* pongSwingGrid::Construct() {
     for (pongGridCell& cell : m_cells)
         cell.Reset();

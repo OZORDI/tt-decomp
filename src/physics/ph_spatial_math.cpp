@@ -41,7 +41,7 @@ namespace rage {
 // ── Vectors ─────────────────────────────────────────────────────────────────
 
 /**
- * phSpatialVector_Cross @ 0x822553B8 | size: 0xC0 (was phArticulatedCollider_53B8_2h)
+ * phSpatialVector_Cross @ 0x822553B8 | size: 0xC0
  *
  * angular = angular x other[0], linear = linear x other[0] + angular x other[1].
  * `other` is a second motion, or a force that the motion carries along; for a

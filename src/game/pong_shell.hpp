@@ -29,7 +29,7 @@ public:
     void onDraw() override;                             // [26] @ 0x822BD6C0
     void onAfterDraw() override;                        // [28] @ 0x822BD7B0
 
-    /** Makes the frame that was updated the one to draw. @ 0x822C08D8 (was rage_render_default) */
+    /** Makes the frame that was updated the one to draw. @ 0x822C08D8 */
     static void NextFrame();
 
     cameraViewport* m_pViewport = nullptr;              // +0x224  for what the screens draw in space
