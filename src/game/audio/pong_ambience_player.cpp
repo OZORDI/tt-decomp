@@ -18,6 +18,7 @@
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/game_loop_types.h"
+#include "game/match/event_targets.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
@@ -89,8 +90,6 @@ constexpr CrowdCueInfo kCrowdCueInfos[kNumCrowdReactions] = {
     {"FAN_FEMALE", 3, 0, true, 0x28, {0.4f, 0.5f, 0.0f}},
 };
 
-constexpr int kMessageTargets = 0x80;
-constexpr int kCompoundTargets = 0x40;
 constexpr float kCrowdMinimumDistance = 150.0f;
 constexpr float kCrowdMaximumDistance = 151.0f;
 constexpr int32_t kNumChantVariations = 2;
@@ -117,7 +116,7 @@ int32_t GetOther(int32_t player) {
 
 /** The bystanders stop what they are doing. */
 void StopMovements() {
-    PostGameMessage(msgCrowd::kAnimStop, kMessageTargets, 0, nullptr);
+    PostGameMessage(msgCrowd::kAnimStop, kEventToEveryone, 0, nullptr);
 }
 
 bool HaveCharactersBeenLoaded() {
@@ -234,7 +233,7 @@ pongAmbiencePlayer::~pongAmbiencePlayer() {
 /** pongAmbiencePlayer::Start @ 0x821B8D60 | size: 0x2C8 — for a new match. */
 void pongAmbiencePlayer::Start() {
     const gdLevelData* const pLevel = GetAudioLevel();
-    m_unk06 = false;
+    m_reservedFlag = false;
     m_hasCrowd = pLevel->m_bHasCrowd;
     if (m_hasCrowd) {
         const int32_t level = GetAudioMatch()->m_level;
@@ -257,7 +256,7 @@ void pongAmbiencePlayer::Start() {
     m_isStarted = true;
     m_game = 1;
     m_numEmoteChants = 0;
-    m_unk14 = 0;
+    m_reservedAfterEmoteChants = 0;
     m_hasChantedAtMatchPoint = false;
     m_bigCheerTime = 0.0f;
     m_hasStampedFeet = false;
@@ -283,7 +282,7 @@ void pongAmbiencePlayer::Stop() {
     StopMovements();
 
     m_numEmoteChants = 0;
-    m_unk14 = 0;
+    m_reservedAfterEmoteChants = 0;
     m_hasChantedAtMatchPoint = false;
     m_hasStampedFeet = false;
     m_isDeepRally = false;
@@ -331,8 +330,8 @@ void pongAmbiencePlayer::PlayNoise() {
     }
 
     rage::audVector position;
-    float placeVolume, unk, distance;
-    pongAudio_ChooseCrowdPlace(&position, &placeVolume, &unk, &distance);
+    float placeVolume, raisedDistance, distance;
+    pongAudio_ChooseCrowdPlace(&position, &placeVolume, &raisedDistance, &distance);
     PlaceInCrowd(pControl, position);
     audControl_SetVolume(pControl, placeVolume * volume);
     pControl->Play();
@@ -359,8 +358,8 @@ void pongAmbiencePlayer::PlaySpecialNoise(bool isSuperSpecial) {
     }
 
     rage::audVector position;
-    float placeVolume, unk, distance;
-    pongAudio_ChooseCrowdPlace(&position, &placeVolume, &unk, &distance);
+    float placeVolume, raisedDistance, distance;
+    pongAudio_ChooseCrowdPlace(&position, &placeVolume, &raisedDistance, &distance);
     PlaceInCrowd(pControl, position);
     audControl_SetVolume(pControl, static_cast<float>(NextRandom() & 0x7FFFFF) * 5.96046448e-08f + 0.5f);  // up to 1
     pControl->Play();
@@ -377,8 +376,8 @@ void pongAmbiencePlayer::OnGameWon(bool isMatch) {
     auto* const pControl = pEntry && pPool ? static_cast<rage::audControl3d*>(pPool->Get(true, true)) : nullptr;
     if (pControl) {
         rage::audVector position;
-        float placeVolume, unk, distance;
-        pongAudio_ChooseCrowdPlace(&position, &placeVolume, &unk, &distance);
+        float placeVolume, raisedDistance, distance;
+        pongAudio_ChooseCrowdPlace(&position, &placeVolume, &raisedDistance, &distance);
         pControl->SetEntry(pEntry);
         PlaceInCrowd(pControl, position);
         pControl->Play();
@@ -391,7 +390,7 @@ void pongAmbiencePlayer::OnGameWon(bool isMatch) {
     }
     m_bigCheerTime = 0.0f;
     m_numEmoteChants = 0;
-    m_unk14 = 0;
+    m_reservedAfterEmoteChants = 0;
     m_hasChantedAtMatchPoint = false;
     m_hasStampedFeet = false;
     m_game = 1;
@@ -472,8 +471,8 @@ void pongAmbiencePlayer::OnPointScored() {
         snprintf(aSound, sizeof(aSound), "%s:POINT", GetManager()->GetLevelBankName());
         if (pControl->SetSound(aSound)) {
             rage::audVector position;
-            float placeVolume, unk, distance;
-            pongAudio_ChooseCrowdPlace(&position, &placeVolume, &unk, &distance);
+            float placeVolume, raisedDistance, distance;
+            pongAudio_ChooseCrowdPlace(&position, &placeVolume, &raisedDistance, &distance);
             PlaceInCrowd(pControl, position);
             pControl->Play();
         } else {
@@ -663,17 +662,17 @@ static float GetEmoteChantProbability() {
     if (progress <= 0.2f) {
         return 0.05f;
     }
-    const bool unk = GetIntensityMgr()->m_isGameOver;
+    const bool isGameOver = GetIntensityMgr()->m_isGameOver;
     if (progress <= 0.4f) {
-        return unk ? 0.2f : 0.1f;
+        return isGameOver ? 0.2f : 0.1f;
     }
     if (progress <= 0.6f) {
-        return unk ? 0.3f : 0.2f;
+        return isGameOver ? 0.3f : 0.2f;
     }
     if (progress <= 0.8f) {
-        return unk ? 0.4f : 0.3f;
+        return isGameOver ? 0.4f : 0.3f;
     }
-    return unk ? 0.5f : 0.4f;
+    return isGameOver ? 0.5f : 0.4f;
 }
 
 /**
@@ -739,10 +738,10 @@ void pongAmbiencePlayer::OnMatchPoint(int32_t player) {
 }
 
 /** pongAmbiencePlayer::OnAnticipationCamera @ 0x821BBA90 | size: 0x1D4 — the camera shows player before the serve. */
-void pongAmbiencePlayer::OnAnticipationCamera(int32_t player, int32_t unk) {
+void pongAmbiencePlayer::OnAnticipationCamera(int32_t player, int32_t scene) {
     static int32_t s_variation = 2;  // @ 0x825D73E8
 
-    bool isChant = unk == 0 && m_numAnticipationChants < g_pAudioTuning->m_maxAntChantsPerGame;
+    bool isChant = scene == 0 && m_numAnticipationChants < g_pAudioTuning->m_maxAntChantsPerGame;
     if (isChant && !IsTournamentFinal() && IsAgainstHomePlayer(player)) {
         isChant = false;
     }
@@ -818,7 +817,7 @@ void pongAmbiencePlayer::Update() {
         m_pendingDelay -= g_audRealFrameTime;
         if (m_pendingDelay <= 0.0f) {
             CrowdCue& cue = *m_apCues[m_pendingReaction];
-            randomOrder& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;
+            aRandomizer& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;
             if (PlayCue(cue.m_name, order.Next(), cue.m_usesLowFrequency, cue.m_movements, cue.m_movementWeights[0],
                         cue.m_movementWeights[1], cue.m_movementWeights[2], m_pendingPriority)) {
                 m_reaction = m_pendingReaction;
@@ -905,7 +904,7 @@ void pongAmbiencePlayer::React(int32_t reaction, int32_t priority, float delay) 
         return;
     }
     CrowdCue& cue = *m_apCues[reaction];
-    randomOrder& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;
+    aRandomizer& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;
     if (PlayCue(cue.m_name, order.Next(), cue.m_usesLowFrequency, cue.m_movements, cue.m_movementWeights[0],
                 cue.m_movementWeights[1], cue.m_movementWeights[2], priority)) {
         m_reaction = reaction;
@@ -955,7 +954,7 @@ bool pongAmbiencePlayer::PlayCue(const char* pName, int32_t number, bool usesLow
     pFront->Play();
     pSurround->Play();
     if (movements != 0) {
-        PostGameMessagef(msgCrowd::kCompound, kCompoundTargets, "ifff", movements, weight0, weight1, weight2);
+        PostGameMessagef(msgCrowd::kCompound, kEventSendNow, "ifff", movements, weight0, weight1, weight2);
     } else {
         StopMovements();
     }

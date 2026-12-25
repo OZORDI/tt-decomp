@@ -15,6 +15,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/pong_controls.hpp"
 #include "ui/hud.hpp"
+#include "game/match/event_targets.hpp"
 
 namespace {
 
@@ -150,7 +151,7 @@ void pongTrainingDrill::IncreaseNumSuccesses(int count) {
         m_numSuccesses = maximum;
     }
     g_pTrainingHud->SetSuccesses(m_numSuccesses);
-    PostGameMessagef(msgTraining::kTrySuccessful, kSendNow, "i", 1);
+    PostGameMessagef(msgTraining::kTrySuccessful, kEventSendNow, "i", 1);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -294,7 +295,7 @@ float pongTrainingDrill::GetPostPointDelay() {
     return m_pConfig->m_postPointDelay;
 }
 
-/** pongTrainingDrill::GetBestRating @ 0x8210CC70 | size: 0x8 (was GetUnk15) */
+/** pongTrainingDrill::GetBestRating @ 0x8210CC70 | size: 0x8 */
 int pongTrainingDrill::GetBestRating() {
     return 5;
 }

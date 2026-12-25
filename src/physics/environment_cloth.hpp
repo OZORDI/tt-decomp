@@ -24,9 +24,9 @@ struct clothControllerLayout {
     int32_t  m_model;             // +0x18
     int32_t  m_geometry;          // +0x1C
     int32_t  m_fixedVertexCount;  // +0x20
-    uint8_t  m_unk24[8];
+    uint8_t  m_skippedBeforeLimitsDistance[8];  // not described here
     uint8_t  m_limitsDistance;    // +0x2C
-    uint8_t  m_pad2D[3];
+    uint8_t  m_paddingAfterLimitsDistance[3];
     // For each vertex the same number four times, see PullBack.
     uint32_t m_pPullOffsets;      // +0x30  phVec4[]
     uint32_t m_pMaxDistances;     // +0x34  phVec4[]
@@ -40,7 +40,7 @@ struct phClothVerletInst : rage::phInst {
     explicit phClothVerletInst(const rage::ResourceMap& map);
     // The destructor adds nothing. [0] @ 0x823D7C90
 
-    uint32_t m_pUnk50;  // +0x50  a pointer
+    uint32_t m_pReserved;  // +0x50  a pointer, purpose unknown
 };
 static_assert(sizeof(void*) != 4 || sizeof(phClothVerletInst) == 0x54, "phClothVerletInst");
 

@@ -9,7 +9,7 @@
 #include "game/match/pong_context.hpp"
 
 /** rage::atSingleton<gdCharEmotionManager>, object at *0x8271A2F0  [vtable @ 0x82059294], 0x34 bytes */
-class gdCharEmotionManager : public pongMessageSink {
+class gdCharEmotionManager : public msgMsgSink {
 public:
     enum { PLAYER_COUNT = 2, MAX_EMOTION = 1000 };
 

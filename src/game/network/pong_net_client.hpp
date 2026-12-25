@@ -33,7 +33,7 @@ public:
         kNone = 0,
         kHost = 1,      // has the right time from the start; the name is a conclusion from that
         kClient = 2,    // asks the host for the time with MatchTimeSyncRequestMessageEx
-        kState3 = 3,    // asks for the time with MatchTimeSyncRequestMessage
+        kSpectator = 3, // asks for the time with MatchTimeSyncRequestMessage; named by its use
     };
 
     /** Result of OnMessage. */
@@ -126,8 +126,8 @@ inline void NetworkClient::Reset() {
 template <class Message>
 void NetworkClient::SendMessage(int connection, Message& message, int flags, uint16_t* sequence) {
     (void)message.GetTypeName();   // for a debug print that is not in the retail game
-    rage::netMessage buffer = pongnet::WriteMessage(message);
-    pongnet::QueueMessage(connection, buffer, flags, sequence);
+    rage::netMessage buffer = WriteMessage(message);
+    QueueMessage(connection, buffer, flags, sequence);
 }
 
 template <class Message>
@@ -162,7 +162,7 @@ public:
     virtual void ResetMatchTime();                             // [18] @ 0x8239B080
     virtual void OnMatchTimeSyncRequest(rage::netBitBuffer& buffer, int connection);       // [19] @ 0x8239B0D0
     virtual void OnMatchTimeSyncRequestEx(rage::netBitBuffer& buffer, int connection);     // [20] @ 0x8239B1F0
-    virtual void vfn_21() {}                                   // [21]
+    virtual void OnReservedAfterSyncRequest() {}               // [21] no caller found, purpose unknown
 
     /**
      * Connects the client with the running match and gives it a state. NetStateSync
@@ -177,7 +177,7 @@ public:
         m_onReset = onReset;
     }
 
-    pongnet::NetBallOwner& GetBallOwner() { return m_ballOwner; }
+    NetBallOwner& GetBallOwner() { return m_ballOwner; }
     bool HasGameLogic() const { return m_pGameLogic != nullptr; }
 
 protected:
@@ -187,7 +187,7 @@ protected:
     bool OnEventBase(const pongGameEvent& event);              // @ 0x8239A718
     int  OnMessageBase(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer);   // @ 0x8239ABD8
 
-    pongnet::NetBallOwner m_ballOwner;                // +0x24
+    NetBallOwner m_ballOwner;                // +0x24
     gmLogic*         m_pGameLogic = nullptr;     // +0x34
     netCallback           m_onActive;                 // +0x38  gets this client
     netCallback           m_onReset;                  // +0x48  gets this client

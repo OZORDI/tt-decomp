@@ -6,6 +6,7 @@
  */
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace rage {
@@ -45,7 +46,7 @@ struct ioPad {
     float GetRightX() const { return StickToFloat(m_rightX); }      // @ 0x8221F038
     float GetRightY() const { return StickToFloat(m_rightY); }      // @ 0x8216BBF0
 
-    uint8_t m_unk00[4];
+    uint8_t m_reservedAtStart[4];       // +0x00  purpose unknown
     uint32_t m_buttons;                 // +0x04  see Button
     uint32_t m_previousButtons;         // +0x08
     uint8_t m_leftX;                    // +0x0C  0 to 255
@@ -56,7 +57,6 @@ struct ioPad {
     bool m_bConnected;                  // +0x1C
     bool m_bMotorsEnabled;              // +0x1D  otherwise the motors get speed 0
     bool m_bMotorsChanged;              // +0x1E  the speeds have not been sent yet
-    uint8_t m_unk1F;                    // +0x1F
     uint16_t m_motorSpeeds[2];          // +0x20  left and right
 
 private:
@@ -69,6 +69,7 @@ private:
     }
 };
 static_assert(sizeof(ioPad) == 0x24, "ioPad");
+static_assert(offsetof(ioPad, m_motorSpeeds) == 0x20, "ioPad layout");
 
 using ioUpdateCallback = void (*)();
 enum { IO_PAD_COUNT = 4, IO_UPDATE_CALLBACK_COUNT = 4 };

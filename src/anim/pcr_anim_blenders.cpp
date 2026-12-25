@@ -21,6 +21,7 @@
 #include "game/player/plyr_intensity_mgr.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -53,7 +54,7 @@ pcrEmoteBlender::~pcrEmoteBlender() = default;
 /** pcrEmoteBlender::Attach @ 0x820DB508 | size: 0x10 */
 void pcrEmoteBlender::Attach(pongCreature* creature, const void* source) {
     m_creature = creature;
-    m_player.m_unk4C = static_cast<void* const*>(source)[1];
+    m_player.m_reservedAfterFlags = static_cast<void* const*>(source)[1];
 }
 
 /** pcrEmoteBlender::SetPlayerIndex @ 0x820CB8D0 | size: 0x8 */
@@ -86,7 +87,7 @@ void pcrEmoteBlender::Update() {
     m_creature->m_animObserver->OnClipPlayed(m_player.GetClip()->m_name, m_player.m_previousPhase,
                                              m_player.m_phase);
     if (!wasStopped && isStopped) {
-        PostGameMessage(msgPlyr::kEmoteAnimDone, static_cast<uint8_t>(1u << m_playerIndex) | 0x40, 0, nullptr);
+        PostGameMessage(msgPlyr::kEmoteAnimDone, static_cast<uint8_t>(1u << m_playerIndex) | kEventSendNow, 0, nullptr);
     }
 }
 
@@ -231,7 +232,7 @@ pcrPostPointBlender::pcrPostPointBlender(const rage::ResourceMap& map)
       m_playCounts(map),
       m_startFailed(m_startFailed),
       m_activeEmote(m_activeEmote),
-      m_unk1B0(map),
+      m_reservedText(map),
       m_root(m_root) {
     for (int32_t i = 0; i < m_emotes.GetCount(); ++i) {
         rage::RelocateObject(m_emotes[i], map);
@@ -367,7 +368,7 @@ int32_t pcrPostPointBlender::SelectEmote() const {
 /** pcrJunkSwingBlender::pcrJunkSwingBlender @ 0x820DCA40 | size: 0x220 */
 pcrJunkSwingBlender::pcrJunkSwingBlender(const rage::ResourceMap& map)
     : m_player(map), m_frame(map) {
-    rage::Relocate(m_unk1A0, map);
+    rage::Relocate(m_reservedAfterWaitTime, map);
     rage::Relocate(m_creature, map);
     xmlRoot::Restore(map, m_root);
     rage::Relocate(m_swings, map);
@@ -461,7 +462,7 @@ vec3 pcrJunkSwingBlender::GetMotion() const {
     std::memcpy(&result, motion.m_translation, sizeof(result));
     if (!g_pGameData->m_bFarSide[m_playerIndex]) {
         result = { g_hitVectorFlip.x - result.x, g_hitVectorFlip.y - result.y, g_hitVectorFlip.z - result.z,
-                   g_hitVectorFlip._pad - result._pad };
+                   g_hitVectorFlip.w - result.w };
     }
     return result;
 }

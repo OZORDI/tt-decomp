@@ -6,15 +6,15 @@
 #include "registered_playback.hpp"
 
 #include "anim_math.hpp"
+#include "rage/debug_log.h"
+#include "rage/time_manager.hpp"
 
 #include <algorithm>
 #include <cmath>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused1,
                                        unsigned int unused2);  // @ 0x8214B8D8
 
-extern "C" float g_frameTimer[24];  // frame clock; [5] is the time
 
 namespace rage {
 
@@ -37,15 +37,18 @@ void SetToIdentity(AnimFrame* frame) {
 
 /** mfRegisteredPlayback::mfRegisteredPlayback @ 0x8222B1E8 | size: 0x3D8 */
 mfRegisteredPlayback::mfRegisteredPlayback(mfRegistrationCurveData* curve, std::vector<mfMotionClipRAGE*>* clips)
-    : m_curve(curve), m_frame(&m_ownFrame), m_clips(clips), m_mover(kIdentity), m_root(kIdentity),
-      m_masterRoot(kIdentity) {
+    : m_curve(curve), m_frame(&m_ownFrame), m_clips(clips) {
+    m_mover.SetIdentity();
+    m_root.SetIdentity();
+    m_masterRoot.SetIdentity();
     AnimFrame_InitFromClip(m_frame, (*m_clips)[0]->m_animation);
     SetToIdentity(m_frame);
 
-    m_clipMatrices.resize(m_clips->size(), kIdentity);
+    m_clipMatrices.resize(m_clips->size());
     m_controllers.resize(m_clips->size(), nullptr);
     for (size_t i = 0; i < m_clips->size(); ++i) {
         m_controllers[i] = new mfNativeAnimationController((*m_clips)[i]);
+        m_clipMatrices[i].SetIdentity();
     }
     m_registeredRoot = new mfRegisteredRoot(curve, m_clips);
 }
@@ -121,7 +124,7 @@ void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const s
     if (!s_printsPlayback) {
         return;
     }
-    rage_DebugLog("time: %f ", g_frameTimer[5]);
+    rage_DebugLog("time: %f ", g_timeManager.m_time);
     rage_DebugLog("u %f ", m_u);
 
     AnimSkeletonData* bones = (*m_clips)[0]->m_hierarchy->m_skeleton->m_data;

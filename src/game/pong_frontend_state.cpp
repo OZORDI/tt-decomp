@@ -16,6 +16,7 @@
 #include "ui/movies.hpp"
 #include "rage/sys_param.hpp"
 #include "xam/xapi.h"
+#include "game/match/event_targets.hpp"
 
 extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
 extern void* g_renderContext;                       // @ 0x826063D4  post effects object
@@ -52,7 +53,7 @@ void StopRenderThreadForMenus() {
 }
 
 void SendFrontendMessage(int message) {
-    SendContextMessage(message, kMessageTargetsUi, 0, 0);
+    SendContextMessage(message, kEventSendNow, 0, 0);
 }
 
 // The front end's screens count as visible only while the state is current.
@@ -141,7 +142,7 @@ void pongFrontendState::onEnterState(int previousState) {
 
     default:
         rage_DebugLog("entered frontend state from invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
+                      m_pMachine->GetStateName(previousState), previousState);
         break;
     }
 }
@@ -181,7 +182,7 @@ void pongFrontendState::onExitState(int nextState) {
 
     default:
         rage_DebugLog("exiting frontend state to invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
+                      m_pMachine->GetStateName(nextState), nextState);
         break;
     }
 }

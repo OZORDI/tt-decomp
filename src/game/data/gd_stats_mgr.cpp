@@ -17,6 +17,7 @@
 #include "ui/localized_text.hpp"
 
 #include "../match/pong_message_ids.hpp"
+#include "game/match/event_targets.hpp"
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
@@ -29,7 +30,6 @@ enum : uint32_t {
 };
 
 const int kUnlockGroupCharacters = 0;
-const int kMessageTargetsStats = 0x80;
 
 bool IsController(int controller) {
     return static_cast<uint32_t>(controller) < gdStatsMgr::kControllerCount;
@@ -142,7 +142,7 @@ void gdStatsMgr::LoadList() {
     --g_assetManager.m_folderDepth;
 }
 
-/** gdStatsMgr::CreateGroups @ 0x82217FC0 | size: 0x2D8 (was game_7FC0) */
+/** gdStatsMgr::CreateGroups @ 0x82217FC0 | size: 0x2D8 */
 void gdStatsMgr::CreateGroups(gdStatsGroup* (&groups)[GROUP_COUNT]) {
     groups[GROUP_OFFLINE_GENERAL] = new gdStatsOfflineGeneral;
     groups[GROUP_OFFLINE_HUMAN] = new gdStatsOfflineHumanCPU;
@@ -160,7 +160,7 @@ void gdStatsMgr::CreateGroups(gdStatsGroup* (&groups)[GROUP_COUNT]) {
     }
 }
 
-/** gdStatsMgr::CreateSession @ 0x82218938 | size: 0xDC (was game_8938) */
+/** gdStatsMgr::CreateSession @ 0x82218938 | size: 0xDC */
 void gdStatsMgr::CreateSession(gdStatsOfflineSession*& session) {
     session = new gdStatsOfflineSession;
     if (session == nullptr) {
@@ -169,7 +169,7 @@ void gdStatsMgr::CreateSession(gdStatsOfflineSession*& session) {
     session->Reset();
 }
 
-/** gdStatsMgr::CreateMatchGroups @ 0x821F2AC0 | size: 0x150 (was game_2AC0) */
+/** gdStatsMgr::CreateMatchGroups @ 0x821F2AC0 | size: 0x150 */
 void gdStatsMgr::CreateMatchGroups(PlayerStats& stats) {
     stats.m_pMatch = new gdStatsMatch;
     stats.m_pGame = new gdStatsGame;
@@ -308,7 +308,7 @@ void gdStatsMgr::RestoreProfile(int controller) {
     UpdateFavorite(gdStatsOfflineGeneral::VALUE_MOST_CHOSEN, controller);
     UpdateFavorite(gdStatsOfflineGeneral::VALUE_MOST_MATCHES_WON, controller);
     UpdateFavorite(gdStatsOfflineGeneral::VALUE_MOST_MATCHES_LOST, controller);
-    PostGameMessage(msgUI::kStatsChanged, kMessageTargetsStats, 1, &controller);
+    PostGameMessage(msgUI::kStatsChanged, kEventToEveryone, 1, &controller);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

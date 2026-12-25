@@ -15,7 +15,9 @@
 #include "game/match/match_timing.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_net_data.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/table_dims.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -27,7 +29,6 @@ extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
 extern float    g_lastBallHitTime;         // @ 0x82606574  time of the hit
 extern float    g_ballHitTime;             // @ 0x8260657C
 extern float    g_gravity[];               // @ 0x825CBCE0  gravity
-extern uint8_t  g_cheatStates[];           // @ 0x825C5EC8  options; [0x30] big ball
 
 extern "C" int32_t g_postHitVelocityCalls;  // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
 float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPower for the last hit
@@ -59,13 +60,13 @@ float Dot(const vec3& a, const vec3& b) {
 }
 /** With the unused fourth component of the vector unit, which is not always 0. */
 vec3 Cross(const vec3& a, const vec3& b) {
-    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a._pad * b._pad - a._pad * b._pad };
+    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a.w * b.w - a.w * b.w };
 }
 vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
-    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a._pad + b._pad * scale };
+    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a.w + b.w * scale };
 }
 vec3 Scaled(const vec3& v, float scale) {
-    return { v.x * scale, v.y * scale, v.z * scale, v._pad * scale };
+    return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
 }
 
 bool HasSameSign(float a, float b) {
@@ -80,7 +81,7 @@ float WrapAngle(float angle) {
 
 /** The height above which the ball clears the net: more for the big ball. */
 float NetTop() {
-    const bool isBigBall = g_cheatStates[0x30] && IsOfflineMatch();
+    const bool isBigBall = g_cheatStates[CHEAT_BIG_BALL].m_bEntered && IsOfflineMatch();
     const pongTableDims* const table = TableDims();
     return table->m_surfaceY + (isBigBall ? table->m_pNet->m_bigBallClearance : table->m_pNet->m_clearance)
          + g_extraNetHeight;
@@ -180,7 +181,8 @@ vec3 pongShot::GetAcceleration(const vec3* velocity, const vec3* spin) const {
     const rage::phArchetype* const archetype = Ball()->Archetype();
     const float speedSquared = Dot(*velocity, *velocity);
     if (speedSquared > kTinyNumber) {
-        const float drag = m_hit.m_swingType == 10 ? 0.011f : 0.01f;  // @ 0x825C75FC, 0x825C8078
+        const float drag =  // @ 0x825C75FC, 0x825C8078
+            m_hit.m_swingType == pongBallHitData::SWING_ITZ_FULL ? 0.011f : 0.01f;
         result = AddScaled(result, *velocity, -(sqrtf(speedSquared) * drag));
     }
     const float gravityFactor = archetype->GetGravityFactor();
@@ -555,7 +557,7 @@ bool pongShot::ComputePostHitVelocity(const vec3* ball, const vec3* target, floa
 
 // ── The hit ─────────────────────────────────────────────────────────────────
 
-/** pongShot::OnHit @ 0x82282758 | size: 0x90 (was pg_2758_w) */
+/** pongShot::OnHit @ 0x82282758 | size: 0x90 */
 void pongShot::OnHit() {
     g_currentInputSlot = m_slot;
     g_lastBallHitTime = GetMatchTiming()->m_time;
@@ -620,25 +622,25 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
 }
 
 /**
- * pongShot::PostSpinMessage @ 0x82282C50 | size: 0x21C (was pg_2C50_fw)
+ * pongShot::PostSpinMessage @ 0x82282C50 | size: 0x21C
  *
  * Tells the others how the ball was spun: 27 to 32 for the kinds of swing 8 to
  * 10, otherwise 26 for a strong side spin and 22 to 25 for the X axis. The
  * original takes the positive part of X twice, so 22 and 23 are never sent.
  */
 void pongShot::PostSpinMessage() const {
-    const int   flags = SlotMask(m_slot) | 0x40;
+    const int   flags = SlotMask(m_slot) | kEventSendNow;
     const float x = m_hit.m_spinAxis.x;
     const float y = m_hit.m_spinAxis.y;
     const float positiveX = x > 0.0f ? x : 0.0f;
     const float negativeX = x >= 0.0f ? 0.0f : -x;
     int message;
     switch (m_hit.m_swingType) {
-    case 8:  message = positiveX > negativeX ? 28 : 27; break;
-    case 9:  message = positiveX > negativeX ? 30 : 29; break;
-    case 10: message = positiveX > negativeX ? 32 : 31; break;
+    case pongBallHitData::SWING_ITZ_SLAM:    message = positiveX > negativeX ? 28 : 27; break;
+    case pongBallHitData::SWING_ITZ_PARTIAL: message = positiveX > negativeX ? 30 : 29; break;
+    case pongBallHitData::SWING_ITZ_FULL:    message = positiveX > negativeX ? 32 : 31; break;
     default: {
-        if (m_hit.m_swingType == 3)
+        if (m_hit.m_swingType == pongBallHitData::SWING_SOFT)
             PostGameMessage(21, flags, 0, nullptr);
         const float left  = y > 0.0f ? y : 0.0f;
         const float right = y >= 0.0f ? 0.0f : -y;

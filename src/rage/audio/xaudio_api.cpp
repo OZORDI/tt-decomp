@@ -20,12 +20,12 @@ extern void* g_pXAudioEngine;                           // @ 0x825E788C  the XAu
 }
 extern uint8_t g_audioCriticalSection[];                // @ 0x825B2320  vtable, then the critical section
 
-extern "C" int VoiceChatEffect_GetObjectSize(const void* format, uint32_t* size);  // @ 0x8256D760 (was xam_D760_sp)  0x181C bytes
+extern "C" int VoiceChatEffect_GetObjectSize(const void* format, uint32_t* size);  // @ 0x8256D760  0x181C bytes
 
 namespace rage {
 
 // Library functions that are not decompiled.
-int32_t xaudCreateEngine(const void* step, const void* last, const xaudInitParams* params, void* allocator);  // TODO @ 0x82460800 (was phInst_0800_2h)
+int32_t xaudCreateEngine(const void* step, const void* last, const xaudInitParams* params, void* allocator);  // TODO @ 0x82460800
 int32_t xaudCreateSourceVoiceObject(const xaudSourceDesc* desc, void* allocator, xaudVoice** voice);  // TODO @ 0x8246D138
 int32_t xaudCreateSubmixVoiceObject(const xaudSubmixDesc* desc, void* allocator, xaudVoice** voice);  // TODO @ 0x8246D720
 int32_t xaudSourceVoice_Start(xaudVoice* voice, uint32_t flags, uint32_t operationSet);               // TODO @ 0x8246D238
@@ -272,11 +272,11 @@ static int32_t StartVoiceChat(const void* step, const void* last, const xaudInit
     if (effects == nullptr) {
         return kErrorOutOfMemory;
     }
-    if (changed.m_unk00 < 4) {
-        changed.m_unk00 = 4;
+    if (changed.m_maxChannels < 4) {
+        changed.m_maxChannels = 4;
     }
-    if (changed.m_unk01 < 3) {
-        changed.m_unk01 = 3;
+    if (changed.m_processingStageCount < 3) {
+        changed.m_processingStageCount = 3;
     }
 
     const int32_t result = RunStep(static_cast<const xaudStartStep*>(step) + 1,
@@ -314,7 +314,7 @@ int32_t xaudInitialize(const xaudInitParams* params) {
 
 static constexpr int32_t kErrorNotImplemented = static_cast<int32_t>(0x80004001);  // E_NOTIMPL
 
-/** Kinds 0 to 2. @ 0x82469070 | size: 0x18 (was phInst_9070_p42) */
+/** Kinds 0 to 2. @ 0x82469070 | size: 0x18 */
 static int32_t GetPcmSourceSize(const void* format, uint32_t* size) {
     *size = FieldAt<uint8_t>(format, 0x44) * 100u + 268u;
     return 0;

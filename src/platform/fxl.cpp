@@ -155,7 +155,7 @@ public:
         const uint8_t* pRaw = body + paramTableOff + static_cast<size_t>(entryIdx) * 8u;
         FXLParameter head{};
         head.m_info = ReadBE32(pRaw);
-        head.m_unk04 = ReadBE16(pRaw + 4);
+        head.m_reservedInWords = ReadBE16(pRaw + 4);
         head.m_register = ReadBE16(pRaw + 6);
 
         const uint32_t span = head.IsContainer() ? head.m_register : 1u;
@@ -190,7 +190,7 @@ public:
             const uint8_t* pItem = body + paramTableOff + static_cast<size_t>(entryIdx + s) * 8u;
             FXLParameter entry{};
             entry.m_info = ReadBE32(pItem) & 0x001FFFFFu;    // annotations not yet populated
-            entry.m_unk04 = ReadBE16(pItem + 4);
+            entry.m_reservedInWords = ReadBE16(pItem + 4);
             entry.m_register = ReadBE16(pItem + 6);
             if (!entry.IsContainer()) {
                 const uint32_t srcReg = entry.m_register;
@@ -381,7 +381,7 @@ D3DVertexShader* ExtractVertexShader(HostEffect* pEffect, const uint8_t* body, s
     rec->m_physicalSize = ReadBE32(body + blobOff + 8);
     rec->m_pContainer = body + blobOff;
     rec->m_containerSize = blobSize;
-    rec->m_vs.m_unk00 = hostRenderer_AddShader(rec->m_pContainer, GetShaderSize(*rec));
+    rec->m_vs.m_hostShader = hostRenderer_AddShader(rec->m_pContainer, GetShaderSize(*rec));
     rec->m_vs.m_refCount = 0x40000000;    // owned by HostEffect; prevents XMemFree in D3DVertexShader_Release
     D3DVertexShader* pOut = &rec->m_vs;
     pEffect->m_shaderRecords.push_back(std::move(rec));
@@ -407,7 +407,7 @@ D3DPixelShader* ExtractPixelShader(HostEffect* pEffect, const uint8_t* body, siz
     rec->m_physicalSize = ReadBE32(body + blobOff + 8);
     rec->m_pContainer = body + blobOff;
     rec->m_containerSize = blobSize;
-    rec->m_ps.m_unk00 = hostRenderer_AddShader(rec->m_pContainer, GetShaderSize(*rec));
+    rec->m_ps.m_hostShader = hostRenderer_AddShader(rec->m_pContainer, GetShaderSize(*rec));
     rec->m_ps.m_refCount = 0x40000000;    // owned by HostEffect; prevents XMemFree in D3DPixelShader_Release
     D3DPixelShader* pOut = &rec->m_ps;
     pEffect->m_shaderRecords.push_back(std::move(rec));

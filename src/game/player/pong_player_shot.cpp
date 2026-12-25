@@ -79,7 +79,7 @@ void pongBallHitData::UpdateWorldTarget(uint8_t ignoreFixedTarget) {
         target.x + m_tableTargetError.x + m_tableTargetKick.x,
         target.y + m_tableTargetError.y + m_tableTargetKick.y,
         target.z + m_tableTargetError.z + m_tableTargetKick.z,
-        target._pad + m_tableTargetError._pad + m_tableTargetKick._pad,
+        target.w + m_tableTargetError.w + m_tableTargetKick.w,
     };
 }
 
@@ -90,7 +90,7 @@ void pongBallHitData::UpdateWorldTargetWithoutKick() {
         target.x + m_tableTargetError.x,
         target.y + m_tableTargetError.y,
         target.z + m_tableTargetError.z,
-        target._pad + m_tableTargetError._pad,
+        target.w + m_tableTargetError.w,
     };
 }
 
@@ -108,18 +108,18 @@ void pongBallHitData::UpdateGravity(float inputPower) {
 }
 
 /**
- * pongPlayer::UpdateSwingTracker @ 0x82192CD0 | size: 0xB4 (was UpdateSwingTrajectory)
+ * pongPlayer::UpdateShotTarget @ 0x82192CD0 | size: 0xB4 (was UpdateSwingTrajectory)
  *
  * Passes the swing strength and the player's position to the swing tracker.
  */
-void pongPlayer::UpdateSwingTracker() {
+void pongPlayer::UpdateShotTarget() {
     const gdGameData* slots = MatchSlots();
     const int32_t slot = m_inputSlotIdx;
 
-    m_pSwingTracker->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_pBall),
+    m_pShotTarget->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_pBall),
                                GetPlayerCharData(slot).m_pAttributes->m_approachRate, m_playMode == PLAY_MODE_WAITING,
                                slots->m_bFarSide[slot], ShotEntry(slot)->m_swingType == 3);
-    m_pSwingTracker->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
+    m_pShotTarget->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
 }
 
 /**
@@ -224,7 +224,7 @@ pongPlayer* PlayerOfSlot(int32_t slot) {
 
 /** pongPlayer_StartServe @ 0x82193190 | size: 0x104. The clip of the serve calls pongPlayer_Serve. */
 void pongPlayer_StartServe(pongPlayer* player) {
-    rage_DebugLog("pongPlayer::StartServe() %s", pongnet::FormatCurrentTime());
+    rage_DebugLog("pongPlayer::StartServe() %s", FormatCurrentTime());
     if (g_pGameData->IsOnlineMatch()) {
         player->m_serveLockTime = FLT_MAX;
         player->m_serveLockReason = 2;
@@ -233,7 +233,7 @@ void pongPlayer_StartServe(pongPlayer* player) {
     const netCallback isLocked{player, reinterpret_cast<void*>(&pongPlayer_IsServeLocked), nullptr, netCallback::kWithEvent};
     player->m_creature->StartServe(&onServe, &isLocked);
 
-    player->m_unk18C8 = 1;
+    player->m_reservedServeFlag = 1;
     PostGameMessage(msgNet::kServeStarted, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
     ShotHeader(player->m_inputSlotIdx)->m_isServeReady = 0;
     ShotHeader(player->m_inputSlotIdx)->m_isServeWanted = 0;
@@ -265,11 +265,11 @@ void pongPlayer_SendApex(pongPlayer* player, float) {
 
 /** pongPlayer_HitBall @ 0x821981D0 | size: 0x2E8 */
 void pongPlayer_HitBall(pongPlayer* player) {
-    const float now = pongnet::PongNet::Get()->m_pClocks[pongnet::kMatchClock]->GetTime();
+    const float now = PongNet::Get()->m_pClocks[kMatchClock]->GetTime();
     rage_DebugLog("%s plyrID = %d %s", "pongPlayer::HitBall", player->m_inputSlotIdx,
-                  pongnet::FormatTime(now));
+                  FormatTime(now));
 
-    player->m_hitTiming.m_hitDelay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
+    player->m_hitTiming.m_hitDelay.AddSample(PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
 
     float hitTimeError = 0.0f;
     const int32_t slot = player->m_inputSlotIdx;
@@ -286,9 +286,9 @@ void pongPlayer_HitBall(pongPlayer* player) {
 
     if (player->m_pMessageHandler->IsActive())
         player->m_pMessageHandler->m_isSwingStarted = false;
-    player->m_unk1855 = 1;
+    player->m_reservedHitFlag = 1;
     player->m_hasHitBall = 1;
-    player->m_unk1858 = 0;
+    player->m_reservedHitWord = 0;
     ShotHeader(player->m_inputSlotIdx)->OnHit();
     pongPlayer_SendApex(player, hitTimeError);
     if (IsComputerControlled(player))

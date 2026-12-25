@@ -11,6 +11,7 @@
  * the first node of the first list that is not empty.
  */
 
+#include "rage/debug_log.h"
 #include "rage/sys_mem_simple_allocator.h"
 
 #include "crt/crt_internal.h"
@@ -19,11 +20,11 @@
 #include "platform/host_address.h"
 #include "rage/rage_allocator.h"
 
+#include <cstddef>
 #include <cstring>
 
 extern "C" {
 void MmFreePhysicalMemory(uint32_t type, void* address);    // @ 0x8258635C
-extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0
 }
 
 /** Number of heaps whose log is open and counted. @ 0x825EBD20 */
@@ -59,6 +60,8 @@ struct Node {
 };
 
 constexpr uint32_t kVtable = 0x82038C4C;
+static_assert(offsetof(sysMemSimpleAllocator, m_logStream) == 0xBC, "offset of m_logStream");
+static_assert(sizeof(sysMemSimpleAllocator) == 0xC4, "size of sysMemSimpleAllocator");
 constexpr uint32_t kBaseVtable = 0x820332C4;    // rage::sysMemAllocator
 constexpr uint8_t kOwnsMemory = 0x80;           // in m_flags
 
@@ -128,6 +131,11 @@ Node* FindFreeNode(const sysMemSimpleAllocator* heap, uint32_t size) {
         Node* best = nullptr;
         uint32_t bestSize = UINT32_MAX;
         for (Node* node = ToNode(heap->m_freeLists[list]); node != nullptr; node = ToNode(node->m_nextFree)) {
+            if (node->m_self != ToAddress(node)) {
+                rage_DebugLog("sysMemSimpleAllocator::Allocate - memory node at %p had guard word trashed!\n\n"
+                              "This usually means somebody overran an array between this Allocate call and the\n"
+                              "immediately previous Allocate or Free call.", node);
+            }
             if (node->m_size == size) {
                 return node;
             }
@@ -199,13 +207,13 @@ void sysMemSimpleAllocator_Init(sysMemSimpleAllocator* heap, void* memory, uint3
 }
 
 /** sysMemSimpleAllocator_Constructor @ 0x82186CA8 | size: 0x94 — the size is rounded up to 64 KB */
-void sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t heapSize, uint32_t unkB8) {
+void sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t heapSize, uint32_t reservedOption) {
     constexpr uint32_t kProtect = 0x20000004;
     const uint32_t alignedSize = (heapSize + 0xFFFF) & 0xFFFF0000;
 
     heap->m_vtable = kVtable;
     heap->m_requestedSize = heapSize;
-    heap->m_unkB8 = static_cast<uint8_t>(unkB8);
+    heap->m_reservedOption = static_cast<uint8_t>(reservedOption);
     heap->m_isLocked = 0;
     heap->m_flags |= kOwnsMemory;
 
@@ -218,10 +226,10 @@ void sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t hea
 }
 
 void sysMemSimpleAllocator_ConstructorInPlace(sysMemSimpleAllocator* heap, void* memory, uint32_t heapSize,
-                                              uint8_t unkB8) {
+                                              uint8_t reservedOption) {
     heap->m_vtable = kVtable;
     heap->m_requestedSize = heapSize;
-    heap->m_unkB8 = unkB8;
+    heap->m_reservedOption = reservedOption;
     heap->m_isLocked = 0;
     heap->m_flags &= static_cast<uint8_t>(~kOwnsMemory);
     sysMemSimpleAllocator_Init(heap, memory, heapSize);
@@ -262,10 +270,14 @@ extern "C" void FillNewMemory(uint8_t* memory, uint32_t size) {
  * node; this returns null.
  */
 static void* AllocateNode(sysMemSimpleAllocator* heap, uint32_t size) {
+    if (heap->m_isLocked) {
+        rage_DebugLog("Attempting to allocate %u bytes on a locked heap", size);
+    }
     if (++heap->m_allocCount == heap->m_breakAllocIndex) {
         __builtin_debugtrap();
     }
     if (heap->m_allocCount == kAllocIdLimit) {
+        rage_DebugLog("Alloc id counter wrapped, may get false hits on leaks.");
         heap->m_allocCount = 1;
     }
 
@@ -273,10 +285,13 @@ static void* AllocateNode(sysMemSimpleAllocator* heap, uint32_t size) {
         size = 1;
     }
     size = (size + kGranularity - 1) & ~(kGranularity - 1);
+    if (size > heap->m_bytesAvailable) {
+        rage_DebugLog("Not enough memory to allocate %u bytes", size);
+    }
 
     Node* node = FindFreeNode(heap, size);
     if (node == nullptr) {
-        rage_DebugLog("Not enough memory to allocate %u bytes, largest block %u", size,
+        rage_DebugLog("Not enough memory to allocate %u bytes (fragmented) (largest available block = %u bytes)", size,
                       sysMemSimpleAllocator_GetLargestAvailableBlock(heap));
         return nullptr;
     }
@@ -312,8 +327,22 @@ void* sysMemSimpleAllocator_Allocate(sysMemSimpleAllocator* heap, uint32_t size,
  * with free neighbors.
  */
 static void FreeNode(sysMemSimpleAllocator* heap, void* memory) {
+    if (heap->m_isLocked) {
+        rage_DebugLog("Attempting to free memory from a locked heap (%p)", memory);
+    }
+    if (!sysMemSimpleAllocator_IsValidPointer(heap, memory)) {
+        rage_DebugLog("Attempting to free memory not allocated from this heap");
+    }
     Node* node = ToNode(ToAddress(memory) - Node::kHeaderSize);
+    if ((node->m_flags & Node::kAllocated) == 0) {
+        rage_DebugLog("sysMemSimpleAllocator::Free - memory at %p already marked free", memory);
+    }
     node->m_flags &= ~Node::kAllocated;
+    if (node->m_self != ToAddress(node)) {
+        rage_DebugLog("sysMemSimpleAllocator::Free - memory at %p had guard word trashed!\n\n"
+                      "This usually means somebody overran an array between this Free call\n"
+                      "and the immediately previous Allocate or Free call.", memory);
+    }
 
     auto* bytes = static_cast<uint8_t*>(memory);
     const uint32_t fillSize = node->m_size - Node::kHeaderSize;
@@ -356,6 +385,7 @@ uint32_t sysMemSimpleAllocator_GetSize(const sysMemSimpleAllocator* heap, const 
     }
     const Node* node = ToNode(address - Node::kHeaderSize);
     if ((node->m_flags & Node::kAllocated) == 0 || node->m_self != ToAddress(node)) {
+        rage_DebugLog("sysMemSimpleAllocator::GetSize called on a free block or bogus pointer?");
         return 0;
     }
     return node->m_size;

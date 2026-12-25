@@ -30,7 +30,7 @@ struct D3DPOINT {
 struct D3DGAMMARAMP;    // src/graphics/gamma_control.cpp
 
 extern "C" {
-void* GetCurrentThreadId(void);                           // @ 0x82566B78 (was _crt_tls_fiber_setup), the id of the thread
+void* GetCurrentThreadId(void);                           // @ 0x82566B78, the id of the thread
 }
 
 namespace {
@@ -112,8 +112,8 @@ hostDrawState GetDrawState(D3DDevice* pDevice) {
     state.m_ppRenderTargets = pDevice->m_pRenderTargets;
     state.m_pDepthStencil = pDevice->m_pDepthStencilSurface;
     state.m_viewport = pDevice->m_viewport;
-    state.m_vertexShader = pDevice->m_pVertexShader != nullptr ? pDevice->m_pVertexShader->m_unk00 : 0;
-    state.m_pixelShader = pDevice->m_pPixelShader != nullptr ? pDevice->m_pPixelShader->m_unk00 : 0;
+    state.m_vertexShader = pDevice->m_pVertexShader != nullptr ? pDevice->m_pVertexShader->m_hostShader : 0;
+    state.m_pixelShader = pDevice->m_pPixelShader != nullptr ? pDevice->m_pPixelShader->m_hostShader : 0;
     if (s_state.m_pDeclaration != nullptr) {
         state.m_pVertexElements = reinterpret_cast<const D3DVERTEXELEMENT9*>(s_state.m_pDeclaration + 1);
         state.m_vertexElementCount = s_state.m_pDeclaration->m_elementCount;

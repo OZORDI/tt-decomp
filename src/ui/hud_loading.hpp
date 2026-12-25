@@ -79,7 +79,8 @@ public:
     void OnEnter() override;            // [5]  @ 0x8231B6C8
     void Draw() override;               // [6]  @ 0x8231C9B8
     void Render(int pass) override;       // renderable [0] @ 0x8231E9E0
-    virtual void vfn_8() {}             // [8]
+    /** Empty in the game; named after its only caller, pongLoadingContext::OnActivate. */
+    virtual void OnContextActivated() {}  // [8]
     virtual void LoadMovie(const char* name);   // [9]  @ 0x8231B5B0
     /** One frame of the loading thread. */
     virtual void RunFrame();            // [10] @ 0x8231CA20
@@ -104,7 +105,7 @@ public:
 
     int32_t m_activePanel;              // +0x0060
     interactiveState* m_pPanels[PANEL_COUNT];   // +0x0064
-    bool m_unk70;                       // +0x0070  cleared by OnEnter
+    bool m_reservedFlag;                // +0x0070  cleared by OnEnter; purpose unknown
     void* m_hUpdateAudio;               // +0x0074  event: the loading thread has to update the sounds
     void* m_hPortraitsLoaded;           // +0x0078  event
     bool m_bFirstEnter;                 // +0x007C

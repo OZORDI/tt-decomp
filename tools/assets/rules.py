@@ -20,6 +20,8 @@ Templates have one entry with the name of the template and "<>".
 T is a class, or u8, u16, u32, i32, f32. Members that hold an address as uint32_t need an entry too.
 """
 
+import re
+
 POINTERS = {
     # lvlLevel 0x82241C00, lvlLevelPiece 0x82241B30
     "lvlLevel": {"m_pPieces": "lvlLevelPiece*[m_pieceCount]"},
@@ -53,7 +55,7 @@ POINTERS = {
     "environmentClothLayout": {"m_pVtable": "none", "m_pDrawable": "rmcDrawable", "m_pBehavior": "rage::phClothVerletBehavior",
                                "m_pBound": "rage::phBound", "m_pController": "clothControllerLayout",
                                "m_pInstance": "phClothVerletInst", "m_pArchetype": "rage::phArchetype"},
-    "phClothVerletInst": {"m_pUnk50": "none"},
+    "phClothVerletInst": {"m_pReserved": "none"},
     "rage::phClothVerletBehavior": {"m_instances": "none", "m_colliders": "none"},      # 0x823D7FC8 clears both
     "clothControllerLayout": {"m_pVtable": "none", "m_pCloth": "rage::phVerletCloth", "m_pDrawable": "rmcDrawable",
                               "m_pPointOfVertex": "i32[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",
@@ -70,7 +72,7 @@ POINTERS = {
                             "m_pMotionOfPart": "i32[m_motionOfPartCount]", "m_collisionParts": "i32[m_count]",
                             "m_verticesOfPart": "rage::phClothArray[m_count]", "m_edgeRanges": "i32[m_count]"},
     "rage::phClothArray": {"m_pElements": "i32[m_count]"},              # in m_verticesOfPart
-    "rage::phClothPolygonMap": {"m_pCurrent": "u16[m_currentCount]", "m_pStart": "u32[m_startCount]", "m_unk10": "u32[m_unk14]"},
+    "rage::phClothPolygonMap": {"m_pCurrent": "u16[m_currentCount]", "m_pStart": "u32[m_startCount]", "m_pReservedArray": "u32[m_reservedCount]"},
     # rmcDrawable 0x8225CAC0, pongDrawable 0x82224AD8
     "rmcDrawable": {"m_pBoneBuffers": "none", "m_pBoneMemory": "none", "m_pBoneMatrices": "none", "m_pPreviousBoneMatrices": "none"},
     "pongDrawable": {"m_pBound": "rage::phBound", "m_pHairComb": "f32[4 * m_hairVertexCount]"},
@@ -103,8 +105,9 @@ POINTERS = {
     "aiShotMemory": {"m_ai": "none"},
     "fxReticleTexture": {"m_pColor": "f32[4]"},                                                       # 0x823851A8
     "fxReticleGrid": {"m_pFrameColor": "u32", "m_pSelectedTileColor": "u32", "m_pDefaultTileColor": "u32"},     # 0x82385340
-    "fxBoneSpringAnimSpring": {"m_unk58": "rage::phInst", "m_unk5C": "rage::phBound", "m_unkE0": "text"},
-    "pongPlayerShaderParams": {"m_unk08": "AnimLocalBone", "m_unk0C": "AnimLocalBone"},
+    "fxBoneSpringAnimSpring": {"m_pReservedAfterCollider": "rage::phInst", "m_pReservedBeforeFrames": "rage::phBound",
+                               "m_pReservedAtEnd": "text"},
+    "pongPlayerShaderParams": {"m_pPositiveSource": "AnimLocalBone", "m_pNegativeSource": "AnimLocalBone"},
     # The creature 0x820C8138 and its type 0x820C30F8
     "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragTypeLayout",
                          "m_pSkeletonData": "AnimSkeletonData"},
@@ -112,7 +115,7 @@ POINTERS = {
                      "m_blendShapeController": "u8[4]", "m_pClothObjects": "none[m_clothObjectCapacity]"},
     "pongHairData": {"m_unkE0": "grcFvf"},
     # 0x820F9DC0. The simulation has its own view of a phVerletCloth.
-    "fxCloth": {"m_simulation": "rage::phVerletCloth", "m_skeleton": "none", "m_topology": "none", "m_unkCC": "none",
+    "fxCloth": {"m_simulation": "rage::phVerletCloth", "m_skeleton": "none", "m_topology": "none", "m_reservedVertexValues": "none",
                 "m_secondCompressWeights": "none", "m_secondLengthScales": "none", "m_compressWeights": "none",
                 "m_boneNames": "none", "m_stopEvent": "none", "m_stoppedEvent": "none", "m_startEvent": "none", "m_doneEvent": "none",
                 "m_pointOfVertex": "i32[vertices(m_drawable, m_lod, m_model, m_geometry)]",
@@ -145,12 +148,12 @@ POINTERS = {
     "pcrAnimObserved": {"m_events": "=[m_eventCount]"},                                               # 0x820CF598
     "FaceClipList": {"m_clips": "=[m_count]"},
     "EmotePath": {"m_x": "f32[m_pointCount]", "m_z": "f32[m_pointCount]"},                            # 0x820EBB50
-    "pcrFaceAnimBlender": {"m_unk40": "AnimBone", "m_unkB8": "pongCreature"},                         # 0x820C0CA0
-    "FaceUnkTable::Entry": {"m_data": "text", "m_unk04": "ClipPlayer"},                               # 0x820C2CF0
-    "pcrJunkSwingBlender": {"m_unk1A0": "text"},
-    "pongBlender": {"m_unk18": "pongCreature"},
-    "rage::crAnimPlayer": {"m_unk4C": "AnimSkeletonData"},
-    "AnimWeightSet": {"m_weights": "f32[m_unk0C]"},
+    "pcrFaceAnimBlender": {"m_reservedAfterIdleFrame": "AnimBone", "m_reservedAfterPostPointClips": "pongCreature"},                         # 0x820C0CA0
+    "FaceBlockTable::Entry": {"m_data": "text", "m_reservedAfterData": "ClipPlayer"},                               # 0x820C2CF0
+    "pcrJunkSwingBlender": {"m_reservedAfterWaitTime": "text"},
+    "pongBlender": {"m_pReservedBeforeSkeleton": "pongCreature"},
+    "rage::crAnimPlayer": {"m_reservedAfterFlags": "AnimSkeletonData"},
+    "AnimWeightSet": {"m_weights": "f32[m_reservedBeforeWeights]"},
     "AnimBoneSlotWeightFilter": {"m_slotOfBone": "i32[of(m_skeleton, 'AnimSkeletonData')['m_boneCount']]",      # 0x820CEB78
                                  "m_slotWeights": "f32[3]"},
     # Paddles 0x823D4A88 and portraits 0x82316C70 need no entry: their members lead to one object each
@@ -158,9 +161,9 @@ POINTERS = {
     "fxAmbient": {"m_pFrameMatrices": "f32[16 * (of(m_pSkeleton, 'AnimSkeleton')['m_boneCount'] if m_pSkeleton else 1)]"},
     "atQueue<>": {"m_values": "none"},
     # Spectators: fxCrowdManager 0x8238AB28, fxCrowdArchetype 0x823864D0, fxCrowdGfx 0x82385730, fxCrowdPlayer 0x82386918
-    "xmlNode": {"m_pParent": "none", "m_pNextSibling": "none", "m_pFirstChild": "none"},
-    "fxCrowdManager": {"m_unk38": "none"},
-    "randomOrder": {"m_pItems": "i32[m_capacity]"},
+    "rage::xmlNode": {"m_pParent": "none", "m_pNextSibling": "none", "m_pFirstChild": "none"},
+    "fxCrowdManager": {"m_pReservedAfterOrders": "none"},
+    "aRandomizer": {"m_pItems": "i32[m_capacity]"},
     "fxCrowdGfx": {"m_pFrameMatrices": "f32[16 * m_boneCount]", "m_pShaders": "none", "m_pGeometries": "none", "m_pVisibleSlots": "none"},
     "fxCrowdPlayer": {"m_pCurrent": "none", "m_pNext": "none"},
     # Flash movies: swfFILE 0x823F9EA0, swfOBJECT::Construct 0x824037F8, swfFRAME 0x82405E90
@@ -219,3 +222,21 @@ CLASSES = {
     "rage::swfCMD": ("m_type", {0: "rage::swfCMD_PlaceObject2", 1: "rage::swfCMD_PlaceObject2ClipEvent", 2: "rage::swfCMD_RemoveObject2",
                                 3: "rage::swfCMD_DoAction", 4: "rage::swfCMD_DoInitAction"}),         # 0x82405E90
 }
+
+
+def without_member(classes):
+    """The rules whose class or member is not there (any more), for example after a member got another name."""
+    members = {}
+    for name, c in classes.items():
+        found = members.setdefault(name, set())
+        found |= {m["name"] for m in c["members"]}
+        members.setdefault(name.partition("<")[0] + "<>", set()).update(found)
+    wanted = [(owner, member) for owner, rule in POINTERS.items() for member in rule] + list(TAILS.items())
+    wanted += [(owner, None) for owner in [*SIZES, *GROWING]]
+    for owner, (field, names) in CLASSES.items():
+        wanted += [(owner, None if field.isdigit() else field.split()[0]), *((name, None) for name in names.values())]
+    everything = set().union(*members.values())
+    wanted_words = {word for rule in POINTERS.values() for text in rule.values() for word in re.findall(r"\bm_\w+", text)}
+    return sorted(wanted_words - everything) + [
+            f"{owner}.{member}" if member else owner for owner, member in wanted
+            if owner not in members or member and member not in members[owner]]

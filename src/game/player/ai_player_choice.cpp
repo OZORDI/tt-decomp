@@ -20,13 +20,13 @@ namespace {
 
 }  // namespace
 
-/** aiPlayer::HasOpponentSpinPositiveX @ 0x821A0C58 | size: 0x50 (was pongPlayer_0C58_g) */
+/** aiPlayer::HasOpponentSpinPositiveX @ 0x821A0C58 | size: 0x50 */
 bool aiPlayer::HasOpponentSpinPositiveX() {
     return ShotEntry(g_currentInputSlot)->GetSpinDirection() == pongBallHitData::SPIN_POSITIVE_X;
 }
 
 /**
- * aiPlayer::ChooseShot @ 0x821A2968 | size: 0x1254 (was pongPlayer_2968_g)
+ * aiPlayer::ChooseShot @ 0x821A2968 | size: 0x1254
  *
  * The aim is -1, 0 or 1 on both axes. m_isShotChosen says that the choice stands
  * until the next shot; m_usesTouch and m_aimsForEdge belong to CorrectAim.
@@ -258,14 +258,14 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
 }
 
 /**
- * aiPlayer::PrepareShot @ 0x821A1460 | size: 0x13F8 (was pongPlayer_InitActionState)
+ * aiPlayer::PrepareShot @ 0x821A1460 | size: 0x13F8
  *
  * Before a swing: decides by chance about the meter, the aim, the spin and the
  * strength. The settings of the difficulty are the chances. An intelligent
  * computer lets ChooseShot have the last word.
  */
 void aiPlayer::PrepareShot() {
-    m_pPlayer->m_pSwingTracker->ResetTrackingState();
+    m_pPlayer->m_pShotTarget->ResetTrackingState();
     m_pSpin->Clear();
     m_aimNearEdgeFactor = 1.0f;
     m_serveMeterTarget = 90.0f;

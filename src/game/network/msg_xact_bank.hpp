@@ -94,7 +94,7 @@ struct WaveEntry {
     uint32_t m_playLength;        // +0x0C
     uint32_t m_loopStart;         // +0x10  bytes for PCM, bits for XMA
     uint32_t m_loopLength;        // +0x14  XMA: packed loop data
-    uint8_t  m_unk18[0x10];
+    uint32_t m_otherLoops[4];     // +0x18  XMA: loop start and data of the second and the third stream
 
     void     Clear();                                     // @ 0x82451B98
     void     CopyFrom(const void* source);                // @ 0x82451BB8
@@ -131,15 +131,15 @@ struct WaveBuffer {
         uint32_t m_length;  // +0x04  XMA: the end
         uint8_t  m_subframeEnd;  // +0x08  XMA only
         uint8_t  m_subframeSkip;  // +0x09  XMA only, 1 to 4
-        uint8_t  m_pad0A[2];
+        uint8_t  m_padding[2];
     };
 
     uint32_t        m_pData;           // +0x00
     uint32_t        m_byteCount;       // +0x04
     uint32_t        m_loopCount;       // +0x08  the flag passed to Allocate
     Loop            m_loops[6];        // +0x0C  one for PCM; XMA has more
-    uint32_t        m_pContext;        // +0x54  address of m_unk80
-    uint8_t         m_unk58[8];
+    uint32_t        m_pContext;        // +0x54  address of m_pWaveInstance, the voice gives it back
+    uint32_t        m_overlapped[2];   // +0x58  start of the OVERLAPPED of the read, which goes on to m_event
     uint32_t        m_fileOffset;      // +0x60
     uint32_t        m_fileOffsetHigh;  // +0x64
     uint32_t        m_event;           // +0x68
@@ -148,13 +148,13 @@ struct WaveBuffer {
     uint32_t        m_bytesToRead;     // +0x74
     GuestPtr<void>  m_pMemory;         // +0x78
     uint32_t        m_alignmentOffset; // +0x7C  of the wave inside the first sector
-    uint32_t        m_unk80;           // +0x80
+    uint32_t        m_pWaveInstance;   // +0x80  the wave that plays the buffer
     GuestPtr<int32_t> m_pState;        // +0x84  address of m_isReading
     uint32_t        m_isLast;          // +0x88
 
     WaveBuffer* Construct();                              // @ 0x8245BF40
     void        FreeMemory();                             // @ 0x8245BFA0
-    Result      Allocate(uint32_t size, bool unk08);      // @ 0x8245BFC0
+    Result      Allocate(uint32_t size, bool isLoop);     // @ 0x8245BFC0
 };
 static_assert(sizeof(WaveBuffer) == 0x8C, "WaveBuffer is overlaid on guest memory");
 
@@ -194,11 +194,11 @@ struct WaveInstance {
     GuestPtr<void>           m_pVoice;           // +0x24  object of the audio renderer
     GuestPtr<ScheduledEvent> m_pPlayEvent;       // +0x28
     uint16_t                 m_waveIndex;        // +0x2C
-    int32_t                  m_unk30;            // +0x30  set by interrupt code
-    int32_t                  m_unk34;            // +0x34  set by interrupt code
+    int32_t                  m_hasEnded;         // +0x30  set by interrupt code after the last packet
+    int32_t                  m_hasLooped;        // +0x34  set by interrupt code at the end of a loop
     uint8_t                  m_loopCount;        // +0x38
     GuestPtr<void>           m_pNextWave;        // +0x3C
-    int32_t                  m_unk40;            // +0x40
+    int32_t                  m_hasStartedReading;  // +0x40  streaming only
     GuestPtr<WaveBuffer>     m_pBuffers[2];      // +0x44
     GuestPtr<WaveBuffer>     m_pLoopBuffer;      // +0x4C
     GuestPtr<WaveBuffer>     m_pLastBuffer;      // +0x50  handed to the voice last
@@ -233,7 +233,7 @@ struct WaveBank {
     uint32_t         m_fileOffset;      // +0x104  where the bank starts in the file
     uint32_t         m_openFlags;       // +0x108
     uint16_t         m_packetSectors;   // +0x10C  size of one streaming buffer
-    uint8_t          m_pad10E[2];
+    uint8_t          m_padding[2];
     uint8_t          m_overlapped[0x14];  // +0x110
     ListNode         m_loopBuffers;     // +0x124
 
@@ -290,9 +290,9 @@ enum SoundBankSlot : uint32_t {
 struct SoundBank {
     // Position of the event walk of kSlotFirstEvent and kSlotNextEvent.
     struct EventIterator {
-        uint32_t m_offset;
-        uint32_t m_unk04;
-        uint32_t m_unk08;
+        uint32_t m_trackOffset;
+        uint32_t m_eventOffset;
+        uint32_t m_eventCountAndIndex;  // the count in the first byte, the index in the second
     };
 
     uint32_t                     m_vtable;          // +0x00

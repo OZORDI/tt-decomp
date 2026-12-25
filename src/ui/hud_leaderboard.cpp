@@ -14,6 +14,7 @@
 #include "game/data/gd_unlock_internal.hpp"
 #include "game/network/live_leaderboard.hpp"
 #include "hud_internal.hpp"
+#include "rage/debug_log.h"
 #include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 #include "xam/input.h"
@@ -24,7 +25,6 @@ using rage::swfCONTEXT;
 using rage::swfVALUE;
 
 extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 sysParam g_debugBoards("debugboards");                  // @ 0x825D0908
 
@@ -126,29 +126,47 @@ struct hudLeaderboard::Description {
     int m_column;                           // the players are sorted by it
     const char* m_title;
     Query<1> hudLeaderboard::* m_query;     // the leaderboard of this column
-    const char* m_logName;                  // null for BOARD_NONE
+    const char* m_readMessage;              // null for BOARD_NONE
 };
 
 const hudLeaderboard::Description hudLeaderboard::s_boards[BOARD_COUNT] = {
-    {EXHIBITION_WEEK, 0, "stxt_lb_TrueSkill_Wk", &hudLeaderboard::m_exhibitionSkill, "EXH TRUESKILL"},
-    {EXHIBITION_YEAR, 0, "stxt_lb_TrueSkill_Yr", &hudLeaderboard::m_exhibitionSkill, "EXH TRUESKILL"},
-    {TOURNAMENT_WEEK, 0, "stxt_lb_TrueSkill_Trn_Wk", &hudLeaderboard::m_tournamentSkill, "TRN TRUESKILL"},
-    {TOURNAMENT_YEAR, 0, "stxt_lb_TrueSkill_Trn_Yr", &hudLeaderboard::m_tournamentSkill, "TRN TRUESKILL"},
+    {EXHIBITION_WEEK, 0, "stxt_lb_TrueSkill_Wk", &hudLeaderboard::m_exhibitionSkill,
+     "hudLeaderboard - 1st Read - EXH TRUESKILL - found: %d"},
+    {EXHIBITION_YEAR, 0, "stxt_lb_TrueSkill_Yr", &hudLeaderboard::m_exhibitionSkill,
+     "hudLeaderboard - 1st Read - EXH TRUESKILL - found: %d"},
+    {TOURNAMENT_WEEK, 0, "stxt_lb_TrueSkill_Trn_Wk", &hudLeaderboard::m_tournamentSkill,
+     "hudLeaderboard - 1st Read - TRN TRUESKILL - found: %d"},
+    {TOURNAMENT_YEAR, 0, "stxt_lb_TrueSkill_Trn_Yr", &hudLeaderboard::m_tournamentSkill,
+     "hudLeaderboard - 1st Read - TRN TRUESKILL - found: %d"},
     {GROUP_COUNT, 0, "", nullptr, nullptr},
-    {EXHIBITION_WEEK, 1, "LEADERBOARD_LB_EXH_TOTAL_WIN", &hudLeaderboard::m_exhibitionWeekWins, "EXH WEEK WIN"},
-    {EXHIBITION_YEAR, 1, "LEADERBOARD_LB_EXH_TOTAL_WIN_X", &hudLeaderboard::m_exhibitionYearWins, "EXH YEAR WIN"},
-    {TOURNAMENT_WEEK, 1, "LEADERBOARD_LB_TRN_TOTAL_4P_WIN", &hudLeaderboard::m_tournamentWeekWins4, "TRN WEEK 4P"},
-    {TOURNAMENT_YEAR, 1, "LEADERBOARD_LB_TRN_TOTAL_4P_WIN_X", &hudLeaderboard::m_tournamentYearWins4, "TRN YEAR 4P"},
-    {TOURNAMENT_WEEK, 2, "LEADERBOARD_LB_TRN_TOTAL_8P_WIN", &hudLeaderboard::m_tournamentWeekWins8, "TRN WEEK 8P"},
-    {TOURNAMENT_YEAR, 2, "LEADERBOARD_LB_TRN_TOTAL_8P_WIN_X", &hudLeaderboard::m_tournamentYearWins8, "TRN YEAR 8P"},
-    {EXHIBITION_WEEK, 2, "LEADERBOARD_LB_EXH_TOTAL_LOSS", &hudLeaderboard::m_exhibitionWeekLosses, "EXH WEEK LOSS"},
-    {EXHIBITION_YEAR, 2, "LEADERBOARD_LB_EXH_TOTAL_LOSS_X", &hudLeaderboard::m_exhibitionYearLosses, "EXH YEAR LOSS"},
-    {TOURNAMENT_WEEK, 3, "LEADERBOARD_LB_TRN_TOTAL_LOSS", &hudLeaderboard::m_tournamentWeekLosses, "TRN WEEK LOSS"},
-    {TOURNAMENT_YEAR, 3, "LEADERBOARD_LB_TRN_TOTAL_LOSS_X", &hudLeaderboard::m_tournamentYearLosses, "TRN YEAR LOSS"},
-    {EXHIBITION_WEEK, 3, "LEADERBOARD_LB_EXH_DNF", &hudLeaderboard::m_exhibitionWeekDnf, "EXH WEEK DNF"},
-    {EXHIBITION_YEAR, 3, "LEADERBOARD_LB_EXH_DNF_X", &hudLeaderboard::m_exhibitionYearDnf, "EXH YEAR DNF"},
-    {TOURNAMENT_WEEK, 4, "LEADERBOARD_LB_TRN_DNF", &hudLeaderboard::m_tournamentWeekDnf, "TRN WEEK DNF"},
-    {TOURNAMENT_YEAR, 4, "LEADERBOARD_LB_TRN_DNF_X", &hudLeaderboard::m_tournamentYearDnf, "TRN YEAR DNF"},
+    {EXHIBITION_WEEK, 1, "LEADERBOARD_LB_EXH_TOTAL_WIN", &hudLeaderboard::m_exhibitionWeekWins,
+     "hudLeaderboard - 1st Read - EXH WEEK WIN - found: %d"},
+    {EXHIBITION_YEAR, 1, "LEADERBOARD_LB_EXH_TOTAL_WIN_X", &hudLeaderboard::m_exhibitionYearWins,
+     "hudLeaderboard - 1st Read - EXH YEAR WIN - found: %d"},
+    {TOURNAMENT_WEEK, 1, "LEADERBOARD_LB_TRN_TOTAL_4P_WIN", &hudLeaderboard::m_tournamentWeekWins4,
+     "hudLeaderboard - 1st Read - TRN WEEK 4P - found: %d"},
+    {TOURNAMENT_YEAR, 1, "LEADERBOARD_LB_TRN_TOTAL_4P_WIN_X", &hudLeaderboard::m_tournamentYearWins4,
+     "hudLeaderboard - 1st Read - TRN YEAR 4P - found: %d"},
+    {TOURNAMENT_WEEK, 2, "LEADERBOARD_LB_TRN_TOTAL_8P_WIN", &hudLeaderboard::m_tournamentWeekWins8,
+     "hudLeaderboard - 1st Read - TRN WEEK 8P - found: %d"},
+    {TOURNAMENT_YEAR, 2, "LEADERBOARD_LB_TRN_TOTAL_8P_WIN_X", &hudLeaderboard::m_tournamentYearWins8,
+     "hudLeaderboard - 1st Read - TRN YEAR 8P - found: %d"},
+    {EXHIBITION_WEEK, 2, "LEADERBOARD_LB_EXH_TOTAL_LOSS", &hudLeaderboard::m_exhibitionWeekLosses,
+     "hudLeaderboard - 1st Read - EXH WEEK LOSS - found: %d"},
+    {EXHIBITION_YEAR, 2, "LEADERBOARD_LB_EXH_TOTAL_LOSS_X", &hudLeaderboard::m_exhibitionYearLosses,
+     "hudLeaderboard - 1st Read - EXH YEAR LOSS - found: %d"},
+    {TOURNAMENT_WEEK, 3, "LEADERBOARD_LB_TRN_TOTAL_LOSS", &hudLeaderboard::m_tournamentWeekLosses,
+     "hudLeaderboard - 1st Read - TRN WEEK LOSS - found: %d"},
+    {TOURNAMENT_YEAR, 3, "LEADERBOARD_LB_TRN_TOTAL_LOSS_X", &hudLeaderboard::m_tournamentYearLosses,
+     "hudLeaderboard - 1st Read - TRN YEAR LOSS - found: %d"},
+    {EXHIBITION_WEEK, 3, "LEADERBOARD_LB_EXH_DNF", &hudLeaderboard::m_exhibitionWeekDnf,
+     "hudLeaderboard - 1st Read - EXH WEEK DNF - found: %d"},
+    {EXHIBITION_YEAR, 3, "LEADERBOARD_LB_EXH_DNF_X", &hudLeaderboard::m_exhibitionYearDnf,
+     "hudLeaderboard - 1st Read - EXH YEAR DNF - found: %d"},
+    {TOURNAMENT_WEEK, 4, "LEADERBOARD_LB_TRN_DNF", &hudLeaderboard::m_tournamentWeekDnf,
+     "hudLeaderboard - 1st Read - TRN WEEK DNF - found: %d"},
+    {TOURNAMENT_YEAR, 4, "LEADERBOARD_LB_TRN_DNF_X", &hudLeaderboard::m_tournamentYearDnf,
+     "hudLeaderboard - 1st Read - TRN YEAR DNF - found: %d"},
 };
 
 const hudLeaderboard::Description* hudLeaderboard::FindBoard() const {
@@ -201,7 +219,7 @@ hudLeaderboard::hudLeaderboard() {
     m_nextPage[0] = '\0';
     m_changeFilter[0] = '\0';
     m_sortSelected[0] = '\0';
-    m_unkF40[0] = '\0';
+    m_reservedText[0] = '\0';
     m_notAvailable[0] = '\0';
     m_noData[0] = '\0';
     for (char* const name : m_filterNames) {
@@ -250,7 +268,7 @@ hudLeaderboard::~hudLeaderboard() {
 void hudLeaderboard::CreateQueries() {
     m_columnCount = 6;      // SetNumColumns replaces it
     m_onStatsRead.Bind<hudLeaderboard, &hudLeaderboard::OnStatsRead>(this);    // @ 0x82336FF8
-    m_onStatsRead.Register(m_reader.m_notifier);
+    m_reader.m_notifier.Add(&m_onStatsRead);
 
     const auto setView = [](rlStatsView& view, int32_t leaderboard) {
         const bool isSkill = leaderboard == kExhibitionSkill || leaderboard == kTournamentSkill;
@@ -355,13 +373,13 @@ void hudLeaderboard::Update() {
 
     FlashLock lock(this);
     swfCONTEXT* const movie = GetFlashContext();
-    for (const rage::ioPad& pad : g_ioPads) {
-        if (!pad.m_bConnected) {
+    for (const rage::ioPad& gamepad : g_ioPads) {
+        if (!gamepad.m_bConnected) {
             continue;
         }
-        if ((pad.m_buttons & rage::ioPad::LEFT_TRIGGER) != 0) {
+        if ((gamepad.m_buttons & rage::ioPad::LEFT_TRIGGER) != 0) {
             ShowPreviousPage();
-        } else if ((pad.m_buttons & rage::ioPad::RIGHT_TRIGGER) != 0) {
+        } else if ((gamepad.m_buttons & rage::ioPad::RIGHT_TRIGGER) != 0) {
             ShowNextPage();
         }
     }
@@ -729,7 +747,7 @@ void hudLeaderboard::ReadOtherColumns(const Description& board) {
         m_selection = m_rowCount;
     }
     g_leaderboardHasData = m_rowCount > 0;
-    rage_DebugLog("hudLeaderboard - 1st Read - %s - found: %d", board.m_logName, view.GetRowCount());
+    rage_DebugLog(board.m_readMessage, view.GetRowCount());
     if (m_filter == FILTER_FRIENDS && g_hasNoFriends) {
         g_leaderboardHasData = view.IsRowSet(0);
     }
@@ -807,10 +825,20 @@ namespace {
 
 /** Memory for what a player has in the leaderboards of the exhibition matches. */
 struct ExhibitionValues {
-    ExhibitionValues() {
+    /** The original starts with the column of the board if that is the wins or the losses. */
+    explicit ExhibitionValues(int sortedColumn) {
+        if (sortedColumn == 1) {
+            live::InitRatingRow4(&m_columns[0]);
+        } else if (sortedColumn == 2) {
+            live::InitSecondRatingRow4(&m_columns[1]);
+        }
         live::InitSkillRow(&m_skill);
-        live::InitRatingRow4(&m_columns[0]);
-        live::InitSecondRatingRow4(&m_columns[1]);
+        if (sortedColumn != 1) {
+            live::InitRatingRow4(&m_columns[0]);
+        }
+        if (sortedColumn != 2) {
+            live::InitSecondRatingRow4(&m_columns[1]);
+        }
         live::InitFourthRatingRow4(&m_columns[2]);
     }
 
@@ -820,7 +848,7 @@ struct ExhibitionValues {
 
 /** The same for the tournaments. */
 struct TournamentValues {
-    TournamentValues() {
+    explicit TournamentValues(int /*sortedColumn*/) {
         live::InitSkillRow(&m_skill);
         live::InitRatingRow5(&m_columns[0]);
         live::InitSecondRatingRow5(&m_columns[1]);
@@ -854,7 +882,7 @@ template <class Values> void hudLeaderboard::ShowRowsOf(const Description& board
         views[view] = i == board.m_column ? &sortedView : group.m_ppViews[view];
     }
 
-    Values values;
+    Values values(board.m_column);
     RankedRow order[kPageRows];
     if (m_filter == FILTER_FRIENDS) {
         SortRows(order, sortedView);

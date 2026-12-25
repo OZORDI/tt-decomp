@@ -2,13 +2,13 @@
  * net_connection_manager.cpp — connections to other consoles over UDP
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/net_connection_manager.hpp"
 
 #include "rage/network/net_message.hpp"
 #include "xam/xapi.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
-extern "C" void* GetCurrentThreadId();     // GetCurrentThreadId @ 0x82566B78 (was _crt_tls_fiber_setup)
+extern "C" void* GetCurrentThreadId();     // GetCurrentThreadId @ 0x82566B78
 
 namespace rage {
 
@@ -357,7 +357,7 @@ bool netConnectionManager::Send(int connection, netBitBuffer& message, uint32_t 
         return false;
     }
     netChannel& channel = element->m_channel;
-    const uint16_t type = message.GetHeaderValue14();
+    const uint16_t type = message.GetMessageType();
     if (!channel.CanSend()) {
         rage_DebugLog("Attempt to queue \"%s\":%d to a connection that cannot send", GetNetMessageName(type), type);
         return false;
@@ -425,7 +425,7 @@ void netConnectionManager::Dispatch(const netAddress& from, int connection, netB
         }
     }
     if (!isHandled) {
-        const uint16_t type = message.GetHeaderValue14();
+        const uint16_t type = message.GetMessageType();
         const char* const kind = message.IsHeaderBroadcast() ? "BROADCAST"
                                  : message.IsHeaderReliable() ? "RELIABLE"
                                                               : "UNRELIABLE";
@@ -460,7 +460,7 @@ bool netConnectionManager::ReceiveMessages(const netAddress& from, netConnection
     for (int i = 0; isMessage && i < count && channel.CanSend(); ++i) {
         const bool isAccepted =
             message.IsHeaderReliable() ? channel.ReceiveReliable(message) : channel.ReceiveUnreliable(message);
-        const uint16_t type = message.GetHeaderValue14();
+        const uint16_t type = message.GetMessageType();
         if (!isAccepted) {
             ++droppedCount;
             rage_DebugLog("S%d: Dropping \"%s\" (%s), id:%d, size:%d, seq:%d", connection, GetNetMessageName(type),

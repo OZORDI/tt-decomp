@@ -7,14 +7,13 @@
 
 #include "pong_context.hpp"
 #include "pong_states.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "../screen_capture.hpp"
 #include "../screen_transition.hpp"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 
-extern "C" void rage_DebugLog(const char* format, ...);                    // @ 0x8240E6D0, no-op in the shipped game
-extern void fsmMachine_SetNextState(void* machine, int stateIndex); // @ 0x82222800 (was hsmContext_SetNextState)
+extern void fsmMachine_SetNextState(void* machine, int stateIndex); // @ 0x82222800
 extern void SendContextMessage(int message, int targets, int argumentCount, int arguments); // @ 0x8225E6E0
 
-const int kMessageTargetsUi = 0x40;

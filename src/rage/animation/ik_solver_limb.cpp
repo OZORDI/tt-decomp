@@ -11,11 +11,10 @@
 #include "ik_solver.hpp"
 
 #include "ik_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <math.h>
-
-extern "C" void rage_DebugLog(const char* format, ...);  // debug print, empty in this build @ 0x8240E6D0
 
 void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // 3x3 only @ 0x820C3BC8
@@ -98,8 +97,8 @@ private:
 
 // ── Both solvers ────────────────────────────────────────────────────────────
 
-/** crIKSolverLimb::Init @ 0x8213A4D8 | size: 0x98 */
-bool crIKSolverLimb::Init(const AnimSkeleton* skeleton, const crIKPart* part) {
+/** crIKSolverLimbBase::Init @ 0x8213A4D8 | size: 0x98 */
+bool crIKSolverLimbBase::Init(const AnimSkeleton* skeleton, const crIKPart* part) {
     if (part->GetType() != crIKPart::kArm && part->GetType() != crIKPart::kLeg) {
         rage_DebugLog("Gleicher limb solver only works with arms and legs\n");
         return false;
@@ -113,7 +112,7 @@ bool crIKSolverLimb::Init(const AnimSkeleton* skeleton, const crIKPart* part) {
  * all in the middle of the phase, and moves the ankle so that the ball is there
  * from the middle on. Inline in Solve in the original.
  */
-void crIKSolverLimb::AimFoot(const AnimSkeleton* skeleton, const crIKLimb* limb, const phVec4& tipOffset,
+void crIKSolverLimbBase::AimFoot(const AnimSkeleton* skeleton, const crIKLimb* limb, const phVec4& tipOffset,
                              crIKTarget* target) const {
     alignas(16) const phVec4 toTip = target->m_tipPosition - target->m_position;
     alignas(16) const phVec4 footRotation = QuatOf(GetWorld(skeleton, limb->m_bones[crIKLimb::kAppendage]));
@@ -133,8 +132,8 @@ void crIKSolverLimb::AimFoot(const AnimSkeleton* skeleton, const crIKLimb* limb,
     target->m_flags |= crIKTarget::kHasPosition;
 }
 
-/** crIKSolverLimb::Solve @ 0x8213A570 | size: 0x1300 */
-void crIKSolverLimb::Solve(AnimSkeleton* skeleton, const crIKPart* part, const crIKTarget* target,
+/** crIKSolverLimbBase::Solve @ 0x8213A570 | size: 0x1300 */
+void crIKSolverLimbBase::Solve(AnimSkeleton* skeleton, const crIKPart* part, const crIKTarget* target,
                            float /*timeStep*/) {
     if (target->m_weight < kMinWeight) {
         return;
@@ -239,8 +238,8 @@ void crIKSolverLimb::Solve(AnimSkeleton* skeleton, const crIKPart* part, const c
     AnimSkeleton_CalcMatricesBelow(upperBone, skeleton->m_boneMatrices[joint->m_index], skeleton->m_localBones);
 }
 
-/** crIKSolverLimb::SolveMatrices @ 0x8213B870 (was LocomotionStateAnim_B870_g) | size: 0x72C */
-uint8_t crIKSolverLimb::SolveMatrices(const crIKLimb* limb, const crIKTarget* target, phMat44* upper,
+/** crIKSolverLimbBase::SolveMatrices @ 0x8213B870 (was LocomotionStateAnim_B870_g) | size: 0x72C */
+uint8_t crIKSolverLimbBase::SolveMatrices(const crIKLimb* limb, const crIKTarget* target, phMat44* upper,
                                       phMat44* upperRoll, phMat44* lower, phMat44* lowerRoll, phMat44* appendage,
                                       phMat44* /*tip*/) {
     const AnimBone* const upperRollBone = limb->m_bones[crIKLimb::kUpperRoll];
@@ -264,7 +263,7 @@ uint8_t crIKSolverLimb::SolveMatrices(const crIKLimb* limb, const crIKTarget* ta
 
     alignas(16) Limits limits;
     if (m_hasLimits) {
-        const AnimBone* const* bones = limb->m_bones;
+        const ResourcePointer<AnimBone>* bones = limb->m_bones;
         const auto vector = [](const float* values) { return *reinterpret_cast<const phVec4*>(values); };
         limits = {vector(bones[crIKLimb::kUpper]->m_lowEulers),     vector(bones[crIKLimb::kUpper]->m_highEulers),
                   vector(bones[crIKLimb::kLower]->m_lowEulers),     vector(bones[crIKLimb::kLower]->m_highEulers),
@@ -414,7 +413,7 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
 
 /** crIKSolverIterativeLimb::Init @ 0x8213C538 | size: 0x114 */
 bool crIKSolverIterativeLimb::Init(const AnimSkeleton* skeleton, const crIKPart* part) {
-    const bool succeeded = crIKSolverLimb::Init(skeleton, part);
+    const bool succeeded = crIKSolverLimbBase::Init(skeleton, part);
     const crIKLimb* limb = static_cast<const crIKLimb*>(part);
     m_lastRotations.m_upper = QuatOf(GetLocal(skeleton, limb->m_bones[crIKLimb::kUpper]));
     m_lastRotations.m_lower = QuatOf(GetLocal(skeleton, limb->m_bones[crIKLimb::kLower]));

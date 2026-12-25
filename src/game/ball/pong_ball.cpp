@@ -16,6 +16,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_world.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -27,7 +28,7 @@ constexpr uint32_t kDatBaseVtable = 0x820276C4;
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern uint32_t g_frameNumber;            // @ 0x825CAEE0  compared as a frame number
 
-extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the ball prediction
+extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 
 namespace {
 
@@ -145,7 +146,7 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
         g_hitVectorFlip.x - impact.m_normal.x,
         g_hitVectorFlip.y - impact.m_normal.y,
         g_hitVectorFlip.z - impact.m_normal.z,
-        g_hitVectorFlip._pad - impact.m_normal._pad,
+        g_hitVectorFlip.w - impact.m_normal.w,
     };
     const rage::phArchetype* archetype = rage::phInst_GetArchetype(GuestPtr<void>(other));
     const pongBallCollision collision =
@@ -176,13 +177,13 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
         if (Prediction().m_count == 0) {
             const int slot = IsOnSideOf(0, contactZ) ? 0 : 1;
             if (g_frameNumber - m_tableHitFrame[slot] > 5)
-                PostGameMessage(slot == 0 ? 1 : 2, 0x80, 0, nullptr);
+                PostGameMessage(slot == 0 ? 1 : 2, kEventToEveryone, 0, nullptr);
             m_tableHitFrame[slot] = g_frameNumber;
         }
         break;
 
     default:
-        PostGameMessage(10, 0x80, 0, nullptr);
+        PostGameMessage(10, kEventToEveryone, 0, nullptr);
         if (collision != BALL_HIT_UNKNOWN)
             return;
         break;
@@ -235,12 +236,12 @@ void pongBallInstance::HandleNetCollision() {
 
     constexpr float kVelocityScale = 1.5f;  // @ 0x825C9C8C
     velocity = { velocity.x * kVelocityScale, velocity.y * kVelocityScale,
-                 velocity.z * kVelocityScale, velocity._pad * kVelocityScale };
+                 velocity.z * kVelocityScale, velocity.w * kVelocityScale };
     table->HitNet(time, Position(), velocity);
 }
 
 /**
- * pongBallInstance::Process @ 0x822803F0 | size: 0x4A0 (was pongBallInstance_rtti_7094_1)
+ * pongBallInstance::Process @ 0x822803F0 | size: 0x4A0
  *
  * Slot 1 of the vtable at +0x50. Many messages only set what the ball can hit:
  * the bits are the values of pongBallCollision.
@@ -347,7 +348,7 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
         (position.x - last.x) * g_cm_frameRate,
         (position.y - last.y) * g_cm_frameRate,
         (position.z - last.z) * g_cm_frameRate,
-        (position._pad - last._pad) * g_cm_frameRate,
+        (position.w - last.w) * g_cm_frameRate,
     };
     collider->SetVelocity(reinterpret_cast<const phVec4*>(&velocity));
 
@@ -357,7 +358,7 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
     }
 
     gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
-    PostGameMessage(msgBall::kBecomesPhysical, 0x40, 0, nullptr);
+    PostGameMessage(msgBall::kBecomesPhysical, kEventSendNow, 0, nullptr);
 }
 
 // ── pongBallHit ───────────────────────────────────────────

@@ -7,7 +7,7 @@
 
 #include <utility>
 
-/** NextRandomRanged @ 0x820C0BF0 | size: 0x58 (was game_0BF0) */
+/** NextRandomRanged @ 0x820C0BF0 | size: 0x58 */
 float NextRandomRanged(uint32_t* pState, float minimum, float maximum) {
     const uint64_t product = static_cast<uint64_t>(pState[0]) * 0x5CDCFAA7u + pState[1];
     pState[0] = static_cast<uint32_t>(product);
@@ -15,13 +15,13 @@ float NextRandomRanged(uint32_t* pState, float minimum, float maximum) {
     return __builtin_fmaf((maximum - minimum) * static_cast<float>(pState[0] & 0x7FFFFF), 0x1p-23f, minimum);
 }
 
-/** randomOrder::randomOrder @ 0x821B2998 | size: 0x5C (was game_2998) */
-randomOrder::randomOrder(int32_t count, bool isOneBased) : m_isShuffledAgain(0), m_isOneBased(isOneBased) {
+/** aRandomizer::aRandomizer @ 0x821B2998 | size: 0x5C */
+aRandomizer::aRandomizer(int32_t count, bool isOneBased) : m_isShuffledAgain(0), m_isOneBased(isOneBased) {
     Init(count, isOneBased, false);
 }
 
-/** randomOrder::Init @ 0x821B2A58 | size: 0xD0 */
-void randomOrder::Init(int32_t count, bool isOneBased, bool isShuffledAgain) {
+/** aRandomizer::Init @ 0x821B2A58 | size: 0xD0 */
+void aRandomizer::Init(int32_t count, bool isOneBased, bool isShuffledAgain) {
     m_count = count;
     m_capacity = count;
     m_isShuffledAgain = isShuffledAgain;
@@ -33,8 +33,8 @@ void randomOrder::Init(int32_t count, bool isOneBased, bool isShuffledAgain) {
     Shuffle();
 }
 
-/** randomOrder::Shuffle @ 0x821B2B28 | size: 0xE0 */
-void randomOrder::Shuffle() {
+/** aRandomizer::Shuffle @ 0x821B2B28 | size: 0xE0 */
+void aRandomizer::Shuffle() {
     for (int i = 0; i < m_count - 1; ++i) {
         // Always another item: no number keeps its place.
         int other = m_count - 1;
@@ -46,8 +46,8 @@ void randomOrder::Shuffle() {
     m_position = 0;
 }
 
-/** randomOrder::Next @ 0x821B2C08 | size: 0x90 */
-int32_t randomOrder::Next() {
+/** aRandomizer::Next @ 0x821B2C08 | size: 0x90 */
+int32_t aRandomizer::Next() {
     const int32_t item = m_pItems[m_position];
     m_position = (m_position + 1) % m_count;
     if (m_position == 0 && m_isShuffledAgain) {

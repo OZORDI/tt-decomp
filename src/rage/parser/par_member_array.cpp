@@ -6,9 +6,8 @@
 #include <algorithm>
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/par_structure.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0
 
 namespace rage {
 

@@ -30,7 +30,7 @@ constexpr float kRadiusForEmotes = 2.0f;     // @ 0x8202D184
 }  // namespace
 
 /**
- * pongCreature_EnlargeBound @ 0x820C56B0 | size: 0xCC (was game_56B0)
+ * pongCreature_EnlargeBound @ 0x820C56B0 | size: 0xCC
  *
  * Makes the sphere around the bound large enough for every pose and tells the
  * physics level about it.

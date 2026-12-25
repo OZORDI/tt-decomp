@@ -15,10 +15,10 @@
 #include "game/match/match_score.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
+#include "rage/debug_log.h"
 #include "rage/network/rl_gamer.hpp"
 #include "rage/network/rl_schema.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);         // @ 0x8240E6D0
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);       // @ 0x821C9C00
 extern pongLiveManager* g_pLiveManager;                  // @ 0x8271A7B0
 extern ControllerRecords* g_pInputDataMgr;                  // @ 0x8271A31C
@@ -224,14 +224,14 @@ void pongPresence::SetInGamePresence(rage::rlGamer* gamer) {
         SetTournament(gamer);
         break;
     case gdGameData::GAME_ONLINE_EXHIBITION:
-        if (pongnet::IsWatching(pongGamer)) {
+        if (IsWatching(pongGamer)) {
             SetSpectatingExhibition(gamer);
         } else {
             SetOnlineExhibition(gamer);
         }
         break;
     case gdGameData::GAME_ONLINE_TOURNAMENT:
-        if (pongnet::IsWatching(pongGamer)) {
+        if (IsWatching(pongGamer)) {
             SetSpectatingTournament(gamer);
         } else {
             SetOnlineTournament(gamer);
@@ -255,7 +255,7 @@ void pongPresence::Process(const pongMessage* message) {
         if (user == nullptr) {
             continue;
         }
-        if (pongnet::GetGamerValue(user, pongnet::kGamerRole) != pongnet::kRoleSpectatorOnly
+        if (GetGamerValue(user, kGamerRole) != kRoleSpectatorOnly
             && g_pGameData->m_controlModes[i] != gdGameData::CONTROL_HUMAN) {
             continue;
         }

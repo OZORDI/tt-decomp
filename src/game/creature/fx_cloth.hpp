@@ -7,6 +7,7 @@
 #pragma once
 
 #include "physics/ph_inst.hpp"
+#include "physics/ph_verlet_cloth.hpp"
 #include "rage/at_array.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
@@ -23,43 +24,19 @@ struct mshMesh;
 namespace rage {
 struct phBoundGeometry;
 struct phClothTopology;
-struct phVerletCloth;
 }
 struct phVec4;
 
-/** The points a cloth consists of. */
-struct ClothPoints {
-    uint8_t  m_pad00[0x10];              // +0x00
-    float  (*m_positions)[4];            // +0x10
-    uint16_t m_count;                    // +0x14
-    float  (*m_previousPositions)[4];    // +0x18
-};
+/** Where the points of a simulation are, and where they were in the step before. */
+inline phVec4* GetPositions(const rage::phVerletCloth& simulation) {
+    return phGuestPtr<phVec4>(simulation.m_pPositions);
+}
+inline phVec4* GetLastPositions(const rage::phVerletCloth& simulation) {
+    return phGuestPtr<phVec4>(simulation.m_pLastPositions);
+}
 
-/** The start of the rage::phVerletCloth of src/physics. */
-struct ClothSimulation {
-    rage::phInst* m_instance;                // +0x000
-    uint8_t        m_pad004[4];               // +0x004
-    int32_t        m_firstFree;               // +0x008  the points before this one are not simulated
-    ClothPoints    m_points;                  // +0x00C
-    uint8_t        m_pad028[0x10];            // +0x028
-    uint16_t       m_iterations;              // +0x038
-    uint16_t       m_iterationsPerCollision;  // +0x03A
-    uint8_t        m_pad03C[0x14];            // +0x03C
-    float          m_slowFriction[4];         // +0x050  the same number four times
-    uint8_t        m_pad060[0x50];            // +0x060
-    float          m_lastMatrix[16];          // +0x0B0  of the instance
-    float          m_lastPosition[4];         // +0x0F0  one step older than the matrix
-    int32_t*       m_collisionParts;          // +0x100  parts of the composite bound of the instance
-    uint16_t       m_collisionPartCount;      // +0x104
-    uint8_t        m_pad106[0x6A];            // +0x106
-    float          m_lastTimeStep;            // +0x170
-
-    /** Makes the cloth follow a jump of the instance at once instead of trailing behind. */
-    void SetMatrix(const float* matrix);
-
-    /** The whole object. */
-    rage::phVerletCloth* AsVerletCloth() { return reinterpret_cast<rage::phVerletCloth*>(this); }
-};
+/** Makes a cloth follow a jump of its instance at once instead of trailing behind. */
+void SnapToMatrix(rage::phVerletCloth& simulation, const phMat44& matrix);
 
 /**
  * Moves the vertices of one part of a drawable with a cloth simulation, which
@@ -121,10 +98,9 @@ private:
     grcVertexBuffer& SkinVertices(const float (*matrices)[16]) const;
 
 public:
-    atArray<uint32_t>  m_unk04;                // +0x04
-    atArray<uint32_t>  m_unk0C;                // +0x0C
+    atArray<uint32_t>  m_reservedLists[2];     // +0x04  only restored and freed, purpose unknown
     atArray<int32_t>   m_outwardPoints[2];     // +0x14  see PushOutward
-    ClothSimulation*   m_simulation;           // +0x24
+    rage::phVerletCloth* m_simulation;         // +0x24
     int32_t*           m_pointOfVertex;        // +0x28
     int32_t*           m_vertexOfPoint;        // +0x2C
     float            (*m_pullOffsets)[4];      // +0x30  see MoveFixedPoints
@@ -140,7 +116,6 @@ public:
     void*              m_doneEvent;            // +0x58
     float              m_timeStep;             // +0x5C
     uint8_t            m_isRunning;            // +0x60
-    uint8_t            m_pad61[3];             // +0x61
     int32_t            m_movesFixedPointsFirst;  // +0x64  0 = the fixed points are moved during the step
     int32_t            m_fixedVertexCount;     // +0x68
     grcVertexBuffer*   m_restVertices;         // +0x6C  not skinned
@@ -148,24 +123,21 @@ public:
     int32_t            m_boneNameCapacity;     // +0x74
     int32_t            m_boneNameCount;        // +0x78
     AnimSkeleton*      m_skeleton;             // +0x7C
-    uint8_t            m_pad80[0x28];          // +0x80
-    atArray<uint32_t>  m_unkA8;                // +0xA8
-    atArray<uint32_t>  m_unkB0;                // +0xB0
-    uint8_t            m_padB8[8];             // +0xB8
-    char*              m_unkC0;                // +0xC0  room for 32, an empty string at first
-    uint8_t            m_padC4[4];             // +0xC4
+    uint8_t            m_paddingAfterSkeleton[0x28];  // +0x80
+    atArray<uint32_t>  m_reservedListsAfterSkeleton[2];  // +0xA8  only restored and freed, purpose unknown
+    uint8_t            m_paddingAfterLists[8];  // +0xB8
+    char*              m_reservedText;         // +0xC0  room for 32, an empty string at first; purpose unknown
+    uint8_t            m_paddingAfterText[4];  // +0xC4
     // The constructor makes the next five with the alternate allocator. The arrays have a number for each vertex.
     rage::phClothTopology* m_topology;         // +0xC8
-    float*             m_unkCC;                // +0xCC
+    float*             m_reservedVertexValues; // +0xCC  a channel of the mesh, 0 without it; nothing reads them
     float*             m_secondCompressWeights;  // +0xD0
     float*             m_secondLengthScales;   // +0xD4
     float*             m_compressWeights;      // +0xD8
     uint8_t            m_limitsDistance;       // +0xDC
-    uint8_t            m_unkDD;                // +0xDD
-    uint8_t            m_unkDE;                // +0xDE
-    uint8_t            m_padDF;                // +0xDF
-    float              m_unkE0[3][3];          // +0xE0
-    float              m_unk104[3][3];         // +0x104  0.25, 0.7 and 1 each time
-    atArray<uint32_t>  m_unk128[9];            // +0x128
+    uint8_t            m_reservedFlags[2];     // +0xDD  1 and 0; purpose unknown
+    float              m_reservedOffsets[3][3];  // +0xE0  0; purpose unknown
+    float              m_reservedFactors[3][3];  // +0x104  0.25, 0.7 and 1 each time, the defaults of the weights above
+    atArray<uint32_t>  m_reservedListsAtEnd[9];  // +0x128  only restored and freed, purpose unknown
     int32_t            m_thread;               // +0x170  -1 = none
 };

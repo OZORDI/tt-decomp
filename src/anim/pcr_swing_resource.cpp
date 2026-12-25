@@ -9,12 +9,11 @@
 
 #include "pcr_swing.hpp"
 #include "pcr_swing_blender.hpp"
+#include "rage/debug_log.h"
 
 #include <new>
 
 using rage::Relocate;
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 
 namespace {
 
@@ -42,7 +41,7 @@ pcrSwingBlend::pcrSwingBlend(const rage::ResourceMap& map) {
 
 /** pcrSwingSpace::pcrSwingSpace @ 0x820E9F98 | size: 0x21C (was pcrSwingBlend_9F98_fw) */
 pcrSwingSpace::pcrSwingSpace(const rage::ResourceMap& map) : m_clips(map), m_blends(map) {
-    Relocate(m_unk10, map);
+    Relocate(m_reservedList, map);
     for (int i = 0; i < m_clips.GetCount(); ++i) {
         Relocate(m_clips[i], map);
     }
@@ -95,12 +94,12 @@ pcrSwingAbortSet::pcrSwingAbortSet(const rage::ResourceMap& map) : m_aborts(map)
 
 /** pcrSwingSolver::pcrSwingSolver @ 0x820D9E70 | size: 0x2FC (was ph_9E70) */
 pcrSwingSolver::pcrSwingSolver(const rage::ResourceMap& map) :
-    m_unk004(map), m_unk008(map), m_sets(map), m_missSets(map), m_abortSets(map) {
+    m_reservedTextAtStart(map), m_reservedTextBeforeTree(map), m_sets(map), m_missSets(map), m_abortSets(map) {
     xmlRoot::Restore(map, m_root);
     RestoreEntries(m_sets, map);
     RestoreEntries(m_missSets, map);
     RestoreEntries(m_abortSets, map);
-    for (SwingPlan& plan : m_unk1C0) {
+    for (SwingPlan& plan : m_reservedPlans) {
         new (&plan) SwingPlan;  // the original constructs these two again
     }
     LinkSets();

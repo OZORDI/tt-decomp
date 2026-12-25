@@ -11,8 +11,7 @@
 
 #include "ph_heap.hpp"
 #include "ph_world.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0
+#include "rage/debug_log.h"
 
 namespace rage {
 

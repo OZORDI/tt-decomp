@@ -10,11 +10,11 @@
 #include <new>
 
 #include "platform/host_address.h"
+#include "rage/debug_log.h"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);              // @ 0x8240E6D0  debug log, empty in this build
 extern "C" int   KeGetCurrentProcessType();                          // @ 0x82585E9C (was ke_KeGetCurrentProcessType_5E9C)
 extern "C" void* GetCurrentThreadId(void);                           // @ 0x82566B78 (was _crt_tls_fiber_setup)  returns the current thread id
 extern "C" uint32_t MmQueryAllocationSize(void* pMemory);            // @ 0x82566B50
@@ -301,9 +301,9 @@ bool grcTextureXenon::Init(const char* pName, const grcImage* pImage) {
                 void* pBits;
                 uint32_t rowPitch;
                 uint32_t slicePitch;
-                uint32_t unk;
+                uint32_t totalSize;
                 D3DTexture_LockLevel(m_pTexture, type == grcImage::kCube ? layer : 0, level, 0, &pBits, &rowPitch,
-                                     &slicePitch, &unk);
+                                     &slicePitch, &totalSize);
                 // Images that are not tiled are not copied.
                 if (isTiled) {
                     const uint32_t pitch = desc.m_width / desc.m_widthInBlocks * pMip->m_stride;
@@ -396,8 +396,8 @@ bool grcTextureXenon::LockRect(int layer, int mipLevel, grcTextureLock& lock) {
     void* pBits;
     uint32_t rowPitch;
     uint32_t slicePitch;
-    uint32_t unk;
-    D3DTexture_LockLevel(m_pTexture, 0, mipLevel, 0, &pBits, &rowPitch, &slicePitch, &unk);
+    uint32_t totalSize;
+    D3DTexture_LockLevel(m_pTexture, 0, mipLevel, 0, &pBits, &rowPitch, &slicePitch, &totalSize);
     D3DSURFACE_DESC desc;
     D3DTexture_GetLevelDesc(m_pTexture, mipLevel, &desc);
     if (m_pTexture == nullptr) {
@@ -423,7 +423,7 @@ void grcTextureXenon::UnlockRect(const grcTextureLock&) {
 
 /** Empty; filled in by InitFromBackBuffer or InitFromDepthBuffer. */
 grcRenderTargetXenon::grcRenderTargetXenon()
-    : m_pName(nullptr), m_width(0), m_height(0), m_unk18(0), m_bClampU(true), m_bClampV(true), m_filter(0),
+    : m_pName(nullptr), m_width(0), m_height(0), m_reservedAfterHeight(0), m_bClampU(true), m_bClampV(true), m_filter(0),
       m_pSurface(nullptr), m_layer(0) {}
 
 /** grcRenderTargetXenon::grcRenderTargetXenon @ 0x8215E7F0 | size: 0x320 */
@@ -666,7 +666,7 @@ void grcRenderTargetXenon::Resolve(const grcResolveFlags* pFlags, int index) {
 
 /** grcTextureFactoryXenon::grcTextureFactoryXenon @ 0x8215DE00 | size: 0x2E0 */
 grcTextureFactoryXenon::grcTextureFactoryXenon()
-    : m_pSavedDepthSurface(nullptr), m_savedScreenWidth(0), m_savedScreenHeight(0), m_unk34(0),
+    : m_pSavedDepthSurface(nullptr), m_savedScreenWidth(0), m_savedScreenHeight(0), m_reservedAfterSavedHeight(0),
       m_pDepthTarget(nullptr) {
     for (int i = 0; i < 4; ++i) {
         m_pSavedSurfaces[i] = nullptr;

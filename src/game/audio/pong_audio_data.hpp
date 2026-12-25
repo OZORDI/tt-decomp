@@ -26,19 +26,19 @@
 /** Where the sounds of a player come from. */
 struct pongAudioPlayerView {
     struct PaddleView {
-        uint8_t         m_pad00[0x50];
+        uint8_t         m_skippedBeforePosition[0x50];
         rage::audVector m_position;  // +0x50
     };
 
-    uint8_t         m_pad00[0x30];
+    uint8_t         m_skippedBeforePaddle[0x30];
     PaddleView*          m_pPaddle;  // +0x30
-    uint8_t         m_pad34[0x3C];
+    uint8_t         m_skippedAfterPaddle[0x3C];
     rage::audVector m_mouth;       // +0x70  the source of speech
-    uint8_t         m_pad80[0x30];
+    uint8_t         m_skippedAfterMouth[0x30];
     rage::audVector m_upperBodyPosition;  // +0xB0
-    uint8_t         m_padC0[0x30];
+    uint8_t         m_skippedAfterUpperBody[0x30];
     rage::audVector m_leftAnklePosition;  // +0xF0  of the matrix of the left ankle, see pongPlayer_UpdateAttachments
-    uint8_t         m_pad100[0x30];
+    uint8_t         m_skippedAfterLeftAnkle[0x30];
     rage::audVector m_rightAnklePosition;  // +0x130  of the matrix of the right ankle
 };
 
@@ -109,7 +109,7 @@ inline float LimitToUnit(float value) {
 
 /** The state of the tournament on the network. */
 inline netRoundRobinData* GetAudioRoundRobin() {
-    const pongnet::PongNetGameModeManager& modes = *pongnet::PongNet::Get()->m_pGameModes;
-    return dynamic_cast<const pongnet::PongNetRoundRobinCoordinator*>(modes.m_pModes[pongnet::kRoundRobin])
+    const PongNetGameModeManager& modes = *PongNet::Get()->m_pGameModes;
+    return dynamic_cast<const PongNetRoundRobinCoordinator*>(modes.m_pModes[kRoundRobin])
         ->GetTournament();
 }

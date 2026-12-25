@@ -2,13 +2,12 @@
  * msh_mesh.cpp — meshes before they are packed for the GPU: construction, copies and the parts of a material
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/mesh/msh_mesh.hpp"
 
 #include "rage/data/bit_set.hpp"
 
 #include <cstring>
-
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0  debug log, empty here
 
 // ── Vertex ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -24,7 +23,7 @@ grcMeshVertex::grcMeshVertex() {
         m_diffuse[i] = 1.0f;
         m_tangents[0].m_tangent[i] = 0.0f;
         m_tangents[0].m_binormal[i] = 0.0f;
-        m_unkC4[i] = 0.0f;
+        m_reservedVector[i] = 0.0f;
     }
     m_texCoordCount = 0;
     m_tangentCount = 0;
@@ -32,7 +31,7 @@ grcMeshVertex::grcMeshVertex() {
         texCoord[0] = 0.0f;
         texCoord[1] = 0.0f;
     }
-    m_unkC0 = 0;
+    m_reservedNumber = 0;
 }
 
 /** grcMeshVertex::operator= @ 0x8212B750 | size: 0xE0 (was CopyElement224) */
@@ -45,29 +44,29 @@ grcMeshVertex& grcMeshVertex::operator=(const grcMeshVertex& other) {
     m_tangentCount = other.m_tangentCount;
     memcpy(m_texCoords, other.m_texCoords, sizeof(m_texCoords));
     m_tangents[0] = other.m_tangents[0];
-    m_unkC0 = other.m_unkC0;
-    memcpy(m_unkC4, other.m_unkC4, sizeof(m_unkC4));
+    m_reservedNumber = other.m_reservedNumber;
+    memcpy(m_reservedVector, other.m_reservedVector, sizeof(m_reservedVector));
     return *this;
 }
 
 // ── Parts of a material ──────────────────────────────────────────────────────────────────────────
 
-mshUnk10::~mshUnk10() {
-    rage_free(m_pUnk04);
-    rage_free(m_pUnk00);
+mshTextPair::~mshTextPair() {
+    rage_free(m_pSecond);
+    rage_free(m_pFirst);
 }
 
 /** Copies both texts. The original makes a copy too many of the second one and loses it. */
-mshUnk10& mshUnk10::operator=(const mshUnk10& other) {
-    rage_free(m_pUnk04);
-    char* const pCopy = rage_strDuplicate(other.m_pUnk00);
-    rage_free(m_pUnk00);
-    m_pUnk00 = pCopy;
-    // m_pUnk04 is freed a second time here, as in the original. Nothing fills it, so it is always null.
-    char* const pLost = rage_strDuplicate(other.m_pUnk04);
+mshTextPair& mshTextPair::operator=(const mshTextPair& other) {
+    rage_free(m_pSecond);
+    char* const pCopy = rage_strDuplicate(other.m_pFirst);
+    rage_free(m_pFirst);
+    m_pFirst = pCopy;
+    // m_pSecond is freed a second time here, as in the original. Nothing fills it, so it is always null.
+    char* const pLost = rage_strDuplicate(other.m_pSecond);
     char* const pSecondCopy = rage_strDuplicate(pLost);
-    rage_free(m_pUnk04);
-    m_pUnk04 = pSecondCopy;
+    rage_free(m_pSecond);
+    m_pSecond = pSecondCopy;
     return *this;
 }
 
@@ -80,8 +79,8 @@ mshChannel& mshChannel::operator=(const mshChannel& other) {
     delete[] m_pData;
     m_id = other.m_id;
     m_count = other.m_count;
-    m_fieldCount = other.m_fieldCount;
-    const int wordCount = m_count * m_fieldCount;
+    m_wordsPerVertex = other.m_wordsPerVertex;
+    const int wordCount = m_count * m_wordsPerVertex;
     m_pData = new uint32_t[wordCount];
     for (int i = 0; i < wordCount; ++i) {
         m_pData[i] = other.m_pData[i];
@@ -91,9 +90,9 @@ mshChannel& mshChannel::operator=(const mshChannel& other) {
 
 /** mshChannel::SetVertexCount @ 0x82130048 | size: 0xE8. The data of new vertices is not initialised. */
 void mshChannel::SetVertexCount(int count) {
-    uint32_t* const pData = new uint32_t[count * m_fieldCount];
+    uint32_t* const pData = new uint32_t[count * m_wordsPerVertex];
     const int keptCount = m_count > count ? count : m_count;
-    const int wordCount = keptCount * m_fieldCount;
+    const int wordCount = keptCount * m_wordsPerVertex;
     for (int i = 0; i < wordCount; ++i) {
         pData[i] = m_pData[i];
     }
@@ -112,7 +111,7 @@ mshMaterial::~mshMaterial() {
 mshMaterial& mshMaterial::operator=(const mshMaterial& other) {
     m_name = other.m_name;
     m_primitives = other.m_primitives;
-    m_unk10 = other.m_unk10;
+    m_textPairs = other.m_textPairs;
     m_channels = other.m_channels;
     m_vertices = other.m_vertices;
     m_priority = other.m_priority;
@@ -139,7 +138,7 @@ int mshMaterial::AddVertex(const float* pPosition, const grcMeshBinding& binding
         vertex.m_texCoords[i][0] = pTexCoords[i][0];
         vertex.m_texCoords[i][1] = pTexCoords[i][1];
     }
-    vertex.m_unkC0 = 0;
+    vertex.m_reservedNumber = 0;
     return index;
 }
 
@@ -161,7 +160,7 @@ bool mshMaterial::Merge(const mshMaterial& other) {
             rage_DebugLog("Channel names don't match");
             return false;
         }
-        if (m_channels[i].m_fieldCount != other.m_channels[i].m_fieldCount) {
+        if (m_channels[i].m_wordsPerVertex != other.m_channels[i].m_wordsPerVertex) {
             rage_DebugLog("Channel field counts don't match");
             return false;
         }
@@ -208,7 +207,7 @@ bool mshMaterial::Merge(const mshMaterial& other) {
         const int firstRecord = channel.m_count;
         channel.SetVertexCount(firstRecord + from.m_count);
         for (int j = 0; j < from.m_count; ++j) {
-            for (int field = 0; field < channel.m_fieldCount; ++field) {
+            for (int field = 0; field < channel.m_wordsPerVertex; ++field) {
                 channel.At(firstRecord + j, field) = from.At(j, field);
             }
         }
@@ -245,10 +244,10 @@ mshMesh::mshMesh() : m_bSkinned(false) {
     m_boxMatrix[2].z = 1.0f;
     m_boxMatrix[3] = {0.0f, 0.0f, 0.0f, 0.0f};
     m_boxSize = {0.0f, 0.0f, 0.0f, 0.0f};
-    m_unk84[0] = 0;
-    m_unk84[1] = 0;
-    m_unk84[2] = 0;
-    m_unk84[3] = 0;
+    m_reserved[0] = 0;
+    m_reserved[1] = 0;
+    m_reserved[2] = 0;
+    m_reserved[3] = 0;
 }
 
 /** mshMesh::~mshMesh @ 0x820F12E0 | size: 0x68 - only what the members do; the original also frees the mesh */

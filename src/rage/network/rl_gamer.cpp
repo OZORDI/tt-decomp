@@ -3,13 +3,12 @@
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/network/rl_gamer.hpp"
 
 #include "xam/input.h"
 #include "xam/xam_utils.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace rage {
 namespace {
@@ -134,7 +133,7 @@ void rlGamer::Shutdown() {
     m_address = {};
     m_isSignedIn = 0;
     m_isOnline = 0;
-    m_unk1B4 = 0;
+    m_reservedFlags = 0;
     m_name[0] = '\0';
     if (m_notificationListener != nullptr) {
         sysIpcHandle_Close(m_notificationListener);

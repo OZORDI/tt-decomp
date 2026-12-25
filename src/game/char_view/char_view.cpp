@@ -31,8 +31,8 @@
 #include "../audio/pong_audio_manager.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/event_targets.hpp"
 
-extern float g_frameTimer[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
@@ -251,7 +251,7 @@ void pongCharViewContext::OnUpdate() {
 
     FinishViewChange();
 
-    const float timeStep = g_frameTimer[2];
+    const float timeStep = g_timeManager.m_frameTime;
     rage::phSimulator_Current()->Update(timeStep);
     rage::phSimulator_UpdateInstances(rage::phSimulator_Current(), timeStep);
 }
@@ -542,7 +542,7 @@ void pongCharViewContext::UpdateLoadTimers() {
     }
     m_pHud->SetPartShown("CMD_SHOW_LOADING", true);
     g_pGameData->CalculateVariation(slot, m_character, stream, m_costume);
-    PostGameMessagef(msgGame::kLoadPlayerReq, static_cast<uint8_t>(1u << slot) | kMessageTargetsUi, "iii",
+    PostGameMessagef(msgGame::kLoadPlayerReq, static_cast<uint8_t>(1u << slot) | kEventSendNow, "iii",
                      m_character, m_costume, stream);
 }
 
@@ -634,7 +634,7 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
 
     ClearSilhouette(plrPlayerMgr::GetPlayer(slot));
 
-    const int targets = static_cast<uint8_t>(1u << slot) | kMessageTargetsUi;
+    const int targets = static_cast<uint8_t>(1u << slot) | kEventSendNow;
     int argument = isFirst ? 1 : 0;
     PostGameMessage(msgCS::kPlyrStartAnim, targets, 1, &argument);
     argument = 1;
@@ -679,7 +679,7 @@ void pongCharViewState::onEnterState(int previousState) {
         m_pContext->Enter();
         g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 1;
-        SendContextMessage(msgGame::kEnterCharViewState, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame::kEnterCharViewState, kEventSendNow, 0, 0);
         break;
     case GAME_STATE_DIALOG:
         break;
@@ -700,7 +700,7 @@ void pongCharViewState::onExitState(int nextState) {
         ResetViewBound(m_pContext, nullptr);
         g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 0;
-        SendContextMessage(msgGame::kExitCharViewState, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame::kExitCharViewState, kEventSendNow, 0, 0);
         break;
     case GAME_STATE_DIALOG:
         break;

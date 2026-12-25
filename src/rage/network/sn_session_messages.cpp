@@ -50,7 +50,7 @@ void snSession::SendArbRegisterReply(bool hasSucceeded) {
 
 /** snSession::HandleMessage @ 0x823E76E0 | size: 0x808, called by 0x823EB130 */
 uint32_t snSession::HandleMessage(const rlPeerAddress& from, int connection, netBitBuffer& message) {
-    const uint32_t id = message.GetHeaderValue14();
+    const uint32_t id = message.GetMessageType();
     if (IsMessage(id, g_netNotifyDropMessageType)) {
         if (m_pConnections->IsConnected(from, this)) {
             m_commands.Post(EvtDroppedConnection(connection, from));

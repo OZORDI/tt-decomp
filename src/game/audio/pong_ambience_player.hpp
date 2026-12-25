@@ -74,8 +74,8 @@ class pongAmbiencePlayer {
 public:
     struct CrowdCue {
         char        m_name[0x20];         // +0x00
-        randomOrder m_fullCrowdOrder;     // +0x20  numbers of the sounds
-        randomOrder m_smallCrowdOrder;    // +0x34
+        aRandomizer m_fullCrowdOrder;     // +0x20  numbers of the sounds
+        aRandomizer m_smallCrowdOrder;    // +0x34
         bool        m_usesLowFrequency;   // +0x48  the rear sound goes to the low frequency speaker too; always true
         int32_t     m_movements;          // +0x4C  flags of what the bystanders do, for msgCrowd::kCompound
         float       m_movementWeights[3]; // +0x50
@@ -117,7 +117,7 @@ public:
     void Applaud();                                                // @ 0x821BAFE0
     void OnPostPointScene(bool isGame, bool isMatch, int32_t winner, int32_t shownPlayer);  // @ 0x821BB060
     void OnMatchPoint(int32_t player);                             // @ 0x821BB7C0
-    void OnAnticipationCamera(int32_t player, int32_t unk);        // @ 0x821BBA90
+    void OnAnticipationCamera(int32_t player, int32_t scene);      // @ 0x821BBA90
 
     void ForcePriorityDrop(bool evenInAnticipateRally);            // @ 0x821BC098
     void React(int32_t reaction, int32_t priority, float delay);   // @ 0x821BC2F8
@@ -134,12 +134,12 @@ public:
 
     bool              m_isStarted = false;           // +0x04
     bool              m_hasCrowd = false;            // +0x05
-    bool              m_unk06 = false;               // +0x06
+    bool              m_reservedFlag = false;        // +0x06  only cleared, purpose unknown
     bool              m_isDeepRally = false;         // +0x07  the current rally has reached the threshold
     float             m_lastDeepRally = 0.0f;        // +0x08  plyrIntensityMgr::m_lastDeepRally at the last point
     bool              m_hasTouchedTableEdge = false;  // +0x0C  the last shot
     int32_t           m_numEmoteChants = 0;          // +0x10
-    int32_t           m_unk14 = 0;                   // +0x14
+    int32_t           m_reservedAfterEmoteChants = 0;  // +0x14  only cleared, purpose unknown
     int32_t           m_numAnticipationChants = 0;   // +0x18
     bool              m_hasChantedAtMatchPoint = false;  // +0x1C
     bool              m_hasStampedFeet = false;      // +0x1D

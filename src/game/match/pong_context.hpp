@@ -18,6 +18,8 @@
 
 #include <cstdint>
 
+class fsmMachine;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Contexts
 // ─────────────────────────────────────────────────────────────────────────────
@@ -50,8 +52,8 @@ public:
     virtual void ResetToReady();                // [6]  @ 0x82412F98
     virtual void Update();                      // [7]  @ 0x82412FC0
     virtual void Draw();                        // [8]  @ 0x82412D20
-    virtual void DrawOverlay();                 // [9]  @ 0x82412D30 (was CallHooks19To21)
-    virtual void DrawDebug();                   // [10] @ 0x82412D90 (was CallHook22)
+    virtual void DrawOverlay();                 // [9]  @ 0x82412D30
+    virtual void DrawDebug();                   // [10] @ 0x82412D90
 
     // Hooks for the derived contexts. Defaults do nothing (0x8240E6D0) or
     // return true (0x8210CBD0).
@@ -172,17 +174,17 @@ struct pongMessage {
 };
 
 /** Receives broadcast messages once registered. Second base class of the contexts that use it. */
-class pongMessageSink {
+class msgMsgSink {
 public:
-    virtual ~pongMessageSink() {}                           // [0] @ 0x822808A0
+    virtual ~msgMsgSink() {}                           // [0] @ 0x822808A0
     virtual void Process(const pongMessage* message) = 0; // [1]
 };
 
 // Adds a sink to the broadcast list. Expanded inline at every site. The second
 // word stored with it is 0x10 for most screens and 0x16 for the front end; what
 // it selects has not been worked out.
-void RegisterMessageSink(pongMessageSink* sink, uint32_t group = 0x10);
-void UnregisterMessageSink(pongMessageSink* sink);  // @ 0x8225E8C0
+void RegisterMessageSink(msgMsgSink* sink, uint32_t group = 0x10);
+void UnregisterMessageSink(msgMsgSink* sink);  // @ 0x8225E8C0
 
 // Copies message arguments out by format: 'i' int, 'f' float, 's' pointer to
 // the string inside the message. One output pointer per letter. @ 0x8225E998
@@ -195,22 +197,22 @@ void Message_ReadArguments(const pongMessage* message, const char* format, ...);
 class pongStateBase {
 public:
     virtual ~pongStateBase() {}                     // [0]
-    virtual void Create(void* machine, void* argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
+    virtual void Create(fsmMachine* machine, void* argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
     virtual void Destroy() { onDestroy(); }         // [2]  @ 0x82222D68
     virtual void Reset() { onReset(); }             // [3]  @ 0x82222D78
     virtual void Update() { onUpdate(); }           // [4]  @ 0x82222D88
     virtual void Enter(int previousState) { onEnterState(previousState); }  // [5]  @ 0x82228BD8
     virtual void Exit(int nextState) { onExitState(nextState); }        // [6]  @ 0x82494130
-    virtual void onCreate(void* argument) = 0;        // [7] (was OnCreate)
-    virtual void onDestroy() = 0;                   // [8] (was OnDestroy)
+    virtual void onCreate(void* argument) = 0;        // [7]
+    virtual void onDestroy() = 0;                   // [8]
     virtual void onReset() {}                       // [9]
     virtual void onUpdate() {}                      // [10]
-    virtual void onEnterState(int previousState) = 0;  // [11] (was OnEnter)
-    virtual void onExitState(int nextState) = 0;    // [12] (was OnExit)
+    virtual void onEnterState(int previousState) = 0;  // [11]
+    virtual void onExitState(int nextState) = 0;    // [12]
     virtual const char* GetName() const = 0;        // [13]
     virtual void Init() = 0;                        // [14]  creates the context
 
-    void* m_pMachine = nullptr;                     // +0x04  state machine that owns the state
+    fsmMachine* m_pMachine = nullptr;    // +0x04  that owns the state
 
 protected:
     // Slots 7 and 8 of the screens, which all have a context.

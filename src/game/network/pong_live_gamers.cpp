@@ -9,8 +9,6 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
 
-using namespace pongnet;
-
 namespace {
 
 /** Whether a list of players has one with this number. */
@@ -21,16 +19,6 @@ bool IsListed(const netCachedPlayer* players, int playerCount, int index) {
         }
     }
     return false;
-}
-
-/** The player with a number in the list of PlayerCacheMessage. */
-const netCachedPlayer* FindCachedPlayer(const netPlayerCache& cache, int index) {
-    for (int i = 0; i < cache.m_playerCount; ++i) {
-        if (cache.m_players[i].m_sessionPlayer == index) {
-            return &cache.m_players[i];
-        }
-    }
-    return nullptr;
 }
 
 }  // namespace
@@ -90,7 +78,7 @@ int32_t pongLiveManager::GetPlayerCharacter(int index) const {
     if (Gamer* gamer = GetSessionGamer(0, index)) {
         return GetGamerCharacter(gamer);
     }
-    const netCachedPlayer* const player = FindCachedPlayer(m_gamerCache, index);
+    const netCachedPlayer* const player = FindCachedPlayer(index);
     return player != nullptr ? player->m_character : -1;
 }
 
@@ -99,7 +87,7 @@ int32_t pongLiveManager::GetPlayerVariation(int index) const {
     if (Gamer* gamer = GetSessionGamer(0, index)) {
         return GetGamerVariation(gamer);
     }
-    const netCachedPlayer* const player = FindCachedPlayer(m_gamerCache, index);
+    const netCachedPlayer* const player = FindCachedPlayer(index);
     return player != nullptr ? player->m_variation : -1;
 }
 
@@ -146,7 +134,7 @@ const netGamerId* pongLiveManager::GetOpponentId() const {
     if (Gamer* gamer = GetSessionGamer(0, index)) {
         return &gamer->GetId();
     }
-    const netCachedPlayer* const player = FindCachedPlayer(m_gamerCache, index);
+    const netCachedPlayer* const player = FindCachedPlayer(index);
     return player != nullptr ? &player->m_gamer : nullptr;
 }
 

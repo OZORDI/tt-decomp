@@ -50,12 +50,12 @@ CCalMoviePlayerDerived::~CCalMoviePlayerDerived() {}
 void CCalMoviePlayer::ResetMembers() {
     m_pChannel = nullptr;
     m_pDevice = nullptr;
-    m_pOutput3Callback = nullptr;
-    m_pOutput4Callback = nullptr;
+    m_pBeforeDrawCallback = nullptr;
+    m_pAfterDrawCallback = nullptr;
     m_pVideoDrainCallback = nullptr;
     m_pStateChangeCallback = nullptr;
-    m_pOutput3Context = nullptr;
-    m_pOutput4Context = nullptr;
+    m_pBeforeDrawContext = nullptr;
+    m_pAfterDrawContext = nullptr;
     m_pVideoDrainContext = nullptr;
     m_pStateChangeContext = nullptr;
     for (CCalEvent& event : m_events) {
@@ -120,13 +120,13 @@ int32_t CCalMoviePlayer::SetCallback(uint32_t type, void* callback, void* ctx) {
         m_pStateChangeCallback = callback;
         m_pStateChangeContext = ctx;
         break;
-    case kCalCallbackOutput4:
-        m_pOutput4Callback = callback;
-        m_pOutput4Context = ctx;
+    case kCalCallbackAfterDraw:
+        m_pAfterDrawCallback = callback;
+        m_pAfterDrawContext = ctx;
         break;
     default:
-        m_pOutput3Callback = callback;
-        m_pOutput3Context = ctx;
+        m_pBeforeDrawCallback = callback;
+        m_pBeforeDrawContext = ctx;
         break;
     }
     Unlock();
@@ -189,7 +189,7 @@ int32_t CCalMoviePlayer::GetAudioOutputObject(void** outObject) {
         *outObject = nullptr;
         return channelResult;
     }
-    const int32_t result = output->GetUnk38(outObject);
+    const int32_t result = output->GetVoice(outObject);
     output->Release();
     return result;
 }
@@ -209,10 +209,10 @@ int32_t CCalMoviePlayer::PreparePlayback() {
 
     if (GetAudioState() != kCalStreamIdle || GetVideoState() != kCalStreamIdle) {
         Stop();
-        WaitForEvent4();
-        WaitForEvent5();
-        WaitForEvent6();
-        WaitForEvent7();
+        WaitForAudioFillParked();
+        WaitForVideoFillParked();
+        WaitForAudioRenderParked();
+        WaitForVideoRenderParked();
         result = m_pChannel->Rewind();
         if (result < 0) {
             return result;
@@ -233,10 +233,10 @@ int32_t CCalMoviePlayer::PreparePlayback() {
     m_bAudioRenderHeld = 1;
     m_audioDoneIndex = 0;
 
-    ResetEvent4();
-    ResetEvent5();
-    ResetEvent6();
-    ResetEvent7();
+    ResetAudioFillParked();
+    ResetVideoFillParked();
+    ResetAudioRenderParked();
+    ResetVideoRenderParked();
     Unlock();
     return result;
 }
@@ -264,10 +264,10 @@ int32_t CCalMoviePlayer::Play(uint32_t playFlags) {
         ResumeThread(m_hRenderVideoThread);
         Unlock();
 
-        WaitForEvent4();
-        WaitForEvent5();
-        WaitForEvent6();
-        WaitForEvent7();
+        WaitForAudioFillParked();
+        WaitForVideoFillParked();
+        WaitForAudioRenderParked();
+        WaitForVideoRenderParked();
 
         grcDevice_AcquireThreadOwnership(m_pDevice);
 
@@ -313,10 +313,10 @@ int32_t CCalMoviePlayer::Resume() {
         result = m_pChannel->ResumeClock();
         ClearAudioRequests(kCalRequestPause);
         ClearVideoRequests(kCalRequestPause);
-        SignalEvent0();
-        SignalEvent1();
-        SignalEvent2();
-        SignalEvent3();
+        SignalAudioRoom();
+        SignalVideoRoom();
+        SignalAudioSamples();
+        SignalVideoSamples();
     }
     Unlock();
     return result;
@@ -334,10 +334,10 @@ int32_t CCalMoviePlayer::Stop() {
     ClearVideoRequests(kCalRequestPause);
     SetAudioRequests(kCalRequestStop);
     SetVideoRequests(kCalRequestStop);
-    SignalEvent0();
-    SignalEvent1();
-    SignalEvent2();
-    SignalEvent3();
+    SignalAudioRoom();
+    SignalVideoRoom();
+    SignalAudioSamples();
+    SignalVideoSamples();
     Unlock();
     return 0;
 }
@@ -410,28 +410,28 @@ static void SignalEvent(CCalEvent& event) {
     KeSetEvent(&event, 1, 0);
 }
 
-void CCalMoviePlayer::WaitForEvent0() { WaitForEvent(m_events[0]); }   // @ 0x8248ED88 | size: 0x18
-void CCalMoviePlayer::WaitForEvent1() { WaitForEvent(m_events[1]); }   // @ 0x8248EDA0 | size: 0x18
-void CCalMoviePlayer::WaitForEvent2() { WaitForEvent(m_events[2]); }   // @ 0x8248EDB8 | size: 0x18
-void CCalMoviePlayer::WaitForEvent3() { WaitForEvent(m_events[3]); }   // @ 0x8248EDD0 | size: 0x18
-void CCalMoviePlayer::WaitForEvent4() { WaitForEvent(m_events[4]); }   // @ 0x8248EDE8 | size: 0x18
-void CCalMoviePlayer::WaitForEvent5() { WaitForEvent(m_events[5]); }   // @ 0x8248EE00 | size: 0x18
-void CCalMoviePlayer::WaitForEvent6() { WaitForEvent(m_events[6]); }   // @ 0x8248EE18 | size: 0x18
-void CCalMoviePlayer::WaitForEvent7() { WaitForEvent(m_events[7]); }   // @ 0x8248EE30 | size: 0x18
+void CCalMoviePlayer::WaitForAudioRoom() { WaitForEvent(m_events[0]); }              // @ 0x8248ED88 | size: 0x18
+void CCalMoviePlayer::WaitForVideoRoom() { WaitForEvent(m_events[1]); }              // @ 0x8248EDA0 | size: 0x18
+void CCalMoviePlayer::WaitForAudioSamples() { WaitForEvent(m_events[2]); }           // @ 0x8248EDB8 | size: 0x18
+void CCalMoviePlayer::WaitForVideoSamples() { WaitForEvent(m_events[3]); }           // @ 0x8248EDD0 | size: 0x18
+void CCalMoviePlayer::WaitForAudioFillParked() { WaitForEvent(m_events[4]); }        // @ 0x8248EDE8 | size: 0x18
+void CCalMoviePlayer::WaitForVideoFillParked() { WaitForEvent(m_events[5]); }        // @ 0x8248EE00 | size: 0x18
+void CCalMoviePlayer::WaitForAudioRenderParked() { WaitForEvent(m_events[6]); }      // @ 0x8248EE18 | size: 0x18
+void CCalMoviePlayer::WaitForVideoRenderParked() { WaitForEvent(m_events[7]); }      // @ 0x8248EE30 | size: 0x18
 
-void CCalMoviePlayer::SignalEvent0() { SignalEvent(m_events[0]); }     // @ 0x8248EE48 | size: 0x10
-void CCalMoviePlayer::SignalEvent1() { SignalEvent(m_events[1]); }     // @ 0x8248EE58 | size: 0x10
-void CCalMoviePlayer::SignalEvent2() { SignalEvent(m_events[2]); }     // @ 0x8248EE68 | size: 0x10
-void CCalMoviePlayer::SignalEvent3() { SignalEvent(m_events[3]); }     // @ 0x8248EE78 | size: 0x10
-void CCalMoviePlayer::SignalEvent4() { SignalEvent(m_events[4]); }     // @ 0x8248EE88 | size: 0x10
-void CCalMoviePlayer::SignalEvent5() { SignalEvent(m_events[5]); }     // @ 0x8248EE98 | size: 0x10
-void CCalMoviePlayer::SignalEvent6() { SignalEvent(m_events[6]); }     // @ 0x8248EEA8 | size: 0x10
-void CCalMoviePlayer::SignalEvent7() { SignalEvent(m_events[7]); }     // @ 0x8248EEB8 | size: 0x10
+void CCalMoviePlayer::SignalAudioRoom() { SignalEvent(m_events[0]); }                // @ 0x8248EE48 | size: 0x10
+void CCalMoviePlayer::SignalVideoRoom() { SignalEvent(m_events[1]); }                // @ 0x8248EE58 | size: 0x10
+void CCalMoviePlayer::SignalAudioSamples() { SignalEvent(m_events[2]); }             // @ 0x8248EE68 | size: 0x10
+void CCalMoviePlayer::SignalVideoSamples() { SignalEvent(m_events[3]); }             // @ 0x8248EE78 | size: 0x10
+void CCalMoviePlayer::SignalAudioFillParked() { SignalEvent(m_events[4]); }          // @ 0x8248EE88 | size: 0x10
+void CCalMoviePlayer::SignalVideoFillParked() { SignalEvent(m_events[5]); }          // @ 0x8248EE98 | size: 0x10
+void CCalMoviePlayer::SignalAudioRenderParked() { SignalEvent(m_events[6]); }        // @ 0x8248EEA8 | size: 0x10
+void CCalMoviePlayer::SignalVideoRenderParked() { SignalEvent(m_events[7]); }        // @ 0x8248EEB8 | size: 0x10
 
-void CCalMoviePlayer::ResetEvent4() { KeResetEvent(&m_events[4]); }    // @ 0x8248EEC8 | size: 0x8
-void CCalMoviePlayer::ResetEvent5() { KeResetEvent(&m_events[5]); }    // @ 0x8248EED0 | size: 0x8
-void CCalMoviePlayer::ResetEvent6() { KeResetEvent(&m_events[6]); }    // @ 0x8248EED8 | size: 0x8
-void CCalMoviePlayer::ResetEvent7() { KeResetEvent(&m_events[7]); }    // @ 0x8248EEE0 | size: 0x8
+void CCalMoviePlayer::ResetAudioFillParked() { KeResetEvent(&m_events[4]); }         // @ 0x8248EEC8 | size: 0x8
+void CCalMoviePlayer::ResetVideoFillParked() { KeResetEvent(&m_events[5]); }         // @ 0x8248EED0 | size: 0x8
+void CCalMoviePlayer::ResetAudioRenderParked() { KeResetEvent(&m_events[6]); }       // @ 0x8248EED8 | size: 0x8
+void CCalMoviePlayer::ResetVideoRenderParked() { KeResetEvent(&m_events[7]); }       // @ 0x8248EEE0 | size: 0x8
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State and requests
@@ -446,9 +446,9 @@ uint32_t CCalMoviePlayer::GetVideoRequests() { return m_videoRequests; }   // @ 
 /**
  * CCalMoviePlayer::GetStates @ 0x8248E7C8 | size: 0x9C
  *
- * Every output is optional. The third is always zero.
+ * Every output is optional. That for the subtitles is always zero.
  */
-int32_t CCalMoviePlayer::GetStates(int32_t* outAudio, int32_t* outVideo, int32_t* outThird) {
+int32_t CCalMoviePlayer::GetStates(int32_t* outAudio, int32_t* outVideo, int32_t* outSubtitles) {
     Lock();
     if (outAudio != nullptr) {
         *outAudio = GetAudioState();
@@ -457,8 +457,8 @@ int32_t CCalMoviePlayer::GetStates(int32_t* outAudio, int32_t* outVideo, int32_t
         *outVideo = GetVideoState();
     }
     Unlock();
-    if (outThird != nullptr) {
-        *outThird = 0;
+    if (outSubtitles != nullptr) {
+        *outSubtitles = 0;
     }
     return 0;
 }

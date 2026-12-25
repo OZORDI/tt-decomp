@@ -14,13 +14,12 @@
 #include "graphics/grc_tiling.hpp"
 #include "platform/host_window.hpp"
 #include "physics/ph_segment_tests.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
 
 extern "C" {
-void rage_free(void* memory);                                                   // @ 0x820C00C0
 void XMemFree(void* memory, uint32_t attributes);                               // @ 0x820C02D0
-extern "C" void rage_DebugLog(const char* format, ...);                                     // @ 0x8240E6D0  debug log, empty in this build
 extern "C" void DbgBreakPoint();    // @ 0x8258662C, through a jump @ 0x82566B70
 void XGetVideoMode(void* pMode);                                                // @ 0x82585F0C
 int32_t FXLCreateEffectPool(FXLEffectPool** ppPool);                            // @ 0x824455D0
@@ -53,9 +52,9 @@ bool     g_bPresentsLateFrames = false;             // @ 0x826063DB
 bool     g_bIsDeviceReady = true;                   // @ 0x825C9020
 bool     g_bIsWidescreen = true;                    // @ 0x825C9021
 bool     g_bIsFullscreen = false;                   // @ 0x825EBCA2
-bool     g_unk_825EB9EC = false;                    // @ 0x825EB9EC  bit 0 of the creation flags
-bool     g_unk_825C89E7 = true;                     // @ 0x825C89E7  written with g_bIsDeviceReady
-int32_t  g_unk_825EBA1C = 0;                        // @ 0x825EBA1C  written only
+bool     g_usesDoubleBuffer = false;                    // @ 0x825EB9EC  bit 0 of the creation flags
+bool     g_isDeviceReadyCopy = true;                     // @ 0x825C89E7  written with g_bIsDeviceReady
+int32_t  g_hasDeviceInitBegun = 0;                        // @ 0x825EBA1C  written only
 uint32_t g_ringBufferPrimarySize = 0x8000;          // @ 0x825C9060
 uint32_t g_ringBufferSecondarySize = 0x800000;      // @ 0x825C9064
 uint32_t g_ringBufferSegmentCount = 0;              // @ 0x825EB9E4
@@ -260,7 +259,7 @@ void grcDevice_Init() {
     struct {
         uint32_t m_width;
         uint32_t m_height;
-        uint32_t m_unk08[10];
+        uint32_t m_skippedAfterHeight[10];
     } videoMode;
     XGetVideoMode(&videoMode);
     if (g_screenWidth == 1) {
@@ -270,13 +269,13 @@ void grcDevice_Init() {
         g_screenHeight = static_cast<int32_t>(videoMode.m_height);
     }
     g_bIsFullscreen = false;
-    g_unk_825EBA1C = 1;
+    g_hasDeviceInitBegun = 1;
     rage_SetRenderMode(g_presentInterval, g_bPresentsLateFrames);
     InitializeRenderConfig();
 
-    const uint32_t flags = (g_unk_825EB9EC ? 1 : 0) | 0x1000000;
+    const uint32_t flags = (g_usesDoubleBuffer ? 1 : 0) | 0x1000000;
     const bool isReady = !PARAM_nohwtnl.IsSet() && CreateDevice(flags);
-    g_unk_825C89E7 = isReady;
+    g_isDeviceReadyCopy = isReady;
     g_bIsDeviceReady = isReady;
     if (!isReady) {
         rage_DebugLog("Unable to create D3D device.  Try setting desktop to 32 bit color?");
@@ -315,11 +314,12 @@ void grcDevice_InitViewport() {
     g_pGrcDeviceAlt = pViewport;
 
     if (grcEffect::LookupGlobalVar("WorldInverse", false) != 0) {
-        rage_DebugLog("*** WorldInverse is no longer supported, please remove it [use WorldInverseTranspose instead].");
+        rage_DebugLog("*** WorldInverse is no longer supported, please remove it [use WorldInverseTranspose "
+                      "instead with params swapped]");
     }
     if (grcEffect::LookupGlobalVar("WorldViewInverse", false) != 0) {
         rage_DebugLog("*** WorldViewInverse is no longer supported, please remove it [use ViewInverse and "
-                      "WorldInverseTranspose instead].");
+                      "WorldInverseTranspose]");
     }
     // These live in fixed registers, see grcViewport_SetShaderConstants in grc_viewport.cpp.
     s_worldVar = grcEffect::LookupGlobalVar("World", false);

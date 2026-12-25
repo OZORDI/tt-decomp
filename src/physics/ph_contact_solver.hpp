@@ -44,9 +44,9 @@ struct phSweepRow {
     phVec4   m_impulse;     // +0x00 — with the sign turned
     phVec4   m_target;      // +0x10 — relative velocity to reach
     uint16_t m_size;        // +0x20 — bytes of the row
-    uint8_t  _pad22[2];
+    uint8_t  m_paddingAfterSize[2];
     uint32_t m_pObject[2];  // +0x24 — phSolverBody, or phArticulatedCollider where the row is for a link
-    uint8_t  _pad2C[4];
+    uint8_t  m_paddingAfterObjects[4];
 
     phSolverBody*          Body(int side) const { return phGuestPtr<phSolverBody>(m_pObject[side]); }
     phArticulatedCollider* Collider(int side) const { return phGuestPtr<phArticulatedCollider>(m_pObject[side]); }
@@ -96,7 +96,7 @@ static_assert(sizeof(phNormalRow) == 0x70, "phNormalRow");
 struct phLinkContactRow : phContactRow {
     phVec4  m_position;     // +0x150 — contact point relative to the collider's position
     int32_t m_part;         // +0x160
-    uint8_t _pad164[0x0C];
+    uint8_t m_paddingAfterPart[0x0C];
 
     phVec4 GetVelocity() const;                       // @ 0x822D97D0
     void Apply(const phVec4* impulse);                // @ 0x822D9920
@@ -108,7 +108,7 @@ static_assert(sizeof(phLinkContactRow) == 0x170, "phLinkContactRow");
 struct phLinkPairRow : phContactRow {
     phVec4  m_position[2];  // +0x150
     int32_t m_part[2];      // +0x170
-    uint8_t _pad178[8];
+    uint8_t m_paddingAfterParts[8];
 
     phVec4 GetVelocity() const;                       // @ 0x822D9CB0
     void Apply(const phVec4* impulse);                // @ 0x822D9DB8
@@ -120,7 +120,7 @@ struct phLinkHoldRow : phHoldRow {
     phVec4  m_position;     // +0x130
     int32_t m_part;         // +0x140
     uint8_t m_isAngular;    // +0x144
-    uint8_t _pad145[0x0B];
+    uint8_t m_paddingAfterIsAngular[0x0B];
 
     phVec4 GetVelocity() const;                       // @ 0x822DA120
     void Apply(const phVec4* impulse);                // @ 0x822DA2D0
@@ -131,11 +131,11 @@ static_assert(sizeof(phLinkHoldRow) == 0x150, "phLinkHoldRow");
 
 /** Limit of a joint. */
 struct phLimitRow : phSweepRow {
-    phVec4  m_unk30[2];     // +0x30
+    phVec4  m_reservedVectors[2];  // +0x30  purpose unknown
     phVec4  m_response;     // +0x50
     phVec4  m_invResponse;  // +0x60 — negative
     int32_t m_dof;          // +0x70 — index for phArticulatedCollider
-    uint8_t _pad74[0x0C];
+    uint8_t m_paddingAfterDof[0x0C];
 
     void Solve();                                     // @ 0x822D79A8
 };

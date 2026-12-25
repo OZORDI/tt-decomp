@@ -61,14 +61,14 @@ float SpeedFactor(float force) {
     return force < 0.0f ? 1.0f : factor;
 }
 
-void LogAnticipation(pongPlayer* player) {
+/** The two callers have the same messages with different mistakes. Expanded inline in the original. */
+void LogAnticipation(pongPlayer* player, const char* reachedMessage, const char* elapsedMessage) {
     if (!g_isSwingTimingLogged)
         return;
     player->m_anticipationTime = GetMatchTiming()->m_time;
-    rage_DebugLog("Player ID %d just reached anticipation at time %f sec", player->m_inputSlotIdx,
-                  player->m_anticipationTime);
-    rage_DebugLog("The ellapsed time from button press to anticipation for player%d is %f ms",
-                  player->m_inputSlotIdx, std::fabs(player->m_anticipationTime - player->m_buttonPressTime) * 1000.0f);
+    rage_DebugLog(reachedMessage, player->m_inputSlotIdx, player->m_anticipationTime);
+    rage_DebugLog(elapsedMessage, player->m_inputSlotIdx,
+                  std::fabs(player->m_anticipationTime - player->m_buttonPressTime) * 1000.0f);
 }
 
 void ClearButtonStrengths(pongPlayer* player) {
@@ -103,7 +103,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
         return;
     }
 
-    player->m_hitTiming.m_startSwingDelay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
+    player->m_hitTiming.m_startSwingDelay.AddSample(PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
     rage_DebugLog("pongPlayer::StartSwing() %s", pongNet_GetTimeText(g_pPongNet));
     pongPlayer_RememberStick(player);
     PostGameMessage(msgNet::kStartCharging, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
@@ -156,7 +156,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
  * the kind of serve, and locks the shot.
  */
 void pongPlayer_FinalizeServe(pongPlayer* player) {
-    rage_DebugLog("pongPlayer::FinalizeServe() %s", pongnet::FormatCurrentTime());
+    rage_DebugLog("pongPlayer::FinalizeServe() %s", FormatCurrentTime());
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     PostGameMessage(msgGame::kStopServeMeter, 0x40, 0, nullptr);
 
@@ -185,7 +185,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     pongBallHitData* const entry = ShotEntry(player->m_inputSlotIdx);
     const vec3& velocity = entry->m_serveHitVelocity;
     const float squared = velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z;
-    const float speed = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
+    const float speed = rage::RefinedLength(squared);
     entry->m_finalSpeed = SpeedFactor(pace) * speed;
 
     shot->m_paddleVelocity = player->m_creature->m_blender->GetPaddleVelocity();
@@ -193,11 +193,12 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     shot->Lock();
     PostGameMessage(msgPlyr::kBallHitDataDone, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
-    player->m_unk18C9 = 0;
+    player->m_reservedAfterServeFlag = 0;
     player->m_swingLogic.m_isItzActivated = 0;
     player->m_swingLogic.m_isSoftShot = 0;
     ClearButtonStrengths(player);
-    LogAnticipation(player);
+    LogAnticipation(player, "Player ID %d just reached anticipation at time %f\n sec",
+                    "The elapsed time from button press to anticipation for player%d is %f ms");
     player->m_isAutoServing = 0;
 }
 
@@ -221,7 +222,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     const bool isShotType3 = shot->m_swingType == 3;
     pongPlayer_ReadSpinButtons(player, (shot->m_flags & pongBallHitData::kFlagServe) != 0);
 
-    pongSwingTracker* const tracker = player->m_pSwingTracker;
+    shotTarget* const tracker = player->m_pShotTarget;
     tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall), stats.m_approachRate,
                        player->m_playMode == PLAY_MODE_WAITING, MatchSlots()->m_bFarSide[player->m_inputSlotIdx], isShotType3);
     tracker->ApplyAim(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx) + 12);
@@ -276,11 +277,12 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     record->m_focusMeterTarget = WholePart(record->m_focusMeterGhost.m_value);
     if (player->m_isPointOver)
         record->SettleGhost(true);
-    LogAnticipation(player);
+    LogAnticipation(player, "Player ID %d just reached anticipation at time %f sec",
+                    "The ellapsed time from button press to anticipation for player%d is %f ms");
 }
 
 /**
- * gdGameData_GetHitForce @ 0x821C9A10 | size: 0x15C (was game_9A10)
+ * gdGameData_GetHitForce @ 0x821C9A10 | size: 0x15C
  *
  * Stores the force that a swing gets on top of m_forceIncrease of its shot, and
  * returns it. It depends on the level at +0x1888 of the player and on whether
@@ -309,7 +311,7 @@ float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float /*unused1*/,
 }
 
 /**
- * pongShot_LimitSpeed @ 0x82283458 | size: 0x270 (was pongPlayer_3458_g)
+ * pongShot_LimitSpeed @ 0x82283458 | size: 0x270
  *
  * Works out how far the ball flies to the end of the table when it passes
  * over the target, and keeps the shot from getting there in less than
@@ -332,7 +334,7 @@ void pongShot_LimitSpeed(void* header, float* speed, float* force) {
     const vec3 toEnd = { target.x + direction.x * extra - ball.x, target.y + direction.y * extra - ball.y,
                          target.z + direction.z * extra - ball.z, 0.0f };
     const float squared = toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z;
-    const float distance = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
+    const float distance = rage::RefinedLength(squared);
 
     const gdGameData* const slots = MatchSlots();
     const float shortestTime = slots->m_fastestBallTravelTime;
@@ -349,7 +351,7 @@ void pongShot_LimitSpeed(void* header, float* speed, float* force) {
 }
 
 /**
- * pongPlayer_ReadSpinButtons @ 0x82191B10 | size: 0x414 (was pongPlayer_1B10_g)
+ * pongPlayer_ReadSpinButtons @ 0x82191B10 | size: 0x414
  *
  * Collects the four spin directions from the buttons 50 to 53 and the right
  * stick of a person, or from what the computer has chosen, and passes them on
@@ -443,11 +445,11 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
         player->m_isServeSpinReleased = 1;
         return;
     }
-    player->m_pSwingTracker->MoveBySpin(0, left, right, up, down);
+    player->m_pShotTarget->MoveBySpin(0, left, right, up, down);
 }
 
 /**
- * pongPlayer_UpdateTargetIntensity @ 0x82192AE0 | size: 0x1EC (was game_2AE0)
+ * pongPlayer_UpdateTargetIntensity @ 0x82192AE0 | size: 0x1EC
  *
  * Sets where the two intensities of the HUD go after a swing: m_targetIntensity
  * follows how much the last event changed the intensity of the point, and
@@ -487,7 +489,7 @@ void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung) {
 }
 
 /**
- * pongPlayer_SpendMeterForSwing @ 0x821937E0 | size: 0x284 (was pongPlayer_37E0_g)
+ * pongPlayer_SpendMeterForSwing @ 0x821937E0 | size: 0x284
  *
  * Takes the price of a swing in some hit zones off the meter; it depends on
  * how the levels at +0x1888 of the two players differ. What the meter does not
@@ -532,7 +534,7 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
 }
 
 /**
- * pongPlayer_RememberStick @ 0x82196180 | size: 0x140 (was pongPlayer_6180_g)
+ * pongPlayer_RememberStick @ 0x82196180 | size: 0x140
  *
  * Notes the direction of the left stick of a person when a swing starts, for
  * the change that pongPlayer_ForgetStick watches for.

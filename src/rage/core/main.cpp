@@ -10,6 +10,7 @@
 #include <cstdio>
 
 #include "crt/crt_internal.h"
+#include "rage/debug_log.h"
 #include "rage/sys_mem_simple_allocator.h"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/match_score.hpp"
@@ -29,7 +30,6 @@
 #include "xam/xapi.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);                // @ 0x8240E6D0, empty in the shipped game
 int rage_main_stub(void* argumentCount, void* arguments);   // @ 0x82186970
 }
 
@@ -39,7 +39,7 @@ extern void* g_pMatchData;                                  // @ 0x825EAB2C  the
 extern uint32_t g_ringBufferPrimarySize;                    // @ 0x825C9060
 extern uint32_t g_ringBufferSecondarySize;                  // @ 0x825C9064
 extern uint32_t g_ringBufferSegmentCount;                   // @ 0x825EB9E4
-extern bool g_unk_825EB9EC;                                 // @ 0x825EB9EC  bit 0 of the flags that make the device
+extern bool g_usesDoubleBuffer;                                 // @ 0x825EB9EC  bit 0 of the flags that make the device
 extern "C" int32_t g_dynamicBufferCount;                    // @ 0x825C9A6C
 extern "C" uint32_t g_prngState[2];                         // @ 0x825CA2C8  value, carry
 
@@ -143,7 +143,7 @@ static int GameMain() {
     g_ringBufferPrimarySize = 0x8000;
     g_ringBufferSecondarySize = static_cast<uint32_t>(ringBufferMegabytes) << 20;
     g_ringBufferSegmentCount = static_cast<uint32_t>(ringBufferSegments);
-    g_unk_825EB9EC = !s_noDoubleBufferOption.IsSet();
+    g_usesDoubleBuffer = !s_noDoubleBufferOption.IsSet();
     g_dynamicBufferCount = s_singleBufferVertsOption.IsSet() ? 1 : 4;
 
     // A second heap for the shell. The host's heap has no limits, so there it is not made.
@@ -190,8 +190,8 @@ static int GameMain() {
     params.m_demoText = nullptr;
     params.m_maxShaderPresets = 0x200;
     params.m_heap = hasHeap ? &heap : nullptr;
-    params.m_unk28 = 0x40;
-    params.m_unk2C = 4;
+    params.m_reservedAfterHeap = 0x40;
+    params.m_reservedAtEnd = 4;
     g_pShell = new pongShell;
     g_pShell->Start(&params);
     g_pShell->m_bUpdateEnabled = true;

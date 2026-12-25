@@ -12,9 +12,8 @@
 #include <cstring>
 
 #include "aud_text_file.hpp"
+#include "rage/debug_log.h"
 #include "rage/rage_string.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);                       // @ 0x8240E6D0, empty in this build
 
 namespace rage {
 
@@ -113,9 +112,9 @@ void xact2LoadEffects() {
 
             xaudSubmixDesc desc = {};
             desc.m_channels = 2;
-            desc.m_unk08 = 2;
+            desc.m_maxOutputs = 2;
             desc.m_numMapEntries = kNumEffectMapEntries;
-            desc.m_unk0A = 0;
+            desc.m_processingStage = 0;
             desc.m_pEffects = &effect.m_chain;
             desc.m_pOutputs = &outputs;
             xaudCreateSubmixVoice(&desc, &effect.m_pVoice);
@@ -181,9 +180,9 @@ void xact2CreateGlobalEffect(const char* pName) {
 
     xaudSubmixDesc desc = {};
     desc.m_channels = kSpeakerChannels;
-    desc.m_unk08 = 1;
+    desc.m_maxOutputs = 1;
     desc.m_numMapEntries = kSpeakerChannels;
-    desc.m_unk0A = 2;
+    desc.m_processingStage = 2;
     desc.m_pEffects = &effect.m_chain;
     desc.m_pOutputs = &outputs;
     xaudCreateSubmixVoice(&desc, &effect.m_pVoice);

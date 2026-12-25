@@ -16,7 +16,7 @@ using namespace pongGuest;
 
 extern const float g_kFloatMinusOne;                         // @ 0x825C5938  -1.0
 
-namespace pongnet { void FormatTime(char* text, float seconds); }        // @ 0x8239BE30
+void FormatTime(char* text, float seconds);        // @ 0x8239BE30
 
 namespace {
 
@@ -27,19 +27,19 @@ pongBallInstance* BallObject() {
 }  // namespace
 
 /**
- * pongNet_GetTimeText @ 0x82391510 | size: 0x5C (was pongPlayer_1510_g)
+ * pongNet_GetTimeText @ 0x82391510 | size: 0x5C
  *
  * The time of the match clock as text, for log lines.
  */
 const char* pongNet_GetTimeText(void* self) {
-    pongnet::NetTimedMessageSortedQueue* const clock = static_cast<pongnet::PongNet*>(self)->m_pClocks[pongnet::kMatchClock];
+    NetTimedMessageSortedQueue* const clock = static_cast<PongNet*>(self)->m_pClocks[kMatchClock];
     clock->m_formattedTime = clock->GetTime();
-    pongnet::FormatTime(clock->m_text, clock->m_formattedTime);
+    FormatTime(clock->m_text, clock->m_formattedTime);
     return clock->m_text;
 }
 
 /**
- * IsStretchedHit @ 0x821D6050 | size: 0xB0 (was pongPlayer_6050_p46)
+ * IsStretchedHit @ 0x821D6050 | size: 0xB0
  *
  * True for the hit zones 2, 3, 5, 7 and 8 and for those 8 higher.
  */
@@ -54,7 +54,7 @@ bool IsStretchedHit(int32_t shotType) {
 }
 
 /**
- * pongBall_GetSample @ 0x820D9420 | size: 0xD4 (was pongPlayer_9420_wrh)
+ * pongBall_GetSample @ 0x820D9420 | size: 0xD4
  *
  * Fills a snapshot of the ball: the match clock, its position and its velocity
  * (slot 4), with no angular velocity. The rotation is left alone.
@@ -75,7 +75,7 @@ bool pongBall_GetSample(void* /*unused*/, void* outSnapshot) {
 }
 
 /**
- * TimedBitSet_Copy @ 0x821D6D90 | size: 0x88 (was pongPlayer_6D90_p46)
+ * TimedBitSet_Copy @ 0x821D6D90 | size: 0x88
  *
  * Copies as many bits as `to` has, and the time.
  */

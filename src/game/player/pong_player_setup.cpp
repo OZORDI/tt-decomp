@@ -42,7 +42,7 @@ using namespace pongGuest;
 struct pongCreature;
 
 extern void*    g_pCameraMgr;              // @ 0x8260641C
-extern float    g_unk825C8104;             // @ 0x825C8104
+extern float    g_reservedLowestValue;     // @ 0x825C8104  never read
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern void*    g_messageSinks[256];       // @ 0x825F3868
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
@@ -53,7 +53,7 @@ extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
                                        unsigned int, unsigned int);          // @ 0x8214B8D8
 
-extern void pongCreature_EnlargeBound(void* creature);          // @ 0x820C56B0 (was game_56B0)
+extern void pongCreature_EnlargeBound(void* creature);          // @ 0x820C56B0
 
 namespace {
 
@@ -99,7 +99,7 @@ void SetIdentity(float (*matrix)[4]) {
 // ── Slot ────────────────────────────────────────────────────────────────────
 
 /**
- * pongPlayer_SetSlot @ 0x8218B6F0 | size: 0x3DC (was pongPlayer_B6F0_g)
+ * pongPlayer_SetSlot @ 0x8218B6F0 | size: 0x3DC
  *
  * Gives the player and everything that belongs to it the slot 0 or 1 (another
  * value keeps the old one), then resets and activates the player.
@@ -140,7 +140,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     ai->Reset();
 
     player->m_pMessageHandler->SetPlayer(player);
-    pongSwingTracker* const tracker = player->m_pSwingTracker;
+    shotTarget* const tracker = player->m_pShotTarget;
     tracker->m_pOwner = player;
 
     const AnimSkeleton* const skeleton = creature ? creature->m_skeleton : nullptr;
@@ -200,13 +200,13 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     tracker->m_stompEffect = static_cast<int32_t>(
         reinterpret_cast<uintptr_t>(g_pVibMgr->FindEffect("FootStompVibe")));
 
-    player->m_isServeStarted.Flush();
+    player->m_isServeStarted.Clear();
     player->m_rememberedRallySpeed = 1.0f;
     player->m_remembersStick = 1;
     player->m_rememberedServeSpeed = 0.65f;  // @ 0x825C8110
 }
 
-/** pongPlayer_StartCloth @ 0x8218BAD0 | size: 0x64 (was game_BAD0) */
+/** pongPlayer_StartCloth @ 0x8218BAD0 | size: 0x64 */
 void pongPlayer_StartCloth(pongPlayer* player) {
     pongCreature* const creature = player->m_creature;
     const int32_t slot = player->m_inputSlotIdx;
@@ -217,7 +217,7 @@ void pongPlayer_StartCloth(pongPlayer* player) {
 }
 
 /**
- * pongPlayer_ShowAccessories @ 0x8218BBE0 | size: 0xF8 (was pongPlayer_BBE0_g)
+ * pongPlayer_ShowAccessories @ 0x8218BBE0 | size: 0xF8
  *
  * Fades the accessories in (section non-zero) or out, at once in play mode 7.
  */
@@ -253,7 +253,7 @@ void pongPlayer_Activate(pongPlayer* player) {
         }
     }
 
-    const pongMessageSink* const sink = player;
+    const msgMsgSink* const sink = player;
     bool isRegistered = false;
     for (uint32_t i = 0; i < g_messageSinkCount && !isRegistered; ++i)
         isRegistered = g_messageSinks[i] == sink;
@@ -297,7 +297,7 @@ void pongPlayer_Deactivate(pongPlayer* player) {
     rage_DebugLog("EXIT pongPlayer::Deactivate()");
 }
 
-/** pongPlayer_AddToLevel @ 0x8218E890 | size: 0x90 (was game_E890) */
+/** pongPlayer_AddToLevel @ 0x8218E890 | size: 0x90 */
 void pongPlayer_AddToLevel(pongPlayer* player) {
     pongCreature_EnlargeBound(player->m_creature);
     for (int32_t i = 0; i < player->m_accessoryCount; ++i)
@@ -311,7 +311,7 @@ void pongPlayer_AddToLevel(pongPlayer* player) {
     }
 }
 
-/** pongPlayer_RemoveFromLevel @ 0x8218E920 | size: 0x188 (was game_E920) */
+/** pongPlayer_RemoveFromLevel @ 0x8218E920 | size: 0x188 */
 void pongPlayer_RemoveFromLevel(pongPlayer* player) {
     rage::phSimulator* const simulator = rage::phSimulator_Current();
     pongCreature* const creature = player->m_creature;
@@ -334,9 +334,9 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
 
 // ── Reset ───────────────────────────────────────────────────────────────────
 
-/** pongPlayer_Reset @ 0x8218BEE0 | size: 0x7AC (was pongPlayer_BEE0_g). Back to how a player is before a point. */
+/** pongPlayer_Reset @ 0x8218BEE0 | size: 0x7AC. Back to how a player is before a point. */
 void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
-    g_unk825C8104 = -3.40282347e+38f;
+    g_reservedLowestValue = -3.40282347e+38f;
     if (isFullReset) {
         player->m_isRemote = -1;
         player->m_networkIndex = -1;
@@ -367,7 +367,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
                 || pongPlayer_IsInAIBattle(player)) {
             aiPlayer* const ai = player->m_pActionState;
             ai->m_reactionStart    = 0.0f;
-            ai->m_unk4E3           = 0;
+            ai->m_reservedAfterCatchChosen = 0;
             ai->m_reactionTime     = 0.0f;
             ai->m_hasReadyPosition = 0;
             ai->m_isCatchPositionChosen = 0;
@@ -378,7 +378,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
     pongPlayer_ShowAccessories(player, 0);
     player->EndTrails(1);
-    pongSwingTracker* const tracker = player->m_pSwingTracker;
+    shotTarget* const tracker = player->m_pShotTarget;
     tracker->m_gridA.Clear();
     tracker->m_gridB.Clear();
 
@@ -420,9 +420,9 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_serveLockReason = 0;
     player->m_serveSpinLeft = 0.0f;
     player->m_serveSpinRight = 0.0f;
-    player->m_unk18C9 = 0;
+    player->m_reservedAfterServeFlag = 0;
     player->m_serveSpinUp = 0.0f;
-    player->m_unk18C8 = 0;
+    player->m_reservedServeFlag = 0;
     player->m_serveSpinDown = 0.0f;
     player->m_isServeTossed = 0;
     player->m_swingTypeStartTime = 0.0f;
@@ -451,11 +451,11 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     if (!g_pShell->m_bClearColor)
         pongPlayer_SetSide(player, MatchSlots()->m_bFarSide[player->m_inputSlotIdx]);
     player->m_pReticle->m_isVisible = 1;
-    player->m_isServeStarted.Flush();
+    player->m_isServeStarted.Clear();
 
     const uint8_t side = MatchSlots()->m_bFarSide[player->m_inputSlotIdx];
     player->m_isInSwPInit = 0;
-    pongSwingTracker* const grids = player->m_pSwingTracker;
+    shotTarget* const grids = player->m_pShotTarget;
     grids->m_gridA.Initialize(side, 1);
     grids->m_gridB.Initialize(side, 0);
     player->m_rememberedStickX = 0.0f;
@@ -472,7 +472,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_spinWheelSpeed = 10.0f;  // @ 0x825C8A50
     player->m_isAimingSwing = 0;
     player->m_stickHoldTime = 0.0f;
-    player->m_unk19EC = 0;
+    player->m_reservedAfterServeSpeed = 0;
     for (uint32_t offset = 0x40; offset < 0x1C0; offset += 0x40)
         SetIdentity(&FieldAt<float[4]>(player, offset));
     player->m_footSounds.Reset();

@@ -20,12 +20,25 @@ cmMachineRunner::cmMachineRunner(const char* pName, const uint32_t& allSlots) : 
 }
 
 cmMachineRunner::~cmMachineRunner() {
-    // The original forgets the parameters before it deletes them, so that memory is never freed (0x8216DF2C).
+    // The parts belong to someone else. The original forgets the parameters as well before it deletes them, so that
+    // memory is never freed (0x8216DF2C).
+    m_pPlant = nullptr;
+    m_pActions = nullptr;
+    m_pMachines = nullptr;
+    m_pParameters = nullptr;
+    m_pOperators = nullptr;
+    m_pConstants = nullptr;
+    m_data.m_pTuning = nullptr;
+    m_data.m_pProbes = nullptr;
+    m_data.m_pReporters = nullptr;
+    m_data.m_pCachedOperators = nullptr;
     m_data.m_pParameters = nullptr;
     delete m_data.m_pInput;
     delete m_data.m_pOutput;
     delete m_data.m_pParameters;
+    m_pRoot = nullptr;
     delete m_pValues;
+    m_pName = nullptr;
 }
 
 /** cmMachineRunner::SetPlant @ 0x82261868 | size: 0x2A8 */

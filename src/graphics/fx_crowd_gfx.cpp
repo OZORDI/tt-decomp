@@ -71,7 +71,7 @@ FXLConstant GetDirectionTo(const grcLight& light) {
 
 }  // namespace
 
-/** fxCrowdGfx::fxCrowdGfx @ 0x82385730 | size: 0x1D8 (was game_5730) */
+/** fxCrowdGfx::fxCrowdGfx @ 0x82385730 | size: 0x1D8 */
 fxCrowdGfx::fxCrowdGfx(const rage::ResourceMap& map)
     : m_slotList(m_slotList), m_boneCount(m_boneCount), m_pFrameMatrices{m_pFrameMatrices[0], m_pFrameMatrices[1]},
       m_pDrawable(m_pDrawable), m_pSkeleton(m_pSkeleton), m_visibleCount(0) {
@@ -90,7 +90,7 @@ fxCrowdGfx::fxCrowdGfx(const rage::ResourceMap& map)
     DisableShaderParameters();
 }
 
-/** fxCrowdGfx::~fxCrowdGfx @ 0x82385908 | size: 0x90 (was rage_5908) */
+/** fxCrowdGfx::~fxCrowdGfx @ 0x82385908 | size: 0x90 */
 fxCrowdGfx::~fxCrowdGfx() {
     delete m_pDrawable;
     m_pDrawable = nullptr;
@@ -151,7 +151,7 @@ void fxCrowdGfx::Render(int /*bucket*/) {
     SetVolumeFilter(true);
 }
 
-/** fxCrowdGfx::DrawPart @ 0x82385C88 | size: 0x1AC (was game_5C88_1) */
+/** fxCrowdGfx::DrawPart @ 0x82385C88 | size: 0x1AC */
 void fxCrowdGfx::DrawPart(grmShaderFx* pShader, const grmGeometry* pGeometry) {
     pShader->BeginDraw(0, true, 0);
     pShader->Bind(0);
@@ -182,7 +182,7 @@ void fxCrowdGfx::DrawPart(grmShaderFx* pShader, const grmGeometry* pGeometry) {
     pShader->EndDraw();
 }
 
-/** fxCrowdGfx::SetLights @ 0x82385E38 | size: 0x2F8 (was game_5E38) */
+/** fxCrowdGfx::SetLights @ 0x82385E38 | size: 0x2F8 */
 void fxCrowdGfx::SetLights() {
     constexpr int kLightCount = 3;
     const gdLevelData& level = GetLevel();
@@ -220,7 +220,7 @@ void fxCrowdGfx::SetLights() {
     g_pD3DDevice->m_dirtyVertexConstants |= 1ull << (63 - kAmbientRegister / 4);
 }
 
-/** fxCrowdGfx::FindVisibleSlots @ 0x82386130 | size: 0x178 (was LocomotionState_6130_fw) */
+/** fxCrowdGfx::FindVisibleSlots @ 0x82386130 | size: 0x178 */
 void fxCrowdGfx::FindVisibleSlots() {
     constexpr float kRadius = 1.0f;
     const cameraViewport& viewport =
@@ -242,7 +242,7 @@ void fxCrowdGfx::FindVisibleSlots() {
     });
 }
 
-/** fxCrowdGfx::DisableShaderParameters @ 0x823862A8 | size: 0xD8 (was rage_62A8) */
+/** fxCrowdGfx::DisableShaderParameters @ 0x823862A8 | size: 0xD8 */
 void fxCrowdGfx::DisableShaderParameters() {
     const char* const names[] = {"gCrowdWorld", "gCrowdViewProj", "gCrowdBones", "gLightPosDir",
                                  "gLightColor", "gLightType",     "gAmbient"};
@@ -256,7 +256,7 @@ void fxCrowdGfx::DisableShaderParameters() {
     }
 }
 
-/** fxCrowdGfx::SetPose @ 0x82386380 | size: 0xA4 (was LocomotionStateAnim_6380_g) */
+/** fxCrowdGfx::SetPose @ 0x82386380 | size: 0xA4 */
 void fxCrowdGfx::SetPose(const AnimFrame* pFrame) {
     AnimSkeleton_ApplyFrame(m_pSkeleton, pFrame);
     AnimSkeleton_CalcBoneMatrices(m_pSkeleton);

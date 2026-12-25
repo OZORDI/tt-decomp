@@ -6,6 +6,7 @@
  * in the string table and a default font is set, which never happens.
  */
 
+#include "rage/debug_log.h"
 #include "rage/font_tex.hpp"
 
 #include <cstdio>
@@ -15,8 +16,6 @@
 #include "rage/const_string.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 namespace rage {
 
@@ -30,7 +29,7 @@ struct CleanupCallback {
     void* m_object;             // +0x00  null: m_function is not a member
     void (*m_function)();       // +0x04
     void* m_argument;           // +0x08
-    int32_t m_unk0C;            // +0x0C
+    int32_t m_reserved;         // +0x0C  purpose unknown
 };
 
 /** Nothing in the game calls these. */
@@ -151,17 +150,17 @@ bool txtFontTex::Load(const char* name) {
     if (version != kVersion1 && version != kVersion101 && version != kVersion102) {
         rage_DebugLog("Version number on file '%s' is %0.2f; expected %0.2f", name, version, kVersion102);
     }
-    readInt(m_unk28);
-    readInt(m_unk2C);
-    readInt(m_unk30);
+    readInt(m_reservedAfterGlyphCounts);
+    readInt(m_reservedBeforeHalfExtent);
+    readInt(m_halfExtent);
     if (version >= kVersion101) {
-        readInt(m_unk34);
+        readInt(m_largestExtent);
     } else {
-        m_unk34 = m_unk30 * 2;
+        m_largestExtent = m_halfExtent * 2;
     }
     if (version >= kVersion102) {
-        readInt(m_unk38);
-        readInt(m_unk3C);
+        readInt(m_reservedAfterLargestExtent);
+        readInt(m_reservedBeforeShadow);
         for (int32_t& value : m_shadow) {
             readInt(value);
         }
@@ -172,12 +171,12 @@ bool txtFontTex::Load(const char* name) {
     for (int i = 0; i < m_glyphCount; ++i) {
         txtFontTexGlyph& glyph = m_glyphs[i];
         fiStreamBuf_ReadInts(stream, &glyph.m_character, 1);
-        fiStreamBuf_Read(stream, &glyph.m_unk04, 1);
-        fiStreamBuf_Read(stream, &glyph.m_unk05, 1);
-        fiStreamBuf_Read(stream, &glyph.m_unk06, 1);
-        fiStreamBuf_Read(stream, &glyph.m_unk07, 1);
-        fiStreamBuf_Read(stream, &glyph.m_unk08, 1);
-        fiStreamBuf_Read(stream, &glyph.m_unk09, 1);
+        fiStreamBuf_Read(stream, &glyph.m_reservedAfterCharacter, 1);
+        fiStreamBuf_Read(stream, &glyph.m_reservedBeforeExtent, 1);
+        fiStreamBuf_Read(stream, &glyph.m_extent, 1);
+        fiStreamBuf_Read(stream, &glyph.m_reservedAfterExtent, 1);
+        fiStreamBuf_Read(stream, &glyph.m_reservedBeforeOffset, 1);
+        fiStreamBuf_Read(stream, &glyph.m_extentOffset, 1);
     }
 
     int32_t textureCount;
@@ -214,12 +213,12 @@ bool txtFontTex::Load(const char* name) {
 
     int32_t largest = 0;
     for (int i = 0; i < m_glyphCount; ++i) {
-        const int32_t sum = m_glyphs[i].m_unk09 + m_glyphs[i].m_unk06;
+        const int32_t sum = m_glyphs[i].m_extentOffset + m_glyphs[i].m_extent;
         if (sum > largest) {
             largest = sum;
         }
     }
-    m_unk34 = largest;
+    m_largestExtent = largest;
 
     m_lastDirectGlyph = 0;
     for (int i = 0; i < m_glyphCount; ++i) {

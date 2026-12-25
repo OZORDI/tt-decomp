@@ -37,6 +37,7 @@
 #include "rage/misc/rage_cm_tuning_set.hpp"
 #include "rage/sys_param.hpp"
 #include "../cutscene/cutscene_manager.hpp"
+#include "rage/time_manager.hpp"
 
 using rage::cmTuningDiff;
 using rage::cmVec4;
@@ -53,7 +54,6 @@ extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinemati
 extern void* g_pActiveCamera;                // @ 0x8271A32C  ActiveCamera
 extern void* g_pIntensityMgr;                // @ 0x8271A308  plyrIntensityMgr
 extern sysParam g_forceSpectator;  // @ 0x825D1768
-extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [20] the speed of time
 extern "C" void rage_DebugLog(const char* format, ...);
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
@@ -153,10 +153,10 @@ float GetHeight(int side) {
 /** Where the player of a side aims, or zero without a player. */
 cmVec4 GetSwingTarget(int side) {
     const pongPlayer* const pPlayer = GetPlayer(side);
-    if (pPlayer == nullptr || pPlayer->m_pSwingTracker == nullptr) {
+    if (pPlayer == nullptr || pPlayer->m_pShotTarget == nullptr) {
         return cmVec4();
     }
-    const pongSwingGrid& grid = static_cast<const pongSwingTracker*>(pPlayer->m_pSwingTracker)->m_gridB;
+    const pongSwingGrid& grid = pPlayer->m_pShotTarget->m_gridB;
     return LoadVector(&grid.m_cells[3 * grid.m_column + grid.m_row].m_target.x);
 }
 
@@ -287,7 +287,7 @@ void CMtoCSAdapter::Reset() {
     m_trackingCentroid = {};
     m_isSideNegZ = false;
     m_isLineParityNegX = false;
-    m_unk142 = false;
+    m_reservedAfterParity = false;
     m_endPositions[0] = {};
     m_endPositions[1] = {};
     m_rootHeights[0] = 1.0f;
@@ -687,7 +687,7 @@ void CMtoCSAdapter::Update() {
     const auto isReplay = [pCinematics] { return pCinematics->m_state == pongCineCamMgr::kReplay; };
 
     if (m_swingTilt.m_isActive) {
-        m_swingTilt.m_time += g_frameTimer[2];
+        m_swingTilt.m_time += g_timeManager.m_frameTime;
         if (m_swingTilt.m_time >= m_swingTilt.m_fallTime + m_swingTilt.m_holdTime + m_swingTilt.m_riseTime) {
             m_swingTilt.m_time = 0.0f;
             m_swingTilt.m_isActive = false;
@@ -741,7 +741,7 @@ void CMtoCSAdapter::Update() {
     setBool(CAM_PARAM_CINE_CAM_ONESHOT, m_isOneshot);
 
     const gdReplayMgr* const pReplay = GetReplay();
-    setFloat(CAM_PARAM_TIMEWARP, pReplay->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(pReplay) : g_frameTimer[20]);
+    setFloat(CAM_PARAM_TIMEWARP, pReplay->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(pReplay) : g_timeManager.m_timeScale);
     setFloat(CAM_PARAM_REPLAY_BUFFER_TIME_REMAINING, GetReplayTimeRemaining(pReplay));
     setVector(CAM_PARAM_ANIM_BASE_VECTOR, m_animBaseVector);
     setFloat(CAM_PARAM_ANIM_TIME_OFFSET, m_startTime);
@@ -819,7 +819,7 @@ void CMtoCSAdapter::Update() {
     m_pCMCamera->m_pTuning->Update(cmVec4());
     rage::cmMachineRunner* const pMachine = m_pCMCamera->m_pMachine;
     pMachine->m_timeScale =
-        GetMatchTiming()->m_isTimeWarp ? 1.0f / g_frameTimer[20] : 1.0f;
+        GetMatchTiming()->m_isTimeWarp ? 1.0f / g_timeManager.m_timeScale : 1.0f;
     pMachine->Update();
     rage::cmSampleCamConfigurationState* const pState =
         static_cast<rage::cmSampleCamConfigurationState*>(pMachine->m_pPlant->m_pState);

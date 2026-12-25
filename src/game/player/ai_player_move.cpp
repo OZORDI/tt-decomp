@@ -53,7 +53,7 @@ bool IsReachableHeight(float y) {
 }  // namespace
 
 /**
- * aiPlayer::WalkTo @ 0x821A5DF8 | size: 0x1D0 (was pongPlayer_5DF8_g)
+ * aiPlayer::WalkTo @ 0x821A5DF8 | size: 0x1D0
  *
  * Keeps the target inside the area of the player. During a swing the player
  * stays where it is and Update tries again later; the result is false then.
@@ -87,7 +87,7 @@ bool aiPlayer::WalkTo(vec3* target, float timeLeft, float radius) {
 }
 
 /**
- * aiPlayer::AddPositionError @ 0x821A4580 | size: 0x180 (was pongPlayer_4580_g)
+ * aiPlayer::AddPositionError @ 0x821A4580 | size: 0x180
  *
  * The same distance, to a random side, on both axes.
  */
@@ -111,7 +111,7 @@ void aiPlayer::AddPositionError(vec3* position) const {
 }
 
 /**
- * aiPlayer::UpdateWander @ 0x821A3E20 | size: 0x380 (was pongPlayer_3E20_g)
+ * aiPlayer::UpdateWander @ 0x821A3E20 | size: 0x380
  *
  * Waiting for the serve of the opponent: a small step now and then.
  */
@@ -147,7 +147,7 @@ void aiPlayer::UpdateWander() {
 }
 
 /**
- * aiPlayer::UpdateReadyPosition @ 0x821A41A0 | size: 0x3E0 (was pongPlayer_41A0_g)
+ * aiPlayer::UpdateReadyPosition @ 0x821A41A0 | size: 0x3E0
  *
  * After its own shot the computer walks once to where it waits for the next one:
  * the rest position, further back after hard shots, or aside.
@@ -211,11 +211,11 @@ void aiPlayer::UpdateReadyPosition() {
     m_reactionStart = 0.0f;
     m_reactionTime = 0.0f;
     m_hasReadyPosition = 1;
-    m_unk4E3 = 0;
+    m_reservedAfterCatchChosen = 0;
 }
 
 /**
- * aiPlayer::ReconsiderReadyPosition @ 0x821A06F0 | size: 0x320 (was pongPlayer_06F0_g)
+ * aiPlayer::ReconsiderReadyPosition @ 0x821A06F0 | size: 0x320
  *
  * Every quarter of a second the decisiveness decides whether the computer
  * chooses its place again.
@@ -257,7 +257,7 @@ void aiPlayer::ReconsiderReadyPosition() {
 }
 
 /**
- * aiPlayer::UpdateCatchPosition @ 0x821A4700 | size: 0x170 (was pongPlayer_4700_g)
+ * aiPlayer::UpdateCatchPosition @ 0x821A4700 | size: 0x170
  *
  * Chooses once per shot where the ball is going to be hit.
  */
@@ -280,12 +280,12 @@ void aiPlayer::UpdateCatchPosition() {
     m_reactionStart = 0.0f;
     m_reactionTime = 0.0f;
     m_mustChooseCatchPosition = 0;
-    m_unk4E3 = 0;
+    m_reservedAfterCatchChosen = 0;
     m_isCatchPositionChosen = 1;
 }
 
 /**
- * aiPlayer::FindPositionsBesideBall @ 0x821A5758 | size: 0x260 (was pongPlayer_5758_g)
+ * aiPlayer::FindPositionsBesideBall @ 0x821A5758 | size: 0x260
  *
  * An arm's length to both sides of the ball at 30 depths, where the ball is
  * neither too low nor too high.
@@ -316,7 +316,7 @@ void aiPlayer::FindPositionsBesideBall() {
     m_rightPositionCount = rightCount;
 }
 
-/** aiPlayer::ChooseNearestPosition @ 0x821A59B8 | size: 0x218 (was pongPlayer_59B8_wrh). Fills m_catchPositions. */
+/** aiPlayer::ChooseNearestPosition @ 0x821A59B8 | size: 0x218. Fills m_catchPositions. */
 const vec3* aiPlayer::ChooseNearestPosition() {
     static vec3 position;       // @ 0x8271B260
     position = {};
@@ -355,7 +355,7 @@ const vec3* aiPlayer::ChooseNearestPosition() {
 }
 
 /**
- * aiPlayer::ChooseOnFurtherSide @ 0x821A5BD0 | size: 0x228 (was pongPlayer_5BD0_wrh)
+ * aiPlayer::ChooseOnFurtherSide @ 0x821A5BD0 | size: 0x228
  *
  * The choice of a bad computer. It compares the sides the wrong way round: the
  * result is the nearest position on the side that is further away.

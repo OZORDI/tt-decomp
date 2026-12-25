@@ -27,7 +27,7 @@ class hudLogosScreen;
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Context of the credits screen, 0x20 bytes.  [vtables @ 0x8205EE04, sink 0x8205EE6C] */
-class pongCreditsContext : public pongContextBase, public pongMessageSink {
+class pongCreditsContext : public pongContextBase, public msgMsgSink {
 public:
     pongCreditsContext() { RegisterMessageSink(this); }     // expanded inline in pongCreditsState::Init
     ~pongCreditsContext() override;                 // [0]  @ 0x82309C38; second base @ 0x8230A310
@@ -86,7 +86,7 @@ private:
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Context of the dialog box, 0x24 bytes.  [vtables @ 0x8205F31C, sink 0x8205F384] */
-class pongDialogContext : public pongContextBase, public pongMessageSink {
+class pongDialogContext : public pongContextBase, public msgMsgSink {
 public:
     ~pongDialogContext() override;                  // [0]  @ 0x8230C7A0; second base @ 0x8230CF88
     bool OnActivate() override;                     // [11] @ 0x82308A70 (shared with the pause context)
@@ -166,7 +166,7 @@ public:
 
     pongLogosState* m_pState;                       // +0x14
     hudLogosScreen* m_pHud = nullptr;               // +0x18
-    uint8_t m_unk1C = 1;                            // +0x1C
+    uint8_t m_reservedFlag = 1;                     // +0x1C  purpose unknown; only ever set
 };
 
 // ── pongLogosState  [vtable @ 0x8205E51C] ──────────────────────────

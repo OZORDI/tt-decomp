@@ -14,13 +14,12 @@
 #include "../game/pong_controls.hpp"
 #include "localized_text.hpp"
 #include "rage/data/at_string_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/swf_definitions.hpp"
 
 // Sound manager. Only the field passed back to it below is known here.
 extern void* g_pAudioManager;                       // @ 0x82606410  the sound manager
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -78,7 +77,7 @@ hudCredits::hudCredits()
       m_bHasCheered(0),
       m_bFirstEnter(1),
       m_bShowBackPrompt(0),
-      m_unk9C(0),
+      m_reservedFlag(0),
       m_offset(0.0f),
       m_speed(0.0f),
       m_height(0.0f),
@@ -247,7 +246,7 @@ void hudCredits::OnEnter() {
         FlashLock lock(this);
         m_bLeaveRequested = 0;
         m_bHasCheered = 0;
-        m_unk9C = 0;
+        m_reservedFlag = 0;
         m_offset = m_pSettings->m_initialOffset;
         m_speed = m_pSettings->m_initialSpeed;
 

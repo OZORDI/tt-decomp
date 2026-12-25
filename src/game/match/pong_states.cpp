@@ -11,6 +11,7 @@
 #include "../../ui/hud.hpp"
 #include "ui/movies.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/match/event_targets.hpp"
 
 
 extern int g_creditsScreenVersion;                  // @ 0x82606520  "CreditsScreen" in versions.xml
@@ -62,7 +63,7 @@ void pongCreditsContext::OnUpdate() {
         return;
     }
 
-    fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
+    g_pShell->SetNextState(GAME_STATE_FRONTEND);
 
     if (!g_pScreenTransitions->IsRunning()) {
         g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
@@ -137,7 +138,7 @@ void pongCreditsState::Init() {
 
 /** pongCreditsState::onEnterState @ 0x8230A150 | size: 0x114 */
 void pongCreditsState::onEnterState(int previousState) {
-    SendContextMessage(msgGame::kEnterCredits, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kEnterCredits, kEventSendNow, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 1;
     }
@@ -158,14 +159,14 @@ void pongCreditsState::onEnterState(int previousState) {
         break;
     default:
         rage_DebugLog("Entering credits state from invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
+                      m_pMachine->GetStateName(previousState), previousState);
         break;
     }
 }
 
 /** pongCreditsState::onExitState @ 0x8230A268 | size: 0xA4 */
 void pongCreditsState::onExitState(int nextState) {
-    SendContextMessage(msgGame::kExitCredits, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kExitCredits, kEventSendNow, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 0;
     }
@@ -178,7 +179,7 @@ void pongCreditsState::onExitState(int nextState) {
         break;
     default:
         rage_DebugLog("Exiting credits state to invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
+                      m_pMachine->GetStateName(nextState), nextState);
         break;
     }
 }

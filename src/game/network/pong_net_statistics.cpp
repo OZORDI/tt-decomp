@@ -8,10 +8,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_remote_player.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
-namespace pongnet {
+#include "rage/debug_log.h"
 
 namespace {
 
@@ -92,5 +89,3 @@ void WriteRelativeScore(rage::rlStatsWriter& writer, Gamer* gamer, int32_t score
     writer.WriteRelativeScore(&GetSession(0)->GetOnlineSession(), gamer->GetId(), score, team);
     rage_DebugLog("Relative score for %s (peerIndex=%d) is %d", gamer->GetName(), team, score);
 }
-
-} // namespace pongnet

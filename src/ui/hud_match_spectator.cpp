@@ -20,12 +20,10 @@
 #include "hud_match_internal.hpp"
 
 using namespace hudMatch;
-using pongnet::Field;
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
 extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
-extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern int32_t ActiveCamera_GetShot(void* activeCamera);       // @ 0x821E7D90  number of the camera shot
 extern int32_t NextCameraShot(int32_t shot);                    // @ 0x821E7F48
@@ -56,7 +54,7 @@ void PlaySelectSound() {
 /** Neither a replay nor a scene is shown and nothing is loaded. Expanded inline in the original. */
 bool IsQuiet() {
     return g_pReplayMgr->m_state != gdReplayMgr::kPlaying
-           && !g_pCutScenePlayer->m_isPlaying && !pongnet::PongNet::Get()->m_loadingThread.IsActive();
+           && !g_pCutScenePlayer->m_isPlaying && !PongNet::Get()->m_loadingThread.IsActive();
 }
 
 bool IsSystemUIOpen() {
@@ -88,7 +86,7 @@ void hudHUD::SetSpectatorMode(int mode) {
     GetFlashContext()->SetInt("SPECTATOR_MODE", m_spectatorMode != SPECTATOR_NONE ? 1 : 0);
 }
 
-/** hudHUD::SetUpSpectator @ 0x822F8750 | size: 0x4F0 (was SinglesNetworkClient_8750_g) */
+/** hudHUD::SetUpSpectator @ 0x822F8750 | size: 0x4F0 */
 void hudHUD::SetUpSpectator() {
     constexpr int kNotInAMatch = 3;         // value of gdGameData::m_systemLinkRole
 
@@ -98,7 +96,7 @@ void hudHUD::SetUpSpectator() {
     GetFlashContext()->SetInt("gamesPerMatch", gamesToWin);
     GetFlashContext()->SetInt("reset", 1);
 
-    if (pongnet::PongNet::Get()->m_clientIndex == pongnet::PongNet::kSpectator
+    if (PongNet::Get()->m_clientIndex == PongNet::kSpectator
         && g_pGameData->m_systemLinkRole != kNotInAMatch) {
         const netGamerId* const gamers = GetSpectatorClient()->m_gamers;
         const int session = g_pLiveManager->IsLocalGamerWatching() ? 1 : 0;
@@ -145,7 +143,7 @@ int hudHUD::GetPageForSelection(int page, int canSpectatePage) {
     return canSpectate.ToBool() ? canSpectatePage : page;
 }
 
-/** hudHUD::FindSpectatorPage @ 0x822F7998 | size: 0x3D8 (was SinglesNetworkClient_7998_g). -1 for no change. */
+/** hudHUD::FindSpectatorPage @ 0x822F7998 | size: 0x3D8. -1 for no change. */
 int hudHUD::FindSpectatorPage() {
     constexpr int kKeepPage = -1;
 
@@ -202,7 +200,7 @@ int hudHUD::FindSpectatorPage() {
     return kKeepPage;
 }
 
-/** hudHUD::ChangeSpectatorPage @ 0x822F8530 | size: 0x220 (was SinglesNetworkClient_8530_g) */
+/** hudHUD::ChangeSpectatorPage @ 0x822F8530 | size: 0x220 */
 void hudHUD::ChangeSpectatorPage(int oldPage, int newPage) {
     // These two lie over the page that was there before.
     if (oldPage == SPECTATOR_PAGE_XBOX_360_HUD_SHOWN || oldPage == SPECTATOR_PAGE_PAUSED) {
@@ -228,7 +226,7 @@ void hudHUD::ChangeSpectatorPage(int oldPage, int newPage) {
     ReplacePage(newPage);
 }
 
-/** hudHUD::UpdateSpectator @ 0x822F7D70 | size: 0x4D8 (was SinglesNetworkClient_7D70_g) */
+/** hudHUD::UpdateSpectator @ 0x822F7D70 | size: 0x4D8 */
 void hudHUD::UpdateSpectator() {
     MatchFlashLock lock(this);
     const int newPage = FindSpectatorPage();
@@ -314,7 +312,7 @@ void hudHUD::UpdateSpectator() {
     }
 }
 
-/** hudHUD::ShowGamerCard @ 0x822F8248 | size: 0x218 (was SinglesNetworkClient_8248_g). Of the chosen player. */
+/** hudHUD::ShowGamerCard @ 0x822F8248 | size: 0x218. Of the chosen player. */
 bool hudHUD::ShowGamerCard() {
     constexpr int kNotInAMatch = 3;         // value of gdGameData::m_systemLinkRole
 
@@ -327,7 +325,7 @@ bool hudHUD::ShowGamerCard() {
     if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION) {
         const SpectatorNetworkClient* const client = GetSpectatorClient();
         const int session = g_pLiveManager->IsLocalGamerWatching() ? 1 : 0;
-        if (pongnet::PongNet::Get()->m_clientIndex != pongnet::PongNet::kSpectator
+        if (PongNet::Get()->m_clientIndex != PongNet::kSpectator
             || g_pGameData->m_systemLinkRole == kNotInAMatch) {
             return false;
         }
@@ -337,7 +335,7 @@ bool hudHUD::ShowGamerCard() {
     return false;
 }
 
-/** hudHUD::ChangeCamera @ 0x822F8460 | size: 0xD0 (was pg_8460_g). Each shot is used from both sets. */
+/** hudHUD::ChangeCamera @ 0x822F8460 | size: 0xD0. Each shot is used from both sets. */
 void hudHUD::ChangeCamera() {
     ActiveCamera* const camera = static_cast<ActiveCamera*>(g_pActiveCamera);
     const int32_t shot = ActiveCamera_GetShot(camera);
@@ -353,7 +351,7 @@ void hudHUD::ChangeCamera() {
     sounds->Play2dSound("HUD:CAMERA_CHANGE", sounds->m_pHudGroup, 0, 1.0f, 0.0f);
 }
 
-/** hudHUD::AllowsPause @ 0x822F8C40 | size: 0xD0 (was SinglesNetworkClient_8C40_g) */
+/** hudHUD::AllowsPause @ 0x822F8C40 | size: 0xD0 */
 bool hudHUD::AllowsPause() {
     if (ReadVariable("showOnlineTourneyResults") != RESULTS_SHOWN) {
         return true;
@@ -369,82 +367,82 @@ bool hudHUD::AllowsPause() {
 // Variables of the movie
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** hudHUD::SetResults @ 0x822F5458 | size: 0x90 (was SinglesNetworkClient_5458_g) */
+/** hudHUD::SetResults @ 0x822F5458 | size: 0x90 */
 void hudHUD::SetResults(int results) {
     SetVariable("showOnlineTourneyResults", results);
 }
 
-/** hudHUD::GetResults @ 0x822F54E8 | size: 0x50 (was SinglesNetworkClient_54E8_g) */
+/** hudHUD::GetResults @ 0x822F54E8 | size: 0x50 */
 int hudHUD::GetResults() {
     return ReadVariable("showOnlineTourneyResults");
 }
 
-/** hudHUD::ShowPromptA @ 0x822F5628 | size: 0x128 (was SinglesNetworkClient_5628_g) */
+/** hudHUD::ShowPromptA @ 0x822F5628 | size: 0x128 */
 void hudHUD::ShowPromptA(const char* text) {
     ShowText("sm_promptA_isvisble", "t_sm_a_prompt", m_promptA, text);
 }
 
-/** hudHUD::ShowPromptB @ 0x822F5750 | size: 0x128 (was SinglesNetworkClient_5750_g) */
+/** hudHUD::ShowPromptB @ 0x822F5750 | size: 0x128 */
 void hudHUD::ShowPromptB(const char* text) {
     ShowText("sm_promptB_isvisble", "t_sm_b_prompt", m_promptB, text);
 }
 
-/** hudHUD::ShowPromptX @ 0x822F5878 | size: 0x128 (was SinglesNetworkClient_5878_g) */
+/** hudHUD::ShowPromptX @ 0x822F5878 | size: 0x128 */
 void hudHUD::ShowPromptX(const char* text) {
     ShowText("sm_promptX_isvisble", "t_sm_x_prompt", m_promptX, text);
 }
 
-/** hudHUD::ShowPromptY @ 0x822F59A0 | size: 0x128 (was SinglesNetworkClient_59A0_g) */
+/** hudHUD::ShowPromptY @ 0x822F59A0 | size: 0x128 */
 void hudHUD::ShowPromptY(const char* text) {
     ShowText("sm_promptY_isvisble", "t_sm_y_prompt", m_promptY, text);
 }
 
-/** hudHUD::ShowNoSpectate @ 0x822F5AC8 | size: 0x128 (was SinglesNetworkClient_5AC8_g) */
+/** hudHUD::ShowNoSpectate @ 0x822F5AC8 | size: 0x128 */
 void hudHUD::ShowNoSpectate(const char* text) {
     ShowText("sm_no_spectate_isvisble", "t_cannot_spectate", m_noSpectateText, text);
 }
 
-/** hudHUD::ShowLogo @ 0x822F5BF0 | size: 0x90 (was SinglesNetworkClient_5BF0_g) */
+/** hudHUD::ShowLogo @ 0x822F5BF0 | size: 0x90 */
 void hudHUD::ShowLogo() {
     SetVariable("sm_logo_isvisble", 1);
 }
 
-/** hudHUD::ShowDisplay @ 0x822F5C80 | size: 0x90 (was SinglesNetworkClient_5C80_g) */
+/** hudHUD::ShowDisplay @ 0x822F5C80 | size: 0x90 */
 void hudHUD::ShowDisplay() {
     SetVariable("toggle_HUD", 0);
 }
 
-/** hudHUD::HidePromptA @ 0x822F5D10 | size: 0x90 (was SinglesNetworkClient_5D10_g) */
+/** hudHUD::HidePromptA @ 0x822F5D10 | size: 0x90 */
 void hudHUD::HidePromptA() {
     SetVariable("sm_promptA_isvisble", 0);
 }
 
-/** hudHUD::HidePromptB @ 0x822F5DA0 | size: 0x90 (was SinglesNetworkClient_5DA0_g) */
+/** hudHUD::HidePromptB @ 0x822F5DA0 | size: 0x90 */
 void hudHUD::HidePromptB() {
     SetVariable("sm_promptB_isvisble", 0);
 }
 
-/** hudHUD::HidePromptX @ 0x822F5E30 | size: 0x90 (was SinglesNetworkClient_5E30_g) */
+/** hudHUD::HidePromptX @ 0x822F5E30 | size: 0x90 */
 void hudHUD::HidePromptX() {
     SetVariable("sm_promptX_isvisble", 0);
 }
 
-/** hudHUD::HidePromptY @ 0x822F5EC0 | size: 0x90 (was SinglesNetworkClient_5EC0_g) */
+/** hudHUD::HidePromptY @ 0x822F5EC0 | size: 0x90 */
 void hudHUD::HidePromptY() {
     SetVariable("sm_promptY_isvisble", 0);
 }
 
-/** hudHUD::HideNoSpectate @ 0x822F5F50 | size: 0x90 (was SinglesNetworkClient_5F50_g) */
+/** hudHUD::HideNoSpectate @ 0x822F5F50 | size: 0x90 */
 void hudHUD::HideNoSpectate() {
     SetVariable("sm_no_spectate_isvisble", 0);
 }
 
-/** hudHUD::HideLogo @ 0x822F5FE0 | size: 0x90 (was SinglesNetworkClient_5FE0_g) */
+/** hudHUD::HideLogo @ 0x822F5FE0 | size: 0x90 */
 void hudHUD::HideLogo() {
     SetVariable("sm_logo_isvisble", 0);
 }
 
-/** hudHUD::ToggleDisplay @ 0x822F6070 | size: 0xC0 (was SinglesNetworkClient_6070_g) */
+/** hudHUD::ToggleDisplay @ 0x822F6070 | size: 0xC0 */
 void hudHUD::ToggleDisplay() {
     MatchFlashLock lock(this);
     const int isHidden = ReadVariable("toggle_HUD");
@@ -455,7 +453,7 @@ void hudHUD::ToggleDisplay() {
 // Others in the session
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** hudHUD::ShowWaitingForPlayer @ 0x822F4F70 | size: 0x228 (was SinglesNetworkClient_4F70_g) */
+/** hudHUD::ShowWaitingForPlayer @ 0x822F4F70 | size: 0x228 */
 void hudHUD::ShowWaitingForPlayer(bool isShown) {
 
     MatchFlashLock lock(this);
@@ -469,7 +467,7 @@ void hudHUD::ShowWaitingForPlayer(bool isShown) {
     char genericName[kLongTextSize];
     const char* name = nullptr;
     if (g_pGameData->IsInOnlineSession() && g_pGameData->m_systemLinkRole == 0
-        && pongnet::GetGamerRole(pongnet::GetLocalGamer()) == 0) {
+        && GetGamerRole(GetLocalGamer()) == 0) {
         const int32_t opponent = g_pLiveManager->m_opponentPlayer;
         if (Gamer* const gamer = g_pLiveManager->GetSessionGamer(0, opponent)) {
             name = gamer->GetName();
@@ -487,7 +485,7 @@ void hudHUD::ShowWaitingForPlayer(bool isShown) {
     GetFlashContext()->SetString("t_waiting", text);
 }
 
-/** hudHUD::UpdateWaiting @ 0x822F74A0 | size: 0x258 (was SinglesNetworkClient_74A0_g) */
+/** hudHUD::UpdateWaiting @ 0x822F74A0 | size: 0x258 */
 void hudHUD::UpdateWaiting() {
     constexpr int kTextLimit = 0x80;
 
@@ -500,7 +498,7 @@ void hudHUD::UpdateWaiting() {
         if (!g_watchList.CanWatch()) {
             text = WAITING_TO_FINISH;
             stringId = "stxt_waiting_to_finish";
-        } else if (pongnet::IsSessionGamer(pongnet::GetLocalGamer())) {
+        } else if (IsSessionGamer(GetLocalGamer())) {
             text = WAITING_CHOOSE_INTERNAL;
             stringId = "stxt_choose_match_internal";
         } else {
@@ -524,7 +522,7 @@ void hudHUD::UpdateWaiting() {
     m_bWaitingShown = isWaiting;
 }
 
-/** hudHUD::UpdateDroppedPlayers @ 0x822F6F88 | size: 0x218 (was SinglesNetworkClient_6F88_g) */
+/** hudHUD::UpdateDroppedPlayers @ 0x822F6F88 | size: 0x218 */
 void hudHUD::UpdateDroppedPlayers() {
     constexpr float kSecondsPerName = 2.0f;
 
@@ -554,7 +552,7 @@ void hudHUD::UpdateDroppedPlayers() {
     }
 }
 
-/** hudHUD::UpdateSpectatorCount @ 0x822F71A0 | size: 0x218 (was SinglesNetworkClient_71A0_g) */
+/** hudHUD::UpdateSpectatorCount @ 0x822F71A0 | size: 0x218 */
 void hudHUD::UpdateSpectatorCount() {
     if (!m_bSpectatorsChanged || !IsQuiet()) {
         return;
@@ -563,12 +561,12 @@ void hudHUD::UpdateSpectatorCount() {
     m_bSpectatorsChanged = false;
 
     int count = 0;
-    const rage::snSession* const session = pongnet::GetSession(1);
+    const rage::snSession* const session = GetSession(1);
     if (session->GetFirstGamer() != nullptr) {
-        Gamer* const firstGamer = pongnet::ToGamer(session->GetFirstGamer());
-        for (Gamer* const gamer : pongnet::SessionGamers(session)) {
-            if (pongnet::GetGamerRole(gamer) != pongnet::kRolePlayer
-                && pongnet::GetTournamentMatch(firstGamer) == pongnet::GetTournamentMatch(gamer)) {
+        Gamer* const firstGamer = ToGamer(session->GetFirstGamer());
+        for (Gamer* const gamer : SessionGamers(session)) {
+            if (GetGamerRole(gamer) != kRolePlayer
+                && GetTournamentMatch(firstGamer) == GetTournamentMatch(gamer)) {
                 ++count;
             }
         }
@@ -579,22 +577,22 @@ void hudHUD::UpdateSpectatorCount() {
     }
 }
 
-/** hudHUD::OnSessionEvent @ 0x822F5198 | size: 0x258 (was PongNetRoundRobinCoordinator_5198_g) */
+/** hudHUD::OnSessionEvent @ 0x822F5198 | size: 0x258 */
 void hudHUD::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification) {
     if (code != rage::kSnGamerAdded && code != rage::kSnGamerRemoved) {
         return;
     }
-    if (session == pongnet::GetSession(1)) {
+    if (session == GetSession(1)) {
         m_bSpectatorsChanged = true;
         return;
     }
-    if (code != rage::kSnGamerRemoved || session != pongnet::GetSession(0)) {
+    if (code != rage::kSnGamerRemoved || session != GetSession(0)) {
         return;
     }
 
     // Tells who of the others has left. For the opponent there is a dialog.
     const auto* const event = dynamic_cast<rage::snNotifyGamerRemoved*>(notification);
-    Gamer* const gamer = pongnet::ToGamer(event->m_pGamer);
+    Gamer* const gamer = ToGamer(event->m_pGamer);
     const char* const name = gamer->GetName();
     if (gamer->IsLocal() || name[0] == '\0') {
         return;
@@ -612,7 +610,7 @@ void hudHUD::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, r
 
 /** hudHUD::OnNetMessage @ 0x822F53F0 | size: 0x68 */
 uint32_t hudHUD::OnNetMessage(const rage::rlPeerAddress& /*from*/, int /*connection*/, rage::netBitBuffer& message) {
-    if (message.GetHeaderValue14() != GamerUpdateMessage::s_type.m_id) {
+    if (message.GetMessageType() != GamerUpdateMessage::s_type.m_id) {
         return rage::kMessageIgnored;
     }
     m_bSpectatorsChanged = true;

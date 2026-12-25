@@ -19,20 +19,16 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_network.hpp"
+#include "rage/debug_log.h"
 #include "rage/network/netBBAllocator.hpp"
+#include "rage/sys_thread.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern "C" {
 extern int32_t g_screenWidth;         // 1 in the image, meaning unknown
 
-void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);  // @ 0x82566D28 (was xam_6D28_g), CreateSemaphore
-uint32_t rage_RegisterThread(void* function, void* argument, uint32_t stackSize, int32_t priority,
-                             const char* name, uint32_t unk8, uint32_t unk9);                  // @ 0x82187FD0
+void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);  // @ 0x82566D28, CreateSemaphore
 }
-
-namespace pongnet {
 
 namespace {
 
@@ -65,7 +61,7 @@ NetLoadingThread::NetLoadingThread()
     : m_hLock(CreateSemaphoreA(nullptr, 1, 1, nullptr)),
       m_hStart(CreateSemaphoreA(nullptr, 0, 1, nullptr)) {
     constexpr int kPriority = 8;
-    rage_RegisterThread(reinterpret_cast<void*>(&ThreadMain), this, static_cast<uint32_t>(m_stackSize),
+    rage_RegisterThread(&ThreadMain, this, static_cast<uint32_t>(m_stackSize),
                         kPriority, "NetLoadingThread__Thread", 1, 0);
 }
 
@@ -117,7 +113,7 @@ NetLoadingThread::~NetLoadingThread() {
     }
     sysIpcHandle_Close(m_hStart);
     sysIpcHandle_Close(m_hLock);
-    sysMemAllocator_Free(m_unk0C);
+    sysMemAllocator_Free(m_pReservedMemory);
 }
 
 /** NetLoadingThread::ThreadMain @ 0x823D1320 | size: 0x18 */
@@ -146,7 +142,7 @@ PongNet::PongNet()
     : m_pTuning(new NetTuningData),
       m_pMainClock(new NetTimer),
       m_pBallHits(new NetBallHitManager),
-      m_unk44(static_cast<float>(g_screenWidth) - 200.0f) {
+      m_reservedAfterLoadingState(static_cast<float>(g_screenWidth) - 200.0f) {
     for (NetTimedMessageSortedQueue*& clock : m_pClocks) {
         clock = new NetTimedMessageSortedQueue;
         clock->SetSource(m_pMainClock);
@@ -214,7 +210,7 @@ void PongNet::Init() {
         client->SetCallbacks(onActive, onReset);
     }
     ApplyInitialPolicies();
-    m_pUnk50 = rage_Alloc(1);
+    m_pReservedByte = rage_Alloc(1);
     IsNetworkReady() = true;
 }
 
@@ -230,8 +226,8 @@ void PongNet::Shutdown() {
     g_pLiveManager = nullptr;
 
     if (IsNetworkReady()) {
-        rage_free(m_pUnk50);
-        m_pUnk50 = nullptr;
+        rage_free(m_pReservedByte);
+        m_pReservedByte = nullptr;
         delete m_pGameModes;
         m_pGameModes = nullptr;
         for (LogicNetworkClient*& client : m_pClients) {
@@ -391,5 +387,3 @@ void PongNet::SetConnectionPolicies(int connection, bool isSpectator) {
     }
     GetConnections()->SetConnectionPolicies(connection, policies->m_values);
 }
-
-} // namespace pongnet

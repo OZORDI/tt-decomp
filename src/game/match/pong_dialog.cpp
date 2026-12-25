@@ -10,6 +10,7 @@
 
 #include "../../ui/hud.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/match/event_targets.hpp"
 
 extern int g_dialogMenuVersion;             // @ 0x82606514  "DialogMenu" in versions.xml
 extern hudDialog* g_pHudDialog;             // @ 0x82606628
@@ -68,7 +69,7 @@ void pongDialogContext::OnUpdate() {
     if (m_pHud != nullptr) {
         m_pHud->Update();
         if (m_pHud->PollFinished()) {
-            fsmMachine_SetNextState(g_pShell, m_returnState);
+            g_pShell->SetNextState(m_returnState);
         }
     }
 }
@@ -160,7 +161,7 @@ void pongDialogState::Init() {
 
 /** pongDialogState::onEnterState @ 0x8230CDD0 | size: 0xFC */
 void pongDialogState::onEnterState(int previousState) {
-    SendContextMessage(msgGame::kEnterDialog, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kEnterDialog, kEventSendNow, 0, 0);
 
     m_bWasDialogOpen = IsDialogOpen();
     if (!m_bWasDialogOpen) {
@@ -172,7 +173,7 @@ void pongDialogState::onEnterState(int previousState) {
 
     if (!CanDialogCover(previousState)) {
         rage_DebugLog("Entering dialog state from invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
+                      m_pMachine->GetStateName(previousState), previousState);
         return;
     }
 
@@ -187,7 +188,7 @@ void pongDialogState::onEnterState(int previousState) {
 
 /** pongDialogState::onExitState @ 0x8230CED0 | size: 0xB4 */
 void pongDialogState::onExitState(int nextState) {
-    SendContextMessage(msgGame::kExitDialog, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kExitDialog, kEventSendNow, 0, 0);
 
     if (!m_bWasDialogOpen) {
         IsDialogOpen() = 0;
@@ -195,7 +196,7 @@ void pongDialogState::onExitState(int nextState) {
 
     if (!CanDialogCover(nextState)) {
         rage_DebugLog("Exiting dialog state to invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
+                      m_pMachine->GetStateName(nextState), nextState);
         return;
     }
     GetContextManager()->Pop();

@@ -20,11 +20,8 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_session.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
-using pongnet::PongNet;
-using pongnet::PooledMessage;
+#include "rage/debug_log.h"
+#include "game/match/event_targets.hpp"
 
 namespace {
 
@@ -55,13 +52,13 @@ void SinglesNetworkClient::SetSpectatorCutoff(float matchSeconds) {
     const float cutoff = PongNet::Get()->m_pTuning->m_spectatorJoinCutoff;
     if (matchSeconds > cutoff) {
         const TimerAlert alert(cutoff, {&OnSpectatorCutoff, 0, this, &TimerCallback::InvokePlain});
-        static_cast<MatchScore*>(pongnet::GetMatch())->m_timer.SetAlert(&alert);
+        static_cast<MatchScore*>(GetMatch())->m_timer.SetAlert(&alert);
     }
 }
 
 /** SinglesNetworkClient::OnSpectatorCutoff @ 0x82396518 | size: 0x18 */
 void SinglesNetworkClient::OnSpectatorCutoff(void* /*client*/) {
-    pongnet::PostEvent(msgNet::kSpectatorCutOff, 0x40);
+    PostEvent(msgNet::kSpectatorCutOff, kEventSendNow);
 }
 
 /** SinglesNetworkClient::IsRankedSession @ 0x82396530 | size: 0x68 */
@@ -71,8 +68,6 @@ bool SinglesNetworkClient::IsRankedSession() {
 }
 
 // ── Messages that wait in the match clock ───────────────────────────────────
-
-namespace pongnet {
 
 /** PongNet::FindPendingHitMessage @ 0x82399478 | size: 0x78 */
 PongNetMessage* PongNet::FindPendingHitMessage() {
@@ -98,8 +93,6 @@ void RemovePendingReadyToServe(NetTimedMessageSortedQueue* clock, bool use) {
 uint8_t NetworkIndex(int playerIndex) {
     return static_cast<uint8_t>(GetPlayer(playerIndex)->m_networkIndex);
 }
-
-} // namespace pongnet
 
 // ── SinglesNetworkClient: life ──────────────────────────────────────────────
 
@@ -127,9 +120,9 @@ bool SinglesNetworkClient::Start(gmLogic* logic, int state) {
 void SinglesNetworkClient::Update() {
     m_acks.Update();
 
-    const NetTuningData* tuning = pongnet::GetNetworkTuning();
+    const NetTuningData* tuning = GetNetworkTuning();
     if (m_state == kClient && m_connection != kNoConnection &&
-        pongnet::GetClock()->m_timeSinceSync > tuning->m_timeSyncLimit) {
+        GetClock()->m_timeSinceSync > tuning->m_timeSyncLimit) {
         RequestMatchTimeSync(m_connection);
     }
     if (m_stateSync.m_syncMode != 0) {
@@ -145,7 +138,7 @@ void SinglesNetworkClient::Update() {
 
     if (m_isLoadingQueried) {
         const float resendTime = tuning->m_loadingLockQueryResendTime;
-        m_loadingQueryTimer += pongnet::GetMainClock()->m_frameLength;
+        m_loadingQueryTimer += GetMainClock()->m_frameLength;
         if (m_connection == kNoConnection) {
             m_isLoadingQueried = false;
             m_isLoadingQuerySent = false;
@@ -163,7 +156,7 @@ void SinglesNetworkClient::Update() {
 void SinglesNetworkClient::Reset() {
     ResetBase();
     ResetPeerConnection(true, false, false);
-    m_loadingQueryTimer = pongnet::GetNetworkTuning()->m_loadingLockQueryResendTime;
+    m_loadingQueryTimer = GetNetworkTuning()->m_loadingLockQueryResendTime;
     ForgetStreams();
 }
 
@@ -171,7 +164,7 @@ void SinglesNetworkClient::Reset() {
 void SinglesNetworkClient::QueryLoadingState() {
     m_isLoadingQueried = true;
     m_isLoadingQuerySent = false;
-    m_loadingQueryTimer = pongnet::GetNetworkTuning()->m_loadingLockQueryResendTime;
+    m_loadingQueryTimer = GetNetworkTuning()->m_loadingLockQueryResendTime;
 }
 
 void SinglesNetworkClient::ResetHits() {
@@ -197,7 +190,7 @@ void SinglesNetworkClient::Connect(int connection, bool isHost) {
     m_connection = connection;
     ForgetStreams();
     static_cast<gmLogicSinglesMatch*>(m_pGameLogic)->AttachClient();
-    pongnet::GetMatchSettings()->m_bHost = isHost;
+    GetMatchSettings()->m_bHost = isHost;
     m_state = isHost ? kHost : kClient;
     m_hasMatchTime = isHost;
 }
@@ -205,10 +198,10 @@ void SinglesNetworkClient::Connect(int connection, bool isHost) {
 /** SinglesNetworkClient::AddSpectatorConnection @ 0x82393F10 | size: 0x14C */
 void SinglesNetworkClient::AddSpectatorConnection(Gamer* gamer) {
     rage_DebugLog("%s adding %d", "SinglesNetworkClient::AddSpectatorConnection",
-                  pongnet::FindGamerConnection(gamer));
+                  FindGamerConnection(gamer));
     m_spectators.Add(gamer);
-    Gamer* localGamer = pongnet::GetLocalGamer();
-    SetGamerValue(localGamer, pongnet::kSpectatorCount, pongnet::GetSpectatorCount(localGamer) + 1);
+    Gamer* localGamer = GetLocalGamer();
+    SetGamerValue(localGamer, kSpectatorCount, GetSpectatorCount(localGamer) + 1);
 }
 
 /** SinglesNetworkClient::ResetPeerConnection @ 0x82394060 | size: 0x170 */
@@ -222,14 +215,14 @@ void SinglesNetworkClient::ResetPeerConnection(bool sendDisconnect, bool resetOw
             SendToPeer(*message, 0);
         }
         m_connection = kNoConnection;
-        pongnet::GetMainClock()->m_peer.Reset();
+        GetMainClock()->m_peer.Reset();
     }
     ResetSpectatorConnections(viaForfeit);
     if (resetOwner && m_pGameLogic != nullptr) {
         m_pGameLogic->Release();
         m_pGameLogic = nullptr;
     }
-    pongnet::GetClock()->Clear();
+    GetClock()->Clear();
 }
 
 /** SinglesNetworkClient::ResetSpectatorConnections @ 0x82396308 | size: 0x114 */
@@ -240,15 +233,15 @@ void SinglesNetworkClient::ResetSpectatorConnections(bool viaForfeit) {
     }
     const PooledMessage<DropSpectatorConnection> message;
     message->m_viaForfeit = viaForfeit;
-    message->m_time = pongnet::GetFrameTime();
+    message->m_time = GetFrameTime();
     for (int i = 0; i < m_spectators.m_count; ++i) {
-        const int connection = pongnet::GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
+        const int connection = GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
         if (connection != kNoConnection) {
-            SendMessage(connection, *message, pongnet::kSendReliable);
+            SendMessage(connection, *message, kSendReliable);
         }
     }
     m_spectators.m_count = 0;
-    pongnet::ClearSpectatorCount(pongnet::GetLocalGamer());
+    ClearSpectatorCount(GetLocalGamer());
 }
 
 /** SinglesNetworkClient::IsConnected @ 0x82399998 | size: 0x48 */
@@ -260,7 +253,7 @@ bool SinglesNetworkClient::IsConnected(SinglesNetworkClient* client, int connect
 
 /** SinglesNetworkClient::IsHitMissing @ 0x823941F8 | size: 0x70 */
 bool SinglesNetworkClient::IsHitMissing() const {
-    const pongnet::NetBallHitManager* hits = pongnet::GetBallHitManager();
+    const NetBallHitManager* hits = GetBallHitManager();
     if (m_ballOwner.m_isOwner) {
         return hits->m_ownHits.m_count <= 0;
     }
@@ -270,7 +263,7 @@ bool SinglesNetworkClient::IsHitMissing() const {
 /** SinglesNetworkClient::RequestLoadingState @ 0x82396598 | size: 0xF4 */
 void SinglesNetworkClient::RequestLoadingState() {
     const PooledMessage<LoadingStateRequestMessage> message;
-    SendToPeer(*message, pongnet::kSendReliable);
+    SendToPeer(*message, kSendReliable);
     m_isLoadingQuerySent = true;
 }
 
@@ -284,8 +277,8 @@ void SinglesNetworkClient::StorePlayerPositions() {
 
     PlayerPlace places[2];
     for (int i = 0; i < 2; ++i) {
-        pongPlayer* player = pongnet::FindPlayer(i);
-        const float* position = pongnet::PlayerPosition(player);
+        pongPlayer* player = FindPlayer(i);
+        const float* position = PlayerPosition(player);
         places[i] = {position[0], position[2], player->m_playMode};
     }
     m_playerPositions.Clear();
@@ -299,14 +292,14 @@ void SinglesNetworkClient::SendMatchData() {
     const PooledMessage<MatchDataSyncResponseMessage> message;
     message->m_matchDataKind = 2;
     message->m_logicState = m_pGameLogic->m_currentState;
-    message->m_time = pongnet::GetFrameTime();
-    message->m_matchState = pongnet::MatchStateOf(pongnet::GetMatch());
+    message->m_time = GetFrameTime();
+    message->m_matchState = MatchStateOf(GetMatch());
     message->m_data.Clear();
     message->m_data.AppendBytes(m_playerPositions.m_data, m_playerPositions.m_byteCount);
 
     const int count = m_spectatorSyncs.m_count;
     for (int i = 0; i < count; ++i) {
-        const pongnet::netSpectatorSync* sync = m_spectatorSyncs.Get(i);
+        const netSpectatorSync* sync = m_spectatorSyncs.Get(i);
         if (sync != nullptr && sync->m_startTime != FLT_MAX) {
             continue;   // has the data already
         }
@@ -315,7 +308,7 @@ void SinglesNetworkClient::SendMatchData() {
             if (spectator >= 0) {
                 m_spectators.m_entries[spectator].m_hasMatchData = true;
             }
-            SendMessage(sync->m_connection, *message, pongnet::kSendReliable);
+            SendMessage(sync->m_connection, *message, kSendReliable);
         }
         m_spectatorSyncs.Start(i);
     }
@@ -325,17 +318,17 @@ void SinglesNetworkClient::SendMatchData() {
 
 /** SinglesNetworkClient::OnServeAcknowledged @ 0x823966B8 | size: 0x10 */
 void SinglesNetworkClient::OnServeAcknowledged(SinglesNetworkClient* client) {
-    client->m_ballOwner.OnEvent(pongnet::NetBallOwner::kServeAcknowledged);
+    client->m_ballOwner.OnEvent(NetBallOwner::kServeAcknowledged);
 }
 
 /** SinglesNetworkClient::OnHitAcknowledged @ 0x823966C8 | size: 0x10 */
 void SinglesNetworkClient::OnHitAcknowledged(SinglesNetworkClient* client) {
-    client->m_ballOwner.OnEvent(pongnet::NetBallOwner::kHitAcknowledged);
+    client->m_ballOwner.OnEvent(NetBallOwner::kHitAcknowledged);
 }
 
 /** SinglesNetworkClient::OnEmoteAcknowledged @ 0x823966D8 | size: 0x18 */
 void SinglesNetworkClient::OnEmoteAcknowledged(SinglesNetworkClient* /*client*/) {
-    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorAcked, pongnet::kEvent40);
+    PostEvent(msgNet::kNotifyEmoteReplayBehaviorAcked, kEventSendNow);
 }
 
 /** SinglesNetworkClient::GetLogicState @ 0x82396690 | size: 0x10 */

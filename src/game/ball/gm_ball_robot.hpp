@@ -13,13 +13,13 @@
 
 class fxAmbient;
 
-/** gmBallRobot — vtables @ 0x82032338 and, as pongMessageSink, 0x82032344. 0x250 bytes. */
-class gmBallRobot : public rage::datBase, public pongMessageSink {
+/** gmBallRobot — vtables @ 0x82032338 and, as msgMsgSink, 0x82032344. 0x250 bytes. */
+class gmBallRobot : public rage::datBase, public msgMsgSink {
 public:
     gmBallRobot();                                          // @ 0x82111F50
     ~gmBallRobot() override;                                // [0] @ 0x821120A8, from the sink 0x821129C8
     /** Finds the model of the robot once the level is there. */
-    void Process(const pongMessage* pMessage) override;   // pongMessageSink [1] @ 0x82112160
+    void Process(const pongMessage* pMessage) override;   // msgMsgSink [1] @ 0x82112160
 
     /** Sets the shot that the robot plays without further settings. */
     void Reset();                                           // @ 0x82112370

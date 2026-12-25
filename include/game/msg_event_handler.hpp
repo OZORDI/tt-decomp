@@ -24,24 +24,24 @@ struct msgEvent : xmlDataNode {
 };
 
 /** Vtable @ 0x82050144, that of the message sink @ 0x820501A8. Size 0x1C. */
-class msgEventHandler : public xmlDataNode, public pongMessageSink {
+class msgEventHandler : public xmlDataNode, public msgMsgSink {
 public:
     ~msgEventHandler() override;                        // [0]  @ 0x8225EB50
-    void PostLoadChildren() override;                   // [3]  @ 0x8225ED50 (was OnChildrenLoaded)
+    void PostLoadChildren() override;                   // [3]  @ 0x8225ED50
     bool IsType(uint32_t typeId) const override;        // [20] @ 0x8225ED08
     void RegisterFields() override {}                   // [21] empty in the original
-    const char* GetTypeName() const override;           // [22] @ 0x8225EC58 (was GetKey)
+    const char* GetTypeName() const override;           // [22] @ 0x8225EC58
 
     void Process(const pongMessage* message) override;  // sink [1] @ 0x8225EBD0
 
     static msgEventHandler* Create();                   // @ 0x8225EC68
 
 private:
-    // pongMessageSink, +0x10
+    // msgMsgSink, +0x10
     msgEvent** m_ppEvents = nullptr;  // +0x14  the children that are events
     uint16_t   m_eventCount = 0;      // +0x18
     uint16_t   m_eventCapacity = 0;   // +0x1A
 };
 
 /** Removes a sink from the broadcast list; nothing happens if it is not in it. @ 0x8225E8C0 */
-void UnregisterMessageSink(pongMessageSink* sink);
+void UnregisterMessageSink(msgMsgSink* sink);

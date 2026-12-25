@@ -13,15 +13,10 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
-}
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
-
-namespace pongnet {
 
 SpectateRequest g_spectateRequest = {{SpectateRequest::kNotAsked, SpectateRequest::kNotAsked}, -1, 0, 0};   // @ 0x825D1754
 int32_t g_spectateRequestUsers = 0;   // @ 0x826066BC
@@ -134,12 +129,12 @@ void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
                 GetLocalGamer()->m_watchedPlayer = match != nullptr ? match->m_players[i] : i;
             }
             SpectateRequest::End(request);
-            PostEvent(msgGame::kSetNextLogic, kEvent40, static_cast<int32_t>(2));
+            PostEvent(msgGame::kSetNextLogic, kEventSendNow, static_cast<int32_t>(2));
             if (isExternal) {
-                const bool isInState9 = match != nullptr && g_pShell->m_currentState == 9;
-                PostEvent(msgNet::kExternalSpectatorJoinSucceeded, kEvent40, static_cast<int32_t>(isInState9 ? 1 : 0));
+                const bool isInGame = match != nullptr && g_pShell->m_currentState == GAME_STATE_GAME;
+                PostEvent(msgNet::kExternalSpectatorJoinSucceeded, kEventSendNow, static_cast<int32_t>(isInGame ? 1 : 0));
             } else {
-                PostEvent(msgNet::kInternalSpectatorJoinSucceeded, kEvent40);
+                PostEvent(msgNet::kInternalSpectatorJoinSucceeded, kEventSendNow);
             }
             return;
         }
@@ -151,8 +146,6 @@ void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
             GetLocalGamer()->m_watchedPlayer = -1;
         }
         SpectateRequest::End(request);
-        PostEvent(isExternal ? msgNet::kExternalSpectatorJoinFailed : msgNet::kInternalSpectatorJoinFailed, kEvent40);
+        PostEvent(isExternal ? msgNet::kExternalSpectatorJoinFailed : msgNet::kInternalSpectatorJoinFailed, kEventSendNow);
     }
 }
-
-} // namespace pongnet

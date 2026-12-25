@@ -19,6 +19,7 @@
 #include "rage/animation/anim_player.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cstring>
 
@@ -72,7 +73,7 @@ void BlendBones(AnimFrame* target, const AnimFrame* source, float weight, const 
 }
 
 int PlayerTargets(int32_t playerIndex) {
-    return ((1u << (playerIndex & 0x3F)) & 0xFF) | 0x40;
+    return ((1u << (playerIndex & 0x3F)) & 0xFF) | kEventSendNow;
 }
 
 void FreeClips(const FaceClipMap& map) {
@@ -84,11 +85,11 @@ void FreeClips(const FaceClipMap& map) {
     }
 }
 
-void FreeEntries(FaceUnkTable* table) {
+void FreeEntries(FaceBlockTable* table) {
     for (int i = 0; i < table->m_count; i++) {
-        if (FaceUnkTable::Entry* entry = table->m_entries[i]) {
+        if (FaceBlockTable::Entry* entry = table->m_entries[i]) {
             rage_free(entry->m_data);
-            entry->m_unk04 = 0;
+            entry->m_reservedAfterData = 0;
             rage_free(entry);
         }
     }
@@ -111,15 +112,15 @@ static void RestoreClipName(const rage::ResourceMap& map, const char*& name) {
 }
 
 /** Restores one block of a table after loading. @ 0x820C2CF0 */
-static void RestoreEntry(const rage::ResourceMap& map, FaceUnkTable::Entry*& entry) {
+static void RestoreEntry(const rage::ResourceMap& map, FaceBlockTable::Entry*& entry) {
     rage::Relocate(entry, map);
     if (entry) {
         rage::Relocate(entry->m_data, map);
-        rage::Relocate(entry->m_unk04, map);
+        rage::Relocate(entry->m_reservedAfterData, map);
     }
 }
 
-static void RestoreEntries(FaceUnkTable* table, const rage::ResourceMap& map) {
+static void RestoreEntries(FaceBlockTable* table, const rage::ResourceMap& map) {
     for (int32_t i = 0; i < table->m_count; ++i) {
         RestoreEntry(map, table->m_entries[i]);
     }
@@ -134,7 +135,7 @@ pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map)
     m_contactTime = 0.0f;
     m_endTime = 0.0f;
 
-    rage::Relocate(m_unkB8, map);
+    rage::Relocate(m_reservedAfterPostPointClips, map);
     for (FaceClipList*& list : m_lists) {
         rage::Relocate(list, map);
         if (list) {
@@ -144,7 +145,7 @@ pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map)
             RestoreClip(map, list->m_clips[i]);
         }
     }
-    rage::Relocate(m_unk40, map);
+    rage::Relocate(m_reservedAfterIdleFrame, map);
     rage::Relocate(m_base, map);
     rage::Relocate(m_idle, map);
 
@@ -153,12 +154,12 @@ pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map)
     rage::RelocateObject(m_idleFrame, map);
     rage::RelocateObject(m_faceFilter, map);
     rage::RelocateObject(m_blinkFilter, map);
-    rage::Relocate(m_unkBC, map);
-    rage::Relocate(m_unkC0, map);
-    rage::Relocate(m_unkC4, map);
-    RestoreEntries(m_unkBC, map);
-    RestoreEntries(m_unkC0, map);
-    RestoreEntries(m_unkC4, map);
+    rage::Relocate(m_firstBlockTable, map);
+    rage::Relocate(m_secondBlockTable, map);
+    rage::Relocate(m_thirdBlockTable, map);
+    RestoreEntries(m_firstBlockTable, map);
+    RestoreEntries(m_secondBlockTable, map);
+    RestoreEntries(m_thirdBlockTable, map);
     m_blink = nullptr;
 }
 
@@ -174,12 +175,12 @@ pcrFaceAnimBlender::~pcrFaceAnimBlender() {
     FreeClips(m_serveClips);
     FreeClips(m_emoteClips);
     FreeClips(m_postPointClips);
-    FreeEntries(m_unkBC);
-    FreeEntries(m_unkC0);
-    FreeEntries(m_unkC4);
-    rage_free(m_unkBC);
-    rage_free(m_unkC0);
-    rage_free(m_unkC4);
+    FreeEntries(m_firstBlockTable);
+    FreeEntries(m_secondBlockTable);
+    FreeEntries(m_thirdBlockTable);
+    rage_free(m_firstBlockTable);
+    rage_free(m_secondBlockTable);
+    rage_free(m_thirdBlockTable);
     delete m_frame;
     delete m_clipFrame;
     delete m_idleFrame;
@@ -451,7 +452,7 @@ void pcrFaceAnimBlender::StartSwing(uint8_t swingFlags, uint32_t hitZone) {
     }
 
     if (ChooseFrom(choice.m_list)) {
-        PostGameMessage(choice.m_message, 0x80, 0, nullptr);
+        PostGameMessage(choice.m_message, kEventToEveryone, 0, nullptr);
     }
     ScheduleActive();
 }

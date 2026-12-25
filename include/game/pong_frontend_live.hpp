@@ -12,6 +12,7 @@
 #include "game/data/gd_unlock_internal.hpp"
 #include "game/match/pong_context.hpp"
 #include "rage/swf.hpp"
+#include "ui/front_end_state.hpp"
 
 class hudFrontEnd;
 struct pongMatchProperties;
@@ -32,7 +33,7 @@ struct frontendLiveTexts {
 extern frontendLiveTexts g_liveTexts;       // @ 0x82601E60
 
 /** pongFrontendLive — vtable @ 0x8205DEB4, 0x19F4 bytes. pongFrontendContext has one. */
-class pongFrontendLive : public pongMessageSink {
+class pongFrontendLive : public msgMsgSink {
 public:
     pongFrontendLive();                             //     @ 0x822FBA38
     ~pongFrontendLive() override;                   // [0] @ 0x822FBCA8
@@ -42,40 +43,6 @@ public:
     void Update(hudFrontEnd* hud);
 
 private:
-    /** Pages of the movie, see hudFrontEnd::Page. The names come from what is done there. */
-    enum Page : int32_t {
-        PAGE_NONE = -3,
-        PAGE_KEEP_MATCH = 0,            // given to the movie when the match starts
-        PAGE_START = 1,
-        PAGE_MAIN_MENU = 3,
-        PAGE_TOURNAMENT = 5,
-        PAGE_EXHIBITION = 9,
-        PAGE_OPTIONS = 0x12,
-        PAGE_ONLINE_MENU = 0x24,
-        PAGE_LOBBY = 0x2A,
-        PAGE_RESULTS = 0x2C,            // the matches that a search has found
-        PAGE_JOIN_SYSTEM_LINK = 0x30,
-        PAGE_HOST_SYSTEM_LINK = 0x31,
-        PAGE_JOIN_RESULT = 0x32,
-        PAGE_33 = 0x33,                 // the sessions are left there, and on the next ones
-        PAGE_QUICK_MATCH = 0x35,
-        PAGE_SEARCH = 0x38,
-        PAGE_CREATE_MATCH = 0x3A,
-        PAGE_HOST_MATCH = 0x3B,
-        PAGE_41 = 0x41,
-        PAGE_42 = 0x42,
-        PAGE_CUSTOM_MATCH = 0x43,
-        PAGE_49 = 0x49,
-        PAGE_4A = 0x4A,
-        PAGE_AFTER_MATCH = 0x4C,        // results of the match and list of the spectators
-        PAGE_QUICK_CONFIRMED = 0x4E,
-        PAGE_52 = 0x52,
-        PAGE_53 = 0x53,
-        PAGE_SPECTATE = 0x56,
-        PAGE_SPECTATE_CONFIRMED = 0x57,
-        PAGE_58 = 0x58,
-        PAGE_CONNECTING = 0x3E8,        // nothing but the ring of lights
-    };
     enum SearchState : int32_t { SEARCH_NONE = 0, SEARCH_RUNNING = 1, SEARCH_OVER = 2, SEARCH_PINGS = 3 };
     enum SearchKind : int32_t { SEARCH_NO_KIND = 0, SEARCH_QUICK = 1, SEARCH_CUSTOM = 2, SEARCH_SPECTATE = 3 };
     /** The first four come from the texts of the game. */
@@ -111,7 +78,7 @@ private:
     /** A line of the results of a match or tournament. */
     struct Row {
         const netCachedPlayer* m_pPlayer;   // +0x00  null for an unknown one
-        int32_t m_unk04;                // +0x04
+        int32_t m_reservedAfterPlayer;  // +0x04  purpose unknown
         int32_t m_rank;                 // +0x08  from 1, -1 while there is none
         bool m_hasQuit;                 // +0x0C
         int32_t m_gamesWon;             // +0x10
@@ -241,13 +208,13 @@ private:
     char m_foundNames[kMaxFound][kTextSize];        // +0x0034
     char m_characterNames[kMaxRows][kTextSize];     // +0x0CB4  the movie keeps these and the next ones
     char m_gamerTags[kMaxRows][kTextSize];          // +0x10B4
-    uint8_t m_unk14B4[0x80];                        // +0x14B4
+    uint8_t m_reservedAfterGamerTags[0x80];         // +0x14B4  purpose unknown
     char m_levelName[kTextSize];                    // +0x1534
     char m_countdownText[kTextSize];                // +0x1574
     rage::swfCONTEXT* m_pMovie = nullptr;           // +0x15B4  null outside of Update
-    int32_t m_page = PAGE_NONE;                     // +0x15B8  of the movie
+    int32_t m_page = FE_NONE;                       // +0x15B8  of the movie
     int32_t m_previousPage;                         // +0x15BC  where to go back to; not initialised
-    uint8_t m_unk15C0[4];                           // +0x15C0
+    uint8_t m_reservedAfterPreviousPage[4];         // +0x15C0  purpose unknown
     Result m_results[kMaxFound];                    // +0x15C4
     bool m_areResultsSorted;                        // +0x1754
     bool m_isInLimbo = false;                       // +0x1755  the ring of lights is shown

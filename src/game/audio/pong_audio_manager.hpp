@@ -94,17 +94,17 @@ public:
     bool                 m_isBeforeGame = false;      // +0x56
     bool                 m_isPostMatchUi = false;     // +0x57
     bool                 m_isTimeWarp = false;        // +0x58  slow motion
-    bool                 m_unk59 = false;             // +0x59
-    int32_t              m_unk5C = 0;                 // +0x5C
-    float                m_unk60 = 0.0f;              // +0x60
-    uint32_t             m_unk64 = 0x21;              // +0x64  sent to the driver with command 0x1014
+    bool                 m_isTimeWarpWithoutCinematic = false;  // +0x59  set with m_isTimeWarp; no reader found
+    int32_t              m_reservedAfterTimeWarp = 0;  // +0x5C  purpose unknown
+    float                m_reservedBeforeDriverValue = 0.0f;  // +0x60  purpose unknown
+    uint32_t             m_reservedDriverValue = 0x21;  // +0x64  sent to the driver with command 0x1014
     audMsgSink*          m_pMessageSink = nullptr;    // +0x68
     int32_t              m_numStaticBanks = 0;        // +0x6C
     int32_t              m_numDynamicBanks = 0;       // +0x70
     char**               m_ppStaticBankNames = nullptr;   // +0x74
     char**               m_ppDynamicBankNames = nullptr;  // +0x78
     const char*          m_pHudBankName = nullptr;    // +0x7C
-    randomOrder*         m_pMenuSongs;                // +0x80  numbers of the songs
+    aRandomizer*         m_pMenuSongs;                // +0x80  numbers of the songs
     pongSpeechPlayer*    m_pSpeechPlayer = nullptr;   // +0x84
     pongAmbiencePlayer*  m_pAmbiencePlayer = nullptr;  // +0x88
     pongMusicPlayer*     m_pMusicPlayer = nullptr;    // +0x8C
@@ -137,5 +137,8 @@ static_assert(offsetof(pongAudioManager, m_stageBankName) == 0xC0 || sizeof(void
 
 bool pongAudio_IsPlayerVisible(int32_t player);                         // @ 0x821B6408
 
-/** A place on a circle around the table, except for the side of the camera, and volumes for it @ 0x821B65A8. */
-void pongAudio_ChooseCrowdPlace(rage::audVector* pPosition, float* pVolume, float* pUnk, float* pDistance);
+/**
+ * A place on a circle around the table, except for the side of the camera, and its volume. @ 0x821B65A8
+ * No caller uses the distances; the first is 0.3 at least.
+ */
+void pongAudio_ChooseCrowdPlace(rage::audVector* pPosition, float* pVolume, float* pRaisedDistance, float* pDistance);

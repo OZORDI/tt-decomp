@@ -139,7 +139,7 @@ private:
     Content m_content = CONTENT_NONE;       // +0x448  of the open element
     uint32_t m_base64Rest = 0;              // +0x44C  bytes that did not fit into the last buffer
     int m_base64RestCount = 0;              // +0x450
-    int m_unk454 = 0;                       // +0x454
+    int m_reservedAfterBase64Rest = 0;      // +0x454  purpose unknown, only cleared
 };
 
 /** rage::parStreamOutXml  [vtable @ 0x82078E70], 0x20 bytes */

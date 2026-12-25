@@ -54,7 +54,7 @@ struct AnimFrame {
     virtual AnimDof* CreateDof(int kind);                 // [1] @ 0x8224C0F8
     virtual void DeleteDof(AnimDof* dof);                 // [2] @ 0x8224C100
 
-    uint32_t    m_unk04 = 0;  // +0x04
+    uint32_t    m_reservedBeforeDofs = 0;  // +0x04  purpose unknown
     AnimDofList m_dofs;       // +0x08
 };
 
@@ -63,10 +63,10 @@ struct AnimClip {
     enum Flags : uint32_t {
         kLoops    = 1 << 0,
         kHasMover = 1 << 4,  // dofs 5 and 6 hold the root motion
-        kUnk0020  = 1 << 5,  // from a flag of old files
+        kFileHadExtra = 1 << 5,  // the frames of the old file had one more number, kFileFrameHasExtra
     };
 
-    /** Leaves the fourth lane of the displacement alone. Expanded in its callers, e.g. at 0x821248E4. */
+    /** Leaves the fourth lane of the displacement alone. Expanded in its callers, for example in fragDrawable::AddAnimation. */
     AnimClip() { m_displacement.m_lanes[0] = m_displacement.m_lanes[1] = m_displacement.m_lanes[2] = 0.0f; }
     AnimClip(const AnimClip&) = delete;
     /** For an object that was loaded as a resource. @ 0x822484B8 */
@@ -100,7 +100,7 @@ struct AnimClip {
      * Append with a growth: 0x8224A5A8
      */
     atArray<rage::ResourceOwner<AnimTrack>> m_tracks;  // +0x24
-    uint32_t                  m_unk2C = 0;          // +0x2C
+    uint32_t                  m_reservedAfterTracks = 0;  // +0x2C  purpose unknown
 
 private:
     /** The rest of a file that stores whole frames. @ 0x82249248 */
@@ -139,7 +139,6 @@ struct AnimBone {
     uint8_t     m_translationAxisCount;  // +0x1A  axes along which it moves
     uint8_t     m_rotationAxisCount;   // +0x1B
     uint8_t     m_scaleAxisCount;      // +0x1C
-    uint8_t     m_pad1D[3];            // +0x1D
     float       m_restTranslation[4];  // +0x20
     float       m_restEulers[4];       // +0x30
     float       m_restScale[4];        // +0x40
@@ -169,7 +168,7 @@ struct AnimSkeletonData {
     AnimSkeletonData()
         : m_bones(nullptr), m_parentIndices(nullptr), m_jointFrames(nullptr), m_boneCount(0),
           m_translationAxisCount(0), m_rotationAxisCount(0), m_scaleAxisCount(0), m_flags(0), m_boneIds(nullptr),
-          m_boneIdCount(0), m_boneIdCapacity(0), m_refCount(1), m_unk22(0) {}
+          m_boneIdCount(0), m_boneIdCapacity(0), m_refCount(1), m_reservedAfterRefCount(0) {}
     /** For an object that was loaded as a resource. @ 0x8214B370 */
     explicit AnimSkeletonData(const rage::ResourceMap& map);
 
@@ -185,7 +184,7 @@ struct AnimSkeletonData {
     uint16_t          m_boneIdCount;         // +0x1C
     uint16_t          m_boneIdCapacity;      // +0x1E  0 when m_boneIds is not owned
     uint16_t          m_refCount;            // +0x20
-    uint16_t          m_unk22;               // +0x22
+    uint16_t          m_reservedAfterRefCount;  // +0x22  purpose unknown
 };
 
 struct AnimSkeleton;
@@ -196,7 +195,7 @@ struct AnimLocalBone {
     AnimSkeleton* m_skeleton;    // +0x40  the one it is part of
     uint32_t      m_boneIndex;   // +0x44
     uint32_t      m_dofFlags;    // +0x48  AnimBone::m_flags
-    uint32_t      m_unk4C;       // +0x4C
+    uint32_t      m_reservedAfterDofFlags;  // +0x4C  purpose unknown, only cleared
 };
 
 /** Optional replacement for the rest pose of the bones. */
@@ -210,20 +209,27 @@ struct AnimSkeleton {
     /** For an object that was loaded as a resource. @ 0x8214C388 */
     explicit AnimSkeleton(const rage::ResourceMap& map);
 
-    uint32_t               m_unk00;          // +0x00
+    uint32_t               m_reservedAtStart;  // +0x00  purpose unknown
     AnimSkeletonData*      m_data;           // +0x04
     const float*           m_rootTransform;  // +0x08  optional world matrix
     AnimLocalBone*         m_localBones;     // +0x0C
     int32_t                m_boneCount;      // +0x10
     float                (*m_boneMatrices)[16];  // +0x14  model or world space
     struct PoseSlot {
-        float (*m_matrices)[16];             // +0x00
-        uint16_t m_count;                    // +0x04
-        uint16_t m_capacity;                 // +0x06
+        // An array of them is deleted by the function that physics/cloth.cpp calls mfResource_Free.
+        ~PoseSlot() {
+            if (m_capacity != 0) {
+                operator delete(m_matrices);
+            }
+        }
+
+        float (*m_matrices)[16] = nullptr;   // +0x00
+        uint16_t m_count = 0;                // +0x04
+        uint16_t m_capacity = 0;             // +0x06
     }*                     m_poseSlots;      // +0x18
     uint16_t               m_poseCount;      // +0x1C
     uint16_t               m_poseCapacity;   // +0x1E
-    uint16_t               m_unk20;          // +0x20
+    uint16_t               m_reservedBeforeCurrentPose;  // +0x20  purpose unknown, only cleared
     uint16_t               m_currentPose;    // +0x22  index into m_poseSlots
     const AnimSkinOrigins* m_skinOrigins;    // +0x24  optional
 };
@@ -339,10 +345,10 @@ struct AnimWeightSet {
     virtual ~AnimWeightSet();  // [0] @ 0x8224D3D8
 
     char*    m_name;     // +0x04  owned; that it is the name is a guess
-    uint32_t m_unk08;    // +0x08
-    uint32_t m_unk0C;    // +0x0C  cleared with the weights, perhaps their number
+    uint32_t m_reservedAfterName;    // +0x08  purpose unknown
+    uint32_t m_reservedBeforeWeights;  // +0x0C  cleared with the weights, purpose unknown
     float*   m_weights;  // +0x10  owned
-    uint32_t m_unk14;    // +0x14
+    uint32_t m_reservedAfterWeights;  // +0x14  purpose unknown, only cleared
 };
 
 /** Data for AnimFilter_BoneWeight. Owns the weights. */
@@ -371,7 +377,7 @@ struct FilteredAnimFrame {
 struct AnimBoneSlotWeightFilter {
     const AnimSkeletonData* m_skeleton;     // +0x00
     const int32_t*          m_slotOfBone;   // +0x04  negative = bone not blended
-    uint32_t                m_unk08;        // +0x08
+    uint32_t                m_reservedAfterSlotOfBone;  // +0x08  purpose unknown
     const float*            m_slotWeights;  // +0x0C
 };
 
@@ -556,11 +562,17 @@ void AnimSkeleton_CalcMatricesBelow(const AnimBone* bone, const float* parentMat
 /** Extra joint rotations from a bone up to the root, as one rotation. @ 0x8214E718 */
 void AnimBone_GetJointRotation(const AnimBone* bone, float* matrix);
 
-/** Rest translation in the joint space of the bone's parent. @ 0x8214E8E8 */
+/**
+ * Rest translation in the joint space of the bone's parent. The fourth lane gets x of the translation before the
+ * change of space. @ 0x8214E8E8
+ */
 void AnimBone_GetRestOffset(const AnimBone* bone, float* offset);
 
 /** Bone matrix in world space, found by walking up the parents. @ 0x8214D480 */
 void AnimSkeleton_CalcBoneMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix);
 
-/** Writes the skinning matrices (bone matrices minus the rest position). @ 0x8214CD70 */
+/**
+ * Writes the skinning matrices (bone matrices minus the rest position). The fourth lane of the translation is
+ * lowered like x. @ 0x8214CD70
+ */
 void AnimSkeleton_GetSkinMatrices(const AnimSkeleton* skeleton, float (*matrices)[16]);

@@ -25,9 +25,9 @@
 #include "match_score.hpp"
 #include "pong_message_ids.hpp"
 #include "post_point_mgr.hpp"
+#include "rage/debug_log.h"
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
-extern gdReplayMgr* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
 extern uint8_t g_pauseFlag;                     // @ 0x82606670
@@ -42,16 +42,8 @@ extern uint8_t g_isLet;                         // @ 0x826063A2  the serve is re
 void PostGameMessage(int messageId, int targets, int count, void* arguments);   // @ 0x8225E6E0
 void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
 void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
-extern "C" void rage_DebugLog(const char* format, ...);      // debug text, compiled out
 
 namespace matchLogic {
-
-/** Targets of a message, apart from the players' own 1 and 2. */
-enum Targets : int {
-    kSendNow = 0x40,
-    kSendLater = 0x80,
-    kSendBoth = kSendNow | kSendLater,
-};
 
 inline void Send(int messageId, int targets) {
     PostGameMessage(messageId, targets, 0, nullptr);
@@ -101,14 +93,14 @@ inline void CancelReplayRequests() {
     gdReplayMgr* const pReplay = GetReplay();
     pReplay->m_isReplayRequested = false;
     pReplay->m_isReplayDue = false;
-    pReplay->m_unk68CFB = false;
+    pReplay->m_isWholeReplayRequested = false;
     pReplay->UpdateReplayDecision();
 }
 
 /** Starts the replay of the last point, or only of its end. */
 inline void StartReplay() {
     gdReplayMgr* const pReplay = GetReplay();
-    if (!pReplay->m_unk68CFB) {
+    if (!pReplay->m_isWholeReplayRequested) {
         // Without segments the original gives the address before the list.
         const int count = pReplay->HasSegments() ? pReplay->m_pSegments->GetCount() : 0;
         replaySegment* const pLast = &(*pReplay->m_pSegments)[0] + (count - 1);

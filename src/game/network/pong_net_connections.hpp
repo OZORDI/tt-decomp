@@ -16,8 +16,6 @@
 
 class Gamer;
 
-namespace pongnet {
-
 constexpr int kNoConnection = -1;
 
 /**
@@ -26,7 +24,7 @@ constexpr int kNoConnection = -1;
  */
 enum SendFlags : int {
     kSendReliable = 1,
-    kSendNow = 2,       // the queue is sent at once
+    kSendImmediately = 2,   // the queue is sent at once
 };
 
 /** Connection manager, null without a session manager. Inlined in the original. */
@@ -76,5 +74,3 @@ bool SendReliableMessage(int connection, Message& message) {
     QueueMessage(connection, buffer, kSendReliable, nullptr);
     return true;
 }
-
-} // namespace pongnet

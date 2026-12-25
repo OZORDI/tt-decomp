@@ -79,41 +79,44 @@ struct xaudEffectChain {
 
 /** What xaudCreateSubmixVoice needs. */
 struct xaudSubmixDesc {
-    uint8_t                 m_unk00;          // +0x00
-    uint8_t                 m_channels;       // +0x01
-    uint8_t                 m_unk02[6];       // +0x02
-    uint8_t                 m_unk08;          // +0x08  1 for the global effect, 2 for the DSP effects
-    uint8_t                 m_numMapEntries;  // +0x09  equal to the size of each channel map
-    uint8_t                 m_unk0A;          // +0x0A  1 for the main submix, 2 for the global effect
-    const xaudEffectChain*  m_pEffects;       // +0x0C
-    const xaudVoiceOutputs* m_pOutputs;       // +0x10
-    uint32_t                m_unk14[2];       // +0x14
+    uint8_t                 m_reservedAtStart;           // +0x00  not read by the library
+    uint8_t                 m_channels;                  // +0x01
+    uint8_t                 m_reservedAfterChannels[6];  // +0x02  purpose unknown
+    uint8_t                 m_maxOutputs;                // +0x08  1 if it is 0; named by its use
+    uint8_t                 m_numMapEntries;             // +0x09  equal to the size of each channel map
+    uint8_t                 m_processingStage;           // +0x0A  list of the engine for the voice; named by its use
+    const xaudEffectChain*  m_pEffects;                  // +0x0C
+    const xaudVoiceOutputs* m_pOutputs;                  // +0x10
+    uint32_t                m_reservedAtEnd[2];          // +0x14  purpose unknown
 };
 
 /** What xaudCreateSourceVoice needs. */
 struct xaudSourceDesc {
-    uint8_t                 m_unk00;          // +0x00  1
-    uint8_t                 m_pad01[3];
-    uint8_t                 m_unk04;          // +0x04  2
-    uint32_t                m_sampleRate;     // +0x08
-    uint32_t                m_unk0C[11];      // +0x0C
-    uint8_t                 m_unk38;          // +0x38
-    uint8_t                 m_unk39;          // +0x39  1
-    uint8_t                 m_numMapEntries;  // +0x3A
-    uint8_t                 m_unk3B;          // +0x3B  1
-    uint32_t                m_unk3C[3];       // +0x3C
-    const xaudVoiceOutputs* m_pOutputs;       // +0x48
-    uint32_t                m_unk4C[4];       // +0x4C
+    uint8_t                 m_sampleFormat;   // +0x00  1 and 2: PCM, 3: XMA
+    uint8_t                 m_paddingAfterSampleFormat[3];
+    uint8_t                 m_channelCount;              // +0x04  XMA: number of streams
+    uint32_t                m_sampleRate;                // +0x08
+    uint32_t                m_streams[11];               // +0x0C  XMA: rate and channels of the further streams
+    uint8_t                 m_voiceCategory;             // +0x38  selects a volume of the engine; 1 for music
+    uint8_t                 m_maxOutputs;                // +0x39  1 if it is 0; named by its use
+    uint8_t                 m_numMapEntries;             // +0x3A
+    uint8_t                 m_reservedAfterMapEntries;   // +0x3B  1, purpose unknown
+    uint32_t                m_reservedBeforeOutputs[3];  // +0x3C  the first is a float, 2.0 from XACT; purpose unknown
+    const xaudVoiceOutputs* m_pOutputs;                  // +0x48
+    uint32_t                m_reservedAfterOutputs;      // +0x4C  passed on with the outputs, purpose unknown
+    void (*m_pPacketCallback)(void* context);            // +0x50  gets the context of a packet
+    void (*m_pEventCallback)(void* context);             // +0x54  marks an event of the voice
+    uint32_t                m_reservedAtEnd;             // +0x58  passed on, purpose unknown
 };
 
 /** A piece of sample data for a source voice. */
 struct xaudPacket {
-    const void* m_pData;       // +0x00
-    uint32_t    m_size;        // +0x04
-    int32_t     m_loopCount;   // +0x08  -1: forever
-    uint32_t    m_loopStart;   // +0x0C
-    uint32_t    m_loopLength;  // +0x10
-    uint32_t    m_unk14[17];   // +0x14
+    const void* m_pData;                  // +0x00
+    uint32_t    m_size;                   // +0x04
+    int32_t     m_loopCount;              // +0x08  -1: forever
+    uint32_t    m_loopStart;              // +0x0C
+    uint32_t    m_loopLength;             // +0x10
+    uint32_t    m_reservedAfterLoop[17];  // +0x14  purpose unknown
 };
 
 /** Value of an effect parameter: a float, or the address and size of a structure. */
@@ -147,15 +150,15 @@ struct xaudEffectRegistrations {
 
 /** Effects of the mastering voice. */
 struct xaudMasteringDesc {
-    const xaudEffectChain* m_pEffects;  // +0x00
-    uint32_t               m_unk04[2];  // +0x04
+    const xaudEffectChain* m_pEffects;                 // +0x00
+    uint32_t               m_reservedAfterEffects[2];  // +0x04  purpose unknown
 };
 
 struct xaudInitParams {
-    uint8_t                        m_unk00;         // +0x00
-    uint8_t                        m_unk01;         // +0x01  3
-    const xaudEffectRegistrations* m_pEffectTypes;  // +0x04
-    const xaudMasteringDesc*       m_pMastering;    // +0x08
+    uint8_t                        m_maxChannels;           // +0x00  at least 6 are used; named by its use
+    uint8_t                        m_processingStageCount;  // +0x01  one list of voices for each; named by its use
+    const xaudEffectRegistrations* m_pEffectTypes;          // +0x04
+    const xaudMasteringDesc*       m_pMastering;            // +0x08
 };
 
 int32_t xaudReleaseVoice(xaudVoice* voice);                                       // @ 0x824608B8
@@ -189,10 +192,10 @@ constexpr uint16_t kXactInvalidIndex = 0xFFFF;
 constexpr uint8_t  kXactLoopForever = 0xFF;
 
 struct xactCueProperties {
-    uint8_t m_unk00[0x0C];
-    uint8_t m_channelCount;  // +0x0C
-    uint8_t m_loopCount;     // +0x0D
-    uint8_t m_pad0E[2];
+    uint8_t m_reservedAtStart[0x0C];  // see xact::CueProperties; not used here
+    uint8_t m_channelCount;           // +0x0C
+    uint8_t m_loopCount;              // +0x0D
+    uint8_t m_paddingAfterLoopCount[2];
 };
 
 /** Interface of the cues in game/network/msg_xact_cue.hpp. */
@@ -215,10 +218,10 @@ struct xactCue {
 };
 
 struct xactSoundBank {
-    virtual void    Slot0() = 0;
+    virtual uint16_t GetCueIndex(const char* name) = 0;                           // [0] @ 0x8244FF38
     virtual int32_t Prepare(uint16_t cueIndex, uint32_t flags, xactCue** cue) = 0;  // [1]
-    virtual void    Slot2() = 0;
-    virtual void    Slot3() = 0;
+    virtual int32_t Play(uint16_t cueIndex, uint32_t flags, xactCue** cue) = 0;   // [2] @ 0x8244FC80
+    virtual int32_t Stop(uint16_t cueIndex, uint32_t flags) = 0;                  // [3] @ 0x8244FE80
     virtual int32_t Destroy() = 0;                                                // [4]
     virtual int32_t GetState(uint32_t* state) = 0;                                // [5]
 };
@@ -255,12 +258,13 @@ struct xactFileCallbacks {
 };
 
 struct xactInitParams {
-    uint32_t          m_flags;           // +0x00
-    void*             m_pSettings;       // +0x04  contents of the global settings file
-    uint32_t          m_settingsSize;    // +0x08
-    uint32_t          m_unk0C[2];        // +0x0C
-    xactFileCallbacks m_fileCallbacks;   // +0x14
-    uint32_t          m_unk1C;           // +0x1C
+    uint32_t          m_lookAheadTime;            // +0x00  ms
+    void*             m_pSettings;                // +0x04  contents of the global settings file
+    uint32_t          m_settingsSize;             // +0x08
+    uint32_t          m_settingsFlags;            // +0x0C
+    uint32_t          m_settingsAllocAttributes;  // +0x10
+    xactFileCallbacks m_fileCallbacks;            // +0x14
+    uint32_t          m_pNotificationCallback;    // +0x1C  goes to xact::Engine
 };
 
 int32_t  xactShutDown();                                                          // @ 0x82447A68

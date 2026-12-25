@@ -18,8 +18,10 @@ class cmTuningSet;
 struct cmDofState {
     cmValueSet* m_pValues;                                  // +0x00
     uint32_t    m_writtenSlots;                             // +0x04  one bit per value
-    bool        m_unk08;                                    // +0x08
-    bool        m_unk09;                                    // +0x09
+    // Named by their use: the input can be written only while cmSampleCamMotorPlant::Move writes to it. The game never
+    // reads them.
+    bool        m_canRead;                                  // +0x08
+    bool        m_canWrite;                                 // +0x09
 
     void MarkWritten(uint32_t slots) { m_writtenSlots |= slots; }
 };
@@ -67,14 +69,14 @@ public:
     cmBlock(const char* pName, cmBlockEnd end, const uint32_t& slotMask);  // @ 0x82277088
     virtual ~cmBlock();                                     // [0]  @ 0x82277190, body @ 0x822771E0
 
-    virtual void vfn_1() {}                                 // [1]
+    virtual void OnReservedBeforeBegin() {}                 // [1] no caller found, purpose unknown
     virtual void Begin() {}                                 // [2]  when the bank starts to be used
     virtual void End();                                     // [3]  @ 0x82277280
     virtual void Start(const atArray<cmNodePort>* pPorts);  // [4]  @ 0x822772A0
     virtual void BeginSample(cmBlockUpdateData* /*pData*/) {}  // [5]  after Start
     virtual void Sample(cmBlockUpdateData* /*pData*/) {}    // [6]  computes the output
     virtual void Update(cmBlockUpdateData* pData);          // [7]  @ 0x82277360  runs the operators
-    virtual void vfn_8() {}                                 // [8]
+    virtual void OnReservedBeforeStop() {}                  // [8] no caller found, purpose unknown
     virtual void Stop();                                    // [9]  @ 0x82277348
     /** Moves the origin of the world to the given position. */
     virtual void ShiftOrigin(const cmVec4& position);       // [10] @ 0x822774B8
@@ -89,8 +91,8 @@ public:
     cmCachedOperatorList       m_cachedOperators;           // +0x24
     cmOperatorArray            m_operators;                 // +0x34  not owned
     atArray<cmBlockReport>     m_reports;                   // +0x3C  its Append is 0x82274900
-    uint32_t                   m_unk44 = 0;                 // +0x44
-    uint32_t                   m_unk48 = 0;                 // +0x48
+    uint32_t                   m_reservedAfterReports = 0;  // +0x44  only cleared, purpose unknown
+    uint32_t                   m_reservedBeforeProbes = 0;  // +0x48  the same
     atArray<cmProbe>           m_probes;                    // +0x4C  its Append is 0x82279AD0
     const atArray<cmNodePort>* m_pPorts = nullptr;          // +0x54  null while the block is not running
 };
@@ -104,11 +106,12 @@ struct cmBlockEntry {
 /** cmBlockBank — vtable @ 0x820567C0, 0x14 bytes */
 class cmBlockBank {
 public:
-    explicit cmBlockBank(uint32_t unk04) : m_unk04(unk04) {}    // expanded inline in the original
+    explicit cmBlockBank(cmBlockType blockType) : m_blockType(blockType) {}  // expanded inline in the original
     virtual ~cmBlockBank();                                 // [0] @ 0x82277548, body @ 0x82277598
     /** Before the first use. Only the banks of machines need the runner. */
     virtual void Begin(cmMachineRunner* pRunner);           // [1] @ 0x822776C8
-    virtual void vfn_2() {}                                 // [2]
+    /** Empty in the game; named after its only caller, which registers the actions of a factory next. */
+    virtual void BeforeRegistration() {}                    // [2]
     virtual void End();                                     // [3] @ 0x82277728
 
     /** All callers give an empty suffix. @ 0x82277788 */
@@ -119,9 +122,9 @@ public:
 protected:
     static cmBlock* FindBlock(const atArray<cmBlockEntry*>& entries, const char* pName);
 
-    uint32_t               m_unk04;                         // +0x04  1 for the banks of machines, 0 for the actions
+    cmBlockType            m_blockType;                     // +0x04  of the blocks; named after its values, never read
     atArray<cmBlockEntry*> m_blocks;                        // +0x08  the blocks are not owned
-    uint32_t               m_unk10 = 0;                     // +0x10
+    uint32_t               m_reservedAfterBlocks = 0;       // +0x10  only cleared, purpose unknown
 };
 
 }  // namespace rage

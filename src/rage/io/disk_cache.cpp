@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/disk_cache.hpp"
 
 #include <cstring>
@@ -10,8 +11,6 @@
 #include "rage/fiDevice.hpp"
 #include "rage/pgStreamer.hpp"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0
 
 DiskCache* g_diskCache;     // @ 0x82606608
 
@@ -31,7 +30,7 @@ const char kDrive[] = "cache:\\";
 /** DiskCache::Suspend @ 0x822E8058 | size: 0xF0 */
 void DiskCache::Suspend() {
     sysThread_WaitTimeout(m_lock, kForever);
-    if (!m_isSuspendDisabled && !m_unk03) {
+    if (!m_isSuspendDisabled && !m_isSwitchingDisabled) {
         sysThread_WaitTimeout(m_discSemaphore, kForever);
         m_isDiscInUse = true;
         if (m_isRunning && !m_isSuspendDisabled && m_threadId != kNoThread) {
@@ -51,7 +50,7 @@ void DiskCache::Suspend() {
 /** DiskCache::Resume @ 0x822E8148 | size: 0xF8 */
 void DiskCache::Resume(bool isAfterRead) {
     sysThread_WaitTimeout(m_lock, kForever);
-    if (!m_isSuspendDisabled && !m_unk03) {
+    if (!m_isSuspendDisabled && !m_isSwitchingDisabled) {
         if (isAfterRead) {
             m_isDiscInUse = false;
             sysIpcReleaseSema(m_discSemaphore, 1, nullptr);

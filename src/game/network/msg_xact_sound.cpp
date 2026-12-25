@@ -231,7 +231,7 @@ Result Sound::Play() {
 }
 
 /**
- * Sound::SetReverbSend @ 0x82454048 (was phBoundCapsule_4048_fw) | size: 0x74
+ * Sound::SetReverbSend @ 0x82454048 | size: 0x74
  * Only sounds with bit 4 of the data set take the value. It is at least 0.
  */
 void Sound::SetReverbSend(float value) {
@@ -593,7 +593,7 @@ bool Sound::IsAnyWaveBusy() {
 }
 
 /**
- * Sound::SetNotifyOnLoop @ 0x824542D0 | size: 0x30 (was FirstPlayEventSlot24)
+ * Sound::SetNotifyOnLoop @ 0x824542D0 | size: 0x30
  * Used by transition cues around the end of a loop; what the event does with
  * the argument was not established.
  */
@@ -628,7 +628,7 @@ bool Sound::IsLooping() {
 }
 
 /**
- * Sound::GetTimeToLoopEnd @ 0x82454228 | size: 0xA8 (was GetLoopEndTime)
+ * Sound::GetTimeToLoopEnd @ 0x82454228 | size: 0xA8
  * Value of slot 0x28 of the play event for a looping sound, 0 otherwise. The caller uses
  * it as the time to leave the sound.
  */
@@ -636,8 +636,12 @@ int32_t Sound::GetTimeToLoopEnd() {
     return IsLooping() ? CallSlot<int32_t>(FirstTrack()->m_pWave->m_pPlayEvent, kPlayEventGetTimeToLoopEnd) : 0;
 }
 
-/** Sound::PlaysEventType3 @ 0x82454B38 | size: 0x40 */
-bool Sound::PlaysEventType3() {
+/**
+ * Sound::PlaysWaveVariation @ 0x82454B38 | size: 0x40
+ * Whether the sound picks its waves from a list (event type 3). Type 6, a list with one more
+ * block of data in front, does not count.
+ */
+bool Sound::PlaysWaveVariation() {
     Track* track = FirstTrack();
     if (track == nullptr) {
         return false;
@@ -1009,7 +1013,7 @@ int32_t Track::IsBusy() {
     return m_pWave != nullptr ? m_pWave->IsBusy() : 0;
 }
 
-/** Track::SetReverbSend @ 0x82459C78 (was phBoundCapsule_9C78_2hr) | size: 0x14 */
+/** Track::SetReverbSend @ 0x82459C78 | size: 0x14 */
 void Track::SetReverbSend(float value) {
     if (m_pWave != nullptr) {
         m_pWave->SetReverbSend(value);

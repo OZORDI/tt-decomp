@@ -7,8 +7,7 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_heap.hpp"
 #include "ph_tokenizer.hpp"
-
-extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
+#include "rage/rage_string.h"
 
 /** Bytes for `count` 32-bit values; as many as possible if they do not fit. */
 static uint32_t WordArraySize(uint32_t count) {

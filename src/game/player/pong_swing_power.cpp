@@ -34,7 +34,7 @@ struct SwingStats {
     float m_strength;  // +0x08
     float m_sidespin;  // +0x0C
     float m_accuracy;  // +0x10
-    float m_unk14[2];  // +0x14
+    float m_reservedAfterAccuracy[2];  // +0x14  not used here, purpose unknown
 };
 
 /** The three kinds that swings are sorted into: 0 for 1 to 7, 1 for 8 and 9, 2 for 10. */
@@ -74,7 +74,7 @@ bool IsAnySpinButtonDown(const pongPlayer* player) {
 }  // namespace
 
 /**
- * pongPlayer_ChargeSwing @ 0x82193A68 | size: 0xBE0 (was pongPlayer_3A68_g)
+ * pongPlayer_ChargeSwing @ 0x82193A68 | size: 0xBE0
  *
  * Turns the strength of the four spin directions, each 0 to 1, into spin and
  * force of the shot and takes what they cost from the meter. A serve gets its
@@ -262,7 +262,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
 }
 
 /**
- * pongPlayer_IsSpinTooEarly @ 0x82194648 | size: 0xD4 (was game_4648)
+ * pongPlayer_IsSpinTooEarly @ 0x82194648 | size: 0xD4
  *
  * Whether a spin button is held while the swing is still running and the ball
  * is in none of the zones of IsZoneOfGroup.
@@ -276,7 +276,7 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
 }
 
 /**
- * pongPlayer_AimAgainstSpin @ 0x82194720 | size: 0x4E4 (was pongPlayer_4720_g)
+ * pongPlayer_AimAgainstSpin @ 0x82194720 | size: 0x4E4
  *
  * The spin of the ball that comes in pushes the return to the side and up or
  * down. A spin of the own shot that works against it reduces that. The push
@@ -284,7 +284,7 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
  */
 void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     gdBallPredictData* const path = g_pBallPredictManager->GetCorrectedPath();
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    shotTarget* const tracker = player->m_pShotTarget;
     if (path->m_queue.m_ring.m_count <= 1) {
         tracker->GetPressure(0.0f, 0.0f);
         tracker->ProcessInputVector(player->m_isSpinBlocked, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -302,7 +302,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     const float fullSpin = g_pCharDataMgr->m_pLimits->GetRevolutions(
         incoming->GetSpinDirection(), 9, (incoming->m_flags & pongBallHitData::kFlagServe) != 0) * kTwoPi;
     const float squared = ballSpin.x * ballSpin.x + ballSpin.y * ballSpin.y + ballSpin.z * ballSpin.z;
-    const float strength = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
+    const float strength = rage::RefinedLength(squared);
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     alignas(16) vec3 ownSpin;
@@ -371,13 +371,13 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
 }
 
 /**
- * pongSwingTracker::GetPressure @ 0x8219FDD0 | size: 0x280 (was pongPlayer_FDD0_g)
+ * shotTarget::GetPressure @ 0x8219FDD0 | size: 0x280
  *
  * How much a fast ball troubles the player: 0 below a speed of 18, more the
  * faster it is and the further the player is from the end of the area to stand
  * in. At most 5, or 0.005 in the zones of IsZoneOfGroup.
  */
-float pongSwingTracker::GetPressure(float ballSpeed, float /*unused*/) {
+float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const int32_t slot = m_pOwner->m_inputSlotIdx;
     const pongBallHitData* const shot = ShotEntry(slot);

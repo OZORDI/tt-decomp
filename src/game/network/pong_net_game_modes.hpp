@@ -9,6 +9,7 @@
 
 #include <cstdint>
 
+#include "game/match/pong_context.hpp"
 #include "game/network/pong_net_client.hpp"
 #include "rage/network/sn_session.hpp"
 
@@ -18,15 +19,6 @@ class ForfeitMatchMessage;
 class NextMatchMessage;
 class SessionMessageRequester;
 struct netGamerId;
-
-namespace pongnet {
-
-/** Receives the events of the game — msgMsgSink, vtable @ 0x82027B34 */
-class netEventSink {
-public:
-    virtual ~netEventSink() = default;                         // [0]
-    virtual bool OnEvent(const pongGameEvent& event) = 0;      // [1]
-};
 
 /** Kinds of network games. The names follow from the classes of the coordinators. */
 enum GameMode : int32_t {
@@ -48,12 +40,12 @@ public:
 
     /** The sessions of the match and of the spectators. */
     struct SessionEntry {
-        // Values of m_state. The names say what sets them; the meaning is not known.
+        // Values of m_state, named after what sets them.
         enum State : int32_t {
-            kNone = 0,           // after a reset and after notification 8
+            kNone = 0,           // after a reset and after kSnLeft
             kStateSet = 1,       // SetState, and event 0x3838 for the second session
-            kNotified1Or7 = 2,
-            kNotified6 = 3,
+            kFailed = 2,         // kSnCreateFailed, kSnJoinFailed
+            kJoined = 3,         // kSnJoined
             kStarted = 4,        // StartSession
         };
 
@@ -90,7 +82,7 @@ public:
     /** Sends the changed values of a gamer to everybody. False if he is not in a session. */
     virtual bool SendGamerUpdate(const netGamerId& gamer);     // [19] @ 0x8239E6A8, body @ 0x8239F718
     virtual void OnNextMatch(NextMatchMessage& message);       // [20] @ 0x8239FAA8
-    virtual void vfn_21() {}                                   // [21]
+    virtual void OnReservedAfterNextMatch() {}                 // [21] no caller found, purpose unknown
     /** A player left his match. */
     virtual void OnForfeit(ForfeitMatchMessage& message, bool isMessage);   // [22] @ 0x8239FB40
     /** A spectator left. */
@@ -149,7 +141,7 @@ public:
  * PongNetGameModeManager — vtables @ 0x8206D450 and 0x8206D47C (at +0x24)
  * Passes events and messages to the coordinator of the present kind of game.
  */
-class PongNetGameModeManager : public NetworkClient, public netEventSink {
+class PongNetGameModeManager : public NetworkClient, public msgMsgSink {
 public:
     PongNetGameModeManager();                                  // @ 0x8239DB00
     ~PongNetGameModeManager() override;                        // [0] @ 0x8239DD80, 0x823A6588, body @ 0x8239DDD0
@@ -157,8 +149,9 @@ public:
     void Update() override;                                    // [2] @ 0x8239DF30
     void Reset() override;                                     // [3] @ 0x8239DF80
     uint32_t GetEventGroups() const override { return kEventGroups; }   // [4] @ 0x8239E008
-    bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x8239E2A0, 0x8239E288
+    bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x8239E2A0
     int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x8239E260
+    void Process(const pongMessage* message) override;         // [1] of the sink @ 0x8239E288
 
     /** Starts a game of this kind. `state` is a NetworkClient::State. @ 0x8239E010 */
     void Start(GameMode mode, int state);
@@ -179,5 +172,3 @@ private:
     /** Callback of the local gamers for their changes. @ 0x823A83E8, body @ 0x8239DF58 */
     static bool SendGamerUpdate(PongNetGameModeManager* manager, const netGamerId& gamer);
 };
-
-} // namespace pongnet

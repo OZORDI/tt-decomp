@@ -11,8 +11,6 @@
 
 class Gamer;
 
-namespace pongnet {
-
 /** Result of a match between two players. Every leaderboard gets all columns and ranks by one of them. */
 struct ExhibitionStats : rage::rlStatsRow {
     explicit ExhibitionStats(live::Leaderboard leaderboard);
@@ -73,5 +71,3 @@ void WriteRows(Gamer* gamer, rage::rlStatsRow* const (&rows)[Count]) {
 
 /** Writes the place that a player of the first session has reached. Update the writer until it is done. */
 void WriteRelativeScore(rage::rlStatsWriter& writer, Gamer* gamer, int32_t score, int32_t team);
-
-} // namespace pongnet

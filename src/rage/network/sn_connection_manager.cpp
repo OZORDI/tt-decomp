@@ -2,6 +2,7 @@
  * sn_connection_manager.cpp — connections between the consoles of the sessions
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/sn_connection_manager.hpp"
 
 #include <new>
@@ -9,8 +10,6 @@
 #include "rage/network/net_message_type.hpp"
 #include "rage/network/sn_session.hpp"
 #include "xam/network.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -326,9 +325,9 @@ uint32_t snConnectionManager::DispatchMessage(const netAddress& from, int id, ne
         XNADDR xnAddress;
         XNKID sessionId;
         if (XNetInAddrToXnAddr(from.m_ip, &xnAddress, &sessionId) != 0) {
-            const uint16_t type = message.GetHeaderValue14();
+            const uint16_t type = message.GetMessageType();
             rage_DebugLog("Received non-broadcast message:%s(%d) from an invalid address",
-                          GetNetMessageName(message.GetHeaderValue14()), type);
+                          GetNetMessageName(message.GetMessageType()), type);
             return kMessageIgnored;
         }
         address.m_address = xnAddress;

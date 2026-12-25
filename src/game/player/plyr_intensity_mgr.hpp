@@ -21,7 +21,7 @@ struct gdCharIntensityFactors;
  * The class has two virtual functions: the destructor @ 0x822808A0, which it
  * shares with other singletons, and OnMessage.
  */
-struct plyrIntensityMgr : public pongMessageSink {
+struct plyrIntensityMgr : public msgMsgSink {
     const gdCharIntensityFactors* m_pFactors[2];    // +0x04  of the characters that the two play
     float    m_pointIntensity[2];  // +0x0C
     float    m_lastPointIntensity[2];  // +0x14  at the end of the point before
@@ -59,7 +59,6 @@ struct plyrIntensityMgr : public pongMessageSink {
     float    m_deepRallyTime;      // +0x80
     uint8_t  m_isDeepRallyFalling; // +0x84
     uint8_t  m_hasDeepRallyFallen; // +0x85
-    uint8_t  _pad86[2];
     float    m_deepRally;          // +0x88  0 to 1
     float    m_lastDeepRally;      // +0x8C
     float    m_deepFocus;          // +0x90  0 to 1
@@ -67,7 +66,6 @@ struct plyrIntensityMgr : public pongMessageSink {
     int32_t  m_gameNumber;         // +0x98  1 for the first game, 0 before a match
     uint8_t  m_isGameOver;         // +0x9C
     uint8_t  m_isPointRunning;     // +0x9D
-    uint8_t  _pad9E[2];
     float    m_emotePointFactor;   // +0xA0
     float    m_emoteGameFactor;    // +0xA4
     float    m_emoteMatchFactor;   // +0xA8
@@ -75,16 +73,17 @@ struct plyrIntensityMgr : public pongMessageSink {
     float    m_rallyGameFactor;    // +0xB0
     float    m_rallyMatchFactor;   // +0xB4
 
+    plyrIntensityMgr();
     /** Makes g_pIntensityMgr. @ 0x822BF8E8 */
     static void Create();
-    void Reset();                                   // @ 0x82199F28 (was util_9F28)
-    void Update();                                  // @ 0x8219A070 (was pg_A070_h)
+    void Reset();                                   // @ 0x82199F28
+    void Update();                                  // @ 0x8219A070
     int32_t GetPointLevel() const;                  // @ 0x8219A328
     int32_t GetGameLevel() const;                   // @ 0x8219A3B0
     float GetMatchProgress() const;                 // @ 0x8219A448
-    void DetectEvents(const pongMessage* message);  // @ 0x8219A508 (was SinglesNetworkClient_A508_h)
-    void ApplyEvent(const pongMessage* event);      // @ 0x8219B848 (was atSingleton_B848)
-    void Process(const pongMessage* message) override;    // [1] @ 0x8219C528 (was atSingleton_rtti_92D4_1)
+    void DetectEvents(const pongMessage* message);  // @ 0x8219A508
+    void ApplyEvent(const pongMessage* event);      // @ 0x8219B848
+    void Process(const pongMessage* message) override;    // [1] @ 0x8219C528
     void UpdateEmotion(int32_t winner);             // @ 0x8219C5B0
     void UpdateRallyEmotion(int32_t winner);        // @ 0x8219C6F8
     void LoadTuning();                              // @ 0x8219C810

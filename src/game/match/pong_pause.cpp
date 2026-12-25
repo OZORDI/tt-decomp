@@ -17,17 +17,12 @@
 #include "pong_states_internal.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/misc/pong_save_file.hpp"
+#include "game/match/event_targets.hpp"
 
 extern int g_pauseMenuVersion;                  // @ 0x82606510  "PauseMenu" in versions.xml
 extern int32_t g_pausingPlayer;                 // @ 0x825C478C
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
-
-namespace {
-
-const int kMessageTargetsData = 0x80;
-
-}  // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
 // pongPauseContext
@@ -85,7 +80,7 @@ void pongPauseContext::OnUpdate() {
     }
     if (m_bDone && !g_pSaveFile->HasWork() && !g_pShellContext->IsOverlayVisible()) {
         m_pHud->Leave();
-        fsmMachine_SetNextState(g_pShell, GAME_STATE_GAME);
+        g_pShell->SetNextState(GAME_STATE_GAME);
     }
 }
 
@@ -106,7 +101,7 @@ void pongPauseContext::SaveChangedOptions() {
         }
     }
     if (m_pHud->m_gameSelection[hudPause::OPTION_VIBRATION] != profile.m_bVibration) {
-        PostGameMessage(msgUI::kVibChangedInGame, kMessageTargetsData, 1, &controller);
+        PostGameMessage(msgUI::kVibChangedInGame, kEventToEveryone, 1, &controller);
     }
 }
 
@@ -174,7 +169,7 @@ void pongPauseState::onEnterState(int previousState) {
     }
     if (previousState != GAME_STATE_GAME) {
         rage_DebugLog("Entering pause state from invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
+                      m_pMachine->GetStateName(previousState), previousState);
         return;
     }
 
@@ -184,7 +179,7 @@ void pongPauseState::onEnterState(int previousState) {
         } else {
             ++g_pScreenCaptureMgr->m_onlinePauseCount;
         }
-        PostGameMessage(msgGame::kPauseGame, kMessageTargetsUi, 0, nullptr);
+        PostGameMessage(msgGame::kPauseGame, kEventSendNow, 0, nullptr);
         m_bPaused = true;
     }
     GetContextManager()->Push(m_pContext);
@@ -206,7 +201,7 @@ void pongPauseState::onExitState(int nextState) {
     }
     if (nextState != GAME_STATE_GAME) {
         rage_DebugLog("Exiting pause state to invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
+                      m_pMachine->GetStateName(nextState), nextState);
         return;
     }
 
@@ -216,7 +211,7 @@ void pongPauseState::onExitState(int nextState) {
         } else if (g_pScreenCaptureMgr->m_onlinePauseCount > 0) {
             --g_pScreenCaptureMgr->m_onlinePauseCount;
         }
-        PostGameMessage(msgGame::kResumeGame, kMessageTargetsUi, 0, nullptr);
+        PostGameMessage(msgGame::kResumeGame, kEventSendNow, 0, nullptr);
         m_bPaused = false;
     }
     GetContextManager()->Pop();

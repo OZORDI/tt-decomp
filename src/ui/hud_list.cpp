@@ -11,8 +11,7 @@
 #include <cstdio>
 
 #include "hud_internal.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+#include "rage/debug_log.h"
 
 namespace {
 
@@ -30,7 +29,7 @@ hudList::hudList() {
     m_bCanScrollUp = false;
     m_bCanScrollDown = false;
     SetMovie("list", 400, 400, 400, 1000, 0x1400);
-    m_unk50 = 200.0f;
+    m_reservedBeforeControllers = 200.0f;
     m_sortKey = 1.0f;
 }
 

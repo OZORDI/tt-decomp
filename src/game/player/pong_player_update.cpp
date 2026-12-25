@@ -83,13 +83,11 @@ int MessageForPlayer(int firstId, const pongPlayer* player) {
     return player->m_inputSlotIdx != 0 ? firstId + 1 : firstId;
 }
 
-/** Not a number for equal points, as in the original; no comparison with that succeeds. */
 float Distance(const float* a, const float* b) {
     const float x = a[0] - b[0];
     const float y = a[1] - b[1];
     const float z = a[2] - b[2];
-    const float squared = x * x + y * y + z * z;
-    return squared * (1.0f / std::sqrt(squared));
+    return rage::RefinedLength(x * x + y * y + z * z);
 }
 
 }  // namespace
@@ -102,7 +100,7 @@ void pongPlayer::Update1() {
         rage_DebugLog("pongPlayer::Update1() - player is not active");
         return;
     }
-    m_hitTiming.m_delay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
+    m_hitTiming.m_delay.AddSample(PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
     pongPlayer_UpdateServeAndHit(this);
 
     const int32_t controlMode = MatchSlots()->m_controlModes[m_inputSlotIdx];
@@ -134,16 +132,16 @@ void pongPlayer::Update1() {
 
 // The name is from its debug string.
 __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams() {
-    // Written out in pongPlayer::Update2 (0x8218D200) in the original.
+    // Written out in pongPlayer::Update2 in the original.
     if (!m_isEnabled)
         return;
-    m_unk2C = 0.0f;
-    m_unk30 = 0.0f;
-    if (m_unk0C)
-        m_unk2C = FieldAt<float>(m_unk0C, 0x28);
-    if (m_unk08)
-        m_unk30 = FieldAt<float>(m_unk08, 0x28);
-    m_unk3C = ClampToRange((m_unk30 - m_unk2C) * 25.0f, -1.0f, 1.0f);  // @ 0x825C9D64
+    m_negativeValue = 0.0f;
+    m_positiveValue = 0.0f;
+    if (m_pNegativeSource)
+        m_negativeValue = FieldAt<float>(m_pNegativeSource, 0x28);
+    if (m_pPositiveSource)
+        m_positiveValue = FieldAt<float>(m_pPositiveSource, 0x28);
+    m_difference = ClampToRange((m_positiveValue - m_negativeValue) * 25.0f, -1.0f, 1.0f);  // @ 0x825C9D64
     if (m_player)
         m_sweat = g_pCharEmotionManager->m_players[m_player->m_inputSlotIdx].m_sweat;
     else
@@ -204,7 +202,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
             return;
         }
         if ((ShotEntry(player->m_inputSlotIdx)->m_flags & 0x8000) == 0) {
-            if (player->m_isServeStarted.m_isPending)
+            if (player->m_isServeStarted.m_isSet)
                 pongPlayer_UpdateServeMeter(player);
             if (player->m_pServeMeter->m_isStopped) {
                 g_isServeMeterRunning = 0;
@@ -263,13 +261,13 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
         return false;
     if (player->m_playMode != PLAY_MODE_SERVE && player->m_playMode != PLAY_MODE_RESTING)
         return false;
-    if (player->m_isServeStarted.m_isPending)
+    if (player->m_isServeStarted.m_isSet)
         player->m_isServeReminderDone = 1;
 
     const float elapsed = g_gameTime - player->m_preServeStartTime;
     if (!player->m_isServeReminderDone && player->m_preServeStartTime >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
         if (g_pGameData->m_bHost && g_gameLogicType == GAME_LOGIC_MATCH) {
-            const int32_t voice = ReadGuestPtr<randomOrder>(g_pAudioManager, 0x90)->Next();
+            const int32_t voice = ReadGuestPtr<aRandomizer>(g_pAudioManager, 0x90)->Next();
             PostGameMessagef(msgNet::kNetRebroadcast_ii, 0xC0, "iii", msgAudio::kNetBoredomCallout, -1, voice);
         }
         player->m_isServeReminderDone = 1;
@@ -423,7 +421,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     pongBlender* const blender = player->m_creature->m_blender;
     const bool isMoving = blender->m_locomotion && blender->m_locomotion->m_isEnabled;
     if (!(isMoving && isSettled && !blender->IsPlayingAlternative())
-        && !g_pAudioTuning->m_playsFootSoundsAtRest) {
+        && !g_pAudioTuning->m_alwaysUseProceduralFootsteps) {
         return;
     }
 
@@ -450,13 +448,13 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
         int sound = msgAudio::kFootSideStep;
         if (!isServing) {
             const float random = NextRandomFraction();
-            const float chanceA = tuning.m_footSoundChances[0];
+            const float chanceA = tuning.m_rallyFootworkProbabilities[0];
             if (random < chanceA)
                 sound = msgAudio::kFootContact;
-            else if (!(random < tuning.m_footSoundChances[1] + chanceA))
+            else if (!(random < tuning.m_rallyFootworkProbabilities[1] + chanceA))
                 sound = msgAudio::kFootScuff;
         }
-        if (g_gameTime - feet.m_lastSoundTime > tuning.m_minFootSoundInterval) {
+        if (g_gameTime - feet.m_lastSoundTime > tuning.m_footworkMinTime) {
             PostGameMessagef(sound, SlotMask(player->m_inputSlotIdx), "ffff", 1.0f, 1.0f, 1.0f, 1.0f);
             feet.m_lastSoundTime = g_gameTime;
         }

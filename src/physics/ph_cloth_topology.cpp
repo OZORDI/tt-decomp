@@ -8,12 +8,12 @@
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_resource.hpp"
+#include "rage/rage_allocator.h"
 
 #include <float.h>
 #include <string.h>
 
 extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
-extern "C" void  rage_free(void* memory);    // @ 0x820C00C0
 void phVec4Array_Allocate(uint32_t* array, int count);  // @ 0x822A2C08
 struct vec3;
 int  Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint);  // @ 0x8223C3B8

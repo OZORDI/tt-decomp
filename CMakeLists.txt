@@ -20,6 +20,9 @@ if(MSVC)
     set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /O2")
 else()
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra")
+    # The console's compiler joins a * b + c into one instruction that rounds once, also across statements.
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -ffp-contract=fast")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffp-contract=fast")
     set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g -O0")
     set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3")
 endif()
@@ -789,16 +792,6 @@ set(SOURCES
     src/ui/localized_text.cpp
     src/ui/portraits.cpp
 )
-
-# Transition arithmetic preserves separate single-precision instructions.
-# Swipe color interpolation uses explicit std::fma; other pairs stay separate.
-if(MSVC)
-    set_property(SOURCE
-            APPEND_STRING PROPERTY COMPILE_FLAGS " /fp:strict")
-else()
-    set_property(SOURCE
-            APPEND_STRING PROPERTY COMPILE_FLAGS " -ffp-contract=off")
-endif()
 
 # Library code of the console, see docs/LIBRARY_CODE.md. What was decompiled of it is compiled like the rest, but only
 # the files that the game needs get into the program: most of them work with structures in the layout of the console, and

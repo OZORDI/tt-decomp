@@ -28,14 +28,19 @@ namespace {
 
 constexpr float kTwip = 0.05f;
 
+/** a * b + c * d + e like the original: the first product is not rounded. */
+inline float SumOfProducts(float a, float b, float c, float d, float e) {
+    return std::fma(a, b, c * d) + e;
+}
+
 inline void SetTextureCoordinates(const swfMATRIX& matrix, float x, float y) {
-    g_grcImmediate.m_u = matrix.m_c * y + matrix.m_a * x + matrix.m_x;
-    g_grcImmediate.m_v = matrix.m_d * y + matrix.m_b * x + matrix.m_y;
+    g_grcImmediate.m_u = SumOfProducts(matrix.m_c, y, matrix.m_a, x, matrix.m_x);
+    g_grcImmediate.m_v = SumOfProducts(matrix.m_d, y, matrix.m_b, x, matrix.m_y);
 }
 
 inline void AddShapeVertex(const swfMATRIX& matrix, float x, float y) {
-    grcVertex2((matrix.m_c * y + matrix.m_a * x + matrix.m_x) * g_swfScreenScaleX,
-               (matrix.m_d * y + matrix.m_b * x + matrix.m_y) * g_swfScreenScaleY);
+    grcVertex2(SumOfProducts(matrix.m_c, y, matrix.m_a, x, matrix.m_x) * g_swfScreenScaleX,
+               SumOfProducts(matrix.m_d, y, matrix.m_b, x, matrix.m_y) * g_swfScreenScaleY);
 }
 
 inline uint32_t GetFillColor(const swfFILLSTYLE& fill, float x, float y) {
@@ -45,13 +50,13 @@ inline uint32_t GetFillColor(const swfFILLSTYLE& fill, float x, float y) {
 /** Vertex of a line that is moved sideways. @ 0x82406620 */
 static void AddLineVertexX(float x, float y, float offset) {
     SetTextureCoordinates(s_textureMatrix, x * kTwip, y * kTwip);
-    AddShapeVertex(s_shapeMatrix, offset * kTwip + x * kTwip, y * kTwip);
+    AddShapeVertex(s_shapeMatrix, std::fma(offset, kTwip, x * kTwip), y * kTwip);
 }
 
 /** Vertex of a line that is moved up or down. @ 0x824066C8 */
 static void AddLineVertexY(float x, float y, float offset) {
     SetTextureCoordinates(s_textureMatrix, x * kTwip, y * kTwip);
-    AddShapeVertex(s_shapeMatrix, x * kTwip, offset * kTwip + y * kTwip);
+    AddShapeVertex(s_shapeMatrix, x * kTwip, std::fma(offset, kTwip, y * kTwip));
 }
 
 /** Draws a line as a six-sided area. @ 0x82406778 */
@@ -87,8 +92,8 @@ uint32_t swfGRADIENT::GetColor(float x, float y) const {
     // A gradient covers the square from -16384 to 16384.
     constexpr float kHalfSize = 16384.0f;
 
-    const float gradientX = m_matrix.m_c * y + m_matrix.m_a * x + m_matrix.m_x;
-    const float gradientY = m_matrix.m_b * x + m_matrix.m_d * y + m_matrix.m_y;
+    const float gradientX = SumOfProducts(m_matrix.m_c, y, m_matrix.m_a, x, m_matrix.m_x);
+    const float gradientY = SumOfProducts(m_matrix.m_b, x, m_matrix.m_d, y, m_matrix.m_y);
     float position;
     if (m_bRadial) {
         position = std::sqrt(gradientX * gradientX + gradientY * gradientY) * (255.0f / kHalfSize);
@@ -189,7 +194,7 @@ void swfSHAPE::Draw(const swfDRAWSTATE& state, swfBUTTONSTATE) {
         kEnd = 0,
         kPolyline = 1,          // count, points
         kTriangleFan = 2,       // count, points as integers
-        kUnk3 = 3,              // two words
+        kReservedAfterFan = 3,              // two words, purpose unknown
         kSelectFill = 4,        // number of the fill, 0: keep
         kSelectLine = 5,        // number of the line style, 0: keep
         kLines = 6,             // count, pairs of points
@@ -234,7 +239,7 @@ void swfSHAPE::Draw(const swfDRAWSTATE& state, swfBUTTONSTATE) {
             grcEnd();
             break;
         }
-        case kUnk3:
+        case kReservedAfterFan:
             word += 2;
             break;
         case kSelectFill: {

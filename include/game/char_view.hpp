@@ -29,7 +29,7 @@ struct ControllerRecord;
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Context of the attract screen, 0x20 bytes.  [vtables @ 0x8205E0F4, sink 0x8205E158] */
-class pongAttractContext : public pongContextBase, public pongMessageSink {
+class pongAttractContext : public pongContextBase, public msgMsgSink {
 public:
     explicit pongAttractContext(pongStateBase* state) : m_pOwner(state) { RegisterMessageSink(this); }
     ~pongAttractContext() override = default;       // [0]  @ 0x823055A0, from the second base @ 0x82305A70
@@ -47,10 +47,10 @@ public:
 class pongAttractState : public pongStateBase {
 public:
     ~pongAttractState() override = default;         // [0]  @ 0x823083F8, leaves the context alone
-    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
-    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
-    void onEnterState(int previousState) override;  // [11] @ 0x823058E0 (was OnEnter)
-    void onExitState(int nextState) override;       // [12] @ 0x823059A8 (was OnExit)
+    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
+    void onEnterState(int previousState) override;  // [11] @ 0x823058E0
+    void onExitState(int nextState) override;       // [12] @ 0x823059A8
     const char* GetName() const override;           // [13] @ 0x82305A60
     void Init() override;                           // [14] @ 0x82305800
 
@@ -68,7 +68,7 @@ struct charViewCharData : public xmlDataNode {
     ~charViewCharData() override;                   // [0]  @ 0x821D05D8 (shared)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240B238
     void RegisterFields() override;                 // [21] @ 0x8240B280
-    const char* GetTypeName() const override;       // [22] @ 0x8230A4F8 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8230A4F8
 
     char* m_name = nullptr;                         // +0x10  "Name"
     float m_maxHeightOffset = 0.0f;                 // +0x14  "MaxHeightOffset"
@@ -122,11 +122,11 @@ struct charViewData : public xmlDataNode {
 
     charViewData();                                 //      @ 0x8240B358
     ~charViewData() override;                       // [0]  @ 0x8240B530
-    void PostLoadProperties() override;             // [2]  @ 0x8240B598 (was OnFieldsLoaded)
-    void PostLoadChildren() override;               // [3]  @ 0x8240B5C0 (was OnChildrenLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240B598
+    void PostLoadChildren() override;               // [3]  @ 0x8240B5C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240B310
     void RegisterFields() override;                 // [21] @ 0x8240B770
-    const char* GetTypeName() const override;       // [22] @ 0x8231F408 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8231F408
 
     float m_lowResTimer = 0.0f;                     // +0x10  seconds before a character is loaded
     float m_highResTimer = 0.0f;                    // +0x14  the same for its detailed model
@@ -152,7 +152,7 @@ struct charViewData : public xmlDataNode {
  * the far view, and after a pause into the second with a detailed one for the
  * near view.
  */
-class pongCharViewContext : public pongContextBase, public pongMessageSink {
+class pongCharViewContext : public pongContextBase, public msgMsgSink {
 public:
     enum { SLOT_COUNT = 2 };
     enum View {
@@ -219,10 +219,10 @@ private:
 class pongCharViewState : public pongStateBase {
 public:
     ~pongCharViewState() override;                  // [0]  @ 0x8230C490
-    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
-    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
-    void onEnterState(int previousState) override;  // [11] @ 0x8230C5F8 (was OnEnter)
-    void onExitState(int nextState) override;       // [12] @ 0x8230C6B0 (was OnExit)
+    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
+    void onEnterState(int previousState) override;  // [11] @ 0x8230C5F8
+    void onExitState(int nextState) override;       // [12] @ 0x8230C6B0
     const char* GetName() const override;           // [13] @ 0x8230A4E8
     void Init() override;                           // [14] @ 0x8230C4F8
 

@@ -17,12 +17,10 @@ struct gdCameraInst;
 class pongCamGovernor;
 
 /** pongRandomizer — vtable @ 0x8203607C, the order of the nodes of a "PickOneOf" graph. */
-class pongRandomizer {
+class pongRandomizer : public aRandomizer {              // +0x04
 public:
-    explicit pongRandomizer(int32_t count) { m_order.Init(count, false, false); }
+    explicit pongRandomizer(int32_t count) { Init(count, false, false); }
     virtual ~pongRandomizer() = default;                  // [0]  @ 0x82166E40
-
-    randomOrder m_order;                                  // +0x04
 };
 
 /** pongCameraState — vtable @ 0x82036058, a graph of cameras and the node it is at. */
@@ -115,7 +113,7 @@ public:
     virtual ~pongCineCamMgr();                            // [0]  @ 0x82166FD8, body 0x82167028
 
     void SetRequest(Request request);                     // @ 0x821670B0
-    void StartReplay();                                   // @ 0x82167110 (was pongLerpQueue_7110_w)
+    void StartReplay();                                   // @ 0x82167110
     void UpdateState();                                   // @ 0x82167180
     void UpdateShot();                                    // @ 0x82167558
 

@@ -11,10 +11,8 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_messages_match.hpp"
 #include "xam/xapi.h"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
-using pongnet::PooledMessage;
 using rage::netBitBuffer;
 
 namespace {
@@ -26,7 +24,7 @@ constexpr int kMaxMembers = 32;
 // ── States ──────────────────────────────────────────────────────────────────
 
 /** Base of the three states. */
-class SessionMessageRequester::stateBase : public pongnet::State {
+class SessionMessageRequester::stateBase : public fsmState {
 public:
     /** 0x823C9E98 for Idle, inlined in the others */
     void OnEnter(int /*previousState*/) override {
@@ -94,7 +92,7 @@ bool SessionMessageRequester::stateRequestingMessage::AskNextMember() {
         rage_DebugLog("SessionMessageRequester: Sending request to %d", i);
         const PooledMessage<RequestDataMessage> message;
         message->m_messageType = m_messageType;
-        if (pongnet::SendReliableMessage(pongnet::FindGamerConnection(gamer), *message)) {
+        if (SendReliableMessage(FindGamerConnection(gamer), *message)) {
             m_askedMembers |= 1u << i;
             return true;
         }
@@ -137,7 +135,7 @@ SessionMessageRequester::SessionMessageRequester() {
 /** SessionMessageRequester::CreateStates @ 0x823C9C40 | size: 0x140 */
 void SessionMessageRequester::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
-    m_pStates = new pongnet::State*[kStateCount];
+    m_pStates = new fsmState*[kStateCount];
     m_pStates[kIdle] = new stateIdle;
     m_pStates[kRequestingMessage] = new stateRequestingMessage;
     m_pStates[kAwaitingMessage] = new stateAwaitingMessage;
@@ -178,7 +176,7 @@ void SessionMessageRequester::StartRequest(int32_t messageType, int /*session*/,
     m_callback = callback;
     m_status = kWaiting;
     m_deadline = GetTickCount() + kTimeoutMs;
-    pongnet::GetConnections()->AddHandler(&m_messageHandler);
+    GetConnections()->AddHandler(&m_messageHandler);
 
     auto* request = dynamic_cast<stateRequestingMessage*>(m_pStates[kRequestingMessage]);
     request->m_session = kSpectatorSession;
@@ -189,7 +187,7 @@ void SessionMessageRequester::StartRequest(int32_t messageType, int /*session*/,
 /** SessionMessageRequester::Finish @ 0x823C9AA8 | size: 0x70 */
 void SessionMessageRequester::Finish() {
     rage_DebugLog("SessionMessageRequester: Finish()");
-    pongnet::GetConnections()->RemoveHandler(&m_messageHandler);
+    GetConnections()->RemoveHandler(&m_messageHandler);
     Reset();
 }
 
@@ -205,7 +203,7 @@ void SessionMessageRequester::Complete(Status status, int connection, netBitBuff
 uint32_t SessionMessageRequester::DispatchMessage(void* object, const rage::rlPeerAddress* /*from*/,
                                                   int connection, netBitBuffer* buffer) {
     auto* requester = static_cast<SessionMessageRequester*>(object);
-    if (buffer->GetHeaderValue14() != static_cast<uint32_t>(requester->m_messageType)) {
+    if (buffer->GetMessageType() != static_cast<uint32_t>(requester->m_messageType)) {
         return rage::kMessageIgnored;
     }
     requester->Complete(kReceived, connection, buffer);
@@ -216,7 +214,7 @@ uint32_t SessionMessageRequester::DispatchMessage(void* object, const rage::rlPe
 void SessionMessageRequester::Update() {
     const bool isBusy = m_currentState == kRequestingMessage || m_currentState == kAwaitingMessage;
     if (isBusy && GetTickCount() >= m_deadline) {
-        Complete(kTimedOut, pongnet::kNoConnection, nullptr);
+        Complete(kTimedOut, kNoConnection, nullptr);
     }
-    StateMachine::Update();
+    fsmMachine::Update();
 }

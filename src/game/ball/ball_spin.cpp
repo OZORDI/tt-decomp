@@ -232,7 +232,7 @@ void fxBallSpin::Init() {
     m_pData = nullptr;
     Reset();
     g_messageSinkTargets[g_messageSinkCount] = 0x80;
-    g_messageSinks[g_messageSinkCount]       = static_cast<pongMessageSink*>(this);
+    g_messageSinks[g_messageSinkCount]       = static_cast<msgMsgSink*>(this);
     g_messageSinkGroups[g_messageSinkCount]  = 2;
     ++g_messageSinkCount;
 }
@@ -332,7 +332,7 @@ void fxBallSpinTex::Update() {
             spin.y *= -1.0f;
         const vec3 ballPosition = ball->Position();
         const vec3 position = {spin.x + ballPosition.x, spin.y + ballPosition.y, spin.z + ballPosition.z,
-                               spin._pad + ballPosition._pad};
+                               spin.w + ballPosition.w};
         if (!(Dot(ballPosition, ballPosition) < kTooLargeSq))
             rage_DebugLog("fxBallSpinLines::Update() - ballPos is bad");
         if (!(Dot(position, position) < kTooLargeSq))
@@ -341,7 +341,7 @@ void fxBallSpinTex::Update() {
         vec3 (&orbit)[4] = m_orbitMatrices[g_phFrameIndex];
         orbit[3] = ballPosition;
         alignas(16) const vec3 direction = {position.x - orbit[3].x, position.y - orbit[3].y, position.z - orbit[3].z,
-                                            position._pad - orbit[3]._pad};
+                                            position.w - orbit[3].w};
         Matrix_LookAlong(&orbit[0].x, &direction.x, kWorldUp);
         if (!(Dot(orbit[2], orbit[2]) < 1.5f))    // @ 0x825C9C8C
             rage_DebugLog("fxBallSpinLines::Update() - m_OrbitMtx.c is bad");

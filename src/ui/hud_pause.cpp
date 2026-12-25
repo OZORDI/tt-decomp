@@ -24,6 +24,7 @@
 #include "game/screen_transition.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/event_targets.hpp"
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  the MatchScore
 extern sysParam g_forceSpectator;  // @ 0x825D1768
@@ -41,7 +42,6 @@ const float kSortKey = 4.0f;            // @ 0x825C90BC, a writable global in th
 const int kDefaultBrightness = 5;
 const float kBrightnessStep = 0.1f;
 
-const int kMessageTargets = 0x40;
 
 /** The movie's "playerSelection". */
 enum Selection { SELECTION_NONE = -1, SELECTION_RESUME = 0, SELECTION_QUIT = 1 };
@@ -87,13 +87,13 @@ bool TakeRequest(rage::swfCONTEXT* movie, const char* name) {
 /** hudPause::hudPause @ 0x82312B60 | size: 0x108 */
 hudPause::hudPause() {
     m_bFirstEntry = true;
-    m_unk62 = false;
+    m_reservedFlag = false;
     m_bVisible = true;
     m_player = -1;
     m_helpTip = 0;
     m_bCoverWithTransition = false;
     SetMovie("pongPause_001", 2000, 400, 2000, 1000, 0x1400);
-    m_unk50 = 100.0f;
+    m_reservedBeforeControllers = 100.0f;
     m_page = PAGE_NONE;
     m_previousPage = PAGE_NONE;
 }
@@ -202,7 +202,7 @@ void hudPause::UpdateSelection(rage::swfCONTEXT* movie) {
         if (selection == SELECTION_QUIT) {
             g_pGameData->m_quitReason = g_pGameData->IsOnlineMatch() ? 4 : 1;
             PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch,
-                            kMessageTargets, 0, nullptr);
+                            kEventSendNow, 0, nullptr);
             g_pGameData->m_bQuitRequested = true;
         }
         if (m_bCoverWithTransition) {
@@ -332,7 +332,8 @@ void hudPause::UpdateOptions() {
         movie->SetInt("iControllerMenuSel", m_controllerConfig);
         return;
     }
-    if (m_page != PAGE_OPTIONS && m_page != 7 && m_page != 2 && m_page != 3) {
+    if (m_page != PAGE_OPTIONS && m_page != PAGE_OPTIONS_GAME && m_page != PAGE_OPTIONS_AUDIO &&
+        m_page != PAGE_CONTROLLER) {
         return;
     }
 

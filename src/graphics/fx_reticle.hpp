@@ -37,22 +37,22 @@ struct fxReticleGrid {
 };
 
 /** fxReticle [vtables @ 0x8206AE94, 0x8206AEAC, 0x8206AEBC]. pongPlayer +0x1840. */
-class fxReticle : public rage::datBase, public pongMessageSink, public pongRenderable {
+class fxReticle : public rage::datBase, public msgMsgSink, public pongRenderable {
 public:
     explicit fxReticle(const rage::ResourceMap& map);  // @ 0x823845D8
-    ~fxReticle() override;                             // [0] @ 0x82384588, 0x823846B0; through pongMessageSink 0x823856D8
+    ~fxReticle() override;                             // [0] @ 0x82384588, 0x823846B0; through msgMsgSink 0x823856D8
 
     virtual void LoadTextures();                       // [1] @ 0x82384930
     virtual void LoadTuning();                         // [2] @ 0x82384780
 
-    // pongMessageSink, +0x04
+    // msgMsgSink, +0x04
     void Process(const pongMessage* message) override;  // [1] @ 0x823849B8
     // pongRenderable, +0x08
     void Render(int bucket) override;                    // [0] @ 0x82384B30
 
     uint8_t m_isVisible;             // +0x18
-    uint8_t m_unk19;                 // +0x19  set and cleared by messages
-    uint8_t m_unk1A[6];              // +0x1A
+    uint8_t m_isWantedByMessages;    // +0x19  set and cleared by messages, not read; named by its use
+    uint8_t m_reservedBeforeGrid[6]; // +0x1A  not used
     int32_t m_usesGridA;             // +0x20  soft shots are aimed with the grid A
     int32_t m_slot;                  // +0x24  of the player
     grcTexture* m_pIdealTexture;     // +0x28

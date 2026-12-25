@@ -5,8 +5,7 @@
 #include "game/network/pong_net_ack.hpp"
 
 #include "game/network/pong_net_game_access.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+#include "rage/debug_log.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AckHandling::PacketPool
@@ -91,7 +90,7 @@ void AckHandling::Add(const netCallback& onAcknowledged, const uint16_t& sequenc
     packet->m_onAcknowledged = onAcknowledged;
     packet->m_sequence = sequence;
     packet->m_hasSequence = true;
-    packet->m_sendTime = pongnet::GetMainClock()->GetTime();
+    packet->m_sendTime = GetMainClock()->GetTime();
     m_pPending[m_pendingCount++] = packet;
 }
 
@@ -118,7 +117,7 @@ void AckHandling::ProcessSequence(uint16_t sequence) {
 /** AckHandling::Update @ 0x823D3530 | size: 0x10C */
 void AckHandling::Update() {
     constexpr float kTimeoutSeconds = 5.0f;
-    const float now = pongnet::GetMainClock()->GetTime();
+    const float now = GetMainClock()->GetTime();
     for (int i = 0; i < m_pendingCount;) {
         const Packet* packet = m_pPending[i];
         if (!(now - packet->m_sendTime > kTimeoutSeconds)) {

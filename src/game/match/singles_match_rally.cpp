@@ -18,6 +18,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "match_timing.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/match/event_targets.hpp"
 
 struct pongPlayer;
 
@@ -36,7 +37,7 @@ uint8_t g_isNetGraze = 0;                       // @ 0x826063A3
 /** gmLogicSinglesMatch::stateInit::OnEnter @ 0x82107118 | size: 0x60 */
 void gmLogicSinglesMatch::stateInit::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
-    Send(msgGame::kEnterInit, kSendNow);
+    Send(msgGame::kEnterInit, kEventSendNow);
     SetNextState(kPreMatchSync);
 }
 
@@ -76,8 +77,8 @@ void gmLogicSinglesMatch::statePreMatch::OnEnter(int /*previousState*/) {
 
     g_pGameData->m_bPauseAllowed = true;
     g_canSkipCutScenes = true;
-    Send(msgGame::kEnterPreMatch, kSendNow);
-    Send(msgCS::kPlayCSMatchIntro, kSendNow);
+    Send(msgGame::kEnterPreMatch, kEventSendNow);
+    Send(msgCS::kPlayCSMatchIntro, kEventSendNow);
 }
 
 /** gmLogicSinglesMatch::statePreMatch::OnMessage @ 0x82107378 | size: 0x58 */
@@ -93,19 +94,19 @@ void gmLogicSinglesMatch::statePreGame::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
     g_pGameData->m_bPauseAllowed = true;
     if (GetClient() != nullptr) {
-        Send(msgNet::kResetMatchTimer, kSendNow, 0);
+        Send(msgNet::kResetMatchTimer, kEventSendNow, 0);
     }
-    Send(msgGame::kEnterPreGame, kSendNow, 1);
+    Send(msgGame::kEnterPreGame, kEventSendNow, 1);
     m_pLogic->ResetPoints();
     GetScore()->m_server = GetScore()->m_hitter = g_pGameData->m_bFarSide[0] ? 0 : 1;
     SetNextState(kAnticipationCam);
-    PostGameMessagef(msgGame::kSetGames, kSendLater, "ii", GetScore()->m_games[0], GetScore()->m_games[1]);
+    PostGameMessagef(msgGame::kSetGames, kEventToEveryone, "ii", GetScore()->m_games[0], GetScore()->m_games[1]);
     GetReplay()->m_requestedState = gdReplayMgr::kStopped;
     for (netPlayerHitRecord& record : g_ballHitData) {
         record.m_isLockingEnabled = true;
         record.m_isLocked = true;
     }
-    m_pLogic->m_unk36 = false;
+    m_pLogic->m_reservedFlag = false;
     GetScore()->m_isPointOver = false;
     GetScore()->m_servesThisGame = -1;
 }
@@ -113,7 +114,7 @@ void gmLogicSinglesMatch::statePreGame::OnEnter(int /*previousState*/) {
 /** gmLogicSinglesMatch::stateAnticipationCam::OnEnter @ 0x82107528 | size: 0x138 */
 void gmLogicSinglesMatch::stateAnticipationCam::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
-    Send(msgGame::kEnterAnticipationCam, kSendNow);
+    Send(msgGame::kEnterAnticipationCam, kEventSendNow);
     if (m_pLogic->ChooseAnticipationPlayer() != kNobody) {
         // The original asks for the player and does not use the answer: nobody is ever chosen below.
         const plrPlayerMgr* const pPlayers = static_cast<const plrPlayerMgr*>(g_pPlayerMgr);
@@ -124,19 +125,19 @@ void gmLogicSinglesMatch::stateAnticipationCam::OnEnter(int /*previousState*/) {
     anticipation.Set(false, -1);
     if (anticipation.m_isChosen && anticipation.m_player >= 0) {
         g_cutSceneFocusPlayer = anticipation.m_player;
-        PostGameMessagef(msgCS::kPlayCSAnticipationCam, kSendNow, "ii", anticipation.m_player,
+        PostGameMessagef(msgCS::kPlayCSAnticipationCam, kEventSendNow, "ii", anticipation.m_player,
                          m_pLogic->m_anticipationScene);
         GetPostPointMgr()->m_anticipation.m_hasStarted = true;
         return;
     }
-    Send(msgGame::kExitAnticipationCam, kSendNow);
+    Send(msgGame::kExitAnticipationCam, kEventSendNow);
     SetNextState(kPrePreServe);
 }
 
 /** gmLogicSinglesMatch::stateAnticipationCam::OnMessage @ 0x82107660 | size: 0x90 */
 void gmLogicSinglesMatch::stateAnticipationCam::OnMessage(const pongMessage* message) {
     if (message->m_id == msgCS::kSceneEnd || message->m_id == msgCS::kSceneBypass) {
-        Send(msgGame::kExitAnticipationCam, kSendNow);
+        Send(msgGame::kExitAnticipationCam, kEventSendNow);
         SetNextState(kPrePreServe);
     }
 }
@@ -157,18 +158,18 @@ void gmLogicSinglesMatch::statePrePreServe::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
     ++GetScore()->m_servesThisGame;
     Reset();
-    Send(msgNet::kEnableRemotePlyrPosUpdate, kSendNow);
-    Send(msgGame::kEnterPrePreServe, kSendNow);
+    Send(msgNet::kEnableRemotePlyrPosUpdate, kEventSendNow);
+    Send(msgGame::kEnterPrePreServe, kEventSendNow);
     m_pLogic->PrepareServe();
-    Send(msgBall::kDisableCollideTable, kSendLater);
-    Send(msgBall::kDisableCollidePaddles, kSendLater);
+    Send(msgBall::kDisableCollideTable, kEventToEveryone);
+    Send(msgBall::kDisableCollidePaddles, kEventToEveryone);
     GetScore()->m_hitter = GetScore()->m_server;
     if (!GetScore()->IsMatchOver()) {
-        Send(GetScore()->m_server == 0 ? msgGame::kReadyServeA : msgGame::kReadyServeB, kSendNow);
+        Send(GetScore()->m_server == 0 ? msgGame::kReadyServeA : msgGame::kReadyServeB, kEventSendNow);
     }
     GetScore()->m_rallyCount = 0;
     if (!GetScore()->m_bNoMessages) {
-        PostGameMessagef(msgGame::kRallyCount, kSendNow, "i", 0);
+        PostGameMessagef(msgGame::kRallyCount, kEventSendNow, "i", 0);
     }
     GetScore()->m_isPointOver = false;
 
@@ -177,7 +178,7 @@ void gmLogicSinglesMatch::statePrePreServe::OnEnter(int /*previousState*/) {
         SetNextState(kPreServe);
         return;
     }
-    pongnet::NetPeerTiming& peer = pongnet::GetMainClock()->m_peer;
+    NetPeerTiming& peer = GetMainClock()->m_peer;
     peer.Reset();
     peer.m_isEnabled = true;
     pClient->GetBallOwner().m_isLocked = false;
@@ -194,14 +195,14 @@ void gmLogicSinglesMatch::statePrePreServe::OnUpdate() {
     const bool isWaiting = GetClient() != nullptr && GetClient()->IsSyncing();
     if (!isWaiting) {
         if (m_isWaitShown) {
-            Send(msgGame::kDoneWaitingForPeerToFinishIntro, kSendNow);
+            Send(msgGame::kDoneWaitingForPeerToFinishIntro, kEventSendNow);
         }
         SetNextState(GetClient() != nullptr ? kPreServeSpectatorSync : kPreServe);
         return;
     }
-    const float limit = m_isFirstServe ? pongnet::GetNetworkTuning()->m_introWaitWarningLimit : kWarningLimit;
+    const float limit = m_isFirstServe ? GetNetworkTuning()->m_introWaitWarningLimit : kWarningLimit;
     if (!m_isWaitShown && GetTimeInState() > limit) {
-        Send(msgGame::kWaitingForPeerToFinishIntro, kSendNow);
+        Send(msgGame::kWaitingForPeerToFinishIntro, kEventSendNow);
         m_isWaitShown = true;
     }
 }
@@ -212,13 +213,13 @@ void gmLogicSinglesMatch::statePreServeSpectatorSyncState::OnUpdate() {
         SetNextState(kPreServe);
         return;
     }
-    for (const pongnet::netSpectatorSync* pSync = GetClient()->m_spectatorSyncs.m_pFirst; pSync != nullptr;
+    for (const netSpectatorSync* pSync = GetClient()->m_spectatorSyncs.m_pFirst; pSync != nullptr;
          pSync = pSync->m_pNext) {
         if (pSync->m_startTime != FLT_MAX) {
             return;
         }
     }
-    if (!(GetTimeInState() < pongnet::GetNetworkTuning()->m_maxSpectatorJoinWindow)) {
+    if (!(GetTimeInState() < GetNetworkTuning()->m_maxSpectatorJoinWindow)) {
         SetNextState(kPreServeSync);
     }
 }
@@ -248,7 +249,7 @@ void gmLogicSinglesMatch::statePreServe::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
     GetReplay()->m_requestedState = gdReplayMgr::kStopped;
     EnableLightEffects();
-    Send(msgGame::kEnterPreServe, kSendNow);
+    Send(msgGame::kEnterPreServe, kEventSendNow);
     GetScore()->m_isPointOver = false;
 }
 
@@ -266,7 +267,7 @@ void gmLogicSinglesMatch::statePreServe::OnMessage(const pongMessage* message) {
 void gmLogicSinglesMatch::stateServeToss::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
     if (GetClient() != nullptr) {
-        Send(msgBall::kEnableCollidePaddles, kSendLater);
+        Send(msgBall::kEnableCollidePaddles, kEventToEveryone);
     }
 }
 
@@ -275,11 +276,11 @@ void gmLogicSinglesMatch::stateServeToss::OnMessage(const pongMessage* message) 
     const uint16_t id = message->m_id;
     const int32_t hitter = GetScore()->m_hitter;
     if (IsOwnPaddle(id, hitter)) {
-        Send(msgBall::kEnableCollideTable, kSendLater);
+        Send(msgBall::kEnableCollideTable, kEventToEveryone);
         SetNextState(kServeHit);
-        Send(msgBall::kDisableCollidePaddles, kSendLater);
+        Send(msgBall::kDisableCollidePaddles, kEventToEveryone);
     } else if (id == msgBall::kAtApex && GetClient() == nullptr) {
-        Send(msgBall::kEnableCollidePaddles, kSendLater);
+        Send(msgBall::kEnableCollidePaddles, kEventToEveryone);
     } else if (IsEarlyRemotePaddle(id, hitter)) {
         m_pLogic->CatchUp();
     }
@@ -303,7 +304,7 @@ void gmLogicSinglesMatch::stateServeHit::OnMessage(const pongMessage* message) {
     } else if (IsOtherBounce(id, hitter) || id == msgBall::kCollideNet || id == msgBall::kCollideUnknown ||
                id == msgBall::kFallingThroughFloorOfWorld || id == msgBall::kBeyondTableEnd ||
                id == msgBall::kBelowTable) {
-        Send(msgGame::kServeFault, kSendNow, 0);
+        Send(msgGame::kServeFault, kEventSendNow, 0);
         ScorePoint(OtherPlayer(GetScore()->m_hitter), id);
     }
 }
@@ -313,22 +314,22 @@ void gmLogicSinglesMatch::stateServeBounce::OnMessage(const pongMessage* message
     const uint16_t id = message->m_id;
     const int32_t hitter = GetScore()->m_hitter;
     if (IsOtherBounce(id, hitter)) {
-        Send(msgGame::kServeSuccess, kSendLater);
+        Send(msgGame::kServeSuccess, kEventToEveryone);
         if (GetClient() != nullptr) {
-            Send(msgBall::kEnableActivation, kSendNow);
+            Send(msgBall::kEnableActivation, kEventSendNow);
         }
         SetNextState(kAwaitServeReturnHit);
     } else if (IsOwnBounce(id, hitter) || id == msgBall::kCollideUnknown ||
                id == msgBall::kFallingThroughFloorOfWorld || id == msgBall::kBeyondTableEnd ||
                id == msgBall::kBelowTable) {
-        const uint32_t outcome = pongnet::GetBallPrediction()->Outcome();
+        const uint32_t outcome = GetBallPrediction()->Outcome();
         const bool isMiss = (outcome & gdBallPredictData::kOutcomeKnown) != 0 &&
                             (outcome & gdBallPredictData::kOutcomeFault) != 0;
         if ((id == msgBall::kBeyondTableEnd || id == msgBall::kBelowTable) && !isMiss) {
             rage_DebugLog("Encountered fault condition, but the ball is not a miss -- ignoring");
             return;
         }
-        Send(msgGame::kServeFault, kSendNow, 1);
+        Send(msgGame::kServeFault, kEventSendNow, 1);
         ScorePoint(OtherPlayer(GetScore()->m_hitter), id);
     } else if (id == msgBall::kCollideNet) {
         SetNextState(kHitNetServe);
@@ -342,14 +343,14 @@ void gmLogicSinglesMatch::stateHitNetServe::OnMessage(const pongMessage* message
     const uint16_t id = message->m_id;
     const int32_t hitter = GetScore()->m_hitter;
     if (IsOwnBounce(id, hitter)) {
-        Send(msgGame::kServeFault, kSendNow, 1);
+        Send(msgGame::kServeFault, kEventSendNow, 1);
         ScorePoint(OtherPlayer(GetScore()->m_hitter), id);
     } else if (IsOtherBounce(id, hitter)) {
         SetNextState(kLet);
     } else if (id == msgBall::kCollideUnknown || id == msgBall::kFallingThroughFloorOfWorld ||
                id == msgBall::kCollidePlayerHard || id == msgBall::kCollidePlayerSoft ||
                id == msgBall::kBeyondTableEnd || id == msgBall::kBelowTable) {
-        Send(msgGame::kServeFault, kSendNow, 0);
+        Send(msgGame::kServeFault, kEventSendNow, 0);
         ScorePoint(OtherPlayer(GetScore()->m_hitter), id);
     }
 }
@@ -370,7 +371,7 @@ void gmLogicSinglesMatch::stateLet::OnEnter(int /*previousState*/) {
 void gmLogicSinglesMatch::stateRallyBase::OnExit(int nextState) {
     stateBase::OnExit(nextState);
     if (nextState == kPointScoringSync && m_isPointDeclared) {
-        PostGameMessagef(msgNet::kPointDeclared, kSendNow, "i", m_pointMessage);
+        PostGameMessagef(msgNet::kPointDeclared, kEventSendNow, "i", m_pointMessage);
     }
 }
 
@@ -385,7 +386,7 @@ void gmLogicSinglesMatch::stateRallyBase::OnUpdate() {
         return;
     }
     const float time = GetTimeInState();
-    const float timeout = pongnet::GetNetworkTuning()->m_ballRollingTimeout;
+    const float timeout = GetNetworkTuning()->m_ballRollingTimeout;
     const bool isOver = time > timeout && time < timeout * 2.0f ? GetClient()->IsHitMissing()
                                                                 : time >= timeout * 2.0f;
     if (isOver) {
@@ -446,16 +447,16 @@ void gmLogicSinglesMatch::stateRallyBase::TryDeclarePoint(const pongMessage* mes
     if (GetClient() == nullptr || !GetClient()->IsHitMissing()) {
         return;
     }
-    const pongnet::NetBallHitManager* const pHits = pongnet::GetBallHitManager();
+    const NetBallHitManager* const pHits = GetBallHitManager();
     const bool isOwner =
         pHits->m_receivedHits.m_count > 0 ? pHits->m_hits.IsLastOf(1) : GetClient()->GetBallOwner().m_isOwner;
     if (!isOwner) {
         const char* const pName = GetMessageName(message->m_id);
-        rage_DebugLog("Ignoring Scoring message %s %s Pending Hit", pName, pongnet::FormatCurrentTime());
+        rage_DebugLog("Ignoring Scoring message %s %s Pending Hit", pName, FormatCurrentTime());
         return;
     }
     const char* const pName = GetMessageName(message->m_id);
-    rage_DebugLog("Going to Scoring because %s %s", pName, pongnet::FormatCurrentTime());
+    rage_DebugLog("Going to Scoring because %s %s", pName, FormatCurrentTime());
 
     const bool isFirstPlayer = GetScore()->m_hitter == 0;
     if (!EndsRally(message, isFirstPlayer)) {
@@ -499,7 +500,7 @@ void gmLogicSinglesMatch::stateAwaitServeReturnHit::OnEnter(int /*previousState*
     stateBase::OnEnter(0);
     ForgetPoint();
     GetScore()->m_hitter = OtherPlayer(GetScore()->m_hitter);
-    Send(msgBall::kEnableCollidePaddles, kSendLater);
+    Send(msgBall::kEnableCollidePaddles, kEventToEveryone);
 }
 
 /** gmLogicSinglesMatch::stateAwaitServeReturnHit::OnMessage @ 0x821090D0 | size: 0x1F8 */
@@ -513,13 +514,13 @@ void gmLogicSinglesMatch::stateAwaitServeReturnHit::OnMessage(const pongMessage*
         }
     } else if (IsOwnPaddle(message->m_id, GetScore()->m_hitter)) {
         SetNextState(kReturnHit);
-        Send(msgBall::kDisableCollidePaddles, kSendLater);
+        Send(msgBall::kDisableCollidePaddles, kEventToEveryone);
     }
 }
 
 /** gmLogicSinglesMatch::stateAwaitServeReturnHit::AnnouncePoint @ 0x821092C8 | size: 0x40 */
 void gmLogicSinglesMatch::stateAwaitServeReturnHit::AnnouncePoint() {
-    Send(msgGame::kServeAce, (1 << OtherPlayer(GetScore()->m_hitter)) | kSendNow);
+    Send(msgGame::kServeAce, (1 << OtherPlayer(GetScore()->m_hitter)) | kEventSendNow);
 }
 
 /** The same code in the original as for stateAwaitServeReturnHit. */
@@ -527,7 +528,7 @@ void gmLogicSinglesMatch::stateAwaitReturnHit::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
     ForgetPoint();
     GetScore()->m_hitter = OtherPlayer(GetScore()->m_hitter);
-    Send(msgBall::kEnableCollidePaddles, kSendLater);
+    Send(msgBall::kEnableCollidePaddles, kEventToEveryone);
 }
 
 /** gmLogicSinglesMatch::stateAwaitReturnHit::OnMessage @ 0x82109388 | size: 0x1D8 */
@@ -540,7 +541,7 @@ void gmLogicSinglesMatch::stateAwaitReturnHit::OnMessage(const pongMessage* mess
         }
     } else if (IsOwnPaddle(message->m_id, GetScore()->m_hitter)) {
         SetNextState(kReturnHit);
-        Send(msgBall::kDisableCollidePaddles, kSendLater);
+        Send(msgBall::kDisableCollidePaddles, kEventToEveryone);
     }
 }
 
@@ -558,16 +559,16 @@ void gmLogicSinglesMatch::stateReturnHit::OnMessage(const pongMessage* message) 
     const int32_t hitter = GetScore()->m_hitter;
     if (IsOtherBounce(id, hitter)) {
         if (g_isNetGraze) {
-            Send(hitter == 0 ? msgGame::kReturnNetGrazeA : msgGame::kReturnNetGrazeB, kSendLater);
+            Send(hitter == 0 ? msgGame::kReturnNetGrazeA : msgGame::kReturnNetGrazeB, kEventToEveryone);
         }
         const int32_t receiver = OtherPlayer(GetScore()->m_hitter);
         if (g_pGameData->m_controlModes[receiver] == gdGameData::CONTROL_HUMAN && GetClient() != nullptr) {
-            Send(msgBall::kEnableActivation, kSendNow);
+            Send(msgBall::kEnableActivation, kEventSendNow);
         }
         SetNextState(kAwaitReturnHit);
     } else if (IsOwnBounce(id, hitter)) {
         if (g_isNetGraze) {
-            Send(hitter == 0 ? msgGame::kReturnNetA : msgGame::kReturnNetB, kSendNow);
+            Send(hitter == 0 ? msgGame::kReturnNetA : msgGame::kReturnNetB, kEventSendNow);
         }
         ScorePoint(OtherPlayer(GetScore()->m_hitter), id);
     } else if (IsEarlyRemotePaddle(id, hitter)) {
@@ -585,7 +586,7 @@ void gmLogicSinglesMatch::stateReturnHit::OnMessage(const pongMessage* message) 
             return;
         }
         if (id == msgBall::kBeyondTableEnd || id == msgBall::kBelowTable) {
-            Send(hitter == 0 ? msgGame::kReturnOutA : msgGame::kReturnOutB, kSendNow);
+            Send(hitter == 0 ? msgGame::kReturnOutA : msgGame::kReturnOutB, kEventSendNow);
         }
         ScorePoint(OtherPlayer(GetScore()->m_hitter), id);
     }
@@ -594,6 +595,6 @@ void gmLogicSinglesMatch::stateReturnHit::OnMessage(const pongMessage* message) 
 /** gmLogicSinglesMatch::stateReturnHit::AnnounceOwnPoint @ 0x82109A10 | size: 0x48 */
 void gmLogicSinglesMatch::stateReturnHit::AnnounceOwnPoint() {
     if (m_pointMessage == msgBall::kBeyondTableEnd || m_pointMessage == msgBall::kBelowTable) {
-        Send(GetScore()->m_hitter == 0 ? msgGame::kReturnOutA : msgGame::kReturnOutB, kSendNow);
+        Send(GetScore()->m_hitter == 0 ? msgGame::kReturnOutA : msgGame::kReturnOutB, kEventSendNow);
     }
 }

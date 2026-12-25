@@ -17,6 +17,7 @@
 #include "gd_unlock_mgr.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/match/event_targets.hpp"
 
 sysParam g_noFrontEnd("nofe");                           // @ 0x825CB104
 sysParam g_playersOption("players");                     // @ 0x825CB154
@@ -45,7 +46,7 @@ extern "C" const int32_t g_defaultSlotCharacters[2];     // @ 0x825C76EC
 extern "C" const float g_onFireTimes[3];                 // @ 0x825C76DC  for the flags of m_onFire
 extern pongTableDims* g_pTableDims;                      // @ 0x8271A304
 extern void* g_pActiveCamera;                            // @ 0x8271A32C
-extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
+extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0
 extern MatchScore* g_pMatchData;                         // @ 0x825EAB2C
 
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
@@ -55,12 +56,12 @@ bool gdGameData::IsOnlineMatch() const {
     return (m_bXboxLive || m_systemLinkRole != 0) && m_bNetworkMatch;
 }
 
-/** gdGameData::GetGamePaceBias @ 0x821C8E88 | size: 0x74 (was pongPlayer_8E88_g) */
+/** gdGameData::GetGamePaceBias @ 0x821C8E88 | size: 0x74 */
 float gdGameData::GetGamePaceBias() const {
     return IsInOnlineSession() || g_networkedShotTester.IsSet() ? m_gamePaceNetworkBias : m_gamePaceNormalBias;
 }
 
-/** gdGameData::SetControllerLayout @ 0x821C9C60 | size: 0x70 (was pongPlayer_9C60_g) */
+/** gdGameData::SetControllerLayout @ 0x821C9C60 | size: 0x70 */
 void gdGameData::SetControllerLayout(int player, uint32_t layout) {
     const uint8_t setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera));
     const int32_t controller = g_pInputDataMgr->m_playerControllers[player];
@@ -72,22 +73,22 @@ void gdGameData::SetControllerLayout(int player, uint32_t layout) {
     record.ApplyLayout(m_bFarSide[player], setting);
 }
 
-/** gdGameData::SetOnFire @ 0x821C9870 | size: 0xA4 (was pongMatchSlots_SetTrackedColumn) */
+/** gdGameData::SetOnFire @ 0x821C9870 | size: 0xA4 */
 void gdGameData::SetOnFire(int player, int index) {
     m_onFireTimeLeft[player] = g_onFireTimes[index];
     NotifiedFlag& flag = m_onFire[player][index];
     if (!flag.m_isSet) {
-        PostGameMessage(msgPlyr::kJustGotOnFire, static_cast<uint8_t>(1 << player) | 0x40, 1, &index);
+        PostGameMessage(msgPlyr::kJustGotOnFire, static_cast<uint8_t>(1 << player) | kEventSendNow, 1, &index);
         m_bGotOnFire[player] = true;
     }
     flag.Set(true);
 }
 
-/** gdGameData::ResetOnFire @ 0x821C9918 | size: 0xF8 (was pongMatchSlots_ResetTrackedColumns) */
+/** gdGameData::ResetOnFire @ 0x821C9918 | size: 0xF8 */
 void gdGameData::ResetOnFire(int player) {
     for (int i = 0; i < 3; ++i) {
         if (m_onFire[player][i].m_isSet) {
-            PostGameMessage(msgPlyr::kJustLostOnFire, static_cast<uint8_t>(1 << player) | 0x40, 1, &i);
+            PostGameMessage(msgPlyr::kJustLostOnFire, static_cast<uint8_t>(1 << player) | kEventSendNow, 1, &i);
             break;
         }
     }
@@ -98,7 +99,7 @@ void gdGameData::ResetOnFire(int player) {
     m_onFireStartTime[player] = 0.0f;
 }
 
-/** gdGameData::GetPlayerArea @ 0x821C9CD0 | size: 0x94 (was pongPlayer_9CD0_g) */
+/** gdGameData::GetPlayerArea @ 0x821C9CD0 | size: 0x94 */
 void gdGameData::GetPlayerArea(int player, float* lower, float* upper) const {
     lower[1] = 0.0f;
     upper[1] = 0.0f;
@@ -182,7 +183,7 @@ int32_t gdGameData::CalculateVariation(int player, int32_t character, int32_t lo
     return variation;
 }
 
-/** gdGameData::Reset @ 0x821C8F00 | size: 0x6A8 (was atSingleton_vfn_5) */
+/** gdGameData::Reset @ 0x821C8F00 | size: 0x6A8 */
 void gdGameData::Reset() {
     m_loadOptions = 0;
     SetOption(m_loadOptions, LOAD_ALL_LEVELS, g_loadAllLevels.IsSet());
@@ -247,7 +248,7 @@ void gdGameData::Reset() {
     m_winningMargin = 2;
     g_pMatchData->m_points[0] = g_pMatchData->m_points[1] = 0;
     if (!g_pMatchData->m_bNoMessages) {
-        PostGameMessagef(msgGame::kSetScores, 0x80, "ii", 0, 0);
+        PostGameMessagef(msgGame::kSetScores, kEventToEveryone, "ii", 0, 0);
     }
 
     m_bNetworkMatch = false;

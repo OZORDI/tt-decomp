@@ -22,6 +22,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/event_targets.hpp"
 
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
@@ -57,7 +58,7 @@ gmLogicSinglesMatch::gmLogicSinglesMatch() {
 /** gmLogicSinglesMatch::CreateStates @ 0x82104778 | size: 0xC68 */
 void gmLogicSinglesMatch::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
-    m_pStates = new pongnet::State*[kStateCount];
+    m_pStates = new fsmState*[kStateCount];
     m_pStates[kInit] = new stateInit(this);
     m_pStates[kPreMatchSync] = new statePreMatchSync(this);
     m_pStates[kPreMatch] = new statePreMatch(this);
@@ -108,12 +109,12 @@ void gmLogicSinglesMatch::Release() {
 
 /** gmLogicSinglesMatch::AttachClient @ 0x82105CA0 | size: 0x94 */
 void gmLogicSinglesMatch::AttachClient() {
-    pongnet::PongNet* const pNet = pongnet::PongNet::Get();
-    if (pNet->m_clientIndex == pongnet::PongNet::kSingles && m_pClient != nullptr) {
+    PongNet* const pNet = PongNet::Get();
+    if (pNet->m_clientIndex == PongNet::kSingles && m_pClient != nullptr) {
         m_pClient = static_cast<SinglesNetworkClient*>(pNet->GetClient());
         return;
     }
-    m_pClient = static_cast<SinglesNetworkClient*>(pNet->SetClient(pongnet::PongNet::kSingles));
+    m_pClient = static_cast<SinglesNetworkClient*>(pNet->SetClient(PongNet::kSingles));
     m_pClient->Start(this, g_pGameData->m_bHost ? NetworkClient::kHost : NetworkClient::kClient);
 }
 
@@ -121,7 +122,7 @@ void gmLogicSinglesMatch::AttachClient() {
 void gmLogicSinglesMatch::SendMatchDataIfPossible() {
     if (m_currentState == kPreServeSpectatorSync) {
         const float time = static_cast<stateBase*>(m_pStates[kPreServeSpectatorSync])->GetTimeInState();
-        if (time >= pongnet::GetNetworkTuning()->m_maxSpectatorJoinWindow) {
+        if (time >= GetNetworkTuning()->m_maxSpectatorJoinWindow) {
             return;
         }
     } else if (m_currentState != kPrePreServe) {
@@ -152,8 +153,8 @@ void gmLogicSinglesMatch::StartMatchTimer(float seconds) {
 
 /** gmLogicSinglesMatch::OnTwoMinuteWarning @ 0x82106258 | size: 0x48 */
 void gmLogicSinglesMatch::OnTwoMinuteWarning(void* /*logic*/) {
-    Send(msgGame::kTwoMinuteWarning, kSendNow);
-    Send(msgAudio::kTimerWarning, kSendNow);
+    Send(msgGame::kTwoMinuteWarning, kEventSendNow);
+    Send(msgAudio::kTimerWarning, kEventSendNow);
 }
 
 /** gmLogicSinglesMatch::InitTimer @ 0x821058E0 | size: 0x100 */
@@ -177,8 +178,8 @@ void gmLogicSinglesMatch::InitTimer() {
 /** gmLogicSinglesMatch::ExpireTimer @ 0x821062A0 | size: 0x78 */
 void gmLogicSinglesMatch::ExpireTimer() {
     if (!GetScore()->m_isTimeExpired) {
-        Send(msgGame::kTimeExpired, kSendNow);
-        Send(msgAudio::kTimerExpired, kSendNow);
+        Send(msgGame::kTimeExpired, kEventSendNow);
+        Send(msgAudio::kTimerExpired, kEventSendNow);
         GetScore()->m_isTimeExpired = true;
         GetScore()->m_timer.m_isEnabled = false;
     }
@@ -207,7 +208,7 @@ void gmLogicSinglesMatch::OnBeforeUpdate() {
         if (!timer.m_isEnabled && !GetScore()->m_isTimeExpired) {
             bool isStarted = !g_pGameData->IsInOnlineSession();
             if (!isStarted) {
-                pongnet::NetTimedMessageSortedQueue* const pClock = pongnet::PongNet::Get()->m_pClocks[0];
+                NetTimedMessageSortedQueue* const pClock = PongNet::Get()->m_pClocks[0];
                 if (pClock->GetTime() >= kOnlineTimerStart) {
                     isStarted = true;
                     StartMatchTimer(g_pGameData->m_timeLimit - (pClock->GetTime() - kOnlineTimerStart));
@@ -249,7 +250,7 @@ void gmLogicSinglesMatch::onReset() {
     ResetMatch();
     InitTimer();
     m_isPostPointSkipped = false;
-    m_unk36 = false;
+    m_reservedFlag = false;
     m_anticipationScene = 0;
 }
 
@@ -258,7 +259,7 @@ void gmLogicSinglesMatch::ResetPoints() {
     MatchScore* const pScore = GetScore();
     pScore->m_points[0] = pScore->m_points[1] = 0;
     if (!pScore->m_bNoMessages) {
-        PostGameMessagef(msgGame::kSetScores, kSendLater, "ii", 0, 0);
+        PostGameMessagef(msgGame::kSetScores, kEventToEveryone, "ii", 0, 0);
     }
     pScore->m_hitter = 0;
     pScore->m_server = 0;
@@ -277,7 +278,7 @@ void gmLogicSinglesMatch::ResetMatch() {
         m_tournamentTime = g_pGameData->m_tournamentTime;
     }
     if (m_pClient != nullptr) {
-        Send(msgNet::kResetMatchTimer, kSendNow, 1);
+        Send(msgNet::kResetMatchTimer, kEventSendNow, 1);
     }
 }
 
@@ -338,7 +339,7 @@ void gmLogicSinglesMatch::OnMessage(const pongMessage* message) {
             const int reason = pState->OnPointDeclared(message);
             if (m_currentState == kReturnHit &&
                 (reason == msgBall::kBeyondTableEnd || reason == msgBall::kBelowTable)) {
-                Send(GetScore()->m_hitter == 0 ? msgGame::kReturnOutA : msgGame::kReturnOutB, kSendNow);
+                Send(GetScore()->m_hitter == 0 ? msgGame::kReturnOutA : msgGame::kReturnOutB, kEventSendNow);
             }
             isHandled = true;
         }
@@ -428,7 +429,7 @@ void gmLogicSinglesMatch::OnPeerDialogClosed(gmLogicSinglesMatch* logic) {
     StopLookingAround(0);
     StopLookingAround(1);
     if (g_pCutScenePlayer->m_isPlaying) {
-        Send(msgCS::kEndCurCutScene, kSendNow, 0);
+        Send(msgCS::kEndCurCutScene, kEventSendNow, 0);
     }
 
     postPointDecision& replay = GetPostPointMgr()->m_replay;
@@ -503,9 +504,9 @@ void gmLogicSinglesMatch::CountHit() {
     m_isInRally = true;
     const int32_t count = ++GetScore()->m_rallyCount;
     if (!GetScore()->m_bNoMessages) {
-        PostGameMessagef(msgGame::kRallyCount, kSendNow, "i", count);
+        PostGameMessagef(msgGame::kRallyCount, kEventSendNow, "i", count);
     }
-    rage_DebugLog("Rally Count %d, time %s", GetScore()->m_rallyCount, pongnet::FormatCurrentTime());
+    rage_DebugLog("Rally Count %d, time %s", GetScore()->m_rallyCount, FormatCurrentTime());
 }
 
 /** Lets the computer play better or worse after the point. */
@@ -539,7 +540,7 @@ void gmLogicSinglesMatch::AwardPoint() {
         ++GetScore()->m_points[1];
     }
     if (!GetScore()->m_bNoMessages) {
-        Send(winner == 0 ? msgGame::kPointScoredA : msgGame::kPointScoredB, kSendBoth);
+        Send(winner == 0 ? msgGame::kPointScoredA : msgGame::kPointScoredB, kEventSendNowToEveryone);
     }
     g_pGameData->m_gamePace[0] = 0.0f;
     g_pGameData->m_gamePace[1] = 0.0f;
@@ -556,7 +557,7 @@ void gmLogicSinglesMatch::AwardPoint() {
         pScore->EndGame();
         if (GetScore()->IsMatchOver()) {
             if (IsTournament() && g_pTournamentData->m_currentMatch == g_pTournamentData->m_matchCount - 1) {
-                Send(msgGame::kTourneyWinner, kSendLater);
+                Send(msgGame::kTourneyWinner, kEventToEveryone);
             }
             if (g_pGameData->m_bTimedPoints &&
                 GetScore()->m_games[0] + GetScore()->m_games[1] >= kTimedMatchGames) {
@@ -568,18 +569,18 @@ void gmLogicSinglesMatch::AwardPoint() {
         }
     } else {
         if (IsMidGame(this, pScore->m_pointWinner)) {
-            Send(msgGame::kMidGame, kSendLater);
+            Send(msgGame::kMidGame, kEventToEveryone);
         }
         if (GetScore()->IsDeuce()) {
-            Send(msgGame::kDeuce, kSendLater);
+            Send(msgGame::kDeuce, kEventToEveryone);
         }
         if (!g_pGameData->m_bTimedPoints && GetScore()->IsMatchPoint()) {
-            Send(GetScore()->m_pointWinner == 0 ? msgGame::kMatchPointA : msgGame::kMatchPointB, kSendLater);
+            Send(GetScore()->m_pointWinner == 0 ? msgGame::kMatchPointA : msgGame::kMatchPointB, kEventToEveryone);
         } else if (GetScore()->IsGamePoint()) {
-            Send(GetScore()->m_pointWinner == 0 ? msgGame::kGamePointA : msgGame::kGamePointB, kSendLater);
+            Send(GetScore()->m_pointWinner == 0 ? msgGame::kGamePointA : msgGame::kGamePointB, kEventToEveryone);
         }
     }
-    PostGameMessagef(msgGame::kScoreUpdated, kSendBoth, "i", 0);
+    PostGameMessagef(msgGame::kScoreUpdated, kEventSendNowToEveryone, "i", 0);
 }
 
 /** Expanded inline in the original. */
@@ -594,8 +595,8 @@ void gmLogicSinglesMatch::DecideEmote() {
 /** gmLogicSinglesMatch::stateBase::OnEnter @ 0x82106A60 | size: 0xB8 */
 void gmLogicSinglesMatch::stateBase::OnEnter(int /*previousState*/) {
     if (GetClient() != nullptr) {
-        m_enterTime = pongnet::GetFrameTime();
-        const char* const pTime = pongnet::FormatCurrentTime();
+        m_enterTime = GetFrameTime();
+        const char* const pTime = FormatCurrentTime();
         rage_DebugLog("Entering state %s, time %s", GetName(), pTime);
     }
 }
@@ -604,7 +605,7 @@ void gmLogicSinglesMatch::stateBase::OnEnter(int /*previousState*/) {
 void gmLogicSinglesMatch::stateBase::OnExit(int /*nextState*/) {
     m_enterTime = -1.0f;
     if (GetClient() != nullptr) {
-        const char* const pTime = pongnet::FormatCurrentTime();
+        const char* const pTime = FormatCurrentTime();
         rage_DebugLog("Exiting Singles state %s, time %s", GetName(), pTime);
     }
 }
@@ -612,7 +613,7 @@ void gmLogicSinglesMatch::stateBase::OnExit(int /*nextState*/) {
 /** gmLogicSinglesMatch::stateBase::SetNextState @ 0x82106BB8 | size: 0xF8 */
 void gmLogicSinglesMatch::stateBase::SetNextState(int state) {
     const int32_t requested = m_pMachine->m_requestedState;
-    if (requested == pongnet::StateMachine::kNoState) {
+    if (requested == fsmMachine::kNoState) {
         rage_DebugLog("Setting next state %s", m_pMachine->GetStateName(state));
     } else if (state != kPointScoringSync) {
         const char* const pName = m_pMachine->GetStateName(state);
@@ -692,7 +693,7 @@ int gmLogicSinglesMatch::stateBase::OnPointDeclared(const pongMessage* message) 
 /** gmLogicSinglesMatch::stateCutScene::Abort @ 0x821070C0 | size: 0x58 */
 void gmLogicSinglesMatch::stateCutScene::Abort() {
     if (g_pCutScenePlayer->m_isPlaying) {
-        Send(msgCS::kEndCurCutScene, kSendNow, 0);
+        Send(msgCS::kEndCurCutScene, kEventSendNow, 0);
     }
     g_canSkipCutScenes = true;
 }

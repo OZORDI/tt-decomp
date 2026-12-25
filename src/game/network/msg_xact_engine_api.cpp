@@ -69,7 +69,7 @@ Engine* Engine::Construct() {
     m_refCountVtable = kVtableRefCountBase;
     m_refCount = 1;
     m_vtable = kVtableEngine;
-    m_unk0C = nullptr;
+    m_pRenderer = nullptr;
     m_refCountVtable = kVtableRefCount;
     m_pNotificationCallback = 0;
     m_callbackThread = kNoThread;
@@ -79,9 +79,9 @@ Engine* Engine::Construct() {
     InitListNode(m_soundBanks);
     InitListNode(m_waveBanks);
     m_isInitialized = 0;
-    m_unk48 = 0;
+    m_reservedAfterInitialized = 0;
     InitListNode(m_releasedWaves);
-    InitListNode(m_unk58);
+    InitListNode(m_reservedList);
     InitListNode(m_notifications);
     InitListNode(m_endedNotifications);
     m_pSettings = nullptr;
@@ -96,7 +96,7 @@ Engine* Engine::Construct() {
     return this;
 }
 
-/** Engine::Destroy @ 0x8244A2A0 | size: 0x90 (was ph_A2A0) */
+/** Engine::Destroy @ 0x8244A2A0 | size: 0x90 */
 void Engine::Destroy() {
     m_vtable = kVtableEngine;
     m_refCountVtable = kVtableRefCount;
@@ -107,7 +107,7 @@ void Engine::Destroy() {
     m_queuedCues.m_vtable = kVtableListNode;
     m_endedNotifications.m_vtable = kVtableListNode;
     m_notifications.m_vtable = kVtableListNode;
-    m_unk58.m_vtable = kVtableListNode;
+    m_reservedList.m_vtable = kVtableListNode;
     m_releasedWaves.m_vtable = kVtableListNode;
     m_waveBanks.m_vtable = kVtableListNode;
     m_soundBanks.m_vtable = kVtableListNode;
@@ -115,7 +115,7 @@ void Engine::Destroy() {
     m_refCountVtable = kVtableRefCountBase;
 }
 
-/** DeleteEngine @ 0x8244A330 | size: 0x50 (was ph_A330) */
+/** DeleteEngine @ 0x8244A330 | size: 0x50 */
 Engine* DeleteEngine(Engine* engine, uint32_t flags) {
     engine->Destroy();
     if ((flags & 1) != 0) {
@@ -146,22 +146,22 @@ static Engine* EngineFromRefCount(void* refCount) {
     return reinterpret_cast<Engine*>(static_cast<uint8_t*>(refCount) - offsetof(Engine, m_refCountVtable));
 }
 
-/** @ 0x82449140 | size: 0x8 (was ph_vt3DB0_7_Thunk) */
+/** @ 0x82449140 | size: 0x8 */
 Engine* DeleteEngineFromRefCount(void* refCount, uint32_t flags) {
     return DeleteEngine(EngineFromRefCount(refCount), flags);
 }
 
-/** @ 0x82449148 | size: 0x8 (was ph_vt3DB0_8_Thunk) */
+/** @ 0x82449148 | size: 0x8 */
 int32_t AddRefFromRefCount(void* refCount) {
     return EngineFromRefCount(refCount)->AddRef();
 }
 
-/** @ 0x82449150 | size: 0x8 (was ph_vt3DB0_9_Thunk) */
+/** @ 0x82449150 | size: 0x8 */
 int32_t ReleaseFromRefCount(void* refCount) {
     return EngineFromRefCount(refCount)->Release();
 }
 
-/** Engine::ShutDown @ 0x82449C98 | size: 0x18C (was ph_vt3DB0_15_9C98) — not from a notification callback. */
+/** Engine::ShutDown @ 0x82449C98 | size: 0x18C — not from a notification callback. */
 Result Engine::ShutDown() {
     const Result result = CheckNotCallback();
     if (result < 0) {
@@ -193,14 +193,14 @@ Result Engine::ShutDown() {
 
     EngineLock lock(this);
     m_isShutDown = 1;
-    CallSlot(m_unk0C, 0, 1u);
+    CallSlot(m_pRenderer, 0, 1u);
     m_isInitialized = 0;
     return result;
 }
 
 // ── update ──────────────────────────────────────────────────────────────────
 
-/** Engine::DestroyReleasedWaves @ 0x82449B50 | size: 0x7C (was ph_9B50) */
+/** Engine::DestroyReleasedWaves @ 0x82449B50 | size: 0x7C */
 void Engine::DestroyReleasedWaves() {
     DeleteAllNodes(m_releasedWaves);
 }

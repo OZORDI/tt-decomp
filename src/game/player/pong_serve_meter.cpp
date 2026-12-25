@@ -213,8 +213,8 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         pongShot* const header = ShotHeader(player->m_inputSlotIdx);
         if (!header->m_isServeWanted && !header->m_isServeReady) {
             header->m_isServeWanted = 1;
-            const uint8_t isPending = 0;
-            pongSync_SetByte(reinterpret_cast<gdGameData::NotifiedFlag*>(&player->m_isServeStarted), &isPending);
+            const bool isStarted = false;
+            pongSync_SetFlag(&player->m_isServeStarted, &isStarted);
         }
     }
     vec3 angularVelocity;
@@ -246,7 +246,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
             position.x = __builtin_fmaf(place[0], local.x, __builtin_fmaf(place[8], local.z, place[4] * local.y)) + place[12];
             position.y = __builtin_fmaf(place[1], local.x, __builtin_fmaf(place[9], local.z, place[5] * local.y)) + place[13];
             position.z = __builtin_fmaf(place[2], local.x, __builtin_fmaf(place[10], local.z, place[6] * local.y)) + place[14];
-            position._pad = local._pad;
+            position.w = local.w;
             shot->m_ballPos = position;
 
             pongBallHitData* const entry = ShotEntry(player->m_inputSlotIdx);
@@ -271,9 +271,9 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         return;
     }
 
-    player->m_pSwingTracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
+    player->m_pShotTarget->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
                       stats.m_approachRate, player->m_playMode == PLAY_MODE_WAITING,
                       MatchSlots()->m_bFarSide[player->m_inputSlotIdx], shot->m_swingType == 3);
-    player->m_pSwingTracker->ApplyAim(
+    player->m_pShotTarget->ApplyAim(
         &FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30));
 }

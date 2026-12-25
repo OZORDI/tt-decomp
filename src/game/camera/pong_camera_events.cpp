@@ -70,7 +70,7 @@ void CMtoCSAdapter::Tilt::Start() {
 }
 
 /**
- * CMtoCSAdapter::Tilt::LoadValues @ 0x8216CF48 | size: 0x70 (was Camera_LoadPlayerTableValues)
+ * CMtoCSAdapter::Tilt::LoadValues @ 0x8216CF48 | size: 0x70
  *
  * Without a shot, -1, the original also reads the word before each table.
  */
@@ -81,7 +81,7 @@ void CMtoCSAdapter::Tilt::LoadValues() {
 
 // ── CMtoCSAdapter::SideShift ────────────────────────────────────────────────
 
-/** CMtoCSAdapter::SideShift::Start @ 0x8216C820 | size: 0x2C8 (was pongCameraMgr_C820_fw) */
+/** CMtoCSAdapter::SideShift::Start @ 0x8216C820 | size: 0x2C8 */
 bool CMtoCSAdapter::SideShift::Start(const float* pPosition, const float* pVelocity, bool isCameraPosZ) {
     constexpr float kReach = 0.15f;                  // @ 0x825C89EC
     constexpr float kLeastDistance = 0.3f;           // @ 0x825C4890

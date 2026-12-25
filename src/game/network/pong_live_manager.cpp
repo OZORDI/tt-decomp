@@ -18,6 +18,7 @@
 #include "rage/network/rl_voice.hpp"
 #include "rage/network/sn_events.hpp"
 #include "xam/xapi.h"
+#include "game/match/event_targets.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
@@ -60,7 +61,7 @@ void StopSessionLibrary() {
 /** Tells the game that something about a user has been read. */
 void PostUserEvent(int event, int controller) {
     int32_t argument = controller;
-    PostGameMessage(event, pongnet::kEvent80, 1, &argument);
+    PostGameMessage(event, kEventToEveryone, 1, &argument);
 }
 
 }  // namespace
@@ -361,7 +362,6 @@ void pongLiveManager::Update() {
 
 /** pongLiveManager::Process [vtable slot 1] @ 0x823B22B8 | size: 0x408 */
 void pongLiveManager::Process(const pongMessage* message) {
-    using namespace pongnet;
     // Values of kGamerStep that this function uses.
     constexpr int kLoading = 5, kPlaying = 6, kMatchEnds = 7, kMatchOver = 8;
 

@@ -14,8 +14,6 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
 
-namespace pongnet {
-
 namespace {
 
 constexpr int32_t BitOf(netGamerValue value) { return static_cast<int32_t>(value >> 16); }
@@ -70,7 +68,7 @@ int32_t GetGamerRole(Gamer* gamer) {
     return GetGamerValue(gamer, kGamerRole);
 }
 
-/** GetGamerStep @ 0x823B4D28 | size: 0x54 (was GetGamerUnk41) */
+/** GetGamerStep @ 0x823B4D28 | size: 0x54 */
 int32_t GetGamerStep(Gamer* gamer) {
     return GetGamerValue(gamer, kGamerStep);
 }
@@ -139,7 +137,7 @@ void SetGamerCharacter(Gamer* gamer, int32_t character, int32_t variation) {
     }
 }
 
-/** SetGamerStep @ 0x823B4C88 | size: 0xA0 (was SetGamerUnk41) */
+/** SetGamerStep @ 0x823B4C88 | size: 0xA0 */
 void SetGamerStep(Gamer* gamer, int32_t value) {
     if (GetGamerValue(gamer, kGamerStep) != value) {
         SetGamerValue(gamer, kGamerStep, value, kGamerStepChanged);
@@ -273,5 +271,3 @@ bool IsMatchSessionMember(Gamer* gamer) {
     const rage::snSession* const session = GetSession(0);
     return session != nullptr && session->GetOnlineSession().IsMember(gamer->GetId());
 }
-
-} // namespace pongnet

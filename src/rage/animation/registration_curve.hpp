@@ -68,13 +68,13 @@ struct mfRegistrationTrack {
     /** That u and the point there. */
     Position Find(float x) const;                    // @ 0x82234B50
 
-    cvCurveNurbsWM<Vector3WM>* m_curve3;             // +0x00
-    cvCurveNurbsWM<Vector2WM>* m_curve2;             // +0x04
-    std::vector<Point>         m_points08;           // +0x08
-    std::vector<Point>         m_points14;           // +0x14
-    int32_t                    m_unk20;              // +0x20
-    int32_t                    m_unk24;              // +0x24
-    float                      m_unk28;              // +0x28
+    cvCurveNurbsWM<Vector3WM>* m_curve3;                // +0x00
+    cvCurveNurbsWM<Vector2WM>* m_curve2;                // +0x04
+    std::vector<Point>         m_firstPoints;           // +0x08  only in the files, which skip them
+    std::vector<Point>         m_secondPoints;          // +0x14  the same
+    int32_t                    m_reservedNumber;        // +0x20  only read from the file, purpose unknown
+    int32_t                    m_reservedSecondNumber;  // +0x24  the same
+    float                      m_reservedFactor;        // +0x28  the same
 };
 
 /** Vtable @ 0x8204ECD0. */
@@ -104,16 +104,16 @@ public:
     float GetStep(float u, float timeStep, const std::vector<float>& weights,
                   const std::vector<mfMotionClipRAGE*>& clips) const;                    // @ 0x8222E868
 
-    cvCurveNurbs<mfClipFrames>*  m_frames;                 // +0x04
-    cvCurveNurbs<mfRootOffsets>* m_rootOffsets;            // +0x08
-    uint32_t                       m_unk0C;                  // +0x0C  not set by the constructor
-    std::vector<uint64_t>          m_unk10;                  // +0x10  8 bytes each; only freed here
-    int32_t                        m_clipCount;              // +0x1C  set by Serialize
-    bool                           m_isLooping;              // +0x20  set by Serialize
-    mfRegistrationTrack*           m_masterClock;            // +0x24  optional
-    int32_t                        m_masterClockFrames;      // +0x28  frames in a round of the master clock
-    int32_t                        m_masterClip;             // +0x2C
-    std::vector<Event>             m_events;                 // +0x30
+    cvCurveNurbsWM<mfClipFrames>*  m_frames;                    // +0x04
+    cvCurveNurbsWM<mfRootOffsets>* m_rootOffsets;               // +0x08
+    uint32_t                       m_reservedAfterRootOffsets;  // +0x0C  not set by the constructor, purpose unknown
+    std::vector<uint64_t>          m_reservedValues;            // +0x10  8 bytes each; only freed here, purpose unknown
+    int32_t                        m_clipCount;                 // +0x1C  set by Serialize
+    bool                           m_isLooping;                 // +0x20  set by Serialize
+    mfRegistrationTrack*           m_masterClock;               // +0x24  optional
+    int32_t                        m_masterClockFrames;         // +0x28  frames in a round of the master clock
+    int32_t                        m_masterClip;                // +0x2C
+    std::vector<Event>             m_events;                    // +0x30
 };
 
 /** Divides the weights by their sum. @ 0x82234450 */

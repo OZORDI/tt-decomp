@@ -20,6 +20,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/sys_param.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -106,7 +107,7 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
     change.y = std::fabs(toVelocity->y * toVelocity->y - fromVelocity->y * fromVelocity->y) * 0.0f;
     change.z = std::fabs(toVelocity->z * toVelocity->z - fromVelocity->z * fromVelocity->z) * signZ;
     // The callers add this one too. 0 for all finite velocities.
-    change._pad = (toVelocity->_pad * toVelocity->_pad - fromVelocity->_pad * fromVelocity->_pad) * 0.0f;
+    change.w = (toVelocity->w * toVelocity->w - fromVelocity->w * fromVelocity->w) * 0.0f;
     *out = change;
     const float acceleration = pongMover_GetMaxAcceleration(mover);
     // One step of refinement, as in the original: without any acceleration the way is NaN and not infinite.
@@ -115,7 +116,7 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
     out->x = change.x * inverse * 0.5f;
     out->y = change.y * inverse * 0.5f;
     out->z = change.z * inverse * 0.5f;
-    out->_pad = change._pad * inverse * 0.5f;
+    out->w = change.w * inverse * 0.5f;
     return out;
 }
 
@@ -167,14 +168,15 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         const int32_t player = creature->m_playerIndex;
         if (g_pGameData->IsOnlineMatch()
             && MatchSlots()->m_controlModes[player] == gdGameData::CONTROL_HUMAN) {
-            PostGameMessage(msgNet::kServeReady, (player != 0 ? 2 : 1) | 0x40, 0, nullptr);
+            PostGameMessage(msgNet::kServeReady, (player != 0 ? 2 : 1) | kEventSendNow, 0, nullptr);
         }
     } else if (playMode == PLAY_MODE_RALLY) {
         creature->m_isInRally = 1;
     }
 
     if (currentMode == PLAY_MODE_RESTING)
-        PostGameMessagef(msgPlyr::kExitServeReady, SlotMask(static_cast<uint32_t>(creature->m_playerIndex)) | 0x80, "i",
+        PostGameMessagef(msgPlyr::kExitServeReady,
+                         SlotMask(static_cast<uint32_t>(creature->m_playerIndex)) | kEventToEveryone, "i",
                          playMode == PLAY_MODE_SERVE ? 1 : 0);
     if (playMode != PLAY_MODE_EMOTE && playMode != PLAY_MODE_NONE) {
         creature->m_isEmoteStarted = 0;

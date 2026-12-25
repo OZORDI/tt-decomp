@@ -38,9 +38,9 @@ static_assert(sizeof(fxLightShaft) == 0x350, "size of fxLightShaft");
 
 // Random numbers that every new shaft fills again. Nothing reads them.
 constexpr int kNoiseCount = 128;
-float  g_lightShaftUnk600[kNoiseCount];         // @ 0x82602600  0 to 0.25
-cmVec4 g_lightShaftUnk710[kNoiseCount];         // @ 0x8262F710
-cmVec4 g_lightShaftUnkF10[kNoiseCount];         // @ 0x8262FF10
+float  g_lightShaftReservedAmounts[kNoiseCount];  // @ 0x82602600  0 to 0.25
+cmVec4 g_lightShaftReservedSmallOffsets[kNoiseCount];  // @ 0x8262F710
+cmVec4 g_lightShaftReservedOffsets[kNoiseCount];  // @ 0x8262FF10
 
 namespace {
 
@@ -107,8 +107,17 @@ void RotateAxes(cmMatrix34& matrix, const cmMatrix34& rotation) {
     }
 }
 
+/** One lane of a transformed point. The vector unit of the console rounds only the sum, so the products stay doubles. */
+float TransformLane(const cmVec4& point, float x, float y, float z, float offset) {
+    return static_cast<float>(static_cast<double>(point.x) * x + static_cast<double>(point.y) * y +
+                              static_cast<double>(point.z) * z + offset);
+}
+
 cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
-    return matrix.m_aRows[0] * point.x + matrix.m_aRows[1] * point.y + matrix.m_aRows[2] * point.z + matrix.m_aRows[3];
+    const cmVec4* const rows = matrix.m_aRows;
+    return {TransformLane(point, rows[0].x, rows[1].x, rows[2].x, rows[3].x),
+            TransformLane(point, rows[0].y, rows[1].y, rows[2].y, rows[3].y),
+            TransformLane(point, rows[0].z, rows[1].z, rows[2].z, rows[3].z)};
 }
 
 /** Matrix of something at `position` whose -z axis points along `direction`. */
@@ -180,13 +189,13 @@ void fxLightProjection::Set(const cmVec4& position, const cmVec4& target, const 
 /** fxLightShaft::fxLightShaft @ 0x8237A768 | size: 0x568 (was phBoundCapsule_A768_g) */
 fxLightShaft::fxLightShaft() {
     for (int i = 0; i < kNoiseCount; ++i) {
-        g_lightShaftUnkF10[i].z = 0.0f;
-        g_lightShaftUnkF10[i].y = RandomSigned() * 2.0f;
-        g_lightShaftUnkF10[i].x = RandomSigned();
-        g_lightShaftUnk710[i].z = 0.0f;
-        g_lightShaftUnk710[i].y = RandomSigned() * 0.001f;
-        g_lightShaftUnk710[i].x = RandomSigned() * 0.001f;
-        g_lightShaftUnk600[i] = static_cast<float>(NextRandom() & 0x7FFFFF) * 2.98023224e-08f;
+        g_lightShaftReservedOffsets[i].z = 0.0f;
+        g_lightShaftReservedOffsets[i].y = RandomSigned() * 2.0f;
+        g_lightShaftReservedOffsets[i].x = RandomSigned();
+        g_lightShaftReservedSmallOffsets[i].z = 0.0f;
+        g_lightShaftReservedSmallOffsets[i].y = RandomSigned() * 0.001f;
+        g_lightShaftReservedSmallOffsets[i].x = RandomSigned() * 0.001f;
+        g_lightShaftReservedAmounts[i] = static_cast<float>(NextRandom() & 0x7FFFFF) * 2.98023224e-08f;
     }
 
     m_world.Identity();
@@ -202,11 +211,11 @@ fxLightShaft::fxLightShaft() {
     m_isCameraFrozen = false;
     m_isClipped = true;
     m_isMono = false;
-    m_unk335 = true;
-    m_unk120[0] = 0.75f;
-    m_unk120[1] = 0.75f;
-    m_unk120[2] = 1.0f;
-    m_unk120[3] = 0.3f;
+    m_reservedFlag = true;
+    m_reservedBeforeWorld[0] = 0.75f;
+    m_reservedBeforeWorld[1] = 0.75f;
+    m_reservedBeforeWorld[2] = 1.0f;
+    m_reservedBeforeWorld[3] = 0.3f;
     m_camera.Identity();
     m_pNearCorners = m_corners[0];
     m_pFarCorners = m_corners[1];

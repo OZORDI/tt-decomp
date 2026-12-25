@@ -11,6 +11,7 @@
 
 #include "game/match/pong_context.hpp"
 #include "platform/host_address.h"
+#include "game/match/event_targets.hpp"
 
 extern "C" {
 extern uint32_t g_messageSinkCount;         // @ 0x825F3864  number of listeners
@@ -21,8 +22,6 @@ extern uint8_t  g_messageSinkTargets[64];   // @ 0x825F3A68  same bits as pongGa
 
 namespace {
 
-constexpr int kSendNow = 0x40;       // target bit: do not queue
-constexpr int kEveryone = 0x80;      // target bit, also a listener flag: ignore the player bits
 constexpr int kPlayerBits = 0x1F;
 constexpr int kGroupShift = 11;
 constexpr int kQueueWords = 1024;
@@ -44,9 +43,9 @@ void DispatchGameEvent(const pongGameEvent& event) {
             continue;
         }
         const uint8_t flags = g_messageSinkTargets[i];
-        if ((event.m_targets & kEveryone) != 0 || ((flags | event.m_targets) & kPlayerBits) != 0 ||
-            (flags & kEveryone) != 0) {
-            static_cast<pongMessageSink*>(g_messageSinks[i])
+        if ((event.m_targets & kEventToEveryone) != 0 || ((flags | event.m_targets) & kPlayerBits) != 0 ||
+            (flags & kEventToEveryone) != 0) {
+            static_cast<msgMsgSink*>(g_messageSinks[i])
                 ->Process(reinterpret_cast<const pongMessage*>(&event));
         }
     }
@@ -54,7 +53,7 @@ void DispatchGameEvent(const pongGameEvent& event) {
 
 /** Shared end of the two posting functions. `event` is complete. */
 void SendOrQueue(const pongGameEvent& event) {
-    if ((event.m_targets & kSendNow) != 0) {
+    if ((event.m_targets & kEventSendNow) != 0) {
         DispatchGameEvent(event);
         return;
     }
@@ -71,7 +70,7 @@ void BeginEvent(pongGameEvent& event, int eventId, int targets) {
 
 } // namespace
 
-/** PostGameMessage @ 0x8225E6E0 (was pg_E6E0_msg) | size: 0x118 */
+/** PostGameMessage @ 0x8225E6E0 | size: 0x118 */
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments) {
     const std::lock_guard<std::recursive_mutex> lock(s_queueMutex);
     pongGameEvent event;
@@ -86,7 +85,7 @@ void PostGameMessage(int eventId, int targets, int argumentCount, void* argument
     SendOrQueue(event);
 }
 
-/** PostGameMessagef @ 0x8225E480 (was pg_E480) | size: 0x25C */
+/** PostGameMessagef @ 0x8225E480 | size: 0x25C */
 void PostGameMessagef(int eventId, int targets, const char* format, ...) {
     const std::lock_guard<std::recursive_mutex> lock(s_queueMutex);
     pongGameEvent event;

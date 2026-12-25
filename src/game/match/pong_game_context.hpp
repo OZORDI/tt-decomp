@@ -16,17 +16,17 @@ class pongGameState;
 class pongHUDLive;
 
 /** [vtable @ 0x82071B9C], 0x10 bytes. Prepares the world of the match. */
-class pongGame : public pongMessageSink {
+class pongGame : public msgMsgSink {
 public:
     explicit pongGame(phDemoWorld* world);              // expanded inline in the original
     void Process(const pongMessage*) override {}      // [1]
 
     phDemoWorld* m_pWorld = nullptr;    // +0x04
-    uint32_t m_unk08 = 0;               // +0x08
+    uint32_t m_reserved = 0;            // +0x08  purpose unknown; only cleared
 };
 
 /** [vtables @ 0x82071AEC and 0x82071B50 (+0x14)], 0x38 bytes */
-class pongGameContext : public pongContextBase, public pongMessageSink {
+class pongGameContext : public pongContextBase, public msgMsgSink {
 public:
     explicit pongGameContext(pongGameState* state) : m_pState(state) {      // expanded inline in the original
         RegisterMessageSink(this, 0x92);

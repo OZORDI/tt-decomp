@@ -55,6 +55,9 @@ class Converter:
         self.store, self.wanted, self.check = store, [w.lower() for w in wanted], check
         self.count, self.missing, self.failed = Counter(), Counter(), []
         self.console, self.host = Layouts("console"), Layouts("macos")
+        old = rules.without_member(self.console.classes)
+        if old:
+            raise SystemExit(f"rules.py names classes or members that do not exist any more: {', '.join(old)}")
         phone = Layouts("ios")
         self.digests = {name: self.host.digest(name) for name in self.host.classes}
         different = [n for n, d in self.digests.items() if n not in phone.classes or phone.digest(n) != d]

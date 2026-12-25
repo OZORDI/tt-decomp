@@ -5,8 +5,7 @@
 
 #include "gd_unlock_group.hpp"
 #include "xml_enum_types.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
+#include "rage/debug_log.h"
 
 namespace {
 

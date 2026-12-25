@@ -314,7 +314,7 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
 }
 
 /**
- * pongBallAudio::PlayPaddle @ 0x8228B6D0 | size: 0x5B4 (was pg_B6D0_g)
+ * pongBallAudio::PlayPaddle @ 0x8228B6D0 | size: 0x5B4
  *
  * The sound of a hit by the player of `slot`. It is louder in a deep rally.
  */
@@ -334,8 +334,11 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
     const pongBallHitData& hit = g_playerShots[slot].m_hit;
     const int32_t swingType = hit.m_swingType;
     const int32_t hitZone   = hit.m_hitZone;
-    const bool isTricky     = swingType == 3 || swingType == 2;
-    const bool isFocusShot  = swingType == 9 || swingType == 10 || swingType == 11;
+    const bool isTricky     = swingType == pongBallHitData::SWING_SOFT ||
+                            swingType == pongBallHitData::SWING_SOFT_SERVE;
+    const bool isFocusShot  = swingType == pongBallHitData::SWING_ITZ_PARTIAL ||
+                              swingType == pongBallHitData::SWING_ITZ_FULL ||
+                              swingType == pongBallHitData::SWING_ITZ_MAX;
     const bool isTimeWarp   = Manager()->m_isTimeWarp;
 
     char  name[0x40];
@@ -399,7 +402,7 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
     PlaceSpin(slot, position, false);
 }
 
-/** pongBallAudio::PlayRobotLaunch @ 0x8228BC88 | size: 0xD0 (was pg_BC88_g) */
+/** pongBallAudio::PlayRobotLaunch @ 0x8228BC88 | size: 0xD0 */
 void pongBallAudio::PlayRobotLaunch(const vec3* position) {
     m_isRolling     = false;
     m_tableContacts = 0;
@@ -416,7 +419,7 @@ void pongBallAudio::PlayRobotLaunch(const vec3* position) {
 }
 
 /**
- * pongBallAudio::PlaceSpin @ 0x8228BD58 | size: 0x444 (was pg_BD58_g_BD58_1)
+ * pongBallAudio::PlaceSpin @ 0x8228BD58 | size: 0x444
  *
  * Chooses the sound for the strongest spin of the shot, but does not start it.
  * With an offset topspin and backspin come first, and sidespin always uses the

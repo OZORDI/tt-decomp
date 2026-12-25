@@ -17,31 +17,26 @@
 #include "hud_internal.hpp"
 #include "hud_match.hpp"
 #include "hud_tournament.hpp"
+#include "game/match/event_targets.hpp"
 
 using namespace hudTournament;
 
-namespace {
-
-enum { kSendNow = 0x40 };
-
-}  // namespace
-
 WatchList g_watchList;                      // @ 0x8262F5F8
 
-/** WatchList::Update @ 0x82312320 | size: 0x2F8 (was PongNetExhibitionCoordinator_2320_g) */
+/** WatchList::Update @ 0x82312320 | size: 0x2F8 */
 void WatchList::Update(rage::swfCONTEXT* movie) {
     constexpr uint32_t kMaxSessionGamers = 32;
 
     const netRoundRobinData* const tournament = GetRoundRobin();
     const int round = tournament->m_round;
-    Gamer* const localGamer = pongnet::GetLocalGamer();
+    Gamer* const localGamer = GetLocalGamer();
     m_playerCount = tournament->m_playerCount;
     const int session = g_pLiveManager->IsLocalGamerWatching() ? 1 : 0;
 
     for (int i = 0; i < tournament->m_matchesPerRound; ++i) {
         const netRoundRobinData::Match& match =
             tournament->m_matches[round * netRoundRobinData::kMaxMatchesPerRound + i];
-        const bool isLocalMatch = pongnet::GetGamerValue(localGamer, pongnet::kTournamentMatch) == match.m_index;
+        const bool isLocalMatch = GetGamerValue(localGamer, kTournamentMatch) == match.m_index;
         bool isWaiting = false;
         bool isIncomplete = false;
         for (int side = 0; side < 2; ++side) {
@@ -52,7 +47,7 @@ void WatchList::Update(rage::swfCONTEXT* movie) {
                                     : nullptr;
             if (gamer == nullptr) {
                 isIncomplete = true;
-            } else if (!isWaiting && pongnet::GetGamerValue(gamer, pongnet::kIsPlaying) == 0) {
+            } else if (!isWaiting && GetGamerValue(gamer, kIsPlaying) == 0) {
                 isWaiting = true;
             } else if (gamer->m_sessions[session].m_hasQuit) {
                 isIncomplete = true;
@@ -69,12 +64,12 @@ void WatchList::Update(rage::swfCONTEXT* movie) {
 }
 
 /**
- * WatchList::FindLocalMatch @ 0x82312618 | size: 0xE4 (was SinglesNetworkClient_2618_g)
+ * WatchList::FindLocalMatch @ 0x82312618 | size: 0xE4
  * Position of the local gamer's match in the round, -1 without one.
  */
 int WatchList::FindLocalMatch() const {
     const netRoundRobinData* const tournament = GetRoundRobin();
-    const int match = pongnet::GetGamerValue(pongnet::GetLocalGamer(), pongnet::kTournamentMatch);
+    const int match = GetGamerValue(GetLocalGamer(), kTournamentMatch);
     for (int i = 0; i < tournament->m_matchesPerRound; ++i) {
         if (tournament->m_matches[tournament->m_round * netRoundRobinData::kMaxMatchesPerRound + i].m_index == match) {
             return i;
@@ -83,7 +78,7 @@ int WatchList::FindLocalMatch() const {
     return -1;
 }
 
-/** pongHUDLive::Update @ 0x82421330 | size: 0x13C (was SinglesNetworkClient_1330_g) */
+/** pongHUDLive::Update @ 0x82421330 | size: 0x13C */
 void pongHUDLive::Update(hudHUD* hud) {
     FlashLock lock(hud);
     m_pMovie = hud->GetFlashContext();
@@ -106,7 +101,7 @@ void pongHUDLive::Update(hudHUD* hud) {
     m_pMovie = nullptr;
 }
 
-/** pongHUDLive::SendResults @ 0x82421470 | size: 0x4E4 (was SinglesNetworkClient_1470_gen) */
+/** pongHUDLive::SendResults @ 0x82421470 | size: 0x4E4 */
 void pongHUDLive::SendResults(int round) {
     const netRoundRobinData* const tournament = GetRoundRobin();
     int mostGames = 1;
@@ -153,7 +148,7 @@ void pongHUDLive::SendResults(int round) {
     m_pMovie->SetInt("maxGame", mostGames - 1);
 }
 
-/** pongHUDLive::UpdateTournament @ 0x82421958 | size: 0x23C (was SinglesNetworkClient_1958_g) */
+/** pongHUDLive::UpdateTournament @ 0x82421958 | size: 0x23C */
 void pongHUDLive::UpdateTournament() {
     const rage::swfVALUE* const areResultsShown = m_pMovie->FindVariable("showOnlineTourneyResults");
     const int32_t page = areResultsShown != nullptr ? areResultsShown->ToInt() : 0;
@@ -175,10 +170,10 @@ void pongHUDLive::UpdateTournament() {
             tournament->m_matches[tournament->m_round * netRoundRobinData::kMaxMatchesPerRound + match];
         if (isWatching) {
             int32_t argument = wanted.m_players[player % PLAYER_COUNT];
-            PostGameMessage(msgNet::kRequestExternalSpectatorJoin, kSendNow, 1, &argument);
+            PostGameMessage(msgNet::kRequestExternalSpectatorJoin, kEventSendNow, 1, &argument);
         } else {
             int32_t argument = wanted.m_index;
-            PostGameMessage(msgNet::kRequestInternalSpectatorJoin, kSendNow, 1, &argument);
+            PostGameMessage(msgNet::kRequestInternalSpectatorJoin, kEventSendNow, 1, &argument);
         }
     } else if (page == 0) {
         int32_t value = 0;

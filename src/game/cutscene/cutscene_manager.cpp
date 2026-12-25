@@ -12,8 +12,9 @@
 #include "game/match/pong_message_ids.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/time_manager.hpp"
+#include "game/match/event_targets.hpp"
 
-extern float g_frameTimer[];                // @ 0x825CAEB8  [2]: length of a frame in seconds
 
 namespace {
 
@@ -34,16 +35,16 @@ const gdLevelData* GetActiveLevel() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// cutScenePlayer
+// pongCutScenePlayer
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** cutScenePlayer::Update @ 0x82346E28 | size: 0x11C. The scene ends one frame after it has finished. */
-void cutScenePlayer::Update() {
+/** pongCutScenePlayer::Update @ 0x82346E28 | size: 0x11C. The scene ends one frame after it has finished. */
+void pongCutScenePlayer::Update() {
     if (IsScreenBlocked()) {
         return;
     }
     if (m_isPlaying) {
-        m_pScene->Update(g_frameTimer[2]);
+        m_pScene->Update(g_timeManager.m_frameTime);
         if (m_pScene->IsFinished()) {
             m_isPlaying = false;
             StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
@@ -53,13 +54,13 @@ void cutScenePlayer::Update() {
         m_pScene = nullptr;
         m_isPlaying = false;
         m_animatedPlayer = -1;
-        SendContextMessage(msgCS::kSceneEnd, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgCS::kSceneEnd, kEventSendNow, 0, 0);
         GetAmbientManager()->ShowAll(true, false);
     }
 }
 
-/** cutScenePlayer::Process @ 0x82346F48 | size: 0xE8 */
-void cutScenePlayer::Process(const pongMessage* message) {
+/** pongCutScenePlayer::Process @ 0x82346F48 | size: 0xE8 */
+void pongCutScenePlayer::Process(const pongMessage* message) {
     if (message->m_id == msgCS::kEndCurCutScene) {
         m_isPlaying = false;
         int32_t isFadeWanted = 0;
@@ -165,7 +166,7 @@ void pongCutSceneManager::Process(const pongMessage* message) {
     if (message->m_id == msgCS::kPlayCSMatchIntro) {
         const gdLevelData* const level = GetActiveLevel();
         if (level == nullptr || level->m_bIsUnlockable) {
-            SendContextMessage(msgCS::kSceneBypass, kMessageTargetsUi, 0, 0);
+            SendContextMessage(msgCS::kSceneBypass, kEventSendNow, 0, 0);
             return;
         }
     }
@@ -177,11 +178,11 @@ void pongCutSceneManager::Process(const pongMessage* message) {
         if (scene->m_pNameData->m_triggerMessageId != message->m_id) {
             continue;
         }
-        cutScenePlayer* const player = g_pCutScenePlayer;
+        pongCutScenePlayer* const player = g_pCutScenePlayer;
         player->m_pScene = scene;
         ResetLastCharacterAnimation();
         player->m_pScene->Reset();
-        SendContextMessage(msgCS::kSceneStart, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgCS::kSceneStart, kEventSendNow, 0, 0);
         player->m_pScene->Play();
         player->m_isPlaying = true;
     }

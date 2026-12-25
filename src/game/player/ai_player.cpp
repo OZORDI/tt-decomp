@@ -57,13 +57,13 @@ aiPlayer::~aiPlayer() {
     delete m_pSpin;
 }
 
-/** aiPlayer::Reset @ 0x821A0A10 | size: 0x244 (was pongPlayer_0A10_g) */
+/** aiPlayer::Reset @ 0x821A0A10 | size: 0x244 */
 bool aiPlayer::Reset() {
     m_pServePlan->Restart();
     m_wanderTimeLeft = NextRandomFrom(m_wanderInterval);
     m_wanderOffset = {};
     m_pSpin->Clear();
-    m_unk464 = 0.0f;
+    m_reservedAfterStartedSwing = 0.0f;
     m_mustChooseCatchPosition = 1;
     m_hasStartedSwing = 0;
     m_leftPositionCount = 0;
@@ -74,13 +74,13 @@ bool aiPlayer::Reset() {
     m_walkTarget = {};
     m_wanderInterval = 10.0f;
     m_mustRepeatWalk = 0;
-    m_unk4E3 = 0;
+    m_reservedAfterCatchChosen = 0;
     m_walkHoldTime = 0.0f;
     m_hasServed = 0;
     m_reactionStart = 0.0f;
     m_isSwingPressed = 0;
     m_reactionTime = 0.0f;
-    m_unk4EC = 0.0f;
+    m_reservedAfterReactionTime = 0.0f;
     m_softShotForce = 0.0f;
     m_wanderDistance = 0.05f;
     if (m_pPlayer) {
@@ -126,7 +126,7 @@ bool aiPlayer::Reset() {
 // ── Update ──────────────────────────────────────────────────────────────────
 
 /**
- * aiPlayer::Update @ 0x821A0388 | size: 0x368 (was pongPlayer_0388_g)
+ * aiPlayer::Update @ 0x821A0388 | size: 0x368
  *
  * m_isSwingPressed stands for the button of a controller.
  */
@@ -218,7 +218,7 @@ static int32_t FirstSpinDirection(const vec3& axis) {
 }
 
 /**
- * aiPlayer::UpdateRally @ 0x821A5328 | size: 0x430 (was pongPlayer_5328_g)
+ * aiPlayer::UpdateRally @ 0x821A5328 | size: 0x430
  *
  * After its reaction time the computer looks at the shot of the opponent, walks
  * to where the ball will come and starts the swing in time.
@@ -280,7 +280,7 @@ void aiPlayer::UpdateRally() {
 // ── Timing ──────────────────────────────────────────────────────────────────
 
 /**
- * aiPlayer::HasReacted @ 0x821A49E8 | size: 0xF4 (was pongPlayer_49E8_g)
+ * aiPlayer::HasReacted @ 0x821A49E8 | size: 0xF4
  *
  * The first call for something new chooses how long the reaction takes.
  */
@@ -298,7 +298,7 @@ bool aiPlayer::HasReacted() {
     return std::fabs(MatchTime() - m_reactionStart) >= m_reactionTime;
 }
 
-/** aiPlayer::IsAtCatchPosition @ 0x821A4AE0 | size: 0x188 (was pongPlayer_4AE0_g) */
+/** aiPlayer::IsAtCatchPosition @ 0x821A4AE0 | size: 0x188 */
 bool aiPlayer::IsAtCatchPosition() const {
     constexpr float kLateTime = 0.275f;
     const float limit = AiData()->GetIntelligence() >= 1.0f ? 0.275f : 0.4f;
@@ -316,7 +316,7 @@ bool aiPlayer::IsAtCatchPosition() const {
     return false;
 }
 
-/** aiPlayer::IsTimeToSwing @ 0x821A4C68 | size: 0x128 (was pongPlayer_4C68_g) */
+/** aiPlayer::IsTimeToSwing @ 0x821A4C68 | size: 0x128 */
 bool aiPlayer::IsTimeToSwing() {
     const gdBallPredictSample* ball = gdBallPredictData_FindNearestDepth(BallPath(), m_catchPosition.z);
     const gdaiDataMgr* data = AiData();
@@ -332,7 +332,7 @@ bool aiPlayer::IsTimeToSwing() {
 }
 
 /**
- * aiPlayer::MustSwingNow @ 0x821A4D90 | size: 0x2E4 (was pongPlayer_4D90_g)
+ * aiPlayer::MustSwingNow @ 0x821A4D90 | size: 0x2E4
  *
  * Whether the ball arrives so soon that the swing cannot wait until the player
  * is in the right place. The further away, the earlier.
@@ -380,7 +380,7 @@ bool aiPlayer::MustSwingNow() {
 
 // ── Serve ───────────────────────────────────────────────────────────────────
 
-/** aiServePlan::Restart @ 0x821A6A98 | size: 0xE4 (was pongPlayer_6A98_g) */
+/** aiServePlan::Restart @ 0x821A6A98 | size: 0xE4 */
 void aiServePlan::Restart() {
     const auto random = [](float base, float range) {
         const uint64_t next = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
@@ -398,11 +398,11 @@ void aiServePlan::Restart() {
 
     m_waitTime = 0.0f;
     m_isWaiting = 0;
-    m_unk4D = 1;
+    m_reservedAfterIsWaiting = 1;
     m_secondValue = random(m_secondBase, m_secondRange);
 }
 
-/** aiServePlan::Update @ 0x821A68C0 | size: 0x6C (was game_68C0) */
+/** aiServePlan::Update @ 0x821A68C0 | size: 0x6C */
 bool aiServePlan::Update(pongPlayer* player, aiPlayer* ai) {
     const bool isReady = UpdateWalk(player, ai);
     if (isReady)
@@ -463,15 +463,15 @@ void aiServePlan::ChooseTarget(const float* playerPosition, float* outXZ) const 
 
 // ── Memory ──────────────────────────────────────────────────────────────────
 
-/** aiShotMemory::Reset @ 0x821A6080 | size: 0x8C (was pongPlayer_6080_p33) */
+/** aiShotMemory::Reset @ 0x821A6080 | size: 0x8C */
 void aiShotMemory::Reset() {
     for (Entry& entry : m_shots) {
-        entry.m_unk04 = 0;
+        entry.m_reservedAfterKind = 0;
         entry.m_isLocked = 0;
         entry.m_isEmpty = 1;
     }
     for (Entry& entry : m_positions) {
-        entry.m_unk04 = 0;
+        entry.m_reservedAfterKind = 0;
         entry.m_isLocked = 0;
         entry.m_isEmpty = 1;
     }
@@ -503,7 +503,7 @@ aiShotMemory::Entry* aiShotMemory::AddShot(int32_t spinDirection, int32_t swingT
     return &m_shots[0];
 }
 
-/** aiShotMemory::AddPosition @ 0x821A65D8 | size: 0xCC (was pongPlayer_65D8_wrh) */
+/** aiShotMemory::AddPosition @ 0x821A65D8 | size: 0xCC */
 aiShotMemory::Entry* aiShotMemory::AddPosition(int32_t playerIndex) {
     if (m_positionCount < kEntryCount) {
         Entry* entry = &m_positions[m_positionCount];
@@ -527,7 +527,7 @@ aiShotMemory::Entry* aiShotMemory::AddPosition(int32_t playerIndex) {
     return &m_positions[0];
 }
 
-/** aiShotMemory::LearnFromPosition @ 0x821A6110 | size: 0x180 (was pongPlayer_6110_g) */
+/** aiShotMemory::LearnFromPosition @ 0x821A6110 | size: 0x180 */
 void aiShotMemory::LearnFromPosition(const Entry* entry) {
     if (!entry->m_isEmpty) {
         const float random = NextRandomFraction();
@@ -547,7 +547,7 @@ void aiShotMemory::LearnFromPosition(const Entry* entry) {
 }
 
 /**
- * aiShotMemory::LearnFromShot @ 0x821A6290 | size: 0x344 (was pongPlayer_6290_g)
+ * aiShotMemory::LearnFromShot @ 0x821A6290 | size: 0x344
  *
  * The timing gets better while the opponent repeats its shot, except for swings
  * of type 6 and 11, and worse when it changes the shot.

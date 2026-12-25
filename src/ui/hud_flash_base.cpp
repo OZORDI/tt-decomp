@@ -18,6 +18,7 @@
 #include "../game/match/render_thread.hpp"
 #include "../game/pong_controls.hpp"
 #include "../graphics/grc_texture.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/resource_memory.hpp"
@@ -25,8 +26,6 @@
 
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
 extern "C" uint8_t g_bNetworkDebugFlag;     // @ 0x826065EB  set while the flash semaphore is held
-
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
 extern void (*g_flashCommandHandler)(const char* command, rage::swfVALUE* arguments);   // @ 0x826066D4
 extern rage::swfCONTEXT* g_pSwfContext;                                         // @ 0x82602814
@@ -44,12 +43,12 @@ hudFlashBase::hudFlashBase()
       m_focus{0.0f, 0.0f},
       m_depthOfField{0.0f, 0.0f},
       m_pSceneTarget(nullptr),
-      m_pUnk3C(nullptr),
+      m_pReservedTexture(nullptr),
       m_pMovieInfo(nullptr),
       m_bAntialiased(false),
       m_backgroundBrightness(1.0f),
-      m_unk4C(1.4f),
-      m_unk50(0.0f),
+      m_reservedAfterBrightness(1.4f),
+      m_reservedBeforeControllers(0.0f),
       m_bUpdateControllers(0),
       m_bReportButtons(1),
       m_bNoBackground{false, false},
@@ -70,8 +69,8 @@ hudFlashBase::~hudFlashBase() {
     if (m_pSceneTarget != nullptr) {
         m_pSceneTarget->Release();
     }
-    if (m_pUnk3C != nullptr) {
-        m_pUnk3C->Release();
+    if (m_pReservedTexture != nullptr) {
+        m_pReservedTexture->Release();
     }
 }
 

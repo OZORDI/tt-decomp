@@ -3,14 +3,13 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/string_table.hpp"
 
 #include <cstring>
 
 #include "rage/fiAssetManager.hpp"
 #include "rage/font_tex.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 rage::txtStringTable g_stringTable;                     // @ 0x82715FA0
 
@@ -73,8 +72,8 @@ bool txtStringData::Load(fiStreamBuf* stream) {
     fiStreamBuf_ReadShorts(stream, text, static_cast<int32_t>(textLength));
 
     fiStreamBuf_ReadInts(stream, reinterpret_cast<uint32_t*>(&m_scaleX), 2);
-    fiStreamBuf_Read(stream, &m_unk14, 1);
-    fiStreamBuf_Read(stream, &m_unk15, 1);
+    fiStreamBuf_Read(stream, &m_reservedAfterScale, 1);
+    fiStreamBuf_Read(stream, &m_reservedBeforeFlags, 1);
     if (m_flags == 0) {
         return false;
     }

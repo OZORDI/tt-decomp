@@ -21,7 +21,7 @@ int32_t    g_rmPtxSystemCount = 0;                   // @ 0x82606320
 
 // ── Particles ────────────────────────────────────────────────────────────────────────────────────
 
-/** rmPtxParticle::Unlink @ 0x82429168 | size: 0x54 (was rmPtxSystem_9168_h) */
+/** rmPtxParticle::Unlink @ 0x82429168 | size: 0x54 */
 void rmPtxParticle::Unlink(rmPtxParticle* pParticles) {
     if (m_next != kNone) {
         pParticles[m_next].m_previous = m_previous;
@@ -33,7 +33,7 @@ void rmPtxParticle::Unlink(rmPtxParticle* pParticles) {
     m_previous = kNone;
 }
 
-/** rmPtxParticle::Link @ 0x8242B5A8 | size: 0x74 (was rmPtxSystem_B5A8) */
+/** rmPtxParticle::Link @ 0x8242B5A8 | size: 0x74 */
 void rmPtxParticle::Link(rmPtxParticle& particle, rmPtxParticle* pParticles) {
     particle.m_next = m_next;
     particle.m_previous = static_cast<uint16_t>(this - pParticles);
@@ -44,23 +44,29 @@ void rmPtxParticle::Link(rmPtxParticle& particle, rmPtxParticle* pParticles) {
     m_next = number;
 }
 
-/** rmPtxPool::Init @ 0x8242B620 | size: 0x140 (was xe_B620). Puts all but the first two particles in the list. */
-void rmPtxPool::Init() {
-    m_pParticles = static_cast<rmPtxParticle*>(::operator new[](kParticleCount * sizeof(rmPtxParticle)));
-    for (int i = 0; i < kParticleCount; ++i) {
-        m_pParticles[i].m_next = rmPtxParticle::kNone;
-        m_pParticles[i].m_previous = rmPtxParticle::kNone;
+/**
+ * rmPtxPool::Init @ 0x8242B620 | size: 0x140 (was xe_B620)
+ * Puts all but the first two particles in the list. It works on the pool of all systems, not on `this`, which is the
+ * same one.
+ */
+void rmPtxPool::Init(int particleCount) {
+    rmPtxPool& pool = *g_pRmPtxPool;
+    const int count = particleCount + 2;
+    pool.m_pParticles = static_cast<rmPtxParticle*>(::operator new[](count * sizeof(rmPtxParticle)));
+    for (int i = 0; i < count; ++i) {
+        pool.m_pParticles[i].m_next = rmPtxParticle::kNone;
+        pool.m_pParticles[i].m_previous = rmPtxParticle::kNone;
     }
-    m_pUnused = &m_pParticles[0];
-    m_pFirst = &m_pParticles[1];
-    for (int i = kParticleCount - 1; i > 1; --i) {
-        m_pUnused->Link(m_pParticles[i], m_pParticles);
+    pool.m_pUnused = &pool.m_pParticles[0];
+    pool.m_pFirst = &pool.m_pParticles[1];
+    for (int i = count - 1; i > 1; --i) {
+        pool.m_pUnused->Link(pool.m_pParticles[i], pool.m_pParticles);
     }
 }
 
 // ── rmPtxSystem ──────────────────────────────────────────────────────────────────────────────────
 
-/** rmPtxSystem::~rmPtxSystem @ 0x8242A218 | size: 0x74 (was rage_A218). Deletes the pool that all systems share. */
+/** rmPtxSystem::~rmPtxSystem @ 0x8242A218 | size: 0x74. Deletes the pool that all systems share. */
 rmPtxSystem::~rmPtxSystem() {
     if (m_pPool != nullptr) {
         ::operator delete[](m_pPool->m_pParticles);
@@ -69,12 +75,12 @@ rmPtxSystem::~rmPtxSystem() {
     delete m_pBirth;
 }
 
-/** rmPtxSystem::AttachToPool @ 0x82429078 | size: 0xEC (was xe_9078) */
+/** rmPtxSystem::AttachToPool @ 0x82429078 | size: 0xEC */
 void rmPtxSystem::AttachToPool() {
     ++g_rmPtxSystemCount;
     if (g_pRmPtxPool == nullptr) {
         g_pRmPtxPool = new rmPtxPool;
-        g_pRmPtxPool->Init();
+        g_pRmPtxPool->Init(rmPtxPool::kParticleCount);
     }
     m_pPool = g_pRmPtxPool;
     rmPtxParticle& head = m_pPool->m_pParticles[g_rmPtxSystemCount];
@@ -162,7 +168,7 @@ void rmPtxSystem::Emit(int count, const rage::cmMatrix34& matrix, float seconds)
     m_pBirth->m_positionVariance = positionVariance;
 }
 
-/** rmPtxSystem::InitParticle @ 0x8242A290 | size: 0x380 (was rmPtxSystem_A290_wrh) */
+/** rmPtxSystem::InitParticle @ 0x8242A290 | size: 0x380 */
 void rmPtxSystem::InitParticle(rmPtxParticle& particle) const {
     constexpr float kRandomScale = 1.1920929e-07f;    // 1 / 2^23
     const auto random = [](float variance) {

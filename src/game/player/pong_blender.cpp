@@ -88,7 +88,7 @@ void pongBlender::SetPlayerIndex(int32_t playerIndex) {
     if (m_postPointBlender) {
         m_postPointBlender->SetPlayerIndex(playerIndex);
 
-        pongMessageSink* const sink = this;
+        msgMsgSink* const sink = this;
         bool isRegistered = false;
         for (uint32_t i = 0; i < g_messageSinkCount; ++i) {
             if (g_messageSinks[i] == sink) {
@@ -106,7 +106,7 @@ void pongBlender::SetPlayerIndex(int32_t playerIndex) {
     m_emoteBlender->SetPlayerIndex(playerIndex);
 }
 
-/** pongBlender::Process @ 0x820CD3B8 | size: 0xB0 [slot 1 of pongMessageSink]. Counts how often each emote was shown. */
+/** pongBlender::Process @ 0x820CD3B8 | size: 0xB0 [slot 1 of msgMsgSink]. Counts how often each emote was shown. */
 void pongBlender::Process(const pongMessage* message) {
     if (!m_postPointBlender || message->m_id != msgInline::kEnterMiniEmote)
         return;
@@ -218,7 +218,7 @@ vec3 pongBlender::GetPaddleVelocity() const {
             velocity.x *= speed;
             velocity.y *= speed;
             velocity.z *= speed;
-            velocity._pad *= speed;
+            velocity.w *= speed;
         }
     } else if (IsServing()) {
         const pcrSwingBlend* const clips = m_serveBlender->m_serve->m_blends[m_serveBlender->m_blend];

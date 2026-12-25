@@ -20,8 +20,6 @@ extern "C" void rage_DebugLog(const char* format, ...);       // @ 0x8240E6D0 �
 
 int GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
 
-namespace pongnet {
-
 // ── netBallHitRecord ────────────────────────────────────────────────────────
 
 netBallHitRecord::Pool* netBallHitRecord::s_pPool = nullptr;
@@ -58,7 +56,7 @@ void PongBallHitDataStack::Clear() {
     while (netBallHitRecord* record = Pop()) {
         record->m_time = -FLT_MAX;
         record->m_playerIndex = -1;
-        record->m_unk04 = 0;
+        record->m_reservedAfterPlayer = 0;
         m_onRemove.Invoke(record);
     }
 }
@@ -282,13 +280,13 @@ bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
         const bool hasSwing = m_swings.IsLastOf(playerIndex);
         if (m_hits.IsLastOf(playerIndex)) {
             if (hasSwing) {
-                PostEvent(msgNet::kMergeIncoming, EventPlayer(playerIndex) | kEvent40);
+                PostEvent(msgNet::kMergeIncoming, EventPlayer(playerIndex) | kEventSendNow);
             }
         } else if (!hasSwing) {
             AddSwing(playerIndex, true);
-            PostEvent(msgNet::kSwingStartMessageLost, EventPlayer(playerIndex) | kEvent40);
+            PostEvent(msgNet::kSwingStartMessageLost, EventPlayer(playerIndex) | kEventSendNow);
         }
-        PostEvent(msgBall::kDisableActivation, kEvent40);
+        PostEvent(msgBall::kDisableActivation, kEventSendNow);
         return true;
     }
 
@@ -297,7 +295,7 @@ bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
         m_receivedHits.Insert(CreateRecord(playerIndex));
         GetRecoveryHitTime(playerIndex, &m_hitTime);
         AddSwing(playerIndex, false);
-        PostEvent(msgBall::kDisableActivation, kEvent40);
+        PostEvent(msgBall::kDisableActivation, kEventSendNow);
         return true;
     }
 
@@ -309,11 +307,11 @@ bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
                     m_hits.m_pLast != nullptr ? m_hits.m_pLast->m_event.m_time : kUnknownTime;
                 m_hitTime = GetMatchSettings()->m_fastestBallTravelTime * 2.0f + lastHitTime;
             }
-            PostEvent(msgBall::kDisableActivation, kEvent40);
+            PostEvent(msgBall::kDisableActivation, kEventSendNow);
             AddSwing(playerIndex, false);
         } else {
             m_hitTime = kUnknownTime;
-            PostEvent(msgBall::kEnableActivation, kEvent40);
+            PostEvent(msgBall::kEnableActivation, kEventSendNow);
         }
         m_sampleTimer = 0.0f;
         return true;
@@ -326,5 +324,3 @@ void NetBallHitManager::UpdateSampleTimer(float samplesPerSecond, float frameLen
     m_sampleTimer = samplesPerSecond * frameLength + m_sampleTimer;
     m_isSampleDue = previous < static_cast<int32_t>(m_sampleTimer);
 }
-
-} // namespace pongnet

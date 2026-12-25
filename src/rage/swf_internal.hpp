@@ -10,11 +10,10 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "game/pong_controls.hpp"
+#include "rage/debug_log.h"
 #include "rage/io_mapper.hpp"
 #include "rage/swf.hpp"
 #include "rage/swf_definitions.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0  empty in the shipped game
 
 namespace rage {
 
@@ -54,7 +53,7 @@ private:
     };
 
     Key m_keys[kKeyCount];                      // +0x000
-    int32_t m_deviceCount = 0;                  // +0x400
+    int32_t m_deviceCount;                      // +0x400  set by Create
     ioMapper* m_pMappers[kDeviceCount] = {};    // +0x404
     ButtonState* m_pButtons[kDeviceCount] = {}; // +0x414
     ButtonState m_noButton = {};                // +0x424
@@ -78,6 +77,9 @@ public:
     static constexpr int kMaxParameters = 8;
     static constexpr int kRegisterCount = 256;
     static constexpr int kMaxConstants = 0x500;
+
+    /** Copies all members, but not the virtual table. @ 0x82402FC0 */
+    swfACTIONFUNC& operator=(const swfACTIONFUNC& other);
 
     void GotoFrame(uint16_t frame, bool execute) override;      // [1]  @ 0x823FF4E8
     void NextFrame(bool execute) override;                      // [2]  @ 0x823FF500

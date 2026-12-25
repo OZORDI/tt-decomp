@@ -21,10 +21,10 @@ struct gdCSCharCamShotName : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C2B84;
 
     ~gdCSCharCamShotName() override;                // [0]  @ 0x8240FBA8 (shared)
-    void PostLoadProperties() override;             // [2]  @ 0x8240C5C0 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240C5C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C420
     void RegisterFields() override;                 // [21] @ 0x8240C510
-    const char* GetTypeName() const override;       // [22] @ 0x8240C468 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8240C468
 
     int32_t m_weight = 1;                   // +0x10  "Weight"
     bool    m_isEnabled = true;             // +0x14  "Enable"
@@ -39,10 +39,10 @@ struct gdCSCharCamShotNameSeq : public gdCSCharCamShotName {
     static constexpr uint32_t kTypeId = 0x825C2B88;
 
     ~gdCSCharCamShotNameSeq() override { m_shots.Clear(); }    // [0]  @ 0x823469A8, body 0x8240C800
-    void PostLoadProperties() override;             // [2]  @ 0x8240C878 (was OnFieldsLoaded)
-    void PostLoadChildren() override;               // [3]  @ 0x8240C8C0 (was OnChildrenLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240C878
+    void PostLoadChildren() override;               // [3]  @ 0x8240C8C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C6F0
-    const char* GetTypeName() const override;       // [22] @ 0x8240C748 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8240C748
 
     xmlArray<gdCSCharCamShotName*> m_shots;        // +0x28
 };
@@ -52,10 +52,10 @@ struct gdCSCamAnimShotName : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C2B78;
 
     ~gdCSCamAnimShotName() override;                // [0]  @ 0x8240DCB8 (shared)
-    void PostLoadProperties() override;             // [2]  @ 0x8240DDC0 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240DDC0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240DBC0
     void RegisterFields() override;                 // [21] @ 0x8240DD18
-    const char* GetTypeName() const override;       // [22] @ 0x8240DC08 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8240DC08
 
     int32_t m_weight = 1;                   // +0x10  "Weight"
     bool    m_isEnabled = true;             // +0x14  "Enable"
@@ -69,10 +69,10 @@ struct gdCSCamAnimShotNameSeq : public gdCSCamAnimShotName {
     static constexpr uint32_t kTypeId = 0x825C2B7C;
 
     ~gdCSCamAnimShotNameSeq() override { m_shots.Clear(); }    // [0]  @ 0x82346958, body 0x8240DFC8
-    void PostLoadProperties() override;             // [2]  @ 0x8240E038 (was OnFieldsLoaded)
-    void PostLoadChildren() override;               // [3]  @ 0x8240E080 (was OnChildrenLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240E038
+    void PostLoadChildren() override;               // [3]  @ 0x8240E080
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240DEB8
-    const char* GetTypeName() const override;       // [22] @ 0x8240DF10 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8240DF10
 
     xmlArray<gdCSCamAnimShotName*> m_shots;        // +0x24
 };
@@ -89,10 +89,10 @@ struct gdCSCamAnimNames : public xmlDataNode {
         m_shots.Clear();
         m_isShotUsed.Clear();
     }
-    void PostLoadChildren() override;               // [3]  @ 0x8240E2D8 (was OnChildrenLoaded)
+    void PostLoadChildren() override;               // [3]  @ 0x8240E2D8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E150
     void RegisterFields() override {}               // [21]
-    const char* GetTypeName() const override;       // [22] @ 0x8240E198 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8240E198
 
     /** Null when no shot qualifies. @ 0x8240E3D8 */
     gdCSCamAnimShotName* FindRandShot(bool noRepeat);
@@ -113,11 +113,11 @@ struct gdCSCharAnimData : public xmlDataNode {
         }
     }
     ~gdCSCharAnimData() override;                   // [0]  @ 0x8240CAE0, body 0x8240CB30
-    void PostLoadProperties() override;             // [2]  @ 0x8240CD00 (was OnFieldsLoaded)
-    void PostLoadChildren() override;               // [3]  @ 0x8240CDE8 (was OnChildrenLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240CD00
+    void PostLoadChildren() override;               // [3]  @ 0x8240CDE8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C990
     void RegisterFields() override;                 // [21] @ 0x8240CBD0
-    const char* GetTypeName() const override;       // [22] @ 0x8240C9D8 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8240C9D8
 
     /** Null when no shot qualifies. @ 0x8240CF30 */
     gdCSCharCamShotName* FindRandShot(bool noRepeat);
@@ -144,10 +144,10 @@ struct gdCSCharAnimNames : public xmlDataNode {
         m_isInEmotionRange.Clear();
         m_isAnimUsed.Clear();
     }
-    void PostLoadChildren() override;               // [3]  @ 0x8240D340 (was OnChildrenLoaded)
+    void PostLoadChildren() override;               // [3]  @ 0x8240D340
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240D130
     void RegisterFields() override {}               // [21]
-    const char* GetTypeName() const override;       // [22] @ 0x8240D178 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8240D178
 
     /**
      * Picks an animation that fits the emotion of a player's character and is
@@ -190,7 +190,7 @@ struct gdCutSceneNames : public xmlDataNode {
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E5F8
     void RegisterFields() override {}               // [21]
-    const char* GetTypeName() const override;       // [22] @ 0x8240E640 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8240E640
 };
 
 /** One script and the message that starts it.  [vtable @ 0x82077A44] */
@@ -198,10 +198,10 @@ struct gdCSNameData : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C2B18;
 
     ~gdCSNameData() override;                       // [0]  @ 0x821D0168 (shared)
-    void PostLoadProperties() override;             // [2]  @ 0x8240E828 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240E828
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E6D8
     void RegisterFields() override;                 // [21] @ 0x8240E7B8
-    const char* GetTypeName() const override;       // [22] @ 0x8240E720 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8240E720
 
     char*    m_fileName = nullptr;          // +0x10  "FileName"
     char*    m_triggerMessage = nullptr;    // +0x14  "TriggerMsg"
@@ -228,10 +228,10 @@ struct gdCutSceneData : public gdCSActionData {
     static constexpr uint32_t kTypeId = 0x825C2B20;
 
     ~gdCutSceneData() override;                     // [0]  @ 0x8240E948 (shared)
-    void PostLoadProperties() override;             // [2]  @ 0x8240EA10 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240EA10
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E8F0
     void RegisterFields() override;                 // [21] @ 0x8240E9A8
-    const char* GetTypeName() const override;       // [22] @ 0x82347030 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82347030
 
     char*    m_skipMessage = nullptr;       // +0x14  "SkipMsg"
     int32_t  m_skippableBy = -1;            // +0x18  "SkippableBy"  player index, -1: any
@@ -243,7 +243,7 @@ struct gdCSActionDoTogetherData : public gdCSActionData {
     static constexpr uint32_t kTypeId = 0x825C2B24;
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240EA78
-    const char* GetTypeName() const override;       // [22] @ 0x823470D8 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x823470D8
 };
 
 /** Plays its children one after the other.  [vtable @ 0x82065504] */
@@ -251,7 +251,7 @@ struct gdCSActionDoInOrderData : public gdCSActionData {
     static constexpr uint32_t kTypeId = 0x825C2B28;
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240EAD0
-    const char* GetTypeName() const override;       // [22] @ 0x82347170 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82347170
 };
 
 /** Repeats its children.  [vtable @ 0x82077B14] */
@@ -260,7 +260,7 @@ struct gdCSActionLoopData : public gdCSActionData {
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240EB28
     void RegisterFields() override;                 // [21] @ 0x8240EB80
-    const char* GetTypeName() const override;       // [22] @ 0x82347208 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82347208
 
     int32_t m_numTimes = -1;                // +0x14  "NumTimes"  negative: forever
 };
@@ -291,10 +291,10 @@ struct gdCSActionIfData : public gdCSActionData {
     };
 
     ~gdCSActionIfData() override;                   // [0]  @ 0x8240EC40
-    void PostLoadProperties() override;             // [2]  @ 0x8240ED80 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240ED80
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240EBE8
     void RegisterFields() override;                 // [21] @ 0x8240ECB0
-    const char* GetTypeName() const override;       // [22] @ 0x823472A8 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x823472A8
 
     char*   m_conditionName = nullptr;      // +0x14  "Condition"
     int32_t m_playerId = -1;                // +0x18  "PlayerID"
@@ -311,7 +311,7 @@ struct gdCSActionElseData : public gdCSActionData {
     static constexpr uint32_t kTypeId = 0x825C2B50;
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F0A0
-    const char* GetTypeName() const override;       // [22] @ 0x82347360 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82347360
 };
 
 /** [vtable @ 0x82077BE4] */
@@ -320,7 +320,7 @@ struct gdCSActionWaitData : public gdCSActionData {
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F0F8
     void RegisterFields() override;                 // [21] @ 0x8240F150
-    const char* GetTypeName() const override;       // [22] @ 0x823473F8 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x823473F8
 
     float m_time = 1.0f;                    // +0x14  "Time"  seconds
 };
@@ -330,10 +330,10 @@ struct gdCSActionCamAnimData : public gdCSActionData {
     static constexpr uint32_t kTypeId = 0x825C2B58;
 
     ~gdCSActionCamAnimData() override;              // [0]  @ 0x8240E948 (shared)
-    void PostLoadProperties() override;             // [2]  @ 0x8240F2A0 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240F2A0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F1B8
     void RegisterFields() override;                 // [21] @ 0x8240F210
-    const char* GetTypeName() const override;       // [22] @ 0x82347498 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82347498
 
     char* m_fileName = nullptr;             // +0x14  "FileName"
     bool  m_isNoRepeat = true;              // +0x18  "NoRepeat"
@@ -344,10 +344,10 @@ struct gdCSActionCharAnimData : public gdCSActionData {
     static constexpr uint32_t kTypeId = 0x825C2B5C;
 
     ~gdCSActionCharAnimData() override;             // [0]  @ 0x8240DCB8 (shared)
-    void PostLoadProperties() override;             // [2]  @ 0x8240F450 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240F450
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F310
     void RegisterFields() override;                 // [21] @ 0x8240F368
-    const char* GetTypeName() const override;       // [22] @ 0x82347538 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82347538
 
     int32_t m_playerId = -1;                // +0x14  "PlayerID"
     char*   m_fileName = nullptr;           // +0x18  "FileName"
@@ -360,10 +360,10 @@ struct gdCSActionCharAnimData : public gdCSActionData {
 struct gdCSActionCharVisibleData : public gdCSActionData {
     static constexpr uint32_t kTypeId = 0x825C2B60;
 
-    void PostLoadProperties() override;             // [2]  @ 0x8240F5C0 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240F5C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F4D8
     void RegisterFields() override;                 // [21] @ 0x8240F530
-    const char* GetTypeName() const override;       // [22] @ 0x823475E8 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x823475E8
 
     int32_t m_playerId = -1;                // +0x14  "PlayerID"
     bool    m_isVisible = true;             // +0x18  "Visible"
@@ -379,10 +379,10 @@ struct gdCSActionPlayAudioData : public gdCSActionData {
     };
 
     ~gdCSActionPlayAudioData() override;            // [0]  @ 0x8240F9A0 (shared)
-    void PostLoadProperties() override;             // [2]  @ 0x8240F6F0 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240F6F0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F608
     void RegisterFields() override;                 // [21] @ 0x8240F660
-    const char* GetTypeName() const override;       // [22] @ 0x82347688 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82347688
 
     char*   m_audioEventTypeName = nullptr; // +0x14  "AudioEventType"
     char*   m_audioEventName = nullptr;     // +0x18  "AudioEvent"
@@ -395,10 +395,10 @@ struct gdCSActionLvlAnimData : public gdCSActionData {
     static constexpr uint32_t kTypeId = 0x825C2B68;
 
     ~gdCSActionLvlAnimData() override;              // [0]  @ 0x8240E948 (shared)
-    void PostLoadProperties() override;             // [2]  @ 0x8240F8D8 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240F8D8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F818
     void RegisterFields() override;                 // [21] @ 0x8240F870
-    const char* GetTypeName() const override;       // [22] @ 0x82347730 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82347730
 
     char* m_animName = nullptr;             // +0x14  "AnimName"
 };
@@ -408,10 +408,10 @@ struct gdCSActionLvlAmbAnimData : public gdCSActionData {
     static constexpr uint32_t kTypeId = 0x825C2B6C;
 
     ~gdCSActionLvlAmbAnimData() override;           // [0]  @ 0x8240F9A0 (shared)
-    void PostLoadProperties() override;             // [2]  @ 0x8240FAA0 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240FAA0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F948
     void RegisterFields() override;                 // [21] @ 0x8240FA08
-    const char* GetTypeName() const override;       // [22] @ 0x823477C8 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x823477C8
 
     char* m_ambName = nullptr;              // +0x14  "AmbName"
     char* m_animName = nullptr;             // +0x18  "AnimName"
@@ -423,10 +423,10 @@ struct gdCSActionCharAmbAnimData : public gdCSActionData {
     static constexpr uint32_t kTypeId = 0x825C2B70;
 
     ~gdCSActionCharAmbAnimData() override;          // [0]  @ 0x8240FBA8 (shared)
-    void PostLoadProperties() override;             // [2]  @ 0x8240FCC8 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240FCC8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240FB50
     void RegisterFields() override;                 // [21] @ 0x8240FC10
-    const char* GetTypeName() const override;       // [22] @ 0x82347868 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82347868
 
     int32_t m_playerId = -1;                // +0x14  "PlayerID"
     char*   m_ambName = nullptr;            // +0x18  "AmbName"
@@ -440,7 +440,7 @@ struct gdCSActionShowAllAmbientsData : public gdCSActionData {
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240FD90
     void RegisterFields() override;                 // [21] @ 0x8240FDE8
-    const char* GetTypeName() const override;       // [22] @ 0x82347910 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82347910
 
     // The original compiler does not use the tail padding of the base class.
     alignas(4) bool m_isShown = true;       // +0x14  "Show"

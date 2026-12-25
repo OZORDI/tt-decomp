@@ -34,7 +34,7 @@ struct pongMatchProperties;
  * The sessions of the game (the match, and those who watch), the users of this console and what is read
  * from Xbox Live about them.
  */
-class pongLiveManager : public pongMessageSink {
+class pongLiveManager : public msgMsgSink {
 public:
     using Gamer = ::Gamer;
     static constexpr int kAchievementCount = 29;   // of the game
@@ -402,6 +402,15 @@ public:
     /** The gamer who has a number in a session, null without one. @ 0x823AD430, mostly inlined */
     Gamer* GetSessionGamer(int session, int number) const {
         return static_cast<uint32_t>(number) < 32 ? m_sessions[session].m_pGamers[number] : nullptr;
+    }
+    /** The player with a number in m_gamerCache, which also has those who have left. Inlined in the original. */
+    const netCachedPlayer* FindCachedPlayer(int number) const {
+        for (int i = 0; i < m_gamerCache.m_playerCount; ++i) {
+            if (m_gamerCache.m_players[i].m_sessionPlayer == number) {
+                return &m_gamerCache.m_players[i];
+            }
+        }
+        return nullptr;
     }
 };
 #if defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 4

@@ -2,6 +2,7 @@
  * net_channel.cpp — the part of a connection that sends and receives
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/net_channel.hpp"
 
 #include <algorithm>
@@ -11,8 +12,6 @@
 #include "rage/network/net_hardware.hpp"
 #include "rage/network/net_message.hpp"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -128,8 +127,8 @@ void netChannel::Reset() {
     m_nextReceived = 1;
     m_lastQueuedUnreliable = 0;
     m_nextReceivedUnreliable = 1;
-    m_unk30 = 0;
-    m_unk32 = 0;
+    m_reservedAfterNextReceived = 0;
+    m_reservedBeforeMessages = 0;
 }
 
 void netChannel::RestartKeepAlive() {
@@ -209,7 +208,7 @@ bool netChannel::Queue(netBitBuffer& message, uint32_t flags, uint16_t* sequence
     }
 
     uint16_t number;
-    const uint16_t type = message.GetHeaderValue14();
+    const uint16_t type = message.GetMessageType();
     if ((flags & kReliable) != 0) {
         // The message that asks for the connection has the number 0.
         number = !m_hasQueuedReliable && IsOpening() ? 0 : ++m_lastQueued;
@@ -360,7 +359,7 @@ void netChannel::AddToPacket(netPacket& packet, netQueuedMessage& element, bool 
     const netAddress& address = element.m_address;
     const uint16_t sequence = message.GetHeaderSequence();
     const uint32_t size = message.GetHeaderByteLength();
-    const uint16_t type = message.GetHeaderValue14();
+    const uint16_t type = message.GetMessageType();
     const char* const kind = message.IsHeaderReliable() ? "R" : "U";
     rage_DebugLog("S%d: %sSending \"%s\" (%s), id:%d, size:%d, seq:%d, retries:%d, to:%d.%d.%d.%d:%d", m_id,
                   element.m_sendCount > 0 ? "Re-" : "", GetNetMessageName(type), kind, type, size, sequence,
@@ -373,7 +372,7 @@ void netChannel::AddToPacket(netPacket& packet, netQueuedMessage& element, bool 
 
 bool netChannel::ReceiveReliable(netBitBuffer& message) {
     const uint16_t sequence = message.GetHeaderSequence();
-    const uint16_t type = message.GetHeaderValue14();
+    const uint16_t type = message.GetMessageType();
     rage_DebugLog("S%d: Processing \"%s\" (R), id:%d, size:%d, seq:%d", m_id, GetNetMessageName(type), type,
                   message.GetHeaderByteLength(), sequence);
     if (IsOpening()) {
@@ -396,7 +395,7 @@ bool netChannel::ReceiveUnreliable(netBitBuffer& message) {
     constexpr int kManyLost = 10;
 
     const uint16_t sequence = message.GetHeaderSequence();
-    const uint16_t type = message.GetHeaderValue14();
+    const uint16_t type = message.GetMessageType();
     rage_DebugLog("S%d: Processing \"%s\" (U), id:%d, size:%d, seq:%d", m_id, GetNetMessageName(type), type,
                   message.GetHeaderByteLength(), sequence);
     if (sequence != 0 || m_nextReceivedUnreliable != 1 || !IsOpening()) {

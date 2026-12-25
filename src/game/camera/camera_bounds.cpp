@@ -11,12 +11,13 @@
 
 #include "physics/ph_segment_tests.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/refined_estimate.hpp"
+#include "rage/debug_log.h"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
 
 void Matrix_RotateLocalZ(phMat44* matrix, float angle);       // @ 0x82175D88
-extern "C" void rage_DebugLog(const char* format, ...);        // debug text, compiled out
 
 namespace {
 
@@ -111,7 +112,7 @@ bool geomBoxes::TestSegmentToBox(const cmVec4& start, const cmVec4& delta, const
     return false;
 }
 
-/** LimitCameraPosition @ 0x82176360 | size: 0x180 (was phBoundCapsule_6360_wrh) */
+/** LimitCameraPosition @ 0x82176360 | size: 0x180 */
 bool LimitCameraPosition(const cmVec4& position, const cmVec4& boxMin, const cmVec4& boxMax, const boxSides& minSides,
                          const boxSides& maxSides, cmVec4* pResult) {
     constexpr cmVec4 kConeSize = {4.7f, 2.2f, 6.0f, 0.0f};    // @ 0x825CACF0
@@ -144,7 +145,7 @@ bool LimitCameraPosition(const cmVec4& position, const cmVec4& boxMin, const cmV
     return !(position.x == pResult->x && position.y == pResult->y && position.z == pResult->z);
 }
 
-/** KeepCameraInHall @ 0x82175E38 | size: 0x300 (was phBoundCapsule_5E38_g) */
+/** KeepCameraInHall @ 0x82175E38 | size: 0x300 */
 cmMatrix34 KeepCameraInHall(const cmMatrix34& camera, const boxSides& minSides, const boxSides& maxSides) {
     constexpr float kViewDistance = 50.0f;
     cmMatrix34 result = camera;
@@ -162,7 +163,7 @@ cmMatrix34 KeepCameraInHall(const cmMatrix34& camera, const boxSides& minSides, 
 
     // The roll is the angle between the camera's right and a level one.
     cmVec4 levelRight = Cross(kWorldUp, pRows[2]);
-    levelRight = IsZero(levelRight) ? pRows[0] : levelRight * (1.0f / std::sqrt(cmDot3(levelRight, levelRight)));
+    levelRight = IsZero(levelRight) ? pRows[0] : levelRight * rage::RefinedInverseRoot(cmDot3(levelRight, levelRight));
     cmVec4 levelBack = Cross(kWorldUp, pRows[1]);
     if (IsZero(levelBack)) {
         levelBack = pRows[2];

@@ -33,7 +33,7 @@ using namespace pongGuest;
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  1/60
 extern "C" uint32_t g_frameNumber;           // @ 0x825CAEE0  number of the frame
 
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 extern int GetSlotCharacter(int slot);       // @ 0x821C9B70
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // @ 0x822E5908
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
@@ -136,20 +136,20 @@ int32_t FindLevel(float share, const float (&ranges)[5]) {
 
 // ── State ────────────────────────────────────────────────────────────────
 
-/** plyrIntensityMgr::Create @ 0x822BF8E8 | size: 0xC8 (was xe_F8E8) */
-void plyrIntensityMgr::Create() {
-    plyrIntensityMgr* const mgr = new plyrIntensityMgr();       // the original leaves the other fields to Reset
-    mgr->m_rallyIntensityThreshold = 0.8f;
-    mgr->m_emotePointFactor = 0.3f;
-    mgr->m_emoteGameFactor = 0.5f;
-    mgr->m_emoteMatchFactor = 0.2f;
-    mgr->m_rallyPointFactor = 0.3f;
-    mgr->m_rallyGameFactor = 0.5f;
-    mgr->m_rallyMatchFactor = 0.2f;
-    g_pIntensityMgr = mgr;
+/** The original leaves all other fields to Reset. */
+plyrIntensityMgr::plyrIntensityMgr()
+    : m_isReplayDue(0), m_isCutsceneDue(0), m_isMiniEmoteDue(0),
+      m_rallyIntensityThreshold(0.8f),
+      m_emotePointFactor(0.3f), m_emoteGameFactor(0.5f), m_emoteMatchFactor(0.2f),
+      m_rallyPointFactor(0.3f), m_rallyGameFactor(0.5f), m_rallyMatchFactor(0.2f) {
 }
 
-/** plyrIntensityMgr::Reset @ 0x82199F28 | size: 0x148 (was util_9F28) */
+/** plyrIntensityMgr::Create @ 0x822BF8E8 | size: 0xC8 */
+void plyrIntensityMgr::Create() {
+    g_pIntensityMgr = new plyrIntensityMgr;
+}
+
+/** plyrIntensityMgr::Reset @ 0x82199F28 | size: 0x148 */
 void plyrIntensityMgr::Reset() {
     void* const players = g_pPlayerMgr;
     for (int32_t i = 0; i < 2; ++i) {
@@ -204,7 +204,7 @@ void plyrIntensityMgr::Reset() {
 }
 
 /**
- * plyrIntensityMgr::Update @ 0x8219A070 | size: 0x2B8 (was pg_A070_h)
+ * plyrIntensityMgr::Update @ 0x8219A070 | size: 0x2B8
  *
  * Lets the intensities of the point and the game sink in steps while a point
  * runs, and moves the two values of a deep rally. Not during a pause, a replay
@@ -292,7 +292,7 @@ float plyrIntensityMgr::GetMatchProgress() const {
 
 // ── From messages to events ──────────────────────────────────────────────
 
-/** plyrIntensityMgr::Process [1] @ 0x8219C528 | size: 0x88 (was atSingleton_rtti_92D4_1) */
+/** plyrIntensityMgr::Process [1] @ 0x8219C528 | size: 0x88 */
 void plyrIntensityMgr::Process(const pongMessage* message) {
     if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bClearColor)
         return;
@@ -524,7 +524,7 @@ void plyrIntensityMgr::HandlePointScored(int32_t winner) {
 }
 
 /**
- * plyrIntensityMgr::DetectEvents @ 0x8219A508 | size: 0x133C (was SinglesNetworkClient_A508_h)
+ * plyrIntensityMgr::DetectEvents @ 0x8219A508 | size: 0x133C
  *
  * Posts the match events that follow from a message of the match.
  */
@@ -707,7 +707,7 @@ void plyrIntensityMgr::UpdateGameIntensities() {
 }
 
 /**
- * plyrIntensityMgr::ApplyEvent @ 0x8219B848 | size: 0xCE0 (was atSingleton_B848)
+ * plyrIntensityMgr::ApplyEvent @ 0x8219B848 | size: 0xCE0
  *
  * Raises the intensities by what an event is worth to each player, then asks
  * for a replay, a cut scene or an emote when a player's intensity is high
@@ -785,7 +785,7 @@ float WeighIntensities(const plyrIntensityMgr* manager, int32_t player, float po
 }  // namespace
 
 /**
- * plyrIntensityMgr::UpdateEmotion @ 0x8219C5B0 | size: 0x148 (was atSingleton_C5B0_wrh)
+ * plyrIntensityMgr::UpdateEmotion @ 0x8219C5B0 | size: 0x148
  *
  * Positive for the winner of the point and negative for the other player. A
  * winner who is on fire at the third level gets the most there is.
@@ -798,7 +798,7 @@ void plyrIntensityMgr::UpdateEmotion(int32_t winner) {
         m_emotion[winner] = 1.0f;
 }
 
-/** plyrIntensityMgr::UpdateRallyEmotion @ 0x8219C6F8 | size: 0x118 (was atSingleton_C6F8_wrh) */
+/** plyrIntensityMgr::UpdateRallyEmotion @ 0x8219C6F8 | size: 0x118 */
 void plyrIntensityMgr::UpdateRallyEmotion(int32_t winner) {
     m_rallyEmotion[0] = WeighIntensities(this, 0, m_rallyPointFactor, m_rallyGameFactor, m_rallyMatchFactor);
     m_rallyEmotion[1] = WeighIntensities(this, 1, m_rallyPointFactor, m_rallyGameFactor, m_rallyMatchFactor);
@@ -808,7 +808,7 @@ void plyrIntensityMgr::UpdateRallyEmotion(int32_t winner) {
 // ── Tuning file ──────────────────────────────────────────────────────────
 
 /**
- * plyrIntensityMgr::LoadTuning @ 0x8219C810 | size: 0x700 (was ph_C810)
+ * plyrIntensityMgr::LoadTuning @ 0x8219C810 | size: 0x700
  *
  * The values have to be in this order, but each of them may be left out.
  */

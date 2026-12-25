@@ -6,9 +6,10 @@
  */
 #include "rage_cm_base.hpp"
 
-#include <cmath>
+#include "physics/ph_segment_tests.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in the original
+#include <cmath>
 
 namespace rage {
 
@@ -207,9 +208,7 @@ void cmOperator::EnsureStarted() {
 /** cmOperator::TransformValue @ 0x82270E30 | size: 0x90 — moves a stored vector as a point, if the operator asks. */
 void cmOperator::TransformValue(cmValue* pValue, const cmMatrix34* pMatrix) const {
     if (pValue && pValue->m_dim == CM_DIM_VECTOR && pMatrix && (m_flags & kWorldSpace)) {
-        const cmVec4 v = pValue->m_vector;
-        const cmVec4* const pRows = pMatrix->m_aRows;
-        pValue->m_vector = pRows[0] * v.x + pRows[1] * v.y + pRows[2] * v.z + pRows[3];
+        phMat44_TransformPoint(reinterpret_cast<const phMat44*>(pMatrix), reinterpret_cast<phVec4*>(&pValue->m_vector));
     }
 }
 

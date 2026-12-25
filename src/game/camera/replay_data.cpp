@@ -12,10 +12,10 @@
 #include "anim/clip_player.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "rage/time_manager.hpp"
+#include "game/match/event_targets.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  gdReplayMgr
 extern uint8_t g_isReplayInterpolationDisabled;  // @ 0x8260648C  samples are not blended
-extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  not changed by slow motion
 
 void PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
@@ -178,7 +178,7 @@ void gdReplayMgr::Update() {
             StopRecording(0);
             StopRecording(1);
         } else if (m_state == kPlaying) {
-            PostGameMessage(msgGame::kExitReplay, 0xC0, 0, nullptr);
+            PostGameMessage(msgGame::kExitReplay, kEventSendNowToEveryone, 0, nullptr);
         }
         m_state = m_requestedState;
         EnterState(static_cast<State>(m_requestedState));
@@ -198,7 +198,7 @@ void gdReplayMgr::EnterState(State state) {
             m_time = m_previousTime = GetStartTime();
         }
         Sample(m_time);
-        PostGameMessage(msgGame::kEnterReplay, 0xC0, 0, nullptr);
+        PostGameMessage(msgGame::kEnterReplay, kEventSendNowToEveryone, 0, nullptr);
     } else if (state == kRecording) {
         Reset();
         m_requestedState = kRecording;
@@ -211,7 +211,7 @@ void gdReplayMgr::EnterState(State state) {
 /** gdReplayMgr::UpdateTime @ 0x821CC908 | size: 0x2C8 (was pongLerpQueue_C908_g) */
 void gdReplayMgr::UpdateTime() {
     m_previousTime = m_time;
-    m_time += gdReplayMgr_GetPlaybackSpeed(this) / g_frameTimer[3];
+    m_time += gdReplayMgr_GetPlaybackSpeed(this) / g_timeManager.m_frameRate;
 
     if (HasSegments()) {
         const replaySegment& segment = (*m_pSegments)[m_segment];
