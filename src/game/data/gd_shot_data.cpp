@@ -171,7 +171,7 @@ const char* gdShotData::GetTypeName() const {
 
 // ── gdShotDataMgr ───────────────────────────────────────────────
 
-/** gdShotDataMgr::~gdShotDataMgr @ 0x821DD958 | size: 0x98 (scalar deleting wrapper at 0x821DD908) */
+/** gdShotDataMgr::~gdShotDataMgr @ 0x821DD958 | size: 0x98, deleting destructor @ 0x821DD908 */
 gdShotDataMgr::~gdShotDataMgr() = default;
 
 /**

@@ -55,7 +55,7 @@ struct phVerletCloth {
     uint16_t     m_iterations;         // +0x038 — passes over the edges in one step
     uint16_t     m_iterationsPerCollision;     // +0x03A
     uint16_t     m_iterationsPerSecondEdges;   // +0x03C
-    uint8_t      m_unk03E[2];
+    uint8_t      m_pad03E[2];
     float        m_keptVelocity;       // +0x040 — part of the movement that stays from step to step
     float        m_instMotionShare;    // +0x044 — of the instance's movement that the vertices make
     float        m_instBrakeShare;     // +0x048 — of its change that is taken back
@@ -95,7 +95,7 @@ struct phVerletCloth {
     uint16_t     m_motionOfPartCount;     // +0x14C
     uint16_t     m_motionOfPartCapacity;  // +0x14E
     int32_t      m_currentPart;        // +0x150 — in contact with the cloth now, or -1
-    uint8_t      m_unk154[12];
+    uint8_t      m_pad154[12];
     phVec4       m_instShift;          // +0x160 — movement that the vertices made with the instance
     float        m_lastTimeStep;       // +0x170
 

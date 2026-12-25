@@ -277,7 +277,7 @@ void CCalMoviePlayer::FillAudioThread() {
                 }
             }
 
-            input->vfn_20();
+            input->ReleaseSample();
             input->Release();
             if (queue != nullptr) {
                 queue->Release();
@@ -327,7 +327,7 @@ void CCalMoviePlayer::FillVideoThread() {
                 }
             }
 
-            input->vfn_20();
+            input->ReleaseSample();
             input->Release();
             if (queue != nullptr) {
                 queue->Release();
@@ -385,13 +385,13 @@ static void RenderAudioSamples(CCalMoviePlayer* player, CCalStreamOutput* output
         const uint32_t requests = player->GetAudioRequests();
         if ((requests & (kCalRequestStop | kCalRequestTerminate)) != 0) {
             player->SetAudioState(kCalStreamStopping);
-            output->vfn_21(4);
+            output->Stop(kCalStopAtOnce);
             return;
         }
         if ((requests & kCalRequestPause) != 0) {
             if (player->GetAudioState() != kCalStreamPaused) {
                 player->SetAudioState(kCalStreamPausing);
-                output->vfn_21(3);
+                output->Stop(kCalStopForPause);
                 player->SetAudioState(kCalStreamPaused);
             }
             player->WaitForEvent2();
@@ -442,9 +442,9 @@ void CCalMoviePlayer::RenderAudioThread() {
 
             if (GetAudioState() != kCalStreamStopping) {
                 SetAudioState(kCalStreamStopping);
-                output->vfn_21(2);
+                output->Stop(kCalStopWhenPlayed);
             }
-            output->vfn_15();
+            output->ReleaseSample();
             output->Release();
             if (queue != nullptr) {
                 queue->Release();
@@ -504,7 +504,7 @@ static void RenderVideoSamples(CCalMoviePlayer* player, CCalStreamOutput* output
         const uint32_t requests = player->GetVideoRequests();
         if ((requests & (kCalRequestStop | kCalRequestTerminate)) != 0) {
             player->SetVideoState(kCalStreamStopping);
-            output->vfn_21(4);
+            output->Stop(kCalStopAtOnce);
             return;
         }
         player->SetVideoState((requests & kCalRequestPause) != 0 ? kCalStreamPaused : kCalStreamPlaying);
@@ -581,11 +581,11 @@ void CCalMoviePlayer::RenderVideoThread() {
             }
             if (GetVideoState() != kCalStreamStopping) {
                 SetVideoState(kCalStreamStopping);
-                output->vfn_21(2);
+                output->Stop(kCalStopWhenPlayed);
             }
             DrainVideoSamples(this, nullptr);
             grcDevice_ReleaseThreadOwnership(m_pDevice);
-            output->vfn_15();
+            output->ReleaseSample();
             output->Release();
             if (queue != nullptr) {
                 queue->Release();

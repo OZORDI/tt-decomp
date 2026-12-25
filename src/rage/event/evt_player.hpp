@@ -20,10 +20,12 @@ namespace rage {
 
 inline constexpr uint32_t kVtableEventSet = 0x8204DA44;
 
-/** A function with an object; the function gets the address of this. */
+/** A callback, the same as phFunctor. */
 struct evtFunctionLayout {
-    uint32_t m_unk00[3];     // +0x00
-    uint32_t m_pFunction;    // +0x0C
+    uint32_t m_pFunction;       // +0x00
+    uint32_t m_functionRest;    // +0x04  room for a pointer to a member function
+    uint32_t m_pObject;         // +0x08
+    uint32_t m_pInvoke;         // +0x0C  gets the address of this and calls the function
 };
 static_assert(sizeof(evtFunctionLayout) == 0x10, "evtFunctionLayout");
 
