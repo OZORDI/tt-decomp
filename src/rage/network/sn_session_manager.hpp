@@ -24,7 +24,7 @@ class snSessionManager {
 public:
     static constexpr int kSessionCount = 2;
 
-    virtual ~snSessionManager();                    // [0] @ 0x823EC0D8
+    virtual ~snSessionManager() { Shutdown(); }     // [0] @ 0x823EC0D8, inlined in the destructors of derived classes
 
     /** The sessions get their memory from the allocator. @ 0x823EC148 */
     void Init(rageAllocator* allocator, uint16_t port);

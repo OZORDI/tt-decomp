@@ -32,8 +32,8 @@ public:
     rage::cmOperatorSet*         m_pOperators = nullptr;  // +0x20
     atArray<rage::cmProbe>*      m_pProbes;               // +0x24  set by Init
     rage::cmCachedOperatorList*  m_pCachedOperators = nullptr;  // +0x28
-    bool                         m_unk2C = false;         // +0x2C
-    uint8_t                      m_unk2D[0xFF];           // +0x2D
+    bool                         m_reservedFlag = false;  // +0x2C  only cleared, purpose unknown
+    uint8_t                      m_paddingAfterFlag[0xFF];  // +0x2D
     const char*                  m_pFolder = nullptr;     // +0x12C  of the files
     int32_t                      m_camType = 0;           // +0x130  of the shot, see gdCamData
     rage::cmTuningDiff*          m_pShotTuning = nullptr; // +0x134
