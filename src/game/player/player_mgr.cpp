@@ -61,7 +61,6 @@ extern "C" void XMemFreeDefault(void* memory, uint32_t attributes);  // @ 0x8256
 namespace rage { void ReleaseSingleton(void* object); } // @ 0x821A9420  rage::xmlNode destructor body
 extern void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
-extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);               // @ 0x8218E1E0
 /** Constructs a player over its loaded image. @ 0x82198BA0 */
 
 namespace {
@@ -344,7 +343,7 @@ void plrPlayerMgr::PostUpdate() {
 void plrPlayerMgr::Draw() {
     for (pongPlayer* player : m_pPlayers) {
         if (player != nullptr) {
-            pongPlayer_Draw(player, false);
+            player->Draw(false);
         }
     }
 }
@@ -381,10 +380,10 @@ void plrPlayerMgr::UpdateLoading() {
             pongPlayer* const player = Stream(slot, loaded.m_lod).m_pPlayer;
             rage_DebugLog("[PLAYERMGR] character load complete, AddCreatureToLevel() player[%d] char[%d] var[%d] lod[%d]",
                           slot, loaded.m_character, loaded.m_variation, loaded.m_lod);
-            pongPlayer_AddToLevel(player);
+            player->AddCreatureToLevel();
             rage_DebugLog("[PLAYERMGR] InitCloth() player[%d] char[%d] var[%d] lod[%d]", slot, loaded.m_character,
                           loaded.m_variation, loaded.m_lod);
-            pongPlayer_StartCloth(player);
+            player->InitCloth();
             rage_DebugLog("[PLAYERMGR] FinishLoad() player[%d] char[%d] var[%d] lod[%d]", slot, loaded.m_character,
                           loaded.m_variation, loaded.m_lod);
             FinishLoad(slot, loaded.m_lod);
@@ -599,7 +598,7 @@ void plrPlayerMgr::UnloadCharacter(int slot, int lod) {
 
     rage_DebugLog("unloading player[%d] lod[%d]", slot, lod);
     if (player->m_bActivated) {
-        pongPlayer_Deactivate(player);
+        player->Deactivate();
     }
     player->~pongPlayer();  // the buffer stays
     rage_DebugLog("unload complete");
@@ -620,7 +619,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
     CharacterStream& stream = m_streams[row][lod];
     if (m_pPlayers[row] != nullptr && m_pPlayers[row] != stream.m_pPlayer) {
         rage_DebugLog("are you requesting loading player of the correct LOD?");
-        pongPlayer_Deactivate(m_pPlayers[row]);
+        m_pPlayers[row]->Deactivate();
         m_pPlayers[row] = nullptr;
     }
 
@@ -631,10 +630,10 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
         }
         if (m_pPlayers[row] != nullptr) {
             rage_DebugLog("Player[%d] still active but switching to LOD[%d]", slot, lod);
-            pongPlayer_Deactivate(m_pPlayers[row]);
+            m_pPlayers[row]->Deactivate();
         }
         m_pPlayers[row] = stream.m_pPlayer;
-        pongPlayer_Activate(stream.m_pPlayer);
+        stream.m_pPlayer->Activate();
         pongPlayer_Reset(stream.m_pPlayer, false);
         if (HasPauseFlag()) {
             PostLoaded(slot, character);
@@ -650,7 +649,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
         if (stream.m_pPlayer != nullptr) {
             UnloadCharacter(slot, lod);
         }
-        g_pPlrPropMgr->LoadPaddle(slot, character);
+        g_pPlrPropMgr->StartLoadPaddle(slot, character);
         StartLoad(slot, character, variation, lod);
         if (m_pPlayers[row] == nullptr || !stream.m_bReady) {
             UpdateLoad(slot, lod, isWaiting);
@@ -731,8 +730,8 @@ bool plrPlayerMgr::UpdateLoad(int slot, int lod, bool isWaiting) {
     player->m_pPaddle = g_pPlrPropMgr->m_pPaddles[slot];
     pongPlayer_SetSlot(player, static_cast<uint32_t>(slot));
     if (isWaiting) {
-        pongPlayer_AddToLevel(player);
-        pongPlayer_StartCloth(player);
+        player->AddCreatureToLevel();
+        player->InitCloth();
         FinishLoad(slot, lod);
     }
     rage_DebugLog("finished streaming character for player[%d] lod[%d]", slot, lod);
@@ -796,7 +795,7 @@ void plrPlayerMgr::StartLoader() {
     }
     m_hQuitEvent     = xam_CreateEvent(nullptr, 0, 0, nullptr);
     m_hQuitDoneEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
-    rage_RegisterThread(RunLoader, this, 0x50000, 8, "CharLoadThreadFunc", 1, 5);
+    rage_RegisterThread(CharLoadThreadFunc, this, 0x50000, 8, "CharLoadThreadFunc", 1, 5);
 }
 
 bool plrPlayerMgr::HasStopped(int slot) {
@@ -804,11 +803,11 @@ bool plrPlayerMgr::HasStopped(int slot) {
 }
 
 /**
- * plrPlayerMgr::RunLoader @ 0x821883D8 | size: 0x760
+ * plrPlayerMgr::CharLoadThreadFunc @ 0x821883D8 | size: 0x760; name from its thread
  *
  * The thread. Between two steps it looks whether it should stop.
  */
-void plrPlayerMgr::RunLoader(void* parameter) {
+void plrPlayerMgr::CharLoadThreadFunc(void* parameter) {
     plrPlayerMgr* const manager = static_cast<plrPlayerMgr*>(parameter);
     constexpr uint32_t kWaitForRequest = 15;    // in milliseconds
     CharacterRequest requests[SLOT_COUNT] = { { -1, -1, 0 }, { -1, -1, 0 } };
@@ -855,7 +854,7 @@ void plrPlayerMgr::RunLoader(void* parameter) {
             }
 
             log("[CHAR LOAD THREAD] StartLoadPaddle() player[%d] char[%d] var[%d] lod[%d]");
-            g_pPlrPropMgr->LoadPaddle(slot, request.m_character);
+            g_pPlrPropMgr->StartLoadPaddle(slot, request.m_character);
             if (manager->HasStopped(slot)) {
                 cancel("[CHAR LOAD THREAD] CANCEL AFTER StartLoadPaddle() player[%d] char[%d] var[%d] lod[%d]");
                 continue;

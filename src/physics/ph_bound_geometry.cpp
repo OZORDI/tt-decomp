@@ -294,9 +294,9 @@ void phBoundPolyhedron::CalculateCenter(phVec4* outCenter) const {
         if (!isOpen) {
             // Pyramid from the origin: its center is at 3/4 of the way, its volume a third of this weight.
             middle = middle * 0.75f;
-            weight *= phDot3(phPolygonLayout_Normal(polygon), vertices[polygon.m_vertex[0]]);
+            weight = phProduct(weight, phDot3(phPolygonLayout_Normal(polygon), vertices[polygon.m_vertex[0]]));
         }
-        *outCenter = *outCenter + middle * weight;
+        *outCenter = *outCenter + phRoundedScale(middle, weight);
         total += weight;
     }
     *outCenter = phDivide3(*outCenter, total);

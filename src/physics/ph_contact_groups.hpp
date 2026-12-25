@@ -146,7 +146,7 @@ struct phContactGroups {
     bool               ReleaseConstraint(phPointConstraint* constraint);  // @ 0x822D4B50
     phPointConstraint* TakeConstraint();                                // @ 0x822D4BD8
     phPointConstraint* AddPointConstraint(const phVec4* target, const phVec4* point, void* instance, int32_t part,
-                                          float unknown);               // @ 0x822D4D08
+                                          float unused);                // @ 0x822D4D08
 
     void Solve(float timeStep, phContactProblem* problems);             // @ 0x822CFBF0
     void SolvePushes(float timeStep, phContactProblem* problems);       // @ 0x822D08E8

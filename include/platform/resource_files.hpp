@@ -16,12 +16,12 @@ struct fiStream;
 #define hostResource_ReportMissing(name) static_cast<void>(0)
 #else
 /**
- * rage_LoadResource calls it with the header, already in the byte order of the host. True: the host has dealt with the
- * file and closed it, and *ppImage is what rage_LoadResource has to return, null if the file cannot be used. False: the
+ * rage_LoadBuild calls it with the header, already in the byte order of the host. True: the host has dealt with the
+ * file and closed it, and *ppImage is what rage_LoadBuild has to return, null if the file cannot be used. False: the
  * game goes on.
  */
 bool hostResource_Load(fiStream* stream, const pgResourceHeader& header, uint32_t* base, uint32_t* size, void** ppImage);
-/** The same for rage_ReloadResource, which returns null if this is true. */
+/** The same for rage_ReloadBuild, which returns null if this is true. */
 bool hostResource_Reload(fiStream* stream, const pgResourceHeader& header);
 /** There is no such file. If the game's archives are used, this ends the program with the name, because most callers use the object without a check. */
 void hostResource_ReportMissing(const char* name);

@@ -149,7 +149,7 @@ void gmBallRobot::Update() {
     if (m_pCharacter != nullptr) {
         UpdateAnimation();
     }
-    // The path of the ball has no points yet, see ballPredict_UpdateBall.
+    // The path of the ball has no points yet, see ballPredict::UpdateBall.
     if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count != 0) {
         return;
     }

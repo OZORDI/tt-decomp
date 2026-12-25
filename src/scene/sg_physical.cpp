@@ -265,7 +265,8 @@ void sgPhysicalObject::Draw() {
         m_sortKey = floatResult;
         m_lod     = byteResult;
         const uint32_t bucketMask = phGuestPtr<rmcDrawable>(ObjectOf(*this)->m_pDrawable)->GetBucketMask(byteResult);
-        pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), static_cast<pongRenderable*>(this), bucketMask);
+        static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+                static_cast<pongRenderable*>(this), bucketMask);
     } else if (!m_isFixed) {
         SaveDrawData();
     }

@@ -50,7 +50,7 @@ void gdEnvelope::AddValues() {
     RegisterSerializedField(this, "Release", &m_release, &g_floatFieldType, 0);
     RegisterSerializedField(this, "APS", &m_aps, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Timewarp", &m_timeWarp, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "AnimSpeedFactorCompensate", &m_compensatesAnimSpeed, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "AnimSpeedFactorCompensate", &m_animSpeedFactorCompensate, &g_boolFieldType, 0);
 }
 
 /** gdEnvelope::GetTypeName @ 0x8220CA50 | size: 0xC */
@@ -175,7 +175,7 @@ bool gdCameraInst::IsType(uint32_t typeId) const {
 void gdCameraInst::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "DefinitionName", &m_pDefinitionName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "ShotDef", &m_isShot, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "ShotDef", &m_shotDef, &g_boolFieldType, 0);
 }
 
 /** gdCameraInst::GetTypeName @ 0x8220C180 | size: 0xC */
@@ -185,7 +185,7 @@ const char* gdCameraInst::GetTypeName() const {
 
 /** gdCameraInst::IsOneshot @ 0x8220C450 | size: 0xB8 */
 bool gdCameraInst::IsOneshot() const {
-    if (!m_isShot) {
+    if (!m_shotDef) {
         return m_pDef->m_isOneshot;
     }
     const xmlDataNode* const pParent = static_cast<const xmlDataNode*>(m_pParent);
@@ -328,7 +328,7 @@ void gdLogicalClipDataMgr::Load() {
         gdCameraDef* const pDef = m_defs[i];
         for (int j = 0; j < pDef->m_insts.m_count; ++j) {
             gdCameraInst* const pInst = pDef->m_insts[j];
-            if (pInst->m_isShot) {
+            if (pInst->m_shotDef) {
                 const int32_t shot = pShots->FindShot(pInst->m_pDefinitionName);
                 pInst->m_pShot = shot != -1 ? pShots->m_shots[shot] : nullptr;
                 if (pInst->m_pShot == nullptr) {

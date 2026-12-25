@@ -32,7 +32,7 @@ struct gdEnvelope final : public xmlDataNode {
     float m_release = -1.0f;                        // +0x1C  "Release"
     float m_aps = -1.0f;                            // +0x20  "APS"
     float m_timeWarp = 1.0f;                        // +0x24  "Timewarp"
-    bool  m_compensatesAnimSpeed = false;           // +0x28  "AnimSpeedFactorCompensate"
+    bool  m_animSpeedFactorCompensate = false;           // +0x28  "AnimSpeedFactorCompensate"
 };
 
 /** gdCameraDest — a way from one node to another.  [vtable @ 0x8204979C] */
@@ -79,11 +79,11 @@ struct gdCameraInst final : public xmlDataNode {
     int32_t                 m_index = -1;           // +0x10  position in the graph
     char*                   m_pName = nullptr;      // +0x14  "Name"
     char*                   m_pDefinitionName = nullptr;    // +0x18  "DefinitionName"
-    bool                    m_isShot = false;       // +0x1C  "ShotDef"
+    bool                    m_shotDef = false;       // +0x1C  "ShotDef"
     xmlArray<gdCameraDest*> m_dests;                // +0x20
     union {                                         // +0x28  what "DefinitionName" refers to
         gdCameraDef* m_pDef = nullptr;
-        gdShotData*  m_pShot;                       // if m_isShot is set
+        gdShotData*  m_pShot;                       // if m_shotDef is set
     };
 };
 

@@ -409,7 +409,7 @@ void fragDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments)
     tokenizer.GetToken(word, sizeof(word));
     tokenizer.GetToken(word, sizeof(word));
     const int count = tokenizer.GetInt();
-    m_animations.Create(static_cast<uint16_t>(count));
+    m_animations.Create(count);
     for (int i = 0; i < count; ++i) {
         grcResourceMap::PlaceObject(m_animations[i]);
     }

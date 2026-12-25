@@ -214,23 +214,23 @@ void pongPresence::SetInGamePresence(rage::rlGamer* gamer) {
         return;
     }
     switch (g_pGameData->m_gameType) {
-    case gdGameData::GAME_EXHIBITION_ONE_PLAYER:
+    case gdGameData::GAME_EXHIBITION_1P:
         SetExhibitionOnePlayer(gamer);
         break;
-    case gdGameData::GAME_EXHIBITION_TWO_PLAYERS:
+    case gdGameData::GAME_EXHIBITION_2P:
         SetExhibitionTwoPlayers(gamer);
         break;
-    case gdGameData::GAME_TOURNAMENT:
+    case gdGameData::GAME_TOURNAMENT_1P:
         SetTournament(gamer);
         break;
-    case gdGameData::GAME_ONLINE_EXHIBITION:
+    case gdGameData::GAME_NET_EXHIBITION:
         if (IsWatching(pongGamer)) {
             SetSpectatingExhibition(gamer);
         } else {
             SetOnlineExhibition(gamer);
         }
         break;
-    case gdGameData::GAME_ONLINE_TOURNAMENT:
+    case gdGameData::GAME_NET_TOURNAMENT:
         if (IsWatching(pongGamer)) {
             SetSpectatingTournament(gamer);
         } else {

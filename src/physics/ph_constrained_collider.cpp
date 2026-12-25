@@ -581,7 +581,7 @@ void phConstrainedCollider::GetPointAcceleration(const phVec4* point, phVec4* ou
     *out = phCross3(m_angVelocity, phCross3(m_angVelocity, offset));
     alignas(16) phVec4 force = m_force;
     ConstrainPush(&force);
-    *out = force * m_invMass + *out;
+    *out = phAddScaled(*out, force, m_invMass);
 
     alignas(16) phVec4 torque;
     if (m_turnFreedom == FREEDOM_ALONG_AXIS) {
@@ -592,7 +592,8 @@ void phConstrainedCollider::GetPointAcceleration(const phVec4* point, phVec4* ou
         return;
     }
     const phVec4 local = phScale(phToLocal(m_matrix, torque), m_invAngInertia);
-    alignas(16) const phVec4 angAcceleration = m_matrix.row[0] * local.x + m_matrix.row[1] * local.y + m_matrix.row[2] * local.z;
+    alignas(16) const phVec4 angAcceleration =
+        phAddScaled(phAddScaled(m_matrix.row[0] * local.x, m_matrix.row[1], local.y), m_matrix.row[2], local.z);
     *out = *out + phCross3(angAcceleration, offset);
 }
 

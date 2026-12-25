@@ -60,7 +60,7 @@ inline pongPaddle::pongPaddle(const rage::ResourceMap& map) :
 pongPaddle* pongPaddle::Load(void* buffer, int32_t bufferSize, const char* name, int32_t version) {
     uint32_t base;
     uint32_t size;
-    void* const memory = rage_ReloadResource(buffer, bufferSize, name, version, &base, &size);
+    void* const memory = rage_ReloadBuild(buffer, bufferSize, name, version, &base, &size);
     if (memory == nullptr) {
         return nullptr;
     }
@@ -85,8 +85,7 @@ void pongPaddle::AddToBuckets(bool isFrontEnd) {
     m_pDrawable->IsVisible(m_matrix, *camera->m_pViewport, lod, &distance);
     m_lod     = 0;
     m_sortKey = distance;
-    pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), this,
-                            m_pDrawable->GetBucketMask(0));
+    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(this, m_pDrawable->GetBucketMask(0));
 }
 
 /** pongPaddle::Render @ 0x823D4208 | size: 0x27C */

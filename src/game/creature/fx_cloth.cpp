@@ -16,6 +16,8 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_model.hpp"
+#include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/net_callback.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/sys_thread.h"
@@ -108,11 +110,11 @@ fxCloth::fxCloth(const rage::ResourceMap& map)
     m_simulation->m_pInst = 0;
     if (PARAM_fastcloth.IsSet()) {
         rage_DebugLog("fxCloth::CreateClothSim() originally:  m_nIterations = %d, m_nIterationsPerCollision = %d",
-                      m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
-        m_simulation->m_iterations = 12;
-        m_simulation->m_iterationsPerCollision = 3;
+                      m_simulation->m_nIterations, m_simulation->m_nIterationsPerCollision);
+        m_simulation->m_nIterations = 12;
+        m_simulation->m_nIterationsPerCollision = 3;
         rage_DebugLog("fxCloth::CreateClothSim() changed to: m_nIterations = %d, m_nIterationsPerCollision = %d",
-                      m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
+                      m_simulation->m_nIterations, m_simulation->m_nIterationsPerCollision);
     }
 }
 
@@ -159,7 +161,7 @@ void fxCloth::StartThread(int player, bool isSecond) {
     m_startEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
     m_doneEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
     m_thread = static_cast<int32_t>(
-        rage_RegisterThread(&fxCloth::RunThread, this, 0x50000, 9, "ClothThreadFunc", 1, processor));
+        rage_RegisterThread(&fxCloth::ClothThreadFunc, this, 0x50000, 9, "ClothThreadFunc", 1, processor));
 }
 
 /** fxCloth::StopThread @ 0x820FB320 | size: 0xA8. Waits until the thread has ended. */
@@ -179,11 +181,11 @@ void fxCloth::StopThread() {
 }
 
 /**
- * fxCloth::RunThread @ 0x820FAE38 | size: 0xF0
+ * fxCloth::ClothThreadFunc @ 0x820FAE38 | size: 0xF0; name from its thread
  *
  * One step each time m_startEvent is set, until m_stopEvent is set as well.
  */
-void fxCloth::RunThread(void* parameter) {
+void fxCloth::ClothThreadFunc(void* parameter) {
     fxCloth* const cloth = static_cast<fxCloth*>(parameter);
     for (;;) {
         while (sysThread_WaitTimeout(cloth->m_startEvent, kWaitForever) != 0) {
@@ -322,7 +324,8 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
     const float distance = character == 5 ? 0.06f : character == 4 ? 0.45f : 0.5f;  // @ 0x8202D194, 82079CD8, 8202D10C
     const float axisOffset = character == 4 ? 0.1f : 0.015f;                        // @ 0x8202CFE8, 825C807C
     const phVec4& forward = instanceMatrix.row[2];
-    const phVec4 axis = instanceMatrix.row[3] + phVec4{forward.x * axisOffset, 0.0f, forward.z * axisOffset, 0.0f};
+    const phVec4 axis = instanceMatrix.row[3] + phVec4{rage::RoundedProduct(forward.x, axisOffset), 0.0f,
+                                                       rage::RoundedProduct(forward.z, axisOffset), 0.0f};
 
     for (int i = 0; i < points.GetCount(); ++i) {
         const int point = points[i];
@@ -337,8 +340,7 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
         const float facing = cosine < 0.0f ? cosine : 0.0f;
         phVec4& result = GetPositions(*m_simulation)[point];
         const float shift = facing * distance * facing;
-        result.x = outward.x * shift + result.x;
-        result.z = outward.z * shift + result.z;
+        result = phAddScaled(result, outward, shift);
     }
     vertices.Unlock();
     m_restVertices->Unlock();
@@ -366,12 +368,15 @@ void fxCloth::MoveFixedPoints(fxCloth* cloth) {
             phVec4& position = GetPositions(simulation)[cloth->m_pointOfVertex[i]];
             const float maxDistance = cloth->m_maxDistances[i][0];
             const phVec4 offset = position - target;
-            if (!(LengthSquared(offset) - maxDistance * maxDistance > 0.0f)) {
+            if (LengthSquared(offset) < maxDistance * maxDistance) {
                 continue;
             }
-            const phVec4 excess = position - (target + phNormalize3(offset) * maxDistance);
-            const float pull = cloth->m_pullFactors[i][0] / sqrtf(LengthSquared(excess)) + cloth->m_pullOffsets[i][0];
-            position = position - excess * (pull < 1.0f ? pull : 1.0f);
+            const phVec4 excess = position - phAddScaled(target, phNormalize3(offset), maxDistance);
+            const float inverseLength = rage::EstimatedInverseRoot(LengthSquared(excess));
+            const float pull = cloth->m_pullFactors[i][0] * inverseLength + cloth->m_pullOffsets[i][0];
+            const float w = position.w;
+            position = phSubtractScaled(position, excess, pull < 1.0f ? pull : 1.0f);
+            position.w = w;
         }
     }
     cloth->m_restVertices->Unlock();
