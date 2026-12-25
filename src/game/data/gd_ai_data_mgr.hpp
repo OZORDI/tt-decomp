@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "gd_ai_data.hpp"
+#include "rage/data/dat_base.hpp"
 #include "xml_tree.hpp"
 
 /** Nodes of one type from aidata.xml; the document owns them. */
@@ -37,7 +38,7 @@ struct gdaiNodeArray {
  * The difficulty is a position in the list of levels. The value of a setting
  * is interpolated between the two levels around it, in tenths.
  */
-class gdaiDataMgr {
+class gdaiDataMgr : public rage::datBase {
 public:
     XmlTree m_tree;                                 // +0x04
     gdaiData* m_pData = nullptr;                    // +0x14
@@ -55,7 +56,7 @@ public:
     float m_baseDifficulty = 10.0f;                 // +0x4C
     float m_difficulty = 10.0f;                     // +0x50
 
-    virtual ~gdaiDataMgr();                         // [0] @ 0x821EAA80 (deleting: 0x821EAA30); of atSingleton @ 0x821CA9C8
+    ~gdaiDataMgr() override;                        // [0] @ 0x821EAA80 (deleting: 0x821EAA30); of atSingleton @ 0x821CA9C8
 
     void RegisterNodeTypes();                       // @ 0x821EAB08
     void Load();                                    // @ 0x821EAED0

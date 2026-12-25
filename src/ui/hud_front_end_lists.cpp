@@ -15,6 +15,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/network/pong_gamer_settings.hpp"
 #include "game/random_order.hpp"
+#include "graphics/color.hpp"
 #include "hud_internal.hpp"
 
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
@@ -27,21 +28,6 @@ using rage::swfVALUE;
 constexpr int kLoadedStream = 1;
 constexpr int kFirstLevel = 4;              // chosen when the level of the last match cannot be chosen
 enum Difficulty { DIFFICULTY_EASY = 0, DIFFICULTY_MEDIUM = 1, DIFFICULTY_HARD = 2 };
-
-uint8_t ToByte(float value) {
-    const float limited = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
-    return static_cast<uint8_t>(static_cast<int32_t>(limited * 255.0f));
-}
-
-/** A colour in 32 bits: alpha 255, then red, green and blue. */
-struct PackedColor {
-    explicit PackedColor(const vec3& color);
-    uint32_t m_value;
-};
-
-/** PackedColor::PackedColor @ 0x8223F758 | size: 0xE8 */
-PackedColor::PackedColor(const vec3& color)
-    : m_value(0xFF000000u | ToByte(color.x) << 16 | ToByte(color.y) << 8 | ToByte(color.z)) {}
 
 }  // namespace
 
@@ -294,7 +280,9 @@ void hudFrontEnd::ShowVariations(int player, int variation) {
             state = variation == i ? STATE_WORN : STATE_FREE;
         }
         SetElement(*states, i, swfVALUE(state));
-        SetElement(*colors, i, swfVALUE(static_cast<int32_t>(PackedColor(creature->m_modelColors[i]).m_value)));
+        uint32_t color;
+        util_PackColorRGB(&color, &creature->m_modelColors[i].x);
+        SetElement(*colors, i, swfVALUE(static_cast<int32_t>(color)));
     }
 }
 

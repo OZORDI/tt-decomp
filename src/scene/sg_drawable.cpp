@@ -57,7 +57,7 @@ void sgRMDrawable::AddValues() {
 /** sgRMDrawable::Draw @ 0x823D8EA8 | size: 0x6C */
 void sgRMDrawable::Draw() {
     if (m_pDrawable != nullptr) {
-        m_pDrawable->Draw(reinterpret_cast<const rage::cmMatrix34&>(GetMatrix()), 0, 0, nullptr);
+        m_pDrawable->Draw(reinterpret_cast<const rage::Matrix34&>(GetMatrix()), 0, 0, nullptr);
     }
 }
 

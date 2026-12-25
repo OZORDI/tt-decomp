@@ -9,14 +9,15 @@
 #include "fx_amb_anim_set.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "platform/layout.h"
+#include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 class pongDrawable;
 
 /** What fxAmbient does, apart from drawing. [vtable @ 0x820276C4, rage::datBase in the original] */
-class fxAmbientBase {
+class fxAmbientBase : public rage::datBase {
 public:
-    virtual ~fxAmbientBase() {}                                                         // [0]
+    ~fxAmbientBase() override {}                                                        // [0]
     /** Reads the animations. */
     virtual void Load(rage::fiBaseTokenizer& tokenizer) = 0;                           // [1]
     virtual void ConnectToSkeleton() = 0;                                               // [2]
@@ -53,8 +54,8 @@ public:
     char*                  m_pName;               // +0x14  owned
     pongDrawable*          m_pDrawable;           // +0x18  owned
     AnimSkeleton*          m_pSkeleton;           // +0x1C  owned; may be null
-    rage::cmMatrix34       m_matrix;              // +0x20
-    rage::cmMatrix34*      m_pFrameMatrices[2];   // +0x60  of the bones, for the frame that is filled and the one that is drawn
+    rage::Matrix34       m_matrix;              // +0x20
+    rage::Matrix34*      m_pFrameMatrices[2];   // +0x60  of the bones, for the frame that is filled and the one that is drawn
     fxAmbAnimSet::ClipMap  m_clips;               // +0x68  owns the clips
     bool                   m_isShown;             // +0x70
     fxAmbAnimSet           m_animations;          // +0x74
