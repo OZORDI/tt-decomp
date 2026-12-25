@@ -32,8 +32,7 @@ enum AnimDofKind : uint8_t {
 };
 
 /**
- * Gets memory for owned pointers. Unlike atArray::Create it clears them. The
- * copy for tracks is @ 0x8224A510, the one for channels and dofs @ 0x8224DDE8.
+ * Gets memory for owned pointers. Unlike atArray::Create it clears them. @ 0x8224DDE8
  */
 template <class T> void CreateOwned(atArray<T*>& array, int capacity) {
     array.Create(static_cast<uint16_t>(capacity));
