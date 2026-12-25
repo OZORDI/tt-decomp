@@ -19,15 +19,14 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_network.hpp"
+#include "rage/debug_log.h"
 #include "rage/network/netBBAllocator.hpp"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern "C" {
 extern int32_t g_screenWidth;         // 1 in the image, meaning unknown
 
-void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);  // @ 0x82566D28 (was xam_6D28_g), CreateSemaphore
+void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);  // @ 0x82566D28, CreateSemaphore
 uint32_t rage_RegisterThread(void* function, void* argument, uint32_t stackSize, int32_t priority,
                              const char* name, uint32_t unk8, uint32_t unk9);                  // @ 0x82187FD0
 }

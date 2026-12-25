@@ -13,11 +13,11 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "graphics/draw_frames.h"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
 extern void* g_pCameraMgr;                               // @ 0x8260641C  a pongCameraMgr
 extern void* g_pInlineCinematics;                        // @ 0x82606424

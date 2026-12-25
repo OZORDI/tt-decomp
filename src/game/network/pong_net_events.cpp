@@ -71,7 +71,7 @@ void BeginEvent(pongGameEvent& event, int eventId, int targets) {
 
 } // namespace
 
-/** PostGameMessage @ 0x8225E6E0 (was pg_E6E0_msg) | size: 0x118 */
+/** PostGameMessage @ 0x8225E6E0 | size: 0x118 */
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments) {
     const std::lock_guard<std::recursive_mutex> lock(s_queueMutex);
     pongGameEvent event;
@@ -86,7 +86,7 @@ void PostGameMessage(int eventId, int targets, int argumentCount, void* argument
     SendOrQueue(event);
 }
 
-/** PostGameMessagef @ 0x8225E480 (was pg_E480) | size: 0x25C */
+/** PostGameMessagef @ 0x8225E480 | size: 0x25C */
 void PostGameMessagef(int eventId, int targets, const char* format, ...) {
     const std::lock_guard<std::recursive_mutex> lock(s_queueMutex);
     pongGameEvent event;

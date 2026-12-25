@@ -9,12 +9,12 @@
 #include "cm_cam_actions.hpp"
 #include "rage/math/refined_estimate.hpp"
 
+#include "rage/debug_log.h"
+
 #include <cmath>
 
 using rage::cmMatrix34;
 using rage::cmVec4;
-
-extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 
 static constexpr float kPi     = 3.1415927f;
 static constexpr float kHalfPi = 1.5707964f;

@@ -24,7 +24,7 @@ template <class T> void Exchange(T& a, T& b) {
 // mshStrip
 // ---------------------------------------------------------------------------
 
-/** mshStrip::mshStrip @ 0x821342A0 | size: 0xB0 (was cmOperatorCtor_42A0_w) */
+/** mshStrip::mshStrip @ 0x821342A0 | size: 0xB0 */
 mshStrip::mshStrip(int triangleCount, int indexCount) {
     m_triangleCount = triangleCount;
     m_pTriangles = new int32_t[static_cast<uint32_t>(triangleCount)];
@@ -45,7 +45,7 @@ mshVertexCache::mshVertexCache() : m_hitCount(0), m_next(0) {
     std::memset(m_indices, 0xFF, sizeof(m_indices));
 }
 
-/** mshVertexCache::Access @ 0x821357B8 | size: 0x100 (was cmOperatorCtor_57B8_w) */
+/** mshVertexCache::Access @ 0x821357B8 | size: 0x100 */
 mshVertexCache::Result mshVertexCache::Access(int use, int index) {
     for (int i = 0; i < kSize; ++i) {
         if (m_indices[i] == index) {
@@ -69,10 +69,10 @@ mshVertexCache::Result mshVertexCache::Access(int use, int index) {
 // mshStripList
 // ---------------------------------------------------------------------------
 
-/** mshStripList::mshStripList @ 0x82134408 | size: 0x84 (was xe_4408) */
+/** mshStripList::mshStripList @ 0x82134408 | size: 0x84 */
 mshStripList::mshStripList(uint32_t capacity) : m_pStrips(new mshStrip*[capacity]), m_count(0) {}
 
-/** mshStripList::~mshStripList @ 0x821350B8 | size: 0x80 (was atSingleton_50B8) */
+/** mshStripList::~mshStripList @ 0x821350B8 | size: 0x80 */
 mshStripList::~mshStripList() {
     for (uint32_t i = 0; i < m_count; ++i) {
         delete m_pStrips[i];
@@ -80,7 +80,7 @@ mshStripList::~mshStripList() {
     delete[] m_pStrips;
 }
 
-/** mshStripList::Remove @ 0x82134350 | size: 0xB8 (was pongNetMessageHolder_4350_wrh) */
+/** mshStripList::Remove @ 0x82134350 | size: 0xB8 */
 void mshStripList::Remove(mshStrip** pPosition) {
     for (uint32_t i = 0; i < m_count; ++i) {
         if (&m_pStrips[i] == pPosition) {
@@ -94,7 +94,7 @@ void mshStripList::Remove(mshStrip** pPosition) {
     }
 }
 
-/** mshStripList::ChooseNext @ 0x82134C10 | size: 0x280 (was cmOperatorCtor_4C10_wrh) */
+/** mshStripList::ChooseNext @ 0x82134C10 | size: 0x280 */
 mshStrip** mshStripList::ChooseNext(const mshVertexCache& cache) {
     if (m_count == 0) {
         return nullptr;
@@ -147,7 +147,7 @@ mshStrip** mshStripList::ChooseNext(const mshVertexCache& cache) {
 // mshTriangleNeighbors
 // ---------------------------------------------------------------------------
 
-/** mshTriangleNeighbors::mshTriangleNeighbors @ 0x82135648 | size: 0x170 (was cmOperatorCtor_5648_w) */
+/** mshTriangleNeighbors::mshTriangleNeighbors @ 0x82135648 | size: 0x170 */
 mshTriangleNeighbors::mshTriangleNeighbors(int count, const uint16_t* pIndices)
     : m_count(count), m_pIndices(pIndices) {
     m_pMarks = new int32_t[static_cast<uint32_t>(count)];
@@ -174,7 +174,7 @@ mshTriangleNeighbors::~mshTriangleNeighbors() {
     delete[] m_pEntries;
 }
 
-/** mshTriangleNeighbors::FindNeighbor @ 0x821354D0 | size: 0x178 (was cmOperatorCtor_54D0_wrh) */
+/** mshTriangleNeighbors::FindNeighbor @ 0x821354D0 | size: 0x178 */
 void mshTriangleNeighbors::FindNeighbor(int triangle, int edge) {
     constexpr int kAllEdges = 7;
     const int start = GetIndex(triangle, edge);
@@ -198,7 +198,7 @@ void mshTriangleNeighbors::FindNeighbor(int triangle, int edge) {
     }
 }
 
-/** mshTriangleNeighbors::CountFree @ 0x82134490 | size: 0xA4 (was atSingleton_4490_2hr) */
+/** mshTriangleNeighbors::CountFree @ 0x82134490 | size: 0xA4 */
 int mshTriangleNeighbors::CountFree(int triangle) const {
     int count = 0;
     for (const int32_t neighbor : m_pEntries[triangle].m_triangle) {
@@ -207,7 +207,7 @@ int mshTriangleNeighbors::CountFree(int triangle) const {
     return count;
 }
 
-/** mshTriangleNeighbors::Follow @ 0x82134538 | size: 0x39C (was atSingleton_4538_h) */
+/** mshTriangleNeighbors::Follow @ 0x82134538 | size: 0x39C */
 int mshTriangleNeighbors::Follow(int triangle, int edge, int maxIndexCount, int* pTurnCount, bool turnsForFewerFree,
                                  bool turnsAtEnd, int winding, int* pTriangles) {
     *pTurnCount = 0;
@@ -271,7 +271,7 @@ int mshTriangleNeighbors::Follow(int triangle, int edge, int maxIndexCount, int*
     return triangleCount;
 }
 
-/** mshTriangleNeighbors::WriteIndices @ 0x821348D8 | size: 0x334 (was atSingleton_48D8_2h_48D8_1) */
+/** mshTriangleNeighbors::WriteIndices @ 0x821348D8 | size: 0x334 */
 int mshTriangleNeighbors::WriteIndices(int winding, int triangleCount, const int* pTriangles,
                                        uint16_t* pStrip) const {
     int  indexCount = 0;
@@ -306,7 +306,7 @@ int mshTriangleNeighbors::WriteIndices(int winding, int triangleCount, const int
     return indexCount;
 }
 
-/** mshTriangleNeighbors::FindStrips @ 0x82135138 | size: 0x394 (was atSingleton_5138) */
+/** mshTriangleNeighbors::FindStrips @ 0x82135138 | size: 0x394 */
 void mshTriangleNeighbors::FindStrips(mshStripList& strips, int maxIndexCount, bool turnsForFewerFree,
                                       bool turnsAtEnd, bool alternatesWinding) {
     uint16_t* const indices = new uint16_t[kMaxStripIndexCount + 1];
@@ -376,7 +376,7 @@ void mshTriangleNeighbors::FindStrips(mshStripList& strips, int maxIndexCount, b
 }
 
 /**
- * mshTriangleNeighbors::JoinStrips @ 0x82134E90 | size: 0x228 (was cmOperatorCtor_4E90_w)
+ * mshTriangleNeighbors::JoinStrips @ 0x82134E90 | size: 0x228
  *
  * Triangles without area lead from one strip to the next.
  */
@@ -419,7 +419,7 @@ uint32_t mshTriangleNeighbors::JoinStrips(mshStripList& strips, uint16_t** ppInd
 
 // ---------------------------------------------------------------------------
 
-/** mshMakeStrip @ 0x821358B8 | size: 0x128 (was xe_58B8) */
+/** mshMakeStrip @ 0x821358B8 | size: 0x128 */
 uint32_t mshMakeStrip(int triangleCount, const uint16_t* pIndices, int /*unused1*/, uint16_t** ppStrip,
                       int /*unused2*/) {
     if (triangleCount == 0 || pIndices == nullptr) {

@@ -14,7 +14,6 @@
 #include "game/match/pong_message_ids.hpp"
 #include "rage/time_manager.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  gdReplayMgr
 extern uint8_t g_isReplayInterpolationDisabled;  // @ 0x8260648C  samples are not blended
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  not changed by slow motion
 

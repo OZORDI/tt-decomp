@@ -21,11 +21,11 @@ struct gdUnlockGroupData : public xmlDataNode {
     int32_t m_updateCounts[4] = {}; // +0x30  unlocked for each controller since the last match began
 
     ~gdUnlockGroupData() override;                  // [0]  @ 0x82213748
-    void PostLoadProperties() override;             // [2]  @ 0x8221C930 (was OnFieldsLoaded)
-    void PostLoadChildren() override;               // [3]  @ 0x8221C7C0 (was OnChildrenLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8221C930
+    void PostLoadChildren() override;               // [3]  @ 0x8221C7C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221C6D0
     void RegisterFields() override;                 // [21] @ 0x8221C718
-    const char* GetTypeName() const override;       // [22] @ 0x82213680 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x82213680
 
     gdUnlockItemData* FindItem(const char* name) const;     // @ 0x82104510
 };

@@ -13,15 +13,14 @@
 #include "graphics/grc_vertex_buffer.hpp"
 #include "physics/ph_bound_geometry.hpp"
 #include "physics/ph_cloth_topology.hpp"
+#include "rage/debug_log.h"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/mesh/msh_mesh.hpp"
+#include "rage/rage_string.h"
 
 #include <cmath>
 #include <new>
-
-extern "C" void rage_DebugLog(const char* format, ...);
-extern "C" char* rage_strDuplicate(const char* text);    // @ 0x820C29E0
 
 extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 

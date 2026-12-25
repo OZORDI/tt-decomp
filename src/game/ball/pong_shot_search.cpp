@@ -301,7 +301,7 @@ int32_t pongShot::SweepFaults(const vec3* ball, vec3* target, const vec3* spin, 
 }
 
 /**
- * pongShot::FindServe @ 0x822847B8 | size: 0x9B4 (was pongPlayer_47B8_g)
+ * pongShot::FindServe @ 0x822847B8 | size: 0x9B4
  *
  * Velocity for a serve from the given contact point. A good value of the meter
  * takes one of the good serves; a bad one takes a serve that goes too short or

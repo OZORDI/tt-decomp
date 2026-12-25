@@ -5,8 +5,8 @@
 #include "xact2_sound.hpp"
 
 #include "xact2_system.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 [[noreturn]] void rage_FatalError(const char* format, ...);  // @ 0x823DA138
 
 namespace rage {

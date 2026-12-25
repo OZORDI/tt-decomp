@@ -55,7 +55,7 @@ inline rmPtxEmitter::~rmPtxEmitter() {
     m_pPosition = nullptr;
 }
 
-/** rmPtxEmitter::Create @ 0x82427EC0 | size: 0x208 (was cmOperatorCtor_7EC0_w) */
+/** rmPtxEmitter::Create @ 0x82427EC0 | size: 0x208 */
 rmPtxEmitter* rmPtxEmitter::Create(const char* pName, grmShaderGroup* /*pShaderGroup*/) {
     auto* const pEmitter = new rmPtxEmitter;
     if (!pEmitter->Load(pName)) {
@@ -66,7 +66,7 @@ rmPtxEmitter* rmPtxEmitter::Create(const char* pName, grmShaderGroup* /*pShaderG
 }
 
 /**
- * rmPtxEmitter::CopyFrom @ 0x824280C8 | size: 0x1C0 (was xe_80C8)
+ * rmPtxEmitter::CopyFrom @ 0x824280C8 | size: 0x1C0
  * Nothing makes memory for the entries: the array is still empty, so this writes through a null pointer.
  */
 void rmPtxEmitter::CopyFrom(const rmPtxEmitter& other) {
@@ -85,7 +85,7 @@ void rmPtxEmitter::CopyFrom(const rmPtxEmitter& other) {
 }
 
 /**
- * rmPtxEmitter::Load @ 0x82428288 | size: 0x4B0 (was ph_8288)
+ * rmPtxEmitter::Load @ 0x82428288 | size: 0x4B0
  * Behind the values is the list of *.rmptx files, each with two or more keys for the rate. The labels of the numbers
  * are skipped, and are not in the image.
  */
@@ -145,7 +145,7 @@ bool rmPtxEmitter::Load(const char* pName) {
     return true;
 }
 
-/** rmPtxEmitter::Reset @ 0x82428738 | size: 0x100 (was fxSpecialFx_8738_wrh) */
+/** rmPtxEmitter::Reset @ 0x82428738 | size: 0x100 */
 void rmPtxEmitter::Reset() {
     m_loopsLeft = m_loopCount;
     m_time = 0.0f;
@@ -156,7 +156,7 @@ void rmPtxEmitter::Reset() {
     m_lastMatrix = m_pMatrix != nullptr ? *m_pMatrix : m_matrix;
 }
 
-/** rmPtxEmitter::Start @ 0x82428838 | size: 0x84 (was sysMemSimpleAllocator_8838_fw) */
+/** rmPtxEmitter::Start @ 0x82428838 | size: 0x84 */
 void rmPtxEmitter::Start() {
     constexpr float kFrameTime = 1.0f / 30.0f;
 
@@ -171,7 +171,7 @@ void rmPtxEmitter::Start() {
 }
 
 /**
- * rmPtxEmitter::Update @ 0x824288C0 | size: 0x508 (was sysMemSimpleAllocator_88C0_fw)
+ * rmPtxEmitter::Update @ 0x824288C0 | size: 0x508
  * No particles are made in the update that ends a cycle.
  */
 void rmPtxEmitter::Update(float seconds) {

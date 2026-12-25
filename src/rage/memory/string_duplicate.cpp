@@ -15,7 +15,7 @@
 #if defined(__powerpc__)
 extern "C" int _vsnprintf(char* text, size_t size, const char* format, va_list arguments);    // @ 0x82432958
 #endif
-extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 — operator new
 
 /**
  * rage_strDuplicate @ 0x820C29E0 | size: 0x78

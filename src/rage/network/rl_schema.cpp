@@ -5,9 +5,8 @@
  * The functions of the original treat a null schema as an empty one.
  */
 
+#include "rage/debug_log.h"
 #include "rage/network/rl_schema.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace rage {
 

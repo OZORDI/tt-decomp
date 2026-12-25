@@ -27,7 +27,7 @@
 
 #include <cstdint>
 
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
+#include "rage/debug_log.h"
 
 namespace rage {
 

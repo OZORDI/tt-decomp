@@ -247,3 +247,5 @@ private:
     void EnterState(State state);           // @ 0x821CE1B0
     float Clamp(float time) const;          // to the times of the recording
 };
+
+extern gdReplayMgr* g_pReplayMgr;     // @ 0x8271A2EC
