@@ -249,7 +249,7 @@ void gmLogicSinglesMatch::onReset() {
     ResetMatch();
     InitTimer();
     m_isPostPointSkipped = false;
-    m_unk36 = false;
+    m_reservedFlag = false;
     m_anticipationScene = 0;
 }
 

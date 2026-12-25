@@ -276,7 +276,7 @@ bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time) {
  * The same, moved to the end of a frame while the match clock runs in steps.
  */
 bool pongPlayer_GetHitTime(pongPlayer* player, float* time) {
-    if (GetMatchTiming()->m_unk38 == 0) {
+    if (GetMatchTiming()->m_hasFixedFrameRate == 0) {
         return pongPlayer_GetSwingHitTime(player, time);
     }
     const bool hasSwing = pongPlayer_GetSwingHitTime(player, time);

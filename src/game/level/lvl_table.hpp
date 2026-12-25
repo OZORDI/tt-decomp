@@ -31,7 +31,7 @@ struct lvlTable : sgPhysicalObject {
     phVec4   m_hitVelocity;             // +0x90
     float    m_strength;                // +0xA0  of the movement, 0 = the net hangs still
     float    m_timeSinceHit;            // +0xA4
-    uint32_t m_unkA8;
+    uint32_t m_reserved;                // +0xA8  purpose unknown; the table never uses it
     // Parameters of the shader; -1 = the table has no net that can be bent.
     grmShaderGroupVar m_penetrationVar;     // +0xAC  "netPenetration"
     grmShaderGroupVar m_centerVar;          // +0xB0  "netCenterPoint"
@@ -44,7 +44,7 @@ struct lvlTable : sgPhysicalObject {
     grmShaderGroupVar m_sizeVar;            // +0xCC  "netSize"
     grmShaderGroupVar m_constraintsVar;     // +0xD0  "netConstraints"
     float    m_penetration;             // +0xD4  how far the net is pushed out now
-    uint8_t  m_unkD8;                   // +0xD8  1 after a hit; nothing that reads it is known
+    uint8_t  m_wasHit;                  // +0xD8  set by a hit (named by its use); no reader known
     uint32_t m_pCloths[CLOTH_COUNT];    // +0xDC  environmentCloth, owned; the first one is moved by m_penetration
     bool     m_usesClothNet;            // +0xE8
     // What the cloths can touch: one sphere that follows the ball. Its radius changes.
