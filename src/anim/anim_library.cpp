@@ -16,7 +16,7 @@
 #include "rage/rage_string.h"
 
 extern "C" void* rage_Alloc(uint32_t byteCount);        // @ 0x820DEC88
-extern AnimClip* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);  // @ 0x82248F98  loads a clip
+extern crAnimation* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);  // @ 0x82248F98  loads a clip
 
 AnimLibrary* g_pAnimLibrary = nullptr;                      // @ 0x82606328
 const xmlNodeStructAnimHashEntry g_clipFieldType;           // @ 0x825C9FA0
@@ -27,8 +27,8 @@ namespace {
 constexpr int kFieldTextSize = 0x400;
 
 /** Loads a clip if folder/fileName.anim exists. Expanded inline in the original. */
-AnimClip* LoadFrom(const char* folder, const char* fileName, const char* name) {
-    AnimClip* clip = nullptr;
+crAnimation* LoadFrom(const char* folder, const char* fileName, const char* name) {
+    crAnimation* clip = nullptr;
     fiAssetManager_PushFolder(&g_assetManager, folder);
     if (fiAssetManager_Exists(&g_assetManager, fileName, "anim")) {
         clip = crAnimation_Construct(name, 1, 0);
@@ -38,7 +38,7 @@ AnimClip* LoadFrom(const char* folder, const char* fileName, const char* name) {
 }
 
 struct ClipArray {
-    AnimClip** m_ppClips;   // +0x00
+    crAnimation** m_ppClips;   // +0x00
     uint16_t m_count;       // +0x04
     uint16_t m_capacity;    // +0x06
 };
@@ -68,8 +68,8 @@ int CountWords(const char* text) {
  * A clip that is not loaded yet is loaded, unless `loadedOnly` is set. The
  * original has a fourth parameter that it does not use.
  */
-AnimClip* AnimLibrary::Find(const char* name, bool loadedOnly) {
-    AnimClip* clip = static_cast<AnimClip*>(m_pClips->Find(name));
+crAnimation* AnimLibrary::Find(const char* name, bool loadedOnly) {
+    crAnimation* clip = static_cast<crAnimation*>(m_pClips->Find(name));
     if (clip != nullptr || loadedOnly) {
         return clip;
     }
@@ -100,8 +100,8 @@ bool xmlNodeStructAnimHashEntry::Load(void* field, const char* text) const {
     if (field == nullptr) {
         return false;
     }
-    AnimClip* const clip = g_pAnimLibrary->Find(text, true);
-    *static_cast<AnimClip**>(field) = clip;
+    crAnimation* const clip = g_pAnimLibrary->Find(text, true);
+    *static_cast<crAnimation**>(field) = clip;
     if (text != nullptr && text[0] != '\0' && clip == nullptr) {
         rage_DebugLog("Could not find animation '%s' in hashtable.  Please check %s.ans for errors.",
                       text, g_pAnimLibrary->m_pFolder);
@@ -112,7 +112,7 @@ bool xmlNodeStructAnimHashEntry::Load(void* field, const char* text) const {
 
 /** @ 0x820C8B48 | size: 0x38 */
 void xmlNodeStructAnimHashEntry::Save(char* text, const void* field) const {
-    const AnimClip* const* const clip = static_cast<const AnimClip* const*>(field);
+    const crAnimation* const* const clip = static_cast<const crAnimation* const*>(field);
     if (clip != nullptr && *clip != nullptr) {
         rage_snprintf(text, 0x100, "%s", (*clip)->m_name);
     } else {
@@ -135,7 +135,7 @@ bool xmlNodeStructAnimHashEntryArray::Load(void* field, const char* text) const 
     if (count <= 0) {
         return false;
     }
-    array->m_ppClips = static_cast<AnimClip**>(rage_Alloc(static_cast<uint32_t>(count * sizeof(AnimClip*))));
+    array->m_ppClips = static_cast<crAnimation**>(rage_Alloc(static_cast<uint32_t>(count * sizeof(crAnimation*))));
     array->m_capacity = static_cast<uint16_t>(count);
 
     bool isComplete = true;

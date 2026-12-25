@@ -11,8 +11,12 @@
 #include "graphics/fxl_effect.hpp"
 #include "graphics/grc_texture.hpp"
 
+namespace rage {
 class grmShader;
 class grmShaderGroup;
+}
+using rage::grmShader;
+using rage::grmShaderGroup;
 namespace rage { class xmlTree; }
 using XmlTree = rage::xmlTree;
 

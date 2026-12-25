@@ -127,7 +127,7 @@ void crIKBodyBoneFinderByName::ParseName(const char* text, char* name, bool* isB
 }
 
 /** crIKBodyBoneFinderByName::FindByName @ 0x82137570 | size: 0xCC */
-AnimBone* crIKBodyBoneFinderByName::FindByName(const AnimSkeletonData* skeleton, const char* name, int number,
+crBoneData* crIKBodyBoneFinderByName::FindByName(const crSkeletonData* skeleton, const char* name, int number,
                                                char side) const {
     for (int i = 0; i < m_patterns.m_count; i++) {
         char boneName[kMaxNameLength];
@@ -144,7 +144,7 @@ AnimBone* crIKBodyBoneFinderByName::FindByName(const AnimSkeletonData* skeleton,
 }
 
 /** crIKBodyBoneFinderByName::GetBoneCount @ 0x82137748 | size: 0xF0 */
-int crIKBodyBoneFinderByName::GetBoneCount(const AnimSkeletonData* skeleton, int query, char side) {
+int crIKBodyBoneFinderByName::GetBoneCount(const crSkeletonData* skeleton, int query, char side) {
     if (query >= m_names.m_count || m_names.m_names[query] == nullptr) {
         return 0;
     }
@@ -164,7 +164,7 @@ int crIKBodyBoneFinderByName::GetBoneCount(const AnimSkeletonData* skeleton, int
 }
 
 /** crIKBodyBoneFinderByName::FindBone @ 0x82137838 | size: 0x108 */
-AnimBone* crIKBodyBoneFinderByName::FindBone(const AnimSkeletonData* skeleton, int query, int index, char side) {
+crBoneData* crIKBodyBoneFinderByName::FindBone(const crSkeletonData* skeleton, int query, int index, char side) {
     if (query >= m_names.m_count || m_names.m_names[query] == nullptr) {
         return nullptr;
     }

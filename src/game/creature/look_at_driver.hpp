@@ -60,7 +60,7 @@ struct pongLookAtDriver {
     /** After the head has turned: the eyes. */
     virtual void UpdateFace(const LookAtTarget*) {}               // [3]  empty
     /** Puts the result into the pose of the creature, first for the body and then for the face. */
-    virtual void ApplyToFrame(AnimFrame*, bool /*isFace*/) {}     // [4]  empty
+    virtual void ApplyToFrame(crAnimFrame*, bool /*isFace*/) {}     // [4]  empty
     /** Returns whether the driver runs now. */
     virtual bool Start(bool isActive);                            // [5]  @ 0x820C9A10
     /** Lets the driver fade out and then stop. */
@@ -169,7 +169,7 @@ struct pongSkelLookAtDriver : pongLookAtDriver {
         explicit Body(const rage::ResourceMap& map);
 
         AnimSkeleton* m_skeleton;           // +0x00
-        AnimBone*     m_bones[BONE_COUNT];  // +0x04  Bone
+        crBoneData*     m_bones[BONE_COUNT];  // +0x04  Bone
     };
 
     /** For a driver that was loaded as a resource; part of 0x820C9D98. */
@@ -178,7 +178,7 @@ struct pongSkelLookAtDriver : pongLookAtDriver {
     void Reset() override;                                      // [1] @ 0x820D54C0
     void UpdateBody(LookAtTarget* target) override;             // [2] @ 0x820D5A78
     void UpdateFace(const LookAtTarget* target) override;       // [3] @ 0x820D5BD0
-    void ApplyToFrame(AnimFrame* frame, bool isFace) override;  // [4] @ 0x820D5948
+    void ApplyToFrame(crAnimFrame* frame, bool isFace) override;  // [4] @ 0x820D5948
     bool Start(bool isActive) override;                         // [5] @ 0x820D5518
     void Stop() override;                                       // [6] @ 0x820D55B0
     bool IsStopping() override;                                 // [7] @ 0x820D55C8
@@ -243,7 +243,7 @@ struct pongBlendLookAtDriver : pongLookAtDriver {
     void Reset() override;                                      // [1]  @ 0x820D0C20
     void UpdateBody(LookAtTarget* target) override;             // [2]  @ 0x820D0DA0
     void UpdateFace(const LookAtTarget* target) override;       // [3]  @ 0x820D10B0
-    void ApplyToFrame(AnimFrame* frame, bool isFace) override;  // [4]  @ 0x820D12B0
+    void ApplyToFrame(crAnimFrame* frame, bool isFace) override;  // [4]  @ 0x820D12B0
     bool Start(bool isActive) override;                         // [5]  @ 0x820D16F8
     void Stop() override;                                       // [6]  @ 0x820D1738
     bool IsStopping() override { return m_isStopping; }         // [7]  @ 0x820D1750
@@ -260,34 +260,34 @@ struct pongBlendLookAtDriver : pongLookAtDriver {
     void CalcAim(LookAtAim* out, const phVec4* target, float scaleX, float scaleY, float offsetX,
                  float offsetY, const phMat44* matrix) const;
     /** For a clip with the frames neutral, right, up, left and down. @ 0x820D18B0 */
-    void SampleFivePoses(const LookAtAim* aim, AnimFrame* frame, AnimFrame* scratch, const AnimClip* clip) const;
+    void SampleFivePoses(const LookAtAim* aim, crAnimFrame* frame, crAnimFrame* scratch, const crAnimation* clip) const;
     /** For a clip with a neutral frame and eight in a circle. @ 0x820D1BB0 */
-    void SampleNinePoses(const LookAtAim* aim, AnimFrame* frame, AnimFrame* scratch, const AnimClip* clip) const;
+    void SampleNinePoses(const LookAtAim* aim, crAnimFrame* frame, crAnimFrame* scratch, const crAnimation* clip) const;
 
-    AnimClip* GetBodyClip() const { return m_usesCrouchedPoses ? m_crouchedBodyClip : m_uprightBodyClip; }
-    AnimClip* GetFaceClip() const { return m_usesCrouchedPoses ? m_crouchedFaceClip : m_uprightFaceClip; }
+    crAnimation* GetBodyClip() const { return m_usesCrouchedPoses ? m_crouchedBodyClip : m_uprightBodyClip; }
+    crAnimation* GetFaceClip() const { return m_usesCrouchedPoses ? m_crouchedFaceClip : m_uprightFaceClip; }
     const LookAtAimRange& GetAimRange() const { return m_usesCrouchedPoses ? m_crouchedRange : m_uprightRange; }
-    void ApplyFiltered(AnimFrame* frame, const AnimFrame* pose, const AnimBoneWeightFilter* filter, float weight);
-    void OffsetBone(const AnimBone* bone, float angle, float y, float z);
+    void ApplyFiltered(crAnimFrame* frame, const crAnimFrame* pose, const AnimBoneWeightFilter* filter, float weight);
+    void OffsetBone(const crBoneData* bone, float angle, float y, float z);
 
     AnimSkeleton*         m_skeleton;         // +0x18
-    AnimBone*             m_referenceBone;    // +0x1C
-    AnimBone*             m_bentBones[3];     // +0x20  from the root up; the last one is that of the eyes
-    AnimBone*             m_eyeBones[2];      // +0x2C
+    crBoneData*             m_referenceBone;    // +0x1C
+    crBoneData*             m_bentBones[3];     // +0x20  from the root up; the last one is that of the eyes
+    crBoneData*             m_eyeBones[2];      // +0x2C
     float                 m_bentBoneRest[3][2];  // +0x34  y and z
-    AnimClip*             m_uprightBodyClip;     // +0x4C
-    AnimClip*             m_crouchedBodyClip;    // +0x50
+    crAnimation*             m_uprightBodyClip;     // +0x4C
+    crAnimation*             m_crouchedBodyClip;    // +0x50
     AnimBoneWeightFilter* m_bodyFilter;       // +0x54
-    AnimFrame*            m_bodyFrame;        // +0x58
-    AnimFrame*            m_bodyScratch;      // +0x5C
-    AnimClip*             m_uprightFaceClip;     // +0x60
-    AnimClip*             m_crouchedFaceClip;    // +0x64
+    crAnimFrame*            m_bodyFrame;        // +0x58
+    crAnimFrame*            m_bodyScratch;      // +0x5C
+    crAnimation*             m_uprightFaceClip;     // +0x60
+    crAnimation*             m_crouchedFaceClip;    // +0x64
     AnimBoneWeightFilter* m_eyeFilterA;       // +0x68
-    AnimFrame*            m_eyeFrameA;        // +0x6C
-    AnimFrame*            m_eyeScratchA;      // +0x70
+    crAnimFrame*            m_eyeFrameA;        // +0x6C
+    crAnimFrame*            m_eyeScratchA;      // +0x70
     AnimBoneWeightFilter* m_eyeFilterB;       // +0x74
-    AnimFrame*            m_eyeFrameB;        // +0x78
-    AnimFrame*            m_eyeScratchB;      // +0x7C
+    crAnimFrame*            m_eyeFrameB;        // +0x78
+    crAnimFrame*            m_eyeScratchB;      // +0x7C
     LookAtAim             m_bodyAim;          // +0x80
     LookAtAim             m_eyeAimA;          // +0x88
     LookAtAim             m_eyeAimB;          // +0x90
@@ -387,7 +387,7 @@ struct pongLookAtController : msgMsgSink {
     // One update of the pose is UpdateBody, ApplyToFrame, UpdateFace and ApplyToFrame again.
     void UpdateBody();                                 // @ 0x820D2950
     void UpdateFace();                                 // @ 0x820D2A40
-    void ApplyToFrame(AnimFrame* frame, bool isFace);  // @ 0x820D28F0
+    void ApplyToFrame(crAnimFrame* frame, bool isFace);  // @ 0x820D28F0
 
     LookAtTarget      m_target;     // +0x10
     LookAtWanderer*   m_wanderer;   // +0x30  optional

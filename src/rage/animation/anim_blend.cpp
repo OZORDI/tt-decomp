@@ -11,7 +11,7 @@
 
 #include <new>
 
-static uint32_t DofKey(const AnimDof* dof) {
+static uint32_t DofKey(const crAnimDof* dof) {
     return ((uint32_t)dof->m_type << 16) | dof->m_id;
 }
 
@@ -24,14 +24,14 @@ static bool IsBoneDof(uint8_t type) {
  *
  * Both dof lists are sorted, so one pass over each finds the common dofs.
  */
-void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObject,
+void AnimFrame_Blend(crAnimFrame* frame, const crAnimFrame* other, void* filterObject,
                      AnimDofFilterFn filter, const void* filterData, float weight,
                      AnimDofBlendFn blend, int /*unused*/) {
     const int otherCount = other->m_dofs.m_count;
     int otherIndex = 0;
 
     for (int index = 0; index < (int)frame->m_dofs.m_count; index++) {
-        AnimDof* dof = frame->m_dofs[index];
+        crAnimDof* dof = frame->m_dofs[index];
         const uint32_t key = DofKey(dof);
 
         while (otherIndex < otherCount && DofKey(other->m_dofs[otherIndex]) < key) {
@@ -41,7 +41,7 @@ void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObjec
             continue;
         }
 
-        AnimDof* otherDof = other->m_dofs[otherIndex++];
+        crAnimDof* otherDof = other->m_dofs[otherIndex++];
         if (!filter) {
             blend(dof, otherDof, weight, 0);
             continue;
@@ -56,26 +56,26 @@ void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObjec
 /**
  * AnimDof_CopyCallback @ 0x82378450 | size: 0x10
  */
-void AnimDof_CopyCallback(AnimDof* dof, AnimDof* other, float /*weight*/, int /*unused*/) {
+void AnimDof_CopyCallback(crAnimDof* dof, crAnimDof* other, float /*weight*/, int /*unused*/) {
     dof->CopyFrom(other);
 }
 
 /**
  * AnimDof_BlendCallback @ 0x8224BB98 | size: 0x10
  */
-void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int /*unused*/) {
+void AnimDof_BlendCallback(crAnimDof* dof, crAnimDof* other, float weight, int /*unused*/) {
     dof->BlendTo(other, weight);
 }
 
-/** AnimWeightSet(map), expanded inline in AnimBoneWeightFilter(map) */
-AnimWeightSet::AnimWeightSet(const rage::ResourceMap& map) {
+/** crAnimWeightSet(map), expanded inline in AnimBoneWeightFilter(map) */
+crAnimWeightSet::crAnimWeightSet(const rage::ResourceMap& map) {
     rage::Relocate(m_name, map);
     rage::Relocate(m_weights, map);
     m_reservedAfterWeights = 0;
 }
 
-/** AnimWeightSet::~AnimWeightSet @ 0x8224D3D8 | size: 0x80 */
-AnimWeightSet::~AnimWeightSet() {
+/** crAnimWeightSet::~crAnimWeightSet @ 0x8224D3D8 | size: 0x80 */
+crAnimWeightSet::~crAnimWeightSet() {
     delete[] m_weights;
     m_weights = nullptr;
     m_reservedBeforeWeights = 0;
@@ -87,7 +87,7 @@ AnimBoneWeightFilter::AnimBoneWeightFilter(const rage::ResourceMap& map) {
     rage::Relocate(m_skeleton, map);
     rage::Relocate(m_weightSet, map);
     if (m_weightSet != nullptr) {
-        new (m_weightSet) AnimWeightSet(map);
+        new (m_weightSet) crAnimWeightSet(map);
     }
 }
 
@@ -177,10 +177,10 @@ bool AnimFilter_BoneRange(void* /*filterObject*/, uint8_t type, uint16_t id,
 /**
  * AnimFrame_VisitDofs @ 0x8224B6F0 | size: 0x10C
  */
-void AnimFrame_VisitDofs(const AnimFrame* frame, AnimDofFilterFn filter, const void* filterData, float,
+void AnimFrame_VisitDofs(const crAnimFrame* frame, AnimDofFilterFn filter, const void* filterData, float,
                          AnimDofVisitFn visit, void* visitData) {
     for (int i = 0; i < (int)frame->m_dofs.m_count; i++) {
-        AnimDof* dof = frame->m_dofs[i];
+        crAnimDof* dof = frame->m_dofs[i];
         float weight = 1.0f;
         if (!filter || filter(nullptr, dof->m_type, dof->m_id, filterData, &weight)) {
             visit(dof, weight * 0.0f, visitData);
@@ -191,7 +191,7 @@ void AnimFrame_VisitDofs(const AnimFrame* frame, AnimDofFilterFn filter, const v
 /**
  * AnimFrame_BlendMany @ 0x8224BA28 | size: 0x170
  */
-void AnimFrame_BlendMany(AnimFrame* frame, const atArray<AnimFrame*>& others, AnimDofFilterFn,
+void AnimFrame_BlendMany(crAnimFrame* frame, const atArray<crAnimFrame*>& others, AnimDofFilterFn,
                          const void*, const atArray<float>& weights, int, AnimDofBlendFn, int) {
     const int count = weights.GetCount();
     float sum = 0.0f;

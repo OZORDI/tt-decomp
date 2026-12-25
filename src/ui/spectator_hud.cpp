@@ -53,7 +53,7 @@ int FindName(const char* const (&names)[kCount], const char* name) {
 }
 
 /** Goes to the end of a block. `token` is the current one. */
-void SkipBlock(rage::fiAsciiTokenizer* tokenizer, char (&token)[kTokenSize]) {
+void SkipBlock(rage::fiBaseTokenizer* tokenizer, char (&token)[kTokenSize]) {
     while (strcmp(token, "}") != 0) {
         tokenizer->GetToken(token, kTokenSize);
     }
@@ -92,7 +92,7 @@ void SpectatorHudItem::Apply() const {
 }
 
 /** SpectatorHudItem::Parse @ 0x823114F8 | size: 0x114 */
-bool SpectatorHudItem::Parse(const char* token, int tokenSize, rage::fiAsciiTokenizer* tokenizer, int isQuiet) {
+bool SpectatorHudItem::Parse(const char* token, int tokenSize, rage::fiBaseTokenizer* tokenizer, int isQuiet) {
     if (strcmp(token, "hudItem") == 0) {
         // The name of the element takes the place of the token.
         tokenizer->GetToken(const_cast<char*>(token), tokenSize);
@@ -110,14 +110,14 @@ bool SpectatorHudItem::Parse(const char* token, int tokenSize, rage::fiAsciiToke
 }
 
 /** SpectatorHudItem::Save @ 0x82311610 | size: 0x94 */
-void SpectatorHudItem::Save(rage::fiAsciiTokenizer* tokenizer) const {
+void SpectatorHudItem::Save(rage::fiBaseTokenizer* tokenizer) const {
     const bool isDefined = static_cast<uint32_t>(m_element) < kSpectatorHudElementCount;
     tokenizer->PrintLine("hudItem %s", isDefined ? g_spectatorHudElements[m_element].m_name : "UndefinedItem");
     tokenizer->PrintLine("visible %d", m_bIsVisible ? 1 : 0);
 }
 
 /** SpectatorHudItem::Load @ 0x823116A8 | size: 0x13C */
-void SpectatorHudItem::Load(rage::fiAsciiTokenizer* tokenizer) {
+void SpectatorHudItem::Load(rage::fiBaseTokenizer* tokenizer) {
     char token[kTokenSize];
     tokenizer->GetToken(token, kTokenSize);
     if (strcmp(token, "{") != 0) {
@@ -151,7 +151,7 @@ void SpectatorHudItemWithText::Apply() const {
 }
 
 /** SpectatorHudItemWithText::Parse @ 0x82311898 | size: 0x9C */
-bool SpectatorHudItemWithText::Parse(const char* token, int tokenSize, rage::fiAsciiTokenizer* tokenizer, int isQuiet) {
+bool SpectatorHudItemWithText::Parse(const char* token, int tokenSize, rage::fiBaseTokenizer* tokenizer, int isQuiet) {
     if (strcmp(token, "txtStr") == 0) {
         tokenizer->GetToken(m_stringId, kTextSize);
         CopyLocalizedText(m_stringId, m_text, kTextSize);
@@ -161,7 +161,7 @@ bool SpectatorHudItemWithText::Parse(const char* token, int tokenSize, rage::fiA
 }
 
 /** SpectatorHudItemWithText::Save @ 0x82311938 | size: 0x4C */
-void SpectatorHudItemWithText::Save(rage::fiAsciiTokenizer* tokenizer) const {
+void SpectatorHudItemWithText::Save(rage::fiBaseTokenizer* tokenizer) const {
     SpectatorHudItem::Save(tokenizer);
     tokenizer->PrintLine("txtStr \"%s\"", m_stringId);
 }
@@ -179,7 +179,7 @@ SpectatorHudItemPage::~SpectatorHudItemPage() {
 }
 
 /** SpectatorHudItemPage::Load @ 0x82311A48 | size: 0x2DC */
-void SpectatorHudItemPage::Load(rage::fiAsciiTokenizer* tokenizer) {
+void SpectatorHudItemPage::Load(rage::fiBaseTokenizer* tokenizer) {
     char token[kTokenSize];
     tokenizer->GetToken(token, kTokenSize);
     fiAsciiTokenizer_CheckToken(tokenizer, "{", true);
@@ -233,7 +233,7 @@ void SpectatorHudItemPageMgr::Load() {
         return;
     }
 
-    fiStreamBuf* const stream = OpenFile();
+    fiStream* const stream = OpenFile();
     rage::fiAsciiTokenizer tokenizer;
     tokenizer.Start(kFileName, stream);
     char token[kTokenSize];
@@ -250,14 +250,14 @@ void SpectatorHudItemPageMgr::Load() {
         m_pPages[page]->m_id = page;
         m_pPages[page]->Load(&tokenizer);
     }
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
 }
 
 /** SpectatorHudItemPageMgr::OpenFile @ 0x82312120 | size: 0xB4 */
-fiStreamBuf* SpectatorHudItemPageMgr::OpenFile() {
+fiStream* SpectatorHudItemPageMgr::OpenFile() {
     fiAssetManager_PushFolder(&g_assetManager, "tune/net");
-    fiStreamBuf* const stream = fiAssetManager_Exists(&g_assetManager, kFileName, kExtension)
-                                    ? fiStreamBuf_OpenAll(&g_assetManager, kFileName, kExtension, 0, true)
+    fiStream* const stream = fiAssetManager_Exists(&g_assetManager, kFileName, kExtension)
+                                    ? fiStream_OpenAll(&g_assetManager, kFileName, kExtension, 0, true)
                                     : fiAssetManager_Create(&g_assetManager, kFileName, kExtension);
     --g_assetManager.m_folderDepth;
     return stream;

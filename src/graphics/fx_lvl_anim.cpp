@@ -25,7 +25,7 @@ fxLvlAnimData::~fxLvlAnimData() {
 }
 
 /** fxLvlAnimData::Load @ 0x8237EF58 | size: 0x188 */
-void fxLvlAnimData::Load(rage::fiAsciiTokenizer& tokenizer) {
+void fxLvlAnimData::Load(rage::fiBaseTokenizer& tokenizer) {
     char word[64] = {};
     char name[32];
     tokenizer.GetToken(word, sizeof(word));

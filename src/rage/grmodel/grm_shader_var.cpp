@@ -151,7 +151,7 @@ void grmShaderVar::ReadFrom(const grcEffect& effect) {
 }
 
 /** grmShaderVar::Load @ 0x820F68D0 | size: 0x590 */
-void grmShaderVar::Load(rage::fiAsciiTokenizer& tokenizer, bool skipsTextures) {
+void grmShaderVar::Load(rage::fiBaseTokenizer& tokenizer, bool skipsTextures) {
     char type[0x40];
     tokenizer.GetToken(type, sizeof(type));
     if (fiAsciiTokenizer_CheckToken(&tokenizer, "Count", true)) {

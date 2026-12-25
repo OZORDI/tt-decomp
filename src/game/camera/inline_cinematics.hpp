@@ -35,7 +35,7 @@ public:
     pongInlineCinematics();                               // @ 0x82169560
     ~pongInlineCinematics() override;                     // [0]  @ 0x82169658; through msgMsgSink 0x8216BBE8
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x82169528
-    void RegisterFields() override {}                     // [21]
+    void AddValues() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x821694B0
 
     void Initialize() override;                           // [23] @ 0x821696D8

@@ -23,8 +23,8 @@ constexpr float kDefaultFStop = 5.6f;
 constexpr float kInchesPerMillimetre = 0.03937f;
 constexpr float kFilmHeight = 0.7085f;      // in inches
 
-const AnimClip* GetAnimation(const cmNodePort& port) {
-    return static_cast<const AnimClip*>(port.GetPointer());
+const crAnimation* GetAnimation(const cmNodePort& port) {
+    return static_cast<const crAnimation*>(port.GetPointer());
 }
 
 /**
@@ -45,15 +45,15 @@ cmVec4 GetEulers(const float* pMatrix) {
     return angles;
 }
 
-void SampleTranslation(const AnimClip* pAnimation, uint16_t boneId, float time, cmVec4* pOut) {
-    AnimDofVector3 dof(kAnimDofTranslation, boneId);
+void SampleTranslation(const crAnimation* pAnimation, uint16_t boneId, float time, cmVec4* pOut) {
+    crAnimDofVector3 dof(kAnimDofTranslation, boneId);
     if (AnimClip_SampleDof(pAnimation, time, &dof)) {
         *pOut = {dof.m_value[0], dof.m_value[1], dof.m_value[2], dof.m_value[3]};
     }
 }
 
-void SampleRotation(const AnimClip* pAnimation, uint16_t boneId, float time, cmVec4* pOut) {
-    AnimDofQuaternion dof(kAnimDofRotation, boneId);
+void SampleRotation(const crAnimation* pAnimation, uint16_t boneId, float time, cmVec4* pOut) {
+    crAnimDofQuaternion dof(kAnimDofRotation, boneId);
     if (AnimClip_SampleDof(pAnimation, time, &dof)) {
         alignas(16) float matrix[16];
         Quat_ToMatrix(matrix, dof.m_value);
@@ -67,7 +67,7 @@ void SampleRotation(const AnimClip* pAnimation, uint16_t boneId, float time, cmV
 
 /** cmAnimCamPosition::EvaluateVector @ 0x82184FB0 | size: 0xA8 */
 void cmAnimCamPosition::EvaluateVector(cmVec4* pOut) {
-    const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
+    const crAnimation* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = {};
     if (pAnimation == nullptr) {
         rage_DebugLog("cmAnimCamPosition: NULL animation");
@@ -83,7 +83,7 @@ void cmAnimCamPosition::RegisterPorts() {
 
 /** cmAnimCamOrientation::EvaluateVector @ 0x82185058 | size: 0xE8 */
 void cmAnimCamOrientation::EvaluateVector(cmVec4* pOut) {
-    const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
+    const crAnimation* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = {};
     if (pAnimation == nullptr) {
         rage_DebugLog("cmAnimCamOrientation: NULL animation");
@@ -98,13 +98,13 @@ void cmAnimCamOrientation::RegisterPorts() {
 
 /** cmAnimCamFov::EvaluateFloat @ 0x82185140 | size: 0xD8 */
 void cmAnimCamFov::EvaluateFloat(float* pOut) {
-    const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
+    const crAnimation* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = 1.0f;
     if (pAnimation == nullptr) {
         rage_DebugLog("cmAnimCamFov: NULL animation");
         return;
     }
-    AnimDofFloat dof(kFocalLengthTrack, 0);
+    crAnimDofFloat dof(kFocalLengthTrack, 0);
     if (AnimClip_SampleDof(pAnimation, m_aPorts[1].GetFloat(), &dof)) {
         *pOut = 2.0f * std::atan(kFilmHeight / (dof.m_value * kInchesPerMillimetre));
     }
@@ -117,13 +117,13 @@ void cmAnimCamFov::RegisterPorts() {
 
 /** cmAnimCamFStop::EvaluateFloat @ 0x82185218 | size: 0xAC */
 void cmAnimCamFStop::EvaluateFloat(float* pOut) {
-    const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
+    const crAnimation* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = kDefaultFStop;
     if (pAnimation == nullptr) {
         rage_DebugLog("cmAnimCamFStop: NULL animation");
         return;
     }
-    AnimDofFloat dof(kFStopTrack, 0);
+    crAnimDofFloat dof(kFStopTrack, 0);
     if (AnimClip_SampleDof(pAnimation, m_aPorts[1].GetFloat(), &dof)) {
         *pOut = dof.m_value;
     }
@@ -135,7 +135,7 @@ void cmAnimCamFStop::RegisterPorts() {
 
 /** cmAnimDuration::EvaluateFloat @ 0x821852C8 | size: 0x58 */
 void cmAnimDuration::EvaluateFloat(float* pOut) {
-    const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
+    const crAnimation* const pAnimation = GetAnimation(m_aPorts[0]);
     if (pAnimation == nullptr) {
         rage_DebugLog("cmAnimDuration: NULL animation");
         *pOut = 1.0f;
@@ -153,7 +153,7 @@ void cmAnimDuration::RegisterPorts() {
 
 /** cmAnimBonePosition::EvaluateVector @ 0x82185320 | size: 0xB4 */
 void cmAnimBonePosition::EvaluateVector(cmVec4* pOut) {
-    const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
+    const crAnimation* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = {};
     if (pAnimation == nullptr) {
         rage_DebugLog("cmAnimBonePosition: NULL animation");
@@ -170,7 +170,7 @@ void cmAnimBonePosition::RegisterPorts() {
 
 /** cmAnimBoneOrientation::EvaluateVector @ 0x821853D8 | size: 0xEC */
 void cmAnimBoneOrientation::EvaluateVector(cmVec4* pOut) {
-    const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
+    const crAnimation* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = {};
     if (pAnimation == nullptr) {
         rage_DebugLog("cmAnimBoneOrientation: NULL animation");

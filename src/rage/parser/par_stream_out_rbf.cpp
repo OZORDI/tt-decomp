@@ -23,8 +23,8 @@ int GetUtf16Length(const uint16_t* text) {
 }
 
 /** Writes floats like the integers with the same bits. */
-void WriteFloats(fiStreamBuf* stream, const float* values, int count) {
-    fiStreamBuf_WriteInts(stream, reinterpret_cast<const uint32_t*>(values), count);
+void WriteFloats(fiStream* stream, const float* values, int count) {
+    fiStream_WriteInts(stream, reinterpret_cast<const uint32_t*>(values), count);
 }
 
 } // namespace
@@ -32,12 +32,12 @@ void WriteFloats(fiStreamBuf* stream, const float* values, int count) {
 /** Inlined by the original. */
 void parStreamOutRbf::WriteShort(uint16_t value) {
     const uint8_t bytes[2] = {static_cast<uint8_t>(value), static_cast<uint8_t>(value >> 8)};
-    fiStreamBuf_Write(m_stream, bytes, sizeof(bytes));
+    fiStream_Write(m_stream, bytes, sizeof(bytes));
 }
 
 /** rage::parStreamOutRbf::WriteHeader @ 0x8241CDC0 | size: 0x14 */
 void parStreamOutRbf::WriteHeader() {
-    fiStreamBuf_Write(m_stream, "RBF0", 4);
+    fiStream_Write(m_stream, "RBF0", 4);
 }
 
 /** rage::parStreamOutRbf::WriteComment @ 0x8241CDD8 | size: 0x80 */
@@ -46,17 +46,17 @@ void parStreamOutRbf::WriteComment(const char* text) {
     const int32_t length = static_cast<int32_t>(strlen(text));
     const uint32_t size = static_cast<uint32_t>(length);
     WriteShort(PAR_RBF_COMMENT);
-    fiStreamBuf_WriteInts(m_stream, &size, 1);
-    fiStreamBuf_Write(m_stream, text, length);
+    fiStream_WriteInts(m_stream, &size, 1);
+    fiStream_Write(m_stream, text, length);
 }
 
 /** rage::parStreamOutRbf::FinishData @ 0x8241CE58 | size: 0x78 — fills in the size of data that came in parts. */
 void parStreamOutRbf::FinishData() {
     if (m_isDataOpen) {
         const int32_t position = static_cast<int32_t>(m_stream->m_basePosition) + m_stream->m_cursor;
-        fiStreamBuf_Reset(m_stream, m_sizePosition);
-        fiStreamBuf_WriteInts(m_stream, &m_dataSize, 1);
-        fiStreamBuf_Reset(m_stream, position);
+        fiStream_Reset(m_stream, m_sizePosition);
+        fiStream_WriteInts(m_stream, &m_dataSize, 1);
+        fiStream_Reset(m_stream, position);
         m_isDataOpen = false;
     }
 }
@@ -73,18 +73,18 @@ void parStreamOutRbf::WriteNumbers(const void* data, int size, Content content) 
         case CONTENT_BINARY:
         case CONTENT_RAW_XML:
         case CONTENT_CHAR_ARRAY:
-            fiStreamBuf_Write(m_stream, data, size);
+            fiStream_Write(m_stream, data, size);
             break;
         case CONTENT_UTF16:
         case CONTENT_SHORT_ARRAY:
-            fiStreamBuf_WriteShorts(m_stream, static_cast<const uint16_t*>(data), static_cast<int>(byteCount / 2));
+            fiStream_WriteShorts(m_stream, static_cast<const uint16_t*>(data), static_cast<int>(byteCount / 2));
             break;
         case CONTENT_INT_ARRAY:
         case CONTENT_FLOAT_ARRAY:
         case CONTENT_VECTOR2_ARRAY:
         case CONTENT_VECTOR3_ARRAY:
         case CONTENT_VECTOR4_ARRAY:
-            fiStreamBuf_WriteInts(m_stream, static_cast<const uint32_t*>(data), static_cast<int>(byteCount / 4));
+            fiStream_WriteInts(m_stream, static_cast<const uint32_t*>(data), static_cast<int>(byteCount / 4));
             break;
     }
 }
@@ -117,13 +117,13 @@ void parStreamOutRbf::WriteData(const void* data, int size, bool isComplete, Con
         WriteShort(PAR_RBF_DATA);
         if (isComplete) {
             const uint32_t completeSize = static_cast<uint32_t>(size);
-            fiStreamBuf_WriteInts(m_stream, &completeSize, 1);
+            fiStream_WriteInts(m_stream, &completeSize, 1);
             WriteNumbers(data, size, content);
             return;
         }
         m_sizePosition = static_cast<int32_t>(m_stream->m_basePosition) + m_stream->m_cursor;
         const uint32_t unknownSize = 0xCDCDCDCD;
-        fiStreamBuf_WriteInts(m_stream, &unknownSize, 1);
+        fiStream_WriteInts(m_stream, &unknownSize, 1);
         m_isDataOpen = true;
         m_dataSize = 0;
     }
@@ -155,11 +155,11 @@ void parStreamOutRbf::WriteRecord(parRbfType type, const char* name) {
     } else {
         WriteShort(PAR_RBF_LONG);
         const uint32_t value = static_cast<uint32_t>(type) << 28 | index;
-        fiStreamBuf_WriteInts(m_stream, &value, 1);
+        fiStream_WriteInts(m_stream, &value, 1);
     }
     if (newName != nullptr) {
         WriteShort(newNameLength);
-        fiStreamBuf_Write(m_stream, newName, newNameLength);
+        fiStream_Write(m_stream, newName, newNameLength);
     }
 }
 
@@ -181,7 +181,7 @@ void parStreamOutRbf::WriteBeginElement(const parElement& element) {
                 const uint16_t length = text != nullptr ? static_cast<uint16_t>(strlen(text)) : 0;
                 WriteShort(length);
                 if (length != 0) {
-                    fiStreamBuf_Write(m_stream, text, length);
+                    fiStream_Write(m_stream, text, length);
                 }
                 if (strcmp(attribute.GetName(), "content") == 0) {
                     m_content = FindContent(text);
@@ -191,7 +191,7 @@ void parStreamOutRbf::WriteBeginElement(const parElement& element) {
             case parAttribute::TYPE_INT: {
                 WriteRecord(PAR_RBF_INT, attribute.GetName());
                 const uint32_t value = static_cast<uint32_t>(attribute.GetRawInt());
-                fiStreamBuf_WriteInts(m_stream, &value, 1);
+                fiStream_WriteInts(m_stream, &value, 1);
                 break;
             }
             case parAttribute::TYPE_FLOAT: {
@@ -231,7 +231,7 @@ void parStreamOutRbf::WriteLeafElement(const parElement& element) {
                 case parAttribute::TYPE_INT: {
                     WriteRecord(PAR_RBF_INT, element.GetName());
                     const uint32_t value = static_cast<uint32_t>(attribute->GetRawInt());
-                    fiStreamBuf_WriteInts(m_stream, &value, 1);
+                    fiStream_WriteInts(m_stream, &value, 1);
                     return;
                 }
                 case parAttribute::TYPE_FLOAT: {

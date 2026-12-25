@@ -17,7 +17,7 @@ extern "C" void* rage_Alloc(uint32_t byteCount);    // operator new @ 0x820DEC88
  * than a pointer.
  */
 void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment) {
-    if (rageAllocator* const allocator = rage_GetThreadAllocator()) {
+    if (sysMemAllocator* const allocator = rage_GetThreadAllocator()) {
         if (allocator->vtable->IsBuildingResource(allocator)) {
             return rage_GetThreadAllocator()->vtable->Allocate(rage_GetThreadAllocator(), size, alignment);
         }
@@ -35,7 +35,7 @@ void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment) {
  * Memory of a resource is not freed on its own.
  */
 void sysMemAllocator_Free(void* memory) {
-    if (rageAllocator* const allocator = rage_GetThreadAllocator()) {
+    if (sysMemAllocator* const allocator = rage_GetThreadAllocator()) {
         if (allocator->vtable->IsBuildingResource(allocator)) {
             return;
         }

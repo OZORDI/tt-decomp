@@ -51,8 +51,8 @@ bool gdaiMeterLogic::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdaiMeterLogic::RegisterFields @ 0x821E92B0 | size: 0xC0 */
-void gdaiMeterLogic::RegisterFields() {
+/** gdaiMeterLogic::AddValues @ 0x821E92B0 | size: 0xC0 */
+void gdaiMeterLogic::AddValues() {
     RegisterSerializedField(this, "Awareness", &m_awareness, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ChargeMeter", &m_chargeMeter, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ConserveMeter", &m_conserveMeter, &g_floatFieldType, 0);

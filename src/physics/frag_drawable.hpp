@@ -18,7 +18,10 @@
 #include "rage/const_string.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 
-struct AnimClip;
+namespace rage {
+struct crAnimation;
+}
+using rage::crAnimation;
 
 namespace rage {
 
@@ -80,7 +83,7 @@ struct fragAnimation {
     fragAnimation();
     explicit fragAnimation(const grcResourceMap& map);
 
-    AnimClip*   m_pClip;           // +0x00
+    crAnimation*   m_pClip;           // +0x00
     int32_t*    m_pNumbers;        // +0x04  numbers from the file
     int32_t     m_numberCount;     // +0x08
     ConstString m_name;            // +0x0C
@@ -103,7 +106,7 @@ public:
     /** Memory from the heap that the thread uses now. Null without memory. */
     static fragDrawable* Create();
 
-    bool Load(fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) override;  // [2] @ 0x82125268
+    bool Load(fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) override;  // [2] @ 0x82125268
     bool Load(const char* pName, rmcTypeFileParser* pParser, bool registersLoaders) override;   // [3] @ 0x82124F70
     /** Null without a locator of this name. */
     virtual const fragLocator* FindLocator(const char* name) const;                             // [16] @ 0x82124540
