@@ -30,6 +30,7 @@ from .store import Store
 
 VERSION = 2             # to be raised when a change of the converter changes what it writes; the game wants the same number
 MARK = 0x54544356       # "TTCV" at +0x10 of a converted resource file, a word that the game does not read
+SOUNDS = "audio"        # the folder of the sound banks: the game opens that archive itself, see src/platform/apple/host_assets.cpp
 LIMIT = 0x7FFFFFFF      # the game seeks with signed 32-bit numbers
 
 # The class of the first object, by the path of the file
@@ -181,9 +182,11 @@ def main():
     parser.add_argument("--game", type=Path, default=ROOT / "gamefiles")
     parser.add_argument("--output", type=Path, default=OUTPUT / "assets")
     options = parser.parse_args()
-    archives = sorted(p for p in (options.game / "assets").rglob("*") if p.suffix.lower() == ".rpf")
+    assets = options.game / "assets"
+    archives = sorted(p for p in assets.rglob("*")
+                      if p.suffix.lower() == ".rpf" and p.relative_to(assets).parts[0].lower() != SOUNDS)
     if not archives:
-        raise SystemExit(f"no archives in {options.game / 'assets'}")
+        raise SystemExit(f"no archives in {assets}")
     if options.list:
         kinds = Counter()
         for path in archives:

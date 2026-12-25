@@ -66,6 +66,12 @@ set(SOURCES
     src/platform/stand_in_objects.cpp
     src/platform/host_ball_test.cpp
     src/platform/audio.cpp
+    src/platform/host_mixer.cpp
+    src/platform/host_xma.c
+    src/platform/sound_source.cpp
+    src/platform/xact_functions.cpp
+    src/platform/xact_interface.cpp
+    src/platform/xact_voices.cpp
     src/platform/button_script.cpp
     src/platform/system.c
 
@@ -930,6 +936,20 @@ target_link_libraries(${PROJECT_NAME}
 )
 if(NOT APPLE)
     target_link_libraries(${PROJECT_NAME} ${OPENGL_LIBRARIES} GLEW::GLEW)
+endif()
+
+# The decoder for XMA, the format of most sounds: libavcodec of FFmpeg. Without it the game runs and these sounds are silent.
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    find_package(PkgConfig)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(AVCODEC IMPORTED_TARGET libavcodec libavutil)
+    endif()
+endif()
+if(AVCODEC_FOUND)
+    set_source_files_properties(src/platform/host_xma.c PROPERTIES COMPILE_DEFINITIONS TT_HAS_LIBAVCODEC=1)
+    target_link_libraries(${PROJECT_NAME} PkgConfig::AVCODEC)
+else()
+    message(WARNING "libavcodec was not found: the sounds in XMA will be silent")
 endif()
 
 # Platform-specific linking

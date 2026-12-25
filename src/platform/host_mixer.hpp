@@ -57,6 +57,7 @@ void mixer_SetOutputs(xaudVoice* voice, const MixerOutput* outputs, uint32_t cou
 void mixer_SetRouteVolume(xaudVoice* voice, uint32_t output, uint32_t route, float volume);
 
 // For source voices.
+SampleFormat mixer_GetFormat(xaudVoice* voice);
 bool mixer_Submit(xaudVoice* voice, const SoundPacket& packet);
 void mixer_SetRunning(xaudVoice* voice, bool isRunning);
 bool mixer_IsRunning(xaudVoice* voice);

@@ -81,7 +81,9 @@ public:
         }
         std::memset(frames + ready * kMixerChannels, 0, (count - ready) * sizeof(m_frames[0]));
         m_read.store(read + ready, std::memory_order_release);
-        m_missing.fetch_add(count - ready, std::memory_order_relaxed);
+        if (read + ready != 0) {    // not before the first samples are there
+            m_missing.fetch_add(count - ready, std::memory_order_relaxed);
+        }
         m_largestRead.store(std::max(count, m_largestRead.load(std::memory_order_relaxed)), std::memory_order_relaxed);
     }
 
@@ -96,7 +98,7 @@ private:
     std::atomic<uint32_t> m_largestRead{0};
 };
 
-/** Writes the output to a file, for checks without ears: TT_SOUND_FILE. */
+/** Writes the output to a file, for checks without ears: TT_SOUND_FILE. The output of the device is silent then. */
 class Recorder {
 public:
     void Open() {
@@ -106,6 +108,8 @@ public:
             WriteHeader();
         }
     }
+
+    bool IsOpen() const { return m_pFile != nullptr; }
 
     void Write(const float* frames, uint32_t count) {
         if (m_pFile == nullptr) {
@@ -288,6 +292,16 @@ void Update() {
 /** In the thread of the output. */
 void FillOutput(void*, float* samples, uint32_t frameCount) {
     s_mixer.m_ring.Read(samples, frameCount);
+    if (s_mixer.m_recorder.IsOpen()) {
+        std::memset(samples, 0, frameCount * kMixerChannels * sizeof(float));
+    }
+}
+
+void ReportMissing() {
+    const uint32_t missing = s_mixer.m_ring.TakeMissing();
+    if (missing != 0) {
+        std::fprintf(stderr, "[host] sound: %u samples came too late\n", missing);
+    }
 }
 
 /** How far ahead of the output the mixer works: what the output takes at a time, and some for the clock. */
@@ -333,6 +347,7 @@ void* RunMixer(void*) {
         s_mixer.m_recorder.Write(s_masteringVoice.m_bus, kBlockFrames);
         if (s_mixer.m_hasOutput) {
             s_mixer.m_ring.Write(s_masteringVoice.m_bus, kBlockFrames);
+            ReportMissing();
         }
     }
     return nullptr;
@@ -384,6 +399,10 @@ void mixer_Start() {
         s_masteringVoice.m_kind = VoiceKind::kMastering;
         s_masteringVoice.m_channelCount = kMixerChannels;
         s_masteringVoice.m_volume = 1.0f;
+    }
+    if (!hostXma_IsAvailable()) {
+        std::fprintf(stderr, "[host] ALMOST ALL SOUNDS AND THE MUSIC WILL BE SILENT: this program was built without libavcodec, "
+                             "the decoder for XMA. See docs/PLATFORMS.md\n");
     }
     s_mixer.m_recorder.Open();
     s_mixer.m_hasOutput = hostAudio_Open(HOST_AUDIO_GAME, kMixerSampleRate, kMixerChannels, FillOutput, nullptr);
@@ -476,6 +495,10 @@ void mixer_SetRouteVolume(xaudVoice* voice, uint32_t output, uint32_t route, flo
     if (output < voice->m_outputCount && route < voice->m_outputs[output].m_routeCount) {
         voice->m_outputs[output].m_routes[route].m_volume = volume;
     }
+}
+
+SampleFormat mixer_GetFormat(xaudVoice* voice) {
+    return voice->m_source.GetFormat();
 }
 
 bool mixer_Submit(xaudVoice* voice, const SoundPacket& packet) {

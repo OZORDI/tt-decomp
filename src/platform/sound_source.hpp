@@ -56,6 +56,7 @@ public:
     uint32_t Read(float* samples, uint32_t frameCount);
     bool IsFinished() const { return m_isEnded && m_packetCount == 0; }
 
+    SampleFormat GetFormat() const { return m_format; }
     uint32_t GetChannelCount() const { return m_channelCount; }
     uint32_t GetSampleRate() const { return m_sampleRate; }
 

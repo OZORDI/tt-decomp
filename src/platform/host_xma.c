@@ -121,13 +121,19 @@ void hostXma_Reset(HostXma* decoder)
     decoder->position = 0;
 }
 
+bool hostXma_IsAvailable(void)
+{
+    return avcodec_find_decoder(AV_CODEC_ID_XMA1) != NULL;
+}
+
 #else
+
+bool hostXma_IsAvailable(void) { return false; }
 
 HostXma* hostXma_Open(uint32_t channelCount, uint32_t sampleRate)
 {
     (void)channelCount;
     (void)sampleRate;
-    HOST_NOT_IMPLEMENTED("XMA, this build has no libavcodec: most sounds are silent");
     return NULL;
 }
 

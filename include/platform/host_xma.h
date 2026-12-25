@@ -22,7 +22,9 @@ enum {
 
 typedef struct HostXma HostXma;
 
-/** Null: there is no decoder, which is reported once. */
+/** False: this program was built without a decoder. */
+bool     hostXma_IsAvailable(void);
+/** Null: there is no decoder. */
 HostXma* hostXma_Open(uint32_t channelCount, uint32_t sampleRate);
 void     hostXma_Close(HostXma* decoder);
 

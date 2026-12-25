@@ -232,6 +232,10 @@ void* const kRpcLink[] = {  // 0x82004A48
     Entry<DeleteRpcInstanceFromLink>(),
 };
 
+void* const kRpc[] = {  // 0x82004A4C
+    Entry<&RpcInstance::Apply>(),
+};
+
 void* const kFade[] = {  // 0x82004A94
     DoNothing, DoNothing,
 };
@@ -498,6 +502,7 @@ const FunctionTable kTables[] = {
     {0x8200460C, kNotificationRequest},
     {0x82004A34, kScheduledEvent},
     {0x82004A48, kRpcLink},
+    {0x82004A4C, kRpc},
     {0x82004A94, kFade},
     {0x82004EB0, kSoundBase},
     {0x82004ECC, kTrackedSound},

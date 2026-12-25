@@ -977,6 +977,23 @@ void Track::UpdateVolume() {
     }
 }
 
+/** Track::SetPitch @ 0x8245A490 | size: 0x68 */
+void Track::SetPitch(float pitch) {
+    m_pitch = pitch;
+    if (m_pWave != nullptr) {
+        m_pWave->SetPitch(m_pSound->GetPitch() + m_rpcPitch + pitch);
+    }
+}
+
+/** Track::Delete @ 0x8245A0F8 | size: 0x58 */
+Track* Track::Delete(uint32_t flags) {
+    Destroy();
+    if ((flags & 1) != 0) {
+        XMemFree(this, kMemTagTrack);
+    }
+    return this;
+}
+
 /**
  * Track::ReleasePendingEvent @ 0x8245A650 | size: 0x48
  * Loads the wave chosen by the pending event as the next wave.

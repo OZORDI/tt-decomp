@@ -344,7 +344,6 @@ struct Sound {
     void ReleaseFinished();                      // @ 0x82454550
 
     float GetVolume();                                   // @ 0x82454AC0
-    float GetPitch();                                    // @ 0x82454148
     void UpdateVolume();                                 // @ 0x82453DC8
     void SetReverbSend(float value);                          // @ 0x82454048
     float GetPitch() const;                              // @ 0x82454148
