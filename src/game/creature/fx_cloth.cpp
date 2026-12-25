@@ -370,11 +370,11 @@ void fxCloth::MoveFixedPoints(fxCloth* cloth) {
             if (LengthSquared(offset) < maxDistance * maxDistance) {
                 continue;
             }
-            const phVec4 excess = position - (target + phNormalize3(offset) * maxDistance);
+            const phVec4 excess = position - phAddScaled(target, phNormalize3(offset), maxDistance);
             const float inverseLength = rage::EstimatedInverseRoot(LengthSquared(excess));
             const float pull = cloth->m_pullFactors[i][0] * inverseLength + cloth->m_pullOffsets[i][0];
             const float w = position.w;
-            position = position - excess * (pull < 1.0f ? pull : 1.0f);
+            position = phSubtractScaled(position, excess, pull < 1.0f ? pull : 1.0f);
             position.w = w;
         }
     }
