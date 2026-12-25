@@ -38,7 +38,7 @@ struct cmBlockUpdateData {
     atArray<cmProbe>*     m_pProbes = nullptr;              // +0x10
     cmReporterTable*      m_pReporters = nullptr;           // +0x14
     cmCachedOperatorList* m_pCachedOperators = nullptr;     // +0x18
-    const cmMatrix34*     m_pMatrix = nullptr;              // +0x1C  how the platform moved, or null
+    const cmMatrix34*     m_pMatrix;                        // +0x1C  how the platform moved, or null; set for each frame
     uint32_t              m_flags = 0;                      // +0x20  bits set by All_StartBehindPlayer (0) and
                                                             //        All_TransBearingToHead_MovePlatform (1)
     uint32_t              m_allSlots = 0xFFFFFFFF;          // +0x24  one bit for each value of the output
@@ -59,7 +59,7 @@ enum cmBlockType : int32_t {
 
 /** A value that a block passes on each frame, 12 bytes. */
 struct cmBlockReport {
-    cmReporter* m_pReporter = nullptr;                      // +0x00
+    cmReporter* m_pReporter;                                // +0x00
     cmNodePort  m_port;                                     // +0x04
 };
 

@@ -397,13 +397,13 @@ struct cmProbe {
     uint16_t    m_feature = 0;             // +0x42
     uint8_t     m_startsOutside = 0;       // +0x44
     uint16_t    m_compositePart = 0;       // +0x46
-    uint8_t     m_paddingAfterCompositePart[8] = {};  // +0x48
+    uint8_t     m_paddingAfterCompositePart[8];  // +0x48
     cmNodePort  m_start;                   // +0x50
     cmNodePort  m_end;                     // +0x58
     cmNodePort  m_radius;                  // +0x60
     Shape       m_shape = kNoShape;        // +0x68
     uint32_t    m_typeFlags = 0;           // +0x6C  types of instances that count, see rage::phLevel
-    bool        m_hit = false;             // +0x70
+    bool        m_hit;                     // +0x70  set by Query
     bool        m_evaluated = false;       // +0x71
 
     // Runs the query unless its result is already known.
