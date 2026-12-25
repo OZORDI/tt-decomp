@@ -108,7 +108,7 @@ bool AreCountsReached(const tipCounts& counts, int eventCount, Matches matches) 
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** pongHelpTipMgr::~pongHelpTipMgr @ 0x82116420, deleting destructor @ 0x822C0240 */
-pongHelpTipMgr::~pongHelpTipMgr() = default;
+pongHelpTipMgr::~pongHelpTipMgr() {}
 
 /** pongHelpTipMgr::Create @ 0x822BFCC8 | size: 0xC8 */
 void pongHelpTipMgr::Create() {
