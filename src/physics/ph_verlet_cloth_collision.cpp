@@ -103,7 +103,7 @@ void phVerletCloth::PushVertex(phVec4* position, int hasFriction, const phVec4& 
     const phVec4 partMovement = pushed - phTransformPoint(motion, pushed);
     const phVec4 movement = (pushed - last) - (partMovement - m_instShift);
     const float  approach = phDot3(movement, direction);
-    const phVec4 sliding = movement - direction * approach;
+    const phVec4 sliding = phSubtractScaled(movement, direction, approach);
     const float  slidingSq = phDot3(sliding, sliding);
     if (0.0f > approach) {
         const phVec4 friction = m_slowSpeedSq.x > slidingSq
@@ -166,7 +166,7 @@ void phVerletCloth::CollideOnPathWithBound(phBound* bound, const phMat44* lastMa
         }
         for (int i = 0; i < 8; i++) {
             const phVec4 path = groupPaths[i].end - groupPaths[i].start;
-            const phVec4 middle = groupPaths[i].start + path * 0.5f - bound->m_centroidOffset;
+            const phVec4 middle = phAddScaled(groupPaths[i].start, path, 0.5f) - bound->m_centroidOffset;
             vertices[count] = group + i;
             paths[count] = groupPaths[i];
             if (i == 0) {
@@ -258,7 +258,7 @@ void phVerletCloth::CollideWithCapsule(const phBoundCapsule* bound, int part, co
         along = 0.0f > along ? 0.0f : along;
         Contact& contact = contacts[count];
         contact.m_vertex = near[i];
-        contact.m_difference = position - (bound->m_worldAxis * along + bound->m_worldEndA);
+        contact.m_difference = position - phAddScaled(bound->m_worldEndA, bound->m_worldAxis, along);
         contact.m_distanceSq = phDot3(contact.m_difference, contact.m_difference);
         count += radius.x * radius.x > contact.m_distanceSq;
     }
@@ -335,7 +335,7 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound
             center = bound->m_length.x;
             contact.m_radius = bound->m_radiusB.x;
         }
-        contact.m_difference = position - (bound->m_worldAxis * center + bound->m_worldEndA);
+        contact.m_difference = position - phAddScaled(bound->m_worldEndA, bound->m_worldAxis, center);
         contact.m_distanceSq = phDot3(contact.m_difference, contact.m_difference);
         count += contact.m_radius * contact.m_radius > contact.m_distanceSq;
     }
@@ -345,7 +345,7 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound
             continue;
         }
         const float  distance = phLengthFromSquare(contact.m_distanceSq);
-        const phVec4 normal = bound->m_worldAxis * (contact.m_sine * distance) + contact.m_difference;
+        const phVec4 normal = phAddScaled(contact.m_difference, bound->m_worldAxis, contact.m_sine * distance);
         const phVec4 depth = Max0(phSplat(contact.m_radius - distance * contact.m_cosine) - *slack);
         PushVertex(&positions[contact.m_vertex], hasFriction, normal * phEstimateReciprocalRoot(phDot3(normal, normal)), depth,
                    lastPositions[contact.m_vertex]);
@@ -429,11 +429,11 @@ void phVerletCloth::PushEdgesOutOfParts() {
             alongEdge = 0.0f > alongEdge - 1.0f ? alongEdge : 1.0f;
 
             if (tapered != nullptr) {
-                const phVec4 middle = start + edge * 0.5f;
+                const phVec4 middle = phAddScaled(start, edge, 0.5f);
                 const float  along = phDot3(tapered->m_worldAxis, middle - tapered->m_worldEndA);
                 radius = tapered->m_radiusA.x - tapered->m_taperSine.x * along + m_thickness;
             }
-            const phVec4 difference = (edge * alongEdge + start) - (axis * alongAxis + end);
+            const phVec4 difference = phAddScaled(start, edge, alongEdge) - phAddScaled(end, axis, alongAxis);
             const float  distance = phLengthFromSquare(phDot3(difference, difference));
             const float  depth = radius - distance;
             const phVec4 direction = kMinPushDistance > distance ? kZero : phDivide3(difference, distance);

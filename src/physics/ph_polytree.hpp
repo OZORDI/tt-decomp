@@ -431,7 +431,7 @@ template <class Tree> struct phPolytreeCode {
         if (t <= Work::walkT) {
             t += 1e-4f;
         }
-        phVec4 point = *travel * t + *start;
+        phVec4 point = phAddScaled(*start, *travel, t);
         const int axis = Tree::kAxis[first];
         if ((&travel->x)[axis] >= 0.0f) {
             (&point.x)[axis] = stepSize * 0.5f + (&point.x)[axis];

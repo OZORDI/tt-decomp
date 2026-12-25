@@ -230,8 +230,8 @@ bool phRopeVertex::AddContact(const phVec4* normal, float depth, const phVec4* v
 
 /** phRopeVertex::BeginIterations (phRope_2238_wrh) @ 0x82342238 | size: 0x108 — returns the next vertex */
 int32_t phRopeVertex::BeginIterations(const phVec4* gravity, float drag, float /* unused */) {
-    m_totalForce = *gravity * m_mass + m_outsideForce;
-    m_totalForce = m_totalForce - m_velocity * drag;
+    m_totalForce = phAddScaled(m_outsideForce, *gravity, m_mass);
+    m_totalForce = phSubtractScaled(m_totalForce, m_velocity, drag);
     m_force = kZero;
     if (m_isHeld) {
         m_holdVelocityPerIteration = m_holdVelocity * kPerIteration;
@@ -302,8 +302,8 @@ void phRope::ShortenEdges() {
                 shareA = 1.0f;
                 shareB = 0.0f;
             }
-            a.m_position = direction * (shareA * stretch) + a.m_position;
-            b.m_position = direction * -(shareB * stretch) + b.m_position;
+            a.m_position = phAddScaled(a.m_position, direction, shareA * stretch);
+            b.m_position = phAddScaled(b.m_position, direction, -(shareB * stretch));
             LimitSpeed(&a.m_velocity);
             LimitSpeed(&b.m_velocity);
             StopChanges(&a);
@@ -335,7 +335,7 @@ bool phRope::FinishStep(int32_t* vertexCount) {
         vertex.m_isHeld = 0;
         if (vertex.m_isInContact) {
             const float outwardSpeed = phDot3(vertex.m_velocity, vertex.m_normal);
-            vertex.m_velocity = vertex.m_normal * (vertex.m_surfaceSpeed - outwardSpeed) + vertex.m_velocity;
+            vertex.m_velocity = phAddScaled(vertex.m_velocity, vertex.m_normal, vertex.m_surfaceSpeed - outwardSpeed);
             vertex.m_isInContact = 0;
         }
         index = vertex.m_next;

@@ -141,7 +141,7 @@ void phVerletCloth::FollowInstance() {
     alignas(16) const phVec4 movement = InstMatrix(m_pInst)->row[3] - lastPosition;
     alignas(16) const phVec4 change = movement - (lastPosition - m_lastInstPosition);
     const float brake = phSelect(phDot3(change, movement), -(m_instBrakeShare * m_instMotionShare), 0.0f);
-    m_instShift = movement * m_instMotionShare + change * brake;
+    m_instShift = phAddScaled(movement * m_instMotionShare, change, brake);
 
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     phVec4* lastPositions = phGuestPtr<phVec4>(m_pLastPositions);

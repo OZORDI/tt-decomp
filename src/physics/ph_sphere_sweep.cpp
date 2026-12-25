@@ -58,7 +58,7 @@ bool phEdge_IsNormalBetween(const phVec4* normal, const phVec4* normalA, const p
     const float edgeSq = phDot3(edge, edge);
     if (edgeSq > 1e-6f) {
         const phVec4 direction = edge * (1.0f / sqrtf(edgeSq));
-        n = n - direction * phDot3(direction, n);
+        n = phSubtractScaled(n, direction, phDot3(direction, n));
     }
     const phVec4 crossA = phCross3(n, *normalA);
     const phVec4 crossB = phCross3(n, *normalB);
@@ -79,7 +79,7 @@ bool phVertex_IsFirstOnEdge(const phVec4* start, const phVec4* direction, float 
                             const phVec4* edge) {
     const phVec4 toVertex = *vertex - *start;
     const float along = phDot3(*direction, toVertex);
-    const phVec4 aside = toVertex - *direction * along;
+    const phVec4 aside = phSubtractScaled(toVertex, *direction, along);
     const float halfChordSq = radiusSq - phDot3(aside, aside);
     if (!(halfChordSq > 0.0f)) {
         return false;
@@ -88,7 +88,7 @@ bool phVertex_IsFirstOnEdge(const phVec4* start, const phVec4* direction, float 
     if (!(enter > 0.0f)) {
         return false;
     }
-    const phVec4 contact = *direction * enter + *start;
+    const phVec4 contact = phAddScaled(*start, *direction, enter);
     return phDot3(*vertex - contact, *edge) > 0.0f;
 }
 
@@ -105,7 +105,7 @@ bool phVertex_TestMovingSphere(const phVec4* start, const phVec4* direction, con
     if (!(along > 0.0f)) {
         return false;
     }
-    const phVec4 aside = toVertex - *direction * along;
+    const phVec4 aside = phSubtractScaled(toVertex, *direction, along);
     const float asideSq = phDot3(aside, aside);
     if (!(asideSq < radiusSq)) {
         return false;
@@ -183,7 +183,7 @@ static bool SweepEdgeSide(const phVec4* start, const phVec4* travel, const phVec
     if (!(remaining > depth)) {
         return false;
     }
-    const phVec4 center = *travel * t + *start;
+    const phVec4 center = phAddScaled(*start, *travel, t);
     const float along = -(phDot3(*edgeDelta, *edgeStart - center) / edgeSq);
     if (!(along >= 0.0f && along <= 1.0f)) {
         return false;
