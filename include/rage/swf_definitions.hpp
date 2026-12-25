@@ -44,7 +44,7 @@ struct swfEVENTHANDLER {
 
     uint32_t m_events;                          // +0x00  swfINSTANCE::kEvent...
     swfACTIONS* m_pActions;                     // +0x04
-    uint32_t m_unk08;                           // +0x08
+    uint32_t m_reservedAfterActions;            // +0x08  purpose unknown
 };
 
 // ─── Commands ────────────────────────────────────────────────────────────────
@@ -72,7 +72,7 @@ public:
     uint8_t m_type;                             // +0x04
     uint8_t m_flags;                            // +0x05
     uint16_t m_removeDepth;                     // +0x06  swfCMD_RemoveObject2 only
-    uint32_t m_unk08;                           // +0x08
+    uint32_t m_reservedAfterRemoveDepth;        // +0x08  purpose unknown
     swfCMD* m_pNext;                            // +0x0C
 
 protected:
@@ -186,7 +186,7 @@ public:
     bool IsTimeline() const { return m_type == kSprite || m_type == kFile; }
 
     uint8_t m_type;                             // +0x04
-    uint8_t m_pad05[3];                         // +0x05
+    uint8_t m_paddingAfterType[3];              // +0x05  keeps the members of the subclasses out of the gap
 
 protected:
     swfOBJECT() {}                              // leaves the fields of the image alone
@@ -196,7 +196,7 @@ struct swfFRAME {
     explicit swfFRAME(const datResourceMap& map);                   // @ 0x82405E90
     ~swfFRAME();                                                    // @ 0x82405E38
 
-    uint32_t m_unk00;                           // +0x00
+    uint32_t m_reservedAtStart;                 // +0x00  purpose unknown
     swfCMD* m_pCommands;                        // +0x04
 };
 
@@ -262,7 +262,7 @@ public:
         void Draw(float x, float y, float scale) const;
 
         Word* m_pOutline;                       // +0x00  ends with command 0
-        uint32_t m_unk04;                       // +0x04
+        uint32_t m_reservedAfterOutline;        // +0x04  purpose unknown
     };
 
     explicit swfFONT(const datResourceMap& map);                    // @ 0x82405D28
@@ -328,12 +328,12 @@ public:
     char* m_variableName;                       // +0x0C
     uint16_t m_textLength;                      // +0x10  0: m_text is a constant
     int16_t m_leading;                          // +0x12
-    uint32_t m_unk14;                           // +0x14
+    uint32_t m_reservedAfterLeading;            // +0x14  purpose unknown
     uint16_t m_fontId;                          // +0x18
     uint16_t m_fontSize;                        // +0x1A
     float m_width;                              // +0x1C  1/1024 of the font size
     float m_height;                             // +0x20
-    uint32_t m_unk24[2];                        // +0x24
+    uint32_t m_reservedAfterHeight[2];          // +0x24  purpose unknown
     bool m_bHtml;                               // +0x2C
     uint8_t m_alignment;                        // +0x2D
 };
@@ -434,7 +434,7 @@ public:
     bool CanFocus() override;                                       // [6] @ 0x82407480
     const swfRECT* GetBounds() override;                            // [9] @ 0x824079B8
 
-    uint8_t m_unk08;                            // +0x08
+    uint8_t m_reservedBeforeRecordCount;        // +0x08  purpose unknown
     uint8_t m_recordCount;                      // +0x09
     uint8_t m_actionCount;                      // +0x0A
     Record* m_pRecords;                         // +0x0C
@@ -474,13 +474,13 @@ public:
     void Draw(swfINSTANCE* root, swfINSTANCE* focus);
 
     swfOBJECT** m_ppObjects;                    // +0x14  entry 0 is not used for a character
-    float m_unk18[2];                           // +0x18
+    float m_reservedBeforeWidth[2];             // +0x18  purpose unknown
     float m_width;                              // +0x20  pixels
-    float m_unk24;                              // +0x24
+    float m_reservedAfterWidth;                 // +0x24  purpose unknown
     float m_height;                             // +0x28  pixels
     uint16_t m_frameRateFixed;                  // +0x2C  frames per second, 8.8 fixed point
     uint16_t m_objectCount;                     // +0x2E
-    uint32_t m_unk30;                           // +0x30
+    uint32_t m_reservedAfterObjectCount;        // +0x30  purpose unknown
     swfEXPORTMAP m_exports;                     // +0x34
 };
 

@@ -31,7 +31,7 @@ typedef struct rageAllocatorVtable {
     void     (*Unlock)(rageAllocator* self);                                        /* [9] */
     void     (*SetLocked)(rageAllocator* self, bool locked);                        /* [10] */
     bool     (*IsLocked)(rageAllocator* self);                                      /* [11] */
-    void*    m_unk12;                                                               /* [12] */
+    void*    m_reservedAfterIsLocked;                                               /* [12] purpose unknown */
     void     (*BeginLayer)(rageAllocator* self);                                    /* [13] */
     void     (*EndLayer)(rageAllocator* self, const char* name, const char* path);  /* [14] */
     void     (*BeginLogging)(rageAllocator* self, const char* path, bool withStack);/* [15] */

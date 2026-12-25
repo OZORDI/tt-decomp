@@ -119,7 +119,7 @@ struct AnimDof {
 
     int GetKind() const { return m_kind; }
 
-    uint8_t  m_unk04 : 4;  // +0x04  never set
+    uint8_t         : 4;  // +0x04  never set
     uint8_t  m_kind : 4;   //        an AnimDofKind
     uint8_t  m_type;  // +0x05
     uint16_t m_id;    // +0x06  usually of a bone

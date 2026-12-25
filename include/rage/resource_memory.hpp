@@ -16,7 +16,7 @@ struct pgResourceHeader {
     uint32_t m_version;     // +0x04
     uint32_t m_base;        // +0x08  address of the file when it was made
     uint32_t m_size;        // +0x0C  with the header
-    uint32_t m_unk10[4];    // +0x10
+    uint32_t m_reservedAfterSize[4];    // +0x10  purpose unknown
 };
 
 /** Returns the pointer. @ 0x820F8E10 */

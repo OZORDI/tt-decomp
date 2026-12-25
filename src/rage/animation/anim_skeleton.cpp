@@ -627,7 +627,7 @@ void AnimSkeleton_Allocate(AnimSkeleton* skeleton, int boneCount, int /*unused*/
         bone.m_skeleton = nullptr;
         bone.m_boneIndex = 0;
         bone.m_dofFlags = 0;
-        bone.m_unk4C = 0;
+        bone.m_reservedAfterDofFlags = 0;
     }
 
     if (skeleton->m_poseCapacity == 0) {
@@ -636,7 +636,7 @@ void AnimSkeleton_Allocate(AnimSkeleton* skeleton, int boneCount, int /*unused*/
     }
     skeleton->m_poseCount = 1;
     AllocatePose(&skeleton->m_poseSlots[0], skeleton->m_boneCount);
-    skeleton->m_unk20 = 0;
+    skeleton->m_reservedBeforeCurrentPose = 0;
     skeleton->m_currentPose = 0;
     skeleton->m_boneMatrices = skeleton->m_poseSlots[0].m_matrices;
 

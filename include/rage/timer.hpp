@@ -34,7 +34,7 @@ struct TimerAlert {
     float         m_time = 0.0f;            // +0x04  it happens when less than this is left
     TimerCallback m_callback;               // +0x08
     uint16_t      m_message = 0;            // +0x18  0 for none
-    uint8_t       _pad1A[2] = {};           // +0x1A  keeps the members of sAlerts out of the padding
+    uint8_t       m_paddingAfterMessage[2] = {};  // +0x1A  keeps the members of sAlerts out of the padding
 };
 
 /** 0xB0 bytes. */

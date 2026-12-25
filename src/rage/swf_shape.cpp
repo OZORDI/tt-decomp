@@ -189,7 +189,7 @@ void swfSHAPE::Draw(const swfDRAWSTATE& state, swfBUTTONSTATE) {
         kEnd = 0,
         kPolyline = 1,          // count, points
         kTriangleFan = 2,       // count, points as integers
-        kUnk3 = 3,              // two words
+        kReservedAfterFan = 3,              // two words, purpose unknown
         kSelectFill = 4,        // number of the fill, 0: keep
         kSelectLine = 5,        // number of the line style, 0: keep
         kLines = 6,             // count, pairs of points
@@ -234,7 +234,7 @@ void swfSHAPE::Draw(const swfDRAWSTATE& state, swfBUTTONSTATE) {
             grcEnd();
             break;
         }
-        case kUnk3:
+        case kReservedAfterFan:
             word += 2;
             break;
         case kSelectFill: {

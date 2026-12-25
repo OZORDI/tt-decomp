@@ -36,7 +36,7 @@ constexpr int32_t kMagicAni8 = 0x38494E41;  // "ANI8"  tracks, as in memory
 // Flags of an "ANI1" file.
 constexpr uint32_t kFileLoops     = 1u << 0;
 constexpr uint32_t kFileHasMover  = 1u << 7;   // six more values per frame
-constexpr uint32_t kFileUnk8000   = 1u << 31;  // becomes bit 5 of AnimClip::m_flags
+constexpr uint32_t kFileHasExtra  = 1u << 31;  // see kFileFrameHasExtra; becomes AnimClip::kFileHadExtra
 
 /** out = matrix applied to a point. */
 void TransformPoint(float* out, const float* matrix, const float* point) {
@@ -148,14 +148,14 @@ AnimClip::AnimClip(const rage::ResourceMap& map)
       m_duration(m_duration),
       m_name(m_name),
       m_tracks(map, true),
-      m_unk2C(m_unk2C) {
+      m_reservedAfterTracks(m_reservedAfterTracks) {
     rage::Relocate(m_name, map);
 }
 
 /**
  * AnimClip::CopyFrom @ 0x82248588 | size: 0x194
  *
- * For a clip that is empty. m_unk2C is not copied.
+ * For a clip that is empty. m_reservedAfterTracks is not copied.
  */
 void AnimClip::CopyFrom(const AnimClip* other) {
     m_refCount = 1;
@@ -214,7 +214,7 @@ bool AnimClip::ReadFrames(fiStreamBuf* stream) {
     uint32_t fileFlags;
     rage::fiStreamBuf_ReadInts(stream, &fileFlags, 1);
     m_flags = 0;
-    m_flags = (fileFlags & kFileUnk8000) != 0 ? kUnk0020 : 0;
+    m_flags = (fileFlags & kFileHasExtra) != 0 ? kFileHadExtra : 0;
     m_flags |= (fileFlags & kFileLoops) != 0 ? kLoops : 0;
     m_flags |= (fileFlags & kFileHasMover) != 0 ? kHasMover : 0;
 
