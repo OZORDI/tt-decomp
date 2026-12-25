@@ -231,9 +231,7 @@ void AnimCurveSegment::Serialize(AnimArchive& archive) {
 
 /** crAnimChannelCurveFloat::crAnimChannelCurveFloat(map) @ 0x82246740 | size: 0xB8 */
 crAnimChannelCurveFloat::crAnimChannelCurveFloat(const rage::ResourceMap& map)
-    : crAnimChannel(map), m_segments(map), m_scale(m_scale), m_offset(m_offset) {
-    m_reservedBeforeType = 0;
-    m_type = 0;
+    : m_segments(map), m_scale(m_scale), m_offset(m_offset) {
     for (int i = 0; i < m_segments.GetCount(); ++i) {
         rage::Relocate(m_segments[i].m_coefficients, map);
     }
