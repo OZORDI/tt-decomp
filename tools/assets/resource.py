@@ -87,28 +87,43 @@ class Resource:
     # ── Reading ──────────────────────────────────────────────────────────────────────────────────
 
     def missed(self):
-        """{text: number} of what a rule leaves out because its array is too short. Nothing leads to it, so it is not in the
-        converted file, but the game would use the place. Found by what stands there: the vtable of a class that is in the file,
-        or behind an array of pointers one more pointer to a known object."""
+        """{text: number} of what a rule leaves out because its array is too short: the converted file would not have it, but
+        the game would use the place. Found by what stands there: the vtable of a class that is in the file, or behind a
+        pointer without a rule one more pointer to a known object. An object that no word of the file leads to does not
+        count, except right behind one of the same class: the tool that wrote the files left such things in freed memory."""
         def word(address):
             return struct.unpack_from(">I", self.data, address - self.base)[0]
         tables, starts = {}, [region.address for region in self.sorted]
         for region in self.sorted:
             if region.kind[0] == "class" and any(m["name"].startswith("_vptr$") and m["offset"] == 0 for _, m in self.first(region.kind[1])):
                 tables[word(region.address)] = region.kind[1]
+        def is_unregistered(address):
+            """A node that is not in its list on purpose, or a part of one. Its second word leads to the parent."""
+            parent = word(address + 4)
+            if not self.base <= parent <= self.base + len(self.data) - 8:
+                return False
+            if tables.get(word(address)) in rules.UNREGISTERED:
+                return parent in self.at
+            return parent not in self.at and tables.get(word(parent)) in rules.UNREGISTERED and is_unregistered(parent)
+
         users = {}
         for region in self.sorted:
             users.setdefault(describe(region.kind), set()).add(region.user)
+        words = set(np.frombuffer(self.data, ">u4", len(self.data) // 4).tolist())
         out = Counter()
         for address, size in self.unknown():
             before = self.sorted[bisect.bisect_right(starts, address) - 1]
             for at in range((address + 3) // 4 * 4, address + size - 3, 4):
-                if word(at) in tables:
+                if word(at) not in tables or is_unregistered(at):
+                    continue
+                if at in words or at == address and before.kind == ["class", tables[word(at)]]:
                     name = tables[word(at)]
                     fields = ", ".join(sorted(users[describe(["class", name])]))
                     out[f"nothing leads to a {name}; too short may be: {fields}"] += 1
             end = before.address + before.size
-            if before.kind[0] == "pointer" and address == end and size >= 4 and word(end) in self.at:
+            owner, _, field = before.user.rpartition(".")
+            has_rule = field in rules.POINTERS.get(owner, rules.POINTERS.get(owner.partition("<")[0] + "<>", {}))
+            if before.kind[0] == "pointer" and not has_rule and address == end and size >= 4 and word(end) in self.at:
                 out[f"{before.user} may be too short: behind it is one more pointer"] += 1
         return out
 

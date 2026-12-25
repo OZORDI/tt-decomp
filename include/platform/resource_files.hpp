@@ -30,10 +30,10 @@ bool hostResource_Reload(fiStream* stream, const pgResourceHeader& header);
 void hostResource_ReportMissing(const char* name);
 /** pgFileLoad_Start cannot open the file. Writes its name once and returns: the game goes on, without what is in the file. */
 void hostResource_ReportNotStreamed(const char* name);
-/** The memory for a resource file. Converted files are a little larger than the originals, for which the game's sizes were
- *  made: 8 bytes for each pointer. tools/assets/rules.py has the same limit. */
+/** The memory for a resource file. Converted files are larger than the originals, for which the game's sizes were made:
+ *  8 bytes for each pointer, which is 15% for a crowd with its many small animations. tools/assets/rules.py has the same limit. */
 constexpr uint32_t hostResource_GetMemorySize(uint32_t size) {
-    return size + size / 8;
+    return size + size / 4;
 }
 /** For the places where the game reads from an object that a file may not have. The console can read near address 0. */
 constexpr bool hostResource_IsThere(const void* object) {

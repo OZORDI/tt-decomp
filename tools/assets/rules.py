@@ -146,12 +146,13 @@ POINTERS = {
     # The blender 0x820CE658 with its clips
     "AnimDofList": {"m_elements": "=[m_count]"},
     "pcrAnimEvent": {"m_frames": "=[m_frameCount]", "m_phases": "=[m_phaseCount]"},                   # 0x820DE8A8
+    "pcrAnimObserver": {"m_files": "=[m_fileCount]"},                                                 # 0x820CF848
     "pcrAnimObserved": {"m_events": "=[m_eventCount]"},                                               # 0x820CF598
     "FaceClipList": {"m_clips": "=[m_count]"},
     "EmotePath": {"m_x": "f32[m_pointCount]", "m_z": "f32[m_pointCount]"},                            # 0x820EBB50
     "pcrFaceAnimBlender": {"m_reservedAfterIdleFrame": "crBoneData", "m_reservedAfterPostPointClips": "pongCreature"},                         # 0x820C0CA0
     "FaceBlockTable::Entry": {"m_data": "text", "m_reservedAfterData": "ClipPlayer"},                               # 0x820C2CF0
-    "pcrJunkSwingBlender": {"m_reservedAfterWaitTime": "text"},
+    "pcrJunkSwingBlender": {"m_reservedAfterWaitTime": "text", "m_swings": "=[m_swingCount]"},       # 0x820DCA40
     "pongBlender": {"m_pReservedBeforeSkeleton": "pongCreature"},
     "rage::crAnimPlayer": {"m_reservedAfterFlags": "crSkeletonData"},
     "rage::crAnimWeightSet": {"m_weights": "f32[m_reservedBeforeWeights]"},
@@ -199,8 +200,8 @@ TAILS = {"rage::swfFONT": "m_name"}
 EMPTY_ON_HOST = ("std::string",)
 
 # How large the converted file may be, compared with the original. The game reads most files into a buffer that was made for the
-# largest original; the host makes it an eighth larger (hostResource_GetMemorySize).
-LARGEST = 9 / 8
+# largest original; the host makes it a quarter larger (hostResource_GetMemorySize).
+LARGEST = 5 / 4
 # rage_LoadBuild takes memory with the size in the file, so these may have any size.
 ANY_SIZE = ("rage::swfFILE",)
 # rage_ReloadBuild compares the size with that of the buffer in the game's settings.
@@ -269,3 +270,7 @@ def without_member(classes):
     return [
             f"{owner}.{member}" if member else owner for owner, member in wanted
             if owner not in members or member and member not in members[owner]]
+
+# Nodes of a tree that the game does not reach, because it builds the tree again from another list (Resource.missed). The map
+# of an event file has only the clips that the character has; the others stay behind with their events. 0x820CF0F0
+UNREGISTERED = ("pcrAnimObserved",)
