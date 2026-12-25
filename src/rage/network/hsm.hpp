@@ -74,7 +74,7 @@ public:
 private:
     hsmEvent* m_pCurrent = nullptr;                        // +0x00
     sysMemAllocator* m_pAllocator = nullptr;                 // +0x04
-    IntrusiveList<hsmEvent, &hsmEvent::m_links> m_events;   // +0x08
+    DLListSimple<hsmEvent, &hsmEvent::m_links> m_events;   // +0x08
 };
 
 /** Membership of an active state in the list of the states that are updated each frame. */
@@ -184,7 +184,7 @@ protected:
     int32_t m_time = 0;                                // +0x50
     int32_t m_transitionDepth = 0;                     // +0x54
     int32_t m_initialEntryDepth = 0;                   // +0x58  0 outside of OnInitialEntry
-    IntrusiveList<hsmActiveLink, &hsmActiveLink::m_links> m_activeLinks;   // +0x5C
+    DLListSimple<hsmActiveLink, &hsmActiveLink::m_links> m_activeLinks;   // +0x5C
     uint8_t m_isTimeoutSet : 1 = 0;                    // +0x68  bit 7
 };
 

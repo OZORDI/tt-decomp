@@ -2,9 +2,9 @@
  * safe_map.hpp — sorted map of elements that can be changed while it is walked through
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The counterpart of SafeList: the map knows its iterators, and an iterator whose element is
- * removed moves to the next one. rage::atSafeInBinTree<Key, Element, offset, atLess<Key>, 1> in the
- * original, with the base class atSafeContainer<Element, atInBinTree<...>>.
+ * The counterpart of atSafeDLListSimple: the map knows its iterators, and an iterator whose element is
+ * removed moves to the next one. In the original the arguments are the key, the element, the offset of the links,
+ * the order and 1, and the class has the base class atSafeContainer<Element, atInBinTree<...>>.
  */
 #pragma once
 
@@ -16,13 +16,13 @@
 namespace rage {
 
 /** Map of Elements, which are linked through their member `Link`. It does not own them. */
-template <class Element, class Key, MapLink<Element, Key> Element::*Link> class SafeMap {
+template <class Element, class Key, MapLink<Element, Key> Element::*Link> class atSafeInBinTree {
 public:
-    using Map = IntrusiveMap<Element, Key, Link>;
+    using Map = atInBinTree<Element, Key, Link>;
 
     class Iterator {
     public:
-        Iterator(SafeMap& map, Element* first) { Start(map, first); }
+        Iterator(atSafeInBinTree& map, Element* first) { Start(map, first); }
         ~Iterator() { Stop(); }
         Iterator(const Iterator&) = delete;
         Iterator& operator=(const Iterator&) = delete;
@@ -39,9 +39,9 @@ public:
         Element* Get() const { return m_pCurrent; }
 
     private:
-        friend class SafeMap;
+        friend class atSafeInBinTree;
 
-        void Start(SafeMap& map, Element* first) {   // @ 0x82415EA0, for lists as well
+        void Start(atSafeInBinTree& map, Element* first) {   // @ 0x82415EA0, for lists as well
             if (first != nullptr) {
                 m_pCurrent = first;
                 m_pMap = &map;
@@ -50,16 +50,16 @@ public:
         }
 
         Element* m_pCurrent = nullptr;   // +0x00
-        SafeMap* m_pMap = nullptr;       // +0x04
+        atSafeInBinTree* m_pMap = nullptr;       // +0x04
         ListLinks<Iterator> m_links;     // +0x08
         uint8_t m_advances : 1 = 1;      // +0x10  bit 7; 0 if the current element was removed
     };
 
-    SafeMap() = default;
-    SafeMap(const SafeMap&) = delete;
-    SafeMap& operator=(const SafeMap&) = delete;
+    atSafeInBinTree() = default;
+    atSafeInBinTree(const atSafeInBinTree&) = delete;
+    atSafeInBinTree& operator=(const atSafeInBinTree&) = delete;
     /** vtables 0x820785EC and 0x82078604 (the base class), @ 0x82415DF0 and 0x82415E50, body @ 0x82415B38 */
-    virtual ~SafeMap() {
+    virtual ~atSafeInBinTree() {
         while (m_iterators.First() != nullptr) {
             m_iterators.First()->Stop();
         }
@@ -90,7 +90,7 @@ public:
 
 private:
     Map m_map;                                                 // +0x04
-    IntrusiveList<Iterator, &Iterator::m_links> m_iterators;   // +0x10
+    DLListSimple<Iterator, &Iterator::m_links> m_iterators;   // +0x10
 };
 
 } // namespace rage

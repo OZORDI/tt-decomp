@@ -14,8 +14,6 @@ namespace xact {
 namespace {
 
 constexpr uint32_t kVtableListNode      = 0x82003DC8;
-constexpr uint32_t kVtableRpc           = 0x82004A4C;
-constexpr uint32_t kVtableRpcLink       = 0x82004A48;
 constexpr uint32_t kVtableWave          = 0x82005098;
 constexpr uint32_t kVtableScheduledEvent = 0x82004A34;
 constexpr uint32_t kVtablePlayEvent     = 0x82005590;
@@ -42,17 +40,6 @@ constexpr uint8_t kEventCounted    = 0x80;  // it is counted in Wave::m_countedE
 // In EventData::m_header: what the time is counted from. Without either, it is the end of the reference.
 constexpr uint32_t kEventFromWaveStart      = 0x20000000;
 constexpr uint32_t kEventFromReferenceStart = 0x40000000;
-
-// Variables with these numbers hold a time that is measured for each wave.
-constexpr uint16_t kVariableAttackTime  = 1;
-constexpr uint16_t kVariableReleaseTime = 2;
-
-template <typename T>
-T ReadUnaligned(const void* data) {
-    T value;
-    std::memcpy(&value, data, sizeof(value));
-    return value;
-}
 
 void InitListNode(ListNode& node, uint32_t vtable) {
     node.m_pNext = &node;
@@ -81,7 +68,7 @@ void RpcInstance::Construct() {
 /** Part of AttachToSound and AttachToTrack: finds the variable and observes it. */
 Result RpcInstance::ObserveVariable(Cue* cue) {
     Result result = kOk;
-    const uint16_t index = *m_pData;
+    const uint16_t index = m_pData->m_variable;
     if ((m_pEngine->GetVariableData(index)->m_flags & kVariablePerCue) != 0) {
         Variable* variable = m_pVariable;
         result = cue->GetOrCreateVariable(index, &variable);
@@ -100,7 +87,7 @@ Result RpcInstance::ObserveVariable(Cue* cue) {
 }
 
 /** RpcInstance::AttachToSound @ 0x82453198 | size: 0xB4 */
-Result RpcInstance::AttachToSound(Engine* engine, Sound* sound, uint16_t* data) {
+Result RpcInstance::AttachToSound(Engine* engine, Sound* sound, RpcData* data) {
     m_pEngine = engine;
     m_pData = data;
     m_pSound = sound;
@@ -108,7 +95,7 @@ Result RpcInstance::AttachToSound(Engine* engine, Sound* sound, uint16_t* data) 
 }
 
 /** RpcInstance::AttachToTrack @ 0x82453250 | size: 0xB8 */
-Result RpcInstance::AttachToTrack(Engine* engine, Track* track, uint16_t* data) {
+Result RpcInstance::AttachToTrack(Engine* engine, Track* track, RpcData* data) {
     m_pEngine = engine;
     m_pData = data;
     m_pTrack = track;
@@ -120,7 +107,7 @@ Result RpcInstance::AttachToTrack(Engine* engine, Track* track, uint16_t* data) 
  * Applies the curve to the variable, or to the time since the wave of the track started or was released.
  */
 void RpcInstance::Evaluate() {
-    const uint16_t variable = *m_pData;
+    const uint16_t variable = m_pData->m_variable;
     if (variable != kVariableAttackTime && variable != kVariableReleaseTime) {
         CallSlot(this, kSlotRpcApply, m_pVariable->m_value);
         return;
@@ -140,8 +127,8 @@ void RpcInstance::Evaluate() {
 }
 
 /** Engine::GetRpcData @ 0x82448D90 | size: 0x24 */
-uint16_t* Engine::GetRpcData(uint32_t offset) {
-    return m_pSettings != nullptr ? CallSlot<uint16_t*>(m_pSettings, kSlotSettingsGetRpc, offset) : nullptr;
+RpcData* Engine::GetRpcData(uint32_t offset) {
+    return m_pSettings != nullptr ? CallSlot<RpcData*>(m_pSettings, kSlotSettingsGetRpc, offset) : nullptr;
 }
 
 /** Sound::GetRpcOffset @ 0x824540C8 | size: 0x7C */
@@ -151,7 +138,7 @@ uint32_t Sound::GetRpcOffset(uint8_t index) {
     if ((m_pData->m_flags & kSoundHasEffectRpc) != 0) {
         skipped = CallSlot<const uint8_t*>(this, kSlotSoundGetRpcTable)[2] * 4 + 1;
     }
-    return ReadUnaligned<uint32_t>(table + index * 4 + skipped + 3);
+    return ReadBigEndian<uint32_t>(table + index * 4 + skipped + 3);
 }
 
 /** Sound::GetTrackRpcOffset @ 0x824548C8 | size: 0x98 */
@@ -163,7 +150,7 @@ uint32_t Sound::GetTrackRpcOffset(uint8_t trackIndex, uint8_t index) {
     for (uint8_t i = 0; i < trackIndex; ++i) {
         list += *list * 4 + 1;
     }
-    return ReadUnaligned<uint32_t>(list + index * 4 + 1);
+    return ReadBigEndian<uint32_t>(list + index * 4 + 1);
 }
 
 /**
@@ -196,7 +183,7 @@ Result Track::CreateRpcInstances() {
     }
     Result result = kOk;
     for (uint8_t i = 0; i < count && result >= 0; ++i) {
-        uint16_t* data = m_pEngine->GetRpcData(m_pSound->GetTrackRpcOffset(m_index, i));
+        RpcData* data = m_pEngine->GetRpcData(m_pSound->GetTrackRpcOffset(m_index, i));
         result = m_pRpcInstances[i].AttachToTrack(m_pEngine, this, data);
     }
     return result;
@@ -215,7 +202,7 @@ void Track::EvaluateRpcInstances() {
 
 /**
  * Track::HasReleaseVolumeRpc @ 0x82459D88 | size: 0xB4
- * True when a curve over the release time controls parameter 0. That this is the volume is inferred.
+ * True when a curve over the release time controls the volume.
  */
 bool Track::HasReleaseVolumeRpc() {
     if ((m_pSound->m_pData->m_flags & kSoundHasTrackRpc) == 0) {
@@ -223,9 +210,8 @@ bool Track::HasReleaseVolumeRpc() {
     }
     const uint8_t count = m_pSound->GetTrackRpcCount(m_index);
     for (uint8_t i = 0; i < count; ++i) {
-        const uint16_t* data = m_pRpcInstances[i].m_pData;
-        if (*data == kVariableReleaseTime &&
-            ReadUnaligned<uint16_t>(reinterpret_cast<const uint8_t*>(data) + 3) == 0) {
+        const RpcData* data = m_pRpcInstances[i].m_pData;
+        if (data->m_variable == kVariableReleaseTime && data->m_parameter == kRpcVolume) {
             return true;
         }
     }
@@ -279,7 +265,7 @@ PlayEvent* PlayEvent::Construct(Engine* engine, Wave* wave, EventData* data, Sch
     ConstructBase(engine, wave, data, reference, false);
     m_link.m_vtable = kVtablePlayEvent;
     m_notifyOnLoop = 0;
-    m_loopCount = ReadUnaligned<uint8_t>(reinterpret_cast<const uint8_t*>(m_pData.Get()) + 0x0A);
+    m_loopCount = ReadBigEndian<uint8_t>(reinterpret_cast<const uint8_t*>(m_pData.Get()) + 0x0A);
     m_reservedAfterLoopCount = reservedAfterLoopCount;
     m_pWaveInstance = nullptr;
     m_startTick = 0;
@@ -482,7 +468,7 @@ Result Track::CreateWave(uint32_t eventOffset, GuestPtr<Wave>* result, int32_t s
 void Track::LoadNextWave(const NextWaveEvent* event) {
     uint32_t eventOffset = 0xFFFFFFFF;
     if (event->m_hasEventOffset != 0) {
-        eventOffset = ReadUnaligned<uint32_t>(reinterpret_cast<const uint8_t*>(event->m_pData.Get()) + 0x29);
+        eventOffset = ReadBigEndian<uint32_t>(reinterpret_cast<const uint8_t*>(event->m_pData.Get()) + 0x29);
     }
     GuestPtr<Wave> wave = {};
     if (CreateWave(eventOffset, &wave, 0) >= 0) {

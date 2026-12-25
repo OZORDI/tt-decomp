@@ -22,6 +22,8 @@
 #include <cstdint>
 
 #include "xam/xapi.h"
+#include "platform/big_endian.hpp"
+#include "platform/function_table.hpp"
 #include "platform/host_address.h"
 #include "rage/rage_allocator.h"
 
@@ -69,9 +71,13 @@ struct GuestPtr {
 template <typename Result = void, typename... Args>
 Result CallSlot(void* object, uint32_t slotOffset, Args... args) {
     const uint32_t vtable = *static_cast<uint32_t*>(object);
-    const uint32_t method = *FromGuest<uint32_t>(vtable + slotOffset);
-    return reinterpret_cast<Result (*)(void*, Args...)>(static_cast<uintptr_t>(method))(object,
-                                                                                        args...);
+    return reinterpret_cast<Result (*)(void*, Args...)>(FunctionInTable(vtable, slotOffset))(object, args...);
+}
+
+// A function whose 32-bit address is stored in guest memory.
+template <typename Function>
+Function FunctionFromGuest(uint32_t address) {
+    return reinterpret_cast<Function>(HostPointer(address));
 }
 
 constexpr uint32_t kMemTagGeneral = 0x20840001;
@@ -197,8 +203,8 @@ constexpr uint8_t kUnlimited = 0xFF;
 // Limit for the instances of a cue or of a category.
 struct InstanceLimit {
     uint8_t  m_limit;        // +0x00  kUnlimited for none
-    uint16_t m_fadeInTime;   // +0x01  ms, for the new instance
-    uint16_t m_fadeOutTime;  // +0x03  ms, for the one that it replaces
+    BigEndian<uint16_t> m_fadeInTime;   // +0x01  ms, for the new instance
+    BigEndian<uint16_t> m_fadeOutTime;  // +0x03  ms, for the one that it replaces
     uint8_t  m_flags;        // +0x05  bits 0..1 fade curve, bits 3..5 LimitBehavior
 
     int32_t  Curve() const { return m_flags & 3; }
@@ -207,8 +213,8 @@ struct InstanceLimit {
 
 struct CueData {
     uint8_t  m_flags;             // +0x00  see kCue*
-    uint32_t m_soundOffset;       // +0x01  sound, or variation table
-    uint32_t m_transitionOffset;  // +0x05
+    BigEndian<uint32_t> m_soundOffset;       // +0x01  sound, or variation table
+    BigEndian<uint32_t> m_transitionOffset;  // +0x05
     InstanceLimit m_limit;        // +0x09
 };
 constexpr uint8_t kCueLimitActive  = 0x01;
@@ -217,11 +223,11 @@ constexpr uint8_t kCueSimpleSound  = 0x04;
 
 struct SoundData {
     uint8_t  m_flags;         // +0x00
-    uint16_t m_category;      // +0x01
+    BigEndian<uint16_t> m_category;      // +0x01
     uint8_t  m_volume;        // +0x03  index into the table at 0x82004AB0
-    int16_t  m_pitch;         // +0x04
+    BigEndian<int16_t>  m_pitch;         // +0x04
     uint8_t  m_priority;      // +0x06
-    uint16_t m_entryLength;   // +0x07
+    BigEndian<uint16_t> m_entryLength;   // +0x07
     uint8_t  m_trackCount;    // +0x09  simple sounds: low byte of the wave index
     uint8_t  m_waveBank;      // +0x0A
     // Tables follow. A simple sound stores {u16 wave, u8 bank} at +0x09.
@@ -235,9 +241,9 @@ constexpr uint8_t kSoundHasDsp       = 0x10;
 
 struct VariableData {
     uint8_t m_flags;    // +0x00
-    float   m_initial;  // +0x01
-    float   m_min;      // +0x05
-    float   m_max;      // +0x09
+    BigEndian<float>   m_initial;  // +0x01
+    BigEndian<float>   m_min;      // +0x05
+    BigEndian<float>   m_max;      // +0x09
 };
 constexpr uint8_t kVariablePublic   = 0x01;
 constexpr uint8_t kVariableReadOnly = 0x02;
@@ -245,7 +251,7 @@ constexpr uint8_t kVariablePerCue   = 0x04;
 
 struct CategoryData {
     InstanceLimit m_limit;           // +0x00
-    uint16_t      m_parentCategory;  // +0x06  kInvalidIndex for none
+    BigEndian<uint16_t>      m_parentCategory;  // +0x06  kInvalidIndex for none
     uint8_t       m_volume;          // +0x08
     uint8_t       m_flags;           // +0x09  bit 0: background music
 };
@@ -254,45 +260,89 @@ struct CategoryData {
 struct GlobalSettingsHeader {
     uint8_t  m_lastModified[8];        // +0x00
     uint8_t  m_flags;                  // +0x08  bit 1: has variable names
-    uint16_t m_categoryCount;          // +0x09
-    uint16_t m_variableCount;          // +0x0B
-    uint16_t m_categoryHashSize;       // +0x0D
-    uint16_t m_nameHashSize;           // +0x0F  for the names of the variables
-    uint16_t m_rpcCount;               // +0x11
-    uint16_t m_dspPresetCount;         // +0x13
-    uint16_t m_dspParameterCount;      // +0x15
-    uint32_t m_categoriesOffset;       // +0x17  CategoryData
-    uint32_t m_variablesOffset;        // +0x1B  VariableData
-    uint32_t m_categoryHashOffset;     // +0x1F  uint16_t, then the NameEntry of the categories
-    uint32_t m_categoryNamesOffset;    // +0x23  NameEntry
-    uint32_t m_variableHashOffset;     // +0x27  uint16_t, then the NameEntry of the variables
-    uint32_t m_variableNamesOffset;    // +0x2B  NameEntry
+    BigEndian<uint16_t> m_categoryCount;          // +0x09
+    BigEndian<uint16_t> m_variableCount;          // +0x0B
+    BigEndian<uint16_t> m_categoryHashSize;       // +0x0D
+    BigEndian<uint16_t> m_nameHashSize;           // +0x0F  for the names of the variables
+    BigEndian<uint16_t> m_rpcCount;               // +0x11
+    BigEndian<uint16_t> m_dspPresetCount;         // +0x13
+    BigEndian<uint16_t> m_dspParameterCount;      // +0x15
+    BigEndian<uint32_t> m_categoriesOffset;       // +0x17  CategoryData
+    BigEndian<uint32_t> m_variablesOffset;        // +0x1B  VariableData
+    BigEndian<uint32_t> m_categoryHashOffset;     // +0x1F  uint16_t, then the NameEntry of the categories
+    BigEndian<uint32_t> m_categoryNamesOffset;    // +0x23  NameEntry
+    BigEndian<uint32_t> m_variableHashOffset;     // +0x27  uint16_t, then the NameEntry of the variables
+    BigEndian<uint32_t> m_variableNamesOffset;    // +0x2B  NameEntry
+    BigEndian<uint32_t> m_reservedAfterVariableNames[2];  // +0x2F  not read, purpose unknown
+    BigEndian<uint32_t> m_rpcsOffset;             // +0x37  RpcData, one behind the other
+    BigEndian<uint32_t> m_dspPresetsOffset;       // +0x3B  not read, named by its place
+    BigEndian<uint32_t> m_dspParametersOffset;    // +0x3F  DspParameter
 };
+
+// A curve that sets a parameter from a variable (runtime parameter control).
+struct RpcPoint {
+    enum Shape : uint8_t { kLinear = 0, kEaseIn = 1, kEaseOut = 2 };  // any other value is linear too
+
+    BigEndian<float> m_x;      // +0x00
+    BigEndian<float> m_y;      // +0x04
+    uint8_t          m_shape;  // +0x08  of the line to the next point
+};
+static_assert(sizeof(RpcPoint) == 9, "RpcPoint is read from the settings file");
+
+struct RpcData {
+    BigEndian<uint16_t> m_variable;    // +0x00
+    uint8_t             m_pointCount;  // +0x02
+    BigEndian<uint16_t> m_parameter;   // +0x03  RpcParameter, or kRpcFirstReverbParameter and more
+    // m_pointCount RpcPoint follow, ordered by m_x.
+
+    const RpcPoint* Points() const { return reinterpret_cast<const RpcPoint*>(this + 1); }
+};
+static_assert(sizeof(RpcData) == 5, "RpcData is read from the settings file");
+
+// What a curve sets. The numbers above these are parameters of the reverb.
+enum RpcParameter : uint16_t {
+    kRpcVolume               = 0,  // in 1/100 dB
+    kRpcPitch                = 1,  // in 1/100 semitones
+    kRpcReverbSend           = 2,  // in 1/100 dB
+    kRpcFirstReverbParameter = 3,
+};
+
+// Variables with these numbers hold a time that is measured for each wave.
+constexpr uint16_t kVariableAttackTime  = 1;
+constexpr uint16_t kVariableReleaseTime = 2;
+
+// Start value of one parameter of the reverb.
+struct DspParameter {
+    uint8_t          m_type;          // +0x00  not read, named by the public description of the format
+    BigEndian<float> m_value;         // +0x01
+    uint8_t          m_reserved[10];  // +0x05  not read
+};
+static_assert(sizeof(DspParameter) == 15, "DspParameter is read from the settings file");
 
 struct SoundBankHeader {
     uint8_t  m_lastModified[8];    // +0x00
     uint8_t  m_flags;              // +0x08  bit 0: has cue names
-    uint16_t m_simpleCueCount;     // +0x09
-    uint16_t m_complexCueCount;    // +0x0B
+    BigEndian<uint16_t> m_simpleCueCount;     // +0x09
+    BigEndian<uint16_t> m_complexCueCount;    // +0x0B
     uint8_t  m_reservedAfterCueCounts[2];  // +0x0D  not read, purpose unknown
-    uint16_t m_nameHashSize;       // +0x0F
+    BigEndian<uint16_t> m_nameHashSize;       // +0x0F
     uint8_t  m_waveBankCount;      // +0x11
 };
 
 struct NameEntry {
-    uint32_t m_nameOffset;  // +0x00
-    uint16_t m_next;        // +0x04  index of the next entry with the same hash
+    BigEndian<uint32_t> m_nameOffset;  // +0x00
+    BigEndian<uint16_t> m_next;        // +0x04  index of the next entry with the same hash
 };
 
 // Event descriptor. The low five bits of m_header give the type and the next
 // 24 bits an offset whose meaning depends on it.
 struct EventData {
-    uint32_t m_header;     // +0x00
-    uint16_t m_randomDelay;  // +0x04  ms, at most this much is added to the time
+    BigEndian<uint32_t> m_header;     // +0x00
+    BigEndian<uint16_t> m_randomDelay;  // +0x04  ms, at most this much is added to the time
     uint8_t  m_separator;  // +0x06
-    uint32_t m_marker;     // +0x07
-    uint16_t m_repeatCount;     // +0x0B
-    uint16_t m_repeatInterval;  // +0x0D
+    BigEndian<uint32_t> m_marker;     // +0x07
+    BigEndian<uint16_t> m_repeatCount;     // +0x0B
+    BigEndian<uint16_t> m_repeatInterval;  // +0x0D
     uint32_t Type() const { return m_header & 0x1F; }
     uint32_t Offset() const { return (m_header >> 5) & 0xFFFFFF; }
 };
@@ -320,6 +370,12 @@ struct Notification {
             uint32_t m_pSoundBank; // +0x11
             uint32_t m_pCue;       // +0x15
         } m_wave;
+        struct {
+            uint16_t m_cueIndex;   // +0x09
+            uint32_t m_pBank;      // +0x0B
+            uint32_t m_pCue;       // +0x0F
+            uint32_t m_value;      // +0x13  from the marker's data
+        } m_marker;
         uint32_t m_pBank;          // +0x09  bank notifications
     };
     uint8_t m_padding[3];
@@ -351,8 +407,8 @@ struct Condition {
     enum Junction : uint32_t { kFirstOnly = 0, kAnd = 1, kOr = 2 };  // 3: exactly one of them
 
     union Operand {
-        uint16_t m_variable;
-        float    m_values[2];
+        BigEndian<uint16_t> m_variable;
+        BigEndian<float>    m_values[2];
     };
 
     uint8_t m_operandTypes;   // +0x00  two bits for each operand
@@ -360,6 +416,22 @@ struct Condition {
     uint8_t m_operators;      // +0x21  bits 0..1 Junction, 2..4 first and 5..7 second Comparison
 };
 static_assert(sizeof(Condition) == 0x22, "Condition is read from sound bank files");
+
+// How an event changes a value.
+struct ValueChange {
+    enum Operation : uint32_t { kReplace = 0, kAdd = 1, kSubtract = 2, kScale = 3 };
+    enum Source : uint32_t { kVariable = 0, kConstant = 1 };  // otherwise a random number between the two values
+
+    uint8_t m_flags;  // +0x00  bits 0..1 Operation, bits 2..3 Source
+    union {
+        BigEndian<uint16_t> m_variable;
+        BigEndian<float>    m_values[2];
+    };                // +0x01
+
+    uint32_t GetOperation() const { return m_flags & 3; }
+    uint32_t GetSource() const { return m_flags >> 2 & 3; }
+};
+static_assert(sizeof(ValueChange) == 9, "ValueChange is read from sound bank files");
 #pragma pack(pop)
 
 enum NotificationType : uint8_t {
@@ -422,7 +494,7 @@ struct Engine {
     uint32_t                        m_vtable;          // +0x00
     uint32_t                        m_refCountVtable;  // +0x04
     int32_t                         m_refCount;        // +0x08
-    GuestPtr<void>                  m_pRenderer;       // +0x0C  creates the voices and the effect; deleted at the end of ShutDown
+    GuestPtr<struct Renderer>       m_pRenderer;       // +0x0C  see xdk/xact/xact_voice.hpp; deleted at the end of ShutDown
     uint32_t                        m_pNotificationCallback;  // +0x10
     volatile int32_t                m_callbackThread;  // +0x14  -1 outside the callback
     int32_t                         m_time;            // +0x18  ms, set once per update
@@ -460,6 +532,7 @@ struct Engine {
     Result StopCues(struct SoundBank* bank, uint16_t cueIndex, int32_t immediate, int32_t wait);  // @ 0x8244A158
     float RandomFloat(float minimum, float maximum);                   // @ 0x82447D48
     bool EvaluateCondition(const Condition* condition);                // @ 0x82447DD0
+    void ChangeValue(float* value, const ValueChange* change, float unit);  // @ 0x82448170
     bool Matches(const Notification& notification, const NotificationDescription& description);  // @ 0x82448308
     uint16_t HashName(const char* name, uint16_t tableSize) const;     // @ 0x82448290
     Result CheckNotCallback();                                         // @ 0x824484C0
@@ -468,6 +541,7 @@ struct Engine {
     LimitResult LimitCategoryInstances(struct Sound* sound);           // @ 0x82448A48
     LimitResult LimitCueInstances(struct Cue* cue);                    // @ 0x82448A60
     float GetCategoryVolume(uint16_t category);                        // @ 0x82448AB8
+    bool IsBackgroundMusic(uint16_t category);                         // @ 0x82448CD0
     uint16_t FindVariable(const char* name);                           // @ 0x82448CF8
     VariableData* GetVariableData(uint16_t index);                     // @ 0x82448D10
     struct Variable* GetGlobalVariable(uint16_t index);                // @ 0x82448C60
@@ -477,7 +551,7 @@ struct Engine {
     int32_t Random(int32_t minimum, int32_t maximum);                  // @ 0x82447CE0
     uint32_t RandomUnsigned(uint32_t minimum, uint32_t maximum);       // @ 0x82447C78
     struct WaveBank* FindWaveBank(const char* name);                   // @ 0x82448950
-    uint16_t* GetRpcData(uint32_t offset);                             // @ 0x82448D90
+    RpcData* GetRpcData(uint32_t offset);                              // @ 0x82448D90
     void ReleaseWave(struct Wave* wave);                               // @ 0x82449B30
 
 private:
@@ -497,13 +571,40 @@ private:
     void* m_section;
 };
 
+// Parameters of the reverb, with the names of the public XAudio2 reverb.
+struct ReverbParameters {
+    uint32_t m_reflectionsDelay;     // +0x00  ms
+    uint32_t m_reverbDelay;          // +0x04  ms
+    uint32_t m_positionLeft;         // +0x08
+    uint32_t m_positionRight;        // +0x0C
+    uint32_t m_positionMatrixLeft;   // +0x10
+    uint32_t m_positionMatrixRight;  // +0x14
+    uint32_t m_earlyDiffusion;       // +0x18
+    uint32_t m_lateDiffusion;        // +0x1C
+    uint32_t m_lowEqGain;            // +0x20
+    uint32_t m_lowEqCutoff;          // +0x24
+    uint32_t m_highEqGain;           // +0x28
+    uint32_t m_highEqCutoff;         // +0x2C
+    uint32_t m_rearDelay;            // +0x30  ms
+    float    m_roomFilterFrequency;  // +0x34  Hz
+    float    m_roomFilterMain;       // +0x38  dB
+    float    m_roomFilterHighFrequency;  // +0x3C  dB
+    float    m_reflectionsGain;      // +0x40  dB
+    float    m_reverbGain;           // +0x44  dB
+    float    m_decayTime;            // +0x48  s
+    float    m_density;              // +0x4C  percent
+    float    m_roomSize;             // +0x50  feet
+    float    m_wetDryMix;            // +0x54  percent
+};
+static_assert(sizeof(ReverbParameters) == 0x58, "ReverbParameters is overlaid on guest memory");
+
 // Parsed global settings file. Slots used here: 0x08 GetVariableData,
 // 0x18 GetParentCategory, 0x2C GetHeader.
 struct GlobalSettings {
     uint32_t                m_vtable;            // +0x00
     GuestPtr<Engine>        m_pEngine;           // +0x04
-    uint32_t                m_pEffect;           // +0x08  made by the renderer when the settings have effect parameters
-    uint32_t                m_effectParameters[22];  // +0x0C  the last nine are floats
+    GuestPtr<struct SubmixVoice> m_pEffect;      // +0x08  the reverb, made by the renderer when the settings have effect parameters
+    ReverbParameters        m_reverbParameters;  // +0x0C
     uint16_t                m_effectRpcCount;    // +0x64  RPCs that set an effect parameter
     GuestPtr<int32_t>       m_pCategoryCounts;   // +0x68
     GuestPtr<int32_t>       m_pCategorySoloed;   // +0x6C
@@ -526,9 +627,9 @@ struct GlobalSettings {
     uint16_t            GetCategoryIndex(const NameEntry* entry);    // [9]  @ 0x8244B688
     uint16_t            GetVariableIndex(const NameEntry* entry);    // [10] @ 0x8244B6F0
     const GlobalSettingsHeader* GetHeader();                         // [11] @ 0x8244B380
-    const uint16_t*     GetCategoryHashTable();                      // [12] @ 0x8244B388
+    const BigEndian<uint16_t>* GetCategoryHashTable();                      // [12] @ 0x8244B388
     const NameEntry*    GetCategoryNameEntry(uint16_t index);        // [13] @ 0x8244B3E8
-    const uint16_t*     GetVariableHashTable();                      // [15] @ 0x8244B448
+    const BigEndian<uint16_t>* GetVariableHashTable();                      // [15] @ 0x8244B448
     const NameEntry*    GetVariableNameEntry(uint16_t index);        // [16] @ 0x8244B4A8
 
     void AddCategoryInstance(uint16_t category);     // @ 0x8244D168
@@ -538,6 +639,9 @@ struct GlobalSettings {
     LimitResult LimitCategoryInstances(struct Sound* sound);      // @ 0x8244D310
     LimitResult LimitCueInstances(struct Cue* cue);               // @ 0x8244D6F0
     bool CanStart(struct Cue* cue);                               // @ 0x8244DA40
+    Result CreateReverb();                                        // @ 0x8244B950
+    void StoreReverbParameter(uint16_t index, float value);       // @ 0x8244C790
+    Result SetReverbParameter(uint16_t index, float value);       // @ 0x8244C928
 };
 
 // Volume ramp used for fade-in and fade-out.

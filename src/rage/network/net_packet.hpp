@@ -55,16 +55,16 @@ struct netPacket {
     bool IsCompressed() const { return (m_flags & kCompressed) != 0; }
 
     /** Whether the packet has room for the message. @ 0x82418B58 */
-    bool CanAdd(netBitBuffer& message) const;
+    bool CanAdd(datBitBuffer& message) const;
     /** Copies the message to the end. False if there is no room. @ 0x82418BD0 */
-    bool Add(netBitBuffer& message);
+    bool Add(datBitBuffer& message);
 
     /** Makes `message` a view of the first message. False without messages. Inlined in the original. */
-    bool GetFirst(netBitBuffer& message) const;
+    bool GetFirst(datBitBuffer& message) const;
     /** Moves a view of a message to the one behind it. False at the end. @ 0x82418C60 */
-    bool GetNext(netBitBuffer& message) const;
+    bool GetNext(datBitBuffer& message) const;
     /** Whether the whole message lies in the data. @ 0x82418CE8 */
-    bool Contains(netBitBuffer& message) const;
+    bool Contains(datBitBuffer& message) const;
 
     /** Whether a packet that was received is free of errors. Prints what is wrong. @ 0x82418960 */
     bool Validate(uint16_t protocolId, int receivedSize) const;

@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/pong_drawable.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 
 namespace rage {
@@ -62,12 +63,12 @@ struct fxLvlAnim {
 };
 
 /** fxLvlAnimSet — vtable 0x8206B088, 8 bytes. */
-struct fxLvlAnimSet {
+struct fxLvlAnimSet : rage::datBase {
     /** For an object in a resource file. Expanded inline in the original. */
     explicit fxLvlAnimSet(const rage::ResourceMap& map);
     fxLvlAnimSet(const fxLvlAnimSet&) = delete;
     fxLvlAnimSet& operator=(const fxLvlAnimSet&) = delete;
-    virtual ~fxLvlAnimSet();            // [0] @ 0x82387418
+    ~fxLvlAnimSet() override;           // [0] @ 0x82387418
 
     void Clear();                       // @ 0x82387480
 

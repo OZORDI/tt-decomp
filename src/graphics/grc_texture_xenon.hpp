@@ -9,12 +9,18 @@
 
 namespace rage {
 
+/** The binary has no table of this class; what it adds is not known. */
+class grcTextureXenonProxy : public grcTexture {
+public:
+    using grcTexture::grcTexture;
+};
+
 /** A Direct3D texture. [vtable @ 0x820353CC] */
-class grcTextureXenon : public grcTexture {
+class grcTextureXenon : public grcTextureXenonProxy {
 public:
     explicit grcTextureXenon(const char* pName);                                      // @ 0x8215F220
     explicit grcTextureXenon(D3DResource* pTexture);                                  // @ 0x8215F0A8
-    explicit grcTextureXenon(const grcImage* pImage) : grcTexture(kStandard) { Init("image", pImage); }
+    explicit grcTextureXenon(const grcImage* pImage) : grcTextureXenonProxy(kStandard) { Init("image", pImage); }
     explicit grcTextureXenon(const grcResourceMap& map);                              // @ 0x8215FD68
 
     ~grcTextureXenon() override;                                                      // [0]  @ 0x8215F198

@@ -6,6 +6,8 @@
 
 #include <cstdint>
 
+#include "rage/data/dat_base.hpp"
+
 extern void* g_pAudioManager;  // @ 0x82606410  the audControlMgr of the game
 
 namespace rage {
@@ -14,10 +16,10 @@ class audControlGroup;
 struct audHeap;
 
 /** audControlMgr  [vtable @ 0x82035570] */
-class audControlMgr {
+class audControlMgr : public rage::datBase {
 public:
     explicit audControlMgr(bool isEnabled);                              // @ 0x82160048
-    virtual ~audControlMgr();                                            // [0] @ 0x821600A8
+    ~audControlMgr() override;                                           // [0] @ 0x821600A8
 
     virtual void Init(int32_t packetSize, const char* pSettingsName, audHeap* pSampleHeap,
                       audHeap* pDriverHeap);                      // [1] @ 0x82160280

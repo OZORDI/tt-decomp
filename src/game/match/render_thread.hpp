@@ -9,6 +9,7 @@
 
 #include <cstdint>
 
+#include "rage/data/dat_base.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/net_callback.hpp"
 #include "xam/xapi.h"
@@ -17,10 +18,10 @@
 using renderThreadJob = netCallback;
 
 /** 0x4C bytes [vtable @ 0x82059634] */
-class pongRenderThread {
+class pongRenderThread : public rage::datBase {
 public:
     explicit pongRenderThread(uint32_t stackSize);  // @ 0x822C0420
-    virtual ~pongRenderThread();                    // [0] @ 0x822C05D8, body @ 0x822C0628
+    ~pongRenderThread() override;                   // [0] @ 0x822C05D8, body @ 0x822C0628
 
     /**
      * Hands the device over to the thread. With isFree it repeats the job on its own;

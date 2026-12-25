@@ -74,7 +74,7 @@ rage::cmVec4 g_grcSpriteForward;    // @ 0x82719FD0
 
 /** grcSprite_SetCamera @ 0x8240FE58 | size: 0x200 */
 void grcSprite_SetCamera() {
-    const rage::cmMatrix34& camera = static_cast<const cameraViewport*>(g_pHudOverlay)->m_camera;
+    const rage::Matrix34& camera = static_cast<const cameraViewport*>(g_pHudOverlay)->m_camera;
     g_grcSpriteRight   = camera.m_aRows[0];
     g_grcSpriteUp      = camera.m_aRows[1];
     g_grcSpriteForward = camera.m_aRows[2];

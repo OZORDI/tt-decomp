@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include "rage/data/dat_base.hpp"
 #include "xml_data_node.hpp"
 #include "xml_tree.hpp"
 
@@ -21,14 +22,14 @@ struct gdBallFudgeData : public xmlDataNode {
 };
 
 /** gdBallFudgeMgr  [vtable @ 0x8203E960] — at g_ballTuning */
-class gdBallFudgeMgr {
+class gdBallFudgeMgr : public rage::datBase {
 public:
     static constexpr int kHitZoneCount = 19;
 
     XmlTree m_tree;                                 // +0x04
     gdBallFudgeData* m_pByHitZone[kHitZoneCount] = {};  // +0x14
 
-    virtual ~gdBallFudgeMgr() {}                    // [0] @ 0x821CA450 (deleting)
+    ~gdBallFudgeMgr() override {}                   // [0] @ 0x821CA450 (deleting)
 
     void Load();                                    // @ 0x821D9D90
 };
@@ -61,9 +62,9 @@ struct gdMotionRange : public xmlDataNode {
 };
 
 /** rage::atSingleton<gdMotionRangeMgr>, object at *0x8271A30C  [vtable @ 0x8203CF80], 0x18 bytes */
-class gdMotionRangeMgr {
+class gdMotionRangeMgr : public rage::datBase {
 public:
-    virtual ~gdMotionRangeMgr() {}                  // [0] @ 0x821CA4C0 (deleting)
+    ~gdMotionRangeMgr() override {}                 // [0] @ 0x821CA4C0 (deleting)
 
     void Load();                                    // expanded inline in gdGameData::Load
 

@@ -13,13 +13,14 @@
 #include <cstdint>
 
 #include "game/network/pong_net_message_data.hpp"
+#include "rage/data/dat_base.hpp"
 
 class fsmMachine;
 
 /** One state of a fsmMachine. */
-class fsmState {
+class fsmState : public rage::datBase {
 public:
-    virtual ~fsmState() = default;                                 // [0]
+    ~fsmState() override = default;                                // [0]
     virtual void Create(fsmMachine* machine, void* argument); // [1]  @ 0x82222D48
     virtual void Destroy() { onDestroy(); }                     // [2]  @ 0x82222D68
     virtual void Reset() { onReset(); }                         // [3]  @ 0x82222D78
@@ -38,11 +39,11 @@ public:
 };
 
 /** vtable @ 0x8204DD14 */
-class fsmMachine {
+class fsmMachine : public rage::datBase {
 public:
     static constexpr int kNoState = -1;
 
-    virtual ~fsmMachine();                      // [0]  @ 0x822227A8 (deleting: 0x82222758)
+    ~fsmMachine() override;                     // [0]  @ 0x822227A8 (deleting: 0x82222758)
     virtual void Start(void* argument);           // [1]  @ 0x82222930
     virtual void Stop();                          // [2]  @ 0x822229C0
     virtual void Reset();                         // [3]  @ 0x82222A78

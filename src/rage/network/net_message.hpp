@@ -11,8 +11,8 @@
 
 namespace rage {
 
-/** Inlined in the original, except in netConnectionManager. The name is ours. */
-class netMessage : public netBitBuffer {
+/** Inlined in the original, except in netConnectionManager. */
+class netMessage : public datBitBuffer {
 public:
     explicit netMessage(const netMessageType& type) {
         InitForMessage();
@@ -24,7 +24,7 @@ public:
 };
 
 inline bool IsMessage(uint32_t id, const netMessageType& type) { return id == static_cast<uint32_t>(type.m_id); }
-inline bool IsMessage(netBitBuffer& message, const netMessageType& type) {
+inline bool IsMessage(datBitBuffer& message, const netMessageType& type) {
     return IsMessage(message.GetMessageType(), type);
 }
 
