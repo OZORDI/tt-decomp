@@ -10,10 +10,11 @@
 #include <cstdint>
 
 struct fragType {
-    enum Flags : uint8_t { kUnkBit2 = 1 << 2 };    // tested by HasFlagBit2
+    enum Flags : uint8_t { kUsesLocalPose = 1 << 2 };  // named by its use in pongCreature_UpdateCollisionPose
 
-    uint8_t m_unk000[0x1AF];               // +0x000
+    uint8_t m_skippedBeforeFlags[0x1AF];   // +0x000  see fragTypeLayout
     uint8_t m_flags;                       // +0x1AF
 
-    bool HasFlagBit2() const;              // @ 0x820C5378
+    /** The skeleton of the collision shape gets the local matrices of the bones, not the final ones. */
+    bool UsesLocalPose() const;            // @ 0x820C5378
 };

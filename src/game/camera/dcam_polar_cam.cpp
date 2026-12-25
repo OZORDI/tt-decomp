@@ -34,7 +34,7 @@ static float SafeAcos(float x) {
 /** dcamPolarCam::dcamPolarCam @ 0x8227DFD8 | size: 0x16C — 10 units from the origin, slightly above */
 dcamPolarCam::dcamPolarCam() : m_buttons() {
     m_zUp = false;
-    m_unk20 = {0.0f, 1.0f, 0.0f, 0.0f};
+    m_reservedAxis = {0.0f, 1.0f, 0.0f, 0.0f};
     SetPolar({0.0f, 0.0f, 0.0f, 0.0f}, 10.0f, 0.0f, 0.1f);
 }
 

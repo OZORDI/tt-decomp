@@ -528,7 +528,7 @@ void ReplayEmoteMessage::Use() {
     } else {
         replays->m_isReplayRequested = false;
         replays->m_isReplayDue = false;
-        replays->m_unk68CFB = false;
+        replays->m_isWholeReplayRequested = false;
     }
     replays->UpdateReplayDecision();
 }

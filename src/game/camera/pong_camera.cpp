@@ -379,7 +379,7 @@ void ActiveCamera::SwitchShotSet() const {
 /** camBaseCS::camBaseCS @ 0x8216D9B8 | size: 0xE8 */
 camBaseCS::camBaseCS() {
     m_matrix.Identity();
-    m_matrix50.Identity();
+    m_reservedMatrix.Identity();
 }
 
 /** camBaseCS::RegisterFields @ 0x8216DBB8 | size: 0xF4 */
@@ -412,7 +412,7 @@ const char* camBaseCS::GetDirectory() const {
 /** camBaseCS::Translate @ 0x8216DB88 | size: 0x2C */
 void camBaseCS::Translate(const rage::cmVec4* pOffset) {
     m_matrix.m_aRows[3] = m_matrix.m_aRows[3] + *pOffset;
-    m_matrix50.m_aRows[3] = m_matrix50.m_aRows[3] + *pOffset;
+    m_reservedMatrix.m_aRows[3] = m_reservedMatrix.m_aRows[3] + *pOffset;
 }
 
 void camBaseCS::SetView(camViewCS* pView) {

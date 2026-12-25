@@ -115,7 +115,7 @@ bool pongCSReplayDirector::IsType(uint32_t typeId) const {
 /** pongCSReplayDirector::Process @ 0x82422498 | size: 0x18F4 */
 void pongCSReplayDirector::Process(const pongMessage* pMessage) {
     const uint16_t id = pMessage->m_id;
-    if (id == msgGame::kEnterReplay && !GetReplay()->m_unk68CFB) {
+    if (id == msgGame::kEnterReplay && !GetReplay()->m_isWholeReplayRequested) {
         GetCineCamMgr()->SetRequest(pongCineCamMgr::kPlayReplay);
     }
     if (id == msgGame::kExitReplay) {
@@ -128,7 +128,7 @@ void pongCSReplayDirector::Process(const pongMessage* pMessage) {
     }
 
     const gdReplayMgr* const pReplay = GetReplay();
-    if (pReplay->m_state == gdReplayMgr::kRecording && !pReplay->m_unk68CFB) {
+    if (pReplay->m_state == gdReplayMgr::kRecording && !pReplay->m_isWholeReplayRequested) {
         RecordEvent(*pMessage);
     }
 }

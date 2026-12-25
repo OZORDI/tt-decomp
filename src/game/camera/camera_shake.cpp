@@ -66,7 +66,7 @@ cmMatrix34 cameraShakeLayer::Update(float weight, float timeStep) {
     }
     m_time += timeStep;
     if (!m_isContinuous && m_time > m_stompTime) {
-        m_unk70 = false;
+        m_reservedFlag = false;
         return result;
     }
 

@@ -15,7 +15,7 @@ public:
 
     /** The debug matrix, the shifts and the vertigo stay as they are. @ 0x82182B00 */
     void Reset() override;                                  // [0]
-    /** Copies only m_unk04, the camera and its focus. */
+    /** Copies only m_reservedAtStart, the camera and its focus. */
     void CopyFrom(const cmConfigurationState& other) override;  // [1] @ 0x82182BD8
 
     /**
@@ -24,7 +24,7 @@ public:
      */
     void ApplyVertigo();
 
-    uint32_t   m_unk04 = 0;                                 // +0x04
+    uint32_t   m_reservedAtStart = 0;                       // +0x04  copied by CopyFrom, purpose unknown
     cmMatrix34 m_debugHead;                                 // +0x10  not set by the constructor
     cmMatrix34 m_camera;                                    // +0x50
     cmMatrix34 m_finalCamera;                               // +0x90  with the vertigo effect
@@ -32,7 +32,7 @@ public:
     float      m_focusEdge;                                 // +0xD4  size of the view at the focus
     float      m_vertigoShift;                              // +0xD8  not set by the constructor
     float      m_focusShift;                                // +0xDC  not set by the constructor
-    uint32_t   m_unkE0;                                     // +0xE0  not set by the constructor
+    uint32_t   m_reservedAfterFocusShift;                   // +0xE0  not set by the constructor, purpose unknown
     float      m_vertigo;                                   // +0xE4  not set by the constructor
 
 private:

@@ -345,7 +345,7 @@ static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState&
                                  &phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_boundMatrix.row[0].x);
         Matrix_PostMultiply(&matrix, &matrices[i]);
         Matrix_PostMultiply(&matrix, &inst->m_matrix);
-        if (!ManagerUnkFlag() || !reinterpret_cast<const fragType*>(type)->HasFlagBit2()) {
+        if (!ManagerUnkFlag() || !reinterpret_cast<const fragType*>(type)->UsesLocalPose()) {
             bones[bone] = matrix;
             continue;
         }
@@ -501,7 +501,7 @@ void fragInst::PlaceParts() {
 
         fragSkeletonLayout* skeleton = phGuestPtr<fragSkeletonLayout>(state.m_pSkeleton);
         alignas(16) phMat44 boneMatrix;
-        if (ManagerUnkFlag() && reinterpret_cast<const fragType*>(type)->HasFlagBit2()) {
+        if (ManagerUnkFlag() && reinterpret_cast<const fragType*>(type)->UsesLocalPose()) {
             AnimSkeleton_GetBoneMatrixByIndex(reinterpret_cast<const AnimSkeleton*>(skeleton), bone, &boneMatrix.row[0].x);
         } else {
             boneMatrix = phGuestPtr<const phMat44>(skeleton->m_pBoneMatrices)[bone];

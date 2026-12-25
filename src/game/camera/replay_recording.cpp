@@ -160,7 +160,7 @@ void gdReplayMgr::StopRecording(int32_t side) {
 void gdReplayMgr::CompressClip(int32_t side, int32_t frameCount, int32_t clip, bool isWaiting) {
     constexpr int32_t kNoThread = -1;
     constexpr uint32_t kForever = 0xFFFFFFFF;
-    constexpr uint32_t kUnk0040 = 1 << 6;
+    constexpr uint32_t kIsReplay = 1 << 6;  // named by its use, only this function sets it
 
     ReplayHeapScope useReplayHeap;
     if (m_thread != kNoThread) {
@@ -180,7 +180,7 @@ void gdReplayMgr::CompressClip(int32_t side, int32_t frameCount, int32_t clip, b
         pClip->m_frameCount = static_cast<uint16_t>(frameCount);
         pClip->m_duration = static_cast<float>(frameCount - 1) / g_frameTimer[3];
         pClip->m_displacement = {1.0f, 1.0f, 1.0f, 0.0f};
-        pClip->m_flags |= kUnk0040;
+        pClip->m_flags |= kIsReplay;
     }
 
     if (side == 1) {

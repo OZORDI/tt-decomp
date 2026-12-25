@@ -45,9 +45,9 @@ public:
     /** Attaches the camera to a view and to its viewport. Inlined in the original. */
     void SetView(camViewCS* pView);
 
-    uint32_t         m_unk08 = 0;                    // +0x08
+    uint32_t         m_reservedAtStart = 0;          // +0x08  only cleared, purpose unknown
     rage::cmMatrix34 m_matrix;                       // +0x10
-    rage::cmMatrix34 m_matrix50;                     // +0x50
+    rage::cmMatrix34 m_reservedMatrix;               // +0x50  moved together with m_matrix, nothing reads it
     const rage::cmMatrix34* m_pTarget = nullptr;     // +0x90  charViewCS adds its translation to the position
     camViewCS*       m_pView = nullptr;              // +0x94
     cameraViewport*  m_pViewport = nullptr;          // +0x98
@@ -58,7 +58,7 @@ public:
     float            m_farClip = 150.0f;             // +0xAC
     float            m_aspectRatio = 0.0f;           // +0xB0
     bool             m_isTimeWarpIgnored = false;    // +0xB4  "IgnoreTimeWarp"
-    uint8_t          m_padB5[0x0B];                  // +0xB5  derived classes start at +0xC0
+    uint8_t          m_paddingAtEnd[0x0B];           // +0xB5  derived classes start at +0xC0
 };
 
 /** A camera that moves from one camera to another. Its original class name is not known. */
@@ -103,8 +103,7 @@ public:
     /** Shows a camera at once. Expanded inline in the original. */
     void CutTo(camBaseCS* pCamera);
 
-    int32_t         m_unk08 = 0;                          // +0x08
-    int32_t         m_unk0C = 0;                          // +0x0C
+    int32_t         m_reservedAtStart[2] = {};            // +0x08  only cleared, purpose unknown
     uint16_t        m_transition = kNone;                 // +0x10
     float           m_transitionTime = 0.0f;              // +0x14
     Callback        m_callback = {};                      // +0x18
@@ -115,7 +114,7 @@ public:
     bool            m_useGlobalClip = false;              // +0x38
     float           m_farClip = 300.0f;                   // +0x3C
     float           m_nearClip = 0.25f;                   // +0x40
-    bool            m_unk44 = false;                      // +0x44
+    bool            m_reservedFlag = false;               // +0x44  only cleared, purpose unknown
 };
 
 /** camShot — vtable @ 0x82035CFC, a state of camShotMgr that does nothing itself. */

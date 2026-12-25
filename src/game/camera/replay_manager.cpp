@@ -244,6 +244,6 @@ void gdReplayMgr::RequestReplay(int32_t player) {
 
 /** gdReplayMgr::UpdateReplayDecision @ 0x821CCE00 | size: 0xE8 */
 void gdReplayMgr::UpdateReplayDecision() const {
-    const bool isWanted = m_isReplayDue || m_isReplayRequested || m_unk68CFB;
+    const bool isWanted = m_isReplayDue || m_isReplayRequested || m_isWholeReplayRequested;
     g_pPostPointMgr->m_replay.Set(isWanted && HasSegments(), m_replayPlayer);
 }
