@@ -19,11 +19,12 @@
 #include "gd_pattern_set.hpp"
 #include "pong_camera.hpp"
 #include "replay_data.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
+#include "graphics/draw_frames.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 extern int32_t g_cameraState;            // @ 0x825C5EB8  the picked node of the state that is looked at
 extern uint8_t g_cameraResetFlag;        // @ 0x8260641A  the envelope of the graph uses default values
 extern int32_t g_cameraOnceTimerState;   // @ 0x826064C0
@@ -36,10 +37,8 @@ extern float g_cameraBallPos[4];         // @ 0x82619AE0
 extern uint8_t g_poiInFrustumPPBB;       // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;        // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;       // @ 0x825EE294
-extern uint32_t g_phFrameIndex;          // @ 0x826065DC
 }
 
-extern gdReplayMgr* g_pReplayMgr;        // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;               // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;              // @ 0x8271A318  camShotMgr
 extern void* g_pShotDataMgr;             // @ 0x8271A314  gdShotDataMgr

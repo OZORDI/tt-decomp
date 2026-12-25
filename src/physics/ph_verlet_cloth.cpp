@@ -22,7 +22,7 @@ namespace rage {
 namespace {
 
 const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
-const phVec4 kOne3 = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
+const phVec4 kOnes = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
 const int    kEdgeGroup = 8;
 
 float DistanceSq(const phVec4& a, const phVec4& b) {
@@ -61,7 +61,7 @@ void phVerletEdges_Solve(int count, phVec4* positions, phVec4* lastPositions, co
             alignas(16) const phVec4 weight = edge.m_restLengthSq > lengthSq ? phSplat(edge.m_compressWeight) : stretchWeight;
             const float  excess = 1.0f / inverseLength - sqrtf(edge.m_restLengthSq);
             alignas(16) const phVec4 shareA = kZero - phSplat(edge.m_share);
-            alignas(16) const phVec4 shareB = kOne3 - phSplat(edge.m_share);
+            alignas(16) const phVec4 shareB = kOnes - phSplat(edge.m_share);
 
             const float speed = phDot3((lastA - a) - (lastB - b), direction) * damping;
             position[i][0] = a + phScale(direction, phScale(shareA, weight) * excess);
@@ -187,7 +187,7 @@ void phVerletCloth::UpdateAttached(float timeStep, const netCallback* callback) 
 
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     const phVerletEdge* edges = phGuestPtr<const phVerletEdge>(m_pEdges);
-    phVerletEdges_Solve(m_edgeCount, positions, phGuestPtr<phVec4>(m_pLastPositions), edges, 0, m_edgeDamping, kOne3);
+    phVerletEdges_Solve(m_edgeCount, positions, phGuestPtr<phVec4>(m_pLastPositions), edges, 0, m_edgeDamping, kOnes);
     int untilCollision = m_iterationsPerCollision;
     int sinceSecondEdges = 0;
     for (int i = 1; i < m_iterations; i++) {
@@ -231,7 +231,7 @@ void phVerletCloth::Update(float timeStep, const phClothArray* instances, const 
 
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     const phVerletEdge* edges = phGuestPtr<const phVerletEdge>(m_pEdges);
-    phVerletEdges_Solve(m_edgeCount, positions, phGuestPtr<phVec4>(m_pLastPositions), edges, 0, m_edgeDamping, kOne3);
+    phVerletEdges_Solve(m_edgeCount, positions, phGuestPtr<phVec4>(m_pLastPositions), edges, 0, m_edgeDamping, kOnes);
     if (m_usesSecondEdges) {
         phVerletEdges_Solve(m_secondEdgeCount, positions, phGuestPtr<phVec4>(m_pLastPositions),
                             phGuestPtr<const phVerletEdge>(m_pSecondEdges), 0, m_edgeDamping, kZero);

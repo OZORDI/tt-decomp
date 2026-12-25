@@ -100,7 +100,7 @@ template struct fragList<fragPage>;
 // ── Counts per key ──────────────────────────────────────────────────────────
 
 /**
- * fragCacheMap::Init @ 0x82126648 (was atSingleton_6648_wrh) | size: 0x1A0
+ * fragCacheMap::Init @ 0x82126648 | size: 0x1A0
  *
  * The number of slots is the next power of two above one and a half times the
  * capacity.
@@ -133,7 +133,7 @@ void fragCacheMap::Init(uint32_t capacity) {
     memset(phGuestPtr(m_pSlots), 0, m_slotCount * sizeof(uint32_t));
 }
 
-/** fragCacheMap::Find @ 0x82121660 (was pongCreatureInst_1660_w) | size: 0xB0 */
+/** fragCacheMap::Find @ 0x82121660 | size: 0xB0 */
 fragCacheMap::Node* fragCacheMap::Find(const uint32_t* key) const {
     Node* node = phGuestPtr<Node>(phGuestPtr<const uint32_t>(m_pSlots)[SlotOf(*key)]);
     while (node != nullptr && node->m_key != *key) {
@@ -144,7 +144,7 @@ fragCacheMap::Node* fragCacheMap::Find(const uint32_t* key) const {
 
 // ── Cache ───────────────────────────────────────────────────────────────────
 
-/** fragCache::Init @ 0x82126148 (was cmOperatorCtor_6148_w) | size: 0x1D4 */
+/** fragCache::Init @ 0x82126148 | size: 0x1D4 */
 void fragCache::Init() {
     fragCacheMap* map = phGuestPtr<fragCacheMap>(phHeap_Allocate(sizeof(fragCacheMap)));
     if (map != nullptr) {
@@ -179,7 +179,7 @@ void fragCache::Init() {
     }
 }
 
-/** fragCache::CountAvailable @ 0x82126320 (was pongCreatureInst_6320_h) | size: 0x94 */
+/** fragCache::CountAvailable @ 0x82126320 | size: 0x94 */
 int fragCache::CountAvailable() const {
     uint32_t available = m_capacity - m_usedCount;
     if (available >= 1) {
@@ -203,7 +203,7 @@ int fragCache::CountAvailable() const {
  * How much an instance counts for a camera: less the farther away it is, nothing from 1 / distanceScale on, and up to
  * twice as much in front of the camera as behind it. A larger instance counts less.
  * The original takes the length of the vector from an estimate that it refines, so its last bits differ.
- * fragInst_GetWeight @ 0x82121328 (was pongCreatureInst_1328_2hr) | size: 0x15C
+ * fragInst_GetWeight @ 0x82121328 | size: 0x15C
  */
 static float fragInst_GetWeight(const fragInst* inst, float distanceScale, bool /*unused*/,
                                 const phMat44* const* camera, bool /*unused2*/) {
@@ -219,7 +219,7 @@ static float fragInst_GetWeight(const fragInst* inst, float distanceScale, bool 
 }
 
 /**
- * fragCache::Acquire @ 0x821263B8 (was pongCreatureInst_63B8) | size: 0x28C
+ * fragCache::Acquire @ 0x821263B8 | size: 0x28C
  *
  * Without a free entry, takes the first whose instance is out of view, or else
  * the one that counts least for the camera.
@@ -277,14 +277,14 @@ fragCacheEntry* fragCache::Acquire() {
 
 // ── Entries ─────────────────────────────────────────────────────────────────
 
-/** fragCacheEntry::fragCacheEntry @ 0x82126F60 (was ke_6F60) | size: 0x98 */
+/** fragCacheEntry::fragCacheEntry @ 0x82126F60 | size: 0x98 */
 fragCacheEntry::fragCacheEntry() : m_pages{}, m_flags(0), m_pBound(0), m_pInst(0) {
     if (g_phBoundRefCounting != 0) {
         m_archetype.m_refCount++;
     }
 }
 
-/** fragCacheEntry::Release @ 0x82127808 (was pongCreatureInst_7808_g) | size: 0x3D0 */
+/** fragCacheEntry::Release @ 0x82127808 | size: 0x3D0 */
 void fragCacheEntry::Release() {
     phSimulator* simulator = Simulator();
     for (int i = 2; i >= 0; i--) {
@@ -366,7 +366,7 @@ void fragCacheEntry::Release() {
     m_pInst = 0;
 }
 
-/** fragCacheEntry::HasTwoChildren @ 0x82127BD8 (was pongCreatureInst_7BD8_h) | size: 0x6C */
+/** fragCacheEntry::HasTwoChildren @ 0x82127BD8 | size: 0x6C */
 bool fragCacheEntry::HasTwoChildren(const fragTypeLayout* type) const {
     int count = 0;
     for (int i = 0; i < type->m_childCount; i++) {
@@ -380,7 +380,7 @@ bool fragCacheEntry::HasTwoChildren(const fragTypeLayout* type) const {
     return false;
 }
 
-/** fragCacheEntry::HasTurningChildren @ 0x82127C48 (was pongCreatureInst_7C48_p46) | size: 0x108 */
+/** fragCacheEntry::HasTurningChildren @ 0x82127C48 | size: 0x108 */
 bool fragCacheEntry::HasTurningChildren() const {
     const fragTypeLayout* type = GetType(phGuestPtr<const fragInst>(m_pInst));
     const fragDrawable* drawable = phGuestPtr<const fragDrawable>(type->m_pCommonDrawable);
@@ -407,7 +407,7 @@ bool fragCacheEntry::HasTurningChildren() const {
     return false;
 }
 
-/** fragCacheEntry::SetMass @ 0x821270F0 (was util_70F0) | size: 0x250 */
+/** fragCacheEntry::SetMass @ 0x821270F0 | size: 0x250 */
 void fragCacheEntry::SetMass(float mass) {
     const fragInst* inst = phGuestPtr<const fragInst>(m_pInst);
     const fragTypeLayout* type = GetType(inst);
@@ -452,7 +452,7 @@ void fragCacheEntry::SetMass(float mass) {
     m_archetype.SetAngInertia(&inertia.x);
 }
 
-/** fragCacheEntry::RemoveParts @ 0x821273E8 (was phArticulatedCollider_73E8) | size: 0x420 */
+/** fragCacheEntry::RemoveParts @ 0x821273E8 | size: 0x420 */
 float fragCacheEntry::RemoveParts(const uint32_t* childBits, const uint32_t* groupBits) {
     const fragTypeLayout* type = GetType(Inst());
     AddBits(m_state.m_pMissingChildren, childBits);
@@ -492,7 +492,7 @@ float fragCacheEntry::RemoveParts(const uint32_t* childBits, const uint32_t* gro
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
-/** fragState::GetMass @ 0x82127340 (was pongCreatureInst_7340_w) | size: 0xA4 */
+/** fragState::GetMass @ 0x82127340 | size: 0xA4 */
 float fragState::GetMass(const void* /*unusedObject*/, const void* type, const fragState* state) {
     const fragTypeLayout* layout = static_cast<const fragTypeLayout*>(type);
     float mass = 0.0f;
@@ -505,7 +505,7 @@ float fragState::GetMass(const void* /*unusedObject*/, const void* type, const f
     return mass;
 }
 
-/** fragType_CopyDamping @ 0x821192F8 (was pongCreatureInst_92F8_p42) | size: 0xA0 */
+/** fragType_CopyDamping @ 0x821192F8 | size: 0xA0 */
 void fragType_CopyDamping(const void* type, phArchetypeDamp* archetype) {
     if (archetype == nullptr) {
         return;
@@ -520,7 +520,7 @@ void fragType_CopyDamping(const void* type, phArchetypeDamp* archetype) {
     }
 }
 
-/** fragType_CollectGroup @ 0x82126FF8 (was util_6FF8) | size: 0xF8 */
+/** fragType_CollectGroup @ 0x82126FF8 | size: 0xF8 */
 void fragType_CollectGroup(const void* unused, const void* type, uint16_t group, uint32_t* childBits,
                            uint32_t* groupBits, uint16_t without) {
     const uint32_t* groups = phGuestPtr<const uint32_t>(static_cast<const fragTypeLayout*>(type)->m_pGroups);

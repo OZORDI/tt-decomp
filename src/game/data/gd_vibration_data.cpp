@@ -298,7 +298,7 @@ void gdVibrator::Update() {
     }
 }
 
-/** gdVibMgr::PulseForPlayer @ 0x8220F3A0 | size: 0xDC (was game_F3A0, VibrateController) */
+/** gdVibMgr::PulseForPlayer @ 0x8220F3A0 | size: 0xDC */
 void gdVibMgr::PulseForPlayer(int player, int, float strength) {
     if (g_pGameData->m_controlModes[player] != gdGameData::CONTROL_HUMAN) {
         return;

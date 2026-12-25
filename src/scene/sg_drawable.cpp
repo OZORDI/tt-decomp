@@ -21,7 +21,7 @@ sgRMDrawable::sgRMDrawable() {
     m_matrix.row[3] = {};
 }
 
-/** sgRMDrawable::sgRMDrawable @ 0x823D8F90 | size: 0xB4 (was lvlTableTop_8F90_p45) */
+/** sgRMDrawable::sgRMDrawable @ 0x823D8F90 | size: 0xB4 */
 sgRMDrawable::sgRMDrawable(const rage::ResourceMap& map)
     : sgNode(map), m_matrix(m_matrix), m_pName(m_pName), m_pDrawable(m_pDrawable) {
     rage::Relocate(m_pName, map);

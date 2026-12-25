@@ -2,9 +2,8 @@
  * rl_qos_query.cpp — measures the connection to the host of a session
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/rl_qos_query.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug print, empty in retail
 
 namespace rage {
 

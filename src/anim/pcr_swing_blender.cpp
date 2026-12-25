@@ -17,9 +17,8 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  debug output, empty in this build
 
 using namespace pongGuest;
 

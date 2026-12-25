@@ -8,15 +8,13 @@
 #include <cstdint>
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);                                   // @ 0x8240E6D0  debug log, empty here
-}
 /** Lower case, and '/' instead of '\\'. */
 void phNormalizePath(char* out, const char* path, int size);                                // @ 0x820F0908
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);          // @ 0x822E5908

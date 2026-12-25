@@ -21,7 +21,7 @@ int32_t    g_rmPtxSystemCount = 0;                   // @ 0x82606320
 
 // ── Particles ────────────────────────────────────────────────────────────────────────────────────
 
-/** rmPtxParticle::Unlink @ 0x82429168 | size: 0x54 (was rmPtxSystem_9168_h) */
+/** rmPtxParticle::Unlink @ 0x82429168 | size: 0x54 */
 void rmPtxParticle::Unlink(rmPtxParticle* pParticles) {
     if (m_next != kNone) {
         pParticles[m_next].m_previous = m_previous;
@@ -33,7 +33,7 @@ void rmPtxParticle::Unlink(rmPtxParticle* pParticles) {
     m_previous = kNone;
 }
 
-/** rmPtxParticle::Link @ 0x8242B5A8 | size: 0x74 (was rmPtxSystem_B5A8) */
+/** rmPtxParticle::Link @ 0x8242B5A8 | size: 0x74 */
 void rmPtxParticle::Link(rmPtxParticle& particle, rmPtxParticle* pParticles) {
     particle.m_next = m_next;
     particle.m_previous = static_cast<uint16_t>(this - pParticles);
@@ -44,7 +44,7 @@ void rmPtxParticle::Link(rmPtxParticle& particle, rmPtxParticle* pParticles) {
     m_next = number;
 }
 
-/** rmPtxPool::Init @ 0x8242B620 | size: 0x140 (was xe_B620). Puts all but the first two particles in the list. */
+/** rmPtxPool::Init @ 0x8242B620 | size: 0x140. Puts all but the first two particles in the list. */
 void rmPtxPool::Init() {
     m_pParticles = static_cast<rmPtxParticle*>(::operator new[](kParticleCount * sizeof(rmPtxParticle)));
     for (int i = 0; i < kParticleCount; ++i) {
@@ -60,7 +60,7 @@ void rmPtxPool::Init() {
 
 // ── rmPtxSystem ──────────────────────────────────────────────────────────────────────────────────
 
-/** rmPtxSystem::~rmPtxSystem @ 0x8242A218 | size: 0x74 (was rage_A218). Deletes the pool that all systems share. */
+/** rmPtxSystem::~rmPtxSystem @ 0x8242A218 | size: 0x74. Deletes the pool that all systems share. */
 rmPtxSystem::~rmPtxSystem() {
     if (m_pPool != nullptr) {
         ::operator delete[](m_pPool->m_pParticles);
@@ -69,7 +69,7 @@ rmPtxSystem::~rmPtxSystem() {
     delete m_pBirth;
 }
 
-/** rmPtxSystem::AttachToPool @ 0x82429078 | size: 0xEC (was xe_9078) */
+/** rmPtxSystem::AttachToPool @ 0x82429078 | size: 0xEC */
 void rmPtxSystem::AttachToPool() {
     ++g_rmPtxSystemCount;
     if (g_pRmPtxPool == nullptr) {
@@ -162,7 +162,7 @@ void rmPtxSystem::Emit(int count, const rage::cmMatrix34& matrix, float seconds)
     m_pBirth->m_positionVariance = positionVariance;
 }
 
-/** rmPtxSystem::InitParticle @ 0x8242A290 | size: 0x380 (was rmPtxSystem_A290_wrh) */
+/** rmPtxSystem::InitParticle @ 0x8242A290 | size: 0x380 */
 void rmPtxSystem::InitParticle(rmPtxParticle& particle) const {
     constexpr float kRandomScale = 1.1920929e-07f;    // 1 / 2^23
     const auto random = [](float variance) {

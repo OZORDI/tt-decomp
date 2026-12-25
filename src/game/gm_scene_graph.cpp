@@ -16,7 +16,7 @@
 #include "graphics/fx_special_fx.hpp"
 #include "scene/sg_drawable.hpp"
 
-/** gmSceneGraph::AddNodeTypes @ 0x823D7930 | size: 0x320 (was atSingleton_vfn_12_7930_1) */
+/** gmSceneGraph::AddNodeTypes @ 0x823D7930 | size: 0x320 */
 void gmSceneGraph::AddNodeTypes() {
     AddNodeType<sgNode>("sgNode");                              // CreateXmlNode<sgNode> @ 0x8212B2B0
     AddNodeType<sgRMDrawable>("sgRMDrawable");                  // CreateXmlNode<sgRMDrawable> @ 0x823D8D28

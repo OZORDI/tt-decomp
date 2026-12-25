@@ -9,8 +9,7 @@
 #include "platform/host_address.h"
 #include "platform/host_thread.h"
 #include "xact2_system.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
+#include "rage/debug_log.h"
 
 namespace rage {
 

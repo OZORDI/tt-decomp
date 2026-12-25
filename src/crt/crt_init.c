@@ -76,7 +76,7 @@ void _tls_dtor_cleanup(void)
 /* ── Per-thread data ───────────────────────────────────────────────────── */
 
 /**
- * GetCurrentThreadId @ 0x82566B78 | size: 0x0C (was _crt_tls_fiber_setup)
+ * GetCurrentThreadId @ 0x82566B78 | size: 0x0C
  *
  * The value is a number, returned as a pointer because that is how callers
  * declare it. It is never 0 and fits in 32 bits.

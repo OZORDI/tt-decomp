@@ -31,7 +31,7 @@ extern "C" {
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
 extern void* g_pIntensityMgr;                   // @ 0x8271A308
 extern void* g_pPlayerMgr;                      // @ 0x82606430
-bool Float_Approach(float* pValue, float target, float rate, float timeStep);       // @ 0x820C99B0 (was pongPlayer_99B0_g)  approaches
+bool Float_Approach(float* pValue, float target, float rate, float timeStep);       // @ 0x820C99B0  approaches
 
 static bool HasPostEffect(uint32_t effect) {
     return (static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_postEffects[g_phFrameCounter] & effect) != 0;

@@ -30,7 +30,7 @@ constexpr float   kStandingResetTime         = 25.0f;  // @ 0x825C9D64  seconds
 }  // namespace
 
 /**
- * pongMover_UpdateVelocity @ 0x820CA080 | size: 0x30C (was phBoundCapsule_A080_g)
+ * pongMover_UpdateVelocity @ 0x820CA080 | size: 0x30C
  *
  * Mixes the velocity that the stick asks for (+0x20, +0x24) with the one that
  * leads to the target, and keeps the result at +0x30 and +0x34. The same

@@ -32,7 +32,7 @@ static size_t AttributeAlignment(uint32_t attributes)
 }
 
 /**
- * XMemAlloc @ 0x820C01B8 (was rage_01B8) | size: 0x118
+ * XMemAlloc @ 0x820C01B8 | size: 0x118
  *
  * The game's XMemAlloc. Bits 16..23 of the attributes name the owner; the
  * original uses its own heaps for owners 0x82 and 0x84 and leaves the rest to
@@ -46,7 +46,7 @@ void* XMemAlloc(uint32_t size, uint32_t attributes)
 }
 
 /**
- * XMemFree @ 0x820C02D0 (was _locale_register) | size: 0xA4
+ * XMemFree @ 0x820C02D0 | size: 0xA4
  *
  * The game's XMemFree.
  */

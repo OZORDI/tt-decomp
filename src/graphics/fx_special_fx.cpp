@@ -14,12 +14,11 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/spin_lock.h"
 #include "rage/misc/rage_cm_types.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pDrawBucketManager;                      // @ 0x826064F4
@@ -37,21 +36,21 @@ constexpr uint32_t kBucketMask = 2;
 
 // ── Effects ──────────────────────────────────────────────────────────────────────────────────────
 
-/** fxEffect::~fxEffect @ 0x82427338 | size: 0xD0 (was atSingleton_7338_fw). The emitters stay. */
+/** fxEffect::~fxEffect @ 0x82427338 | size: 0xD0. The emitters stay. */
 fxEffect::~fxEffect() {
     for (int i = 0; i < m_instances.GetCount(); ++i) {
         delete m_instances[i];
     }
 }
 
-/** fxEffectTable::~fxEffectTable @ 0x82427238 | size: 0xFC (was atSingleton_7238) */
+/** fxEffectTable::~fxEffectTable @ 0x82427238 | size: 0xFC */
 fxEffectTable::~fxEffectTable() {
     for (int i = 0; i < m_effects.GetCount(); ++i) {
         delete m_effects.GetValue(i);
     }
 }
 
-/** fxEffectTable::Find @ 0x82426E78 | size: 0x8C (was game_6E78) */
+/** fxEffectTable::Find @ 0x82426E78 | size: 0x8C */
 fxEffect* fxEffectTable::Find(const char* pName) const {
     fxEffect* const* const ppEffect = m_effects.Find(pName);
     return ppEffect != nullptr ? *ppEffect : nullptr;
@@ -59,7 +58,7 @@ fxEffect* fxEffectTable::Find(const char* pName) const {
 
 // ── fxSpecialFx ──────────────────────────────────────────────────────────────────────────────────
 
-/** fxSpecialFx::~fxSpecialFx @ 0x824270A0 | size: 0x198 (was atSingleton_70A0_g). Deletes the kinds of particles. */
+/** fxSpecialFx::~fxSpecialFx @ 0x824270A0 | size: 0x198. Deletes the kinds of particles. */
 fxSpecialFx::~fxSpecialFx() {
     for (int i = 0; i < m_table.m_effects.GetCount(); ++i) {
         const fxEffect& effect = *m_table.m_effects.GetValue(i);
@@ -98,7 +97,7 @@ void fxSpecialFx::Initialize() {
     }
 }
 
-/** fxSpecialFx::LoadLevel @ 0x82427600 | size: 0x264 (was rage_7600) */
+/** fxSpecialFx::LoadLevel @ 0x82427600 | size: 0x264 */
 void fxSpecialFx::LoadLevel(const char* pName, int32_t level) {
     fiAssetManager_PushFolder(&g_assetManager, "$/rmptx/levelfx");
     fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pName, "levelfx", 1, true);
@@ -153,7 +152,7 @@ rmPtxEmitter* fxSpecialFx::AddEmitter(const char* pName) {
     return pEmitter;
 }
 
-/** fxSpecialFx::TakeEmitter @ 0x824279C8 | size: 0xB0 (was fxSpecialFx_79C8_p46) */
+/** fxSpecialFx::TakeEmitter @ 0x824279C8 | size: 0xB0 */
 rmPtxEmitter* fxSpecialFx::TakeEmitter(const char* pName, int32_t /*unused1*/, int32_t /*unused2*/, bool /*unused3*/,
                                        float /*unused4*/) {
     const fxEffect* const pEffect = m_table.Find(pName);
@@ -209,7 +208,7 @@ void fxSpecialFx::Draw() {
                             kBucketMask);
 }
 
-/** fxSpecialFx::Render @ 0x82427B28 | size: 0x118 (was fxSpecialFx_rtti_9840_0) */
+/** fxSpecialFx::Render @ 0x82427B28 | size: 0x118 */
 void fxSpecialFx::Render(int) {
     grcSprite_SetCamera();
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
