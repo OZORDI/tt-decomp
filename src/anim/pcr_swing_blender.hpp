@@ -43,8 +43,7 @@ struct pcrSwingBlender : rage::datBase, pongMessageSink {
 
     explicit pcrSwingBlender(const rage::ResourceMap& map);  // @ 0x820DB458
     ~pcrSwingBlender() override;  // [0] @ 0x820DA170, through the second base 0x820DB500
-    /** It gets no messages. */
-    void Process(const pongMessage* /*message*/) override {}  // [1] of the sink, shared empty function
+    void Process(const pongMessage*) override {}  // pongMessageSink [1], the shared empty function 0x8240E6D0
 
     // NaN counts as running.
     bool IsRunning() const { return !(m_phase >= m_blendEndPhase); }

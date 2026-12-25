@@ -42,7 +42,7 @@ extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of e
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
 inline pongPlayer* ActivePlayer() {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(0));
+    return plrPlayerMgr::GetPlayer(0);
 }
 inline const netPlayerHitRecord& LastHit(int playerIndex) {
     return reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[playerIndex];

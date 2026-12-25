@@ -9,8 +9,10 @@
 
 #include <cstddef>
 #include <cstdio>
+#include <new>
 
 #include "anim/pcr_swing.hpp"
+#include "game/ball/pong_paddle.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
@@ -61,7 +63,6 @@ extern void RegisterSerializedField(void* object, const char* name, void* field,
 
 extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);               // @ 0x8218E1E0
 /** Constructs a player over its loaded image. @ 0x82198BA0 */
-extern pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* map);
 
 namespace {
 
@@ -79,10 +80,6 @@ struct ResourceHeader {
     uint32_t m_size;            // +0x0C
 };
 
-pongPlayer* PlayerOf(PlayerView* view) {
-    return reinterpret_cast<pongPlayer*>(view);
-}
-
 gdCharData* GetCharacter(int character) {
     return g_pCharDataMgr->m_ppCharacters[character];
 }
@@ -92,7 +89,7 @@ bool IsReplay() {
 }
 
 bool HasPauseFlag() {
-    return FieldAt<uint8_t>(g_pShell, 0x240) != 0;
+    return GameShell()->m_bClearColor;
 }
 
 void PostLoaded(int slot, int32_t character) {
@@ -289,9 +286,9 @@ void plrPlayerMgr::Terminate() {
 
 /** plrPlayerMgr::Reset @ 0x821894C8 | size: 0x80 (was plrPlayerMgr_vfn_25) */
 void plrPlayerMgr::Reset() {
-    for (PlayerView* player : m_pPlayers) {
+    for (pongPlayer* player : m_pPlayers) {
         if (player != nullptr) {
-            pongPlayer_Reset(PlayerOf(player), false);
+            pongPlayer_Reset(player, false);
         }
     }
     ClearRequests();
@@ -301,9 +298,13 @@ void plrPlayerMgr::Reset() {
 
 /** plrPlayerMgr::Update @ 0x82189548 | size: 0xB8 (was plrPlayerMgr_vfn_27) */
 void plrPlayerMgr::Update() {
-    for (PlayerView* player : m_pPlayers) {
+    for (pongPlayer* player : m_pPlayers) {
         if (player != nullptr) {
-            CallVirtual(player, IsReplay() ? 7 : 2);
+            if (IsReplay()) {
+                player->ProcessReplayInput();
+            } else {
+                player->ProcessInput();
+            }
         }
     }
     const bool isEnabled[SLOT_COUNT] = { true, true };
@@ -314,32 +315,36 @@ void plrPlayerMgr::Update() {
 void plrPlayerMgr::UpdatePlayers(const bool* isEnabled, int count) {
     for (int i = 0; i < count; ++i) {
         if (isEnabled[i] && m_pPlayers[i] != nullptr) {
-            CallVirtual(m_pPlayers[i], IsReplay() ? 8 : 3);
+            if (IsReplay()) {
+                m_pPlayers[i]->UpdateReplay();
+            } else {
+                m_pPlayers[i]->Update();
+            }
         }
     }
-    FieldAt<uint32_t>(g_pShell, 0x23C) = g_frameNumber;
+    g_pShell->m_unk23C = g_frameNumber;
     for (int i = 0; i < count; ++i) {
         if (isEnabled[i] && m_pPlayers[i] != nullptr && !IsReplay()) {
-            CallVirtual(m_pPlayers[i], 5);
+            m_pPlayers[i]->Update2();
         }
     }
 }
 
 /** plrPlayerMgr::PostUpdate @ 0x821899E8 | size: 0x88 (was plrPlayerMgr_vfn_28) */
 void plrPlayerMgr::PostUpdate() {
-    const uint32_t isReplay = IsReplay() ? 1 : 0;
-    for (PlayerView* player : m_pPlayers) {
+    const bool isReplay = IsReplay();
+    for (pongPlayer* player : m_pPlayers) {
         if (player != nullptr) {
-            CallVirtual(player, 6, isReplay, isReplay ^ 1);
+            player->PostUpdate(isReplay, !isReplay);
         }
     }
 }
 
 /** plrPlayerMgr::Draw @ 0x82189A70 | size: 0x5C (was plrPlayerMgr_vfn_29) */
 void plrPlayerMgr::Draw() {
-    for (PlayerView* player : m_pPlayers) {
+    for (pongPlayer* player : m_pPlayers) {
         if (player != nullptr) {
-            pongPlayer_Draw(PlayerOf(player), false);
+            pongPlayer_Draw(player, false);
         }
     }
 }
@@ -373,7 +378,7 @@ void plrPlayerMgr::UpdateLoading() {
                 ScopedLock lock(m_hLoadedLocks[row]);
                 loaded = m_loaded[row];
             }
-            pongPlayer* const player = PlayerOf(Stream(slot, loaded.m_lod).m_pPlayer);
+            pongPlayer* const player = Stream(slot, loaded.m_lod).m_pPlayer;
             rage_DebugLog("[PLAYERMGR] character load complete, AddCreatureToLevel() player[%d] char[%d] var[%d] lod[%d]",
                           slot, loaded.m_character, loaded.m_variation, loaded.m_lod);
             pongPlayer_AddToLevel(player);
@@ -420,29 +425,28 @@ void plrPlayerMgr::Process(const pongMessage* message) {
         break;
     }
     case msgGame::kSwitchSides:
-        for (PlayerView* player : m_pPlayers) {
+        for (pongPlayer* player : m_pPlayers) {
             if (player != nullptr) {
-                PlayerOf(player)->ResetServePosition();
+                player->ResetServePosition();
             }
         }
         break;
     case msgNet::kSetSpectatorPlayerSides: {
         const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
         const bool isEvenGame = (score->m_games[0] + score->m_games[1]) % 2 == 0;
-        pongPlayer* const first  = PlayerOf(m_pPlayers[m_slotPlayers[0]]);
-        pongPlayer* const second = PlayerOf(m_pPlayers[m_slotPlayers[1]]);
+        pongPlayer* const first  = m_pPlayers[m_slotPlayers[0]];
+        pongPlayer* const second = m_pPlayers[m_slotPlayers[1]];
         const bool side = MatchSlots()->m_bHost != 0 ? isEvenGame : !isEvenGame;
         pongPlayer_SetSide(first, side ? 1 : 0);
         pongPlayer_SetSide(second, side ? 0 : 1);
         break;
     }
     case msgNet::kExternalSpectatorJoinSucceeded: {
-        PlayerView* const views[] = { m_pPlayers[m_slotPlayers[0]], m_pPlayers[m_slotPlayers[1]] };
-        for (PlayerView* view : views) {
-            if (view != nullptr) {
-                pongPlayer* const player = PlayerOf(view);
+        pongPlayer* const players[] = { m_pPlayers[m_slotPlayers[0]], m_pPlayers[m_slotPlayers[1]] };
+        for (pongPlayer* player : players) {
+            if (player != nullptr) {
                 player->m_isRemote = 1;
-                static_cast<pongRemotePlayer*>(player->m_pMessageHandler)->SetActive(true);
+                player->m_pMessageHandler->SetActive(true);
             }
         }
         MatchSlots()->m_controlModes[0] = gdGameData::CONTROL_REMOTE;
@@ -477,7 +481,7 @@ void plrPlayerMgr::AvoidSameVariation(int slot) {
 /** plrPlayerMgr::StartReplay @ 0x82189EC8 | size: 0x198 (was pongPlayer_9EC8_g) */
 void plrPlayerMgr::StartReplay() {
     for (int i = 0; i < SLOT_COUNT; ++i) {
-        if (PlayerView* const player = m_pPlayers[i]) {
+        if (pongPlayer* const player = m_pPlayers[i]) {
             const uint8_t isBallTrail = g_cheatStates[0x28];
             if (player->m_creature != nullptr) {
                 player->m_creature->m_drawsSilhouette = isBallTrail;
@@ -505,7 +509,7 @@ void plrPlayerMgr::StartReplay() {
         return;
     }
     const auto getSkeleton = [this](int slot) {
-        return static_cast<const AnimSkeletonData*>(PlayerOf(m_pPlayers[m_slotPlayers[slot]])->m_creature->m_type->m_pSkeletonData);
+        return static_cast<const AnimSkeletonData*>(m_pPlayers[m_slotPlayers[slot]]->m_creature->m_type->m_pSkeletonData);
     };
     replay->Init(getSkeleton(0), getSkeleton(1));
 }
@@ -513,8 +517,8 @@ void plrPlayerMgr::StartReplay() {
 /** plrPlayerMgr::SetUpPlayers @ 0x8218AF40 | size: 0x394 (was pongPlayer_AF40) */
 void plrPlayerMgr::SetUpPlayers() {
     gdGameData* const match = MatchSlots();
-    pongPlayer* const first  = PlayerOf(m_pPlayers[m_slotPlayers[0]]);
-    pongPlayer* const second = PlayerOf(m_pPlayers[m_slotPlayers[1]]);
+    pongPlayer* const first  = m_pPlayers[m_slotPlayers[0]];
+    pongPlayer* const second = m_pPlayers[m_slotPlayers[1]];
     const int humanCount = (match->m_controlModes[0] == gdGameData::CONTROL_HUMAN ? 1 : 0)
         + (match->m_controlModes[1] == gdGameData::CONTROL_HUMAN ? 1 : 0);
     const bool isNetworkMatch = g_pGameData->IsOnlineMatch();
@@ -591,13 +595,13 @@ void plrPlayerMgr::LoadAllLowResCharacters() {
 void plrPlayerMgr::UnloadCharacter(int slot, int lod) {
     const int row = m_slotPlayers[slot];
     CharacterStream& stream = m_streams[row][lod];
-    pongPlayer* const player = PlayerOf(stream.m_pPlayer);
+    pongPlayer* const player = stream.m_pPlayer;
 
     rage_DebugLog("unloading player[%d] lod[%d]", slot, lod);
     if (player->m_bActivated) {
         pongPlayer_Deactivate(player);
     }
-    CallVirtual(player, 0, 0);  // the destructor, without freeing: the buffer stays
+    player->~pongPlayer();  // the buffer stays
     rage_DebugLog("unload complete");
 
     if (m_pPlayers[row] == stream.m_pPlayer) {
@@ -616,7 +620,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
     CharacterStream& stream = m_streams[row][lod];
     if (m_pPlayers[row] != nullptr && m_pPlayers[row] != stream.m_pPlayer) {
         rage_DebugLog("are you requesting loading player of the correct LOD?");
-        pongPlayer_Deactivate(PlayerOf(m_pPlayers[row]));
+        pongPlayer_Deactivate(m_pPlayers[row]);
         m_pPlayers[row] = nullptr;
     }
 
@@ -627,11 +631,11 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
         }
         if (m_pPlayers[row] != nullptr) {
             rage_DebugLog("Player[%d] still active but switching to LOD[%d]", slot, lod);
-            pongPlayer_Deactivate(PlayerOf(m_pPlayers[row]));
+            pongPlayer_Deactivate(m_pPlayers[row]);
         }
         m_pPlayers[row] = stream.m_pPlayer;
-        pongPlayer_Activate(PlayerOf(stream.m_pPlayer));
-        pongPlayer_Reset(PlayerOf(stream.m_pPlayer), false);
+        pongPlayer_Activate(stream.m_pPlayer);
+        pongPlayer_Reset(stream.m_pPlayer, false);
         if (HasPauseFlag()) {
             PostLoaded(slot, character);
         }
@@ -714,16 +718,16 @@ bool plrPlayerMgr::UpdateLoad(int slot, int lod, bool isWaiting) {
         }
         uint8_t* const buffer = static_cast<uint8_t*>(load->m_buffer);
         const ResourceHeader* const header = reinterpret_cast<const ResourceHeader*>(buffer);
-        stream.m_pPlayer = reinterpret_cast<PlayerView*>(buffer + kResourceHeaderSize);
+        stream.m_pPlayer = reinterpret_cast<pongPlayer*>(buffer + kResourceHeaderSize);
         const rage::datResourceMap map(stream.m_pPlayer, SwapBigEndian(header->m_fileBase) + kResourceHeaderSize,
                                        SwapBigEndian(header->m_size));
         if (stream.m_pPlayer != nullptr) {
-            pongPlayer_PlaceResource(PlayerOf(stream.m_pPlayer), &map);
+            new (stream.m_pPlayer) pongPlayer(map);
         }
     }
 
     stream.m_bLoading = 0;
-    pongPlayer* const player = PlayerOf(stream.m_pPlayer);
+    pongPlayer* const player = stream.m_pPlayer;
     player->m_pPaddle = g_pPlrPropMgr->m_pPaddles[slot];
     pongPlayer_SetSlot(player, static_cast<uint32_t>(slot));
     if (isWaiting) {
@@ -763,7 +767,7 @@ void plrPlayerMgr::FinishLoad(int slot, int lod) {
     if (m_pPlayers[row] == nullptr) {
         return;
     }
-    const pongCreature* const creature = PlayerOf(m_pPlayers[row])->m_creature;
+    const pongCreature* const creature = m_pPlayers[row]->m_creature;
     const pongCreatureType* const type = creature ? creature->m_type : nullptr;
     void* const drawable = type ? type->m_drawable : nullptr;
     if (drawable == nullptr) {

@@ -59,7 +59,7 @@ const char* const kDrillVariables[hudTrainingHUD::kDrillCount] = {
 
 pongPlayer* GetActivePlayer() {
     const PlayerManagerView* const manager = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
-    return reinterpret_cast<pongPlayer*>(manager->m_pPlayers[manager->m_slotPlayers[0]]);
+    return manager->m_pPlayers[manager->m_slotPlayers[0]];
 }
 
 /** Leaves the value alone if the movie does not have the variable. */

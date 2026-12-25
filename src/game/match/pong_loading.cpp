@@ -3,6 +3,10 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/ball/pong_paddle.hpp"
+#include "game/creature/pong_creature.hpp"
+#include "game/player/pong_player.hpp"
+#include "game/pong_drawable.hpp"
 #include "pong_loading.hpp"
 
 #include "game/match/pong_message_ids.hpp"
@@ -55,7 +59,7 @@ struct DrawBucketManagerView {
 struct BallView {
     struct Model {
         uint8_t m_unk00[0x60];
-        PlayerView::Drawable* m_pDrawable;  // +0x60
+        pongDrawable* m_pDrawable;  // +0x60
     };
 
     uint8_t m_unk00[0x7C];
@@ -78,8 +82,8 @@ Screen* CreateScreen(const char* movie) {
     return screen;
 }
 
-void BindTextures(const PlayerView::Drawable* drawable) {
-    drawable->m_pShaderGroup->BindNamedTextures();
+void BindTextures(const pongDrawable* drawable) {
+    drawable->m_pShaders->BindNamedTextures();
 }
 
 }  // namespace
@@ -262,10 +266,10 @@ void pongLoadingContext::LoadPlayers() {
 /** pongLoadingContext::LoadLevel @ 0x82308008 | size: 0xC8 */
 void pongLoadingContext::LoadLevel() {
     static_cast<lvlLevelMgr*>(g_pLevelMgr)->LoadLevel(g_pGameData->m_level);
-    for (const PlayerView* const player : static_cast<PlayerManagerView*>(g_pPlayerMgr)->m_pPlayers) {
+    for (const pongPlayer* const player : static_cast<PlayerManagerView*>(g_pPlayerMgr)->m_pPlayers) {
         if (player != nullptr) {
-            const PlayerView::CreatureView::Model* const model = player->m_creature->m_pModel;
-            BindTextures(model != nullptr ? model->m_pDrawable : nullptr);
+            const pongCreatureType* const type = player->m_creature->m_type;
+            BindTextures(type != nullptr ? type->m_drawable : nullptr);
             BindTextures(player->m_pPaddle->m_pDrawable);
         }
     }
