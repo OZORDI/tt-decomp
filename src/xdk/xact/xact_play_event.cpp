@@ -114,6 +114,15 @@ void ScheduledEvent::SetScheduled(int32_t isScheduled) {
     m_flags = static_cast<uint8_t>((m_flags & ~kEventScheduled) | (isScheduled != 0 ? kEventScheduled : 0));
 }
 
+/** ScheduledEvent::Reset @ 0x82452250 | size: 0x28 — the event can happen again. */
+void ScheduledEvent::Reset() {
+    m_time = 0;
+    m_earlyEndTime = 0;
+    m_startTime = 0;
+    m_endTime = 0;
+    m_flags &= kEventInWaveList;
+}
+
 /** ScheduledEvent::Finish @ 0x82452378 | size: 0x88 */
 void ScheduledEvent::Finish() {
     if ((m_flags & kEventInWaveList) != 0) {
@@ -188,6 +197,11 @@ void ScheduledEvent::Vary(const WaveVariation* variation) {
         track->SetVolume(static_cast<float>(std::pow(10.0, static_cast<double>(level) * 0.0005)));
     }
     m_flags |= kEventHasVaried;
+}
+
+/** Sound::OnWaveLooped @ 0x82454300 | size: 0x18 */
+void Sound::OnWaveLooped() {
+    CallSlot(m_pCue, kSlotOnSoundLooped, this);
 }
 
 // ── life of the event that plays ────────────────────────────────────────────
