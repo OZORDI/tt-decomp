@@ -12,6 +12,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/debug_log.h"
+#include "rage/math/refined_estimate.hpp"
 
 extern void* AnimSkeletonData_FindBone(void* data, const char* name, unsigned int, unsigned int);  // @ 0x8214B8D8
 
@@ -67,14 +68,14 @@ void fxStringPoint::Update(float timeStep) {
     phVec4& bonePosition = m_pBoneMatrix->row[3];
     phVec4 sway = {};
     if (m_mass > 0.0f) {
-        m_position = m_position + m_velocity * timeStep;
+        m_position = phAddScaled(m_position, m_velocity, timeStep);
         const phVec4 way = m_position - bonePosition;
-        const float distance = sqrtf(phDot3(way, way));
+        const float distance = rage::RefinedLength(phSumProducts(way, way.x, way.y, way.z));
         if (distance > m_maxDistance) {
-            m_position = phScale3(way, 1.0f / distance) * m_maxDistance + bonePosition;
+            m_position = phAddScaled(bonePosition, phScale3(way, rage::RefinedReciprocal(distance)), m_maxDistance);
         }
         const phVec4 force = (bonePosition - m_position) * m_stiffness + m_velocity * -m_damping;
-        m_velocity = m_velocity + phScale3(force, 1.0f / m_mass) * timeStep;
+        m_velocity = phAddScaled(m_velocity, phScale3(force, rage::RefinedReciprocal(m_mass)), timeStep);
 
         if (m_maxDistance > 0.0f) {
             float stretch = distance / m_maxDistance;
