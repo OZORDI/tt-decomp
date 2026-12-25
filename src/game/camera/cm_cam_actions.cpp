@@ -14,7 +14,7 @@
 
 #include <cmath>
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 using rage::cmVec4;
 
 static constexpr float kPi     = 3.1415927f;
@@ -65,7 +65,7 @@ void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);     
 void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // @ 0x820C3BC8, 3x3 only
 void ph_BuildRotationMatrixY(void* outMatrix, float angle);                       // @ 0x820C3F98, 3x3 only
 
-static phMat44* AsPhysicsMatrix(cmMatrix34& matrix) { return reinterpret_cast<phMat44*>(&matrix); }
+static phMat44* AsPhysicsMatrix(Matrix34& matrix) { return reinterpret_cast<phMat44*>(&matrix); }
 
 static float Length(const cmVec4& v) { return rage::RefinedLength(cmDot3(v, v)); }
 
@@ -214,9 +214,9 @@ cmVec4 GetPlatformPosition(const cmBlockUpdateData* pSample) {
 /** GetCameraPosition @ 0x82183220 | size: 0x154 — world position of the camera in the input state. */
 static cmVec4 GetCameraPosition(const cmBlockUpdateData* pSample) {
     const cmVec4 offset = ReadPosition(pSample->m_pInput, CAM_SLOT_CRANE_X);
-    cmMatrix34 platform;
+    Matrix34 platform;
     platform.Identity();
-    cmMatrix34 turn;
+    Matrix34 turn;
     ph_BuildRotationMatrixY(&turn, GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_BEARING));
     Matrix_MultiplyColumns(AsPhysicsMatrix(platform), AsPhysicsMatrix(turn));
     platform.m_aRows[3] = GetPlatformPosition(pSample);
@@ -499,7 +499,7 @@ void All_TwoPointAlignment(cmBlockUpdateData* pSample, cmSimpleAction* pAction) 
     const cmVec4 toFar = farPoint - nearPoint;
     // One vector for the axis and then for the turned line, as in the original: only x, y and z are replaced.
     cmVec4 line = Normalize(Cross(toFar, {0.0f, 1.0f, 0.0f, 0.0f}));
-    cmMatrix34 rotation;
+    Matrix34 rotation;
     Matrix_FromAxisAngle(AsPhysicsMatrix(rotation), &line.x, -pitch);
     rotation.m_aRows[3] = {};
     TransformPoint3x4(&line.x, &toFar.x, &rotation.m_aRows[0].x);

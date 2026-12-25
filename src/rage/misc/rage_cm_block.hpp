@@ -38,7 +38,7 @@ struct cmBlockUpdateData {
     atArray<cmProbe>*     m_pProbes = nullptr;              // +0x10
     cmReporterTable*      m_pReporters = nullptr;           // +0x14
     cmCachedOperatorList* m_pCachedOperators = nullptr;     // +0x18
-    const cmMatrix34*     m_pMatrix = nullptr;              // +0x1C  how the platform moved, or null
+    const Matrix34*     m_pMatrix = nullptr;              // +0x1C  how the platform moved, or null
     uint32_t              m_flags = 0;                      // +0x20  bits set by All_StartBehindPlayer (0) and
                                                             //        All_TransBearingToHead_MovePlatform (1)
     uint32_t              m_allSlots = 0xFFFFFFFF;          // +0x24  one bit for each value of the output

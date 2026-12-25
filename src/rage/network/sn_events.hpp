@@ -233,7 +233,7 @@ struct EvtFindSessionCancel final : snEventType<EvtFindSessionCancel> {
 
 struct EvtFindSessionSyslink final : snEventType<EvtFindSessionSyslink, hsmEvent> {
     static constexpr const char* kName = "EvtFindSessionSyslink";
-    EvtFindSessionSyslink(int32_t interval, int32_t attempts, const netBitBuffer* data)
+    EvtFindSessionSyslink(int32_t interval, int32_t attempts, const datBitBuffer* data)
         : m_interval(interval), m_attempts(attempts) { m_data.Set(data); }
 
     int32_t m_interval;     // +0x0C  between two requests, in milliseconds
@@ -308,7 +308,7 @@ struct EvtCreateSucceeded final : snEventType<EvtCreateSucceeded> {
 
 struct EvtJoin final : snEventType<EvtJoin, hsmEvent> {
     static constexpr const char* kName = "EvtJoin";
-    EvtJoin(snGamer* gamer, int32_t slotType, bool includesPrivate, const netBitBuffer* data)
+    EvtJoin(snGamer* gamer, int32_t slotType, bool includesPrivate, const datBitBuffer* data)
         : m_pGamer(gamer), m_slotType(slotType), m_includesPrivate(includesPrivate) {
         m_data.Set(data);
     }

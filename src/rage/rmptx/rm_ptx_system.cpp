@@ -145,7 +145,7 @@ void rmPtxSystem::Emit(int count, float seconds) {
 }
 
 /** rmPtxSystem::Emit @ 0x8242A610 | size: 0x1A4 */
-void rmPtxSystem::Emit(int count, const rage::cmMatrix34& matrix, float seconds) {
+void rmPtxSystem::Emit(int count, const rage::Matrix34& matrix, float seconds) {
     if (m_pBirth == nullptr) {
         return;
     }

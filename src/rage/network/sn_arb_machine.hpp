@@ -22,7 +22,7 @@ public:
     void OnEnter() override;                                           // [14] @ 0x823F32B8
     void OnExit() override;                                            // [15] @ 0x823F34A8
     void OnNotify(rlSession* session, rlSession::NotifyCode code, void* argument);   // @ 0x823F3918
-    uint32_t OnMessage(const rlPeerDescriptor& from, int connection, netBitBuffer& message);   // @ 0x823F36D0
+    uint32_t OnMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);   // @ 0x823F36D0
 
 private:
     static constexpr int kMaxPeers = 32;

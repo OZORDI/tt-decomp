@@ -23,7 +23,7 @@
 
 int GetSlotCharacter(int slot);                          // @ 0x821C9B70
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 namespace {
 
@@ -46,7 +46,7 @@ bool WasLastHitBy(int playerIndex) {
 
 /** Uses a message and passes it on to the spectators. Several parts of OnMessage. */
 template <class Message>
-void SinglesNetworkClient::UseAndRelay(netBitBuffer& buffer, int flags) {
+void SinglesNetworkClient::UseAndRelay(datBitBuffer& buffer, int flags) {
     const PooledMessage<Message> message;
     message->Read(buffer);
     message->Use();
@@ -55,7 +55,7 @@ void SinglesNetworkClient::UseAndRelay(netBitBuffer& buffer, int flags) {
 
 /** Drops a message about the movement that comes after a later one. Two parts of OnMessage. */
 template <class Message>
-void SinglesNetworkClient::RelayAndUseMovement(netBitBuffer& buffer) {
+void SinglesNetworkClient::RelayAndUseMovement(datBitBuffer& buffer) {
     const uint16_t number = buffer.GetHeaderSequence();
     if (static_cast<int16_t>(number - m_lastMovement) <= 0) {
         return;
@@ -70,7 +70,7 @@ void SinglesNetworkClient::RelayAndUseMovement(netBitBuffer& buffer) {
 // ── Ball ────────────────────────────────────────────────────────────────────
 
 /** SinglesNetworkClient::OnHitData @ 0x82395590 | size: 0x1BC */
-int SinglesNetworkClient::OnHitData(netBitBuffer& buffer) {
+int SinglesNetworkClient::OnHitData(datBitBuffer& buffer) {
     if (m_connection == kNoConnection || !m_hasMatchTime) {
         return kNoPlayer;
     }
@@ -128,7 +128,7 @@ void SinglesNetworkClient::AddHitMessage(bool isHomePlayer, float hitTime) {
 }
 
 /** SinglesNetworkClient::HandleBallHitMessage @ 0x82395750 | size: 0x1C8 */
-void SinglesNetworkClient::HandleBallHitMessage(netBitBuffer& buffer) {
+void SinglesNetworkClient::HandleBallHitMessage(datBitBuffer& buffer) {
     const PooledMessage<BallHitMessage> message;
     message->Read(buffer);
     if (!message->CanUse() || WasLastHitBy(PlayerIndexOf(message->m_playerIndex))) {
@@ -156,7 +156,7 @@ void SinglesNetworkClient::HandleBallHitMessage(netBitBuffer& buffer) {
  * The swing has to wait if the ball has not been hit by the player before, see
  * UsePendingSwing. A swing that waits already is lost with its message.
  */
-int SinglesNetworkClient::OnSwingStarted(netBitBuffer& buffer) {
+int SinglesNetworkClient::OnSwingStarted(datBitBuffer& buffer) {
     rage_DebugLog("HandleSwingStartMessage %s", PongNet::Get()->FormatCurrentTime(kMatchClock));
     SwingStartedMessage* message = SwingStartedMessage::Allocate();
     message->Read(buffer);
@@ -188,7 +188,7 @@ void SinglesNetworkClient::UsePendingSwing() {
 // ── Serve and player ────────────────────────────────────────────────────────
 
 /** Part of OnMessage */
-void SinglesNetworkClient::OnPlayerUpdate(netBitBuffer& buffer) {
+void SinglesNetworkClient::OnPlayerUpdate(datBitBuffer& buffer) {
     constexpr int kImportantParts = 0x7C;   // see SendPlayerState
 
     const PooledMessage<PlayerUpdateMessage> message;
@@ -198,7 +198,7 @@ void SinglesNetworkClient::OnPlayerUpdate(netBitBuffer& buffer) {
 }
 
 /** Uses the serve, or keeps it until the player is ready for it. Part of OnMessage. */
-void SinglesNetworkClient::OnServeStarted(netBitBuffer& buffer) {
+void SinglesNetworkClient::OnServeStarted(datBitBuffer& buffer) {
     constexpr int kServing = 3;   // play mode
 
     m_ballOwner.OnEvent(NetBallOwner::kServeReceived);
@@ -223,7 +223,7 @@ void SinglesNetworkClient::OnServeStarted(netBitBuffer& buffer) {
 }
 
 /** Allows the serve here at the time when the answer arrives there. Part of OnMessage. */
-void SinglesNetworkClient::OnRemoteServeReady(netBitBuffer& buffer) {
+void SinglesNetworkClient::OnRemoteServeReady(datBitBuffer& buffer) {
     const PooledMessage<RemoteServeReadyMessage> ready;
     ready->Read(buffer);
     const int roundTrip = GetPing(m_connection) + ready->m_pingMs;
@@ -241,7 +241,7 @@ void SinglesNetworkClient::OnRemoteServeReady(netBitBuffer& buffer) {
 }
 
 /** Part of OnMessage */
-void SinglesNetworkClient::OnServeUnlock(netBitBuffer& buffer) {
+void SinglesNetworkClient::OnServeUnlock(datBitBuffer& buffer) {
     NetTimedMessageSortedQueue* clock = GetClock();
     if (FindPending<ServeUnlockMessage>(*clock) != nullptr) {
         RemovePending<ServeUnlockMessage>(clock);
@@ -256,7 +256,7 @@ void SinglesNetworkClient::OnServeUnlock(netBitBuffer& buffer) {
 }
 
 /** Messages about the players and the ball. True if it is one of them. Part of OnMessage. */
-bool SinglesNetworkClient::OnPlayerMessage(int32_t type, netBitBuffer& buffer, int* hitPlayer) {
+bool SinglesNetworkClient::OnPlayerMessage(int32_t type, datBitBuffer& buffer, int* hitPlayer) {
     // Most of these mean nothing before the clocks of the machines agree.
     if (type == HitDataMessage::s_type.m_id) {
         *hitPlayer = OnHitData(buffer);
@@ -310,7 +310,7 @@ bool SinglesNetworkClient::OnPlayerMessage(int32_t type, netBitBuffer& buffer, i
 // ── State and data ──────────────────────────────────────────────────────────
 
 /** False if the machines are being synchronised. Part of OnMessage. */
-bool SinglesNetworkClient::OnStateSyncRequest(int connection, netBitBuffer& buffer) {
+bool SinglesNetworkClient::OnStateSyncRequest(int connection, datBitBuffer& buffer) {
     const PooledMessage<StateSyncRequestMessage> message;
     message->Read(buffer);
     const float delay = static_cast<float>(message->m_pingMs + GetPing(connection)) * kHalfMillisecond;
@@ -332,7 +332,7 @@ bool SinglesNetworkClient::OnStateSyncRequest(int connection, netBitBuffer& buff
 }
 
 /** Part of OnMessage */
-void SinglesNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer) {
+void SinglesNetworkClient::OnDataRequest(int connection, datBitBuffer& buffer) {
     if (IsGameLoading(false)) {
         RefuseDataRequest(*this, connection);
         return;
@@ -354,7 +354,7 @@ void SinglesNetworkClient::OnLoadingStateRequest(int connection) {
 }
 
 /** Part of OnMessage */
-void SinglesNetworkClient::OnLoadingStateResponse(netBitBuffer& buffer) {
+void SinglesNetworkClient::OnLoadingStateResponse(datBitBuffer& buffer) {
     const PooledMessage<LoadingStateResponseMessage> message;
     message->Read(buffer);
     if (message->m_loadingState == PongNet::kLoadingWaiting || message->m_loadingState == PongNet::kLoadingDone) {
@@ -390,7 +390,7 @@ void SinglesNetworkClient::OnLoadDataQuery() {
 }
 
 /** Messages about the state and the data of the game. True if it is one. Part of OnMessage. */
-bool SinglesNetworkClient::OnSyncMessage(int32_t type, int connection, netBitBuffer& buffer, int* result) {
+bool SinglesNetworkClient::OnSyncMessage(int32_t type, int connection, datBitBuffer& buffer, int* result) {
     if (type == StateSyncRequestMessage::s_type.m_id) {
         if (!OnStateSyncRequest(connection, buffer)) {
             *result = kNotHandled;
@@ -449,7 +449,7 @@ void SinglesNetworkClient::UsePendingEmote() {
 
 /** SinglesNetworkClient::OnSpectatorConnectRequest @ 0x82395B40 | size: 0x250 */
 void SinglesNetworkClient::OnSpectatorConnectRequest(const rage::rlPeerDescriptor* /*from*/, int connection,
-                                                     netBitBuffer& /*buffer*/) {
+                                                     datBitBuffer& /*buffer*/) {
     Gamer* gamer = g_pLiveManager->FindGamerWithConnection(connection);
     if (gamer != nullptr && CanAddSpectator(gamer, connection)) {
         AddSpectatorConnection(gamer);
@@ -489,7 +489,7 @@ bool SinglesNetworkClient::CanAddSpectator(Gamer* gamer, int connection) const {
 }
 
 /** Part of OnMessage */
-void SinglesNetworkClient::OnGameEventRelay(netBitBuffer& buffer) {
+void SinglesNetworkClient::OnGameEventRelay(datBitBuffer& buffer) {
     const PooledMessage<InternalMessageRelay> message;
     message->Read(buffer);
     SendToSpectators(*message, 0);
@@ -510,7 +510,7 @@ void SinglesNetworkClient::OnConnectionClosed(int connection) {
 
 /** Messages about the match and its spectators. True if it is one. Part of OnMessage. */
 bool SinglesNetworkClient::OnMatchMessage(int32_t type, const rage::rlPeerDescriptor* from, int connection,
-                                          netBitBuffer& buffer) {
+                                          datBitBuffer& buffer) {
     if (type == SkipReplayMessage::s_type.m_id) {
         const PooledMessage<SkipReplayMessage> message;
         message->Read(buffer);
@@ -552,7 +552,7 @@ bool SinglesNetworkClient::OnMatchMessage(int32_t type, const rage::rlPeerDescri
 }
 
 /** SinglesNetworkClient::OnMessage @ 0x82394268 | size: 0x1328 */
-int SinglesNetworkClient::OnMessage(const rage::rlPeerDescriptor* from, int connection, netBitBuffer& buffer) {
+int SinglesNetworkClient::OnMessage(const rage::rlPeerDescriptor* from, int connection, datBitBuffer& buffer) {
     const int32_t type = buffer.GetMessageType();
     const bool wasOwner = m_ballOwner.m_isOwner;
     if (OnMessageBase(from, connection, buffer) == kHandled) {

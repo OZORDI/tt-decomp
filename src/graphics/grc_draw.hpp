@@ -18,4 +18,4 @@ void grcDrawLine(const rage::cmVec4& start, const rage::cmVec4& end, uint32_t co
 void grcDrawCircle(float radius, const rage::cmVec4& center, const rage::cmVec4& axisX, const rage::cmVec4& axisY);
 
 /** Edges of a box around the origin of a matrix, which becomes the world matrix. @ 0x821525F8 */
-void grcDrawBox(const rage::cmVec4& size, const rage::cmMatrix34& matrix, uint32_t color);
+void grcDrawBox(const rage::cmVec4& size, const rage::Matrix34& matrix, uint32_t color);

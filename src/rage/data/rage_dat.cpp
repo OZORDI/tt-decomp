@@ -5,6 +5,7 @@
 
 #include "rage_dat.hpp"
 
+#include "game/network/net_io_bit_buffer.hpp"
 #include "platform/host_thread.h"
 #include "rage/rage_allocator.h"
 

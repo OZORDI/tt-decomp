@@ -294,5 +294,5 @@ private:
     /** Notes who has left the match and that the number of spectators has changed. @ 0x822F5198 */
     void OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification);
     /** A combination of rage::netMessageResult. @ 0x822F53F0 */
-    uint32_t OnNetMessage(const rage::rlPeerDescriptor& from, int connection, rage::netBitBuffer& message);
+    uint32_t OnNetMessage(const rage::rlPeerDescriptor& from, int connection, rage::datBitBuffer& message);
 };

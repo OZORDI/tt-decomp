@@ -227,7 +227,7 @@ void snLeaveMachine::snHsmRequestingLeave::snHsmWaitingForReply::OnEnter() {
 /** snHsmWaitingForReply::OnMessage @ 0x823F1EA0 | size: 0x1E0, called by 0x823F2150 */
 uint32_t snLeaveMachine::snHsmRequestingLeave::snHsmWaitingForReply::OnMessage(const rlPeerDescriptor& from,
                                                                                int connection,
-                                                                               netBitBuffer& message) {
+                                                                               datBitBuffer& message) {
     if (connection < 0 || !from.IsSameConsole(m_pSession->GetHostAddress()) ||
         !IsMessage(message, g_snNetMsgLeaveReplyType)) {
         return kMessageIgnored;

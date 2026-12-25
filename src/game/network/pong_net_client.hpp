@@ -19,12 +19,13 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_state_machine.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/network/sn_connection_manager.hpp"
 
 class gmLogic;
 
 /** NetworkClient — vtable @ 0x8206C3F4 */
-class NetworkClient {
+class NetworkClient : public rage::datBase {
 public:
     static constexpr int kNoConnection = -1;
 
@@ -39,20 +40,20 @@ public:
     /** Result of OnMessage. */
     enum MessageResult : int { kNotHandled = 0, kHandled = 2 };
 
-    virtual ~NetworkClient();                                  // [0] @ 0x8239A650, 0x8239A6A0
+    ~NetworkClient() override;                                 // [0] @ 0x8239A650, 0x8239A6A0
     /** A state that is set stays until Reset. The body is shared by the derived classes. */
     virtual bool SetState(int state) = 0;                      // [1]
     virtual void Update() = 0;                                 // [2]
     virtual void Reset() = 0;                                  // [3]
     virtual uint32_t GetEventGroups() const = 0;               // [4] bits as in g_messageSinkGroups
     virtual bool OnEvent(const pongGameEvent& event) = 0;      // [5]
-    virtual int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::netBitBuffer& buffer) = 0;   // [6]
-    virtual void OnMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}        // [7]
-    virtual void OnForceMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}   // [8]
+    virtual int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) = 0;   // [6]
+    virtual void OnMatchTimeSync(rage::datBitBuffer& /*buffer*/, int /*connection*/) {}        // [7]
+    virtual void OnForceMatchTimeSync(rage::datBitBuffer& /*buffer*/, int /*connection*/) {}   // [8]
 
     /** Calls OnMessage. Its address is in m_messageHandler. @ 0x823A8408 and 0x823A83F8, body @ 0x823A9B10 */
     static uint32_t DispatchMessage(void* client, const rage::rlPeerDescriptor* from, int connection,
-                                    rage::netBitBuffer* buffer);
+                                    rage::datBitBuffer* buffer);
 
     bool IsHost() const { return m_state == kHost; }           // @ 0x8239A8B8
     /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
@@ -148,8 +149,8 @@ public:
     LogicNetworkClient();                                      // @ 0x8239A8D8
     ~LogicNetworkClient() override;                            // [0] @ 0x8239A9E8, 0x8239AA38
 
-    void OnMatchTimeSync(rage::netBitBuffer& buffer, int connection) override;        // [7]  @ 0x8239B4F8
-    void OnForceMatchTimeSync(rage::netBitBuffer& buffer, int connection) override;   // [8]  @ 0x8239B420
+    void OnMatchTimeSync(rage::datBitBuffer& buffer, int connection) override;        // [7]  @ 0x8239B4F8
+    void OnForceMatchTimeSync(rage::datBitBuffer& buffer, int connection) override;   // [8]  @ 0x8239B420
     virtual void QueryLoadingState() {}                        // [9]
     virtual void SendForceMatchTimeSync(int connection);       // [10] @ 0x8239AD40
     virtual void RequestMatchTimeSync(int connection);         // [11] @ 0x8239ADC0
@@ -160,8 +161,8 @@ public:
     virtual void SetDelayedMatchTime(bool force, const netClockTime& time, float delay);   // [16] @ 0x8239B030
     virtual void SetMatchTime(bool force, const netClockTime& time);                       // [17] @ 0x8239B000
     virtual void ResetMatchTime();                             // [18] @ 0x8239B080
-    virtual void OnMatchTimeSyncRequest(rage::netBitBuffer& buffer, int connection);       // [19] @ 0x8239B0D0
-    virtual void OnMatchTimeSyncRequestEx(rage::netBitBuffer& buffer, int connection);     // [20] @ 0x8239B1F0
+    virtual void OnMatchTimeSyncRequest(rage::datBitBuffer& buffer, int connection);       // [19] @ 0x8239B0D0
+    virtual void OnMatchTimeSyncRequestEx(rage::datBitBuffer& buffer, int connection);     // [20] @ 0x8239B1F0
     virtual void OnReservedAfterSyncRequest() {}               // [21] no caller found, purpose unknown
 
     /**
@@ -185,7 +186,7 @@ protected:
     bool SetStateBase(int state);                              // @ 0x8239AAB0
     void ResetBase();                                          // @ 0x8239AB18
     bool OnEventBase(const pongGameEvent& event);              // @ 0x8239A718
-    int  OnMessageBase(const rage::rlPeerDescriptor* from, int connection, rage::netBitBuffer& buffer);   // @ 0x8239ABD8
+    int  OnMessageBase(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer);   // @ 0x8239ABD8
 
     NetBallOwner m_ballOwner;                // +0x24
     gmLogic*         m_pGameLogic = nullptr;     // +0x34
