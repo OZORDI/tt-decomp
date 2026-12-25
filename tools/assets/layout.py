@@ -273,6 +273,9 @@ class Layouts:
                 else:
                     yield from self.shape(m["type"], offset + m["offset"])
 
+    def offset(self, name, member):
+        return next(m["offset"] for m in self.classes[name]["members"] if m["name"] == member)
+
     def digest(self, name):
         """Changes when the layout of the class, or of a class inside it, changes; not when something gets another name."""
         return hashlib.sha256(json.dumps([self.size(["class", name]), *self.shape(["class", name])]).encode()).hexdigest()[:16]

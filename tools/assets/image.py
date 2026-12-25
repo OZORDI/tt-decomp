@@ -38,6 +38,9 @@ class Image:
                     self.problems[f"{region.user} and {last.user} overlap"] += 1
                 continue
             size = region.size if region.kind[0] in LOOSE else self.host.size(self._other(region.kind)) * region.count
+            if region.kind[0] == "class" and region.kind[1] in rules.TAILS:
+                first, end = self.r.tail(region.address, region.kind[1])
+                size = max(size, self.host.offset(region.kind[1], rules.TAILS[region.kind[1]]) + end - first)
             alignment = 16 if region.address % 16 == 0 else 1 if region.kind[0] == "text" else 2 if region.kind[0] == "actions" else 8
             at = (at + alignment - 1) // alignment * alignment
             self.placed.append((region, at))
@@ -145,6 +148,11 @@ class Image:
             if region.kind[0] == "actions":             # only the counter is a number of the console
                 self.memory[out:out + 2] = source[1::-1]
             return
+        if region.kind[0] == "class" and region.kind[1] in rules.TAILS:
+            first, end = self.r.tail(region.address, region.kind[1])
+            place = out + self.host.offset(region.kind[1], rules.TAILS[region.kind[1]])
+            self.memory[place:place + end - first] = source[first:end]
+            source = source[:self.console.size(region.kind)]
         a, b, n = self.console.size(region.kind), self.host.size(self._other(region.kind)), region.count
         source, target = source.reshape(n, a), self.memory[out:out + b * n].reshape(n, b)
         plain, fields, pointers = self.plan(region.kind)

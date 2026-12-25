@@ -159,6 +159,8 @@ class Resource:
             size = self.layouts.size(kind) * count
             if kind[0] == "class" and kind[1] in rules.SIZES:
                 size = rules.SIZES[kind[1]]                     # one object, never an array
+            if kind[0] == "class" and kind[1] in rules.TAILS:   # as well
+                size = max(size, self.tail(address, kind[1])[1])
         if address + size > self.base + self.size or count < 0:
             self.problems[f"{user}: {count} x {describe(kind)} do not fit into the file"] += 1
             return
@@ -257,7 +259,8 @@ class Resource:
                         self.follow(self.links[at], rule, numbers, user)
                     continue
                 self.links[address + offset] = self.value(address + offset, kind)
-                self.follow(self.value(address + offset, kind), rule, numbers, user)
+                if self.follow(self.value(address + offset, kind), rule, numbers, user) == 0:
+                    self.links[address + offset] = 0            # an array without elements
             elif kind[0] == "base" or kind == ["class", "rage::phClothArray"]:
                 self.links[address + offset] = 0
 
@@ -301,6 +304,11 @@ class Resource:
                 raise ValueError(f"a shape has command {command}")
             at += 4 * {1: 2 + 2 * number, 2: 2 + 2 * number, 3: 3, 4: 2, 5: 2, 6: 2 + 4 * number, 7: 2 + 2 * number}[command]
 
+    def tail(self, address, name):
+        """rules.TAILS: where the text begins and ends, from the start of the object."""
+        first = self.layouts.offset(name, rules.TAILS[name])
+        return first, self.data.index(b"\0", address - self.base + first) + 1 - (address - self.base)
+
     def shape_words(self, address):
         return (list(self._shape(address))[-1][2] - address) // 4 + 1
 
@@ -322,6 +330,7 @@ class Resource:
         kind, count = parse(rule, {**numbers, "of": self.members, "vertices": self.vertices, "shape_words": self.shape_words,
                                        "shape_lines": self.shape_lines, "text_words": self.text_words})
         self.add(target, kind, count, user)
+        return count
 
 
 def texture_words(o):

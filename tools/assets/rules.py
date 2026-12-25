@@ -177,6 +177,12 @@ POINTERS = {
 # in the files are 0x30 bytes apart, and the library code 0x82357E68 reads up to +0x27.
 SIZES = {"D3DResource": 0x28}
 
+# Classes that end with a text of any length: the object goes on behind the end of the class.
+TAILS = {"rage::swfFONT": "m_name"}
+
+# Classes whose memory is taken with the size in the file, which may become larger: rage_LoadResource. Others have a fixed buffer.
+GROWING = ("rage::swfFILE",)
+
 # The class that an object really has: a number in it, and the class for each number.
 _BOUNDS = {0: "Sphere", 1: "Capsule", 2: "Box", 3: "Geometry", 4: "Octree", 5: "Quadtree", 6: "OTGrid", 7: "Ribbon", 8: "Surface",
            9: "Composite", 13: "TaperedCapsule"}

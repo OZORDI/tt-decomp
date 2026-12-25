@@ -38,7 +38,7 @@ ROOTS = [
     (r"resource/table/", "lvlTable"),
     (r"resource/flash/", "rage::swfFILE"),
 ]
-RULES = hashlib.sha256(json.dumps([rules.POINTERS, rules.CLASSES, rules.SIZES], sort_keys=True, default=str).encode()).hexdigest()[:16]
+RULES = hashlib.sha256(json.dumps([rules.POINTERS, rules.CLASSES, rules.SIZES, rules.TAILS], sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
 def root_of(path):
@@ -65,7 +65,7 @@ class Converter:
         image = Image(Resource(data, self.console, root_of(path)), self.host)
         if image.problems:
             raise ValueError("; ".join(f"{text} ({n})" for text, n in image.problems.most_common(3)))
-        if image.size > len(data):
+        if image.size > len(data) and root_of(path) not in rules.GROWING:
             raise ValueError(f"the converted file has {image.size} bytes, the original {len(data)}: the game's buffer may be too small")
         if self.check:
             from .check import Check

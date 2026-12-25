@@ -224,6 +224,9 @@ class Check:
         end = self.r.base + 0x20
         for region, to in sorted(self.image.placed, key=lambda p: p[1]):
             size = region.size if region.kind[0] in LOOSE else self.sizes[describe(region.kind)] * region.count
+            if region.kind[0] == "class" and region.kind[1] in rules.TAILS:
+                first, last = self.r.tail(region.address, region.kind[1])
+                size = max(size, self.offsets[describe(region.kind)][first] + last - first)
             if to < end:
                 self.fail("two objects at the same place", f"{region.user} at 0x{to:X}")
             end = to + size
@@ -266,7 +269,13 @@ class Check:
             self.counts["texts"] += 1
             return
         name, size, n = describe(region.kind), self.console.size(region.kind), region.count
-        source = np.frombuffer(r.data, np.uint8, region.size, at)
+        if region.kind[0] == "class" and region.kind[1] in rules.TAILS:
+            first, last = r.tail(region.address, region.kind[1])
+            place = to - r.base + self.offsets[name][first]
+            if r.data[at + first:at + last] != self.memory[place:place + last - first]:
+                self.fail("the text at the end is different", region.user)
+            self.counts["texts"] += 1
+        source = np.frombuffer(r.data, np.uint8, min(region.size, size * n), at)
         if len(source) < size * n:                              # rules.SIZES: the rest is zero
             source = np.concatenate([source, np.zeros(size * n - len(source), np.uint8)])
         source = source.reshape(n, size)
