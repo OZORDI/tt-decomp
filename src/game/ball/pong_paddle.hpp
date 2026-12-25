@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "game/pong_draw_bucket.hpp"
+#include "platform/layout.h"
 #include "rage/data/resource_map.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
@@ -41,5 +42,5 @@ public:
     uint8_t          m_isSilhouette;                    // +0x121
     uint8_t          m_hasJumped[kFrameCount];          // +0x122  no motion blur in this frame
 };
-static_assert(sizeof(void*) != 4 || offsetof(pongPaddle, m_matrix) == 0x20, "pongPaddle layout");
-static_assert(sizeof(void*) != 4 || offsetof(pongPaddle, m_hasJumped) == 0x122, "pongPaddle layout");
+TT_ASSERT_OFFSET(pongPaddle, m_matrix, 0x20);
+TT_ASSERT_OFFSET(pongPaddle, m_hasJumped, 0x122);

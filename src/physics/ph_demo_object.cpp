@@ -12,6 +12,7 @@
 
 #include "game/pong_drawable.hpp"
 #include "graphics/grc_texture.hpp"
+#include "platform/layout.h"
 #include "rage/data/resource_map.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 
@@ -28,7 +29,7 @@ extern int32_t g_loadedVertexCount;      // @ 0x825EAB84
 
 namespace {
 
-static_assert(sizeof(void*) != 4 || sizeof(pongDrawable) == 0x120);
+TT_ASSERT_SIZE(pongDrawable, 0x120);
 const int kTokenSize = 0x100;
 
 /** Writes the rotation of an identity matrix (not its w lanes) and a zero translation. */

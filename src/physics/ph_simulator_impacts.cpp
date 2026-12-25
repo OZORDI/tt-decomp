@@ -403,12 +403,14 @@ phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, const uint32_t
     for (int32_t i = 0; i < instanceCount; i++) {
         phInst* inst = phGuestPtr<phInst>(instances[i]);
 
-        // The original logs when a composite has more parts than fit.
         int partCount = 1;
         const phBound* bound = inst->Bound();
         if (bound->m_type == PH_BOUND_COMPOSITE) {
             partCount = static_cast<const phBoundComposite*>(bound)->CountComponents();
             if (partCount > kMaxBreakableParts) {
+                // The message names half of the real limit.
+                rage_DebugLog("phSimulator::FindWeakestInst(): Maximum number of breakable components %d exceeded: %d",
+                              kMaxBreakableParts / 2, partCount);
                 partCount = kMaxBreakableParts;
             }
         }
