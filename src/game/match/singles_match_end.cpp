@@ -19,6 +19,7 @@
 #include "rage/time_manager.hpp"
 #include "ui/hud_match.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern hudHUD* g_pMatchHud;                     // @ 0x82606610
@@ -103,7 +104,7 @@ void gmLogicSinglesMatch::statePostGame::OnMessage(const pongMessage* message) {
     }
     m_isFinished = true;
     int32_t controller;
-    Message_ReadArguments(message, "i", &controller);
+    message->ReadArguments("i", &controller);
     if (controller >= 0 && controller < 4) {
         rage_DebugLog("Pushing Unlock Context for user %d", controller);
         g_pUnlockContext->Show(controller);

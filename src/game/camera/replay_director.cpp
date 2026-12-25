@@ -21,13 +21,13 @@
 #include "rage/sys_param.hpp"
 #include "replay_data.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/pong_message.hpp"
 
 extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  the gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
 extern uint8_t  g_swapNearFar;               // @ 0x826064CC
 
-int  GetPlayerID(void* pMessage, uint32_t reportError);      // @ 0x8225E408
 
 sysParam PARAM_alwaysreplay("alwaysreplay");                     // @ 0x825D1D00
 sysParam PARAM_replaybuffermax("replaybuffermax");               // @ 0x825D1D14
@@ -68,7 +68,7 @@ int32_t GetSideOfPlayer(int32_t playerId) {
 }
 
 int32_t GetSideOfSender(const pongMessage& message) {
-    return GetSideOfPlayer(GetPlayerID(const_cast<pongMessage*>(&message), 1));
+    return GetSideOfPlayer(message.GetPlayerID());
 }
 
 /** Before the last step. */
@@ -122,7 +122,7 @@ void pongCSReplayDirector::Process(const pongMessage* pMessage) {
     if (id == msgGame::kExitReplay) {
         GetCineCamMgr()->SetRequest(pongCineCamMgr::kStop);
     } else if (id == msgGame::kRallyCount) {
-        Message_ReadArguments(pMessage, "i", &m_rallyCount);
+        pMessage->ReadArguments("i", &m_rallyCount);
     } else if (id == msgGame::kServeLet || id == msgGame::kPointScoredA || id == msgGame::kPointScoredB ||
                id == msgIntensity::kShowReplay) {
         MarkSegment();
@@ -196,7 +196,7 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
         case msgBall::kHitApex:
             if (isEverythingRecorded) {
                 float position[3];
-                Message_ReadArguments(&message, "fff", &position[0], &position[1], &position[2]);
+                message.ReadArguments("fff", &position[0], &position[1], &position[2]);
                 if (position[1] >= g_activeBallNodePtr->m_popFlyMinHeight) {
                     AddEvent()->SetPopFly(m_lastHitter);
                 }
@@ -205,14 +205,14 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 
         case msgPlyr::kSwingAnimSwing:
             if (isEverythingRecorded) {
-                RecordSwing(GetPlayerID(const_cast<pongMessage*>(&message), 1));
+                RecordSwing(message.GetPlayerID());
             }
             break;
 
         case msgPlyr::kSwingAnimStart: {
             const int32_t player = GetSideOfSender(message);
             float speed;
-            Message_ReadArguments(&message, "f", &speed);
+            message.ReadArguments("f", &speed);
             if (speed > 1.0f && speed < kMaxSwingSpeed) {
                 AddEvent()->SetSwingSpeed(player, speed);
             }
@@ -279,7 +279,7 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
         }
 
         case msgGame::kServeToss: {
-            const int32_t playerId = GetPlayerID(const_cast<pongMessage*>(&message), 1);
+            const int32_t playerId = message.GetPlayerID();
             const bool isPosZ = GetCourtSide(playerId) == 0;
             m_lastHitter = isPosZ;
             const pcrPlayback* const pServe = PlaybackOf(playerId);

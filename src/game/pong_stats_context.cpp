@@ -19,6 +19,7 @@
 #include "game/screen_capture.hpp"
 #include "ui/hud_internal.hpp"
 #include "ui/movies.hpp"
+#include "game/match/pong_message.hpp"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 
@@ -215,7 +216,7 @@ void pongStatsContext::Process(const pongMessage* message) {
         m_bCloseAtOnce = true;
     } else if (message->m_id == msgUI::kStatsChanged) {
         int gamer;
-        Message_ReadArguments(message, "i", &gamer);
+        message->ReadArguments("i", &gamer);
         if (gamer == m_gamer) {
             m_bStatsChanged = true;
         }

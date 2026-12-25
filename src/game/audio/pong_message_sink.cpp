@@ -27,6 +27,7 @@
 #include "rage/game_loop_types.h"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
@@ -41,7 +42,6 @@ extern postPointMgr* g_pPostPointMgr;                    // @ 0x8271A2FC
 extern gameLoop* g_pShell;                               // @ 0x825EAB30
 extern gdInputDataMgr* g_pInputDataMgr;               // @ 0x8271A31C
 
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 namespace {
@@ -85,17 +85,17 @@ int32_t GetOther(int32_t player) {
 
 /** The player a message is about. */
 int32_t GetPlayer(const pongMessage& message) {
-    return Message_GetPlayerID(const_cast<pongMessage*>(&message), 1);
+    return message.GetPlayerID();
 }
 
 const char* ReadString(const pongMessage& message) {
     const char* pString = nullptr;
-    Message_ReadArguments(&message, "s", &pString);
+    message.ReadArguments("s", &pString);
     return pString;
 }
 
 int32_t ReadInteger(const pongMessage& message, int32_t value = 0) {
-    Message_ReadArguments(&message, "i", &value);
+    message.ReadArguments("i", &value);
     return value;
 }
 
@@ -581,7 +581,7 @@ void audMsgSink::OnAudioMessage(const pongMessage& message) {
             constexpr float kMillibels = 5000.0f;
 
             float volume;
-            Message_ReadArguments(&message, "f", &volume);
+            message.ReadArguments("f", &volume);
             const uint32_t level = static_cast<uint32_t>(static_cast<int32_t>((volume - 1.0f) * kMillibels));
             rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemSetReverbVolume, &level, 1);
             break;
@@ -614,7 +614,7 @@ void audMsgSink::OnAudioMessage(const pongMessage& message) {
         case msgAudio::kNetBoredomCallout: {
             int32_t position = -1;  // -1: the announcer
             int32_t cue = -1;
-            Message_ReadArguments(&message, "ii", &position, &cue);
+            message.ReadArguments("ii", &position, &cue);
             if (position == -1) {
                 GetAnnouncer().SayBoredom(cue);
             } else {
@@ -628,7 +628,7 @@ void audMsgSink::OnAudioMessage(const pongMessage& message) {
         case msgAudio::kNetHeckleCallout: {
             int32_t position = -1;
             int32_t cue = -1;
-            Message_ReadArguments(&message, "ii", &position, &cue);
+            message.ReadArguments("ii", &position, &cue);
             GetSpeech().Heckle(position, cue);
             break;
         }
@@ -641,7 +641,7 @@ void audMsgSink::OnAudioMessage(const pongMessage& message) {
         case msgAudio::kFootSideStep: {
             float volume;
             rage::audVector velocity;
-            Message_ReadArguments(&message, "ffff", &volume, &velocity.x, &velocity.y, &velocity.z);
+            message.ReadArguments("ffff", &volume, &velocity.x, &velocity.y, &velocity.z);
             manager.PlayFootstep(GetPlayer(message), volume, velocity, message.m_id);
             break;
         }
@@ -729,7 +729,7 @@ void audMsgSink::OnSceneMessage(const pongMessage& message) {
 
             int32_t player = 0;
             int32_t scene = 0;      // gmLogicSinglesMatch::m_anticipationScene, always 0
-            Message_ReadArguments(&message, "ii", &player, &scene);
+            message.ReadArguments("ii", &player, &scene);
             manager.m_anticipatedPlayer = player;
             manager.m_isAnticipationCamera = true;
             m_hasAnticipationCallout = false;
@@ -992,7 +992,7 @@ void audMsgSink::OnFaceMessage(const pongMessage& message) {
             const int32_t player = GetPlayer(message);
             int32_t flags = 0;
             const char* pCue = nullptr;
-            Message_ReadArguments(&message, "is", &flags, &pCue);
+            message.ReadArguments("is", &flags, &pCue);
             RemoveExtension(pCue);
 
             const postPointDecision& decision =

@@ -13,6 +13,7 @@
 #include "game/pong_controls.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 using namespace matchLogic;
 
@@ -177,7 +178,7 @@ void gmLogicSpectator::OnMessage(const pongMessage* message) {
     case msgNet::kOpponentForfeitSpectatorMode:
         if (IsLocalGamerInMatch() && IsConnected()) {
             int32_t connection;
-            Message_ReadArguments(message, "i", &connection);
+            message->ReadArguments("i", &connection);
             m_forfeit = kOpponentForfeit;
             m_forfeitWinner = connection == m_pClient->m_connection ? 1 : 0;
         }
@@ -185,7 +186,7 @@ void gmLogicSpectator::OnMessage(const pongMessage* message) {
     case msgNet::kOpponentDropSpectatorMode:
         if (IsLocalGamerInMatch()) {
             int32_t winner, isForfeit;
-            Message_ReadArguments(message, "ii", &winner, &isForfeit);
+            message->ReadArguments("ii", &winner, &isForfeit);
             if (isForfeit != 0) {
                 m_forfeit = winner != 0 ? kDroppedSecondWins : kDroppedFirstWins;
                 m_forfeitWinner = winner != 0 ? 1 : 0;
@@ -209,7 +210,7 @@ void gmLogicSpectator::OnMessage(const pongMessage* message) {
         pState->OnMessage(message);
     }
     if (m_pClient != nullptr) {
-        m_pClient->OnEvent(*reinterpret_cast<const pongGameEvent*>(message));
+        m_pClient->OnEvent(*message);
     }
 }
 

@@ -36,7 +36,6 @@ extern int32_t g_lastPointWinner;           // @ 0x825C76B8  the player who won 
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
 extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690  whether the player serves
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                        // @ 0x8225E408
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
 extern void Vector_RotateY(float* vector, float angle);         // @ 0x8223AB70
 
@@ -285,7 +284,7 @@ void pongCutScene::OnMessage(const pongMessage* message) {
             && match->m_controlModes[1] == gdGameData::CONTROL_HUMAN && m_pData->m_skippableBy != -1;
         if (isPlayerChecked) {
             int32_t playerId = 0;
-            Message_ReadArguments(message, "i", &playerId);
+            message->ReadArguments("i", &playerId);
             if (playerId == m_pData->m_skippableBy) {
                 m_isSkipped = true;
             }
@@ -779,7 +778,7 @@ bool pongCSActionCharAnim::IsFinished() {
 /** pongCSActionCharAnim::OnMessage @ 0x8234AB28 | size: 0x88 */
 void pongCSActionCharAnim::OnMessage(const pongMessage* message) {
     if (message->m_id == msgPlyr::kEmoteAnimDone || message->m_id == msgFace::kFaceAlmostDone) {
-        if (Message_GetPlayerID(const_cast<pongMessage*>(message), 1) == m_pData->m_playerId) {
+        if (message->GetPlayerID() == m_pData->m_playerId) {
             m_isAnimationDone = true;
         }
     }

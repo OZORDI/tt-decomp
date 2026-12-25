@@ -183,7 +183,7 @@ void PongNetExhibitionCoordinator::StartSession() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** PongNetExhibitionCoordinator::OnEvent @ 0x823A4258 | size: 0x234 */
-bool PongNetExhibitionCoordinator::OnEvent(const pongGameEvent& event) {
+bool PongNetExhibitionCoordinator::OnEvent(const pongMessage& event) {
     if (PongNetGameModeCoordinator::OnEvent(event)) {
         return true;
     }

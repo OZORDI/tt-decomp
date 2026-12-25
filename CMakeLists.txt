@@ -437,7 +437,6 @@ set(SOURCES
     src/game/network/net_io_bit_buffer.cpp
     src/game/network/net_io_dynamic_cast.cpp
     src/game/network/net_io_message_fields.cpp
-    src/game/network/net_io_misc.cpp
     src/game/network/pong_live_gamers.cpp
     src/game/network/pong_live_manager.cpp
     src/game/network/pong_live_session_events.cpp

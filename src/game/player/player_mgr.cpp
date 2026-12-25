@@ -54,7 +54,6 @@ sysParam g_dirtyPlayerOption("dirtyPlayerAssert");      // @ 0x825CAF18
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
-extern "C" int32_t Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 
 extern "C" void rage_free(void* memory);                // @ 0x820C00C0
 extern "C" void XMemFreeDefault(void* memory, uint32_t attributes);  // @ 0x82566C20
@@ -415,8 +414,8 @@ void plrPlayerMgr::Process(const pongMessage* message) {
         int32_t character = 0;
         int32_t variation = 0;
         int32_t lod = 0;
-        const int slot = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
-        Message_ReadArguments(message, "iii", &character, &variation, &lod);
+        const int slot = message->GetPlayerID();
+        message->ReadArguments("iii", &character, &variation, &lod);
         const int row = m_slotPlayers[slot];
         StopCharacterLoad(this, slot);
         m_requests[row] = { character, variation, lod };

@@ -300,9 +300,9 @@ void RegisterMessageSink(msgMsgSink* sink, uint32_t group) {
     ++g_messageSinkCount;
 }
 
-/** Message_ReadArguments @ 0x8225E998 | size: 0xD0 */
-void Message_ReadArguments(const pongMessage* message, const char* format, ...) {
-    const uint8_t* argument = reinterpret_cast<const uint8_t*>(message) + 4;
+/** pongMessage::ReadArguments @ 0x8225E998 | size: 0xD0 */
+void pongMessage::ReadArguments(const char* format, ...) const {
+    const uint8_t* argument = reinterpret_cast<const uint8_t*>(m_arguments);
 
     va_list outputs;
     va_start(outputs, format);

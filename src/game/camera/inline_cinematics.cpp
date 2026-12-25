@@ -25,12 +25,12 @@
 #include "rage/sys_param.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
+#include "game/match/pong_message.hpp"
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
 
-int  GetPlayerID(void* pMessage, uint32_t reportError);      // @ 0x8225E408
 int  Value_GetSide(const float* pX);                         // @ 0x8216BB88  1: right in the picture, else -1
 int  Value_GetSideWithMargin(const float* pX);               // @ 0x8216BAF0  0: near the middle
 
@@ -78,7 +78,7 @@ int32_t NextVariation(int32_t* pVariation, int32_t count) {
 }
 
 int GetPlayerOf(const pongMessage* pMessage) {
-    return GetPlayerID(const_cast<pongMessage*>(pMessage), 1);
+    return pMessage->GetPlayerID();
 }
 
 bool IsNearPlayer(int player) {
@@ -435,7 +435,7 @@ bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
         }
         case msgPlyr::kExitServeReady: {
             int32_t isAborted = 0;           // guessed from what it does
-            Message_ReadArguments(pMessage, "i", &isAborted);
+            pMessage->ReadArguments("i", &isAborted);
             if (isAborted != 0) {
                 EndSideShift();
             }

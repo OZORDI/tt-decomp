@@ -18,7 +18,6 @@ extern "C" {
 extern "C" void rage_DebugLog(const char* format, ...);       // @ 0x8240E6D0 — debug print, empty in retail
 }
 
-int GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
 
 // ── netBallHitRecord ────────────────────────────────────────────────────────
 
@@ -217,8 +216,8 @@ void NetBallHitManager::AddSwing(int playerIndex, bool isFromHit) {
 }
 
 /** NetBallHitManager::OnEvent @ 0x823CF878 | size: 0x424 */
-bool NetBallHitManager::OnEvent(const pongGameEvent& event) {
-    const auto getPlayer = [&event] { return GetPlayerID(const_cast<pongGameEvent*>(&event), 1); };
+bool NetBallHitManager::OnEvent(const pongMessage& event) {
+    const auto getPlayer = [&event] { return event.GetPlayerID(); };
 
     switch (event.m_id) {
     case msgNet::kServeStarted:

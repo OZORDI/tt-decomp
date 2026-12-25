@@ -18,12 +18,12 @@
 #include "game/player/pong_player.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/pong_message.hpp"
 
 #include <cmath>
 #include <new>
 
 
-extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
 
 extern void*       g_pPlayerMgr;                 // @ 0x82606430
@@ -81,7 +81,7 @@ void SetPosition(phMat44* matrix, const phVec4& position) {
 }
 
 bool IsForPlayer(const pongMessage* message, int32_t playerIndex) {
-    return playerIndex == Message_GetPlayerID(const_cast<pongMessage*>(message), 0);
+    return playerIndex == message->GetPlayerID(false);
 }
 
 /**
@@ -360,7 +360,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
 
     case msgPlyr::kSwingAnimSwing:
         if (IsForPlayer(message, m_playerIndex)) {
-            const int hitter = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
+            const int hitter = message->GetPlayerID();
             switch (reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[hitter].m_hit.m_hitZone) {
             case 2:   // forehand lunge
             case 3:   // forehand far lunge
@@ -385,7 +385,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
     case msgAudio::kIKFanCallout:
         if (g_lookAtPointPlayer == m_playerIndex && m_mode == MODE_OPPONENT &&
             !g_pGameData->m_onFire[m_playerIndex][2].m_isSet) {
-            Message_ReadArguments(message, "fff", &g_lookAtPoint.x, &g_lookAtPoint.y, &g_lookAtPoint.z);
+            message->ReadArguments("fff", &g_lookAtPoint.x, &g_lookAtPoint.y, &g_lookAtPoint.z);
             g_lookAtPoint.y = 2.0f;
             if (wanderer != nullptr) {
                 wanderer->LookAtPoint();

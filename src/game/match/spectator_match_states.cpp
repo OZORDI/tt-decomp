@@ -16,6 +16,7 @@
 #include "graphics/fx_light_shaft.hpp"
 #include "pong_overlays.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 extern void* g_pInlineCinematics;               // @ 0x82606424  pongInlineCinematics
 
@@ -412,7 +413,7 @@ void gmLogicSpectator::statePostPoint::onExitState(int /*nextState*/) {
 void gmLogicSpectator::statePostPoint::OnMessage(const pongMessage* message) {
     if (message->m_id == msgNet::kExitingPostPoint) {
         int32_t isSwipeWanted;
-        Message_ReadArguments(message, "i", &isSwipeWanted);
+        message->ReadArguments("i", &isSwipeWanted);
         Finish(isSwipeWanted != 0);
     }
     if (message->m_id == msgUI::kGameWonComplete) {

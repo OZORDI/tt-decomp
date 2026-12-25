@@ -335,7 +335,7 @@ void fxCrowdManager::OnMessage(const pongMessage* pMessage) {
     case msgCrowd::kCompound: {
         constexpr float kOneSpectator = 1.0f / kArchetypeCount;
         uint32_t bits;
-        Message_ReadArguments(pMessage, "ifff", &bits, &weights[0], &weights[1], &weights[2]);
+        pMessage->ReadArguments("ifff", &bits, &weights[0], &weights[1], &weights[2]);
         count = GetMoods(bits, moods);
         float rest = 1.0f;
         for (int i = 0; i < count; ++i) {

@@ -62,7 +62,6 @@ extern sysParam g_winningScore;                     // @ 0x825CB208  "winningsco
 extern sysParam g_gamesPerMatch;                    // @ 0x825CB21C  "gamespermatch"
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 extern void pongPlayer_Reset(pongPlayer* player, bool isFullReset);     // @ 0x8218BEE0
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408
 
 // Command line option "noplayerdraw": { name, value, ... }.
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
@@ -88,7 +87,7 @@ int PlayerTargets(int slot) {
 
 /** Player that a message is about. */
 int GetPlayer(const pongMessage* message) {
-    return Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
+    return message->GetPlayerID();
 }
 
 /** Nothing is drawn, or the last picture is shown again. */
@@ -205,7 +204,7 @@ void pongLeaderboardContext::Process(const pongMessage* message) {
         m_bCloseAtOnce = true;
     } else if (message->m_id == msgUI::kUserSignedOffline) {
         int32_t controller;
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         if (controller == g_pInputDataMgr->m_activeIndex) {
             m_bCloseAtOnce = true;
         }
@@ -784,7 +783,7 @@ void pongFrontendContext::Process(const pongMessage* message) {
     int32_t argument;
     switch (message->m_id) {
     case msgUI::kChallengeComplete:
-        Message_ReadArguments(message, "i", &argument);
+        message->ReadArguments("i", &argument);
         SetJoiningPlayer(argument);
         break;
     case msgUI::kSettingsLoaded:
@@ -795,18 +794,18 @@ void pongFrontendContext::Process(const pongMessage* message) {
         break;
     case msgUI::kUserSignedIn:
     case msgUI::kUserSignedOut:
-        Message_ReadArguments(message, "i", &argument);
+        message->ReadArguments("i", &argument);
         SignInChanged(argument);
         break;
     case msgUI::kSaveGameLoaded:
-        Message_ReadArguments(message, "i", &argument);
+        message->ReadArguments("i", &argument);
         m_pHud->ShowControllerOptions(argument);
         if (argument == g_pInputDataMgr->m_activeIndex) {
             m_bMustAskToContinue = true;
         }
         break;
     case msgUI::kProfileLoaded:
-        Message_ReadArguments(message, "i", &argument);
+        message->ReadArguments("i", &argument);
         m_gamers[argument].m_bLoaded = true;
         break;
     case msgUI::kJoinFromHudRequested:
@@ -825,7 +824,7 @@ void pongFrontendContext::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kPlayerVarChanged: {
         const int slot = GetPlayer(message);
-        Message_ReadArguments(message, "i", &argument);
+        message->ReadArguments("i", &argument);
         m_pHud->ShowVariations(slot, argument);
         break;
     }
@@ -840,7 +839,7 @@ void pongFrontendContext::Process(const pongMessage* message) {
         break;
     }
     case msgUI::kVibChangedInHUD:
-        Message_ReadArguments(message, "i", &argument);
+        message->ReadArguments("i", &argument);
         m_pHud->ShowVibration(argument);
         break;
     default:
