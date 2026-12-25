@@ -74,7 +74,7 @@ float GetFrameTime();                     // time of the match clock at the star
 float GetHitTimeTolerance();
 
 /** True if NetBallHitManager has a pending hit of this player. */
-bool HasPendingHit(int playerIndex);
+bool BallAlreadyHit(int playerIndex);
 
 /** 0x825C9A2C — 0 and 2 are the values the messages test. Meaning unknown. */
 int GetNetworkMode();

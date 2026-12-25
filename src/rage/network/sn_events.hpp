@@ -231,7 +231,7 @@ struct EvtFindSessionCancel final : snEventType<EvtFindSessionCancel> {
     static constexpr const char* kName = "EvtFindSessionCancel";
 };
 
-struct EvtFindSessionSyslink final : snEventType<EvtFindSessionSyslink> {
+struct EvtFindSessionSyslink final : snEventType<EvtFindSessionSyslink, hsmEvent> {
     static constexpr const char* kName = "EvtFindSessionSyslink";
     EvtFindSessionSyslink(int32_t interval, int32_t attempts, const netBitBuffer* data)
         : m_interval(interval), m_attempts(attempts) { m_data.Set(data); }
@@ -240,7 +240,7 @@ struct EvtFindSessionSyslink final : snEventType<EvtFindSessionSyslink> {
     int32_t m_attempts;     // +0x10
     snGamerData m_data;     // +0x14  from the game, for the hosts
 };
-struct EvtFindSessionOnline final : snEventType<EvtFindSessionOnline> {
+struct EvtFindSessionOnline final : snEventType<EvtFindSessionOnline, hsmEvent> {
     static constexpr const char* kName = "EvtFindSessionOnline";
     EvtFindSessionOnline(const rlGamer* gamer, int32_t userCount, int32_t maxResults, const rlSchema& schema,
                          uint32_t procedure)
@@ -256,7 +256,7 @@ struct EvtFindSessionOnline final : snEventType<EvtFindSessionOnline> {
 
 // Events with data
 
-struct EvtHostCreate final : snEventType<EvtHostCreate> {
+struct EvtHostCreate final : snEventType<EvtHostCreate, hsmEvent> {
     static constexpr const char* kName = "EvtHostCreate";
     EvtHostCreate(snGamer* gamer, int32_t type, int32_t publicSlots, int32_t privateSlots,
                   const rlSchema& attributes, uint32_t flags)
@@ -271,7 +271,7 @@ struct EvtHostCreate final : snEventType<EvtHostCreate> {
     uint32_t m_flags;           // +0x11C  rlSession::Flags
 };
 
-struct EvtGuestCreate final : snEventType<EvtGuestCreate> {
+struct EvtGuestCreate final : snEventType<EvtGuestCreate, hsmEvent> {
     static constexpr const char* kName = "EvtGuestCreate";
     EvtGuestCreate(snGamer* gamer, int32_t type, const rlSessionInfo& info, uint32_t flags, bool isRanked)
         : m_pGamer(gamer), m_type(type), m_info(info), m_flags(flags), m_isRanked(isRanked) {}
@@ -306,7 +306,7 @@ struct EvtCreateSucceeded final : snEventType<EvtCreateSucceeded> {
     uint64_t m_nonce;           // +0x10
 };
 
-struct EvtJoin final : snEventType<EvtJoin> {
+struct EvtJoin final : snEventType<EvtJoin, hsmEvent> {
     static constexpr const char* kName = "EvtJoin";
     EvtJoin(snGamer* gamer, int32_t slotType, bool includesPrivate, const netBitBuffer* data)
         : m_pGamer(gamer), m_slotType(slotType), m_includesPrivate(includesPrivate) {
@@ -320,19 +320,19 @@ struct EvtJoin final : snEventType<EvtJoin> {
 };
 
 /** A gamer of another console joins. The host sends this to the guests. */
-struct EvtRemoteJoin final : snEventType<EvtRemoteJoin> {
+struct EvtRemoteJoin final : snEventType<EvtRemoteJoin, hsmEvent> {
     static constexpr const char* kName = "EvtRemoteJoin";
     snJoinInfo m_info;          // +0x10
 };
 
 /** A guest asks the host for a gamer to join. */
-struct EvtJoinRequest final : snEventType<EvtJoinRequest> {
+struct EvtJoinRequest final : snEventType<EvtJoinRequest, hsmEvent> {
     static constexpr const char* kName = "EvtJoinRequest";
     snJoinRequest m_request;    // +0x10
 };
 
 /** Base class of the next two, not sent itself. */
-struct EvtJoinReply : snEventType<EvtJoinReply> {
+struct EvtJoinReply : snEventType<EvtJoinReply, hsmEvent> {
     static constexpr const char* kName = "EvtJoinReply";
     EvtJoinReply() {}   // @ 0x823E04A0  not "= default", which would clear a temporary object first
     explicit EvtJoinReply(const snJoinReply& reply) : m_reply(reply) {}
@@ -348,17 +348,17 @@ struct EvtJoinDenied final : snEventType<EvtJoinDenied, EvtJoinReply> {
     using snEventType::snEventType;
 };
 
-struct EvtLeave final : snEventType<EvtLeave> {
+struct EvtLeave final : snEventType<EvtLeave, hsmEvent> {
     static constexpr const char* kName = "EvtLeave";
     explicit EvtLeave(snGamer* gamer) : m_pGamer(gamer) {}
     snGamer* m_pGamer;          // +0x0C
 };
 /** A gamer of another console has left. */
-struct EvtRemoteLeave final : snEventType<EvtRemoteLeave> {
+struct EvtRemoteLeave final : snEventType<EvtRemoteLeave, hsmEvent> {
     static constexpr const char* kName = "EvtRemoteLeave";
     snLeaveInfo m_info;         // +0x10
 };
-struct EvtLeaveRequest final : snEventType<EvtLeaveRequest> {
+struct EvtLeaveRequest final : snEventType<EvtLeaveRequest, hsmEvent> {
     static constexpr const char* kName = "EvtLeaveRequest";
     EvtLeaveRequest() = default;   // @ 0x823E7068
     explicit EvtLeaveRequest(const snLeaveInfo& info) : m_info(info) {}
@@ -374,33 +374,33 @@ struct EvtLeaveDenied final : snEventType<EvtLeaveDenied> {
 };
 
 /** Constructor @ 0x823DD770 */
-struct EvtChangePresence final : snEventType<EvtChangePresence> {
+struct EvtChangePresence final : snEventType<EvtChangePresence, hsmEvent> {
     static constexpr const char* kName = "EvtChangePresence";
     uint32_t m_flags = 0;       // +0x0C
     rlSessionInfo m_info;       // +0x10  only for a guest
     uint64_t m_nonce = 0;       // +0x70  that for arbitration
 };
 
-struct EvtMigrateSession final : snEventType<EvtMigrateSession> {
+struct EvtMigrateSession final : snEventType<EvtMigrateSession, hsmEvent> {
     static constexpr const char* kName = "EvtMigrateSession";
     explicit EvtMigrateSession(const rlPeerAddress& newHost) : m_newHost(newHost) {}
     rlPeerAddress m_newHost;    // +0x0C
 };
 
 /** The new host has its session. */
-struct EvtDoGuestMigrate final : snEventType<EvtDoGuestMigrate> {
+struct EvtDoGuestMigrate final : snEventType<EvtDoGuestMigrate, hsmEvent> {
     static constexpr const char* kName = "EvtDoGuestMigrate";
     snMigration m_migration;    // +0x10
 };
 
-struct EvtArbGuestRegister final : snEventType<EvtArbGuestRegister> {
+struct EvtArbGuestRegister final : snEventType<EvtArbGuestRegister, hsmEvent> {
     static constexpr const char* kName = "EvtArbGuestRegister";
     explicit EvtArbGuestRegister(uint64_t nonce) : m_nonce(nonce) {}
     uint64_t m_nonce;           // +0x10
 };
 
 /** A connection to another console does not exist any more. Size 0x34 */
-struct EvtKillConnection : snEvent {
+struct EvtKillConnection : hsmEvent {
     EvtKillConnection(int32_t connection, const rlPeerAddress& address)
         : m_connection(connection), m_address(address) {}   // @ 0x823DD818
     int32_t m_connection;       // +0x0C

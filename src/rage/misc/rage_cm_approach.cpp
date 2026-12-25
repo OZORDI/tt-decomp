@@ -6,6 +6,7 @@
 
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
+#include "rage/math/scaled_sum.hpp"
 
 #include <cmath>
 
@@ -41,7 +42,7 @@ static bool StepLinear(cmVec4* pCurrent, const cmVec4& target, float rate, float
         *pCurrent = target;
         return true;
     }
-    *pCurrent = cmMulAdd(*pCurrent, target - *pCurrent, step / distance);
+    *pCurrent = AddScaled(*pCurrent, target - *pCurrent, step / distance);
     return IsSamePlace(*pCurrent, target);
 }
 
@@ -70,7 +71,7 @@ static bool StepPower(cmVec4* pCurrent, const cmVec4& target, float rate, float 
         *pCurrent = target;
         return true;
     }
-    *pCurrent = cmMulAdd(*pCurrent, target - *pCurrent, step / distance);
+    *pCurrent = AddScaled(*pCurrent, target - *pCurrent, step / distance);
     return IsSamePlace(*pCurrent, target);
 }
 
@@ -241,7 +242,7 @@ void cmApproach2::EvaluateVector(cmVec4* pOut) {
     if (!m_isAngle) {
         const cmVec4 target = m_aPorts[1].GetVector();
         const cmVec4 start = m_pStartValue->m_vector;
-        *pOut = cmMulAdd(start, target - start, GetEasedTime());
+        *pOut = AddScaled(start, target - start, GetEasedTime());
     }
 }
 

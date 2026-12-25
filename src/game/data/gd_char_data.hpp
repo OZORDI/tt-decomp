@@ -141,8 +141,8 @@ struct gdAudData : public xmlDataNode {
     int32_t m_paddleSound;                  // +0x1C  "PaddleSound", not initialised in the original
     int32_t m_characterId;                  // +0x20  "CharacterID", not initialised in the original
     bool m_bUseNewVO;                        // +0x24  "UseNewVO", not initialised in the original
-    bool m_bUpperBodyFoley;                // +0x25  "DoUpperBodyFoley", not initialised in the original
-    bool m_bLowerBodyFoley;                // +0x26  "DoLowerBodyFoley", not initialised in the original
+    bool m_bDoUpperBodyFoley;                // +0x25  "DoUpperBodyFoley", not initialised in the original
+    bool m_bDoLowerBodyFoley;                // +0x26  "DoLowerBodyFoley", not initialised in the original
     bool m_bHasFirstNameChant;               // +0x27  "HasFirstNameChant", not initialised in the original
     bool m_bHasCountryChant;                 // +0x28  "HasCountryChant", not initialised in the original
     bool m_bHasNewFans;                      // +0x29  "HasNewFans", not initialised in the original
@@ -280,7 +280,7 @@ public:
     void AddNodeTypes();                            // @ 0x821D1F68
     void Load();                                    // @ 0x821D2288
     /** Position of a character, -1 for an unknown name. Every model name is accepted. @ 0x821D2458 */
-    int32_t FindCharacter(const char* name) const __asm__("_FindCharacterByName");
+    int32_t FindCharacter(const char* name) const;
 
     XmlTree m_tree;             // +0x04
     gdPlyrLimits* m_pLimits = nullptr;          // +0x14

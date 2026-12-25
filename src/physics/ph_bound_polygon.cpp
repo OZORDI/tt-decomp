@@ -80,9 +80,10 @@ void phSphere_Through3(phVec4* outCenter, float* outRadius, const phVec4* p0, co
     }
 
     const phVec4 offset =
-        phDivide3(phCross3(normal, a) * phDot3(b, b) + phCross3(b, normal) * phDot3(a, a), denominator);
+        phDivide3(phRoundedScale(phCross3(normal, a), phDot3(b, b)) + phRoundedScale(phCross3(b, normal), phDot3(a, a)),
+                  denominator);
     const float radiusSq = phDot3(offset, offset);
-    *outRadius = radiusSq * phReciprocalLength(radiusSq) * kSphereRadiusScale;
+    *outRadius = radiusSq * rage::RefinedInverseRoot(radiusSq) * kSphereRadiusScale;
     *outCenter = offset + *p0;
 }
 
@@ -107,14 +108,16 @@ void phSphere_Through4(phVec4* outCenter, float* outRadius, const phVec4* p0, co
     };
     float denominator = 2.0f * tripleProduct();
     if (fabsf(denominator) <= kDegenerate) {
-        c = c + aCrossB * 0.1f;  // @ 0x8202CFE8
+        c = c + phRoundedScale(aCrossB, 0.1f);  // @ 0x8202CFE8
         denominator = 2.0f * tripleProduct();
     }
 
     const phVec4 offset =
-        phDivide3(aCrossB * phDot3(c, c) + phCross3(c, a) * phDot3(b, b) + phCross3(b, c) * phDot3(a, a), denominator);
+        phDivide3(phRoundedScale(aCrossB, phDot3(c, c)) + phRoundedScale(phCross3(c, a), phDot3(b, b)) +
+                      phRoundedScale(phCross3(b, c), phDot3(a, a)),
+                  denominator);
     const float radiusSq = phDot3(offset, offset);
-    *outRadius = radiusSq * phReciprocalLength(radiusSq) * kSphereRadiusScale;
+    *outRadius = radiusSq * rage::RefinedInverseRoot(radiusSq) * kSphereRadiusScale;
     *outCenter = offset + *p0;
 }
 
@@ -140,7 +143,7 @@ void phSphere_EncloseRecursive(phVec4* center, float* radius, const phVec4** poi
             *center = (*points[-2] + *points[-1]) * 0.5f;
             center->w = 0.0f;
             const float lengthSq = phDot3(difference, difference);
-            *radius = lengthSq * phReciprocalLength(lengthSq) * kPairRadiusScale;
+            *radius = lengthSq * rage::RefinedInverseRoot(lengthSq) * kPairRadiusScale;
             break;
         }
         case 3:

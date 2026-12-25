@@ -222,4 +222,6 @@ struct netPlayerCache {
     void Read(rage::netBitBuffer& buffer);          // inlined in the original
     void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
     void CopyFrom(const netPlayerCache& other);     // @ 0x823B3540
+    /** The player with this id, null without one. @ 0x822F97B8 */
+    const netCachedPlayer* Find(const char* gamerId) const;
 };

@@ -15,7 +15,7 @@ namespace rage { class datParser; }
 
 /** Look of a mark, from the file ballsplash.fx. Sizes are width and height, times are seconds. */
 struct fxBallSplashLook {
-    uint8_t m_isEnabled = 1;                             // +0x00  "Enable"
+    uint8_t m_enable = 1;                             // +0x00  "Enable"
     alignas(16) float m_topspinColor[4] = {1, 1, 1, 1};  // +0x10  "TopSpinColor"
     float   m_backspinColor[4] = {1, 1, 1, 1};           // +0x20  "BackSpinColor"
     float   m_noSpinColor[4]   = {1, 1, 1, 1};           // +0x30  "NoSpinColor"
