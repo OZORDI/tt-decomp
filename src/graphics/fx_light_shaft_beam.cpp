@@ -21,6 +21,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/dot_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -94,12 +95,16 @@ cameraMatrix44 Inverse(const cameraMatrix44& matrix) {
     return result;
 }
 
-/** Turns the axes of a matrix, but not its translation. */
+/** Turns the axes of a matrix, but not its translation. Each lane is one vmsum3fp, so it is rounded once.
+    w has no meaning; the merge of the lanes leaves x of the old axis there. */
 void RotateAxes(Matrix34& matrix, const Matrix34& rotation) {
+    const cmVec4* const rows = rotation.m_aRows;
     for (int row = 0; row < 3; ++row) {
         cmVec4& axis = matrix.m_aRows[row];
         const cmVec4 old = axis;
-        axis = rotation.m_aRows[0] * old.x + rotation.m_aRows[1] * old.y + rotation.m_aRows[2] * old.z;
+        axis = {rage::DotProduct3(old, cmVec4{rows[0].x, rows[1].x, rows[2].x, 0.0f}),
+                rage::DotProduct3(old, cmVec4{rows[0].y, rows[1].y, rows[2].y, 0.0f}),
+                rage::DotProduct3(old, cmVec4{rows[0].z, rows[1].z, rows[2].z, 0.0f}), old.x};
     }
 }
 

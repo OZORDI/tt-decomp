@@ -10,10 +10,15 @@
 
 #if TT_PLATFORM_XBOX360
 #define hostFiles_GetProgramName(name) (name)
+#define hostFiles_GetPosition(distance) (distance)
 #else
 
 #include <stdbool.h>
 #include <stdint.h>
+
+/** A place in a file, counted from its beginning, as SetFilePointer gets it: 32 bits with a sign. A converted archive can
+ *  have more than 2 GB, and the game's archive code keeps places without a sign, so that is what they are. */
+#define hostFiles_GetPosition(distance) ((int64_t)(uint32_t)(distance))
 
 #ifdef __cplusplus
 extern "C" {

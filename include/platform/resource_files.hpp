@@ -14,6 +14,8 @@ struct fiStream;
 #define hostResource_Load(stream, header, base, size, ppImage) false
 #define hostResource_Reload(stream, header) false
 #define hostResource_ReportMissing(name) static_cast<void>(0)
+#define hostResource_ReportNotStreamed(name) static_cast<void>(0)
+#define hostResource_GetMemorySize(size) (size)
 #else
 /**
  * rage_LoadBuild calls it with the header, already in the byte order of the host. True: the host has dealt with the
@@ -25,4 +27,11 @@ bool hostResource_Load(fiStream* stream, const pgResourceHeader& header, uint32_
 bool hostResource_Reload(fiStream* stream, const pgResourceHeader& header);
 /** There is no such file. If the game's archives are used, this ends the program with the name, because most callers use the object without a check. */
 void hostResource_ReportMissing(const char* name);
+/** pgFileLoad_Start cannot open the file. Writes its name once and returns: the game goes on, without what is in the file. */
+void hostResource_ReportNotStreamed(const char* name);
+/** The memory for a resource file. Converted files are a little larger than the originals, for which the game's sizes were
+ *  made: 8 bytes for each pointer. tools/assets/rules.py has the same limit. */
+constexpr uint32_t hostResource_GetMemorySize(uint32_t size) {
+    return size + size / 8;
+}
 #endif

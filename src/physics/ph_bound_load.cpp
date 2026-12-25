@@ -148,7 +148,7 @@ phBound* phBound::LoadFile(const char* name) {
             if (!known) {
                 if (IsSet(g_phBoundCreateByName)) {
                     typedef phBound* (*Invoker)(const rage::phFunctor*, const char*);
-                    const uintptr_t invoker = g_phBoundCreateByName.m_pInvoke;
+                    void* const invoker = HostPointer(g_phBoundCreateByName.m_pInvoke);
                     bound = reinterpret_cast<Invoker>(invoker)(&g_phBoundCreateByName, token);
                 }
                 if (bound == nullptr) {
@@ -266,7 +266,7 @@ void phBound::Place(const rage::ResourceMap& map, phBound* bound) {
         case PH_BOUND_COMPOSITE: new (bound) phBoundComposite(map); break;
         default: {
             typedef uint8_t (*Invoker)(const rage::phFunctor*, void*, const void*);
-            const uintptr_t invoker = g_phBoundPlaceUnknownType.m_pInvoke;
+            void* const invoker = HostPointer(g_phBoundPlaceUnknownType.m_pInvoke);
             if (!IsSet(g_phBoundPlaceUnknownType) ||
                 !reinterpret_cast<Invoker>(invoker)(&g_phBoundPlaceUnknownType, bound, &map)) {
                 rage_DebugLog("Unknown bound type %d\n", static_cast<unsigned>(bound->m_type));
