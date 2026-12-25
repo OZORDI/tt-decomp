@@ -4,22 +4,23 @@
  */
 #include "game/network/pong_net_data_transfer.hpp"
 
+#include "game/network/pong_net_client.hpp"
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_messages_match.hpp"
 
 namespace pongnet {
 
-void RefuseDataRequest(int connection) {
+void RefuseDataRequest(NetworkClient& client, int connection) {
     const PooledMessage<DataRequestFailedMessage> message;
     message->m_dataId = 1;
     message->m_time = GetFrameTime();
     if (connection != kNoConnection) {
-        SendMessage(connection, *message, kSendReliable | kSendNow);
+        client.SendMessage(connection, *message, kSendReliable | kSendNow);
     }
 }
 
-void SendRequestedData(NetDataRequestQueue& requests) {
+void SendRequestedData(NetworkClient& client, NetDataRequestQueue& requests) {
     netDataRequest* request = requests.m_pCurrent;
     if (request == nullptr) {
         return;
@@ -28,7 +29,7 @@ void SendRequestedData(NetDataRequestQueue& requests) {
         const PooledMessage<DataSendMessage> message;
         message->m_data.m_byteCount = 0;
         message->m_data.AppendBytes(requests.m_block.m_data, requests.m_block.m_byteCount);
-        SendMessage(request->m_connection, *message, kSendReliable | kSendNow);
+        client.SendMessage(request->m_connection, *message, kSendReliable | kSendNow);
     }
     requests.Free(request);
     requests.m_pCurrent = nullptr;

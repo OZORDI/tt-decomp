@@ -35,7 +35,6 @@ private:
     uint8_t m_isRunning : 1;                    //        0x40
 };
 
-/** The constructor of the only pool is 0x82375160, its destructor 0x82375248 (deleting: 0x823752A8). */
 class sysThreadPoolBase {
 public:
     struct ThreadConfig {
@@ -44,7 +43,8 @@ public:
         uint32_t m_processor;           // +0x08
     };
 
-    virtual ~sysThreadPoolBase() { Shutdown(); }   // [0] @ 0x82375510
+    /** [0] sysThreadPoolBase::~sysThreadPoolBase, deleting destructor @ 0x82375510 | size: 0x5C */
+    virtual ~sysThreadPoolBase() { Shutdown(); }
 
     /** Starts the threads. `configs` has one element per thread; it may be null. @ 0x82375570 */
     void Init(const ThreadConfig* configs);
@@ -94,10 +94,12 @@ private:
     volatile uint8_t m_isInitialized : 1 = 0;    //        0x40
 };
 
-/** vtable for two threads @ 0x82069EE0, deleting destructor @ 0x823752A8 */
+/** The addresses are those of sysThreadPool<2>. vtable @ 0x82069EE0 */
 template <int Count> class sysThreadPool final : public sysThreadPoolBase {
 public:
+    /** sysThreadPool::sysThreadPool @ 0x82375160 | size: 0xE8 */
     sysThreadPool() : sysThreadPoolBase(m_threadStorage, Count) {}
+    /** sysThreadPool::~sysThreadPool @ 0x82375248 | size: 0x5C, deleting destructor @ 0x823752A8 | size: 0x50 */
     ~sysThreadPool() override { Shutdown(); }
 
 private:

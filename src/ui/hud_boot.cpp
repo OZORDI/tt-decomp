@@ -47,7 +47,7 @@ hudBoot::hudBoot() : m_pContextCopy(nullptr) {
     m_sortKey = 1.0f;
 }
 
-/** hudBoot::~hudBoot @ 0x823069D8 (scalar deleting wrapper at 0x82306988) */
+/** hudBoot::~hudBoot @ 0x823069D8, deleting destructor @ 0x82306988 */
 hudBoot::~hudBoot() {
     delete m_pMovieInfo;
     m_pContextCopy = nullptr;

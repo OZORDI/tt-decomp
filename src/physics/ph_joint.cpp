@@ -78,6 +78,7 @@ phJoint::phJoint() {
 /** phJoint1Dof::phJoint1Dof @ 0x82126D00 | size: 0x98 */
 phJoint1Dof::phJoint1Dof() {
     m_type = 0;
+    m_stiffness = 0.0f;
     m_minLimit = -kNoLimit;
     m_maxLimit = kNoLimit;
     m_minSoftLimit = -kNoLimit;
@@ -93,6 +94,7 @@ phJoint1Dof::phJoint1Dof() {
 /** phJoint3Dof::phJoint3Dof @ 0x82126D98 | size: 0x108 */
 phJoint3Dof::phJoint3Dof() {
     m_type = 1;
+    m_stiffness = 0.0f;
     m_swingLimitY = m_softSwingLimitY = kNoLimit;
     m_swingLimitX = m_softSwingLimitX = kNoLimit;
     m_twistLimit = m_softTwistLimit = kNoLimit;

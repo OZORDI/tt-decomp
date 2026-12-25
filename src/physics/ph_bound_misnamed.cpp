@@ -75,14 +75,20 @@ void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle) {
     }
 }
 
+/** a + b * s, rounded once as the vector instruction does. */
+static phVec4 AddScaled(const phVec4& a, const phVec4& b, float s) {
+    return {__builtin_fmaf(b.x, s, a.x), __builtin_fmaf(b.y, s, a.y), __builtin_fmaf(b.z, s, a.z),
+            __builtin_fmaf(b.w, s, a.w)};
+}
+
 /** Turns two basis rows by `angle` in the plane they span. */
 static void RotateRowPair(phVec4* first, phVec4* second, float angle) {
     float c, s;
     ph_SinCos(&c, &s, angle);
     const phVec4 oldFirst = *first;
     const phVec4 oldSecond = *second;
-    *second = oldSecond * c - oldFirst * s;
-    *first = oldFirst * c + oldSecond * s;
+    *second = AddScaled(oldSecond * c, oldFirst, -s);
+    *first = AddScaled(oldFirst * c, oldSecond, s);
 }
 
 /** Rotates a matrix about its own x axis. @ 0x820D05A0 | size: 0xB4 (was RotateVectors) */
