@@ -50,7 +50,7 @@ void fxString::Init(const AnimSkeleton* skeleton) {
         if (bone == nullptr) {
             rage_DebugLog("fxString::Init() - cannot find bone '%s'!", point->m_boneName);
         }
-        const uint16_t index = static_cast<const AnimBone*>(bone)->m_index;
+        const uint16_t index = static_cast<const crBoneData*>(bone)->m_index;
         point->m_pBoneMatrix = reinterpret_cast<phMat44*>(&skeleton->m_boneMatrices[index]);
         point->m_pLocalBone  = &skeleton->m_localBones[index];
         Matrix_FromEulersXYZ(point->m_pLocalBone->m_matrix, &point->m_eulers);

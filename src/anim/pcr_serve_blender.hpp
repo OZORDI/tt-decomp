@@ -24,14 +24,14 @@ struct pcrServeData : xmlDataNode {
     int32_t   m_anticipationFrame;       // +0x18  XML AnticipationFrame
     int32_t   m_contactFrame;            // +0x1C  XML ContactFrame
     int32_t   m_blendOutFrame;           // +0x20  XML BlendOutFrame
-    AnimClip* m_lowClip;                 // +0x24  XML LowAnimName or AnimName
-    AnimClip* m_highClip;                // +0x28  XML HighAnimName
+    crAnimation* m_lowClip;                 // +0x24  XML LowAnimName or AnimName
+    crAnimation* m_highClip;                // +0x28  XML HighAnimName
     atArray<pcrSwingBlend*> m_blends;  // +0x2C  mixtures of the two clips
 
     explicit pcrServeData(const rage::ResourceMap& map);  // @ 0x820DDB78
     ~pcrServeData() override;                     // [0]  @ 0x820DD900
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820DDA00
-    void RegisterFields() override;               // [21] @ 0x820DDA68
+    void AddValues() override;               // [21] @ 0x820DDA68
     const char* GetTypeName() const override;     // [22] @ 0x820DD9F0
 
     /** A frame as a fraction of the clip, 0 for a clip without length. */

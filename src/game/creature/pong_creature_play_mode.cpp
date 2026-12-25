@@ -206,7 +206,7 @@ void pongCreature::UpdatePose() {
     AnimSkeleton_CalcBoneMatrices(m_skeleton);
 
     if (m_hasLookAt && !g_optionNoHeadIk.IsSet() && !g_isLookAtDisabled) {
-        AnimFrame* const frame = &blender->m_frame;
+        crAnimFrame* const frame = &blender->m_frame;
         m_lookAtController->UpdateBody();
         m_lookAtController->ApplyToFrame(frame, false);
         m_lookAtController->UpdateFace();
@@ -222,7 +222,7 @@ void pongCreature::StartEmote(bool resetSimulated) {
         return;
     }
     const pongAnimationInfo* const info = pongCreatureType_FindAnimation(m_type, request.m_clipName);
-    const AnimClip* const clip = info != nullptr ? info->m_clip : nullptr;
+    const crAnimation* const clip = info != nullptr ? info->m_clip : nullptr;
     if (clip == nullptr) {
         rage_DebugLog("pongCreature::StartEmote() - trying to play nonexistent anim '%s'", request.m_clipName);
         return;
@@ -231,8 +231,8 @@ void pongCreature::StartEmote(bool resetSimulated) {
     float matrix[4][4];
     std::memcpy(matrix, request.m_matrix, sizeof(matrix));
     if (Matrix_IsIdentity(request.m_matrix[0])) {
-        AnimDofQuaternion rotation(kAnimDofMoverRotation, 0);
-        AnimDofVector3 translation(kAnimDofMoverTranslation, 0);
+        crAnimDofQuaternion rotation(kAnimDofMoverRotation, 0);
+        crAnimDofVector3 translation(kAnimDofMoverTranslation, 0);
         AnimClip_SampleDof(clip, 0.0f, &rotation);
         AnimClip_SampleDof(clip, 0.0f, &translation);
         Quat_ToMatrix(matrix[0], rotation.m_value);

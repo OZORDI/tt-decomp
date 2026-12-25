@@ -11,7 +11,7 @@
 /** Passes each field of a mesh to a file, or takes it from there. The file is text or binary. 8 bytes. */
 class mshSerializer {
 public:
-    mshSerializer(rage::fiAsciiTokenizer& tokenizer, bool isWriting) : m_tokenizer(tokenizer), m_bWriting(isWriting) {}
+    mshSerializer(rage::fiBaseTokenizer& tokenizer, bool isWriting) : m_tokenizer(tokenizer), m_bWriting(isWriting) {}
 
     // Structure of a text file. A null label is not written.
     void Label(const char* pName);        // @ 0x82132990
@@ -48,7 +48,7 @@ public:
     template <class T>
     void NumberArray(mshArray<T>& array);
 
-    rage::fiAsciiTokenizer& m_tokenizer;    // +0x00
+    rage::fiBaseTokenizer& m_tokenizer;    // +0x00
     bool                    m_bWriting;     // +0x04
 
 private:

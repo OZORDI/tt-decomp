@@ -21,8 +21,8 @@ bool gdBallFudgeData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdBallFudgeData::RegisterFields @ 0x821D9D08 | size: 0x88 */
-void gdBallFudgeData::RegisterFields() {
+/** gdBallFudgeData::AddValues @ 0x821D9D08 | size: 0x88 */
+void gdBallFudgeData::AddValues() {
     RegisterSerializedField(this, "MinFudgeDist", &m_minFudgeDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxFudgeDist", &m_maxFudgeDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DistPerSecond", &m_distPerSecond, &g_floatFieldType, 0);
@@ -100,8 +100,8 @@ bool gdMotionRange::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdMotionRange::RegisterFields @ 0x821DA160 | size: 0xE0 */
-void gdMotionRange::RegisterFields() {
+/** gdMotionRange::AddValues @ 0x821DA160 | size: 0xE0 */
+void gdMotionRange::AddValues() {
     RegisterSerializedField(this, "PassIfInside", &m_passIfInside, &g_boolFieldType, 0);
     RegisterSerializedField(this, "Radius", &m_radius, &g_floatFieldType, 0);
     RegisterSerializedField(this, "PosX", &m_posX, &g_floatFieldType, 0);

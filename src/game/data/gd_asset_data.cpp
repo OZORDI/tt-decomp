@@ -107,8 +107,8 @@ const char* gdAssetData::GetTypeName() const {
     return "gdAssetData";
 }
 
-/** gdAssetData::RegisterFields @ 0x822125D8 | size: 0x6C */
-void gdAssetData::RegisterFields() {
+/** gdAssetData::AddValues @ 0x822125D8 | size: 0x6C */
+void gdAssetData::AddValues() {
     RegisterSerializedField(this, "AssetName", &m_pAssetName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "EntityName", &m_pEntityName, &g_stringFieldType, 0);
 }

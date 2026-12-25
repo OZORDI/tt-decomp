@@ -20,7 +20,7 @@
 namespace rage {
 
 /** rage::fragTypeChild [vtable @ 0x82033040] */
-struct fragTypeChildLayout {
+struct fragTypeChild {
     enum Flags : uint8_t { kDisappearsWhenDead = 1 << 0 };
 
     uint32_t m_pVtable;                    // +0x000
@@ -36,14 +36,14 @@ struct fragTypeChildLayout {
     uint16_t m_boneIndex;                  // +0x09A
     uint32_t m_pDrawable;                  // +0x09C  fragDrawable
     uint32_t m_pDamagedDrawable;           // +0x0A0  fragDrawable; may be null
-    uint32_t m_pContinuousEvents;          // +0x0A4  evtSetLayout
+    uint32_t m_pContinuousEvents;          // +0x0A4  evtSet
     uint32_t m_pCollisionEvents;           // +0x0A8
     uint32_t m_pBreakEvents;               // +0x0AC
     evtPlayerLayout m_collisionPlayer; // +0x0B0
     evtPlayerLayout m_breakPlayer;     // +0x17C
     uint32_t m_reservedAfterBreakPlayer[2];  // +0x248  purpose unknown
 };
-static_assert(sizeof(fragTypeChildLayout) == 0x250, "fragTypeChildLayout");
+static_assert(sizeof(fragTypeChild) == 0x250, "fragTypeChildLayout");
 
 /** rage::fragTypeGroup: children that stay together. */
 struct fragTypeGroupLayout {
@@ -69,7 +69,7 @@ struct fragTypeLayout {
     enum Flags : uint8_t {
         kNeedsCacheEntry = 1 << 0,     // to move: several groups, or the first bone can turn
         kHasTurningChildren = 1 << 1,  // some child is on a bone that can turn
-        kHasJointFrames = 1 << 2,      // some bone has rotations of its own, see AnimSkeletonData
+        kHasJointFrames = 1 << 2,      // some bone has rotations of its own, see crSkeletonData
         kCloneBoundPartsInCache = 1 << 3,
     };
     static constexpr uint8_t kNoArtAsset = 0xFF;
@@ -96,7 +96,7 @@ struct fragTypeLayout {
     uint32_t m_pChildMatrices;     // +0x0CC  phMat44 per child; may be null
     uint32_t m_pSelfCollisionA;    // +0x0D0  uint8_t[], groups that can hit each other
     uint32_t m_pSelfCollisionB;    // +0x0D4
-    uint32_t m_pCollisionEvents;   // +0x0D8  evtSetLayout
+    uint32_t m_pCollisionEvents;   // +0x0D8  evtSet
     evtPlayerLayout m_collisionPlayer; // +0x0DC
     uint8_t  m_selfCollisionCount; // +0x1A8
     uint8_t  m_selfCollisionCapacity;  // +0x1A9
@@ -138,21 +138,21 @@ void fragRegister(rmcTypeFileParser& parser, const char* section, Object* object
 // ── Children ────────────────────────────────────────────────────────────────
 
 /** The second argument is not used. `boneIndex` is that of the group's bone. */
-fragTypeChildLayout* fragTypeChild_Constructor(  // @ 0x82122D58
-    fragTypeChildLayout* child, void* drawable, void* unused, float minDamageForce, float damageHealth,
+fragTypeChild* fragTypeChild_Constructor(  // @ 0x82122D58
+    fragTypeChild* child, void* drawable, void* unused, float minDamageForce, float damageHealth,
     float latchBreak, float pristineMass, float damagedMass, uint8_t groupIndex, bool unused2, uint16_t boneIndex);
-void* fragTypeChild_ResourceConstruct(fragTypeChildLayout* child, const grcResourceMap* map,  // @ 0x82122EC8
+void* fragTypeChild_ResourceConstruct(fragTypeChild* child, const grcResourceMap* map,  // @ 0x82122EC8
                                       void* shaders);
-void  fragTypeChild_Destructor(fragTypeChildLayout* child);                        // @ 0x821231A0
-void* fragTypeChild_Delete(fragTypeChildLayout* child, uint32_t flags);            // slot 0 @ 0x82122E78
+void  fragTypeChild_Destructor(fragTypeChild* child);                        // @ 0x821231A0
+void* fragTypeChild_Delete(fragTypeChild* child, uint32_t flags);            // slot 0 @ 0x82122E78
 /**
  * Takes the tuning values of another child, and adds its events. The masses are taken only if they are above 0.
  */
-void  fragTypeChild_CopyTuning(fragTypeChildLayout* child, const fragTypeChildLayout* from);  // @ 0x821232F0
+void  fragTypeChild_CopyTuning(fragTypeChild* child, const fragTypeChild* from);  // @ 0x821232F0
 float fragTypeChild_GetBoundMass(const void* unused, const fragDrawable* drawable);  // @ 0x82123E78
-fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t groupIndex,  // @ 0x82123760
+fragTypeChild* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t groupIndex,  // @ 0x82123760
                                         uint16_t boneIndex);
-void  fragTypeChild_LoadDamaged(fragTypeChildLayout* child, void* tokenizer, void* shaders);  // @ 0x82123CC8
+void  fragTypeChild_LoadDamaged(fragTypeChild* child, void* tokenizer, void* shaders);  // @ 0x82123CC8
 
 /** See frag_cache_body.cpp. @ 0x821185C0 */
 bool fragType_GetRootTurn(const void* type, const phMat44* matrix, int32_t* outAxisCount, phVec4* outAxis,

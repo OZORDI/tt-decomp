@@ -23,7 +23,7 @@ struct fxCrowdArchetype : xmlDataNode {
     ~fxCrowdArchetype() override;                   // [0]  @ 0x82386480, body @ 0x823865E8
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82386428
-    void RegisterFields() override;                 // [21] @ 0x823866A8
+    void AddValues() override;                 // [21] @ 0x823866A8
     const char* GetTypeName() const override;       // [22] @ 0x82386470
 
     /** Shows the pose of a moment of a replay. @ 0x82386710 */

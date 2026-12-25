@@ -13,7 +13,7 @@
 #include "game/match/match_score.hpp"
 #include "game/match/pong_message_ids.hpp"
 
-extern MatchScore* g_pMatchData;                // @ 0x825EAB2C
+extern MatchData* g_pMatchData;                // @ 0x825EAB2C
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 int RoundToInt(float value);                    // @ 0x8210CB88

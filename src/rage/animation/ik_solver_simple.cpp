@@ -110,7 +110,7 @@ phVec4 crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& cha
 }
 
 /** Turns one bone within its limits. Returns by how much it differs from the last frame. */
-float crIKSolverSimple::TurnBone(AnimSkeleton* skeleton, const AnimBone* bone, const phVec4& turn,
+float crIKSolverSimple::TurnBone(AnimSkeleton* skeleton, const crBoneData* bone, const phVec4& turn,
                                  const phMat44& last) const {
     alignas(16) phMat44 turnMatrix;
     Quat_ToMatrix(Floats(turnMatrix), &turn.x);
@@ -136,7 +136,7 @@ float crIKSolverSimple::TurnBone(AnimSkeleton* skeleton, const AnimBone* bone, c
 void crIKSolverSimple::Finish(AnimSkeleton* skeleton, const Chain& chain, const phMat44* saved, float speedScale,
                               float weight) {
     for (int i = 0; i < chain.m_count; i++) {
-        const AnimBone* bone = chain.GetBone(i);
+        const crBoneData* bone = chain.GetBone(i);
         alignas(16) phMat44 local = GetLocal(skeleton, bone);
         if (speedScale < kFullWeight) {
             Matrix_Interpolate(Floats(local), Floats(m_lastMatrices[i]), Floats(local), speedScale);

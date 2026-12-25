@@ -31,7 +31,7 @@ extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
  * scaled back to [-1, 1]. The direction code goes through the record's mirror
  * settings first. NaN gives 0. Callers also pass a float, which is not read.
  */
-float ControllerRecord_GetStickValue(const ControllerRecord* record, int button) {
+float ControllerRecord_GetStickValue(const gdInputData* record, int button) {
     const float value = record->m_pButtons[record->RemapButton(button)].GetAxis();
 
     if (value > kStickDeadZone)
@@ -73,7 +73,7 @@ void pongPlayer::ProcessReplayInput() {
     if (MatchSlots()->m_controlModes[slot] != gdGameData::CONTROL_HUMAN)
         return;
 
-    ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
+    gdInputData* record = PlayerRecord(PlayerRecordIndex(slot));
     const bool hasRecord = HasController();
 
     const gdGameData* slots = MatchSlots();
@@ -165,7 +165,7 @@ void pongPlayer_SetSide(pongPlayer* player, uint8_t flip) {
     ShotEntry(slot)->m_side = flip;
 
     if (slots->m_controlModes[slot] == gdGameData::CONTROL_HUMAN) {
-        ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
+        gdInputData* record = PlayerRecord(PlayerRecordIndex(slot));
         record->ApplyLayout(flip, ActiveCamera_IsFirstShotSet(g_pActiveCamera));
     }
 }
@@ -177,7 +177,7 @@ void pongPlayer_SetSide(pongPlayer* player, uint8_t flip) {
  * by 180 degrees when the player's court side equals the match setting.
  */
 void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
-    const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(player->m_inputSlotIdx));
+    const gdInputData* record = PlayerRecord(PlayerRecordIndex(player->m_inputSlotIdx));
 
     const float second = ControllerRecord_GetStickValue(record, 31);
     const float first = ControllerRecord_GetStickValue(record, 30);
@@ -203,7 +203,7 @@ int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
     const int32_t slot = player->m_inputSlotIdx;
     if (MatchSlots()->m_controlModes[slot] != gdGameData::CONTROL_HUMAN)
         return 0;
-    const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
+    const gdInputData* record = PlayerRecord(PlayerRecordIndex(slot));
     const int32_t shot = ActiveCamera_GetShot(g_pActiveCamera);
     const bool isSwapped = shot == 3 || shot == 4 || shot == 5;
     const ButtonState* buttons = record->m_pButtons;

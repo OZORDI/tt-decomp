@@ -27,7 +27,7 @@
 #include "post_point_mgr.hpp"
 #include "rage/debug_log.h"
 
-extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
+extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchData
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
 extern uint8_t g_pauseFlag;                     // @ 0x82606670
@@ -52,8 +52,8 @@ inline void Send(int messageId, int targets, int32_t argument) {
     PostGameMessage(messageId, targets, 1, &argument);
 }
 
-inline MatchScore* GetScore() {
-    return static_cast<MatchScore*>(g_pMatchData);
+inline MatchData* GetScore() {
+    return static_cast<MatchData*>(g_pMatchData);
 }
 inline postPointMgr* GetPostPointMgr() {
     return g_pPostPointMgr;
@@ -117,11 +117,11 @@ inline void StartReplay() {
 
 /** The point is over; the other player serves if he has served often enough. */
 inline void ChooseNextServer() {
-    MatchScore* const pScore = GetScore();
-    if (pScore->m_pointWinner != MatchScore::kNoWinner && pScore->IsServeChange()) {
+    MatchData* const pScore = GetScore();
+    if (pScore->m_pointWinner != MatchData::kNoWinner && pScore->IsServeChange()) {
         pScore->m_server = OtherPlayer(pScore->m_server);
     }
-    pScore->m_pointWinner = MatchScore::kNoWinner;
+    pScore->m_pointWinner = MatchData::kNoWinner;
     pScore->m_isPointOver = false;
 }
 

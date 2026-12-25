@@ -89,8 +89,8 @@ bool gdCrAttachmentData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_CR_ATTACHMENT_DATA);
 }
 
-/** gdCrAttachmentData::RegisterFields @ 0x821D0740 | size: 0xCC */
-void gdCrAttachmentData::RegisterFields() {
+/** gdCrAttachmentData::AddValues @ 0x821D0740 | size: 0xCC */
+void gdCrAttachmentData::AddValues() {
     RegisterSerializedField(this, "PropName", &m_propName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "BoneName", &m_boneName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Eulers", &m_eulers, &g_vectorFieldType, 0);
@@ -105,7 +105,7 @@ const char* gdCrAttachmentData::GetTypeName() const {
 
 /** gdCrAttachmentData::PostLoadCreature @ 0x821D0810 | size: 0x70 */
 void gdCrAttachmentData::PostLoadCreature(const AnimSkeleton* skeleton) {
-    const auto* bone = static_cast<const AnimBone*>(
+    const auto* bone = static_cast<const crBoneData*>(
         AnimSkeletonData_FindBone(skeleton->m_data, m_boneName, 0, 0));
     if (bone)
         m_boneId = bone->m_id;
@@ -236,8 +236,8 @@ const char* gdCrData::GetTypeName() const {
     return "gdCrData";
 }
 
-/** gdCrData::RegisterFields @ 0x821D1038 | size: 0x360 */
-void gdCrData::RegisterFields() {
+/** gdCrData::AddValues @ 0x821D1038 | size: 0x360 */
+void gdCrData::AddValues() {
     for (int i = 0; i < kVariationNames; ++i)
         RegisterSerializedField(this, g_modelNameNames[i], &m_modelNames[0][0] + i, &g_stringFieldType, 0);
     for (int i = 0; i < kMaxVariations; ++i)

@@ -41,14 +41,14 @@ inline phHeapSelection* phHeap_Selection() {
     return reinterpret_cast<phHeapSelection*>(rage_GetThreadBlock());
 }
 
-inline rageAllocator* phHeap_Current() {
-    return phGuestPtr<rageAllocator>(phHeap_Selection()->m_pCurrent);
+inline sysMemAllocator* phHeap_Current() {
+    return phGuestPtr<sysMemAllocator>(phHeap_Selection()->m_pCurrent);
 }
 
 /** Allocates from the thread's current heap, 16-byte aligned. Returns a guest address. */
 inline uint32_t phHeap_Allocate(uint32_t size) {
     sysMemAllocator_InitMainThread();
-    rageAllocator* const heap = phHeap_Current();
+    sysMemAllocator* const heap = phHeap_Current();
     return phGuestAddress(heap->vtable->Allocate(heap, size, 16));
 }
 
@@ -62,7 +62,7 @@ inline uint32_t phHeap_ArraySize(uint32_t count, uint32_t elementSize) {
 /** Gives a block back to the thread's current heap unless it belongs to a resource. */
 inline void phHeap_Free(uint32_t block) {
     if (!rage_FreeResourceMemory(phGuestPtr(block))) {
-        rageAllocator* const heap = phHeap_Current();
+        sysMemAllocator* const heap = phHeap_Current();
         heap->vtable->Free(heap, phGuestPtr(block));
     }
 }

@@ -67,13 +67,13 @@ class BonesBetween {
 public:
     /** Adds them to the local matrix of `bone`, which is then relative to `ancestor`. */
     template <class GetLocal>
-    void Fold(const AnimBone* bone, const AnimBone* ancestor, phMat44* local, const GetLocal& getLocal) {
+    void Fold(const crBoneData* bone, const crBoneData* ancestor, phMat44* local, const GetLocal& getLocal) {
         m_isEmpty = bone->m_parent == ancestor;
         if (m_isEmpty) {
             return;
         }
         m_product = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 0}}};
-        for (const AnimBone* between = bone->m_parent; between != ancestor; between = between->m_parent) {
+        for (const crBoneData* between = bone->m_parent; between != ancestor; between = between->m_parent) {
             alignas(16) phMat44 matrix = getLocal(between);
             Matrix_PostMultiply(&m_product, &matrix);
         }
@@ -139,20 +139,20 @@ void crIKSolverLimbBase::Solve(AnimSkeleton* skeleton, const crIKPart* part, con
         return;
     }
     const crIKLimb* limb = static_cast<const crIKLimb*>(part);
-    const AnimBone* const joint = limb->m_bones[crIKLimb::kJoint];
-    const AnimBone* const upperBone = limb->m_bones[crIKLimb::kUpper];
-    const AnimBone* const upperRollBone = limb->m_bones[crIKLimb::kUpperRoll];
-    const AnimBone* const lowerBone = limb->m_bones[crIKLimb::kLower];
-    const AnimBone* const lowerRollBone = limb->m_bones[crIKLimb::kLowerRoll];
-    const AnimBone* const appendageBone = limb->m_bones[crIKLimb::kAppendage];
-    const AnimBone* const tipBone = limb->m_bones[crIKLimb::kTip];
-    const AnimBone* const upperEnd = upperRollBone ? upperRollBone : upperBone;
-    const AnimBone* const lowerEnd = lowerRollBone ? lowerRollBone : lowerBone;
+    const crBoneData* const joint = limb->m_bones[crIKLimb::kJoint];
+    const crBoneData* const upperBone = limb->m_bones[crIKLimb::kUpper];
+    const crBoneData* const upperRollBone = limb->m_bones[crIKLimb::kUpperRoll];
+    const crBoneData* const lowerBone = limb->m_bones[crIKLimb::kLower];
+    const crBoneData* const lowerRollBone = limb->m_bones[crIKLimb::kLowerRoll];
+    const crBoneData* const appendageBone = limb->m_bones[crIKLimb::kAppendage];
+    const crBoneData* const tipBone = limb->m_bones[crIKLimb::kTip];
+    const crBoneData* const upperEnd = upperRollBone ? upperRollBone : upperBone;
+    const crBoneData* const lowerEnd = lowerRollBone ? lowerRollBone : lowerBone;
 
     alignas(16) crIKTarget goal = *target;
 
     // In the order of the original. Entries of missing bones stay unused.
-    const AnimBone* const bones[6] = {upperBone, upperRollBone, lowerBone, lowerRollBone, appendageBone, tipBone};
+    const crBoneData* const bones[6] = {upperBone, upperRollBone, lowerBone, lowerRollBone, appendageBone, tipBone};
     alignas(16) phMat44 pose[6];
     alignas(16) phMat44 saved[6];
     phMat44& upper = pose[0];
@@ -201,7 +201,7 @@ void crIKSolverLimbBase::Solve(AnimSkeleton* skeleton, const crIKPart* part, con
         goal.m_flags |= crIKTarget::kHasRotation;
     }
 
-    const auto getLocal = [&](const AnimBone* bone) { return GetLocal(skeleton, bone); };
+    const auto getLocal = [&](const crBoneData* bone) { return GetLocal(skeleton, bone); };
     BonesBetween beforeUpperRoll;
     BonesBetween beforeLowerRoll;
     BonesBetween beforeLower;
@@ -242,8 +242,8 @@ void crIKSolverLimbBase::Solve(AnimSkeleton* skeleton, const crIKPart* part, con
 uint8_t crIKSolverLimbBase::SolveMatrices(const crIKLimb* limb, const crIKTarget* target, phMat44* upper,
                                       phMat44* upperRoll, phMat44* lower, phMat44* lowerRoll, phMat44* appendage,
                                       phMat44* /*tip*/) {
-    const AnimBone* const upperRollBone = limb->m_bones[crIKLimb::kUpperRoll];
-    const AnimBone* const lowerRollBone = limb->m_bones[crIKLimb::kLowerRoll];
+    const crBoneData* const upperRollBone = limb->m_bones[crIKLimb::kUpperRoll];
+    const crBoneData* const lowerRollBone = limb->m_bones[crIKLimb::kLowerRoll];
     const phVec4& rollAxis = limb->m_rollAxis;
 
     // The bones take the whole twist while the limb is solved.
@@ -263,7 +263,7 @@ uint8_t crIKSolverLimbBase::SolveMatrices(const crIKLimb* limb, const crIKTarget
 
     alignas(16) Limits limits;
     if (m_hasLimits) {
-        const ResourcePointer<AnimBone>* bones = limb->m_bones;
+        const ResourcePointer<crBoneData>* bones = limb->m_bones;
         const auto vector = [](const float* values) { return *reinterpret_cast<const phVec4*>(values); };
         limits = {vector(bones[crIKLimb::kUpper]->m_lowEulers),     vector(bones[crIKLimb::kUpper]->m_highEulers),
                   vector(bones[crIKLimb::kLower]->m_lowEulers),     vector(bones[crIKLimb::kLower]->m_highEulers),

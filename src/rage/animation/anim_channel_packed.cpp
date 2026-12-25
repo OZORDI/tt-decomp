@@ -34,8 +34,10 @@ struct ValueRange {
 
 }  // namespace
 
+namespace rage {
+
 /** Curve segments on their way into an array. */
-struct AnimChannelCurveFloat::SegmentList {
+struct crAnimChannelCurveFloat::SegmentList {
     struct Node {
         AnimCurveSegment* m_segment;         // +0x00
         Node*             m_next = nullptr;  // +0x04
@@ -79,6 +81,10 @@ struct AnimChannelCurveFloat::SegmentList {
     int   m_count = 0;        // +0x08
 };
 
+}  // namespace rage
+
+using rage::crAnimChannelCurveFloat;
+
 /**
  * AnimCurve_Evaluate @ 0x82244BE8 | size: 0xD0
  *
@@ -93,12 +99,12 @@ void AnimCurve_Evaluate(float x, const float* coefficients, int degree, float* o
 }
 
 /**
- * AnimChannelCurveFloat::Fit @ 0x822470D8 | size: 0x488
+ * crAnimChannelCurveFloat::Fit @ 0x822470D8 | size: 0x488
  *
  * Coefficients of the polynomial that is nearest to the values from first to
  * last (least squares). x is 0 at first and grows by 1 per value.
  */
-bool AnimChannelCurveFloat::Fit(const float* values, int first, int last, int degree, float* coefficients) {
+bool crAnimChannelCurveFloat::Fit(const float* values, int first, int last, int degree, float* coefficients) {
     if (degree == 0) {
         coefficients[0] = (values[first] + values[last]) * 0.5f;
         return true;
@@ -144,12 +150,12 @@ bool AnimChannelCurveFloat::Fit(const float* values, int first, int last, int de
 }
 
 /**
- * AnimChannelCurveFloat::FitSegments @ 0x82246CB0 | size: 0x424
+ * crAnimChannelCurveFloat::FitSegments @ 0x82246CB0 | size: 0x424
  *
  * Appends segments whose error at every value from first to last is below the
  * tolerance. Halves the range when no polynomial will do.
  */
-bool AnimChannelCurveFloat::FitSegments(const float* values, int first, int last, float tolerance,
+bool crAnimChannelCurveFloat::FitSegments(const float* values, int first, int last, float tolerance,
                                         SegmentList* segments) {
     const int count = last - first + 1;
     const int maxDegree = count - 1 < kMaxDegree ? count - 1 : kMaxDegree;
@@ -221,11 +227,11 @@ void AnimCurveSegment::Serialize(AnimArchive& archive) {
     }
 }
 
-// ── AnimChannelCurveFloat ───────────────────────────────────────────────────
+// ── crAnimChannelCurveFloat ───────────────────────────────────────────────────
 
-/** AnimChannelCurveFloat::AnimChannelCurveFloat(map) @ 0x82246740 | size: 0xB8 */
-AnimChannelCurveFloat::AnimChannelCurveFloat(const rage::ResourceMap& map)
-    : AnimChannel(map), m_segments(map), m_scale(m_scale), m_offset(m_offset) {
+/** crAnimChannelCurveFloat::crAnimChannelCurveFloat(map) @ 0x82246740 | size: 0xB8 */
+crAnimChannelCurveFloat::crAnimChannelCurveFloat(const rage::ResourceMap& map)
+    : crAnimChannel(map), m_segments(map), m_scale(m_scale), m_offset(m_offset) {
     m_reservedBeforeType = 0;
     m_type = 0;
     for (int i = 0; i < m_segments.GetCount(); ++i) {
@@ -233,18 +239,18 @@ AnimChannelCurveFloat::AnimChannelCurveFloat(const rage::ResourceMap& map)
     }
 }
 
-/** AnimChannelCurveFloat::RestoreInPlace @ 0x82246730 | size: 0x10 [vtable slot 1] */
-void AnimChannelCurveFloat::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimChannelCurveFloat(map);
+/** crAnimChannelCurveFloat::RestoreInPlace @ 0x82246730 | size: 0x10 [vtable slot 1] */
+void crAnimChannelCurveFloat::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimChannelCurveFloat(map);
 }
 
-/** AnimChannelCurveFloat::Clone @ 0x822448F8 | size: 0xBC [vtable slot 2] */
-AnimChannel* AnimChannelCurveFloat::Clone() const {
-    return new AnimChannelCurveFloat(*this);
+/** crAnimChannelCurveFloat::Clone @ 0x822448F8 | size: 0xBC [vtable slot 2] */
+crAnimChannel* crAnimChannelCurveFloat::Clone() const {
+    return new crAnimChannelCurveFloat(*this);
 }
 
-/** AnimChannelCurveFloat::GetFloat @ 0x822467F8 | size: 0x13C [vtable slot 5] */
-void AnimChannelCurveFloat::GetFloat(float time, float* out) const {
+/** crAnimChannelCurveFloat::GetFloat @ 0x822467F8 | size: 0x13C [vtable slot 5] */
+void crAnimChannelCurveFloat::GetFloat(float time, float* out) const {
     if (time <= 0.0f) {
         time = 0.0f;
     }
@@ -268,8 +274,8 @@ void AnimChannelCurveFloat::GetFloat(float time, float* out) const {
     *out = m_scale * *out + m_offset;
 }
 
-/** AnimChannelCurveFloat::SetFloats @ 0x82246938 | size: 0x374 [vtable slot 8] */
-bool AnimChannelCurveFloat::SetFloats(const float* values, int count, int skip, float tolerance) {
+/** crAnimChannelCurveFloat::SetFloats @ 0x82246938 | size: 0x374 [vtable slot 8] */
+bool crAnimChannelCurveFloat::SetFloats(const float* values, int count, int skip, float tolerance) {
     if (count < kMinKeyCount || tolerance == 0.0f) {
         return false;
     }
@@ -299,8 +305,8 @@ bool AnimChannelCurveFloat::SetFloats(const float* values, int count, int skip, 
     return isExact;
 }
 
-/** AnimChannelCurveFloat::GetSize @ 0x82247560 | size: 0x40 [vtable slot 13] */
-int AnimChannelCurveFloat::GetSize() const {
+/** crAnimChannelCurveFloat::GetSize @ 0x82247560 | size: 0x40 [vtable slot 13] */
+int crAnimChannelCurveFloat::GetSize() const {
     int size = 0x0C;
     for (int i = 0; i < m_segments.GetCount(); ++i) {
         size += (m_segments[i].m_degree + 3) * 4;
@@ -308,8 +314,8 @@ int AnimChannelCurveFloat::GetSize() const {
     return size;
 }
 
-/** AnimChannelCurveFloat::Serialize @ 0x822475A0 | size: 0x110 [vtable slot 14] */
-void AnimChannelCurveFloat::Serialize(AnimArchive& archive) {
+/** crAnimChannelCurveFloat::Serialize @ 0x822475A0 | size: 0x110 [vtable slot 14] */
+void crAnimChannelCurveFloat::Serialize(AnimArchive& archive) {
     archive.Float(m_scale);
     archive.Float(m_offset);
     uint16_t count = m_segments.GetCount();
@@ -322,25 +328,25 @@ void AnimChannelCurveFloat::Serialize(AnimArchive& archive) {
     }
 }
 
-// ── AnimChannelQuantizeFloat ────────────────────────────────────────────────
+// ── crAnimChannelQuantizeFloat ────────────────────────────────────────────────
 
-/** AnimChannelQuantizeFloat::RestoreInPlace @ 0x82247888 | size: 0x58 [vtable slot 1] */
-void AnimChannelQuantizeFloat::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimChannelQuantizeFloat(map);
+/** crAnimChannelQuantizeFloat::RestoreInPlace @ 0x82247888 | size: 0x58 [vtable slot 1] */
+void crAnimChannelQuantizeFloat::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimChannelQuantizeFloat(map);
 }
 
-/** AnimChannelQuantizeFloat::Clone @ 0x82244A28 | size: 0x78 [vtable slot 2] */
-AnimChannel* AnimChannelQuantizeFloat::Clone() const {
-    return new AnimChannelQuantizeFloat(*this);
+/** crAnimChannelQuantizeFloat::Clone @ 0x82244A28 | size: 0x78 [vtable slot 2] */
+crAnimChannel* crAnimChannelQuantizeFloat::Clone() const {
+    return new crAnimChannelQuantizeFloat(*this);
 }
 
-/** AnimChannelQuantizeFloat::GetKey @ 0x82244CB8 | size: 0x60 */
-float AnimChannelQuantizeFloat::GetKey(int frame) const {
+/** crAnimChannelQuantizeFloat::GetKey @ 0x82244CB8 | size: 0x60 */
+float crAnimChannelQuantizeFloat::GetKey(int frame) const {
     return m_scale * static_cast<float>(m_values[AnimKeyIndex(frame, m_values.GetCount())]) * kStep + m_offset;
 }
 
-/** AnimChannelQuantizeFloat::GetFloat @ 0x822478E0 | size: 0xCC [vtable slot 5] */
-void AnimChannelQuantizeFloat::GetFloat(float time, float* out) const {
+/** crAnimChannelQuantizeFloat::GetFloat @ 0x822478E0 | size: 0xCC [vtable slot 5] */
+void crAnimChannelQuantizeFloat::GetFloat(float time, float* out) const {
     const AnimKeyTime key(time);
     if (key.IsBetweenKeys()) {
         const float next = GetKey(key.m_frame + 1);
@@ -351,8 +357,8 @@ void AnimChannelQuantizeFloat::GetFloat(float time, float* out) const {
     }
 }
 
-/** AnimChannelQuantizeFloat::SetFloats @ 0x822479B0 | size: 0x150 [vtable slot 8] */
-bool AnimChannelQuantizeFloat::SetFloats(const float* values, int count, int skip, float tolerance) {
+/** crAnimChannelQuantizeFloat::SetFloats @ 0x822479B0 | size: 0x150 [vtable slot 8] */
+bool crAnimChannelQuantizeFloat::SetFloats(const float* values, int count, int skip, float tolerance) {
     if (count < kMinKeyCount || tolerance < kStep) {
         return false;
     }
@@ -369,8 +375,8 @@ bool AnimChannelQuantizeFloat::SetFloats(const float* values, int count, int ski
     return true;
 }
 
-/** AnimChannelQuantizeFloat::Serialize @ 0x82247B10 | size: 0x110 [vtable slot 14] */
-void AnimChannelQuantizeFloat::Serialize(AnimArchive& archive) {
+/** crAnimChannelQuantizeFloat::Serialize @ 0x82247B10 | size: 0x110 [vtable slot 14] */
+void crAnimChannelQuantizeFloat::Serialize(AnimArchive& archive) {
     archive.Float(m_scale);
     archive.Float(m_offset);
     uint16_t count = m_values.GetCount();
