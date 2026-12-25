@@ -35,7 +35,7 @@ struct gdLevelRegionalBias : public xmlDataNode {
 struct gdLevelPieceData : public xmlDataNode {
     static constexpr int kViewCount = 32;
 
-    char* m_pEntityName = nullptr;      // +0x10  "EntityName"
+    ConstString m_entityName;           // +0x10  "EntityName"
     bool m_bEnableFog = true;           // +0x14  "EnableFog"
     bool m_reservedFlag = false;        // +0x15  not in the file, purpose unknown
     xmlArray<bool> m_visibleFromViews;  // +0x18  "VisibleFromViews", one for each view

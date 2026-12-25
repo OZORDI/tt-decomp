@@ -123,9 +123,7 @@ gdLevelPieceData::gdLevelPieceData() {
 }
 
 /** gdLevelPieceData::~gdLevelPieceData @ 0x821DA720 */
-gdLevelPieceData::~gdLevelPieceData() {
-    rage_free(m_pEntityName);
-}
+gdLevelPieceData::~gdLevelPieceData() {}
 
 /**
  * gdLevelPieceData::PostLoadProperties @ 0x821DA978 | size: 0xB0
@@ -135,7 +133,7 @@ gdLevelPieceData::~gdLevelPieceData() {
  */
 void gdLevelPieceData::PostLoadProperties() {
     if (m_visibleFromViews.m_count != kViewCount) {
-        rage_DebugLog("wrong number of views in gdLevelPieceData \"%s\", got %d, expected %d", m_pEntityName,
+        rage_DebugLog("wrong number of views in gdLevelPieceData \"%s\", got %d, expected %d", m_entityName.m_pText,
                       m_visibleFromViews.m_count, kViewCount);
         if (m_visibleFromViews.m_count < kViewCount) {
             m_visibleFromViews.Allocate(kViewCount);
@@ -154,7 +152,7 @@ bool gdLevelPieceData::IsType(uint32_t typeId) const {
 
 /** gdLevelPieceData::RegisterFields @ 0x821DA8B0 | size: 0xC4 */
 void gdLevelPieceData::RegisterFields() {
-    RegisterSerializedField(this, "EntityName", &m_pEntityName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "EntityName", &m_entityName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "EnableFog", &m_bEnableFog, &g_boolFieldType, 0);
     RegisterSerializedField(this, "VisibleFromViews", &m_visibleFromViews, &g_charArrayFieldType, 0);
 }

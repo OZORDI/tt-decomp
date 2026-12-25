@@ -209,19 +209,19 @@ void hudUnlocks::UpdateDetails(rage::swfCONTEXT* movie) {
         bool hasHint = false;
         for (int i = 0; i < item->m_rules.m_count && !hasHint; ++i) {
             const gdUnlockRuleData* const rule = item->m_rules[i]->m_pRule;
-            hasHint = rule->m_pHint != nullptr && IsRuleAvailable(rule, m_controller);
+            hasHint = rule->m_hint.m_pText != nullptr && IsRuleAvailable(rule, m_controller);
         }
         if (hasHint) {
             const char* hint = nullptr;
             while (hint == nullptr) {
                 const gdUnlockRuleData* const rule = item->m_rules[NextRandom() % item->m_rules.m_count]->m_pRule;
-                if (rule->m_pHint != nullptr && IsRuleAvailable(rule, m_controller)) {
-                    hint = rule->m_pHint;
+                if (rule->m_hint.m_pText != nullptr && IsRuleAvailable(rule, m_controller)) {
+                    hint = rule->m_hint;
                 }
             }
             CopyLocalizedText(hint, m_methodText, sizeof(m_methodText));
         } else {
-            rage_DebugLog("No rule hints available to unlock [%s], group [%d]", item->m_pName, group);
+            rage_DebugLog("No rule hints available to unlock [%s], group [%d]", item->m_name.m_pText, group);
             m_methodText[0] = '\0';
         }
     } else {

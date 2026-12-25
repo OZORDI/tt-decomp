@@ -60,11 +60,27 @@ struct gdCrData : xmlDataNode {
         ATTACHMENT_COUNT,
     };
 
-    char*    m_modelNames[kLodCount][kMaxVariations];  // +0x10  XML ModelNameLod%dVar%d
+    /** Names that are freed with the object, the last one first. */
+    struct ModelNames {
+        char* m_names[kLodCount][kMaxVariations];
+
+        ~ModelNames();                            // expanded inline
+        char* (&operator[](int lod))[kMaxVariations] { return m_names[lod]; }
+        char* const (&operator[](int lod) const)[kMaxVariations] { return m_names[lod]; }
+    };
+    struct BlendShapes {
+        char* m_names[kMaxVariations];
+
+        ~BlendShapes();                           // @ 0x821D17E8
+        char*& operator[](int variation) { return m_names[variation]; }
+        char* const& operator[](int variation) const { return m_names[variation]; }
+    };
+
+    ModelNames m_modelNames;              // +0x10  XML ModelNameLod%dVar%d
     int32_t  m_variationCount;            // +0x38
     int32_t  m_facialAnimType;            // +0x3C  XML FacialAnimType
     vec3     m_modelColors[kMaxVariations];  // +0x40  XML ModelVar%dColor, -1 when missing
-    char*    m_blendShapes[kMaxVariations];  // +0x90  XML BlendShape%d
+    BlendShapes m_blendShapes;            // +0x90  XML BlendShape%d
     XmlTree  m_blendTargets[kMaxVariations];  // +0xA4  read from the files m_blendShapes
     char*    m_paddleAssetName;           // +0xF4  XML PaddleAssetName
     float    m_skelScale;                 // +0xF8  XML SkelScale
