@@ -13,7 +13,10 @@
 #include "rage/at_array.hpp"
 #include "rage/fiStreamBuf.h"
 
+namespace rage {
 class grmShader;
+}
+using rage::grmShader;
 
 // ── Bink library ─────────────────────────────────────────────────────────────
 
@@ -68,11 +71,11 @@ public:
     enum { CORNER_COUNT = 4 };
 
     /** `flags` is not used. @ 0x824203D8 */
-    binkPlayer(fiStreamBuf* file, uint32_t flags);
+    binkPlayer(fiStream* file, uint32_t flags);
     ~binkPlayer();                                                          // @ 0x82420590
 
     /** Replaces the movie. The last two arguments are not used. @ 0x824206E0 */
-    void Open(fiStreamBuf* file, uint32_t flags, int32_t bufferSize);
+    void Open(fiStream* file, uint32_t flags, int32_t bufferSize);
     /** Decodes the next frame if it is time for it. @ 0x82420F90 */
     void Update();
     /** Updates and draws the movie with the current viewport. @ 0x82421150 */

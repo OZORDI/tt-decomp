@@ -161,8 +161,8 @@ const char* lvlLevelMgr::GetTypeName() const {
     return "lvlLevelMgr";
 }
 
-/** lvlLevelMgr::RegisterFields @ 0x8223FE28 | size: 0x88 */
-void lvlLevelMgr::RegisterFields() {
+/** lvlLevelMgr::AddValues @ 0x8223FE28 | size: 0x88 */
+void lvlLevelMgr::AddValues() {
     RegisterSerializationField(this, "LevelBufferSize", &m_levelBufferSize, &g_floatFieldType, 0);
     RegisterSerializationField(this, "FELvlBufferSize", &m_frontEndBufferSize, &g_floatFieldType, 0);
     RegisterSerializationField(this, "TableBufferSize", &m_tableBufferSize, &g_floatFieldType, 0);

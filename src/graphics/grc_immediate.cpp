@@ -8,7 +8,10 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
 
+namespace rage {
 class grmShader;
+}
+using rage::grmShader;
 extern grmShader* g_pActiveShader;                              // @ 0x825EBA68  its technique replaces the immediate one
 
 grcImmediateState g_grcImmediate = {};                          // @ 0x825EBA6C

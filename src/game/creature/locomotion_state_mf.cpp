@@ -56,7 +56,7 @@ int ClampIndex(int index, int last) {
     return index < 0 ? 0 : index > last ? last : index;
 }
 
-bool ReadDirection(rage::fiAsciiTokenizer* tokenizer, int32_t* direction) {
+bool ReadDirection(rage::fiBaseTokenizer* tokenizer, int32_t* direction) {
     if (MatchToken(tokenizer, "left")) {
         *direction = LocomotionStateMf::kLeft;
     } else if (MatchToken(tokenizer, "right")) {
@@ -68,7 +68,7 @@ bool ReadDirection(rage::fiAsciiTokenizer* tokenizer, int32_t* direction) {
 }
 
 /** Distance from start to end over the time that takes. */
-float GetClipSpeed(const AnimClip* animation) {
+float GetClipSpeed(const crAnimation* animation) {
     const float* d = animation->m_displacement.m_lanes;
     const float lengthSquared = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
     const float length = lengthSquared > 0.0f ? rage::RefinedLength(lengthSquared) : 0.0f;
@@ -115,7 +115,7 @@ void LocomotionStateMf::ClearClips() {
 }
 
 /** LocomotionStateMf::Load @ 0x820E16C0 | size: 0xA60 [vtable slot 3] */
-bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
+bool LocomotionStateMf::Load(rage::fiBaseTokenizer* tokenizer) {
     if (!LocomotionState::Load(tokenizer)) {
         return false;
     }
@@ -143,7 +143,7 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
             return false;
         }
         ReadName(tokenizer, name);
-        AnimClip* animation = m_owner->m_controller->FindClip(name);
+        crAnimation* animation = m_owner->m_controller->FindClip(name);
         if (animation == nullptr) {
             rage_DebugLog("LocomotionStateMf::Load - failed to load anim for clip '%d' file '%s", i, name);
             return false;
@@ -170,14 +170,14 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
     m_curve = new rage::mfRegistrationCurveData;
     char path[256 + 8];
     std::snprintf(path, sizeof(path), "..\\mf\\%s", name);
-    void* stream = fiStreamBuf_OpenAll(&g_assetManager, path, "", 0, 1);
+    void* stream = fiStream_OpenAll(&g_assetManager, path, "", 0, 1);
     if (stream == nullptr) {
         return false;
     }
-    rage::fiSerialize serialize(static_cast<fiStreamBuf*>(stream), 1, 0);
+    rage::fiSerialize serialize(static_cast<fiStream*>(stream), 1, 0);
     m_curve->Serialize(serialize);
     const bool isLoaded = !serialize.HasFailed();
-    fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
+    fiStream_Close(static_cast<fiStream*>(stream));
     if (!isLoaded) {
         return false;
     }
@@ -275,7 +275,7 @@ void LocomotionStateMf::Update(float timeStep) {
 }
 
 /** LocomotionStateMf::Evaluate @ 0x820E2218 | size: 0x190 [vtable slot 7] */
-bool LocomotionStateMf::Evaluate(AnimFrame* frame) {
+bool LocomotionStateMf::Evaluate(crAnimFrame* frame) {
     AnimFrame_Blend(frame, m_playback->m_frame, nullptr, nullptr, nullptr, 0.0f, AnimDof_CopyCallback, 0);
     ApplyOverlay(frame);
     if (m_blendFrom) {
@@ -482,7 +482,7 @@ void LocomotionStateMf::GetClipRootMatrix(float* matrix, float u) {
             continue;
         }
         AnimClip_Sample(m_clips->m_clips[i]->m_animation, frames[i], m_frame, false, true);
-        const AnimDof* rotationDof = AnimFrame_FindDof(m_frame, kAnimDofRotation, 0);
+        const crAnimDof* rotationDof = AnimFrame_FindDof(m_frame, kAnimDofRotation, 0);
         if (rotationDof != nullptr) {
             std::memcpy(clipRotation, rotationDof->GetQuaternion(), sizeof(clipRotation));
         }

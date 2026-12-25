@@ -27,7 +27,7 @@ public:
     ~sgNode() override {}                               // [0]  @ 0x8212B350
 
     bool IsType(uint32_t typeId) const override;        // [20] @ 0x8212B330
-    void RegisterFields() override {}                   // [21]
+    void AddValues() override {}                   // [21]
     const char* GetTypeName() const override;           // [22] @ 0x8212B2A0
     virtual void Initialize() {}                        // [23]
     virtual void Terminate() {}                         // [24]

@@ -319,11 +319,11 @@ const char* pongBallHitData::GetTypeName() const {
 }
 
 /**
- * pongBallHitData::RegisterFields @ 0x821D6608 | size: 0x2F8
+ * pongBallHitData::AddValues @ 0x821D6608 | size: 0x2F8
  *
  * IsServe is a flag bit, so it is read and written through a global byte.
  */
-void pongBallHitData::RegisterFields() {
+void pongBallHitData::AddValues() {
     const auto add = [this](const char* name, void* field, const void* type) {
         RegisterSerializedField(this, name, field, type, 0);
     };

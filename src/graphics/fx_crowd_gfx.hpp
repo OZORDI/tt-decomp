@@ -11,10 +11,16 @@
 #include "platform/layout.h"
 #include "rage/misc/rage_cm_types.hpp"
 
-struct AnimFrame;
+namespace rage {
+struct crAnimFrame;
+}
+using rage::crAnimFrame;
 struct AnimSkeleton;
 struct grmGeometry;
+namespace rage {
 class grmShaderFx;
+}
+using rage::grmShaderFx;
 
 /** fxCrowdGfx [vtable @ 0x8206AF9C], 0x43C bytes. All objects are in resource files. */
 class fxCrowdGfx : public pongRenderable {
@@ -33,7 +39,7 @@ public:
     virtual void AddToBuckets();                          // [4] @ 0x823859D0
 
     /** Puts the skeleton into a pose. @ 0x82386380 */
-    void SetPose(const AnimFrame* pFrame);
+    void SetPose(const crAnimFrame* pFrame);
 
     int32_t                  m_slotList;                  // +0x10  which of the lists of the level it uses
     int32_t                  m_boneCount;                 // +0x14

@@ -12,7 +12,7 @@
 
 namespace {
 
-// Indices into ControllerRecord::m_pButtons of the buttons that skip the screen.
+// Indices into gdInputData::m_pButtons of the buttons that skip the screen.
 const int kSkipButtons[] = { 2, 4, 12 };
 
 }  // namespace
@@ -40,7 +40,7 @@ void pongLegalsContext::PollButtons() {
         return;
     }
 
-    for (const ControllerRecord& controller : g_pInputDataMgr->m_records) {
+    for (const gdInputData& controller : g_pInputDataMgr->m_records) {
         for (int button : kSkipButtons) {
             if (CheckButtonPressed(&controller.m_pButtons[button])) {
                 FlashLock lock(m_pHud);

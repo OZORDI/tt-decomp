@@ -9,6 +9,8 @@
 
 #include <cstdint>
 
+namespace rage {
+
 struct fragType {
     enum Flags : uint8_t { kHasJointFrames = 1 << 2 };  // some bone has rotations of its own
 
@@ -17,3 +19,7 @@ struct fragType {
 
     bool HasJointFrames() const;           // @ 0x820C5378
 };
+
+}  // namespace rage
+
+using rage::fragType;

@@ -257,7 +257,7 @@ void HandleServeClip(pongPlayer* player) {
     ShotEntry(player->m_inputSlotIdx)->m_hitElapsedTime = serve->m_startTime + contactTime;
 
     if (blender->m_faceBlender) {
-        const AnimClip* const clip = serve->m_serve->m_blends[serve->m_blend]->GetHeaviestClip();
+        const crAnimation* const clip = serve->m_serve->m_blends[serve->m_blend]->GetHeaviestClip();
         blender->m_faceBlender->StartServe(clip->m_name);
     }
 }
@@ -294,7 +294,7 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
 
     plrSwingLogic* const logic = &player->m_swingLogic;
     if (isLost) {
-        if (IsComputerControlled(player) && static_cast<const MatchScore*>(g_pMatchData)->m_rallyCount > 1) {
+        if (IsComputerControlled(player) && static_cast<const MatchData*>(g_pMatchData)->m_rallyCount > 1) {
             aiShotMemory& memory = player->m_pActionState->m_memory;
             const aiShotMemory::Entry* const entry = memory.AddPosition(player->m_inputSlotIdx);
             if (!entry->m_isEmpty) {

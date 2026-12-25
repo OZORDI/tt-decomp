@@ -430,7 +430,7 @@ void swfEDITTEXT::DrawHtml(const swfDRAWSTATE& state) {
     char streamName[0x100];
     rage_snprintf(streamName, sizeof(streamName), "memory:$%p,%d,%d:%s", m_text, static_cast<int>(strlen(m_text)), 0,
                   static_cast<const char*>(nullptr));
-    fiStreamBuf* const stream = fiStream_OpenOnDevice(streamName, &device);
+    fiStream* const stream = fiStream_OpenOnDevice(streamName, &device);
     parStreamInXml xml(stream);
     while (static_cast<int32_t>(stream->m_basePosition) + stream->m_cursor <
            stream->m_pDevice->Size(stream->m_handle)) {
@@ -479,7 +479,7 @@ void swfEDITTEXT::DrawHtml(const swfDRAWSTATE& state) {
         char endTag[0x80];
         xml.ReadEndTagIfNext(endTag);
     }
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
 }
 
 /** swfEDITTEXT::GetMember @ 0x82405A38 | size: 0xD8 */

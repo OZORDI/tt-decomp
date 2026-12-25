@@ -307,7 +307,7 @@ static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState&
 
     int bone = static_cast<int16_t>(GetChild(type, 0)->m_boneIndex);
     for (int i = 0; i < childCount; i++, bone++) {
-        const fragTypeChildLayout* child = GetChild(type, i);
+        const fragTypeChild* child = GetChild(type, i);
         const int childBone = static_cast<int16_t>(child->m_boneIndex);
         if (bone > childBone) {
             bone--;  // another child on the same bone
@@ -364,7 +364,7 @@ static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState&
         }
         if (skeleton->HasExtraRotations()) {
             AnimSkeleton_SetJointMatrix(reinterpret_cast<AnimSkeleton*>(skeleton),
-                                        reinterpret_cast<const AnimBone*>(skeleton->BoneData() + bone),
+                                        reinterpret_cast<const crBoneData*>(skeleton->BoneData() + bone),
                                         &matrix.row[0].x);
         } else {
             *skeleton->LocalMatrix(bone) = matrix;
@@ -446,7 +446,7 @@ void fragInst::SetLinksFromPose() {
         phMat44& matrix = phGuestPtr<phMat44>(state.m_pMatrices)[i];
         const phMat44& lastMatrix = phGuestPtr<const phMat44>(state.m_pLastMatrices)[i];
 
-        const fragTypeChildLayout* child = GetChild(type, i);
+        const fragTypeChild* child = GetChild(type, i);
         alignas(16) phMat44 linkInChild = child->m_matrix;
         alignas(16) phMat44 world;
         Matrix_PostMultiply(&linkInChild, const_cast<phMat44*>(&child->m_inverseBoneMatrix));
@@ -495,7 +495,7 @@ void fragInst::PlaceParts() {
         if (state.IsMissing(i)) {
             continue;
         }
-        const fragTypeChildLayout* child = GetChild(type, i);
+        const fragTypeChild* child = GetChild(type, i);
         const int bone = static_cast<int16_t>(child->m_boneIndex);
         phGuestPtr<phMat44>(state.m_pLastMatrices)[i] = phGuestPtr<phMat44>(state.m_pMatrices)[i];
 
@@ -535,7 +535,7 @@ bool fragInst::NeedsCacheEntry() const {
     }
     for (int i = 0; i < type->m_childCount; i++) {
         const uint32_t events = GetChild(type, i)->m_pContinuousEvents;
-        if (events != 0 && phGuestPtr<const evtSetLayout>(events)->m_count != 0) {
+        if (events != 0 && phGuestPtr<const evtSet>(events)->m_count != 0) {
             return true;
         }
     }

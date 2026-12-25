@@ -53,7 +53,7 @@ constexpr int32_t kFullVolume = 0x8000;
 }  // namespace
 
 /** binkPlayer::binkPlayer @ 0x824203D8 | size: 0x1B8 */
-binkPlayer::binkPlayer(fiStreamBuf* file, uint32_t) {
+binkPlayer::binkPlayer(fiStream* file, uint32_t) {
     m_isPlaying = false;
     m_trackCount = 0;
     m_pShader = nullptr;
@@ -155,7 +155,7 @@ void binkPlayer::CreateTextures() {
  *
  * A movie with frames of the same size as the last one uses the same textures.
  */
-void binkPlayer::Open(fiStreamBuf* file, uint32_t, int32_t) {
+void binkPlayer::Open(fiStream* file, uint32_t, int32_t) {
     const BINKFRAMEBUFFERS previous = m_frameBuffers;
     if (m_pBink != nullptr) {
         BinkClose(m_pBink);

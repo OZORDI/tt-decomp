@@ -66,6 +66,8 @@ struct alignas(16) Vector3WM {
 };
 static_assert(sizeof(Vector3WM) == 16, "Vector3WM");
 
+namespace rage {
+
 /** The usual vector: the point type of the curves of a phBoundRibbon. */
 struct alignas(16) Vector3 {
     float m_x = 0.0f;  // +0x00
@@ -73,6 +75,10 @@ struct alignas(16) Vector3 {
     float m_z = 0.0f;  // +0x08
     float m_w = 0.0f;  // +0x0C
 };
+
+}  // namespace rage
+
+using rage::Vector3;
 static_assert(sizeof(Vector3) == 16, "Vector3");
 
 /** Base class of the curves. */

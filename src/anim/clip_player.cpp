@@ -14,7 +14,7 @@
 // ---------------------------------------------------------------------------
 
 /** ClipPlayer::SampleAndAdvance @ 0x820C2858 | size: 0x54 */
-float ClipPlayer::SampleAndAdvance(AnimFrame* frame) {
+float ClipPlayer::SampleAndAdvance(crAnimFrame* frame) {
     AnimClip_Sample(m_clip, m_clip->m_duration * m_phase, frame, false, true);
     Advance();
     return m_phase;
@@ -94,7 +94,7 @@ float Saturate(float value) {
 }  // namespace
 
 /** AnimFrame_SetToBlend @ 0x820DB860 | size: 0x12C */
-AnimFrame* AnimFrame_SetToBlend(AnimFrame* target, float weight, const AnimFrame* a, const AnimFrame* b) {
+crAnimFrame* AnimFrame_SetToBlend(crAnimFrame* target, float weight, const crAnimFrame* a, const crAnimFrame* b) {
     if (a == target) {
         AnimFrame_Blend(target, b, nullptr, nullptr, nullptr, Saturate(weight), AnimDof_BlendCallback, 0);
     } else if (b == target) {

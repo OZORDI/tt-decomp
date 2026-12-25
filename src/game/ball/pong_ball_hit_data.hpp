@@ -18,7 +18,7 @@ struct netBallHitData;
  * pongBallHitData  [vtable @ 0x8203E59C]
  *
  * Everything about one shot. The field names marked "XML" are the ones the
- * class registers with the XML reader (see RegisterFields). The two entries of
+ * class registers with the XML reader (see AddValues). The two entries of
  * the table at 0x8261A3D0 belong to the player slots; each follows 0x30 other
  * bytes there.
  */
@@ -147,7 +147,7 @@ struct pongBallHitData : public xmlDataNode {
     void AddSpin(const float presses[4], float least, float most);
     void PostLoadProperties() override;          // [2]  @ 0x821D6900
     bool IsType(uint32_t typeId) const override; // [20] @ 0x821D65C0
-    void RegisterFields() override;              // [21] @ 0x821D6608
+    void AddValues() override;              // [21] @ 0x821D6608
     const char* GetTypeName() const override;    // [22] @ 0x821D65B0
 
     // pong_player_shot.cpp

@@ -27,6 +27,7 @@ extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool 
 extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8
 
 using rage::fiAsciiTokenizer;
+using rage::fiBaseTokenizer;
 
 namespace {
 
@@ -45,7 +46,7 @@ struct BoneAxis {
     const char* m_name;
     Kind        m_kind;
     int         m_axis;
-    uint32_t    m_freeFlag;   // of AnimBone::m_flags
+    uint32_t    m_freeFlag;   // of crBoneData::m_flags
     uint32_t    m_limitFlag;
 };
 
@@ -77,22 +78,22 @@ struct AxisTargets {
     float* m_high;
 };
 
-void SetName(AnimBone& bone, const char* name) {
+void SetName(crBoneData& bone, const char* name) {
     char* const copy = rage_strDuplicate(name);
     rage_free(const_cast<char*>(bone.m_name));
     bone.m_name = copy;
 }
 
 /** Takes the next bone of the array and makes it the last child of another one. */
-AnimBone* AddChild(AnimBone& parent, AnimBone** nextBone) {
-    AnimBone* const child = (*nextBone)++;
+crBoneData* AddChild(crBoneData& parent, crBoneData** nextBone) {
+    crBoneData* const child = (*nextBone)++;
     if (child != nullptr) {
         child->m_parent = &parent;
     }
     if (parent.m_firstChild == nullptr) {
         parent.m_firstChild = child;
     } else {
-        AnimBone* last = parent.m_firstChild;
+        crBoneData* last = parent.m_firstChild;
         while (last->m_nextSibling != nullptr) {
             last = last->m_nextSibling;
         }
@@ -102,15 +103,15 @@ AnimBone* AddChild(AnimBone& parent, AnimBone** nextBone) {
 }
 
 /** A bone that turns about all axes without limits needs no tests of the single axes. */
-void SetTurnsFreely(AnimBone& bone) {
-    constexpr uint32_t kAllTurns = AnimBone::kTurnsAboutX | AnimBone::kTurnsAboutY | AnimBone::kTurnsAboutZ;
-    if ((bone.m_flags & ~AnimBone::kIsVisible) == kAllTurns) {
-        bone.m_flags |= AnimBone::kTurnsFreely;
+void SetTurnsFreely(crBoneData& bone) {
+    constexpr uint32_t kAllTurns = crBoneData::kTurnsAboutX | crBoneData::kTurnsAboutY | crBoneData::kTurnsAboutZ;
+    if ((bone.m_flags & ~crBoneData::kIsVisible) == kAllTurns) {
+        bone.m_flags |= crBoneData::kTurnsFreely;
     }
 }
 
 /** Reads a vector that may be missing, and is zero then. */
-void ReadOptionalVector(fiAsciiTokenizer& tokenizer, const char* name, float (&vector)[4]) {
+void ReadOptionalVector(fiBaseTokenizer& tokenizer, const char* name, float (&vector)[4]) {
     std::memset(vector, 0, sizeof(vector));
     if (fiAsciiTokenizer_CheckTokenNoCase(&tokenizer, name, 1)) {
         tokenizer.GetVector3NoStage(vector);
@@ -122,7 +123,7 @@ void ReadOptionalVector(fiAsciiTokenizer& tokenizer, const char* name, float (&v
  *
  * An axis is free unless it is locked at a value. Returns whether it is.
  */
-bool ReadAxis(fiAsciiTokenizer* tokenizer, uint32_t* flags, uint32_t freeFlag, uint32_t limitFlag, float* value,
+bool ReadAxis(fiBaseTokenizer* tokenizer, uint32_t* flags, uint32_t freeFlag, uint32_t limitFlag, float* value,
               float* low, float* high) {
     bool isFree = true;
     *flags |= freeFlag;
@@ -140,7 +141,7 @@ bool ReadAxis(fiAsciiTokenizer* tokenizer, uint32_t* flags, uint32_t freeFlag, u
 }
 
 /** Reads what follows the name of an axis and counts the axis if it is free. */
-void ReadAxis(fiAsciiTokenizer& tokenizer, AnimBone& bone, const BoneAxis& axis, const AxisTargets& targets) {
+void ReadAxis(fiBaseTokenizer& tokenizer, crBoneData& bone, const BoneAxis& axis, const AxisTargets& targets) {
     float unused;
     const auto target = [&](float* vector) { return vector != nullptr ? vector + axis.m_axis : &unused; };
     uint8_t* const counts[] = {&bone.m_rotationAxisCount, &bone.m_translationAxisCount, &bone.m_scaleAxisCount};
@@ -149,13 +150,13 @@ void ReadAxis(fiAsciiTokenizer& tokenizer, AnimBone& bone, const BoneAxis& axis,
 }
 
 /** Whether the bone is to be drawn. The number is not used. */
-void ReadVisibility(fiAsciiTokenizer& tokenizer, AnimBone& bone) {
-    bone.m_flags &= ~AnimBone::kIsVisible;
+void ReadVisibility(fiBaseTokenizer& tokenizer, crBoneData& bone) {
+    bone.m_flags &= ~crBoneData::kIsVisible;
     tokenizer.GetInt();
 }
 
-void ClearAxes(AnimBone& bone) {
-    bone.m_flags = AnimBone::kIsVisible;
+void ClearAxes(crBoneData& bone) {
+    bone.m_flags = crBoneData::kIsVisible;
     bone.m_translationAxisCount = 0;
     bone.m_scaleAxisCount = 0;
     bone.m_rotationAxisCount = 0;
@@ -166,7 +167,7 @@ void ClearAxes(AnimBone& bone) {
  *
  * The first format: only the root moves, and all bones turn freely.
  */
-bool LoadBoneV100(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBone, int* nextIndex) {
+bool LoadBoneV100(crBoneData* bone, fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex) {
     char token[128];
     bone->m_index = bone->m_id = static_cast<uint16_t>(*nextIndex);
     tokenizer->GetToken(token, sizeof(token));
@@ -176,7 +177,7 @@ bool LoadBoneV100(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
     bone->m_translationAxisCount = 0;
     bone->m_rotationAxisCount = 3;
     if (_stricmp(bone->m_name, "root") == 0) {
-        bone->m_flags = AnimBone::kTurnsAboutX | AnimBone::kTurnsAboutY | AnimBone::kTurnsAboutZ | kBoneMoves;
+        bone->m_flags = crBoneData::kTurnsAboutX | crBoneData::kTurnsAboutY | crBoneData::kTurnsAboutZ | kBoneMoves;
         bone->m_translationAxisCount = 3;
     } else {
         bone->m_flags = kBoneRotates;
@@ -194,7 +195,7 @@ bool LoadBoneV100(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
 
     tokenizer->GetToken(token, sizeof(token));
     while (std::strcmp(token, "bone") == 0) {
-        AnimBone* const child = AddChild(*bone, nextBone);
+        crBoneData* const child = AddChild(*bone, nextBone);
         ++*nextIndex;
         LoadBoneV100(child, tokenizer, nextBone, nextIndex);
         tokenizer->GetToken(token, sizeof(token));
@@ -211,7 +212,7 @@ bool LoadBoneV100(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
  *
  * Each axis has an entry of its own. A locked one gives the rest pose.
  */
-bool LoadBoneV101(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBone, int* nextIndex) {
+bool LoadBoneV101(crBoneData* bone, fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex) {
     char token[128];
     bone->m_index = bone->m_id = static_cast<uint16_t>(*nextIndex);
     tokenizer->GetToken(token, sizeof(token));
@@ -233,7 +234,7 @@ bool LoadBoneV101(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
         bool isChild = false;
         tokenizer->GetToken(token, sizeof(token));
         if (std::strncmp(token, "bone", 4) == 0) {
-            AnimBone* const child = AddChild(*bone, nextBone);
+            crBoneData* const child = AddChild(*bone, nextBone);
             ++*nextIndex;
             LoadBoneV101(child, tokenizer, nextBone, nextIndex);
             isChild = true;
@@ -258,7 +259,7 @@ bool LoadBoneV101(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
  *
  * The rest pose has entries of its own, and a bone can have extra rotations.
  */
-bool LoadBoneV104(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBone, int* nextIndex) {
+bool LoadBoneV104(crBoneData* bone, fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex) {
     char token[128];
     bone->m_index = static_cast<uint16_t>(*nextIndex);
     tokenizer->GetToken(token, sizeof(token));
@@ -286,7 +287,7 @@ bool LoadBoneV104(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
     for (;;) {
         tokenizer->GetToken(token, sizeof(token));
         if (std::strncmp(token, "bone", 4) == 0) {
-            AnimBone* const child = AddChild(*bone, nextBone);
+            crBoneData* const child = AddChild(*bone, nextBone);
             ++*nextIndex;
             LoadBoneV104(child, tokenizer, nextBone, nextIndex);
         } else if (_stricmp(token, "}") == 0) {
@@ -310,7 +311,7 @@ bool LoadBoneV104(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
  *
  * Lists the bones by id, unless the ids are the indices.
  */
-void BuildBoneIds(AnimSkeletonData* data) {
+void BuildBoneIds(crSkeletonData* data) {
     bool hasOwnIds = false;
     for (uint16_t i = 0; i < data->m_boneCount; ++i) {
         if (data->m_bones[i].m_id != i) {
@@ -350,9 +351,9 @@ void BuildBoneIds(AnimSkeletonData* data) {
  *
  * Pairs each bone whose name ends in "_l" with the one that ends in "_r".
  */
-void FindMirrorBones(AnimSkeletonData* data) {
+void FindMirrorBones(crSkeletonData* data) {
     for (int i = 0; i < data->m_boneCount; ++i) {
-        AnimBone& bone = data->m_bones[i];
+        crBoneData& bone = data->m_bones[i];
         const int length = static_cast<int>(std::strlen(bone.m_name));
         if (length < 3 || bone.m_name[length - 1] != 'l' || bone.m_name[length - 2] != '_') {
             continue;
@@ -361,7 +362,7 @@ void FindMirrorBones(AnimSkeletonData* data) {
         std::strcpy(mirrorName, bone.m_name);
         mirrorName[length - 1] = 'r';
 
-        AnimBone* mirror = nullptr;  // the last one if there are more
+        crBoneData* mirror = nullptr;  // the last one if there are more
         for (int j = 0; j < data->m_boneCount; ++j) {
             if (_stricmp(data->m_bones[j].m_name, mirrorName) == 0) {
                 mirror = &data->m_bones[j];
@@ -377,7 +378,7 @@ void FindMirrorBones(AnimSkeletonData* data) {
 }
 
 /** crSkeletonData::CountAxes @ 0x8214BEE8 | size: 0x13C (the name is a guess) */
-void CountAxes(AnimSkeletonData* data) {
+void CountAxes(crSkeletonData* data) {
     data->m_translationAxisCount = 0;
     data->m_rotationAxisCount = 0;
     data->m_scaleAxisCount = 0;
@@ -400,7 +401,7 @@ bool HasRotation(const float (&eulers)[4]) {
  * The extra rotations of each bone and all above it. The first three lanes
  * of a row are set, and the fourth keeps what the new memory held.
  */
-void BuildJointFrames(AnimSkeletonData* data) {
+void BuildJointFrames(crSkeletonData* data) {
     float(*const frames)[16] = new float[data->m_boneCount][16];
     data->m_jointFrames = frames;
     for (int i = 0; i < data->m_boneCount; ++i) {
@@ -411,7 +412,7 @@ void BuildJointFrames(AnimSkeletonData* data) {
             }
         }
         std::memset(&frame[12], 0, 4 * sizeof(float));
-        for (AnimBone* bone = &data->m_bones[i]; bone != nullptr; bone = bone->m_parent) {
+        for (crBoneData* bone = &data->m_bones[i]; bone != nullptr; bone = bone->m_parent) {
             alignas(16) float turn[16];
             Matrix_FromEulersXYZ(turn, bone->m_postEulers);
             Matrix_MultiplyColumns(reinterpret_cast<phMat44*>(frame), reinterpret_cast<const phMat44*>(turn));
@@ -426,10 +427,10 @@ void BuildJointFrames(AnimSkeletonData* data) {
  *
  * Works out everything that is not in the file.
  */
-void FinishLoading(AnimSkeletonData* data) {
+void FinishLoading(crSkeletonData* data) {
     BuildBoneIds(data);
     if (data->m_boneIdCount != 0) {
-        data->m_flags |= AnimSkeletonData::kHasBoneIds;
+        data->m_flags |= crSkeletonData::kHasBoneIds;
     }
     if (data->m_boneCount < kMaxMirroredBones) {
         FindMirrorBones(data);
@@ -440,14 +441,14 @@ void FinishLoading(AnimSkeletonData* data) {
     CountAxes(data);
     if (data->m_translationAxisCount == 3 && data->m_rotationAxisCount == data->m_boneCount * 3 &&
         data->m_scaleAxisCount == 0) {
-        data->m_flags |= AnimSkeletonData::kRootTranslationOnly;
+        data->m_flags |= crSkeletonData::kRootTranslationOnly;
     }
 
     for (int i = 0; i < data->m_boneCount; ++i) {
-        AnimBone& bone = data->m_bones[i];
+        crBoneData& bone = data->m_bones[i];
         float position[4];
         std::memcpy(position, bone.m_restTranslation, sizeof(position));
-        for (const AnimBone* parent = bone.m_parent; parent != nullptr; parent = parent->m_parent) {
+        for (const crBoneData* parent = bone.m_parent; parent != nullptr; parent = parent->m_parent) {
             for (int lane = 0; lane < 4; ++lane) {
                 position[lane] += parent->m_restTranslation[lane];
             }
@@ -456,44 +457,44 @@ void FinishLoading(AnimSkeletonData* data) {
     }
 
     for (int i = 0; i < data->m_boneCount; ++i) {
-        const AnimBone& bone = data->m_bones[i];
+        const crBoneData& bone = data->m_bones[i];
         if (HasRotation(bone.m_preEulers) || HasRotation(bone.m_postEulers)) {
-            data->m_flags |= AnimSkeletonData::kHasJointFrames;
+            data->m_flags |= crSkeletonData::kHasJointFrames;
             break;
         }
     }
-    if ((data->m_flags & AnimSkeletonData::kHasJointFrames) != 0) {
+    if ((data->m_flags & crSkeletonData::kHasJointFrames) != 0) {
         BuildJointFrames(data);
     }
-    if ((data->m_flags & AnimSkeletonData::kHasJointFrames) == 0) {
-        data->m_flags |= AnimSkeletonData::kPlainLocalMatrices;
+    if ((data->m_flags & crSkeletonData::kHasJointFrames) == 0) {
+        data->m_flags |= crSkeletonData::kPlainLocalMatrices;
     }
 
     int32_t* const parents = new int32_t[data->m_boneCount];
     data->m_parentIndices = parents;
     for (int i = 0; i < data->m_boneCount; ++i) {
-        const AnimBone* const parent = data->m_bones[i].m_parent;
+        const crBoneData* const parent = data->m_bones[i].m_parent;
         parents[i] = parent != nullptr ? parent->m_index : 0;
     }
 }
 
 /** The number of bones is in front of them, for AnimSkeletonData_Release. */
-AnimBone* NewBones(uint32_t count) {
+crBoneData* NewBones(uint32_t count) {
     constexpr size_t kHeaderSize = 16;
-    void* const memory = operator new[](kHeaderSize + count * sizeof(AnimBone));
+    void* const memory = operator new[](kHeaderSize + count * sizeof(crBoneData));
     if (memory == nullptr) {
         return nullptr;
     }
     *static_cast<uint32_t*>(memory) = count;
-    AnimBone* const bones = reinterpret_cast<AnimBone*>(static_cast<uint8_t*>(memory) + kHeaderSize);
+    crBoneData* const bones = reinterpret_cast<crBoneData*>(static_cast<uint8_t*>(memory) + kHeaderSize);
     for (uint32_t i = 0; i < count; ++i) {
-        new (&bones[i]) AnimBone();
+        new (&bones[i]) crBoneData();
     }
     return bones;
 }
 
 /** crSkeletonData::Load @ 0x8214B638 | size: 0x2A0 */
-bool LoadSkeleton(AnimSkeletonData* data, const char* name, fiStreamBuf* stream) {
+bool LoadSkeleton(crSkeletonData* data, const char* name, fiStream* stream) {
     fiAsciiTokenizer tokenizer;
     tokenizer.Start(name, stream);
     data->m_flags = 0;
@@ -512,9 +513,9 @@ bool LoadSkeleton(AnimSkeletonData* data, const char* name, fiStreamBuf* stream)
         return false;
     }
 
-    AnimBone* const root = NewBones(data->m_boneCount);
+    crBoneData* const root = NewBones(data->m_boneCount);
     data->m_bones = root;
-    AnimBone* nextBone = root + 1;
+    crBoneData* nextBone = root + 1;
     int nextIndex = 0;
     bool isLoaded = false;
     switch (version) {
@@ -534,7 +535,7 @@ bool LoadSkeleton(AnimSkeletonData* data, const char* name, fiStreamBuf* stream)
             break;
         case 108:
             if (fiAsciiTokenizer_CheckTokenNoCase(&tokenizer, "AuthoredOrientation", 1) && tokenizer.GetInt() != 0) {
-                data->m_flags |= AnimSkeletonData::kPlainLocalMatrices;
+                data->m_flags |= crSkeletonData::kPlainLocalMatrices;
             }
             isLoaded = LoadBoneV104(data->m_bones, &tokenizer, &nextBone, &nextIndex);
             break;
@@ -549,8 +550,8 @@ bool LoadSkeleton(AnimSkeletonData* data, const char* name, fiStreamBuf* stream)
 
 }  // namespace
 
-/** AnimBone::AnimBone @ 0x8214D620 | size: 0xC4 */
-AnimBone::AnimBone()
+/** crBoneData::crBoneData @ 0x8214D620 | size: 0xC4 */
+crBoneData::crBoneData()
     : m_name(nullptr), m_flags(0), m_nextSibling(nullptr), m_firstChild(nullptr), m_parent(nullptr), m_index(0),
       m_id(0), m_mirrorIndex(0), m_translationAxisCount(0), m_rotationAxisCount(0), m_scaleAxisCount(0) {
     // The fourth lanes stay as they are.
@@ -569,15 +570,15 @@ AnimBone::AnimBone()
 }
 
 /** crSkeletonData::AllocateAndLoad @ 0x8214B4E8 | size: 0x150 */
-AnimSkeletonData* AnimSkeletonData_AllocateAndLoad(const char* name, fiStreamBuf* openStream) {
-    AnimSkeletonData* const data = new AnimSkeletonData();
+crSkeletonData* AnimSkeletonData_AllocateAndLoad(const char* name, fiStream* openStream) {
+    crSkeletonData* const data = new crSkeletonData();
     bool isLoaded = false;
     if (openStream != nullptr) {
         isLoaded = LoadSkeleton(data, name, openStream);
     } else if (auto* const stream =
-                   fiStreamBuf_OpenAll(&g_assetManager, name, "skel", 0, 1)) {
+                   fiStream_OpenAll(&g_assetManager, name, "skel", 0, 1)) {
         isLoaded = LoadSkeleton(data, name, stream);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
     }
     if (isLoaded) {
         return data;
@@ -589,12 +590,12 @@ AnimSkeletonData* AnimSkeletonData_AllocateAndLoad(const char* name, fiStreamBuf
     return nullptr;
 }
 
-/** AnimSkeletonData::AnimSkeletonData @ 0x8214B370 | size: 0x174 */
-AnimSkeletonData::AnimSkeletonData(const rage::ResourceMap& map) {
+/** crSkeletonData::crSkeletonData @ 0x8214B370 | size: 0x174 */
+crSkeletonData::crSkeletonData(const rage::ResourceMap& map) {
     rage::Relocate(m_boneIds, map);
     rage::Relocate(m_bones, map);
     for (int i = 0; i < m_boneCount; ++i) {
-        AnimBone& bone = m_bones[i];
+        crBoneData& bone = m_bones[i];
         rage::Relocate(bone.m_name, map);
         rage::RelocateOrClear(bone.m_nextSibling);
         rage::RelocateOrClear(bone.m_firstChild);

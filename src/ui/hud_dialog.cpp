@@ -184,7 +184,7 @@ void hudDialog::UpdateButtons() {
         if (m_page.m_controller != controller && m_page.m_controller < 4) {
             continue;
         }
-        const ControllerRecord& record = g_pInputDataMgr->m_records[controller];
+        const gdInputData& record = g_pInputDataMgr->m_records[controller];
         for (int i = 0; i < kMaxButtons; ++i) {
             const int button = record.RemapButton(kButtons[m_page.m_inputMode][i]);
             if (CheckButtonPressed(&record.m_pButtons[button])) {

@@ -37,7 +37,7 @@ struct ActionPhase {
     float m_end;
 };
 
-void CopyFrame(AnimFrame* frame, const AnimFrame* source) {
+void CopyFrame(crAnimFrame* frame, const crAnimFrame* source) {
     AnimFrame_Blend(frame, source, nullptr, nullptr, nullptr, 0.0f, AnimDof_CopyCallback, 0);
 }
 
@@ -46,7 +46,7 @@ bool WasPassed(float phase, float previousPhase, float limit) {
 }
 
 /** 0 for a clip without length. */
-float Fraction(const AnimClip* clip, int32_t frame) {
+float Fraction(const crAnimation* clip, int32_t frame) {
     return clip->m_duration > 0.0f ? static_cast<float>(frame) * kFrameTime / clip->m_duration : 0.0f;
 }
 
@@ -61,7 +61,7 @@ void StartMovement(pongBlender* blender, const phMat44* place, int entryPose) {
 }
 
 /** Starts the movement where a clip has brought the player, facing as at the start of a point. */
-void StartMovementAfterClip(pongBlender* blender, const AnimFrame* frame) {
+void StartMovementAfterClip(pongBlender* blender, const crAnimFrame* frame) {
     alignas(16) phMat44 place = *reinterpret_cast<const phMat44*>(MatchSlots()->GetPlayerMatrix(blender->m_playerIndex));
     for (int row = 0; row < 3; ++row) {
         place.row[row].x = row == 0 ? 1.0f : 0.0f;
@@ -78,7 +78,7 @@ void StartMovementAfterClip(pongBlender* blender, const AnimFrame* frame) {
 }
 
 /** Runs an emote blender and takes its pose. */
-void UpdateEmote(pcrEmoteBlender* emoteBlender, AnimFrame* frame) {
+void UpdateEmote(pcrEmoteBlender* emoteBlender, crAnimFrame* frame) {
     emoteBlender->Update();
     emoteBlender->SamplePose(frame);
 }
@@ -137,7 +137,7 @@ bool UpdateSwing(pongBlender* blender, ActionPhase* action) {
     swing->UpdatePose(plan);
     swing->PostEvents(plan);
 
-    const AnimClip* const clip = plan->m_clips.m_clips[0];
+    const crAnimation* const clip = plan->m_clips.m_clips[0];
     if (blender->m_faceBlender && !g_swingInFlightFlag) {
         pcrFaceAnimBlender* const face = blender->m_faceBlender;
         face->m_contactPhase = Fraction(clip, plan->m_contactFrame);

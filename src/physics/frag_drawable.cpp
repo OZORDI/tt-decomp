@@ -310,7 +310,7 @@ bool fragDrawable::Load(const char* pName, rmcTypeFileParser* pParser, bool regi
 }
 
 /** fragDrawable::Load @ 0x82125268 | size: 0xEC */
-bool fragDrawable::Load(fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) {
+bool fragDrawable::Load(fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) {
     static rmcTypeFileParser s_parser;    // @ 0x82727264
     if (pParser == nullptr) {
         pParser = &s_parser;
@@ -364,7 +364,7 @@ void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
         ++m_extraBoundCount;
     }
 
-    fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     char name[128];
     tokenizer.GetToken(name, sizeof(name));
     if (_stricmp(name, "none") != 0) {
@@ -404,7 +404,7 @@ void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
  * The words "autoplay" and "hide" are allowed, but have no effect.
  */
 void fragDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments) {
-    fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     char word[64];
     tokenizer.GetToken(word, sizeof(word));
     tokenizer.GetToken(word, sizeof(word));
@@ -435,7 +435,7 @@ void fragDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments)
 /** fragDrawable::AddAnimation @ 0x82124828 | size: 0x1C4. There must be room for it. */
 void fragDrawable::AddAnimation(const char* name, int count, const int32_t* pNumbers, bool isRootsOnly) {
     fragAnimation* const pAnimation = new fragAnimation;
-    pAnimation->m_pClip = new AnimClip;
+    pAnimation->m_pClip = new crAnimation;
     pAnimation->m_pClip->Load(name, 0, false);
     pAnimation->m_name = name;
     pAnimation->m_numberCount = count;
@@ -459,7 +459,7 @@ void fragDrawable::LoadBoneTag(const rmcTypeFileParser::Arguments& arguments) {
  * What is in square brackets behind the locator is skipped.
  */
 void fragDrawable::LoadLocator(const rmcTypeFileParser::Arguments& arguments) {
-    fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     fragLocator locator = {};
     char word[64];
     word[0] = '\0';

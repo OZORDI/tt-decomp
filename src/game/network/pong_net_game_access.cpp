@@ -26,12 +26,12 @@
 extern "C" {
 extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern void* g_pMatchData;                    // @ 0x825EAB2C  MatchScore
+extern void* g_pMatchData;                    // @ 0x825EAB2C  MatchData
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 extern int32_t g_gameLogicType;               // @ 0x825C9A2C
 }
-extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
+extern gdInputDataMgr* g_pInputDataMgr;    // @ 0x8271A31C
 
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0
 
@@ -233,8 +233,8 @@ void UnlockServe(pongPlayer* player) {
 
 // ── match ───────────────────────────────────────────────────────────────────
 
-MatchScore* GetMatch() {
-    return static_cast<MatchScore*>(g_pMatchData);
+MatchData* GetMatch() {
+    return static_cast<MatchData*>(g_pMatchData);
 }
 
 gdGameData* GetMatchSettings() {

@@ -126,7 +126,7 @@ pongBallAudio::pongBallAudio() {
     audControl_SetGroup(spin, Manager()->m_pHudGroup);
 
     fiAssetManager_PushFolder(&g_assetManager, "$\\audio");
-    if (auto* const stream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, "ballsounds", "list", 0, 1))) {
+    if (auto* const stream = static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, "ballsounds", "list", 0, 1))) {
         rage::fiAsciiTokenizer tokenizer;
         rage::audOpenTokenizer(&tokenizer, "ballsounds.list", stream);
         rage::audSkipLabel(&tokenizer);
@@ -138,7 +138,7 @@ pongBallAudio::pongBallAudio() {
             tokenizer.rage::fiAsciiTokenizer::GetToken(name, 0x80);
             m_materialNames[i] = rage_strDuplicate(name);
         }
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
     }
     --g_assetManager.m_folderDepth;
 }

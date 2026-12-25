@@ -68,7 +68,7 @@ struct gmBallNode : sgPhysicalObject, msgMsgSink {
     ~gmBallNode() override;                      // [0]  @ 0x82280B18
     const char* GetName() const override;        // [19] @ 0x82280940
     bool IsType(uint32_t typeId) const override; // [20] @ 0x822808E8
-    void RegisterFields() override;              // [21] @ 0x82280B98
+    void AddValues() override;              // [21] @ 0x82280B98
     const char* GetTypeName() const override;    // [22] @ 0x82280940
     void Initialize() override;                  // [23] @ 0x82280D48
     void Terminate() override;                   // [24] @ 0x82281368

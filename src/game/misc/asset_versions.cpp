@@ -20,8 +20,8 @@ bool assetVersions::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** assetVersions::RegisterFields @ 0x82227D30 | size: 0x2B8 */
-void assetVersions::RegisterFields() {
+/** assetVersions::AddValues @ 0x82227D30 | size: 0x2B8 */
+void assetVersions::AddValues() {
     RegisterSerializedField(this, "Level", &m_level, &g_enumFieldType, 0);
     RegisterSerializedField(this, "LvlAmbient", &m_levelAmbient, &g_enumFieldType, 0);
     RegisterSerializedField(this, "CharAmbient", &m_charAmbient, &g_enumFieldType, 0);
@@ -64,8 +64,8 @@ bool assetVersionsChar::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** assetVersionsChar::RegisterFields @ 0x82228178 | size: 0x1C */
-void assetVersionsChar::RegisterFields() {
+/** assetVersionsChar::AddValues @ 0x82228178 | size: 0x1C */
+void assetVersionsChar::AddValues() {
     RegisterSerializedField(this, "Character", &m_character, &g_enumFieldType, 0);
 }
 
@@ -88,8 +88,8 @@ bool assetVersionsCharSpecific::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** assetVersionsCharSpecific::RegisterFields @ 0x822282D0 | size: 0x8C */
-void assetVersionsCharSpecific::RegisterFields() {
+/** assetVersionsCharSpecific::AddValues @ 0x822282D0 | size: 0x8C */
+void assetVersionsCharSpecific::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Version", &m_version, &g_enumFieldType, 0);
     RegisterSerializedField(this, "LowResVer", &m_lowResVersion, &g_enumFieldType, 0);

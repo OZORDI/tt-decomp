@@ -464,7 +464,7 @@ void sysMemSimpleAllocator_EndLayer(sysMemSimpleAllocator* heap, const char* nam
     const uint32_t firstAllocId = heap->m_layerStart[heap->m_layerCount];
     sysMemSimpleAllocator_SanityCheck(heap);
 
-    fiStreamBuf* stream = path != nullptr ? fiStream_Create(path) : nullptr;
+    fiStream* stream = path != nullptr ? fiStream_Create(path) : nullptr;
     rage_DebugLog("Memory leaks in layer '%s':", name);
 
     int numLeaks = 0;
@@ -477,7 +477,7 @@ void sysMemSimpleAllocator_EndLayer(sysMemSimpleAllocator* heap, const char* nam
         rage_DebugLog("Leak allocid=%u, bucket=%u, size=%u bytes", allocId,
                       node->m_flags & Node::kBucketMask, node->m_size);
         if (stream != nullptr) {
-            fiStreamBuf_Printf(stream, "%u\r\n", allocId);
+            fiStream_Printf(stream, "%u\r\n", allocId);
         }
         ++numLeaks;
     }
@@ -485,7 +485,7 @@ void sysMemSimpleAllocator_EndLayer(sysMemSimpleAllocator* heap, const char* nam
         rage_DebugLog("%d leak(s) total", numLeaks);
     }
     if (stream != nullptr) {
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
     }
 }
 
@@ -499,10 +499,10 @@ void sysMemSimpleAllocator_BeginLogging(sysMemSimpleAllocator* heap, const char*
     if (counted) {
         ++g_activeLoggingAllocatorCount;
     }
-    fiStreamBuf* stream = fiStream_Create(path);
+    fiStream* stream = fiStream_Create(path);
     heap->m_logStream = ToAddress(stream);
     if (stream != nullptr) {
-        fiStreamBuf_Printf(stream, "op,ptr,allocId,size,bucket,stack...\r\n");
+        fiStream_Printf(stream, "op,ptr,allocId,size,bucket,stack...\r\n");
     }
     heap->m_isLogCounted = counted;
 }
@@ -510,7 +510,7 @@ void sysMemSimpleAllocator_BeginLogging(sysMemSimpleAllocator* heap, const char*
 /** EndLogging @ 0x82187958 | size: 0x60 */
 void sysMemSimpleAllocator_EndLogging(sysMemSimpleAllocator* heap) {
     if (heap->m_logStream != 0) {
-        fiStreamBuf_Close(static_cast<fiStreamBuf*>(HostPointer(heap->m_logStream)));
+        fiStream_Close(static_cast<fiStream*>(HostPointer(heap->m_logStream)));
         heap->m_logStream = 0;
     }
     if (heap->m_isLogCounted != 0) {

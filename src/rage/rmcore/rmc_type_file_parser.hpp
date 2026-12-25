@@ -14,6 +14,8 @@
 #include "rage/net_callback.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 
+namespace rage {
+
 /** [vtable @ 0x82050078] */
 class rmcTypeFileParser {
 public:
@@ -24,7 +26,7 @@ public:
     /** What the functions get. */
     struct Arguments {
         const char*             m_pEntity;       // +0x00
-        rage::fiAsciiTokenizer* m_pTokenizer;    // +0x04  behind the name of the entity
+        rage::fiBaseTokenizer* m_pTokenizer;    // +0x04  behind the name of the entity
     };
 
     rmcTypeFileParser();                       // @ 0x8225DD70
@@ -35,7 +37,7 @@ public:
     /** Forgets the functions of all sections, then the sections. Inlined in the original. */
     void Reset();
     /** Reads up to the end of the file, or, if isInBraces, up to the closing brace. Returns true. @ 0x8225DF50 */
-    bool Parse(rage::fiAsciiTokenizer& tokenizer, bool isInBraces);
+    bool Parse(rage::fiBaseTokenizer& tokenizer, bool isInBraces);
 
     bool m_bIsVerbose;    // +0x04  reports what has no function
 
@@ -57,6 +59,10 @@ private:
     Section m_sections[kMaxSections];    // +0x00008
     int32_t m_sectionCount;              // +0x0BC88
 };
+
+}  // namespace rage
+
+using rage::rmcTypeFileParser;
 
 /**
  * Lets a parser call a method of an object. In the original the compiler made a function for each virtual method:
