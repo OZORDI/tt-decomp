@@ -10,10 +10,10 @@
 #include "game/network/pong_net_events.hpp"
 #include "pong_message_ids.hpp"
 #include "rage/time_manager.hpp"
+#include "game/match/event_targets.hpp"
 
 namespace {
 
-constexpr int kSendNow = 0x40;
 constexpr float kNormalSpeed = 1.0f;
 
 /** rage::sysTimeManager is a plain structure here, its first two virtual functions are called by address. */
@@ -44,9 +44,9 @@ void pongMatchTiming::Update() {
             isDone = true;
             m_isTimeWarp = (request.m_flags & SpeedRequest::kIsTimeWarp) != 0;
             if (IsSame(oldSpeed, kNormalSpeed) && IsDifferent(request.m_speed, kNormalSpeed)) {
-                PostGameMessage(msgGame::kEnterTimeWarp, kSendNow, 0, nullptr);
+                PostGameMessage(msgGame::kEnterTimeWarp, kEventSendNow, 0, nullptr);
             } else if (IsDifferent(oldSpeed, kNormalSpeed) && IsSame(request.m_speed, kNormalSpeed)) {
-                PostGameMessage(msgGame::kExitTimeWarp, kSendNow, 0, nullptr);
+                PostGameMessage(msgGame::kExitTimeWarp, kEventSendNow, 0, nullptr);
             }
         }
         request.m_priority = SpeedRequest::kNoPriority;

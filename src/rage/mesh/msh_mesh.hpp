@@ -50,15 +50,15 @@ struct mshPrimitive {
     bool MakeStrips(const mshMaterial& material, mshArray<mshPrimitive>& strips) const;    // @ 0x82133A28
 };
 
-/** Two texts. The loader does not fill any. 8 bytes. [vector destructor @ 0x821AA680] */
-struct mshUnk10 {
-    char* m_pUnk00 = nullptr;    // +0x00
-    char* m_pUnk04 = nullptr;    // +0x04
+/** Two texts for a material. The loader does not fill any, purpose unknown. 8 bytes. [vector destructor @ 0x821AA680] */
+struct mshTextPair {
+    char* m_pFirst = nullptr;    // +0x00
+    char* m_pSecond = nullptr;    // +0x04
 
-    mshUnk10() = default;
-    mshUnk10(const mshUnk10&) = delete;
-    ~mshUnk10();
-    mshUnk10& operator=(const mshUnk10& other);
+    mshTextPair() = default;
+    mshTextPair(const mshTextPair&) = delete;
+    ~mshTextPair();
+    mshTextPair& operator=(const mshTextPair& other);
 };
 
 /** More data for each vertex. 16 bytes. [vector destructor @ 0x820EE988] */
@@ -69,7 +69,7 @@ struct mshChannel {
     int32_t   m_id = 0;             // +0x00
     uint32_t* m_pData = nullptr;    // +0x04  numbers of either kind
     int32_t   m_count = 0;          // +0x08  of vertices
-    int32_t   m_fieldCount = 0;     // +0x0C  words for each vertex
+    int32_t   m_wordsPerVertex = 0; // +0x0C
 
     mshChannel() = default;
     mshChannel(const mshChannel&) = delete;
@@ -79,14 +79,14 @@ struct mshChannel {
     void SetVertexCount(int count);      // @ 0x82130048
     void Serialize(mshSerializer& s);    // @ 0x82130DF0
 
-    uint32_t& At(int vertex, int field) const { return m_pData[m_fieldCount * vertex + field]; }
+    uint32_t& At(int vertex, int field) const { return m_pData[m_wordsPerVertex * vertex + field]; }
 };
 
 /** The part of a mesh with one material. 64 bytes. [vector destructor @ 0x820EEA18] */
 struct mshMaterial {
     ConstString             m_name;                 // +0x00  number of the shader, with or without a '#' in front
     mshArray<mshPrimitive>  m_primitives;           // +0x04
-    mshArray<mshUnk10>      m_unk10;                // +0x10
+    mshArray<mshTextPair>   m_textPairs;            // +0x10
     mshArray<mshChannel>    m_channels;             // +0x1C
     mshArray<grcMeshVertex> m_vertices;             // +0x28
     int32_t                 m_priority = 32;        // +0x34
@@ -137,7 +137,7 @@ struct alignas(16) mshMesh {
     grcVector4            m_boxMatrix[4]; // +0x30
     grcVector4            m_boxSize;      // +0x70
     bool                  m_bSkinned;     // +0x80
-    int32_t               m_unk84[4];     // +0x84
+    int32_t               m_reserved[4];  // +0x84  in files from version 7 on; nothing reads it, purpose unknown
 
     mshMesh();     // @ 0x8212B968
     ~mshMesh();    // @ 0x820F12E0, together with operator delete

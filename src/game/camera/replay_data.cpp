@@ -13,6 +13,7 @@
 #include "game/match/match_timing.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "rage/time_manager.hpp"
+#include "game/match/event_targets.hpp"
 
 extern uint8_t g_isReplayInterpolationDisabled;  // @ 0x8260648C  samples are not blended
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  not changed by slow motion
@@ -177,7 +178,7 @@ void gdReplayMgr::Update() {
             StopRecording(0);
             StopRecording(1);
         } else if (m_state == kPlaying) {
-            PostGameMessage(msgGame::kExitReplay, 0xC0, 0, nullptr);
+            PostGameMessage(msgGame::kExitReplay, kEventSendNowToEveryone, 0, nullptr);
         }
         m_state = m_requestedState;
         EnterState(static_cast<State>(m_requestedState));
@@ -197,7 +198,7 @@ void gdReplayMgr::EnterState(State state) {
             m_time = m_previousTime = GetStartTime();
         }
         Sample(m_time);
-        PostGameMessage(msgGame::kEnterReplay, 0xC0, 0, nullptr);
+        PostGameMessage(msgGame::kEnterReplay, kEventSendNowToEveryone, 0, nullptr);
     } else if (state == kRecording) {
         Reset();
         m_requestedState = kRecording;

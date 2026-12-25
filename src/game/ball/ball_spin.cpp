@@ -232,7 +232,7 @@ void fxBallSpin::Init() {
     m_pData = nullptr;
     Reset();
     g_messageSinkTargets[g_messageSinkCount] = 0x80;
-    g_messageSinks[g_messageSinkCount]       = static_cast<pongMessageSink*>(this);
+    g_messageSinks[g_messageSinkCount]       = static_cast<msgMsgSink*>(this);
     g_messageSinkGroups[g_messageSinkCount]  = 2;
     ++g_messageSinkCount;
 }

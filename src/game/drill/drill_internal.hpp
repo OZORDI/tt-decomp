@@ -18,6 +18,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/player/pong_player.hpp"
 #include "graphics/fx_reticle.hpp"
+#include "game/match/event_targets.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
@@ -29,10 +30,8 @@ extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-o
 constexpr float kCountdown[] = {5.0f, 4.0f, 3.0f, 2.0f, 1.0f};
 
 // All drill messages are handled at once.
-constexpr int kSendNow = 0x40;
-
 inline void SendDrillMessage(int message) {
-    PostGameMessage(message, kSendNow, 0, nullptr);
+    PostGameMessage(message, kEventSendNow, 0, nullptr);
 }
 
 // ── Objects of other modules ─────────────────────────────────────────────
