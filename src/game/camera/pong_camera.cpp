@@ -28,6 +28,7 @@
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "game/match/event_targets.hpp"
 
 using pongnet::State;
 using pongnet::StateMachine;
@@ -48,8 +49,8 @@ extern void* g_renderContext;                // @ 0x826063D4
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam PARAM_nodof;  // @ 0x825CA360
 sysParam g_optionCamPrintDebug("camprintdebug");  // @ 0x825CA98C
-extern uint8_t  g_cameraSideFlag0;           // @ 0x826064CD
-extern uint8_t  g_cameraSideFlag1;           // @ 0x826064CE
+extern uint8_t  g_isPreviousCameraRequested;           // @ 0x826064CD
+extern uint8_t  g_isNextCameraRequested;           // @ 0x826064CE
 extern uint8_t  g_isFinishedShotLeft;                // @ 0x82606419  set when a transition follows a finished shot
 extern const char* g_lastCameraCondition;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
 
@@ -224,12 +225,12 @@ void pongCameraMgr::Update() {
     m_pCinematics->UpdateState();
     m_pCinematics->UpdateShot();
 
-    g_cameraSideFlag1 = 0;
-    g_cameraSideFlag0 = 0;
+    g_isNextCameraRequested = 0;
+    g_isPreviousCameraRequested = 0;
     if (pShots->HasShotChanged()) {
         const rage::cmReporter* const pHasSides = m_pCMCamera->m_pMachine->m_data.m_pReporters->Find("CameraHasSides");
         pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_value.m_bool;
-        PostGameMessage(msgGame::kShotChange, 0x40, 0, nullptr);
+        PostGameMessage(msgGame::kShotChange, kEventSendNow, 0, nullptr);
     }
 
     camBaseCS* const pCamera = m_pView->m_pCamera;

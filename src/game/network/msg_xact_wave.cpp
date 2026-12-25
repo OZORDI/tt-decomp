@@ -273,11 +273,11 @@ WaveInstance* WaveInstance::ConstructBase(Engine* engine, WaveBank* bank, uint16
     m_pVoice = nullptr;
     m_pPlayEvent = playEvent;
     m_waveIndex = waveIndex;
-    m_unk30 = 0;
-    m_unk34 = 0;
+    m_hasEnded = 0;
+    m_hasLooped = 0;
     m_loopCount = 0;
     m_pNextWave = nullptr;
-    m_unk40 = 0;
+    m_hasStartedReading = 0;
     CallSlot(&bank->m_observable, 0, static_cast<void*>(&m_observer));
     return this;
 }
@@ -468,7 +468,7 @@ WaveBuffer* WaveBuffer::Construct() {
     m_bytesToRead = 0;
     m_pMemory = nullptr;
     m_alignmentOffset = 0;
-    m_unk80 = 0;
+    m_pWaveInstance = 0;
     m_isLast = 0;
     m_pState = &m_state;
     return this;
@@ -482,15 +482,15 @@ void WaveBuffer::FreeMemory() {
 }
 
 /** WaveBuffer::Allocate @ 0x8245BFC0 | size: 0x70 */
-Result WaveBuffer::Allocate(uint32_t size, bool unk08) {
+Result WaveBuffer::Allocate(uint32_t size, bool isLoop) {
     m_pMemory = XMemAlloc(size, kMemTagWaveData);
     if (m_pMemory == nullptr) {
         return kOutOfMemory;
     }
     m_pData = 0;
     m_byteCount = size;
-    m_loopCount = unk08 ? 1 : 0;
-    m_pContext = ToGuest(&m_unk80);
+    m_loopCount = isLoop ? 1 : 0;
+    m_pContext = ToGuest(&m_pWaveInstance);
     m_capacity = size;
     return kOk;
 }

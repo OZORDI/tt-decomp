@@ -34,6 +34,7 @@
 #include "portraits.hpp"
 #include "rage/swf_internal.hpp"
 #include "xam/xapi.h"
+#include "game/match/event_targets.hpp"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
@@ -159,7 +160,7 @@ void hudLoadingScreen::OnEnter() {
 
         m_hUpdateAudio = CreateManualResetEvent();
         m_hPortraitsLoaded = CreateManualResetEvent();
-        m_unk70 = false;
+        m_reservedFlag = false;
 
         const int character1 = g_pGameData->m_players[0].m_character;
         const int character2 = g_pGameData->m_players[1].m_character;
@@ -475,7 +476,7 @@ void hudLoadingScreen::PostReady(bool wait) {
     if (m_bReadyPosted) {
         return;
     }
-    PostGameMessage(msgGame::kLoadingStateAlmostDone, 0x40, 0, nullptr);
+    PostGameMessage(msgGame::kLoadingStateAlmostDone, kEventSendNow, 0, nullptr);
     if (wait) {
         Sleep(g_pAudioTuning->m_loadingMusicFadeoutMs);
     }
@@ -556,7 +557,7 @@ void hudTrainingLoadScreen::OnEnter() {
     FlashLock lock(this);
     // The first event is lost.
     m_hUpdateAudio = CreateManualResetEvent();
-    m_unk70 = false;
+    m_reservedFlag = false;
     m_bReadyPosted = false;
 
     rage::swfCONTEXT* const movie = GetFlashContext();

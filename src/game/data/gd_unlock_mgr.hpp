@@ -55,7 +55,7 @@ public:
 };
 
 /** rage::atSingleton<gdUnlockMgr>, object at *0x8271A34C  [vtable @ 0x8203D004] */
-class gdUnlockMgr : public mcFileSegment, public pongMessageSink {
+class gdUnlockMgr : public mcFileSegment, public msgMsgSink {
 public:
     gdUnlockMgr();                                          //     @ 0x821EE178
     ~gdUnlockMgr() override {}                              // [0] @ 0x821EE338 (body 0x821CAB08); of atSingleton @ 0x821CAAA0; second base @ 0x821CAD68; second base @ 0x821EFB68

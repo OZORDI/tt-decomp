@@ -223,7 +223,7 @@ public:
 
     const char* m_name = nullptr;           // +0x04
     parStructure* m_base = nullptr;         // +0x08
-    void* m_unk0C;                         // +0x0C  not set by the constructor
+    void* m_reservedAfterBase;              // +0x0C  purpose unknown, not set by the constructor
     atArray<parMember*> m_members;          // +0x10
     parVersion m_version;                   // +0x18
 
@@ -233,8 +233,8 @@ public:
     Functor<void()> m_postLoad;                                                 // +0x4C
     Functor<void()> m_preSave;                                                  // +0x5C
     Functor<void(parTreeNode* node)> m_postSave;                                // +0x6C
-    Functor<void(void*)> m_unk7C;                                               // +0x7C
-    Functor<void(void*)> m_unk8C;                                               // +0x8C
+    Functor<void(void*)> m_reservedHookAfterSave;                               // +0x7C  never called, purpose unknown
+    Functor<void(void*)> m_reservedHookBeforeSet;                               // +0x8C  the same
     Functor<void(const parTreeNode* node, parMember* member, void* field)> m_preSet;    // +0x9C
     Functor<void(const parTreeNode* node, parMember* member, void* field)> m_postSet;   // +0xAC
 };

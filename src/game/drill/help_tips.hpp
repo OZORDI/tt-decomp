@@ -16,7 +16,7 @@
 #include "training_tips.hpp"
 
 /** rage::atSingleton<pongHelpTipMgr>, object at *0x8271A338  [vtable @ 0x82059234, sink @ 0x82059240], 0x20 bytes */
-class pongHelpTipMgr : public rage::datBase, public pongMessageSink {
+class pongHelpTipMgr : public rage::datBase, public msgMsgSink {
 public:
     pongHelpTipMgr() {}         // expanded inline
     ~pongHelpTipMgr() override;                         // [0] @ 0x822C0240 (body 0x82116420)
@@ -43,7 +43,7 @@ public:
 
     // the sink base is at +0x04
     XmlTree m_tree;                     // +0x08
-    xmlArray<tipDataBase*> m_tips;      // +0x18
+    xmlArray<tipData*> m_tips;      // +0x18
 
 private:
     void OnPointEnded(int player);                                      // @ 0x82117490

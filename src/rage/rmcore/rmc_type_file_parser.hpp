@@ -46,7 +46,7 @@ private:
     };
     struct Section {
         char    m_name[kNameSize];           // +0x000
-        bool    m_unk80;                     // +0x080  false
+        bool    m_isPresenceIgnored;         // +0x080  always false; m_bIsInFile stays false when it is set
         bool    m_bIsInFile;                 // +0x081  nothing reads it
         Entity  m_entities[kMaxEntities];    // +0x084
         int32_t m_entityCount;               // +0xBC4

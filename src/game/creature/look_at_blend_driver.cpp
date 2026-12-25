@@ -182,8 +182,8 @@ void pongBlendLookAtDriver::Reset() {
     m_bodyAim = {0.0f, 0.0f};
     m_eyeAimA = {0.0f, 0.0f};
     m_eyeAimB = {0.0f, 0.0f};
-    m_unkA8 = false;
-    m_unkC8 = false;
+    m_reservedFlagA = false;
+    m_reservedFlagB = false;
     m_uprightTarget = 1.0f;
     m_upright = 1.0f;
     m_isStopping = false;
@@ -210,9 +210,9 @@ void pongBlendLookAtDriver::Stop() {
 
 /** pongBlendLookAtDriver::Interrupt @ 0x820D1758 | size: 0x18 [vtable slot 9] */
 void pongBlendLookAtDriver::Interrupt() {
-    m_unkA8 = false;
+    m_reservedFlagA = false;
     m_isInterrupted = true;
-    m_unkC8 = false;
+    m_reservedFlagB = false;
 }
 
 /** pongBlendLookAtDriver::GetWeight @ 0x820D0CA0 | size: 0x2C [vtable slot 18] */

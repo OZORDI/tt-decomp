@@ -446,9 +446,9 @@ uint32_t CCalMoviePlayer::GetVideoRequests() { return m_videoRequests; }   // @ 
 /**
  * CCalMoviePlayer::GetStates @ 0x8248E7C8 | size: 0x9C
  *
- * Every output is optional. The third is always zero.
+ * Every output is optional. That for the subtitles is always zero.
  */
-int32_t CCalMoviePlayer::GetStates(int32_t* outAudio, int32_t* outVideo, int32_t* outThird) {
+int32_t CCalMoviePlayer::GetStates(int32_t* outAudio, int32_t* outVideo, int32_t* outSubtitles) {
     Lock();
     if (outAudio != nullptr) {
         *outAudio = GetAudioState();
@@ -457,8 +457,8 @@ int32_t CCalMoviePlayer::GetStates(int32_t* outAudio, int32_t* outVideo, int32_t
         *outVideo = GetVideoState();
     }
     Unlock();
-    if (outThird != nullptr) {
-        *outThird = 0;
+    if (outSubtitles != nullptr) {
+        *outSubtitles = 0;
     }
     return 0;
 }

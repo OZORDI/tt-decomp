@@ -10,11 +10,14 @@
 /** Plays the "pongPause_001" movie.  [vtables @ 0x8206063C, 0x82060664], 0x11B4 bytes */
 class hudPause : public hudFlashBase {
 public:
-    /** Pages of the menu with a known number. */
+    /** Pages of the menu. The names are from the script of pongPause_001, there with "iPAUSE_". */
     enum Page : int32_t {
-        PAGE_NONE = -1,
+        PAGE_NONE = -1,             // before the first page; the movie has none with this number
         PAGE_MAIN = 0,
-        PAGE_OPTIONS = 1,           // pages 2, 3 and 7 also change options
+        PAGE_OPTIONS = 1,
+        PAGE_OPTIONS_AUDIO = 2,
+        PAGE_CONTROLLER = 3,
+        PAGE_OPTIONS_GAME = 7,
         PAGE_MAIN_TRAINING = 8,
     };
     /** Elements of the movie's "gameSelection" array. */
@@ -22,7 +25,7 @@ public:
         OPTION_VIBRATION,
         OPTION_BRIGHTNESS,
         OPTION_HELP_TIPS,
-        OPTION_UNK3,                // never set
+        OPTION_RESERVED,            // no line of the menu shows it, and the program never sets it; purpose unknown
         OPTION_SINGLE_PLAYER_CAMERA,
         OPTION_MULTI_PLAYER_CAMERA,
         OPTION_INLINE_CAMERA,
@@ -47,7 +50,7 @@ public:
 
     bool m_bFirstEntry;             // +0x60
     bool m_bDone;                   // +0x61  the gamer has made a choice that closes the menu
-    bool m_unk62;                   // +0x62
+    bool m_reservedFlag;            // +0x62  purpose unknown
     bool m_bVisible;                // +0x63  nothing is drawn while clear
     int32_t m_player;               // +0x64  who paused the match
     int32_t m_helpTip;              // +0x68  index of the help tip that is reviewed

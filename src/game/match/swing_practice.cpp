@@ -21,6 +21,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/time_manager.hpp"
 #include "platform/host_address.h"
+#include "game/match/event_targets.hpp"
 
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
@@ -35,7 +36,6 @@ extern "C" float WrapValueInRange(float value, float minimum, float maximum);   
 
 namespace {
 
-constexpr int kSendNow = 0x40;
 constexpr float kPi = 3.14159274f;
 
 void RearmTarget(gmPracticeTarget* pTarget) {
@@ -180,7 +180,7 @@ void gmLogicSwingPractice::statePreInit::OnEnter(int /*previousState*/) {
 
 /** gmLogicSwingPractice::stateInit::OnEnter @ 0x821036A0 | size: 0x104 */
 void gmLogicSwingPractice::stateInit::OnEnter(int /*previousState*/) {
-    PostGameMessage(msgGame::kEnterSwPInit, kSendNow, 0, nullptr);
+    PostGameMessage(msgGame::kEnterSwPInit, kEventSendNow, 0, nullptr);
     m_pLogic->SelectCameras(0);
     m_pLogic->m_showsTarget = false;
     m_pLogic->m_pRobot->Reset();
@@ -189,14 +189,14 @@ void gmLogicSwingPractice::stateInit::OnEnter(int /*previousState*/) {
     std::memcpy(m_pLogic->m_playerPosition,
                 reinterpret_cast<const float(*)[4]>(g_pGameData->m_pPlayerMatrices[0])[3],
                 sizeof(m_pLogic->m_playerPosition));
-    PostGameMessage(msgPlyr::kDeactivateReticle, kSendNow | 1, 0, nullptr);
+    PostGameMessage(msgPlyr::kDeactivateReticle, kEventSendNow | 1, 0, nullptr);
 
     if (m_pLogic->m_keepsDrill) {
         m_pLogic->m_keepsDrill = false;
         m_pLogic->BeginDrill();
         m_pLogic->SetNextState(kAim);
     } else {
-        PostGameMessagef(msgGame::kGoToTrainingUIState, kSendNow, "f", g_swingPracticeFadeTime);
+        PostGameMessagef(msgGame::kGoToTrainingUIState, kEventSendNow, "f", g_swingPracticeFadeTime);
     }
 }
 
@@ -233,7 +233,7 @@ void gmLogicSwingPractice::stateAim::OnEnter(int /*previousState*/) {
     m_isAimed = false;
 
     gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "gmLogicSwingPractice::stateAim::onEnterState");
-    PostGameMessage(msgGame::kEnterSwPAim, kSendNow, 0, nullptr);
+    PostGameMessage(msgGame::kEnterSwPAim, kEventSendNow, 0, nullptr);
     if (g_isPracticeTargetHit) {
         RearmTarget(m_pLogic->m_pTarget);
         m_pLogic->m_pTarget->SetRandomPosition(1);
@@ -243,7 +243,7 @@ void gmLogicSwingPractice::stateAim::OnEnter(int /*previousState*/) {
         const float* const pPosition = m_pLogic->m_playerPosition;
         PostGameMessagef(msgPlyr::kTeleport, 1, "fff", pPosition[0], pPosition[1], pPosition[2]);
     }
-    PostGameMessagef(msgBall::kFade, 0x80, "ff", 1.0f, 0.0f);
+    PostGameMessagef(msgBall::kFade, kEventToEveryone, "ff", 1.0f, 0.0f);
 
     if (pongTrainingDrill* const pDrill = m_pLogic->GetDrill()) {
         pDrill->IncreaseNumTries(1);
@@ -293,7 +293,7 @@ void gmLogicSwingPractice::stateAim::OnUpdate() {
 /** gmLogicSwingPractice::stateShoot::OnEnter @ 0x82103CC0 | size: 0x7C */
 void gmLogicSwingPractice::stateShoot::OnEnter(int /*previousState*/) {
     m_hasBounced = false;
-    PostGameMessage(msgGame::kEnterSwPShoot, kSendNow, 0, nullptr);
+    PostGameMessage(msgGame::kEnterSwPShoot, kEventSendNow, 0, nullptr);
 
     ControllerRecord& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
     if (controller.m_pReservedRecord != nullptr) {
@@ -352,7 +352,7 @@ void gmLogicSwingPractice::stateReturnHit::OnMessage(const pongMessage* message)
             auto* const pScore = static_cast<MatchScore*>(g_pMatchData);
             pScore->SetFirstPlayerPoints(pScore->m_points[0] + 1);
             g_isPracticeTargetHit = 1;
-            PostGameMessage(msgBall::kHitTarget, kSendNow, 0, nullptr);
+            PostGameMessage(msgBall::kHitTarget, kEventSendNow, 0, nullptr);
         }
     }
     // After a good return the ball may hit the target with a later bounce.
@@ -363,9 +363,9 @@ void gmLogicSwingPractice::stateReturnHit::OnMessage(const pongMessage* message)
 
 /** gmLogicSwingPractice::statePostPoint::OnEnter @ 0x821041E8 | size: 0xC4 */
 void gmLogicSwingPractice::statePostPoint::OnEnter(int /*previousState*/) {
-    PostGameMessage(msgGame::kEnterSwPPostPoint, kSendNow, 0, nullptr);
+    PostGameMessage(msgGame::kEnterSwPPostPoint, kEventSendNow, 0, nullptr);
     m_time = 0.0f;
-    PostGameMessagef(msgBall::kFade, kSendNow, "ff", 0.0f, m_pLogic->GetPostPointDelay());
+    PostGameMessagef(msgBall::kFade, kEventSendNow, "ff", 0.0f, m_pLogic->GetPostPointDelay());
 }
 
 /** gmLogicSwingPractice::statePostPoint::OnUpdate @ 0x821042B0 | size: 0x23C */
@@ -447,16 +447,16 @@ void gmLogicSwingPractice::CreateStates(void* /*argument*/) {
 
     m_aimDelay = 1.0f;
     m_postPointDelay = 1.0f;
-    m_unk84 = 0.2f;
-    m_unk80 = 0.1f;
+    m_reservedBeforeFlags = 0.2f;
+    m_reservedAfterPosition = 0.1f;
     m_drill = -1;
     m_keepsDrill = false;
     m_showsTarget = false;
     m_isPlayerMoved = false;
-    m_unk88 = true;
-    m_unk89 = false;
-    m_unk90 = 0.0f;
-    m_unk8C = 0.0f;
+    m_reservedFlagSet = true;
+    m_reservedFlagClear = false;
+    m_reservedBeforeRobot = 0.0f;
+    m_reservedAfterFlags = 0.0f;
 
     float lower[4];
     float upper[4];
