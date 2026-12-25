@@ -124,7 +124,7 @@ void pongGameState::onUpdate() {
         m_pMachine->SetNextState(GAME_STATE_CREDITS);
         CrossFade();
         if (g_pGameData->m_bNetworkMatch) {
-            pongnet::PongNet::Get()->SetClient(pongnet::PongNet::kNoClient);
+            PongNet::Get()->SetClient(PongNet::kNoClient);
         }
     }
 }
@@ -149,7 +149,7 @@ void pongGameState::GoToFrontEnd() {
     m_pMachine->SetNextState(GAME_STATE_FRONTEND);
     CrossFade();
     if (g_pGameData->m_bNetworkMatch) {
-        pongnet::PongNet::Get()->SetClient(pongnet::PongNet::kNoClient);
+        PongNet::Get()->SetClient(PongNet::kNoClient);
     }
 }
 
@@ -252,7 +252,7 @@ void pongGameState::onEnterState(int previousState) {
 /** pongGameState::onExitState @ 0x823D72D8 | size: 0x2C0 */
 void pongGameState::onExitState(int nextState) {
     SetHudGetsButtons(m_pContext, false);
-    pongnet::PongNet::Get()->m_loadingState = 0;
+    PongNet::Get()->m_loadingState = 0;
     g_pVibMgr->StopAll();
     g_pauseFlag = 0;
 
@@ -300,8 +300,8 @@ void pongGameState::onExitState(int nextState) {
     g_pScreenCaptureMgr->m_onlinePauseCount = 0;
     g_pShell->m_bClearStencil = 0;
     if (g_pCutScenePlayer->m_isPlaying) {
-        int32_t unk = 0;
-        PostGameMessage(msgCS::kEndCurCutScene, kEventSendNow, 1, &unk);
+        int32_t isFadeWanted = 0;
+        PostGameMessage(msgCS::kEndCurCutScene, kEventSendNow, 1, &isFadeWanted);
     }
     g_canSkipCutScenes = 1;
     SetMatchEffects(false);

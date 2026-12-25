@@ -595,7 +595,7 @@ void hudFrontEnd::OnEnter() {
         } else {
             movie->SetInt("GLOBAL_RETURN_FROM_GAME", g_pGameData->m_quitReason);
             if (g_pGameData->m_quitReason != 4 && g_pGameData->m_quitReason != 3 && g_pGameData->m_quitReason != 6) {
-                pongnet::PongNet::Get()->SetClient(pongnet::PongNet::kNoClient);
+                PongNet::Get()->SetClient(PongNet::kNoClient);
             }
         }
         movie->SetInt("GLOBAL_START_GAME", 0);

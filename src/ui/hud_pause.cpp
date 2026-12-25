@@ -46,9 +46,6 @@ const float kBrightnessStep = 0.1f;
 /** The movie's "playerSelection". */
 enum Selection { SELECTION_NONE = -1, SELECTION_RESUME = 0, SELECTION_QUIT = 1 };
 
-/** How the dialog of a help tip was left, see dialogManager::m_answer. */
-enum DialogAnswer { ANSWER_NEXT = 1, ANSWER_PREVIOUS = 3 };
-
 bool IsWatching() {
     return g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
 }
@@ -413,9 +410,9 @@ void hudPause::ShowHelpTip() {
 
 /** hudPause::OnHelpTipClosed @ 0x82313F88 | size: 0x90 */
 void hudPause::OnHelpTipClosed() {
-    if (g_pDialogManager->m_answer == ANSWER_NEXT) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {             // next
         m_helpTip = g_pHelpTipsManager->FindReviewable(m_helpTip, 1, false);
-    } else if (g_pDialogManager->m_answer == ANSWER_PREVIOUS) {
+    } else if (g_pDialogManager->m_answer == RESULT_CANCEL) {   // previous
         m_helpTip = g_pHelpTipsManager->FindReviewable(m_helpTip, -1, false);
     } else {
         return;

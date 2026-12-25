@@ -91,7 +91,7 @@ template <uint32_t kSize> void CopyCharacterName(int character, char (&name)[kSi
 
 /** The client of somebody who watches. Null when he plays. */
 inline SpectatorNetworkClient* GetSpectatorClient() {
-    return dynamic_cast<SpectatorNetworkClient*>(pongnet::PongNet::Get()->GetClient());
+    return dynamic_cast<SpectatorNetworkClient*>(PongNet::Get()->GetClient());
 }
 
 /** Name of somebody in the list of players, also if he has left. Null for others. */

@@ -6,6 +6,7 @@
 
 #include "aud_control_mgr.hpp"
 #include "aud_driver.hpp"
+#include "rage/debug_log.h"
 
 #include <cmath>
 
@@ -40,7 +41,7 @@ public:
 
     /** pitch is a frequency ratio. For the other parameters see audPlayParams. */
     virtual void PlayByEntry(const audBankEntry* pEntry, float volume, float reverbVolume, float effectVolume,
-                             float pitch, bool is3d, uint32_t unk, bool useGlobalEffects);  // [2] @ 0x82163190
+                             float pitch, bool is3d, uint32_t panTable, bool useGlobalEffects);  // [2] @ 0x82163190
     virtual void PlayFile(const char* pName, float volume, float pan, float pitch, bool is3d);  // [3]
     virtual void Play() {}                                    // [4] @ 0x821631A0
     virtual bool Pause() { return false; }                    // [5]
@@ -88,7 +89,7 @@ public:
     using audVoice::audVoice;
 
     void PlayByEntry(const audBankEntry* pEntry, float volume, float reverbVolume, float effectVolume, float pitch,
-                     bool is3d, uint32_t unk, bool useGlobalEffects) override;    // @ 0x82163498
+                     bool is3d, uint32_t panTable, bool useGlobalEffects) override;    // @ 0x82163498
     bool Pause() override;                                                           // @ 0x821635B8
     void Resume() override;                                                          // @ 0x82163608
     void Stop() override;                                                            // @ 0x82163658
@@ -106,6 +107,7 @@ public:
     int32_t GetType() override { return 1; }
 
     static void CreateVoices(int32_t count);  // @ 0x821633D0
+    static audVoice* GetSfxRef();             // null when there is none
 
 private:
     void Send(uint16_t commandId);
@@ -120,7 +122,7 @@ public:
     ~audVoiceStream() override;                                                      // @ 0x82163B58
     void Prime(const audBankEntry* pEntry) override;                                 // @ 0x82163E50
     void PlayByEntry(const audBankEntry* pEntry, float volume, float reverbVolume, float effectVolume, float pitch,
-                     bool is3d, uint32_t unk, bool useGlobalEffects) override;    // @ 0x82163ED8
+                     bool is3d, uint32_t panTable, bool useGlobalEffects) override;    // @ 0x82163ED8
     void PlayFile(const char* pName, float volume, float pan, float pitch, bool is3d) override;  // @ 0x82163FA0
     bool Pause() override;                                                           // @ 0x82164020
     void Resume() override;                                                          // @ 0x82164080
@@ -153,6 +155,14 @@ void audVoice_DeleteAll();  // @ 0x82163210
 
 extern audVoiceList g_audVoicesInUse;           // @ 0x825CA920
 extern audVoiceList g_audFreeSfxVoices;         // @ 0x825CA92C
+
+inline audVoice* audVoiceSfx::GetSfxRef() {
+    audVoice* const pVoice = g_audFreeSfxVoices.Take();
+    if (!pVoice && audIsEnabled()) {
+        rage_DebugLog("audVoiceSfx::GetSfxRef out of free sounds");
+    }
+    return pVoice;
+}
 extern audVoiceList g_audFreeStreamVoices;      // @ 0x825CA938
 extern audVoiceList g_audStoppingStreamVoices;  // @ 0x825CA944
 extern char*        g_audStreamPath;            // @ 0x825EBCB8  copy of the path given to CreateVoices

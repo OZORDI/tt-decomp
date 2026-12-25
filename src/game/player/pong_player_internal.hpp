@@ -176,7 +176,7 @@ struct shotTarget : rage::datBase {
     uint8_t     m_isTargetOutside;  // +0x1589
 
     void UpdateTimingAdjustment();                                // @ 0x8219FAB8
-    void UpdateGridAim(uint8_t isShotType3);                      // @ 0x8219E830
+    void UpdateGridAim(uint8_t isSoftShot);                      // @ 0x8219E830
     void ProcessInputVector(uint8_t flags, float x, float y, float z, float unused1,
                             float unused2);                       // @ 0x821A0050
     float GetPressure(float ballSpeed, float unused);             // @ 0x8219FDD0
@@ -190,7 +190,7 @@ struct shotTarget : rage::datBase {
     // pong_swing_aim.cpp
     /** `ball` is the instance of the ball, whose collider keeps the target of a serve off the edge. */
     void UpdateAim(float strengthX, float strengthY, const void* ball, float speed, uint8_t inPlayMode4,
-                   uint8_t side, uint8_t isShotType3);            // @ 0x8219EF38
+                   uint8_t side, uint8_t isSoftShot);            // @ 0x8219EF38
     void ApplyAim(const float* playerPosition);                   // @ 0x8219F2A0
     void AddAimError();                                           // @ 0x8219F7B0
     void MoveBySpin(int unused, float left, float right, float up, float down);  // @ 0x8219EE88
@@ -218,10 +218,15 @@ extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image
 extern const float g_kFloatOne;           // @ 0x8202D108  1.0
 extern const float g_kFloatZero;          // @ 0x8202D110  0.0
 
+/** The vector unit adds the three products exactly and rounds once. */
+inline float DotRoundedOnce(const vec3& a, const vec3& b) {
+    return static_cast<float>(static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y +
+                              static_cast<double>(a.z) * b.z);
+}
+
 // Zero for a vector without length.
 inline vec3 NormalizeOrZero(const vec3& v) {
-    const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
-    const float scale = rage::RefinedInverseRoot(lengthSquared);
+    const float scale = rage::RefinedInverseRoot(DotRoundedOnce(v, v));
     return { v.x * scale, v.y * scale, v.z * scale, 0.0f };
 }
 

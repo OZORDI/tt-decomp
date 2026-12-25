@@ -33,7 +33,7 @@ public:
     char m_name[0x20];              // +0x08
     bool m_bLocked = false;         // +0x28
     bool m_bByRule = false;         // +0x29
-    bool m_unk2A = false;           // +0x2A
+    bool m_reservedFlag = false;    // +0x2A  not saved, purpose unknown
     bool m_bInTournament = false;   // +0x2B
     int32_t m_dialogId;             // +0x2C  not initialised in the original
 };

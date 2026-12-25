@@ -25,8 +25,6 @@
 
 using rage::netBitBuffer;
 
-namespace pongnet {
-
 namespace {
 
 constexpr int kMatchSession = 0;
@@ -141,7 +139,7 @@ void PongNetExhibitionCoordinator::Update() {
 /** PongNetExhibitionCoordinator::UpdateSpectateRequest @ 0x823A5AC0 | size: 0x300 */
 void PongNetExhibitionCoordinator::UpdateSpectateRequest(uint32_t now) {
     if (m_pSpectateRequest != nullptr) {
-        pongnet::UpdateSpectateRequest(m_pSpectateRequest, SpectateKind::kExternal, nullptr, now);
+        ::UpdateSpectateRequest(m_pSpectateRequest, SpectateKind::kExternal, nullptr, now);
     }
 }
 
@@ -420,5 +418,3 @@ void PongNetExhibitionCoordinator::WriteRelativeScores() {
     } while (writers[0].IsPending() || writers[1].IsPending());
     rage_DebugLog("Finished writing relative scores...");
 }
-
-} // namespace pongnet

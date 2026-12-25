@@ -141,8 +141,8 @@ bool snSession::ChangePresence(uint32_t flags) {
 }
 
 /** snSession::Join @ 0x823E6E18 | size: 0x130 */
-bool snSession::Join(snGamer* gamer, int32_t slotType, bool unk, const netBitBuffer* data) {
-    return m_commands.Post(EvtJoin(gamer, slotType, unk, data));
+bool snSession::Join(snGamer* gamer, int32_t slotType, bool includesPrivate, const netBitBuffer* data) {
+    return m_commands.Post(EvtJoin(gamer, slotType, includesPrivate, data));
 }
 
 /** snSession::Leave @ 0x823E6F48 | size: 0xB0 */
