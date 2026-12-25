@@ -16,12 +16,12 @@ namespace rage {
 /** A glyph, 0xC bytes. The six bytes are in the order of the file. */
 struct txtFontTexGlyph {
     uint32_t m_character = 0;       // +0x00
-    uint8_t m_unk04 = 0;            // +0x04
-    uint8_t m_unk05 = 0;            // +0x05
-    uint8_t m_unk06 = 0;            // +0x06  the largest sum of this and +0x09 is the +0x34 of the font
-    uint8_t m_unk07 = 0;            // +0x07
-    int8_t m_unk08 = 0;             // +0x08
-    int8_t m_unk09 = 0;             // +0x09
+    uint8_t m_reservedAfterCharacter = 0;   // +0x04  purpose unknown, like all that is reserved here
+    uint8_t m_reservedBeforeExtent = 0;     // +0x05
+    uint8_t m_extent = 0;                   // +0x06  named by its use: only the sum with the offset counts
+    uint8_t m_reservedAfterExtent = 0;      // +0x07
+    int8_t m_reservedBeforeOffset = 0;      // +0x08
+    int8_t m_extentOffset = 0;              // +0x09  named by its use, see txtFontTex::m_largestExtent
 };
 
 /** The fonts are in a list and count their users. 0x17C bytes */
@@ -33,14 +33,15 @@ struct txtFontTex {
     atArray<grcTexture*> m_shadowTextures;  // +0x10  as many as m_textures; null without a shadow
     atArray<grcImage*> m_shadowImages;      // +0x18  as many as m_images
     atArray<uint32_t> m_glyphCounts;        // +0x20  one for each texture, from the file
-    int32_t m_unk28 = 32;                   // +0x28
-    int32_t m_unk2C = 1;                    // +0x2C
-    int32_t m_unk30 = 32;                   // +0x30
-    int32_t m_unk34 = 32;                   // +0x34  see txtFontTexGlyph
-    int32_t m_unk38 = 0;                    // +0x38
-    int32_t m_unk3C = 0;                    // +0x3C
+    // The numbers from the file whose purpose is unknown are called reserved.
+    int32_t m_reservedAfterGlyphCounts = 32;    // +0x28
+    int32_t m_reservedBeforeHalfExtent = 1;     // +0x2C
+    int32_t m_halfExtent = 32;              // +0x30  named by its use: half of the next one in files without it
+    int32_t m_largestExtent = 32;           // +0x34  largest sum of m_extent and m_extentOffset of a glyph
+    int32_t m_reservedAfterLargestExtent = 0;   // +0x38
+    int32_t m_reservedBeforeShadow = 0;     // +0x3C
     int32_t m_shadow[4] = {};               // +0x40  all 0: the font has no shadow
-    int32_t m_unk50[4] = {};                // +0x50
+    int32_t m_reservedAfterShadow[4] = {};  // +0x50
     bool m_isFiltered = false;              // +0x60  the filter of the textures
     txtFontTexGlyph* m_glyphs = nullptr;    // +0x64  sorted by character
     int32_t m_glyphCount = 0;               // +0x68

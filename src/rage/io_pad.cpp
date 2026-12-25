@@ -76,26 +76,26 @@ void ioPad::Update() {
         m_bConnected = false;
         return;
     }
-    const XINPUT_GAMEPAD& pad = state.Gamepad;
+    const XINPUT_GAMEPAD& controller = state.Gamepad;
     m_bConnected = true;
-    m_leftX = ToByte(pad.sThumbLX);
-    m_leftY = ~ToByte(pad.sThumbLY);
-    m_rightX = ToByte(pad.sThumbRX);
-    m_rightY = ~ToByte(pad.sThumbRY);
+    m_leftX = ToByte(controller.sThumbLX);
+    m_leftY = ~ToByte(controller.sThumbLY);
+    m_rightX = ToByte(controller.sThumbRX);
+    m_rightY = ~ToByte(controller.sThumbRY);
 
     for (const auto& button : kFaceButtons) {
-        if ((pad.wButtons & button.m_xinput) != 0) {
+        if ((controller.wButtons & button.m_xinput) != 0) {
             m_buttons |= button.m_button;
         }
     }
-    if (pad.bLeftTrigger >= kTriggerThreshold) {
+    if (controller.bLeftTrigger >= kTriggerThreshold) {
         m_buttons |= LEFT_TRIGGER;
     }
-    if (pad.bRightTrigger >= kTriggerThreshold) {
+    if (controller.bRightTrigger >= kTriggerThreshold) {
         m_buttons |= RIGHT_TRIGGER;
     }
-    m_analogButtons[ANALOG_LEFT_TRIGGER] = pad.bLeftTrigger;
-    m_analogButtons[ANALOG_RIGHT_TRIGGER] = pad.bRightTrigger;
+    m_analogButtons[ANALOG_LEFT_TRIGGER] = controller.bLeftTrigger;
+    m_analogButtons[ANALOG_RIGHT_TRIGGER] = controller.bRightTrigger;
 
     if (m_bMotorsChanged) {
         XINPUT_VIBRATION vibration;
@@ -109,8 +109,8 @@ void ioPad::Update() {
 
 /** ioPad::UpdateAll @ 0x8221EFB8 | size: 0x80 */
 void ioPad::UpdateAll() {
-    for (ioPad& pad : g_ioPads) {
-        pad.Update();
+    for (ioPad& controller : g_ioPads) {
+        controller.Update();
     }
     for (const ioUpdateCallback callback : g_ioUpdateCallbacks) {
         if (callback != nullptr) {
