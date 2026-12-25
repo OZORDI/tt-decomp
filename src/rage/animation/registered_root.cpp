@@ -179,11 +179,16 @@ mfMatrix mfRegisteredRoot::GetRoot(float u, const std::vector<float>& weights) c
         AnimFrame_SetMoverMatrix(frame, root, false);
     }
 
-    AnimFrame blended;
-    AnimFrame_InitPair(&blended, 2, types, ids, kinds);
-    BlendFrames(weights, frames, &blended);
     mfMatrix matrix;
-    AnimFrame_GetMoverMatrix(matrix, &blended);
+    {
+        AnimFrame blended;
+        AnimFrame_InitPair(&blended, 2, types, ids, kinds);
+        BlendFrames(weights, frames, &blended);
+        AnimFrame_GetMoverMatrix(matrix, &blended);
+    }
+    for (AnimFrame& frame : storage) {
+        AnimFrame_Clear(&frame);
+    }
     return matrix;
 }
 
