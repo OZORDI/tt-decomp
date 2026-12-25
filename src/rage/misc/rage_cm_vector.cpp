@@ -4,6 +4,8 @@
  */
 #include "rage_cm_math.hpp"
 
+#include "physics/ph_segment_tests.hpp"
+
 #include <cmath>
 
 void Vector_RotateX(float* vector, float angle);  // @ 0x8223AB00
@@ -310,9 +312,9 @@ void cmScreenToWorld::EvaluateVector(cmVec4* pOut) {
         pOut->z = 0.0f;
         return;
     }
-    const cmVec4* const pRows = camera.m_aRows;
-    *pOut = pRows[0] * (screen.x * halfWidth) + pRows[1] * (screen.y * halfWidth * kHeightToWidth) + pRows[2] * screen.z +
-            pRows[3];
+    cmVec4 point = {screen.x * halfWidth, screen.y * (halfWidth * kHeightToWidth), screen.z, screen.w};
+    phMat44_TransformPoint(reinterpret_cast<const phMat44*>(&camera), reinterpret_cast<phVec4*>(&point));
+    *pOut = point;
 }
 
 // ── Debug drawing ─────────────────────────────────────────────────────────────────────────────────────────────────────
