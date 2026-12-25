@@ -53,7 +53,7 @@ namespace rage {
 class xmlTree : public datBase {
 public:
     xmlNode* m_pRoot = nullptr;             // +0x04  owned
-    atArray<XmlNodeType> m_nodeTypes;       // +0x08  its Append is 0x821A8588
+    atArray<XmlNodeType> m_nodeTypes;       // +0x08  atArray<XmlNodeType>::Append @ 0x821A8588
 
     xmlTree() = default;
     xmlTree(const xmlTree&) = delete;
