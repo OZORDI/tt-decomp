@@ -832,6 +832,7 @@ set(LIBRARY_SOURCES
     src/rage/audio/xact_api.cpp
     src/rage/audio/xaudio_api.cpp
     src/xam/voice_chat.c
+    src/xdk/x3daudio/x3daudio.cpp
     src/xdk/xact/xact_effect_parameter.cpp
     src/xdk/xact/xact_engine.cpp
     src/xdk/xact/xact_memory_wave_bank.cpp

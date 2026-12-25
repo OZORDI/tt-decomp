@@ -2,7 +2,7 @@
  * audio.cpp — the sound libraries for the host
  * Rockstar Presents Table Tennis
  *
- * Not decompiled: replaces XAudio and X3DAudio (see docs/LIBRARY_CODE.md). The voices are those of host_mixer.hpp. XACT is the
+ * Not decompiled: replaces XAudio (see docs/LIBRARY_CODE.md). The voices are those of host_mixer.hpp. XACT is the
  * game's own code; xact_interface.cpp and xact_voices.cpp connect it.
  */
 
@@ -163,27 +163,6 @@ int32_t xaudStopVoice(xaudVoice* voice, uint32_t /*flags*/) {
 int32_t xaudSetVoiceVolume(xaudVoice* voice, float volume) {
     mixer_SetVolume(voice, volume);
     return kSuccess;
-}
-
-// ── X3DAudio ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-void x3dInitialize(uint32_t /*speakers*/, float /*speedOfSound*/) {
-    HOST_NOT_IMPLEMENTED("sound from a direction");
-}
-
-/** Only the distance is right. The volumes are 0. */
-void x3dCalculate(const x3dListener* listener, const x3dEmitter* emitter, uint32_t /*flags*/,
-                  x3dDspSettings* settings) {
-    HOST_NOT_IMPLEMENTED("sound from a direction");
-    const float x = emitter->m_position.x - listener->m_position.x;
-    const float y = emitter->m_position.y - listener->m_position.y;
-    const float z = emitter->m_position.z - listener->m_position.z;
-    settings->m_distance = std::sqrt(x * x + y * y + z * z);
-    settings->m_dopplerFactor = 1.0f;
-    if (settings->m_pMatrix != nullptr) {
-        std::memset(settings->m_pMatrix, 0,
-                    settings->m_sourceChannels * settings->m_destinationChannels * sizeof(float));
-    }
 }
 
 }  // namespace rage
