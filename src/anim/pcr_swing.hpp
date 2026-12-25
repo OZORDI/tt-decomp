@@ -351,7 +351,7 @@ struct SwingPlan {
 
     SwingPlan();                                  // @ 0x820D69F8
     void Clear();                                 // @ 0x820D6D48
-    void CopyFrom(const SwingPlan& source);       // @ 0x820D7358 (was pongPlayer_7358_g)
+    void CopyFrom(const SwingPlan& source);       // @ 0x820D7358
     /** Reads everything but the clips. @ 0x820D74F8 */
     void ReadFrom(rage::netBitBuffer* buffer);
     /** Appends everything but the clips. @ 0x820D7688 */
@@ -440,11 +440,11 @@ bool IsStickForward(int32_t playerIndex);
 
 // ── The predicted path of the ball ──────────────────────────────────────────
 
-int32_t gdBallPredictData_FindFirstBounced(gdBallPredictData* ball);       // @ 0x821D8990 (was BallPath_FindFirstBounced)
-int32_t gdBallPredictData_FindEndOfBounced(gdBallPredictData* ball, int32_t first);  // @ 0x821D8A30 (was BallPath_FindEndOfBounced)
+int32_t gdBallPredictData_FindFirstBounced(gdBallPredictData* ball);       // @ 0x821D8990
+int32_t gdBallPredictData_FindEndOfBounced(gdBallPredictData* ball, int32_t first);  // @ 0x821D8A30
 float   BallPath_TimeOfFirstBounced();                                      // @ 0x820D94F8
-int32_t gdBallPredictData_FindNearestIndex(gdBallPredictData* ball, float time);  // @ 0x821D8168 (was BallPath_FindNearestIndex)
-gdBallPredictSample* gdBallPredictData_FindNearestDepth(gdBallPredictData* ball, float depth);  // @ 0x821D7ED8 (was BallPath_FindNearestDepth)
+int32_t gdBallPredictData_FindNearestIndex(gdBallPredictData* ball, float time);  // @ 0x821D8168
+gdBallPredictSample* gdBallPredictData_FindNearestDepth(gdBallPredictData* ball, float depth);  // @ 0x821D7ED8
 
 void  TableBox_Update(const vec3* position);                                // @ 0x820E8CD8
 int   Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint);  // @ 0x8223C3B8

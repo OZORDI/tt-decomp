@@ -227,7 +227,7 @@ void pongDrawable::CrowdSlotList::Append(CrowdSlot* pSlot) {
     ++m_count;
 }
 
-/** Angle of a direction about the y axis, from 0 to two pi. @ 0x822238A8 | size: 0x70 (was phBoundCapsule_38A8_fw) */
+/** Angle of a direction about the y axis, from 0 to two pi. @ 0x822238A8 | size: 0x70 */
 static float GetHeading(const cmVec4& direction) {
     float heading = atan2f(direction.x, direction.z);
     while (heading < 0.0f) {
@@ -239,7 +239,7 @@ static float GetHeading(const cmVec4& direction) {
     return heading;
 }
 
-/** Turns a vector about an axis of length 1. @ 0x82223918 | size: 0x148 (was phBoundCapsule_3918_g) */
+/** Turns a vector about an axis of length 1. @ 0x82223918 | size: 0x148 */
 static cmVec4 RotateAboutAxis(const cmVec4& vector, float angle, const cmVec4& axis) {
     const float cosine = cosf(angle);
     const float sine = sinf(angle);

@@ -66,7 +66,7 @@ void fxLightShaftMgr::Init() {
 
 // ── Tune files ──────────────────────────────────────────────────────────────
 
-/** fxLightShaftMgr::LoadTunes @ 0x82379FE0 | size: 0x188 (was atSingleton_9FE0_g) */
+/** fxLightShaftMgr::LoadTunes @ 0x82379FE0 | size: 0x188 */
 void fxLightShaftMgr::LoadTunes() {
     const int levelCount = g_pLevelDataManager->m_levelCount;
     m_ppTuneFiles = new XmlTree*[levelCount];
@@ -78,7 +78,7 @@ void fxLightShaftMgr::LoadTunes() {
     CreateShafts();
 }
 
-/** fxLightShaftMgr::LoadTune @ 0x8237A168 | size: 0x90 (was atSingleton_A168_g) */
+/** fxLightShaftMgr::LoadTune @ 0x8237A168 | size: 0x90 */
 void fxLightShaftMgr::LoadTune(XmlTree* pTree, const char* pLevelName) {
     rage_DebugLog("Loading light shaft tuning...");
     fiAssetManager_PushFolder(&g_assetManager, "tune/level");
@@ -89,7 +89,7 @@ void fxLightShaftMgr::LoadTune(XmlTree* pTree, const char* pLevelName) {
     rage_DebugLog("light shaft tuning load done...");
 }
 
-/** fxLightShaftMgr::SetLevel @ 0x8237A1F8 | size: 0x98 (was phBoundCapsule_A1F8_p46) */
+/** fxLightShaftMgr::SetLevel @ 0x8237A1F8 | size: 0x98 */
 void fxLightShaftMgr::SetLevel(int level) {
     m_shaftCount = 0;
     const xmlNode* const pRoot = m_ppTuneFiles[level]->m_pRoot;
@@ -105,7 +105,7 @@ void fxLightShaftMgr::SetLevel(int level) {
     m_shaftCount = count;
 }
 
-/** fxLightShaftMgr::CreateShafts @ 0x8237A290 | size: 0x184 (was phBoundCapsule_A290_h) */
+/** fxLightShaftMgr::CreateShafts @ 0x8237A290 | size: 0x184 */
 void fxLightShaftMgr::CreateShafts() {
     int maxCount = -1000;
     for (int i = 0; i < g_pLevelDataManager->m_levelCount; ++i) {
@@ -130,7 +130,7 @@ void fxLightShaftMgr::CreateShafts() {
     m_pShafts = new fxLightShaft[maxCount];
 }
 
-/** fxLightShaftMgr::Render @ 0x8237A4B8 | size: 0x58 (was fxLightShaftMgr_rtti_A624_0) */
+/** fxLightShaftMgr::Render @ 0x8237A4B8 | size: 0x58 */
 void fxLightShaftMgr::Render(int bucket) {
     if (m_bEnabled) {
         for (int i = 0; i < m_shaftCount; ++i) {

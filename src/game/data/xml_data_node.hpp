@@ -44,8 +44,8 @@ public:
 
     ~xmlNode() override;                            // [0]  @ 0x821A9420 (deleting: 0x822145D0)
     virtual void PreLoadProperties() {}             // [1]
-    virtual void PostLoadProperties() {}            // [2]  (was OnFieldsLoaded)
-    virtual void PostLoadChildren() {}              // [3]  (was OnChildrenLoaded)
+    virtual void PostLoadProperties() {}            // [2]
+    virtual void PostLoadChildren() {}              // [3]
     virtual void PreSave() {}                       // [4]  named by analogy; the game never saves
     virtual void PostSave() {}                      // [5]
     virtual void OnReservedAfterPostSave() {}       // [6] no caller found, purpose unknown
@@ -160,7 +160,7 @@ public:
     void SetPropertyValue(const char* name, const char* value) override;    // [15] @ 0x821A9148
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x821A8898
     virtual void RegisterFields() = 0;                      // [21]
-    virtual const char* GetTypeName() const = 0;            // [22] name of the XML element (was GetKey)
+    virtual const char* GetTypeName() const = 0;            // [22] name of the XML element
 };
 
 }  // namespace rage

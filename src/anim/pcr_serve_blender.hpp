@@ -80,7 +80,7 @@ struct pcrServeBlender : rage::datBase {
     void Update(bool startClip, bool useAlternate);
     /** BlendOutFrame of the running serve as a fraction of its clip. @ 0x820DD238 */
     float GetBlendOutPhase() const;
-    bool IsAnticipating() const;                             // @ 0x820DD298 (was pongPlayer_IsWithinTimingWindow)
+    bool IsAnticipating() const;                             // @ 0x820DD298
     bool IsLocked() const;                                   // @ 0x820DD388
     /** Writes the running serve into the playback table. @ 0x820DD3E8 */
     void FillPlayback() const;
