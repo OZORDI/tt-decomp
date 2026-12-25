@@ -143,6 +143,7 @@ struct ScheduledEvent {
     void Cancel();                           // @ 0x824527C0
     void Schedule();                         // @ 0x824528A8
     void Finish();                           // @ 0x82452378
+    void Reset();                            // @ 0x82452250
     void Vary(const struct WaveVariation* variation);  // @ 0x82452400
 
 protected:
@@ -226,6 +227,13 @@ static_assert(sizeof(PlayEvent) == 0x48, "PlayEvent is overlaid on guest memory"
 struct NextWaveEvent : ScheduledEvent {
     int32_t  m_isUnconditional;  // +0x30
     int32_t  m_hasEventOffset;   // +0x34  the data has an offset of events at +0x29
+
+    NextWaveEvent* Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
+                             int32_t hasEventOffset);  // @ 0x8245A698
+
+    // Virtual functions, with their places in the table at 0x820054A4.
+    NextWaveEvent* Delete(uint32_t flags);  // [0] @ 0x8245A6F0
+    void Fire();                            // [1] @ 0x8245A7A0
 
     bool IsConditionMet();   // @ 0x8245A758
 };
@@ -368,6 +376,7 @@ enum CueSlot : uint32_t {
     kSlotGetStateBits        = 0x40,
     kSlotPrepareVariables    = 0x50,
     kSlotOnSoundDestroyed    = 0x54,
+    kSlotOnSoundLooped       = 0x58,
     kSlotUsesWaveBank        = 0x60,
     kSlotGetLimitData        = 0x64,
     kSlotHasInstanceLimit    = 0x68,
@@ -440,6 +449,10 @@ struct Cue {
     int32_t GetReleaseWhenStopped();                            // @ 0x8244EF38
 
     // ── helpers ──
+    Cue* ConstructBase(Engine* engine, SoundBank* bank, CueData* data, uint16_t index);       // @ 0x8244ED68
+    Cue* ConstructSimple(Engine* engine, SoundBank* bank, CueData* data, uint16_t index);     // @ 0x8244F688
+    Cue* ConstructVariation(Engine* engine, SoundBank* bank, CueData* data, uint16_t index);  // @ 0x8244F6F8
+    Result PrepareSound(uint32_t soundOffset);                  // @ 0x82456300
     void DestroyBase();                                         // @ 0x8244EFF0
     void PostNotification(NotificationType type);               // @ 0x8244DC40
     void SetStopMode(uint32_t stopFlags);                       // @ 0x8244DB70
@@ -504,6 +517,7 @@ struct VariationSelector {
 
     VariationSelector* Construct(Engine* engine, void* table);  // @ 0x8245B110
     Result Select(uint32_t* soundOffset);                       // @ 0x8245B3E0
+    Result SelectWave(uint16_t* waveIndex, uint8_t* waveBank);  // @ 0x8245B370
     bool   EntryMatches(uint16_t index, float value);           // @ 0x8245AC18
     Result SelectByValue(float value, uint16_t* index, uint32_t* soundOffset);  // @ 0x8245AAC8
 
@@ -600,6 +614,7 @@ struct TransitionCue : Cue {
     int32_t                    m_fadeCurrent;        // +0x1A0
     int32_t                    m_fadeNext;           // +0x1A4
 
+    TransitionCue* Construct(Engine* engine, SoundBank* bank, CueData* data, uint16_t index);  // @ 0x824565B0
     Result Play();                                        // @ 0x82457B40
     Result PlayAndRelease(int32_t releaseWhenStopped);    // @ 0x821EFD10
     Result Stop(uint32_t flags);                          // @ 0x824577D0

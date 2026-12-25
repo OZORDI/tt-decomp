@@ -69,6 +69,8 @@ struct Wave {
     Result PrepareSingle(EventData* event, int32_t startTime);  // @ 0x82458AE0
     Result Stop(int32_t immediate);                       // @ 0x82459760
     int32_t CancelEvents();                               // @ 0x82458C28
+    Result CreateEvents(uint32_t eventOffset, int32_t startTime);  // @ 0x82459110
+    void   AddEventLink(struct WaveEventLink* link);      // @ 0x82459830
     void   RemoveEventLink(const ScheduledEvent* event);  // @ 0x82459850
     void   StopWhenFinished();                            // @ 0x82458CE8
 
@@ -358,7 +360,9 @@ enum SoundBankSlot : uint32_t {
     kSlotGetSound          = 0x28,
     kSlotGetTrack          = 0x2C,
     kSlotGetCueName        = 0x30,
+    kSlotGetNameOfCue      = 0x34,
     kSlotGetCueIndex       = 0x38,
+    kSlotIsValidNameEntry  = 0x3C,
     kSlotGetBankHeader     = 0x40,
     kSlotGetCueHashTable   = 0x44,
     kSlotGetCueData        = 0x48,
@@ -371,7 +375,9 @@ struct SoundBank {
     struct EventIterator {
         uint32_t m_trackOffset;
         uint32_t m_eventOffset;
-        uint32_t m_eventCountAndIndex;  // the count in the first byte, the index in the second
+        uint8_t  m_eventCount;
+        uint8_t  m_index;
+        uint8_t  m_padding[2];
     };
 
     uint32_t                     m_vtable;          // +0x00
@@ -385,12 +391,19 @@ struct SoundBank {
 
     // ── public interface ──
     uint16_t GetCueIndex(const char* name);                               // @ 0x8244FF38
+    Result   PrepareCue(uint16_t cueIndex, uint32_t flags, GuestPtr<Cue>* result);  // @ 0x8244FAA8
     Result   Play(uint16_t cueIndex, uint32_t flags, GuestPtr<Cue>* result);  // @ 0x8244FC80
     Result   Stop(uint16_t cueIndex, uint32_t flags);                     // @ 0x8244FE80
     Result   Destroy();                                                   // @ 0x8244F9E8
     Result   GetState(uint32_t* isInUse);                                 // @ 0x8244FEE8
 
     // ── engine side ──
+    SoundBank* ConstructBase(Engine* engine);                             // @ 0x82450518
+    uint16_t GetCueCount();                                               // @ 0x8244F7C8
+    Result CreateInstanceCounts();                                        // @ 0x824502C0
+    Result PrepareSound(uint32_t soundOffset, GuestPtr<Cue>* result);     // @ 0x824501D0
+    // Size in bytes of the table of curves of a sound, 0 without one.
+    uint16_t GetSoundRpcTableSize(const uint8_t* soundData);              // @ 0x8244F450
     WaveBank* GetWaveBank(uint8_t index);                                 // @ 0x82450090
     void AddCueInstance(uint16_t cueIndex);                               // @ 0x82450388
     void RemoveCueInstance(uint16_t cueIndex);                            // @ 0x824503B8
@@ -415,9 +428,32 @@ inline SoundBank* SoundBankFromLink(ListNode* link) {
 struct MemorySoundBank : SoundBank {
     int32_t  m_ownsMemory;        // +0xFC
     uint32_t m_memoryAttributes;  // +0x100  XMemFree attributes of the file data
+    GuestPtr<SoundBankHeader> m_pHeader;  // +0x104
+    uint32_t m_size;              // +0x108
 
+    MemorySoundBank* Construct(Engine* engine);                           // @ 0x82450830
+    Result Load(void* data, uint32_t size, int32_t ownsMemory, uint32_t memoryAttributes);  // @ 0x82450C78
     void DestroyMemory();                                                 // @ 0x82450BE0
+
+    // Virtual functions, with their places in the table at 0x82004520.
+    EventData* FirstEvent(EventIterator* iterator);                       // [6]  @ 0x82450D68
+    EventData* NextEvent(EventIterator* iterator);                        // [7]  @ 0x82450DD0
+    void* GetData(uint32_t offset);                                       // [8, 9, 10, 12] @ 0x82451170
+    TrackData* GetTrack(uint32_t soundOffset, uint8_t index);             // [11] @ 0x824508B0
+    const char* GetNameOfCue(uint16_t cueIndex);                          // [13] @ 0x82450B08
+    uint16_t GetCueIndexOfName(const NameEntry* entry);                   // [14] @ 0x82450B78
+    int32_t IsValidNameEntry(int32_t index);                              // [15] @ 0x82450B60
+    SoundBankHeader* GetBankHeader();                                     // [16] @ 0x82450920
+    BigEndian<uint16_t>* GetCueHashTable();                               // [17] @ 0x82450A48
+    CueData* GetCueData(uint16_t cueIndex);                               // [18] @ 0x824510E8
+    NameEntry* GetCueNameEntry(uint16_t index);                           // [19] @ 0x82450AA8
+    char* GetWaveBankNames();                                             // [20] @ 0x824509E8
+
+private:
+    uint8_t* GetSimpleCues();                                             // @ 0x82450928
+    uint8_t* GetComplexCues();                                            // @ 0x82450988
 };
+static_assert(sizeof(MemorySoundBank) == 0x10C, "MemorySoundBank is overlaid on guest memory");
 
 void       SoundBankObservable_Attach(void* observable, void* observer);       // @ 0x824506D0
 void       SoundBankObservable_Detach(void* observable, void* observer);       // @ 0x824505D0

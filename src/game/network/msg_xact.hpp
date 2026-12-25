@@ -37,7 +37,6 @@ extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
 extern "C" void* GetCurrentThreadId();                                   // @ 0x82566B78  GetCurrentThreadId
 extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88  operator new
-int32_t  XactWave_CreateEvents(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110  create the events
 
 namespace xact {
 
@@ -327,7 +326,17 @@ struct SoundBankHeader {
     uint8_t  m_reservedAfterCueCounts[2];  // +0x0D  not read, purpose unknown
     BigEndian<uint16_t> m_nameHashSize;       // +0x0F
     uint8_t  m_waveBankCount;      // +0x11
+    BigEndian<uint16_t> m_soundCount;           // +0x12  not read, as the other fields without a use below
+    uint8_t  m_reservedAfterSoundCount[6];      // +0x14
+    BigEndian<uint32_t> m_simpleCuesOffset;     // +0x1A  the first two fields of CueData
+    BigEndian<uint32_t> m_complexCuesOffset;    // +0x1E  CueData
+    uint8_t  m_reservedAfterCues[0x10];         // +0x22
+    BigEndian<uint32_t> m_waveBankNamesOffset;  // +0x32  64 characters each
+    BigEndian<uint32_t> m_cueHashOffset;        // +0x36  uint16_t, then the NameEntry of the cues
+    BigEndian<uint32_t> m_cueNamesOffset;       // +0x3A  NameEntry
+    BigEndian<uint32_t> m_soundsOffset;         // +0x3E
 };
+static_assert(sizeof(SoundBankHeader) == 0x42, "SoundBankHeader is read from sound bank files");
 
 struct NameEntry {
     BigEndian<uint32_t> m_nameOffset;  // +0x00
@@ -506,6 +515,7 @@ struct Engine {
     Engine* Construct();                                               // @ 0x82449000
     void Destroy();                                                    // @ 0x8244A2A0
     void DestroyReleasedWaves();                                       // @ 0x82449B50
+    void AddCue(struct Cue* cue);                                      // @ 0x82449B00
     void QueueCue(struct Cue* cue);                                    // @ 0x82449BD0
     Result StopCues(struct SoundBank* bank, uint16_t cueIndex, int32_t immediate, int32_t wait);  // @ 0x8244A158
     float RandomFloat(float minimum, float maximum);                   // @ 0x82447D48
