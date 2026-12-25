@@ -441,7 +441,7 @@ void pongCSActionIf::Play() {
             break;
 
         case gdCSActionIfData::kIsServer: {
-            PlayBranch(pongPlayer_IsServing(reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(m_pData->m_playerId))));
+            PlayBranch(pongPlayer_IsServing(plrPlayerMgr::GetPlayer(m_pData->m_playerId)));
             break;
         }
 

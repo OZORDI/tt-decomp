@@ -449,7 +449,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
 
     PointRange range(FLT_MAX);
     bool isEmpty = true;
-    if (const auto* const pPlayer = reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(player))) {
+    if (const auto* const pPlayer = plrPlayerMgr::GetPlayer(player)) {
         const AnimSkeleton* const pSkeleton = pPlayer->m_creature->m_skeleton;
         const cmMatrix34* const pMatrices = reinterpret_cast<const cmMatrix34*>(pSkeleton->m_boneMatrices);
         const int32_t* const bones = g_shadowBones[player];

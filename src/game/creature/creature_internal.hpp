@@ -37,7 +37,7 @@ inline void CallSlot(void* object, int slot) {
 
 /** A player of the running match, null when there is none. */
 inline pongPlayer* GetMatchPlayer(uint32_t playerIndex) {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(static_cast<int>(playerIndex)));
+    return plrPlayerMgr::GetPlayer(static_cast<int>(playerIndex));
 }
 
 /** Puts a creature somewhere, now or at its next update. @ 0x820C7CE8 */

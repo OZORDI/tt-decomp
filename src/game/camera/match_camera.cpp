@@ -108,7 +108,7 @@ int GetFirstPlayer() {
 }
 
 const pongPlayer* GetPlayer(int side) {
-    return reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(side));
+    return plrPlayerMgr::GetPlayer(side);
 }
 
 cmVec4 LoadVector(const float* pVector) {

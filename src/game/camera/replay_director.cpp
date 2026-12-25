@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/player/pong_blender.hpp"
 #include "replay_director.hpp"
 
 #include <cmath>
@@ -295,7 +296,7 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 void pongCSReplayDirector::RecordSwing(int32_t playerId) {
     const int32_t player = GetSideOfPlayer(playerId);
     const pongBallHitData& hit = g_playerShots[playerId].m_hit;
-    pcrSwingSolver* const pSwing = GetPlayer(playerId)->m_creature->m_blender->m_pSelectedSolver;
+    pcrSwingSolver* const pSwing = GetPlayer(playerId)->m_creature->m_blender->m_selectedSolver;
     if (!pSwing || !SwingPlan_CanHitBall(&pSwing->m_plan)) {
         AddEvent()->SetMiss(player);
     }

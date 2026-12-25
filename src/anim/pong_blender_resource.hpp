@@ -19,6 +19,3 @@ struct pcrSwingSpaceMgr : rage::datBase {
 
     atArray<pcrSwingSpace*> m_spaces;  // +0x04
 };
-
-/** Finishes a pongBlender that was loaded as a resource. @ 0x820CE658 */
-void pongBlender_Restore(void* blender, const rage::ResourceMap& map);

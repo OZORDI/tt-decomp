@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "anim/pcr_serve_blender.hpp"
 #include "game/player/pong_player_internal.hpp"
 
 #include "anim/pcr_anim_blenders.hpp"
@@ -29,7 +30,7 @@ void pongCreature::UpdateCreature() {
     m_instance->SetLastMatrix(&m_instance->m_matrix);
     pongMover_UpdateVelocity(m_mover);
 
-    if (pongLocomotionController* const locomotion = m_blender->m_pLocomotion)
+    if (pongLocomotionController* const locomotion = m_blender->m_locomotion)
         locomotion->Update(g_cm_frameTime);
 
     const bool clampToCourt = m_playMode != PLAY_MODE_EMOTE;
@@ -49,8 +50,8 @@ void pongCreature::UpdateCreature() {
  *
  * Finds the swing target, selects a swing and acts on the result.
  *
- * @param swingFlags   passed to pongBlender_SelectSwing
- * @param reselect     passed to pongBlender_SelectSwing
+ * @param swingFlags   passed to pongBlender::SelectSwing
+ * @param reselect     passed to pongBlender::SelectSwing
  * @param cancelFirst  cancel the current swing before anything else
  * @param pTargetVec   explicit target; when null it is the place where the
  *                     creature will stop, or the racket position while the input
@@ -67,17 +68,17 @@ void pongCreature::ProcessSwingDecision(const uint32_t* swingFlags, bool reselec
     if (pTargetVec) {
         target = *pTargetVec;
     } else if (!g_pGameData->IsOnlineMatch()) {
-        m_blender->m_pLocomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
+        m_blender->m_locomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
     } else {
         pongMover_GetStopPosition(&target, m_mover);
     }
 
-    pongBlender_SetSwingTarget(m_blender, &target);
+    m_blender->SetSwingTarget(&target);
 
-    switch (pongBlender_SelectSwing(m_blender, swingFlags, strength, reselect)) {
+    switch (m_blender->SelectSwing(swingFlags, strength, reselect)) {
     case 0:
         if (!g_pGameData->IsOnlineMatch()) {
-            pongLocomotionController* const locomotion = m_blender->m_pLocomotion;
+            pongLocomotionController* const locomotion = m_blender->m_locomotion;
             locomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
             locomotion->m_stopTime = strength;
             locomotion->m_hasStopTarget = true;
@@ -142,7 +143,7 @@ bool pongCreature::StartJunkSwing(float startTime) {
     float strength = g_kFloatZero;
 
     if (!g_pGameData->IsOnlineMatch()) {
-        pongLocomotionController* const locomotion = playerState->m_pLocomotion;
+        pongLocomotionController* const locomotion = playerState->m_locomotion;
         rage::cmVec4 target;
         locomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
 
@@ -160,7 +161,7 @@ bool pongCreature::StartJunkSwing(float startTime) {
         return false;
     }
 
-    pcrJunkSwingBlender* const swing = playerState->m_pJunkSwingBlender;
+    pcrJunkSwingBlender* const swing = playerState->m_junkSwingBlender;
     if (strength > g_kFloatZero) {
         swing->m_waitTime = strength;
         return true;
@@ -176,10 +177,10 @@ bool pongCreature::StartJunkSwing(float startTime) {
  * values of the locomotion tell whether the creature stands (mode 0, action 3)
  * and on which side.
  *
- * @param pSlotA  callback for the moment when the ball leaves the hand
- * @param pSlotB  callback that tells whether the serve is locked
+ * @param onRelease  called when the ball leaves the hand
+ * @param isLocked   tells whether the serve has to wait
  */
-void pongCreature::StartServe(const vec3* pSlotA, const vec3* pSlotB) {
+void pongCreature::StartServe(const netCallback* onRelease, const netCallback* isLocked) {
     pongBlender* ps = m_blender;
 
     if (ps->IsSwinging()
@@ -193,12 +194,12 @@ void pongCreature::StartServe(const vec3* pSlotA, const vec3* pSlotB) {
     vec3 racketPos = {};
     pongMover_GetStopPosition(&racketPos, m_mover);
 
-    const pongLocomotionController* const locomotion = ps->m_pLocomotion;
+    const pongLocomotionController* const locomotion = ps->m_locomotion;
     const bool startClip    = locomotion->m_mode == 0 && locomotion->m_action == 3;
     const bool useAlternate = locomotion->m_side == 1;
 
-    pcrServeBlenderLayout* recovery = ps->m_pServeBlender;
-    recovery->m_onRelease = *pSlotA;  // +0x50
-    recovery->m_isLockedCallback = *pSlotB;  // +0x60
-    pcrServeBlender_Start(recovery, &racketPos, startClip, useAlternate);
+    pcrServeBlender* const serveBlender = ps->m_serveBlender;
+    serveBlender->m_onRelease = *onRelease;
+    serveBlender->m_isLockedCallback = *isLocked;
+    serveBlender->Start(&racketPos, startClip, useAlternate);
 }

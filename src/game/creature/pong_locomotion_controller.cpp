@@ -15,6 +15,7 @@
 #include <cstring>
 
 #include "anim/anim_library.hpp"
+#include "game/player/pong_player.hpp"
 #include "anim/pcr_anim_events.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -372,7 +373,8 @@ int pongLocomotionController::GetSpeedIndex() {
     if (hit.IsFinalized() && isSpecialShot) {
         return 2;
     }
-    return player->m_focusLevel == 1 || player->m_focusLevel == 2 ? player->m_focusLevel : 0;
+    const int level = player->m_swingLogic.m_focusLevel.m_value;
+    return level == 1 || level == 2 ? level : 0;
 }
 
 /** pongLocomotionController::OnClipAdvanced @ 0x820D4490 | size: 0x10 */
