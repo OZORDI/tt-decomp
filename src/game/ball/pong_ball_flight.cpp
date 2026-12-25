@@ -59,13 +59,13 @@ float Dot(const vec3& a, const vec3& b) {
 }
 /** With the unused fourth component of the vector unit, which is not always 0. */
 vec3 Cross(const vec3& a, const vec3& b) {
-    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a._pad * b._pad - a._pad * b._pad };
+    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a.w * b.w - a.w * b.w };
 }
 vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
-    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a._pad + b._pad * scale };
+    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a.w + b.w * scale };
 }
 vec3 Scaled(const vec3& v, float scale) {
-    return { v.x * scale, v.y * scale, v.z * scale, v._pad * scale };
+    return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
 }
 
 bool HasSameSign(float a, float b) {

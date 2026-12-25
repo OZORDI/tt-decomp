@@ -176,7 +176,7 @@ void gmLogicSpectator::statePreGameSync::OnUpdate() {
     }
     const netMatchDataSync& sync = GetClient()->m_matchDataSync;
     if (sync.m_state == netMatchDataSync::kReceived) {
-        SetNextState(kPreGame);
+        m_pLogic->SetNextState(kPreGame);
     } else if (sync.m_state != netMatchDataSync::kRequested) {
         // The game was still loading before.
         if (!m_isStatusShown) {

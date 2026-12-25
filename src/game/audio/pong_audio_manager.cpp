@@ -6,7 +6,6 @@
  */
 #include "pong_audio_manager.hpp"
 
-#include <cctype>
 #include <cstdio>
 #include <cstring>
 
@@ -14,14 +13,16 @@
 #include "pong_audio_effect_manager.hpp"
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/time_manager.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0, empty in this build
-extern "C" float g_frameTimer[];                          // @ 0x825CAEB8  frame timer; [20] is the speed of the time
 
 /** _strupr @ 0x82433A98 */
 static char* ConvertToUpper(char* pText) {
     for (char* pCharacter = pText; *pCharacter; ++pCharacter) {
-        *pCharacter = static_cast<char>(std::toupper(static_cast<unsigned char>(*pCharacter)));
+        if (*pCharacter >= 'a' && *pCharacter <= 'z') {
+            *pCharacter = static_cast<char>(*pCharacter - ('a' - 'A'));
+        }
     }
     return pText;
 }
@@ -324,7 +325,7 @@ void pongAudioManager::Update() {
     m_pMessageSink->Update();
 
     if (m_isTimeWarp) {
-        if (g_frameTimer[20] != 1.0f) {
+        if (g_timeManager.m_timeScale != 1.0f) {
             g_audIsSlowMotion = true;
         } else {
             rage_DebugLog("[pongAudioManager] In slow mo, but GetTimeWarp() == 1.0f!");

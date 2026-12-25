@@ -102,14 +102,19 @@ void fxBoobSpring::Reset() {
 
 // ── fxBoobs ─────────────────────────────────────────────────────────────────
 
+/** Turns the pointer in a resource into the one to the archetype and restores the object. @ 0x82382B78 | size: 0x88 */
+static void RestoreArchetype(const rage::ResourceMap& map, rage::phArchetypeDamp*& pArchetype) {
+    rage::RelocateObject(pArchetype, map);
+}
+
 /** fxBoobs::fxBoobs @ 0x82382630 | size: 0x1A4 (was game_2630) */
 fxBoobs::fxBoobs(const rage::ResourceMap& map) {
     rage::RelocateObject(m_pSpring, map);
     rage::RelocateObject(m_pCollider, map);
-    rage::RelocateObject(m_pArchetype, map);    // a function of its own, 0x82382B78, in the original
+    RestoreArchetype(map, m_pArchetype);
     rage::Relocate(m_pMesh, map);
-    rage::Relocate(m_unk3C, map);
-    rage::Relocate(m_unk48, map);
+    rage::Relocate(m_pReservedAfterCollider, map);
+    rage::Relocate(m_pReservedAfterBoneMatrix, map);
     rage::Relocate(m_pBoneMatrix, map);
 }
 
@@ -166,10 +171,10 @@ fxBoneSpringAnimSpring::fxBoneSpringAnimSpring(const rage::ResourceMap& map)
     : fxBoobSpring(map), m_ownFrames(map), m_frames(map), m_weights(map), m_poses(map), m_pose(map) {
     rage::RelocateObject(m_pCollider, map);
     rage::RelocateObject(m_pArchetype, map);
-    rage::Relocate(m_unk58, map);
-    rage::Relocate(m_unk5C, map);
+    rage::Relocate(m_pReservedAfterCollider, map);
+    rage::Relocate(m_pReservedBeforeFrames, map);
     rage::Relocate(m_pBoneMatrix, map);
-    rage::Relocate(m_unkE0, map);
+    rage::Relocate(m_pReservedAtEnd, map);
     for (int i = 0; i < m_ownFrames.GetCount(); ++i) {
         rage::RelocateObject(m_frames[i], map);
     }

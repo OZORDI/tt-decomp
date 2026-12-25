@@ -380,11 +380,11 @@ void hudHUD::SetPlayerNames() {
 void hudHUD::ConnectHandlers() {
     if (m_matchHandler.m_pNotifier == nullptr) {
         m_matchHandler.Bind<hudHUD, &hudHUD::OnSessionEvent>(this);           // @ 0x822F99C0
-        m_matchHandler.Register(pongnet::GetSession(0)->GetNotifier());
+        pongnet::GetSession(0)->AddHandler(&m_matchHandler);
     }
     if (m_spectatorHandler.m_pNotifier == nullptr) {
         m_spectatorHandler.Bind<hudHUD, &hudHUD::OnSessionEvent>(this);
-        m_spectatorHandler.Register(pongnet::GetSession(1)->GetNotifier());
+        pongnet::GetSession(1)->AddHandler(&m_spectatorHandler);
     }
     if (m_messageHandler.m_pManager == nullptr) {
         m_messageHandler.Bind<hudHUD, &hudHUD::OnNetMessage>(this);           // @ 0x822F99D0

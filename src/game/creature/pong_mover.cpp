@@ -34,7 +34,7 @@ void TurnRound(float* matrix) {
 pongMover::pongMover(const rage::ResourceMap& map) {
     m_posX = 0.0f;
     m_posZ = 0.0f;
-    for (float* value : {&m_timeLeft, &m_unk1C, &m_stickX, &m_stickZ, &m_lastStickX, &m_lastStickZ}) {
+    for (float* value : {&m_timeLeft, &m_targetShare, &m_stickX, &m_stickZ, &m_lastStickX, &m_lastStickZ}) {
         *value = 0.0f;
     }
     m_inputX = 0.0f;
@@ -64,7 +64,7 @@ void pongMover::Reset(bool isLocalPlayer) {
 
     m_posX = rest[12];
     m_posZ = rest[14];
-    for (float* value : {&m_timeLeft, &m_unk1C, &m_stickX, &m_stickZ, &m_lastStickX, &m_lastStickZ}) {
+    for (float* value : {&m_timeLeft, &m_targetShare, &m_stickX, &m_stickZ, &m_lastStickX, &m_lastStickZ}) {
         *value = 0.0f;
     }
     m_inputX = 0.0f;

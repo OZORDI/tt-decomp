@@ -21,7 +21,7 @@ public:
 
     /** Forgets the instances that touch the cloth. */
     void Reset() override;                                                         // [1] @ 0x823D7C50
-    bool vfn_2() override { return true; }                                         // [2] shared
+    bool GetReservedAfterReset() override { return true; }                         // [2] shared
     void Update(float timeStep) override;                                          // [5] @ 0x82421FD8
     bool AcceptsImpacts(phImpactList* impacts, phInstBehavior* other) override;    // [6] @ 0x82422160
     bool CanActivate() const override { return false; }                            // [7] shared

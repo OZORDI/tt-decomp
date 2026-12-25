@@ -3,6 +3,10 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/network/pong_net_message_queue.hpp"
+#include "game/network/pong_net_clock.hpp"
+#include "game/network/pong_net.hpp"
+#include "rage/net_callback.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "ai_player.hpp"
@@ -16,7 +20,6 @@
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_archetype.hpp"
-#include "rage/grc_setup_types.h"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/camera/pong_camera.hpp"
@@ -30,7 +33,6 @@ extern const float g_floatConstant4;  // @ 0x825C7600  -11.85
 extern float g_gravity[];             // @ 0x825CBCE0  element 1 is -9.8 once initialised
 extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 
-extern void*   g_pPongNet;            // @ 0x8271A328
 extern void*   g_pPlayerMgr;          // @ 0x82606430
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the times of a swing
 
@@ -77,7 +79,7 @@ void pongBallHitData::UpdateWorldTarget(uint8_t ignoreFixedTarget) {
         target.x + m_tableTargetError.x + m_tableTargetKick.x,
         target.y + m_tableTargetError.y + m_tableTargetKick.y,
         target.z + m_tableTargetError.z + m_tableTargetKick.z,
-        target._pad + m_tableTargetError._pad + m_tableTargetKick._pad,
+        target.w + m_tableTargetError.w + m_tableTargetKick.w,
     };
 }
 
@@ -88,7 +90,7 @@ void pongBallHitData::UpdateWorldTargetWithoutKick() {
         target.x + m_tableTargetError.x,
         target.y + m_tableTargetError.y,
         target.z + m_tableTargetError.z,
-        target._pad + m_tableTargetError._pad,
+        target.w + m_tableTargetError.w,
     };
 }
 
@@ -214,22 +216,8 @@ void pongPlayer::HandlePlayerStop(vec3* targetVec, uint8_t hasDirectMovement) {
 
 namespace {
 
-/** Function to call later, in guest words. */
-struct serveCallback {
-    uint32_t m_pObject;    // +0x00
-    uint32_t m_pFunction;  // +0x04
-    uint32_t m_argument;   // +0x08
-    uint32_t m_kind;       // +0x0C  1: function(object), 4: function(object, &result)
-};
-
-template <class Function>
-serveCallback MakeCallback(pongPlayer* player, Function* function, uint32_t kind) {
-    return {static_cast<uint32_t>(reinterpret_cast<uintptr_t>(player)),
-            static_cast<uint32_t>(reinterpret_cast<uintptr_t>(function)), 0, kind};
-}
-
 pongPlayer* PlayerOfSlot(int32_t slot) {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
+    return plrPlayerMgr::GetPlayer(slot);
 }
 
 }  // namespace
@@ -241,10 +229,9 @@ void pongPlayer_StartServe(pongPlayer* player) {
         player->m_serveLockTime = FLT_MAX;
         player->m_serveLockReason = 2;
     }
-    alignas(16) const serveCallback onServe  = MakeCallback(player, &pongPlayer_Serve, 1);
-    alignas(16) const serveCallback isLocked = MakeCallback(player, &pongPlayer_IsServeLocked, 4);
-    player->m_creature->StartServe(reinterpret_cast<const vec3*>(&onServe),
-                                    reinterpret_cast<const vec3*>(&isLocked));
+    const netCallback onServe{player, reinterpret_cast<void*>(&pongPlayer_Serve), nullptr, netCallback::kPlain};
+    const netCallback isLocked{player, reinterpret_cast<void*>(&pongPlayer_IsServeLocked), nullptr, netCallback::kWithEvent};
+    player->m_creature->StartServe(&onServe, &isLocked);
 
     player->m_unk18C8 = 1;
     PostGameMessage(msgNet::kServeStarted, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
@@ -261,7 +248,7 @@ void pongPlayer_StartServe(pongPlayer* player) {
 void pongPlayer_SendApex(pongPlayer* player, float) {
     const bool isServe = (ShotEntry(player->m_inputSlotIdx)->m_flags & pongBallHitData::kFlagServe) != 0;
     if (player->m_pMessageHandler->IsActive())
-        HitTiming(player)->ResetReceived();
+        player->m_hitTiming.ResetReceived();
     if (isServe)
         return;
 
@@ -278,13 +265,11 @@ void pongPlayer_SendApex(pongPlayer* player, float) {
 
 /** pongPlayer_HitBall @ 0x821981D0 | size: 0x2E8 */
 void pongPlayer_HitBall(pongPlayer* player) {
-    const float now = CallVirtual<float>(ReadGuestPtr<void>(g_pPongNet, 0x0C), 2);
+    const float now = pongnet::PongNet::Get()->m_pClocks[pongnet::kMatchClock]->GetTime();
     rage_DebugLog("%s plyrID = %d %s", "pongPlayer::HitBall", player->m_inputSlotIdx,
                   pongnet::FormatTime(now));
 
-    const int64_t ticks = static_cast<int64_t>(
-        __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
-    HitTiming(player)->m_hitDelay.AddSample(static_cast<float>(static_cast<double>(ticks)) * 2.0050125e-08f);
+    player->m_hitTiming.m_hitDelay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
 
     float hitTimeError = 0.0f;
     const int32_t slot = player->m_inputSlotIdx;
@@ -294,8 +279,8 @@ void pongPlayer_HitBall(pongPlayer* player) {
         uint32_t isLocal = player->m_isRemote == 0;
         PostGameMessage(msgBall::kHitBall, PlayerMessageFlags(slot), 1, &isLocal);
         ShotEntry(player->m_inputSlotIdx)->m_swingState = 3;
-        const float expected = HitTiming(player)->m_estimates.m_average.m_average;
-        HitTiming(player)->OnHit(now);
+        const float expected = player->m_hitTiming.m_estimates.m_average.m_average;
+        player->m_hitTiming.OnHit(now);
         hitTimeError = now - expected;
     }
 

@@ -2,6 +2,8 @@
  * pong_net_messages_rally.cpp — ball, serve and player movement messages
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "anim/pcr_serve_blender.hpp"
+#include "game/player/pong_blender.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "game/creature/locomotion_controller.hpp"
 #include "game/creature/pong_creature.hpp"
@@ -71,11 +73,11 @@ vec3& AsVec3(PlayerMovementMessage::Vector& vector) {
 }
 
 pongBlender* GetPlayerState(pongPlayer* player) {
-    return static_cast<pongBlender*>(pongnet::GetCreature(player)->m_blender);
+    return pongnet::GetCreature(player)->m_blender;
 }
 
 bool IsCreatureState3Active(pongPlayer* player) {
-    const pongLocomotionController* const locomotion = GetPlayerState(player)->m_pLocomotion;
+    const pongLocomotionController* const locomotion = GetPlayerState(player)->m_locomotion;
     return locomotion->m_mode == 0 && locomotion->m_action == 3;
 }
 
@@ -516,7 +518,7 @@ void ServeStartedMessage::Set(uint8_t playerIndex) {
     m_endPositionZ = endPosition.z;
 
     m_isInnerIdle = IsCreatureState3Active(player) ? 1 : 0;
-    m_transformIndex = static_cast<uint8_t>(GetPlayerState(player)->m_pServeBlender->m_blend);
+    m_transformIndex = static_cast<uint8_t>(GetPlayerState(player)->m_serveBlender->m_blend);
 }
 
 /** ServeStartedMessage::Use @ 0x823B9100 | size: 0x190 */
@@ -527,7 +529,7 @@ void ServeStartedMessage::Use() {
     }
     pongnet::PlayerHitRecord(player).SetHit(m_hit);
 
-    GetPlayerState(player)->m_pServeBlender->m_blend = m_transformIndex;
+    GetPlayerState(player)->m_serveBlender->m_blend = m_transformIndex;
 
     // Both positions get the height of the player.
     const float height = pongnet::PlayerPosition(player)[1];

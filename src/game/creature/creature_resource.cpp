@@ -7,6 +7,7 @@
  * see rage/data/resource_map.hpp.
  */
 
+#include "game/player/pong_blender.hpp"
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pong_blender_resource.hpp"
 #include "creature_internal.hpp"
@@ -108,7 +109,7 @@ pongCreature::pongCreature(const rage::ResourceMap& map) : phUpdateObject(map) {
     RelocateObject(m_skeleton, map);
     RelocateObject(m_ikBody, map);
     RestoreIkSolvers(map, m_ikSolvers);
-    RelocateWith(m_blender, map, [&map](void* blender) { pongBlender_Restore(blender, map); });
+    RelocateObject(m_blender, map);
     RelocateObject(m_animObserver, map);
     Relocate(m_blendShapeController, map);
     RelocateObject(m_hairData, map);

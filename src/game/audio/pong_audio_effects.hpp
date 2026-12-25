@@ -50,14 +50,16 @@ struct audEffectFormat {
     uint32_t m_historyLength; // +0xC  blocks remembered
 };
 
-/** Memory source handed over by XAudio; only its sixth method is used here. */
+/** Memory source handed over by XAudio [vtable @ 0x82006EBC]; the effects only call Alloc. The names are ours. */
 struct audEffectAllocator {
-    virtual void  Slot0() = 0;
-    virtual void  Slot1() = 0;
-    virtual void  Slot2() = 0;
-    virtual void  Slot3() = 0;
-    virtual void  Slot4() = 0;
-    virtual void* Alloc(uint32_t size) = 0;
+    virtual uint32_t AddRef() = 0;                       // [0] @ 0x824613C0
+    virtual uint32_t Release() = 0;                      // [1] @ 0x824613D8
+    /** Adds to the size of the block that Commit takes. */
+    virtual void     Reserve(uint32_t size) = 0;         // [2] @ 0x8247E988
+    virtual int32_t  Commit(uint32_t attributes) = 0;    // [3] @ 0x8247E9A0
+    virtual uint32_t GetFreeSize() = 0;                  // [4] @ 0x8247EB00
+    /** Null if the rest of the block is too small. */
+    virtual void*    Alloc(uint32_t size) = 0;           // [5] @ 0x8247EA18
 };
 
 struct IXAudioRefCount {

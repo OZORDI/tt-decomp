@@ -7,9 +7,9 @@
 
 #include "rage/animation/anim_player.hpp"
 #include "game/camera/replay_data.hpp"
+#include "rage/time_manager.hpp"
 
 extern gdReplayMgr* g_pReplayMgr;        // @ 0x8271A2EC  gdReplayMgr
-extern float    g_frameTimer[];          // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 
 // ---------------------------------------------------------------------------
 // ClipPlayer
@@ -26,7 +26,7 @@ float ClipPlayer::SampleAndAdvance(AnimFrame* frame) {
 void ClipPlayer::Advance() {
     const float scale = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(g_pReplayMgr) : 1.0f;
     const float duration = m_clip->m_duration;
-    const float step = duration > 0.0f ? g_frameTimer[2] / duration : 0.0f;
+    const float step = duration > 0.0f ? g_timeManager.m_frameTime / duration : 0.0f;
 
     m_phase += m_rate * step * scale;
     if (m_phase >= 1.0f) {

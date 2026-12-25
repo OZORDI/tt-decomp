@@ -76,7 +76,7 @@ void pongCMCamera::Init() {
     m_pMachine->SetPlant(m_pPlant);
 
     m_pActions = new cmActionFactory;
-    m_pActions->vfn_2();
+    m_pActions->BeforeRegistration();
     cmSampleCamActions::RegisterAll(m_pActions);
     m_pActions->FinishRegistration();
     m_pMachine->m_pActions = m_pActions;

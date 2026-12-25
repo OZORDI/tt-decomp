@@ -34,7 +34,7 @@ constexpr float kFadeSpeed = 300.0f;        // percent of the full alpha in a se
 constexpr int kFullAlpha = 100;
 
 const pongCreature* GetCreature(int side) {
-    const pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(side);
+    const pongPlayer* const player = plrPlayerMgr::GetPlayer(side);
     return player != nullptr ? player->m_creature : nullptr;
 }
 
@@ -68,15 +68,15 @@ void hudHUD::UpdateMeters() {
     name[0] = '\0';
 
     for (int i = 0; i < kPlayerCount; ++i) {
-        pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(i);
+        pongPlayer* const player = plrPlayerMgr::GetPlayer(i);
         if (player == nullptr) {
             continue;
         }
         const int number = i + 1;
         rage_snprintf(name, sizeof(name), "ITZ_p%d", number);
-        movie->SetInt(name, static_cast<int32_t>(player->m_focusMeter * 0.1f));
+        movie->SetInt(name, static_cast<int32_t>(player->m_swingLogic.m_focusMeter.m_value * 0.1f));
         rage_snprintf(name, sizeof(name), "ghostITZ_p%d", number);
-        movie->SetInt(name, static_cast<int32_t>(player->m_focusMeterGhost * 0.1f));
+        movie->SetInt(name, static_cast<int32_t>(player->m_swingLogic.m_focusMeterGhost.m_value * 0.1f));
 
         rage_snprintf(name, sizeof(name), "intensity_p%d", number);
         player->m_intensity = std::min(std::max(player->m_intensity, 0.0f), 1.0f);
@@ -88,9 +88,9 @@ void hudHUD::UpdateMeters() {
         int32_t color;
         if (g_pGameData->m_onFire[i][2].m_isSet) {
             color = m_specialFocusColor;
-        } else if (player->m_focusLevel == 0) {
+        } else if (player->m_swingLogic.m_focusLevel.m_value == 0) {
             color = m_focusColors[0];
-        } else if (player->m_focusLevel == 1) {
+        } else if (player->m_swingLogic.m_focusLevel.m_value == 1) {
             color = m_focusColors[1];
         } else {
             color = m_focusColors[2];
@@ -108,7 +108,7 @@ void hudHUD::UpdateMeters() {
             rage_snprintf(name, sizeof(name), "focus_alpha_p%d", side + 1);
             GetFlashContext()->SetInt(name, kFullAlpha);
             PulseAlpha(side, 1.0f);
-        } else if (player->m_focusMeter * 0.001f > kMeterFull) {
+        } else if (player->m_swingLogic.m_focusMeter.m_value * 0.001f > kMeterFull) {
             rage_snprintf(name, sizeof(name), "P%d_alpha", side + 1);
             GetFlashContext()->SetInt(name, kFullAlpha);
             PulseFocusAlpha(side, 1.0f);
@@ -197,7 +197,7 @@ void hudHUD::PlaceServeMeter() {
     GetFlashContext()->SetInt("ServeMeterX", x);
     const int y = RoundToInt(m_serveMeterY);
     GetFlashContext()->SetInt("ServeMeterY", y);
-    const int32_t timer = static_cast<int32_t>(plrPlayerMgr::GetSlotPlayer(m_server)->m_serveSpin);
+    const int32_t timer = static_cast<int32_t>(plrPlayerMgr::GetPlayer(m_server)->m_serveSpin);
     GetFlashContext()->SetInt("playerServeTimer", timer);
     GetFlashContext()->SetInt("ServeMeterscale", m_serveMeterScale);
 }
@@ -209,7 +209,7 @@ void hudHUD::StartServeMeter() {
     m_isServerNearCamera =
         g_pGameData->m_bFarSide[m_server] == static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ;
 
-    const pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(m_server);
+    const pongPlayer* const player = plrPlayerMgr::GetPlayer(m_server);
     const int32_t spin = static_cast<int32_t>(player->m_serveSpin);
     if (g_playerShots[player->m_inputSlotIdx].m_hit.m_isServeMeterLeft) {
         m_serveMeterX = 790.0f;

@@ -79,7 +79,7 @@ public:
     void OnEnter() override;            // [5]  @ 0x8231B6C8
     void Draw() override;               // [6]  @ 0x8231C9B8
     void Render(int pass) override;       // renderable [0] @ 0x8231E9E0
-    /** Called by pongLoadingContext::OnActivate. The name is ours. */
+    /** Empty in the game; named after its only caller, pongLoadingContext::OnActivate. */
     virtual void OnContextActivated() {}  // [8]
     virtual void LoadMovie(const char* name);   // [9]  @ 0x8231B5B0
     /** One frame of the loading thread. */

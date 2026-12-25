@@ -37,7 +37,7 @@ public:
         kEnd = 1,       // shEnd: leaves the main loop
     };
 
-    shShell();                                          // part of 0x822BC2D0
+    shShell() = default;                                // inlined in the original
     ~shShell() override;                                // part of 0x822BC3D8
 
     void Start(void* params) override;                  // [1]  @ 0x82228F30
@@ -66,8 +66,8 @@ public:
     virtual void EndDraw();                             // [29] @ 0x82229BA0
     virtual void EndFrame();                            // [30] @ 0x82229F30
     virtual void DrawBlackFrame();                      // [31] @ 0x822BD8A8  before there is anything to show
-    virtual void vfn_32() { vfn_33(); }                 // [32] @ 0x8248EC78
-    virtual void vfn_33() {}                            // [33]
+    virtual void RunReservedHook() { onReservedHook(); }  // [32] @ 0x8248EC78; no caller found, purpose unknown
+    virtual void onReservedHook() {}                    // [33] purpose unknown
 
     /** Frames of the display for each frame of the program, 0 = as fast as possible. */
     void SetFramelock(float framelock);
