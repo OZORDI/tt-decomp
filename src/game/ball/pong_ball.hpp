@@ -106,6 +106,22 @@ struct pongBallHit {
  * bytes there.
  */
 struct pongBallHitData {
+    /** Values of m_swingType, named after the table at 0x825C766C. ITZ: in the zone, with the focus meter. */
+    enum SwingType : int32_t {
+        SWING_NONE = 0,
+        SWING_SERVE = 1,
+        SWING_SOFT_SERVE = 2,
+        SWING_SOFT = 3,
+        SWING_BLOCK = 4,
+        SWING_NORMAL = 5,
+        SWING_SPECIAL = 6,
+        SWING_SLAM = 7,
+        SWING_ITZ_SLAM = 8,
+        SWING_ITZ_PARTIAL = 9,
+        SWING_ITZ_FULL = 10,
+        SWING_ITZ_MAX = 11,
+    };
+
     uint32_t m_pVtable;            // +0x000
     uint8_t  m_reservedAfterVtable[12];  // +0x004  cleared and copied; probably the links of a rage::xmlNode
     float    m_quality;            // +0x010  XML Quality
@@ -126,7 +142,7 @@ struct pongBallHitData {
     float    m_extraCornerBounceAngle;  // +0x090  XML ExtraCornerBounceAngle
     float    m_gravity;            // +0x094  XML Gravity
     int32_t  m_hitZone;            // +0x098  XML HitZone
-    int32_t  m_swingType;          // +0x09C  XML SwingType
+    int32_t  m_swingType;          // +0x09C  XML SwingType, see SwingType
     vec3     m_serveHitVelocity;   // +0x0A0  XML ServeHitVel
     vec3     m_serveHitAngularVelocity;  // +0x0B0  XML ServeHitAngVel
     uint16_t m_rallyCount;         // +0x0C0  +0x18 of the match score when the swing began
