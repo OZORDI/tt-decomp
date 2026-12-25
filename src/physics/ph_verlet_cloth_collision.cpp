@@ -225,9 +225,9 @@ void phVerletCloth::CollideWithSphere(const phBound* bound, int part, const phVe
             continue;
         }
         const phVec4 difference = positions[vertex] - bound->m_worldCentroid;
-        const float  distance = phLengthFromSquare(phDot3(difference, difference));
-        const phVec4 depth = Max0(radius - phSplat(distance) - *slack);
-        PushVertex(&positions[vertex], hasFriction, phDivide3(difference, distance), depth, lastPositions[vertex]);
+        const phVec4 distance = phLengthsFromSquare(phDot3(difference, difference));
+        const phVec4 depth = Max0(radius - distance - *slack);
+        PushVertex(&positions[vertex], hasFriction, phDivide3(difference, distance.x), depth, lastPositions[vertex]);
     }
 }
 
@@ -276,9 +276,9 @@ void phVerletCloth::CollideWithCapsule(const phBoundCapsule* bound, int part, co
         if (vertex < m_firstFree) {
             continue;
         }
-        const float  distance = phLengthFromSquare(contacts[i].m_distanceSq);
-        const phVec4 depth = Max0(radius - phSplat(distance) - *slack);
-        PushVertex(&positions[vertex], hasFriction, phDivide3(contacts[i].m_difference, distance), depth,
+        const phVec4 distance = phLengthsFromSquare(contacts[i].m_distanceSq);
+        const phVec4 depth = Max0(radius - distance - *slack);
+        PushVertex(&positions[vertex], hasFriction, phDivide3(contacts[i].m_difference, distance.x), depth,
                    lastPositions[vertex]);
     }
 }
@@ -353,9 +353,9 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound
         if (contact.m_vertex < m_firstFree) {
             continue;
         }
-        const float  distance = phLengthFromSquare(contact.m_distanceSq);
-        const phVec4 normal = phAddScaled(contact.m_difference, bound->m_worldAxis, contact.m_sine * distance);
-        const phVec4 depth = Max0(phSplat(contact.m_radius) - phSplat(contact.m_cosine) * distance - *slack);
+        const phVec4 distance = phLengthsFromSquare(contact.m_distanceSq);
+        const phVec4 normal = rage::AddScaled(contact.m_difference, bound->m_worldAxis, distance * contact.m_sine);
+        const phVec4 depth = Max0(phSplat(contact.m_radius) - phRoundedScale(distance, contact.m_cosine) - *slack);
         PushVertex(&positions[contact.m_vertex], hasFriction, normal * phEstimateReciprocalRoot(phDot3(normal, normal)), depth,
                    lastPositions[contact.m_vertex]);
     }
@@ -424,15 +424,15 @@ void phVerletCloth::PushEdgesOutOfParts() {
             const float edgeSq = phDot3(edge, edge);
             const float edgeOffset = phDot3(offset, edge);
             const float axisSq = phDot3(axis, axis);
-            const float determinant = edgeSq * axisSq - axisEdge * axisEdge;
+            const float determinant = phProduct(edgeSq, axisSq) - phProduct(axisEdge, axisEdge);
             float alongEdge;
             float alongAxis;
             if (0.0f > determinant - kMinLineDeterminant) {
                 alongEdge = 0.0f;
                 alongAxis = phDivide3(phSplat(edgeOffset), axisEdge).x;
             } else {
-                alongEdge = phDivide3(phSplat(axisEdge * axisOffset - axisSq * edgeOffset), determinant).x;
-                alongAxis = phDivide3(phSplat(edgeSq * axisOffset - axisEdge * edgeOffset), determinant).x;
+                alongEdge = phDivide3(phSplat(phProduct(axisEdge, axisOffset) - phProduct(axisSq, edgeOffset)), determinant).x;
+                alongAxis = phDivide3(phSplat(phProduct(edgeSq, axisOffset) - phProduct(axisEdge, edgeOffset)), determinant).x;
             }
             alongEdge = 0.0f > alongEdge ? 0.0f : alongEdge;
             alongEdge = 0.0f > alongEdge - 1.0f ? alongEdge : 1.0f;
@@ -440,7 +440,7 @@ void phVerletCloth::PushEdgesOutOfParts() {
             if (tapered != nullptr) {
                 const phVec4 middle = start + edge * 0.5f;
                 const float  along = phDot3(tapered->m_worldAxis, middle - tapered->m_worldEndA);
-                radius = tapered->m_radiusA.x - tapered->m_taperSine.x * along + m_thickness;
+                radius = tapered->m_radiusA.x - phProduct(tapered->m_taperSine.x, along) + m_thickness;
             }
             const phVec4 difference = phAddScaled(start, edge, alongEdge) - phAddScaled(end, axis, alongAxis);
             const float  distance = phLengthFromSquare(phDot3(difference, difference));

@@ -300,8 +300,8 @@ bool phEdges_TestMoving(const phVec4* startA, const phVec4* endA, const phVec4* 
     }
     const float inverse = 1.0f / sqrtf(normalSq);
     normal = normal * inverse;
-    startHeight *= inverse;
-    endHeight *= inverse;
+    startHeight = phProduct(startHeight, inverse);
+    endHeight = phProduct(endHeight, inverse);
     const float t = startHeight / (startHeight - endHeight);  // the original's range check on t can never fail
 
     const phVec4 point = phAddScaled(*startB, *deltaB, t);
@@ -321,8 +321,8 @@ bool phEdges_TestMoving(const phVec4* startA, const phVec4* endA, const phVec4* 
     // Where A crosses the plane that B sweeps.
     const phVec4 sweep = phCross3(*travelB, *deltaB);
     const float inverseSweep = 1.0f / sqrtf(phDot3(sweep, sweep));
-    const float startSide = phDot3(*startA - *startB, sweep) * inverseSweep;
-    const float change = startSide - phDot3(*endA - *startB, sweep) * inverseSweep;
+    const float startSide = phProduct(phDot3(*startA - *startB, sweep), inverseSweep);
+    const float change = startSide - phProduct(phDot3(*endA - *startB, sweep), inverseSweep);
     if (!(fabsf(change) > kTiny)) {
         return false;
     }
