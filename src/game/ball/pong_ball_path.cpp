@@ -24,6 +24,7 @@
 #include "rage/math/dot_product.hpp"
 #include "rage/math/normalize.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/sys_param.hpp"
 #include "game/camera/replay_data.hpp"
@@ -87,7 +88,7 @@ float Length(const vec3& v) {
 
 /** Turns the table's normal at its edge up or down by some degrees. */
 void BendNormal(vec3* normal, float degrees) {
-    const float flatSquared = __builtin_fmaf(normal->z, normal->z, normal->x * normal->x);
+    const float flatSquared = normal->z * normal->z + rage::RoundedProduct(normal->x, normal->x);
     if (!(std::fabs(degrees) > kTinyNumber) || !(flatSquared > kTinyNumber))
         return;
     const float angle = static_cast<float>(acos(normal->y)) + degrees * 0.017453292f;

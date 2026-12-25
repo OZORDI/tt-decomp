@@ -34,6 +34,7 @@
 #include "rage/math/dot_product.hpp"
 #include "rage/math/normalize.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/rage_allocator.h"
 
 #include <algorithm>
@@ -313,7 +314,7 @@ void gmBallNode::Update() {
     const float perSecond = rage::RefinedReciprocal(g_cm_frameTime);
     // The step of the refinement starts from 0 in the unused fourth lane, which takes the estimate away.
     const float estimate = 1.0f / g_cm_frameTime;
-    const float unusedLane = fmaf(estimate, -(estimate * g_cm_frameTime), estimate);
+    const float unusedLane = estimate - estimate * rage::RoundedProduct(estimate, g_cm_frameTime);
     const vec3& now  = instance->Position();
     const vec3& last = m_lastMatrix[3];
     m_velocity = { (now.x - last.x) * perSecond, (now.y - last.y) * perSecond,
