@@ -946,13 +946,13 @@ bool MatchWindowPopFlyB(EventQuery* query, gdTimeline* timeline, float, float) {
 // Shot masks and view-frustum flags
 // ─────────────────────────────────────────────────────────────────────────────
 
-// @ 0x821F3700 — Registered without a name; called after the only pattern that uses it.
-bool MatchSelectCCW(EventQuery*, gdTimeline*, float, float) {
+// @ 0x821F3700 — Registered without a name.
+bool MatchSideFlagA(EventQuery*, gdTimeline*, float, float) {
     return (g_swapNearFar != 0 ? g_isNextCameraRequested : g_isPreviousCameraRequested) != 0;
 }
 
-// @ 0x821F3740 — Registered without a name; called after the only pattern that uses it.
-bool MatchSelectCW(EventQuery*, gdTimeline*, float, float) {
+// @ 0x821F3740 — Registered without a name.
+bool MatchSideFlagB(EventQuery*, gdTimeline*, float, float) {
     return (g_swapNearFar != 0 ? g_isPreviousCameraRequested : g_isNextCameraRequested) != 0;
 }
 

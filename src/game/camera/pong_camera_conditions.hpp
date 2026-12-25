@@ -150,8 +150,8 @@ CameraConditionFn MatchWindowPopFlyA;                            // @ 0x821F74E0
 CameraConditionFn MatchWindowPopFlyB;                            // @ 0x821F7518
 
 // Shot masks and view-frustum flags
-CameraConditionFn MatchSelectCCW;                                // @ 0x821F3700
-CameraConditionFn MatchSelectCW;                                // @ 0x821F3740
+CameraConditionFn MatchSideFlagA;                                // @ 0x821F3700
+CameraConditionFn MatchSideFlagB;                                // @ 0x821F3740
 CameraConditionFn MatchJustInTimeMaskA;                          // @ 0x821F6BE8
 CameraConditionFn MatchJustInTimeMaskB;                          // @ 0x821F6C20
 CameraConditionFn MatchOverTheTableMaskA;                        // @ 0x821F6C58
