@@ -2,11 +2,15 @@
  * globals_shared.c - Globals that several areas share
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Initial values are those of the executable's image.
+ * Initial values are those of the executable's image. Where the sources know
+ * a part of an object by a name of its own, TT_PART_OF_OBJECT gives that name
+ * the same storage, so a write through one name is seen through the other.
  */
 
 #include <stddef.h>
 #include <stdint.h>
+
+#include "platform/symbol_alias.h"
 
 #define TT_ALIGN16 __attribute__((aligned(16)))
 
