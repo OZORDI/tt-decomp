@@ -238,7 +238,7 @@ void pongPlayer::FinalizeSwing() {
                                                       m_swingLogic.m_focusLevel.m_value) + shot->m_forceIncrease, 0.0f, 1.0f);
     float speed = shot->m_postHitSpeed;
     if (slots->m_bXboxLive || slots->m_systemLinkRole)
-        pongShot_LimitSpeed(&g_playerShots[m_inputSlotIdx], &speed, &force);
+        pongBallHit_LimitSpeed(&g_playerShots[m_inputSlotIdx], &speed, &force);
 
     ShotEntry(m_inputSlotIdx)->m_finalSpeed = SpeedFactor(force) * speed;
     const float pace = g_pGameData->GetGamePaceBias() + force;
@@ -310,15 +310,15 @@ float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float /*unused1*/,
 }
 
 /**
- * pongShot_LimitSpeed @ 0x82283458 | size: 0x270
+ * pongBallHit_LimitSpeed @ 0x82283458 | size: 0x270
  *
  * Works out how far the ball flies to the end of the table when it passes
  * over the target, and keeps the shot from getting there in less than
  * m_fastestBallTravelTime of the match slots. A shot that is too fast loses its force.
  * `header` is the entry of the shot table, 0x30 bytes before the shot.
  */
-void pongShot_LimitSpeed(void* header, float* speed, float* force) {
-    pongBallHitData* const shot = &static_cast<pongShot*>(header)->m_hit;
+void pongBallHit_LimitSpeed(void* header, float* speed, float* force) {
+    pongBallHitData* const shot = &static_cast<pongBallHit*>(header)->m_hit;
     const vec3 target = shot->m_worldTargetPos;
     const vec3 ball = shot->m_ballPos;
     const vec3 way = { target.x - ball.x, target.y - ball.y, target.z - ball.z, 0.0f };
