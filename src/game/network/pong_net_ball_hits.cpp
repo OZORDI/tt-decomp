@@ -22,7 +22,7 @@ int GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
 
 // ── netBallHitRecord ────────────────────────────────────────────────────────
 
-netBallHitRecord::Pool* netBallHitRecord::s_pPool = nullptr;
+netBallHitRecord::NetBallHitManagerFreeList* netBallHitRecord::s_pPool = nullptr;
 
 /** netBallHitRecord::Free @ 0x823D00C8 | size: 0x6C */
 void netBallHitRecord::Free() {

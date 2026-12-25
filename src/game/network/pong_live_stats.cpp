@@ -224,16 +224,16 @@ void pongLiveManager::InitStatsReads() {
     m_exhibitionReads.AllocateBuffer();
     m_tournamentReads.AllocateBuffer();
 
-    m_statsHandler.Bind<pongLiveManager, &pongLiveManager::OnStatsRead>(this);
+    m_statsHandler.Bind<pongLiveManager, &pongLiveManager::StatsReaderNotifyHandler>(this);
     m_statsHandler.Register(m_statsReader.m_notifier);
     m_statsReadMode = kNoStatsRead;
 }
 
 /**
- * pongLiveManager::OnStatsRead @ 0x823B0D38 | size: 0x1580, called by 0x823B3F00
+ * pongLiveManager::StatsReaderNotifyHandler @ 0x823B0D38 | size: 0x1580, called by 0x823B3F00; name from its debug text
  * Copies the results into the gamers of this console and tells the game about it.
  */
-void pongLiveManager::OnStatsRead(rage::rlStatsReader* reader, rage::rlStatsReader::NotifyCode code, void*) {
+void pongLiveManager::StatsReaderNotifyHandler(rage::rlStatsReader* reader, rage::rlStatsReader::NotifyCode code, void*) {
     if (code != rage::rlStatsReader::kStatusChanged || reader->GetStatus() != rage::rlStatsReader::kSucceeded) {
         return;
     }

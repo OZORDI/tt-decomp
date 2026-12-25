@@ -15,12 +15,13 @@ struct cmMatrix34;
 /** rage::atSingleton<gdGameData>, object at *0x825EAB28  [vtable @ 0x8203CDF4] */
 class gdGameData {
 public:
+    /** The names are those of xmlNodeStructGameType. */
     enum GameType : int32_t {
-        GAME_EXHIBITION_ONE_PLAYER = 1,
-        GAME_EXHIBITION_TWO_PLAYERS = 2,
-        GAME_TOURNAMENT = 3,
-        GAME_ONLINE_EXHIBITION = 4,
-        GAME_ONLINE_TOURNAMENT = 5,     // a round robin
+        GAME_EXHIBITION_1P = 1,
+        GAME_EXHIBITION_2P = 2,
+        GAME_TOURNAMENT_1P = 3,
+        GAME_NET_EXHIBITION = 4,
+        GAME_NET_TOURNAMENT = 5,     // a round robin
     };
     enum { kMaxPlayers = 2 };
     enum ControlMode : int32_t { CONTROL_CPU = 0, CONTROL_HUMAN = 1, CONTROL_REMOTE = 2 };

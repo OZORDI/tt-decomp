@@ -254,7 +254,7 @@ void pongShell::onBeginRender() {
             continue;
         }
         if (pongDrawBucketManager* const buckets = GetDrawBuckets()) {
-            pongDrawBucket_AddEntry(buckets, &capture, buckets->m_uiBucketMask);
+            buckets->AddEntry(&capture, buckets->m_uiBucketMask);
         } else {
             capture.Render(0);
         }

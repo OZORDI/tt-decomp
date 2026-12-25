@@ -319,7 +319,7 @@ void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, co
                   immediate ? " (IMMEDIATELY)" : "(deferred)");
 
     if (immediate) {
-        pongCreature_Teleport(creature, matrix, resetSimulated, true, false);
+        creature->Teleport(matrix, resetSimulated, true, false);
         return;
     }
     PendingTeleport& pending = creature->m_pendingTeleport;
@@ -331,26 +331,25 @@ void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, co
 }
 
 /**
- * pongCreature_Teleport @ 0x820C7A28 | size: 0x24C
+ * pongCreature::Teleport @ 0x820C7A28 | size: 0x24C
  *
  * Cloths are moved along on request; the objects
  * registered with the player and the renderer are told that the jump was not
  * a movement.
  */
-void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool resetSimulated,
-                           bool notify, bool skipInstance) {
-    rage_DebugLog("pongCreature::Teleport() - teleporting player[%d] to [%f,%f,%f]", creature->m_playerIndex,
+void pongCreature::Teleport(const float* matrix, bool resetSimulated, bool notify, bool skipInstance) {
+    rage_DebugLog("pongCreature::Teleport() - teleporting player[%d] to [%f,%f,%f]", m_playerIndex,
                   (double)matrix[12], (double)matrix[13], (double)matrix[14]);
 
-    fxCloth* clothA = creature->m_type->m_drawable->m_pShirt;
-    fxCloth* clothB = creature->m_type->m_drawable->m_pShorts;
+    fxCloth* clothA = m_type->m_drawable->m_pShirt;
+    fxCloth* clothB = m_type->m_drawable->m_pShorts;
     const bool hasCloth = clothA || clothB;
 
     if (resetSimulated && hasCloth && notify) {
-        creature->UpdatePose();
+        UpdatePose();
     }
     if (!skipInstance) {
-        pongCreatureInst_SetMatrix(creature->m_instance, matrix);
+        pongCreatureInst_SetMatrix(m_instance, matrix);
     }
     if (resetSimulated && hasCloth) {
         if (clothA) {
@@ -360,14 +359,14 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
             SnapCloth(clothB);
         }
         if (clothA) {
-            clothA->Reset(creature->m_skeleton);
+            clothA->Reset(m_skeleton);
         }
         if (clothB) {
-            clothB->Reset(creature->m_skeleton);
+            clothB->Reset(m_skeleton);
         }
     }
 
-    pongPlayer* const player = GetMatchPlayer(creature->m_playerIndex);
+    pongPlayer* const player = GetMatchPlayer(m_playerIndex);
     for (int i = 0; i < player->m_accessoryCount; i++) {
         player->m_pAccessories[i]->m_isReset = true;
     }
@@ -544,8 +543,7 @@ void pongCreature_UpdateReplay(void* creaturePtr) {
         if (pending.m_wait) {
             pending.m_wait = 0;
         } else {
-            pongCreature_Teleport(creature, pending.m_matrix, pending.m_resetSimulated, false,
-                                  pending.m_skipInstance);
+            creature->Teleport(pending.m_matrix, pending.m_resetSimulated, false, pending.m_skipInstance);
             ClearPendingTeleport(creature);
         }
     }
@@ -561,7 +559,7 @@ void pongCreature::FinishUpdate() {
     UpdatePose();
     pongCreature_UpdateCollisionPose(this);
     if (m_hasPendingTeleport) {
-        pongCreature_Teleport(this, m_pendingTeleport.m_matrix, m_pendingTeleport.m_resetSimulated, true, false);
+        Teleport(m_pendingTeleport.m_matrix, m_pendingTeleport.m_resetSimulated, true, false);
         ClearPendingTeleport(this);
         return;  // the cloths have been moved along
     }

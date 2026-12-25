@@ -25,7 +25,8 @@ struct statsThresholdData : public xmlDataNode {
 /** A line of the screen with the statistics.  [vtable @ 0x8204C3A4], 0x34 bytes */
 struct listItemData : public xmlDataNode {
     enum { kColumns = 3 };
-    enum ColumnType : int32_t {
+    /** xmlNodeStructColType */
+    enum ColType : int32_t {
         COLUMN_NORMAL = 0,
         COLUMN_HEADING = 1,
         COLUMN_SUBHEADING = 2,
@@ -38,9 +39,9 @@ struct listItemData : public xmlDataNode {
     };
 
     /* A line shows a value if both numbers are set; its texts are used otherwise. */
-    int32_t m_group = -1;           // +0x10  "GroupIndex", one of gdStatsMgr::Group
-    int32_t m_value = -1;           // +0x14  "ItemIndex", the value in the group
-    int32_t m_subItem = -1;         // +0x18  "SubItemIndex", not used
+    int32_t m_groupIndex = -1;           // +0x10  "GroupIndex", one of gdStatsMgr::Group
+    int32_t m_itemIndex = -1;           // +0x14  "ItemIndex", the value in the group
+    int32_t m_subItemIndex = -1;         // +0x18  "SubItemIndex", not used
     Column m_columns[kColumns];     // +0x1C
 
     ~listItemData() override;                       // [0]  @ 0x822182F0 (body 0x821E1DC8)

@@ -79,7 +79,7 @@ const cmVec4& GetBallPosition() {
 
 /** As kAttributeStroke has it. */
 int32_t GetStroke(int32_t hitZone) {
-    return hitZone >= HIT_ZONE_BACKHAND && hitZone <= HIT_ZONE_JUST_IN_TIME_BACKHAND ? 1 : 0;
+    return hitZone >= HIT_ZONE_BH && hitZone <= HIT_ZONE_BH_JIT ? 1 : 0;
 }
 
 bool IsReplayWanted() {
@@ -256,10 +256,10 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
             break;
 
         case msgBall::kCollideNet: {
-            // The original looks at a copy of all flags.
-            const uint32_t outcome = g_pBallPredictManager->GetCorrectedPath()->Outcome();
+            const rage::BitSet outcome = g_pBallPredictManager->GetCorrectedPath()->m_outcome;
+            const uint32_t flags = outcome.m_pWords[0];
             const bool isOver =
-                (outcome & gdBallPredictData::kOutcomeKnown) && !(outcome & gdBallPredictData::kOutcomeNet);
+                (flags & gdBallPredictData::kOutcomeKnown) && !(flags & gdBallPredictData::kOutcomeNet);
             AddEvent()->SetNetCollide(m_lastHitter, isOver);
             break;
         }
@@ -305,22 +305,22 @@ void pongCSReplayDirector::RecordSwing(int32_t playerId) {
     }
     const int32_t stroke = GetStroke(hit.m_hitZone);
     switch (hit.m_hitZone) {
-        case HIT_ZONE_FOREHAND_LUNGE:
-        case HIT_ZONE_FOREHAND_LUNGE_FAR:
-        case HIT_ZONE_BACKHAND_LUNGE:
-        case HIT_ZONE_BACKHAND_LUNGE_FAR:
+        case HIT_ZONE_FH_LUNGE:
+        case HIT_ZONE_FH_LUNGE_FAR:
+        case HIT_ZONE_BH_LUNGE:
+        case HIT_ZONE_BH_LUNGE_FAR:
             AddEvent()->SetLunge(player, stroke);
             break;
-        case HIT_ZONE_JUST_IN_TIME_FOREHAND:
-        case HIT_ZONE_JUST_IN_TIME_BACKHAND:
+        case HIT_ZONE_FH_JIT:
+        case HIT_ZONE_BH_JIT:
             AddEvent()->SetJustInTime(player, stroke);
             break;
-        case HIT_ZONE_OVER_TABLE_FOREHAND:
-        case HIT_ZONE_OVER_TABLE_BACKHAND:
+        case HIT_ZONE_FH_OTT:
+        case HIT_ZONE_BH_OTT:
             AddEvent()->SetOverTheTable(player, stroke);
             break;
-        case HIT_ZONE_FOREHAND_SLAM:
-        case HIT_ZONE_BACKHAND_SLAM:
+        case HIT_ZONE_FH_SLAM:
+        case HIT_ZONE_BH_SLAM:
             AddEvent()->SetSlam(player, stroke);
             break;
     }
