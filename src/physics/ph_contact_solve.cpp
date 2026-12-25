@@ -524,16 +524,15 @@ int32_t PreparePushRows(phContact* first, int32_t count, phContactProblem* probl
 }
 
 bool IsArticulatedSide(const phContact& contact, int side) {
-    phCollider* collider = phContact_GetCollider(contact, side);
-    return collider != nullptr && phCollider_IsArticulated(collider);
+    return phContact_GetCollider(contact, side) != nullptr &&
+           phCollider_IsArticulated(phContact_GetCollider(contact, side));
 }
 
 phVec4 CenterOfSide(const phContact& contact, int side) {
-    if (contact.m_pInst[side] == 0) {
+    if (contact.m_pInst[side] == 0 || phContact_GetCollider(contact, side) == nullptr) {
         return kZero;
     }
-    const phCollider* collider = phContact_GetCollider(contact, side);
-    return collider != nullptr ? collider->m_matrix.row[3] : kZero;
+    return phContact_GetCollider(contact, side)->m_matrix.row[3];
 }
 
 /** The body that an address belongs to. For an articulated collider the result means nothing; the original has this. */

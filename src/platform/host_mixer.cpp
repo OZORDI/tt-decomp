@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 #include "platform/host_audio.h"
 
@@ -98,28 +99,43 @@ private:
     std::atomic<uint32_t> m_largestRead{0};
 };
 
-/** Writes the output to a file, for checks without ears: TT_SOUND_FILE. The output of the device is silent then. */
+/**
+ * Writes the output to a file, for checks without ears: TT_SOUND_FILE, and TT_SOUND_SECONDS for its length. The output
+ * itself is silent then. The mixer only copies into memory, because it cannot wait for a disk.
+ */
 class Recorder {
 public:
     void Open() {
         const char* const path = std::getenv("TT_SOUND_FILE");
         m_pFile = path != nullptr ? std::fopen(path, "wb") : nullptr;
         if (m_pFile != nullptr) {
-            WriteHeader();
+            constexpr uint32_t kUsualSeconds = 60;
+            const char* const seconds = std::getenv("TT_SOUND_SECONDS");
+            m_samples.resize((seconds != nullptr ? std::strtoul(seconds, nullptr, 10) : kUsualSeconds) * kMixerSampleRate *
+                             kMixerChannels);
+            m_end = m_samples.size();
         }
     }
 
-    bool IsOpen() const { return m_pFile != nullptr; }
+    /** In the thread of the mixer. */
+    void Add(const float* samples, size_t count) {
+        const size_t recorded = m_recorded.load(std::memory_order_relaxed);
+        count = std::min(count, m_end.load(std::memory_order_acquire) - recorded);
+        std::copy_n(samples, count, m_samples.data() + recorded);
+        m_recorded.store(recorded + count, std::memory_order_release);
+    }
 
-    void Write(const float* frames, uint32_t count) {
-        if (m_pFile == nullptr) {
+    /** In another thread: writes what is new, once in a second. The file can be read at any time. */
+    void Save() {
+        const size_t recorded = m_recorded.load(std::memory_order_acquire);
+        if (m_pFile == nullptr || recorded == m_saved ||
+            (recorded - m_saved < kMixerSampleRate * kMixerChannels && recorded != m_samples.size())) {
             return;
         }
-        std::fwrite(frames, sizeof(float) * kMixerChannels, count, m_pFile);
-        m_frameCount += count;
-        if (m_frameCount % kMixerSampleRate < count) {    // the file can be read at any time
-            WriteHeader();
-        }
+        WriteHeader(static_cast<uint32_t>(recorded * sizeof(float)));
+        std::fwrite(m_samples.data() + m_saved, sizeof(float), recorded - m_saved, m_pFile);
+        std::fflush(m_pFile);
+        m_saved = recorded;
     }
 
 private:
@@ -129,9 +145,8 @@ private:
         }
     }
 
-    void WriteHeader() {
+    void WriteHeader(uint32_t dataSize) {
         constexpr uint32_t kFormatFloat = 3, kFormatSize = 16, kMomentSize = sizeof(float) * kMixerChannels;
-        const uint32_t dataSize = m_frameCount * kMomentSize;
         std::fseek(m_pFile, 0, SEEK_SET);
         std::fputs("RIFF", m_pFile);
         Put(dataSize + 36, 4);
@@ -146,11 +161,13 @@ private:
         std::fputs("data", m_pFile);
         Put(dataSize, 4);
         std::fseek(m_pFile, 0, SEEK_END);
-        std::fflush(m_pFile);
     }
 
-    std::FILE* m_pFile = nullptr;
-    uint32_t   m_frameCount = 0;
+    std::FILE*          m_pFile = nullptr;
+    std::vector<float>  m_samples;
+    std::atomic<size_t> m_end{0};         // 0: nothing is recorded
+    std::atomic<size_t> m_recorded{0};
+    size_t              m_saved = 0;
 };
 
 class Lock {
@@ -286,9 +303,6 @@ void MixBlock() {
 /** In the thread of the output. */
 void FillOutput(void*, float* samples, uint32_t frameCount) {
     s_mixer.m_ring.Read(samples, frameCount);
-    if (s_mixer.m_recorder.IsOpen()) {
-        std::memset(samples, 0, frameCount * kMixerChannels * sizeof(float));
-    }
 }
 
 void ReportMissing() {
@@ -300,7 +314,7 @@ void ReportMissing() {
 
 /** How far ahead of the output the mixer works: what the output takes at a time, and some for the clock. */
 uint32_t GetWantedFill() {
-    constexpr uint32_t kReserve = 1024;
+    constexpr uint32_t kReserve = 1024;    // 21 ms
     return std::min(s_mixer.m_ring.GetLargestRead() + kReserve, Ring::kFrames - kBlockFrames);
 }
 
@@ -312,7 +326,6 @@ void Pause(uint32_t microseconds) {
 void SetThreadName([[maybe_unused]] const char* name) {
 #if defined(__APPLE__)
     pthread_setname_np(name);
-    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
 #endif
 }
 
@@ -320,6 +333,9 @@ void SetThreadName([[maybe_unused]] const char* name) {
 void* RunUpdates(void*) {
     constexpr uint32_t kUpdateMicroseconds = 5000;
     SetThreadName("sound update");
+#if defined(__APPLE__)
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#endif
     for (;;) {
         {
             Lock lock(s_mixer.m_updateMutex);
@@ -327,6 +343,7 @@ void* RunUpdates(void*) {
                 s_mixer.m_update(s_mixer.m_updateContext);
             }
         }
+        s_mixer.m_recorder.Save();
         Pause(kUpdateMicroseconds);
     }
     return nullptr;
@@ -335,6 +352,7 @@ void* RunUpdates(void*) {
 void* RunMixer(void*) {
     SetThreadName("sound mixer");
     constexpr uint32_t kBlockMicroseconds = kBlockFrames * 1000000ull / kMixerSampleRate;
+    hostAudio_SetThreadPriority(kBlockMicroseconds);
     timespec next;
     clock_gettime(CLOCK_MONOTONIC, &next);
     for (;;) {
@@ -357,7 +375,7 @@ void* RunMixer(void*) {
             }
         }
         MixBlock();
-        s_mixer.m_recorder.Write(s_masteringVoice.m_bus, kBlockFrames);
+        s_mixer.m_recorder.Add(s_masteringVoice.m_bus, kBlockFrames * kMixerChannels);
         if (s_mixer.m_hasOutput) {
             s_mixer.m_ring.Write(s_masteringVoice.m_bus, kBlockFrames);
             ReportMissing();

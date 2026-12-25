@@ -292,7 +292,7 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
 
     plrSwingLogic* const logic = &player->m_swingLogic;
     if (isLost) {
-        if (IsComputerControlled(player) && static_cast<const MatchData*>(g_pMatchData)->m_rallyCount > 1) {
+        if (IsComputerControlled(player) && g_pMatchData->m_rallyCount > 1) {
             aiShotMemory& memory = player->m_pActionState->m_memory;
             const aiShotMemory::Entry* const entry = memory.AddPosition(player->m_inputSlotIdx);
             if (!entry->m_isEmpty) {

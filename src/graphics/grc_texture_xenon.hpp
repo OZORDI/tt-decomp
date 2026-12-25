@@ -105,6 +105,7 @@ public:
                           bool lockDepth) override;                                   // [7]  @ 0x8215E390
     void UnlockRenderTarget(int index, const grcResolveFlags* pFlags) override;       // [8]  @ 0x8215E528
     void PlaceTexture(const grcResourceMap& map, grcTexture** ppTextures, int count) override;  // [10] @ 0x8215FCB0
+    void OnReservedAfterPlaceTexture() override {}                                    // [11]
 
     D3DResource*          m_pSavedSurfaces[4];       // +0x08  surfaces that were set before LockRenderTarget
     grcRenderTargetXenon* m_pRenderTargets[4];       // +0x18

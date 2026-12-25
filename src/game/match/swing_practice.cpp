@@ -24,7 +24,6 @@
 #include "game/match/event_targets.hpp"
 
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
-extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchData
 extern gmBallNode* g_activeBallNodePtr;         // @ 0x82606570
 extern float g_swingPracticeFadeTime;           // @ 0x825C9A28
 extern uint8_t g_isPracticeTargetHit;                    // @ 0x8260637A  the target was hit and moves before the next ball
@@ -349,7 +348,7 @@ void gmLogicSwingPractice::stateReturnHit::OnMessage(const pongMessage* message)
         gmPracticeTarget* const pTarget = m_pLogic->m_pTarget;
         if ((pDrill == nullptr || pDrill->IsTryCounting()) &&
             pTarget->Contains(pTarget->m_radius, &GetBall()->Position().x)) {
-            auto* const pScore = static_cast<MatchData*>(g_pMatchData);
+            auto* const pScore = g_pMatchData;
             pScore->SetFirstPlayerPoints(pScore->m_points[0] + 1);
             g_isPracticeTargetHit = 1;
             PostGameMessage(msgBall::kHitTarget, kEventSendNow, 0, nullptr);
