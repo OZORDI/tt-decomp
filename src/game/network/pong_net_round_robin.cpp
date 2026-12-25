@@ -694,7 +694,7 @@ void PongNetRoundRobinCoordinator::WriteQuitterStats(int player) {
     LogTotals(*gamer);
     const uint32_t yearPercentage = GetYearWinPercentage(*gamer, false);
     const uint32_t weekPercentage = GetWeekWinPercentage(*gamer, false);
-    rage_DebugLog("WriteStats - (%s) New WinPctYr=%d WinPctWk=%d", gamer->GetName(), yearPercentage, weekPercentage);
+    rage_DebugLog("WriteStats - New WinPctYr=%d WinPctWk=%d", yearPercentage, weekPercentage);
 
     yearLosses.Set(TournamentResult::kQuit, yearPercentage);
     yearQuits.Set(TournamentResult::kQuit, yearPercentage);
@@ -715,8 +715,9 @@ void PongNetRoundRobinCoordinator::WriteRelativeScores() {
         Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, i);
         const int32_t score = m_pData->m_playerCount - m_pData->FindPlayer(i)->m_rank - 1;
         if (HasPlayerLeft(i)) {
-            // The original prints the name of the missing gamer, too.
-            rage_DebugLog("[Skipped Quitter!] Relative score for (peerIndex=%d) is %d", i, score);
+            // The original takes the name of a gamer that is gone from address 0x18.
+            rage_DebugLog("[Skipped Quitter!] Relative score for %s (peerIndex=%d) is %d",
+                          gamer != nullptr ? gamer->GetName() : "", i, score);
         } else {
             WriteRelativeScore(writers[i], gamer, score, i);
         }
