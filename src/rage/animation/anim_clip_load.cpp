@@ -176,7 +176,7 @@ void AnimClip::CopyFrom(const AnimClip* other) {
  *
  * A clip from a file, or nullptr. The last argument is not used.
  */
-void* crAnimation_Construct(const char* name, int openFlag, int /*unknown*/) {
+void* crAnimation_Construct(const char* name, int openFlag, int /*ignoredFlag*/) {
     AnimClip* clip = new AnimClip;
     if (clip->Load(name, openFlag, false)) {
         return clip;
@@ -255,7 +255,7 @@ bool AnimClip::ReadFrames(fiStreamBuf* stream) {
  * The clip for an "ANI1" file, and everything that belongs to it, is in the
  * base heap of the thread.
  */
-bool AnimClip::Load(const char* name, int openFlag, bool /*unknown*/) {
+bool AnimClip::Load(const char* name, int openFlag, bool /*ignoredFlag*/) {
     fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "anim", openFlag, 1);
     if (stream == nullptr) {
         return false;

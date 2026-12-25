@@ -160,17 +160,24 @@ void gdCrAttachmentData::GetPropMatrix(phMat44* outMatrix, const AnimSkeleton* s
     }
 }
 
-/** Destructor of an array of five strings. @ 0x821D17E8 | size: 0x6C */
-static void FreeStrings(char* (&strings)[5]) {
-    for (int i = 4; i >= 0; --i)
-        rage_free(strings[i]);
+// ── gdCrData ────────────────────────────────────────────────────────────────
+
+gdCrData::ModelNames::~ModelNames() {
+    for (int lod = kLodCount - 1; lod >= 0; --lod) {
+        for (int i = kMaxVariations - 1; i >= 0; --i)
+            rage_free(m_names[lod][i]);
+    }
 }
 
-// ── gdCrData ────────────────────────────────────────────────────────────────
+/** gdCrData::BlendShapes::~BlendShapes @ 0x821D17E8 | size: 0x6C */
+gdCrData::BlendShapes::~BlendShapes() {
+    for (int i = kMaxVariations - 1; i >= 0; --i)
+        rage_free(m_names[i]);
+}
 
 /** gdCrData::gdCrData @ 0x821D01D0 | size: 0x1EC */
 gdCrData::gdCrData() {
-    for (auto& names : m_modelNames) {
+    for (auto& names : m_modelNames.m_names) {
         for (char*& name : names)
             name = nullptr;
     }
@@ -207,7 +214,7 @@ gdCrData::gdCrData() {
 }
 
 /** gdCrData::~gdCrData @ 0x821D0410 | size: 0xE0. Slot 0 is the deleting destructor @ 0x821D03C0. The
-    trees of m_blendTargets are destroyed after this body. */
+    trees of m_blendTargets, then the blend shapes and the names of the models are destroyed after this body. */
 gdCrData::~gdCrData() {
     rage_free(m_readyFaceLookAtPoses);
     rage_free(m_readyHeadLookAtPoses);
@@ -217,11 +224,6 @@ gdCrData::~gdCrData() {
     rage_free(m_feReadyAnim);
     rage_free(m_feIdleAnim);
     rage_free(m_paddleAssetName);
-    FreeStrings(m_blendShapes);
-    for (int lod = kLodCount - 1; lod >= 0; --lod) {
-        for (int i = kMaxVariations - 1; i >= 0; --i)
-            rage_free(m_modelNames[lod][i]);
-    }
 }
 
 /** gdCrData::IsType @ 0x821D0B58 | size: 0x48 */

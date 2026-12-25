@@ -315,7 +315,7 @@ void pongFrontendLive::ShowWatchedTournament() {
         PostGameMessage(msgNet::kSetSpectatorToFollow, kEventSendNow, 1, &player);
         EnterLimbo(LOBBY_STARTING);
         GoToPage(FE_LIMBO);
-        g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
+        g_pShellContext->ShowStatus(-1, hudShell::ANIM_CONNECT, "stxt_limbo_connecting");
     }
     ClearCommands();
 }
