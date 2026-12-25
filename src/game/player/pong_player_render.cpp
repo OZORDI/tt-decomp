@@ -78,8 +78,8 @@ void pongPlayer::Draw(bool isFrontEnd) {
         if (isVisible) {
             m_sortKey = distance;
             m_lod     = lod;
-            pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), this,
-                                    GetDrawable(m_creature)->GetBucketMask(lod));
+            static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+                    this, GetDrawable(m_creature)->GetBucketMask(lod));
         } else {
             SaveDrawData();
         }

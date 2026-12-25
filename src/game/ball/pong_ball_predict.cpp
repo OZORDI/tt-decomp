@@ -680,7 +680,7 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
 
     const bool isLaunched = reinterpret_cast<pongShot*>(this)->Launch(hitTime, true, false, false);
     BallFudge_Copy(0, 1);
-    ballPredict_Advance(1, true);
+    ballPredict::Advance(1, true);
     if (isBlended) {
         gdBallPredictManager_BlendToTarget(g_pBallPredictManager);
     }

@@ -85,8 +85,7 @@ void pongPaddle::AddToBuckets(bool isFrontEnd) {
     m_pDrawable->IsVisible(m_matrix, *camera->m_pViewport, lod, &distance);
     m_lod     = 0;
     m_sortKey = distance;
-    pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), this,
-                            m_pDrawable->GetBucketMask(0));
+    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(this, m_pDrawable->GetBucketMask(0));
 }
 
 /** pongPaddle::Render @ 0x823D4208 | size: 0x27C */

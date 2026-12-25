@@ -83,6 +83,8 @@ struct pongDrawBucketManager {
     void Load();                            // @ 0x82227430
     /** Forgets the entries of the frame that is being filled, or of both frames. @ 0x82227868 */
     void Clear(bool bothFrames);
+    /** Adds an object to every bucket whose bit is set. @ 0x822278D8 */
+    void AddEntry(void* renderable, uint32_t bucketMask);
     void Draw();                            // @ 0x822279C0
 
     grcLightGroup*           m_pLights;                // +0x04  for everything without a light group
@@ -103,9 +105,6 @@ struct pongDrawBucketManager {
         kPostEffect4 = 4,
     };
 };
-
-/** Adds an object to every bucket whose bit is set. @ 0x822278D8 */
-void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);
 
 /** Sets the default states of the device for a bucket. @ 0x82225590 */
 void pongDrawBucket_SetDefaultStates(int bucket);
