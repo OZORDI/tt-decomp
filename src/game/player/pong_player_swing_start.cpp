@@ -61,14 +61,14 @@ float SpeedFactor(float force) {
     return force < 0.0f ? 1.0f : factor;
 }
 
-void LogAnticipation(pongPlayer* player) {
+/** The two callers have the same messages with different mistakes. Expanded inline in the original. */
+void LogAnticipation(pongPlayer* player, const char* reachedMessage, const char* elapsedMessage) {
     if (!g_isSwingTimingLogged)
         return;
     player->m_anticipationTime = GetMatchTiming()->m_time;
-    rage_DebugLog("Player ID %d just reached anticipation at time %f sec", player->m_inputSlotIdx,
-                  player->m_anticipationTime);
-    rage_DebugLog("The ellapsed time from button press to anticipation for player%d is %f ms",
-                  player->m_inputSlotIdx, std::fabs(player->m_anticipationTime - player->m_buttonPressTime) * 1000.0f);
+    rage_DebugLog(reachedMessage, player->m_inputSlotIdx, player->m_anticipationTime);
+    rage_DebugLog(elapsedMessage, player->m_inputSlotIdx,
+                  std::fabs(player->m_anticipationTime - player->m_buttonPressTime) * 1000.0f);
 }
 
 void ClearButtonStrengths(pongPlayer* player) {
@@ -197,7 +197,8 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     player->m_swingLogic.m_isItzActivated = 0;
     player->m_swingLogic.m_isSoftShot = 0;
     ClearButtonStrengths(player);
-    LogAnticipation(player);
+    LogAnticipation(player, "Player ID %d just reached anticipation at time %f\n sec",
+                    "The elapsed time from button press to anticipation for player%d is %f ms");
     player->m_isAutoServing = 0;
 }
 
@@ -276,7 +277,8 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     record->m_focusMeterTarget = WholePart(record->m_focusMeterGhost.m_value);
     if (player->m_isPointOver)
         record->SettleGhost(true);
-    LogAnticipation(player);
+    LogAnticipation(player, "Player ID %d just reached anticipation at time %f sec",
+                    "The ellapsed time from button press to anticipation for player%d is %f ms");
 }
 
 /**
