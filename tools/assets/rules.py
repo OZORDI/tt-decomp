@@ -28,7 +28,7 @@ POINTERS = {
     "lvlLevelPiece": {"m_pReservedAfterSkeleton": "none"},
     # sgPhysicalObject and what it has: 0x8227DB78 (phDemoObject), 0x82243DA0 (archetype)
     "sgPhysicalObject": {"m_pInstance": "rage::phInst", "m_pArchetype": "rage::phArchetype", "m_pObject": "phDemoObject"},
-    "phDemoObject": {"m_pInstance": "rage::phInst", "m_pDrawable": "pongDrawable", "m_pTextureDictionary": "grcTextureDictionary",
+    "phDemoObject": {"m_pInstance": "rage::phInst", "m_pDrawable": "pongDrawable", "m_pTextureDictionary": "rage::pgDictionary<rage::grcTexture>",
                      "m_pMatrixOverride": "none", "m_pCloth": "none", "m_pFrameMatrices": "phMat44[2]"},
     "rage::phInst": {"m_pArchetype": "rage::phArchetype"},
     "rage::phArchetype": {"m_pName": "text", "m_pBound": "rage::phBound"},
@@ -92,7 +92,7 @@ POINTERS = {
     # Shaders: 0x820F05F8, 0x820F6210, 0x820F3010
     "grcEffect": {"m_pEffect": "none", "m_pName": "none"},
     "rage::grmShader": {"m_pNext": "none"},
-    "grcTextureDictionary": {"m_pHashes": "u32[m_count]", "m_ppTextures": "rage::grcTexture*[m_textureCount]"},
+    "rage::pgDictionary<rage::grcTexture>": {"m_pHashes": "u32[m_count]", "m_ppEntries": "rage::grcTexture*[m_entryCount]"},
     "D3DResource": {"m_pParent": "none"},
     # Skeletons: 0x82248... AnimSkeleton(map), AnimSkeletonData(map)
     "AnimSkeleton": {"m_rootTransform": "f32[16]", "m_localBones": "AnimLocalBone[m_boneCount]",
