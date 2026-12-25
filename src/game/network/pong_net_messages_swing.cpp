@@ -32,8 +32,6 @@ bool SwingPlan_CanHitBall(void* plan);                                    // @ 0
 
 void TimedBitSet_Copy(pongnet_misc::TimedBitSet* to, const pongnet_misc::TimedBitSet* from);    // @ 0x821D6D90
 
-using pongnet::GetCreature;
-
 namespace {
 
 pongBlender* GetPlayerState(pongPlayer* player) {
@@ -42,12 +40,12 @@ pongBlender* GetPlayerState(pongPlayer* player) {
 
 /** The flags of the predicted path of the ball and when they are decided. */
 pongnet_misc::TimedBitSet* PredictedFlags() {
-    return &pongnet::GetBallPrediction()->m_outcome;
+    return &GetBallPrediction()->m_outcome;
 }
 
 /** Copy of an own hit with this update count, null if there is none. */
-pongnet::netBallHitRecord* FindHitRecord(int16_t updateCount) {
-    const pongnet::PongBallHitDataStack& hits = pongnet::GetBallHitManager()->m_ownHits;
+netBallHitRecord* FindHitRecord(int16_t updateCount) {
+    const PongBallHitDataStack& hits = GetBallHitManager()->m_ownHits;
     for (int index = hits.m_count - 1; index >= 0; --index) {
         if (hits.m_records[index]->m_hit.UpdateCount() == updateCount) {
             return hits.m_records[index];
@@ -144,14 +142,14 @@ void SwingStartedMessage::Write(Buffer& buffer) {
 void SwingStartedMessage::Set(uint8_t playerIndex) {
     m_playerIndex = playerIndex;
     m_hasPredictionBits = false;
-    m_time = pongnet::GetClock()->GetTime();
+    m_time = GetClock()->GetTime();
     TimedBitSet_Copy(&m_predictionBits, PredictedFlags());
 
-    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
-    const float* position = pongnet::PlayerPosition(player);
+    pongPlayer* player = FindPlayer(m_playerIndex);
+    const float* position = PlayerPosition(player);
     m_positionX = position[0];
     m_positionZ = position[2];
-    const vec3& endPosition = PlaybackOf(pongnet::PlayerIndex(player))->m_endPosition;
+    const vec3& endPosition = PlaybackOf(PlayerIndex(player))->m_endPosition;
     m_endPositionX = endPosition.x;
     m_endPositionZ = endPosition.z;
 
@@ -179,7 +177,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
     ball.m_time -= g_lastBallHitTime;
     ball.m_simulationTime -= g_lastBallHitTime;
 
-    const netBallHitData& hit = pongnet::GetPredictedHit();
+    const netBallHitData& hit = GetPredictedHit();
     if (!hit.IsFinalized() && !hit.IsServe() && m_swing.IsReady()) {
         m_updateCount = static_cast<int16_t>(hit.UpdateCount());
     } else {
@@ -190,17 +188,17 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
     if (m_swing.IsReady()) {
         float estimate = 0.0f;
         pongPlayer_GetHitTime(player, &estimate);
-        const pongHitTiming& timing = pongnet::HitTimingOf(player);
+        const pongHitTiming& timing = HitTimingOf(player);
         float extraTime = timing.m_hitDelay.m_average;
         if (extraTime == 0.0f) {
             extraTime = timing.m_delay.m_average;
         }
-        const float matchDelay = estimate - pongnet::GetGameTime();
-        const float frameRatio = pongnet::GetMainClock()->m_pFrameTime->m_frameTimeRatio;
-        m_hitTime = frameRatio * matchDelay + pongnet::GetClock()->GetTime() + extraTime;
+        const float matchDelay = estimate - GetGameTime();
+        const float frameRatio = GetMainClock()->m_pFrameTime->m_frameTimeRatio;
+        m_hitTime = frameRatio * matchDelay + GetClock()->GetTime() + extraTime;
 
         rage_DebugLog("SwingStartedMessage: local realTime hit estimate:\t\t%s",
-                      pongnet::FormatTime(m_hitTime));
+                      FormatTime(m_hitTime));
     }
 }
 
@@ -209,34 +207,34 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
  * other machine has used for its swing, if there is time left.
  */
 void SwingStartedMessage::MergePrediction(pongPlayer* player) {
-    const float timeLeft = m_hitTime - pongnet::GetFrameTime();
+    const float timeLeft = m_hitTime - GetFrameTime();
     if (!(timeLeft > g_audRealFrameTime)) {
         return;
     }
-    float mergeTime = pongnet::GetNetworkTuning()->m_mergeTime;
+    float mergeTime = GetNetworkTuning()->m_mergeTime;
     if (timeLeft < mergeTime) {
         mergeTime = timeLeft;
     }
     rage_DebugLog("re-merging to non-finalized data\nrealTime difference Estimate: %s\nmerge time: %f",
-                  pongnet::FormatTime(timeLeft), mergeTime);
+                  FormatTime(timeLeft), mergeTime);
 
     // The original does not check whether the data was found; MergeHit then
     // gets the address 0x10.
-    pongnet::netBallHitRecord* hit = FindHitRecord(m_updateCount);
-    const int ownIndex = pongnet::PlayerIndex(player);
-    netPlayerHitRecord* records = &pongnet::PlayerHitRecord(player) - ownIndex;
+    netBallHitRecord* hit = FindHitRecord(m_updateCount);
+    const int ownIndex = PlayerIndex(player);
+    netPlayerHitRecord* records = &PlayerHitRecord(player) - ownIndex;
     records[ownIndex == 0 ? 1 : 0].MergeHit(mergeTime, hit->m_hit, true);
 }
 
 /** SwingStartedMessage::Use @ 0x823BA118 | size: 0x3F0 */
 void SwingStartedMessage::Use() {
-    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
-    const float now = pongnet::GetClock()->GetTime();
+    pongPlayer* player = FindPlayer(m_playerIndex);
+    const float now = GetClock()->GetTime();
     // The hit time on the clock that drives the ball and the swings.
-    const float hitTime = (m_hitTime - now) * pongnet::GetMainClock()->m_pFrameTime->m_frameRateRatio +
-                          pongnet::GetGameTime();
+    const float hitTime = (m_hitTime - now) * GetMainClock()->m_pFrameTime->m_frameRateRatio +
+                          GetGameTime();
     if (!m_swing.m_isSwinging) {
-        pongRemotePlayer_StartJunkSwing(player, pongnet::GetNetworkTuning()->m_junkSwingSpeedUp);
+        pongRemotePlayer_StartJunkSwing(player, GetNetworkTuning()->m_junkSwingSpeedUp);
         return;
     }
 
@@ -257,14 +255,14 @@ void SwingStartedMessage::Use() {
     float& contactTime = m_swing.m_plan.m_snapshot.m_time;
     if (m_hitTime > 0.0f) {
         contactTime = hitTime;
-        pongnet::PlayerHitRecord(player).m_hitElapsedTime = hitTime;
+        PlayerHitRecord(player).m_hitElapsedTime = hitTime;
     } else {
         contactTime += g_lastBallHitTime;
         if (contactTime <= 0.0f) {
-            contactTime = pongnet::GetGameTime() + 1.0f;
+            contactTime = GetGameTime() + 1.0f;
         }
     }
-    pongnet::PostEvent(msgNet::kStartCharging, pongnet::EventPlayer(pongnet::PlayerIndex(player)) | kEventSendNow);
+    PostEvent(msgNet::kStartCharging, EventPlayer(PlayerIndex(player)) | kEventSendNow);
     if (m_hasPredictionBits) {
         TimedBitSet_Copy(PredictedFlags(), &m_predictionBits);
     }
@@ -276,12 +274,12 @@ void SwingStartedMessage::Use() {
     state->m_swingSelectResult = m_swingSelectResult;
 
     // Both positions get the height of the player.
-    const float height = pongnet::PlayerPosition(player)[1];
+    const float height = PlayerPosition(player)[1];
     alignas(16) const vec3 position = {m_positionX, height, m_positionZ, 0.0f};
     alignas(16) const vec3 secondPosition = {m_endPositionX, height, m_endPositionZ, 0.0f};
-    pongRemotePlayer* remotePlayer = pongnet::GetRemotePlayer(player);
+    pongRemotePlayer* remotePlayer = GetRemotePlayer(player);
     if (remotePlayer->IsActive()) {
         remotePlayer->StartSwing(position, secondPosition);
     }
-    pongnet::PostEvent(msgNet::kRemoteStartSwing, kEventSendNow);
+    PostEvent(msgNet::kRemoteStartSwing, kEventSendNow);
 }

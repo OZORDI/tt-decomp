@@ -16,8 +16,6 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_message_pool.hpp"
 
-namespace pongnet {
-
 /** Element of a NetTimedMessageSortedQueue. */
 struct NetTimedMessageNode {
     void Release();                              // @ 0x823CF018, returns the message and the node
@@ -176,5 +174,3 @@ private:
     void Unlink(netSpectatorSync* sync);         // inlined in the original
     void Free(netSpectatorSync* sync);           // @ 0x823D2988
 };
-
-} // namespace pongnet

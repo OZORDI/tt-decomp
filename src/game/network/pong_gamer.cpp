@@ -9,8 +9,6 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_message.hpp"
 
-using pongnet::SetSessionNumber;
-
 /** Gamer::Gamer @ 0x823B4048 | size: 0x90 */
 Gamer::Gamer() {
     Reset();
@@ -32,14 +30,14 @@ void Gamer::Update() {
     if (m_pInvitation == nullptr) {
         return;
     }
-    if (pongnet::GetSessionNumber(this, 0) != -1) {
+    if (GetSessionNumber(this, 0) != -1) {
         m_pInvitation->Use();
         m_pInvitation->ReturnToPool();
         m_pInvitation = nullptr;
         return;
     }
     // Here the time of the message is what is left of it.
-    m_pInvitation->m_time -= pongnet::PongNet::Get()->m_pMainClock->m_frameLength;
+    m_pInvitation->m_time -= PongNet::Get()->m_pMainClock->m_frameLength;
     if (m_pInvitation->m_time < 0.0f) {
         m_pInvitation->ReturnToPool();
         m_pInvitation = nullptr;
@@ -55,13 +53,13 @@ void Gamer::Reset() {
     }
     SetSessionNumber(this, 0, -1);
     SetSessionNumber(this, 1, -1);
-    pongnet::SetGamerCharacter(this, -1, 0);
-    pongnet::SetGamerValue(this, pongnet::kJoinRole, pongnet::kJoinAsPlayer);
-    pongnet::ClearSpectatorCount(this);
-    pongnet::SetGamerRole(this, pongnet::kRolePlayer);
-    pongnet::SetGamerStep(this, 0);
-    pongnet::SetPlaying(this, false);
-    pongnet::SetTournamentMatch(this, -1);
+    SetGamerCharacter(this, -1, 0);
+    SetGamerValue(this, kJoinRole, kJoinAsPlayer);
+    ClearSpectatorCount(this);
+    SetGamerRole(this, kRolePlayer);
+    SetGamerStep(this, 0);
+    SetPlaying(this, false);
+    SetTournamentMatch(this, -1);
 
     for (SessionFlags& flags : m_sessions) {
         flags = {};

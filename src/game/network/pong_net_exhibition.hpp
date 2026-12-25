@@ -13,8 +13,6 @@
 
 class Gamer;
 
-namespace pongnet {
-
 /**
  * PongNetExhibitionCoordinator — vtable @ 0x8206D4FC, 0x198 bytes
  * A single match. The two players are in the first session.
@@ -63,5 +61,3 @@ private:
     MatchScore       m_score;                                  // +0x064
     bool             m_isFinalized = false;                    // +0x194
 };
-
-} // namespace pongnet

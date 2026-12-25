@@ -126,8 +126,8 @@ inline void NetworkClient::Reset() {
 template <class Message>
 void NetworkClient::SendMessage(int connection, Message& message, int flags, uint16_t* sequence) {
     (void)message.GetTypeName();   // for a debug print that is not in the retail game
-    rage::netMessage buffer = pongnet::WriteMessage(message);
-    pongnet::QueueMessage(connection, buffer, flags, sequence);
+    rage::netMessage buffer = WriteMessage(message);
+    QueueMessage(connection, buffer, flags, sequence);
 }
 
 template <class Message>
@@ -177,7 +177,7 @@ public:
         m_onReset = onReset;
     }
 
-    pongnet::NetBallOwner& GetBallOwner() { return m_ballOwner; }
+    NetBallOwner& GetBallOwner() { return m_ballOwner; }
     bool HasGameLogic() const { return m_pGameLogic != nullptr; }
 
 protected:
@@ -187,7 +187,7 @@ protected:
     bool OnEventBase(const pongGameEvent& event);              // @ 0x8239A718
     int  OnMessageBase(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer);   // @ 0x8239ABD8
 
-    pongnet::NetBallOwner m_ballOwner;                // +0x24
+    NetBallOwner m_ballOwner;                // +0x24
     gmLogic*         m_pGameLogic = nullptr;     // +0x34
     netCallback           m_onActive;                 // +0x38  gets this client
     netCallback           m_onReset;                  // +0x48  gets this client

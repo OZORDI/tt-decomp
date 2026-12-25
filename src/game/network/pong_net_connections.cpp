@@ -9,8 +9,6 @@
 
 using rage::netBitBuffer;
 
-namespace pongnet {
-
 rage::snConnectionManager* GetConnections() {
     return g_pLiveManager != nullptr ? &g_pLiveManager->m_sessionManager.GetConnections() : nullptr;
 }
@@ -27,5 +25,3 @@ bool QueueMessage(int connection, netBitBuffer& buffer, int flags, uint16_t* seq
     return connections != nullptr &&
            connections->Send(connection, buffer, static_cast<uint32_t>(flags), sequence);
 }
-
-} // namespace pongnet
