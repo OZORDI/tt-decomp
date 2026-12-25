@@ -118,7 +118,7 @@ public:
     void Update();                  // @ 0x82379108
     void Draw();                    // @ 0x82379420
     /** Makes the ordered transition the current one, between two frames. @ 0x82379290 */
-    void ApplyNext() __asm__("_pongScrnTransMgr_StartNext");
+    void ApplyNext();
 
     /** Takes the order back. Expanded inline in the original. */
     void CancelNext() { SetNext(TRANSITION_NONE, netCallback(), netCallback()); }
