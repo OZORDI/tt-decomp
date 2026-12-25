@@ -79,7 +79,7 @@ public:
     void OnEnter() override;            // [5]  @ 0x8231B6C8
     void Draw() override;               // [6]  @ 0x8231C9B8
     void Render(int pass) override;       // renderable [0] @ 0x8231E9E0
-    virtual void vfn_8() {}             // [8]
+    virtual void OnContextActivated() {}  // [8]
     virtual void LoadMovie(const char* name);   // [9]  @ 0x8231B5B0
     /** One frame of the loading thread. */
     virtual void RunFrame();            // [10] @ 0x8231CA20

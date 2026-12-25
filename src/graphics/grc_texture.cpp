@@ -216,10 +216,10 @@ grcTexture* grcTextureReference::GetReferenceNonConst() {
     return m_pTexture != nullptr ? m_pTexture->GetReferenceNonConst() : nullptr;
 }
 
-/** grcTextureReference::vfn_25 @ 0x8215DB48 | size: 0x24 */
-void grcTextureReference::vfn_25() {
+/** grcTextureReference::OnSetAsEffectVar @ 0x8215DB48 | size: 0x24 */
+void grcTextureReference::OnSetAsEffectVar() {
     if (m_pTexture != nullptr) {
-        m_pTexture->vfn_25();
+        m_pTexture->OnSetAsEffectVar();
     }
 }
 

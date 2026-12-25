@@ -106,8 +106,8 @@ public:
     virtual void vfn_2() {}                                       // [2]
     virtual bool vfn_3() const { return true; }                   // [3]
     virtual const char* GetName() const = 0;                      // [4]
-    virtual void vfn_5() {}                                       // [5]
-    virtual int  vfn_6() const { return 0; }                      // [6]
+    virtual void vfn_5() {}                                       // [5]   only a reference passes it on
+    virtual int  vfn_6() const { return 0; }                      // [6]   the same
     virtual void Bind(int sampler) = 0;                           // [7]
     virtual int  GetWidth() const = 0;                            // [8]
     virtual int  GetHeight() const = 0;                           // [9]
@@ -127,7 +127,7 @@ public:
     virtual void UnlockRect(const grcTextureLock& lock) {}        // [22]
     virtual void vfn_23() {}                                      // [23]
     virtual void vfn_24() {}                                      // [24]
-    virtual void vfn_25() {}                                      // [25]  called before a texture is given to an effect
+    virtual void OnSetAsEffectVar() {}                            // [25]  after grcEffect::SetVar has stored it
     virtual void DeclareStruct(grcStructDeclaration& declaration);  // [26] @ 0x82151B38
 
     void AddRef() { ++m_refCount; }
@@ -183,7 +183,7 @@ public:
     ~grcTextureReference() override;                                                  // [0]  @ 0x8215D658
     grcTexture* GetReference() const override;                                        // [11] @ 0x8215DAC0
     grcTexture* GetReferenceNonConst() override;                                      // [12] @ 0x8215DAC0
-    void vfn_25() override;                                                           // [25] @ 0x8215DB48
+    void OnSetAsEffectVar() override;                                                 // [25] @ 0x8215DB48
 
     void SetReference(grcTexture* pTexture);                                          // @ 0x8215DAE8
 

@@ -241,7 +241,7 @@ void grcEffect::SetVar(FXLHANDLE var, grcTexture* pTexture) {
     }
     D3DResource* const pResource = pTexture->GetTexturePtr();
     Modify(var)->texture = pResource;
-    pTexture->vfn_25();
+    pTexture->OnSetAsEffectVar();
 }
 
 /** grcEffect::SetVar (bool) @ 0x8215A928 | size: 0xB8 */
