@@ -425,14 +425,14 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     m_lastHitPlayer = player;
 
     const pongBallHitData* const shot = ShotEntry(player);
-    if (shot->m_swingType == 3) {
+    if (shot->m_swingType == pongBallHitData::SWING_SOFT) {
         m_hasSoftShot = 1;
         PostEvent(msgIntensity::kSoftShot, target);
     } else if (shot->m_hitZone == 4 || shot->m_hitZone == 12) {
         PostEvent(msgIntensity::kSlamShot, target);
     }
 
-    if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= 8) {
+    if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= pongBallHitData::SWING_ITZ_SLAM) {
         m_hasFocusShot = 1;
         PostEvent(msgIntensity::kFocusShot, target);
     }
@@ -459,7 +459,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     const gdCharIntensityFactors& factors = Factors(this, player);
     const float farDistance = factors.m_farShotDist * factors.m_farShotDist;
     const vec3& position = reinterpret_cast<const vec3&>(ball->GetLastMatrix()->row[3]);
-    if (farDistance <= position.x * position.x + position.y * position.y + position.z * position.z)
+    if (farDistance <= DotRoundedOnce(position, position))
         PostEvent(msgIntensity::kFarShot, target);
 
     alignas(16) vec3 across;  // the fourth component is not set

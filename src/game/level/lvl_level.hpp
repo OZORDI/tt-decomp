@@ -22,7 +22,7 @@ namespace rage { struct ResourceMap; }
 /** lvlLevelPiece — one part, with its animations [vtables @ 0x8204F43C, 0x8204F4E8 (+0x60)], 0x88 bytes */
 struct lvlLevelPiece : sgPhysicalObject {
     AnimSkeleton* m_pSkeleton;      // +0x80  null = nothing of it moves; owned
-    void*         m_unk84;          // +0x84  only moved to its new address
+    void*         m_pReservedAfterSkeleton;  // +0x84  only moved to its new address, purpose unknown
 
     /** For an object in a resource file. @ 0x82241B30 */
     explicit lvlLevelPiece(const rage::ResourceMap& map);
@@ -36,12 +36,13 @@ static_assert(sizeof(void*) != 4 || sizeof(lvlLevelPiece) == 0x88, "lvlLevelPiec
 /** lvlLevel — all parts of a level [vtable @ 0x8204F4FC], 0x38 bytes */
 struct lvlLevel : sgNode {
     enum Piece {
-        // The numbers have these uses in Draw. What the parts show is not established.
-        PIECE_0 = 0,
-        PIECE_8 = 8,
-        PIECE_9 = 9,
+        // Named by their use: "forcefloordraw" draws 0, 8 and 9 also where the level is not drawn, and
+        // pong_reflections.cpp draws 9, 10 and 11 for the reflection of the floor.
+        PIECE_FLOOR = 0,
+        PIECE_FLOOR_EXTRA = 8,
+        PIECE_FLOOR_IN_REFLECTION = 9,
         LAST_DRAWN_PIECE = 10,
-        PIECE_11 = 11,                  // not drawn by the level; it only stores its matrix
+        PIECE_REFLECTION_ONLY = 11,            // not drawn by the level; it only stores its matrix
     };
 
     int32_t                m_pieceCount;        // +0x10

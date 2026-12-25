@@ -150,13 +150,13 @@ void audControl::PlayFile(float volume, float pan, float pitch) {
     Link();
 }
 
-// Part of Play for a sound in a bank. The original logs a message when there is no free voice.
+// Part of Play for a sound in a bank.
 void audControl::PlayEntry(float volume, float reverbVolume, float effectVolume, float pitch) {
     if (m_pEntry->m_type != 1 && m_pEntry->m_type != 2) {
         return;
     }
     if (!m_pVoice) {
-        m_pVoice = m_pEntry->m_type == 2 ? audVoiceStream::GetStreamRef() : g_audFreeSfxVoices.Take();
+        m_pVoice = m_pEntry->m_type == 2 ? audVoiceStream::GetStreamRef() : audVoiceSfx::GetSfxRef();
     }
     if (!m_pVoice) {
         return;

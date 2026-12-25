@@ -24,8 +24,8 @@ struct gdUnlockRuleData : public xmlDataNode {
         int32_t m_thisUpdate = 0;       // +0x04
     };
 
-    char* m_pName = nullptr;            // +0x10  "Name", owned, at most 31 characters
-    char* m_pHint = nullptr;            // +0x14  "Hint", owned
+    ConstString m_name;                 // +0x10  "Name", at most 31 characters
+    ConstString m_hint;                 // +0x14  "Hint"
     int32_t m_dialogId = -1;            // +0x18  "DialogID"
     int32_t m_globalLimit = -1;         // +0x1C  "GlobalLimit", negative for none
     int32_t m_perUpdateLimit = -1;      // +0x20  "PerUpdateLimit", negative for none
@@ -64,7 +64,7 @@ struct gdUnlockItemData : public xmlDataNode {
         int32_t m_dialogId = 0;         // +0x04  message to show for it
     };
 
-    char* m_pName = nullptr;            // +0x10  "Name", owned, at most 31 characters
+    ConstString m_name;                 // +0x10  "Name", at most 31 characters
     int32_t m_requiredRuleCount = 1;    // +0x14  "NumRequired"
     int32_t m_dialogId = 0;             // +0x18  "DialogID"
     int32_t m_achievementId = -1;       // +0x1C  "AchievementID"

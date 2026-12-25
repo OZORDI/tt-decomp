@@ -17,8 +17,6 @@
 
 namespace {
 
-enum Result { RESULT_NONE = 0 };
-
 const float kOnlineTimeLimit = 6.0f;    // seconds
 
 /** Buttons for yes, no and cancel, for each of the input modes. @ 0x8202C4EC */
@@ -73,7 +71,7 @@ void hudDialog::SendRequestToMovie() {
         GetFlashContext()->SetInt("iMESSAGE_TYPE", m_page.m_type);
         GetFlashContext()->SetInt("iIcon", m_page.m_icon);
         GetFlashContext()->SetInt("iInput", m_page.m_inputMode);
-        GetFlashContext()->SetInt("iResult", RESULT_NONE);
+        GetFlashContext()->SetInt("iResult", RESULT_UNKNOWN);
         GetFlashContext()->SetInt("ACTIVE_CONTROLLER", m_page.m_controller);
         SetPromptTexts();
         SetPrompts();

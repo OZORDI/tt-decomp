@@ -16,7 +16,7 @@ T is a class, or u8, u16, u32, i32, f32. Members that hold an address as uint32_
 POINTERS = {
     # lvlLevel 0x82241C00, lvlLevelPiece 0x82241B30
     "lvlLevel": {"m_pPieces": "lvlLevelPiece*[m_pieceCount]"},
-    "lvlLevelPiece": {"m_unk84": "none"},
+    "lvlLevelPiece": {"m_pReservedAfterSkeleton": "none"},
     # sgPhysicalObject and what it has: 0x8227DB78 (phDemoObject), 0x82243DA0 (archetype)
     "sgPhysicalObject": {"m_pInstance": "rage::phInst", "m_pArchetype": "rage::phArchetype", "m_pObject": "phDemoObject"},
     "phDemoObject": {"m_pInstance": "rage::phInst", "m_pDrawable": "pongDrawable", "m_pTextureDictionary": "grcTextureDictionary",
@@ -43,7 +43,7 @@ POINTERS = {
     "environmentClothLayout": {"m_pVtable": "none", "m_pDrawable": "rmcDrawable", "m_pBehavior": "rage::phClothVerletBehavior",
                                "m_pBound": "rage::phBound", "m_pController": "clothControllerLayout",
                                "m_pInstance": "phClothVerletInst", "m_pArchetype": "rage::phArchetype"},
-    "phClothVerletInst": {"m_pUnk50": "none"},
+    "phClothVerletInst": {"m_pReserved": "none"},
     "rage::phClothVerletBehavior": {"m_instances": "none", "m_colliders": "none"},      # 0x823D7FC8 clears both
     "clothControllerLayout": {"m_pVtable": "none", "m_pCloth": "rage::phVerletCloth", "m_pDrawable": "rmcDrawable",
                               "m_pPointOfVertex": "i32[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",

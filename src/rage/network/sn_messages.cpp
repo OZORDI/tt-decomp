@@ -39,12 +39,12 @@ bool snConfigReply::Read(netBitBuffer& message) {
 }
 
 bool snJoinRequest::Read(netBitBuffer& message) {
-    uint32_t unk;
+    uint32_t includesPrivate;
     if (!m_info.Read(message) || !ReadGamerData(message, m_info.m_data)) {
         return false;
     }
-    const bool isRead = message.ReadU32(&unk, 1);
-    m_includesPrivate = unk != 0;
+    const bool isRead = message.ReadU32(&includesPrivate, 1);
+    m_includesPrivate = includesPrivate != 0;
     return isRead;
 }
 

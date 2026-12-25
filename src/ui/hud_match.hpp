@@ -186,8 +186,8 @@ public:
 
 private:
     enum WaitingText : int32_t { WAITING_NONE, WAITING_CHOOSE_INTERNAL, WAITING_CHOOSE_EXTERNAL, WAITING_TO_FINISH };
-    /** Values of the movie's "rallyCommand". */
-    enum RallyCommand : int32_t { RALLY_START = 1, RALLY_COUNT = 2, RALLY_STOP = 3 };
+    /** Values of the movie's "rallyCommand". The names are the original ones, from the script of pong_hud_001. */
+    enum RallyCommand : int32_t { RALLY_COMMAND_RESET = 1, RALLY_COMMAND_INC = 2, RALLY_COMMAND_FADEOUT = 3 };
 
     // hud_match.cpp
     void ConnectSpectatorElements();                        // @ 0x822EE0E0

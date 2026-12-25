@@ -91,9 +91,9 @@ struct gdaiData : public xmlDataNode {
 /** Where the computer player stands while it defends.  [vtable @ 0x82041DB4] */
 struct gdaiDefPos : public xmlDataNode {
     float m_awareness = 0.0f;                   // +0x10  "Awareness"
-    float m_unk14 = 0.0f;                       // +0x14
+    float m_reservedAfterAwareness = 0.0f;      // +0x14  not in the file, purpose unknown
     float m_favorMyStrongHand = 0.0f;           // +0x18  "FavorMyStrongHand"
-    float m_unk1C = 0.0f;                       // +0x1C
+    float m_reservedAfterStrongHand = 0.0f;     // +0x1C  not in the file, purpose unknown
     float m_spinAdjustment = 0.0f;              // +0x20  "SpinAdjustment"
     float m_learningModifier = 0.0f;            // +0x24  "LearningModifier"
     float m_defendSlam = 0.0f;                  // +0x28  "DefendSlam"
