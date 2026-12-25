@@ -103,7 +103,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
     g_pAudioEffectManager->InitSounds();
 }
 
-/** pongAudioManager::~pongAudioManager @ 0x821B4648 | size: 0x5DC */
+/** pongAudioManager::~pongAudioManager @ 0x821B4648, deleting destructor @ 0x821B3EC8 | size: 0x5DC */
 pongAudioManager::~pongAudioManager() {
     RemoveBanks();
     if (m_isEnabled) {

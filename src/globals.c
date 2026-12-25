@@ -57,7 +57,7 @@ uint32_t g_phFrameIndex = 0;        /* @ 0x826065DC */
 // CRT/Exit System Globals
 // ============================================================================
 
-uint8_t g_allocatorInitFlag = 0;
+uint32_t g_allocatorInitFlag = 0;
 
 void** g_atexit_table_cur = NULL;
 void** g_atexit_table_start = NULL;

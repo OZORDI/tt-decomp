@@ -98,12 +98,11 @@ pcrAnimObserved::pcrAnimObserved(const rage::ResourceMap& map)
 
 /** pcrAnimObserverHash::pcrAnimObserverHash @ 0x820CF778 | size: 0xD0. The map is 0x820CFA40, its values 0x820CF728. */
 pcrAnimObserverHash::pcrAnimObserverHash(const rage::ResourceMap& map)
-    : m_name(m_name),
+    : m_name(map),
       m_observedByClip(
           map, [](const rage::ResourceMap& map, const char*& clipName) { Relocate(clipName, map); },
           [](const rage::ResourceMap& map, pcrAnimObserved*& observed) { rage::RelocateObject(observed, map); }),
       m_root(m_root) {
-    Relocate(m_name, map);
     xmlRoot::Restore(map, m_root);
     RebuildTree();
 }

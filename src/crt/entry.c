@@ -20,13 +20,13 @@ int  atexit(void (*fn)(void));
 void rage_DebugLog(const char* format, ...);          /* @ 0x8240E6D0 */
 
 extern uint32_t* g_sda_base;                          /* r13 */
-extern uint8_t   g_allocatorInitFlag;                 /* @ 0x8271B1D8, bit 0: heap made */
+extern uint32_t  g_allocatorInitFlag;                 /* @ 0x8271B1D8, bit 0: heap made */
 
 /* @ 0x8271B114 */
 static sysMemSimpleAllocator s_mainHeap;
 
 enum {
-    kMainHeapSize = 0x002C0000
+    kMainHeapSize = 0x02C00000
 };
 
 /**
