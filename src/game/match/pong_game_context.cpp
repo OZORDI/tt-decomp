@@ -345,7 +345,7 @@ void pongGameContext::OnSignedOfflineSeen(pongGameContext* context) {
 }
 
 void pongGameContext::StartNextTournamentMatch() {
-    if (static_cast<pongnet::StateMachine*>(m_pState->m_pMachine)->m_requestedState == GAME_STATE_FRONTEND
+    if (m_pState->m_pMachine->m_requestedState == GAME_STATE_FRONTEND
         || g_pGameData->m_gameType != gdGameData::GAME_TOURNAMENT) {
         return;
     }
