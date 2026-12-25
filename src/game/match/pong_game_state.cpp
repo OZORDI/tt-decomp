@@ -31,7 +31,6 @@
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern float g_swingPracticeFadeTime;       // @ 0x825C9A28
 extern uint8_t g_canSkipCutScenes;          // @ 0x825C2CDB
@@ -102,7 +101,7 @@ void pongGameState::onUpdate() {
         m_trainingMenuDelay -= g_timeManager.m_realFrameTime;
         if (m_trainingMenuDelay <= 0.0f) {
             m_trainingMenuDelay = -1.0f;
-            fsmMachine_SetNextState(m_pMachine, GAME_STATE_TRAINING_UI);
+            m_pMachine->SetNextState(GAME_STATE_TRAINING_UI);
         }
     }
 
@@ -115,14 +114,14 @@ void pongGameState::onUpdate() {
 
     if (m_bLoadNextMatch) {
         m_bLoadNextMatch = false;
-        fsmMachine_SetNextState(m_pMachine, GAME_STATE_LOADING);
+        m_pMachine->SetNextState(GAME_STATE_LOADING);
         CrossFade();
     } else if (m_bGoToFrontEnd) {
         m_bGoToFrontEnd = false;
         GoToFrontEnd();
     } else if (m_bGoToCredits) {
         m_bGoToCredits = false;
-        fsmMachine_SetNextState(m_pMachine, GAME_STATE_CREDITS);
+        m_pMachine->SetNextState(GAME_STATE_CREDITS);
         CrossFade();
         if (g_pGameData->m_bNetworkMatch) {
             pongnet::PongNet::Get()->SetClient(pongnet::PongNet::kNoClient);
@@ -130,7 +129,7 @@ void pongGameState::onUpdate() {
     }
 }
 
-/** pongGameState::Restart @ 0x823D76A8 | size: 0xE0 (was game_76A8) — plays the match again from the start. */
+/** pongGameState::Restart @ 0x823D76A8 | size: 0xE0 — plays the match again from the start. */
 void pongGameState::Restart() {
     g_pGameLogic->Abort();
     g_pGameData->m_bFarSide[0] = g_pGameData->m_bFarSideAtStart[0];
@@ -142,19 +141,19 @@ void pongGameState::Restart() {
     g_pReplayMgr->Reset();
 }
 
-/** pongGameState::GoToFrontEnd @ 0x823D7788 | size: 0xCC (was game_7788_1) */
+/** pongGameState::GoToFrontEnd @ 0x823D7788 | size: 0xCC */
 void pongGameState::GoToFrontEnd() {
-    if (static_cast<pongnet::StateMachine*>(m_pMachine)->m_currentState == GAME_STATE_FRONTEND) {
+    if (m_pMachine->m_currentState == GAME_STATE_FRONTEND) {
         return;
     }
-    fsmMachine_SetNextState(m_pMachine, GAME_STATE_FRONTEND);
+    m_pMachine->SetNextState(GAME_STATE_FRONTEND);
     CrossFade();
     if (g_pGameData->m_bNetworkMatch) {
         pongnet::PongNet::Get()->SetClient(pongnet::PongNet::kNoClient);
     }
 }
 
-/** pongGameState::SaveAndLeave @ 0x823D7858 | size: 0xD0 (was game_7858) */
+/** pongGameState::SaveAndLeave @ 0x823D7858 | size: 0xD0 */
 void pongGameState::SaveAndLeave() {
     m_bWaitsForSaveFile = true;
     ++g_pShell->m_nPendingUpdates;
@@ -184,7 +183,7 @@ void pongGameState::LeaveTrainingPause() {
         g_swingPracticeFadeTime = 0.0f;
         training->Reset();
         training->Update();
-        fsmMachine_SetNextState(m_pMachine, GAME_STATE_TRAINING_UI);
+        m_pMachine->SetNextState(GAME_STATE_TRAINING_UI);
     }
 }
 
@@ -239,7 +238,7 @@ void pongGameState::onEnterState(int previousState) {
 
     default:
         rage_DebugLog("entered game state from invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
+                      m_pMachine->GetStateName(previousState), previousState);
         break;
     }
 
@@ -282,7 +281,7 @@ void pongGameState::onExitState(int nextState) {
     case GAME_STATE_TRAINING_UI:
         break;
     default:
-        rage_DebugLog("exiting game state to invalid state %s (%d)", fsmMachine_GetStateName(m_pMachine, nextState),
+        rage_DebugLog("exiting game state to invalid state %s (%d)", m_pMachine->GetStateName(nextState),
                       nextState);
         break;
     }

@@ -12,7 +12,7 @@
 #include <cstring>
 
 /**
- * AnimSkeletonData_FindBone @ 0x8214B8D8 (was mfMotionClipRAGE_B8D8_g) | size: 0xB0
+ * AnimSkeletonData_FindBone @ 0x8214B8D8 | size: 0xB0
  *
  * Finds a bone of a skeleton by name, case sensitive; nullptr if there is
  * none. The last two parameters exist only for older callers.

@@ -7,12 +7,10 @@
 #include <cstring>
 
 #include "graphics/grc_texture.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/rage_allocator.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0  debug log, empty in this build
-
 
 uint8_t g_bConvertHalfFloatImages;                       // @ 0x8260640D  store half float images as RGBE
 

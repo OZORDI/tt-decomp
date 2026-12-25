@@ -14,8 +14,6 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rage_allocator.h"
 
-extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC
-
 namespace {
 
 constexpr uint32_t TYPE_CROWD_ANIM = 0x825C2E24;
@@ -34,7 +32,7 @@ void Sample(const fxCrowdAnim* pAnim, int32_t part, float phase, const AnimFrame
 
 // ── fxCrowdAnim ─────────────────────────────────────────────────────────────
 
-/** fxCrowdAnim::fxCrowdAnim @ 0x823870E8 | size: 0x160 (was game_70E8) */
+/** fxCrowdAnim::fxCrowdAnim @ 0x823870E8 | size: 0x160 */
 fxCrowdAnim::fxCrowdAnim(const rage::ResourceMap& map)
     : m_pName(m_pName), m_type(m_type), m_series(m_series), m_oneShot(m_oneShot), m_delayTime(m_delayTime),
       m_blendIn(m_blendIn), m_blendOut(m_blendOut), m_randomRange{m_randomRange[0], m_randomRange[1]},
@@ -45,7 +43,7 @@ fxCrowdAnim::fxCrowdAnim(const rage::ResourceMap& map)
     }
 }
 
-/** fxCrowdAnim::~fxCrowdAnim @ 0x82387248 | size: 0xA4 (was atSingleton_7248_h) */
+/** fxCrowdAnim::~fxCrowdAnim @ 0x82387248 | size: 0xA4 */
 fxCrowdAnim::~fxCrowdAnim() {
     for (AnimClip* const pClip : m_pClips) {
         delete pClip;
@@ -77,7 +75,7 @@ void fxCrowdAnim::RegisterFields() {
 
 // ── fxCrowdPlayer ───────────────────────────────────────────────────────────
 
-/** fxCrowdPlayer::fxCrowdPlayer @ 0x82386918 | size: 0x108 (was game_6918) */
+/** fxCrowdPlayer::fxCrowdPlayer @ 0x82386918 | size: 0x108 */
 fxCrowdPlayer::fxCrowdPlayer(const rage::ResourceMap& map)
     : m_weight(m_weight), m_pFrame(m_pFrame), m_pNextFrame(m_pNextFrame) {
     m_queue.Clear();
@@ -85,7 +83,7 @@ fxCrowdPlayer::fxCrowdPlayer(const rage::ResourceMap& map)
     rage::RelocateObject(m_pNextFrame, map);
 }
 
-/** fxCrowdPlayer::Update @ 0x82386A20 | size: 0x42C (was LocomotionStateAnim_6A20_g) */
+/** fxCrowdPlayer::Update @ 0x82386A20 | size: 0x42C */
 void fxCrowdPlayer::Update() {
     if (m_pCurrent == nullptr && !m_queue.IsEmpty()) {
         m_pCurrent = m_queue.Pop();
@@ -146,7 +144,7 @@ void fxCrowdPlayer::Update() {
     }
 }
 
-/** fxCrowdPlayer::AdvancePhase @ 0x82386E50 | size: 0xE4 (was LocomotionStateAnim_6E50_w) */
+/** fxCrowdPlayer::AdvancePhase @ 0x82386E50 | size: 0xE4 */
 void fxCrowdPlayer::AdvancePhase(float& phase, const fxCrowdAnim* pAnim, bool isCurrent) {
     constexpr float kNormalSpeed = 0.75f;
     const float speed = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(g_pReplayMgr) : kNormalSpeed;
@@ -161,7 +159,7 @@ void fxCrowdPlayer::AdvancePhase(float& phase, const fxCrowdAnim* pAnim, bool is
     }
 }
 
-/** fxCrowdPlayer::Queue @ 0x82386F38 | size: 0x108 (was pg_6F38_g) */
+/** fxCrowdPlayer::Queue @ 0x82386F38 | size: 0x108 */
 void fxCrowdPlayer::Queue(const fxCrowdAnim* pAnim) {
     if (!m_queue.IsEmpty() && !m_queue.Front()->IsOneShot()) {
         m_queue.Pop();

@@ -54,7 +54,7 @@ const gdPlyrAttr& CharacterStats(int32_t slot) {
 }  // namespace
 
 /**
- * pongShot_UpdateSpeed @ 0x822836C8 | size: 0x848 (was pongPlayer_36C8_g)
+ * pongShot_UpdateSpeed @ 0x822836C8 | size: 0x848
  *
  * Works out the speed after the hit from the kind of swing, the spin about X
  * and the way to the target: a slowest and a fastest speed, between which the
@@ -159,7 +159,7 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
     pongShot_UpdateElasticity(header, meter, level);
 }
 
-/** pongShot_UpdateElasticity @ 0x82283F10 | size: 0xFC (was pg_3F10_v12) */
+/** pongShot_UpdateElasticity @ 0x82283F10 | size: 0xFC */
 void pongShot_UpdateElasticity(void* header, float meter, int32_t level) {
     pongBallHitData* const shot = ShotOf(header);
     if (shot->m_kickPitchOffset > 5) {
@@ -175,7 +175,7 @@ void pongShot_UpdateElasticity(void* header, float meter, int32_t level) {
 }
 
 /**
- * pongShot_GetSpinOctant @ 0x821D61A8 | size: 0x100 (was pongPlayer_61A8_p46)
+ * pongShot_GetSpinOctant @ 0x821D61A8 | size: 0x100
  *
  * Direction of a spin as seen along the way of the ball: 0 for +X, 1 to 7
  * going round over -Y, 8 for no spin.
@@ -192,7 +192,7 @@ int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity) {
 }
 
 /**
- * pongShot_GetSpinPower @ 0x82282508 | size: 0x250 (was game_2508)
+ * pongShot_GetSpinPower @ 0x82282508 | size: 0x250
  *
  * What the player of the current input slot can do with a spin of that
  * direction; between two directions it is the mean of both. 0 without spin.

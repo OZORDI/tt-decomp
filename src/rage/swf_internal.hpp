@@ -10,11 +10,10 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "game/pong_controls.hpp"
+#include "rage/debug_log.h"
 #include "rage/io_mapper.hpp"
 #include "rage/swf.hpp"
 #include "rage/swf_definitions.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0  empty in the shipped game
 
 namespace rage {
 

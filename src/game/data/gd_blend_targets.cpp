@@ -9,13 +9,13 @@
 
 #include "anim/pong_blend_shape_controller.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
 
 #include <strings.h>
 #include <cstdio>
 #include <cstring>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, no-op in the shipped game
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* name, unsigned int, unsigned int);  // @ 0x8214B8D8
 
 namespace {
@@ -118,7 +118,7 @@ const char* gdBlendTargetName::GetTypeName() const {
 }
 
 /**
- * gdBlendTargetName::ConnectToModel @ 0x821D4988 | size: 0x1D4 (was mfMotionClipRAGE_4988_w)
+ * gdBlendTargetName::ConnectToModel @ 0x821D4988 | size: 0x1D4
  *
  * A bone that the skeleton does not have keeps its old index.
  */

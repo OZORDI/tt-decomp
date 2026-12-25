@@ -15,12 +15,11 @@
 #include "game/network/pong_net_message_queue.hpp"
 #include "game/network/pong_net_message_requester.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
+#include "rage/debug_log.h"
 #include "rage/network/rl_voice.hpp"
 #include "rage/network/sn_gamer.hpp"
 #include "rage/sys_param.hpp"
 #include "xam/input.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 sysParam g_forceSyslink("forcesyslink");                 // @ 0x825D0FDC
 

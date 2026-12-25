@@ -11,14 +11,12 @@
 
 #include "game/message_names.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/memory/alternate_allocator.hpp"
 
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-
-extern "C" void rage_DebugLog(const char* format, ...);                           // debug output, empty in this build
-extern "C" void rage_free(void* ptr);                                            // @ 0x820C00C0
 
 using rage::Relocate;
 

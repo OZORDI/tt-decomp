@@ -19,7 +19,7 @@ const float kMinLineDeterminant = FLT_EPSILON;  // @ 0x8262F650, a copy of 0x825
 namespace {
 
 const phVec4   kZero = {0.0f, 0.0f, 0.0f, 0.0f};
-const phVec4   kOne3 = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
+const phVec4   kOnes = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
 const uint8_t  PH_BOUND_MORPH_GEOMETRY = 0x0C;    // handled like PH_BOUND_GEOMETRY
 const uint8_t  PH_BOUND_TAPERED_CAPSULE = 0x0D;
 const uint16_t kNoPolygon = 0xFFFF;
@@ -134,7 +134,7 @@ void phVerletCloth::MoveToHit(const phMat44* matrix, const phVec4* position, con
     const phVec4 shift = phToWorld(*matrix, back * backFraction);
     positions[vertex] = hit + shift;
     if (phDot3(shift, movement) < 0.0f) {
-        *last = phScale(movement, kOne3 - *fraction) + *last;
+        *last = phScale(movement, kOnes - *fraction) + *last;
         positions[vertex] = phScale(movement, kZero - *fraction) + positions[vertex];
     }
 }

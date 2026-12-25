@@ -2,6 +2,7 @@
  * net_channel.cpp — the part of a connection that sends and receives
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/net_channel.hpp"
 
 #include <algorithm>
@@ -11,8 +12,6 @@
 #include "rage/network/net_hardware.hpp"
 #include "rage/network/net_message.hpp"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 

@@ -15,6 +15,7 @@
 #include "game/player/pong_player.hpp"
 #include "physics/ph_inst.hpp"
 #include "scene/sg_physical.hpp"
+#include "rage/debug_log.h"
 
 class pongBallAudio;
 struct pongImpactList;
@@ -95,8 +96,6 @@ struct pongBallHit {
 
     pongBallHit* DeletingDestructor(int flags);  // [0] @ 0x822824A8
 };
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  logging, empty in release
 
 /**
  * pongBallHitData  [vtable @ 0x8203E59C]

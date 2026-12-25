@@ -332,8 +332,8 @@ bool phSimulator::IsRefused(uint32_t levelIndex) const {
  * does (slot 30). An instance may name its own collider there; otherwise the
  * next free one is used. The last three arguments are 32-bit addresses.
  */
-phCollider* phSimulator::Activate(uint16_t levelIndex, uint32_t /*unused*/, uint32_t hitContext, uint32_t unk1,
-                                  uint32_t unk2) {
+phCollider* phSimulator::Activate(uint16_t levelIndex, uint32_t /*unused*/, uint32_t hitContext, uint32_t impact,
+                                  uint32_t contact) {
     const phLevelNew* level = Level();
     if (!level->HasRoomForActive(1)) {
         return nullptr;
@@ -345,7 +345,7 @@ phCollider* phSimulator::Activate(uint16_t levelIndex, uint32_t /*unused*/, uint
 
     uint32_t ownCollider = 0;
     instance = instance->PrepareForActivation(&ownCollider, phGuestPtr<const phImpactList>(hitContext),
-                                              phGuestPtr<const phImpact>(unk1), phGuestPtr<const phContact>(unk2));
+                                              phGuestPtr<const phImpact>(impact), phGuestPtr<const phContact>(contact));
     if (instance == nullptr) {
         return nullptr;
     }

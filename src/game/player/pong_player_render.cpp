@@ -27,7 +27,7 @@ using namespace pongGuest;
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 extern void*    g_pDrawBucketManager;         // @ 0x826064F4
 extern uint32_t g_phFrameIndex;               // @ 0x826065DC  the frame that is being filled
-extern "C" void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8  selects a texture
 extern grcTexture* g_pNoneTexture;            // @ 0x825EBA20
 
 extern sysParam PARAM_nopaddledraw;
@@ -102,7 +102,7 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
     }
 }
 
-/** pongPlayer_DrawLights @ 0x8218E438 | size: 0x18C (was hudFlashBase_E438_g). A box where each of the lights is. */
+/** pongPlayer_DrawLights @ 0x8218E438 | size: 0x18C. A box where each of the lights is. */
 static void pongPlayer_DrawLights(const pongPlayer*, const grcLightGroup& lights) {
     constexpr int kLightCount = 3;
     grcSetLighting(0);
@@ -121,7 +121,7 @@ static void pongPlayer_DrawLights(const pongPlayer*, const grcLightGroup& lights
     grcSetLighting(2);
 }
 
-/** pongPlayer_GetLights @ 0x8218E640 | size: 0xA8 (was game_E640). The two sides of the table have their own lights. */
+/** pongPlayer_GetLights @ 0x8218E640 | size: 0xA8. The two sides of the table have their own lights. */
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player) {
     const int side = pongPlayer_IsOnFarSide(player) ? 1 : 0;
     player->m_pPaddle->m_lightGroup = side;

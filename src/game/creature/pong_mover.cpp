@@ -129,7 +129,7 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
     }
 }
 
-/** Matrix_IsIdentity @ 0x820C3C70 (was game_3C70) | size: 0xD4 */
+/** Matrix_IsIdentity @ 0x820C3C70 | size: 0xD4 */
 uint8_t Matrix_IsIdentity(const float* matrix) {
     for (int row = 0; row < 4; row++) {
         const float* const identityRow = &g_identityMatrix.m_aRows[row].x;

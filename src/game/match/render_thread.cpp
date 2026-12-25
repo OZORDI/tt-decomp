@@ -7,12 +7,12 @@
 
 #include "game/pong_draw_bucket.hpp"
 #include "graphics/d3d_device.hpp"
+#include "rage/debug_log.h"
 #include "rage/dirty_disc.hpp"
 #include "rage/sys_thread.h"
 #include "ui/movies.hpp"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, prints in a debug build
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
 }
 void grcDevice_AcquireThreadOwnership(void* device);    // @ 0x8235EB30
@@ -46,7 +46,7 @@ void ClearDrawBuckets() {
 
 }  // namespace
 
-/** pongRenderThread::pongRenderThread @ 0x822C0420 | size: 0x1B8 (was xam_0420_g) */
+/** pongRenderThread::pongRenderThread @ 0x822C0420 | size: 0x1B8 */
 pongRenderThread::pongRenderThread(uint32_t stackSize) : m_stackSize(stackSize) {
     m_hFlashSemaphore = CreateSemaphoreA(nullptr, 1, 1, nullptr);
     m_hMovieSemaphore = CreateSemaphoreA(nullptr, 1, 1, nullptr);
@@ -61,7 +61,7 @@ pongRenderThread::pongRenderThread(uint32_t stackSize) : m_stackSize(stackSize) 
     m_threadId = rage_RegisterThread(ThreadMain, this, m_stackSize, 8, "pongRenderThread__Thread", 1, 5);
 }
 
-/** pongRenderThread::~pongRenderThread @ 0x822C0628 | size: 0xE0 (was pg_0628_g) */
+/** pongRenderThread::~pongRenderThread @ 0x822C0628 | size: 0xE0 */
 pongRenderThread::~pongRenderThread() {
     if (m_bRunning) {
         sysThread_WaitTimeout(m_hFinished, kForever);
@@ -140,7 +140,7 @@ void pongRenderThread::Sync() {
     sysIpcSetEvent(m_hDraw);
 }
 
-/** pongRenderThread::Run @ 0x822C0C48 | size: 0x2A0 (was pg_0C48_g) — the times it can print are left out, see Sync. */
+/** pongRenderThread::Run @ 0x822C0C48 | size: 0x2A0 — the times it can print are left out, see Sync. */
 void pongRenderThread::Run() {
     bool ownsDevice = false;
     bool isFree = false;
@@ -182,7 +182,7 @@ void pongRenderThread::Run() {
     sysIpcSetEvent(m_hExited);
 }
 
-/** 0x822C0390 | size: 0x18 (was pg_0390_g) */
+/** 0x822C0390 | size: 0x18 */
 void pongRenderThread::ThreadMain(void* thread) {
     static_cast<pongRenderThread*>(thread)->Run();
     ExitThread(0);

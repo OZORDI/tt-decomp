@@ -29,7 +29,7 @@ void XMemFree(void* memory, uint32_t attributes);                       /* @ 0x8
 /* ── Events and semaphores. BOOL functions return 1, or 0 with the last error set. */
 /** CreateEvent and CreateSemaphore. Both return null on failure. The name may be null. */
 void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name); /* @ 0x82566C88 */
-void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name); /* @ 0x82566D28 (was xam_6D28_g) */
+void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name); /* @ 0x82566D28 */
 int32_t sysIpcSetEvent(void* event);                                    /* SetEvent         @ 0x82566C40 */
 int32_t sysIpcResetEvent(void* event);                                  /* ResetEvent       @ 0x82566ED8 */
 int32_t sysIpcReleaseSema(void* semaphore, int32_t count, int32_t* previousCount); /* ReleaseSemaphore @ 0x82566DC0 */
@@ -141,7 +141,7 @@ int32_t GetDiskFreeSpaceEx(const char* directory, uint64_t* freeForCaller, uint6
                            uint64_t* totalFree);
 
 /** The calling thread's last error. */
-int32_t GetLastError(void);                 /* GetLastError @ 0x8242C368, thunk at 0x8242C3B0 (was thunk_fn_8242C368) */
+int32_t GetLastError(void);                 /* GetLastError @ 0x8242C368, thunk at 0x8242C3B0 */
 
 #ifdef __cplusplus
 }

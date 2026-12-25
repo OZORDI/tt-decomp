@@ -85,7 +85,7 @@ public:
     SinglesNetworkClient* m_pClient = nullptr;  // +0x30  null without a network
     bool    m_isPeerGone = false;           // +0x34  the match ends, see AskAboutPeer
     bool    m_isConnectionLost = false;     // +0x35  why he is gone; otherwise he has forfeited
-    bool    m_unk36 = false;                // +0x36
+    bool    m_reservedFlag = false;         // +0x36  purpose unknown; only cleared
     int32_t m_anticipationScene = 0;        // +0x38  sent with msgCS::kPlayCSAnticipationCam; always 0
 
     /** Chooses the cameras for the present server, and gives the controllers their layout for the side of the table. */
