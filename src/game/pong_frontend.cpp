@@ -406,7 +406,7 @@ void pongFrontendContext::OnUpdate() {
     if (m_bStartRequested) {
         if (g_pShell->m_bRunning && g_pShell->m_currentState == GAME_STATE_FRONTEND && !g_pSaveFile->HasWork()) {
             m_pHud->m_bDrawsScene[g_phFrameIndex] = false;
-            fsmMachine_SetNextState(g_pShell, GAME_STATE_LOADING);
+            g_pShell->SetNextState(GAME_STATE_LOADING);
         }
         return;
     }
@@ -563,7 +563,7 @@ void pongFrontendContext::UpdateMovie() {
 
 void pongFrontendContext::RunCommands() {
     if (m_pHud->IsAttractModeDue()) {
-        fsmMachine_SetNextState(g_pShell, GAME_STATE_ATTRACT);
+        g_pShell->SetNextState(GAME_STATE_ATTRACT);
         StartTransition();
     } else if (m_pHud->TakeCommand("GLOBAL_SHOW_LEADERBOARD")) {
         g_pLiveManager->m_statsReadMode = pongLiveManager::kExhibitionStats;
@@ -579,10 +579,10 @@ void pongFrontendContext::RunCommands() {
         m_pStats->Show(g_pInputDataMgr->m_activeIndex);
         GetContextManager()->RequestPush(m_pStats);
     } else if (m_pHud->TakeCommand("GLOBAL_ROLL_CREDITS")) {
-        fsmMachine_SetNextState(g_pShell, GAME_STATE_CREDITS);
+        g_pShell->SetNextState(GAME_STATE_CREDITS);
     } else if (m_pHud->TakeCommand("GLOBAL_SHOW_CHAR_VIEWER")) {
         g_pInputDataMgr->m_activeIndex = m_pHud->m_controllers[0];
-        fsmMachine_SetNextState(g_pShell, GAME_STATE_CHAR_VIEW);
+        g_pShell->SetNextState(GAME_STATE_CHAR_VIEW);
         StartTransition();
     } else if (m_pHud->TakeCommand("GLOBAL_SHOW_ACHIEVEMENTS")) {
         ShowAchievements();

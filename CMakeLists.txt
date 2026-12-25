@@ -121,7 +121,6 @@ set(SOURCES
     src/rage/audio/aud_control_group.cpp
     src/rage/audio/aud_control_manager.cpp
     src/rage/audio/aud_voice.cpp
-    src/rage/core/fsm_machine.cpp
     src/rage/core/archives.cpp
     src/rage/core/main.cpp
     src/rage/core/sys_param.cpp

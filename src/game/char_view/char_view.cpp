@@ -351,7 +351,7 @@ void pongCharViewContext::Enter() {
 
 /** pongCharViewContext::Leave @ 0x8230C400 | size: 0x8C */
 void pongCharViewContext::Leave() {
-    fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
+    g_pShell->SetNextState(GAME_STATE_FRONTEND);
     StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
 }
 
@@ -685,7 +685,7 @@ void pongCharViewState::onEnterState(int previousState) {
         break;
     default:
         rage_DebugLog("Entering character viewer state from invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
+                      m_pMachine->GetStateName(previousState), previousState);
         break;
     }
 }
@@ -706,7 +706,7 @@ void pongCharViewState::onExitState(int nextState) {
         break;
     default:
         rage_DebugLog("Exiting character viewer state to invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
+                      m_pMachine->GetStateName(nextState), nextState);
         break;
     }
 }

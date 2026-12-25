@@ -219,9 +219,6 @@ protected:
     }
 };
 
-// Name of a state of the machine, "UNKNOWN" for an invalid index. @ 0x822228B8
-const char* fsmMachine_GetStateName(void* machine, uint32_t stateIndex);
-
 // Indices of the game's top-level states. 0x822BE268 creates them in this
 // order; the numbers follow from the transitions (legals is entered from 3 and
 // is itself 4, a dialog can cover 5 to 11 and 13).
