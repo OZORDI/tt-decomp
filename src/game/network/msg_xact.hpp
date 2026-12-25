@@ -247,7 +247,7 @@ struct CategoryData {
     InstanceLimit m_limit;           // +0x00
     uint16_t      m_parentCategory;  // +0x06  kInvalidIndex for none
     uint8_t       m_volume;          // +0x08
-    uint8_t       m_flags;           // +0x09
+    uint8_t       m_flags;           // +0x09  bit 0: background music
 };
 
 // Start of the settings file. The offsets count from here.
@@ -520,7 +520,7 @@ struct GlobalSettings {
     uint8_t             GetLimitBehavior(uint16_t category);         // [5]  @ 0x8244B5F0
     uint16_t            GetParentCategory(uint16_t category);        // [6]  @ 0x8244B628
     uint8_t             GetCategoryFileVolume(uint16_t category);    // [7]  @ 0x8244B658
-    bool                HasCategoryFlag0(uint16_t category);         // [8]  @ 0x8244B758
+    bool                IsBackgroundMusic(uint16_t category);        // [8]  @ 0x8244B758
     uint16_t            GetCategoryIndex(const NameEntry* entry);    // [9]  @ 0x8244B688
     uint16_t            GetVariableIndex(const NameEntry* entry);    // [10] @ 0x8244B6F0
     const GlobalSettingsHeader* GetHeader();                         // [11] @ 0x8244B380

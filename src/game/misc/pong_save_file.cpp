@@ -52,8 +52,8 @@ struct pongSaveFile::Question {
 namespace {
 
 enum DialogAnswer : int32_t {
-    ANSWER_1 = 1,       // for the first button, "choose a device" in most dialogs here
-    ANSWER_3 = 3,       // for the third, "try again"
+    ANSWER_FIRST_BUTTON = 1,    // "choose a device" in most dialogs here
+    ANSWER_THIRD_BUTTON = 3,    // "try again"
 };
 
 constexpr int kBufferSize = 0x4000;
@@ -551,9 +551,9 @@ void pongSaveFile::TellGuest(int slot) {
 
 /** pongSaveFile::OnNotFoundAnswer @ 0x821C6108 | size: 0x38 */
 void pongSaveFile::OnNotFoundAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_answer == ANSWER_3) {
+    } else if (g_pDialogManager->m_answer == ANSWER_THIRD_BUTTON) {
         file->StartFind();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -562,7 +562,7 @@ void pongSaveFile::OnNotFoundAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnChooseToLoadAnswer @ 0x821C62F0 | size: 0x30 */
 void pongSaveFile::OnChooseToLoadAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
         file->StartChooseToLoad();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -571,9 +571,9 @@ void pongSaveFile::OnChooseToLoadAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnLoadProblemAnswer @ 0x821C6BC0 | size: 0x38 */
 void pongSaveFile::OnLoadProblemAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_answer == ANSWER_3) {
+    } else if (g_pDialogManager->m_answer == ANSWER_THIRD_BUTTON) {
         file->StartChooseToLoad();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -588,7 +588,7 @@ void pongSaveFile::OnSavedSeen(pongSaveFile* file) {
 
 /** pongSaveFile::OnChooseToSaveAnswer @ 0x821C70F8 | size: 0x30 */
 void pongSaveFile::OnChooseToSaveAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
         file->StartChooseToSave();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -597,9 +597,9 @@ void pongSaveFile::OnChooseToSaveAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnDeviceLostAnswer @ 0x821C72E8 | size: 0x38 */
 void pongSaveFile::OnDeviceLostAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_answer == ANSWER_3) {
+    } else if (g_pDialogManager->m_answer == ANSWER_THIRD_BUTTON) {
         file->StartSearch();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -608,9 +608,9 @@ void pongSaveFile::OnDeviceLostAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnOverwriteAnswer @ 0x821C74C8 | size: 0x68 */
 void pongSaveFile::OnOverwriteAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_answer == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_FIRST_BUTTON) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_answer == ANSWER_3) {
+    } else if (g_pDialogManager->m_answer == ANSWER_THIRD_BUTTON) {
         file->StartSave(g_saveGameUsers[file->m_currentSlot].GetDevice() != 0, true);
     } else {
         file->m_operation = OPERATION_NONE;

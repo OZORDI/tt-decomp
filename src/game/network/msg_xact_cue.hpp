@@ -247,7 +247,7 @@ struct Sound {
     bool     LoopsForever();                             // @ 0x82454158
     bool     IsLooping();                                // @ 0x824541C0
     int32_t  GetTimeToLoopEnd();                         // @ 0x82454228
-    bool     PlaysEventType3();                  // @ 0x82454B38
+    bool     PlaysWaveVariation();                  // @ 0x82454B38
     ScheduledMarker* FindUpcomingMarker(bool takeFirst, uint32_t minMarker,
                                         uint32_t maxMarker);  // @ 0x82454BE0
     TrackData* GetTrackData(uint8_t index);              // @ 0x82455708
@@ -482,7 +482,7 @@ enum LeaveMode : uint32_t {
     kLeaveAtMarker     = 1,  // the first one in range
     kLeaveAtRandomMarker = 2,
     kLeaveAtSoundEnd   = 3,
-    kLeaveAtSoundEnd4  = 4,  // like 3, but a sound that loops forever is left at once
+    kLeaveAtSoundEndIfFinite = 4,  // like 3, but a sound that loops forever is left at once
 };
 
 struct TransitionCue : Cue {

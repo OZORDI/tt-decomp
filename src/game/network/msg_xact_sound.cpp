@@ -636,8 +636,8 @@ int32_t Sound::GetTimeToLoopEnd() {
     return IsLooping() ? CallSlot<int32_t>(FirstTrack()->m_pWave->m_pPlayEvent, kPlayEventGetTimeToLoopEnd) : 0;
 }
 
-/** Sound::PlaysEventType3 @ 0x82454B38 | size: 0x40 */
-bool Sound::PlaysEventType3() {
+/** Sound::PlaysWaveVariation @ 0x82454B38 | size: 0x40 */
+bool Sound::PlaysWaveVariation() {
     Track* track = FirstTrack();
     if (track == nullptr) {
         return false;

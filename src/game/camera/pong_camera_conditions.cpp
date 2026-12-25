@@ -1232,116 +1232,116 @@ bool MatchAlmostFarApartB(EventQuery* query, gdTimeline* timeline, float, float 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Current camera state (registered without names)
+// Choice of the camera graph: the node that was picked
 // ─────────────────────────────────────────────────────────────────────────────
 
 // @ 0x821F7E28
-bool MatchCameraState0(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceOne(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 0;
 }
 
 // @ 0x821F7E40
-bool MatchCameraState1(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceTwo(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 1;
 }
 
 // @ 0x821F7E60
-bool MatchCameraState2(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceThree(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 2;
 }
 
 // @ 0x821F7E80
-bool MatchCameraState3(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceFour(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 3;
 }
 
 // @ 0x821F7EA0
-bool MatchCameraState4(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceFive(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 4;
 }
 
 // @ 0x821F7EC0
-bool MatchCameraState5(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceSix(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 5;
 }
 
 // @ 0x821F7EE0
-bool MatchCameraState6(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceSeven(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 6;
 }
 
 // @ 0x821F7F00
-bool MatchCameraState7(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceEight(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 7;
 }
 
 // @ 0x821F7F20
-bool MatchCameraState8(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceNine(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 8;
 }
 
 // @ 0x821F7F40
-bool MatchCameraState9(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceTen(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 9;
 }
 
 // @ 0x821F7F60
-bool MatchCameraState10(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceEleven(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 10;
 }
 
 // @ 0x821F7F80
-bool MatchCameraState11(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceTwelve(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 11;
 }
 
 // @ 0x821F7FA0
-bool MatchCameraState12(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceThirteen(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 12;
 }
 
 // @ 0x821F7FC0
-bool MatchCameraState13(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceFourteen(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 13;
 }
 
 // @ 0x821F7FE0
-bool MatchCameraState14(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceFifteen(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 14;
 }
 
 // @ 0x821F8000
-bool MatchCameraState15(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceSixteen(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 15;
 }
 
 // @ 0x821F8020
-bool MatchCameraState16(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceSeventeen(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 16;
 }
 
 // @ 0x821F8040
-bool MatchCameraState17(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceEighteen(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 17;
 }
 
 // @ 0x821F8060
-bool MatchCameraState18(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceNineteen(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 18;
 }
 
 // @ 0x821F8080
-bool MatchCameraState19(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceTwenty(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 19;
 }
 
 // @ 0x821F80A0
-bool MatchCameraState20(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceTwentyOne(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 20;
 }
 
 // @ 0x821F80C0
-bool MatchCameraState21(EventQuery*, gdTimeline*, float, float) {
+bool MatchChoiceTwentyTwo(EventQuery*, gdTimeline*, float, float) {
     return g_cameraState == 21;
 }
 

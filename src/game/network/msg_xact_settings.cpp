@@ -80,8 +80,8 @@ uint8_t GlobalSettings::GetCategoryFileVolume(uint16_t category) {
     return Category(this, category)->m_volume;
 }
 
-/** GlobalSettings::HasCategoryFlag0 @ 0x8244B758 | size: 0x48 */
-bool GlobalSettings::HasCategoryFlag0(uint16_t category) {
+/** GlobalSettings::IsBackgroundMusic @ 0x8244B758 | size: 0x48 */
+bool GlobalSettings::IsBackgroundMusic(uint16_t category) {
     return (Category(this, category)->m_flags & 1) != 0;
 }
 
