@@ -82,7 +82,7 @@ private:
 
     int32_t m_count = 0;        // +0x00
     uint64_t m_setFields = 0;   // +0x04  bit n: field n has a value
-    uint8_t m_fields[0xF4];     // +0x0C
+    uint8_t m_packedFields[0xF4];   // +0x0C  the fields, one behind the other
 };
 #pragma pack(pop)
 static_assert(sizeof(rlSchema) == 0x100, "wrong rlSchema layout");
