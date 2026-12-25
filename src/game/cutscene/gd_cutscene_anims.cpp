@@ -41,8 +41,9 @@ const CommandLineOption g_noCutSceneDebugOption = {"nocsdebug", nullptr, {}};
 // with two characters uses it to give the second one a different animation.
 char g_lastCharacterAnimation[64];
 
-// @ 0x8262F660  animation files by name. The original has its own copy of Insert (0x82346B28), AllocateBuckets
-// (0x82346C60) and Rehash (0x82346D00) for this map.
+// @ 0x8262F660  animation files by name. The original has its own copy of Insert (0x82346B28), Rehash (0x82346D00)
+// and AllocateBuckets for this map.
+// AllocateBuckets @ 0x82346C60 | size: 0xA0
 rage::atMap<const char*, XmlTree*> g_cutSceneAnimations;
 
 bool IsEmpty(const char* text) {
@@ -573,7 +574,7 @@ XmlTree* const* FindCutSceneAnimation(const char* fileName) {
     return g_cutSceneAnimations.Find(fileName);
 }
 
-/** CreateCutSceneAnimations @ 0x82346C60 | size: 0xA0 (was xe_6C60) */
+/** Expanded inline in the original, where the caller calls AllocateBuckets (0x82346C60). */
 void CreateCutSceneAnimations(int bucketCount) {
     g_cutSceneAnimations.AllocateBuckets(static_cast<uint16_t>(bucketCount));
 }
