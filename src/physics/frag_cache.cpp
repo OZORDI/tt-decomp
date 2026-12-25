@@ -202,13 +202,12 @@ int fragCache::CountAvailable() const {
 /**
  * How much an instance counts for a camera: less the farther away it is, nothing from 1 / distanceScale on, and up to
  * twice as much in front of the camera as behind it. A larger instance counts less.
- * The original takes the length of the vector from an estimate that it refines, so its last bits differ.
  * fragInst_GetWeight @ 0x82121328 (was pongCreatureInst_1328_2hr) | size: 0x15C
  */
 static float fragInst_GetWeight(const fragInst* inst, float distanceScale, bool /*unused*/,
                                 const phMat44* const* camera, bool /*unused2*/) {
     const phVec4 position = phTransformPoint(**camera, inst->m_viewCenter);
-    const float distance = sqrtf(phDot3(position, position));
+    const float distance = phLengthFromSquare(phDot3(position, position));
     float share = distance * distanceScale;
     if (share > 1.0f) {
         share = 1.0f;

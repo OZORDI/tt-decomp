@@ -539,7 +539,7 @@ phPointConstraint* phContactGroups::AddPointConstraint(const phVec4* target, con
     constraint->m_part[0] = 0;
     phInst_ToPartSpace(constraint, point, instance, 0, &constraint->m_localPoint);
     constraint->m_pInst[1] = 0;
-    constraint->m_length = sqrtf(phDot3(difference, difference));
+    constraint->m_length = phLengthFromSquare(phDot3(difference, difference));
     constraint->m_target = *target;
     constraint->m_part[1] = 0;
     constraint->m_lastTarget = *target;

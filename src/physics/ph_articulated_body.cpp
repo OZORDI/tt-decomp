@@ -337,7 +337,7 @@ void phArticulatedBody::UpdatePositions(float timeStep) {
         }
 
         const float speed = sqrtf(speedSq);
-        alignas(16) const phVec4 axis = spin * (1.0f / speed);
+        alignas(16) const phVec4 axis = phDivide3(spin, speed);
         alignas(16) phMat44 rotation;
         BuildRotation(&rotation, &axis, speed * timeStep);
         Matrix_MultiplyColumns(&rotation, &link->m_matrix);

@@ -405,7 +405,7 @@ void phBox_CutSpherePath(float t, int face, const phVec4* half, float radius, ph
     const float startC = Lanes(*half)[c] - fabsf(start[c]);
     const float endB = Lanes(*half)[b] - fabsf(end[b]);
     const float endC = Lanes(*half)[c] - fabsf(end[c]);
-    if (sqrtf(phDot3(length, length)) >
+    if (phLengthFromSquare(phDot3(length, length)) >
         fabsf(startC * startC + startB * startB - (endC * endC + endB * endB))) {
         *outFeature = PH_POLYGON_EDGE;
         for (int edge = 0; edge < 12; edge++) {

@@ -253,7 +253,7 @@ void phCollider::Rotate(const phVec4* turn) {
     const float angleSq = phDot3(*turn, *turn);
     if (angleSq > FLT_MIN) {
         const float angle = sqrtf(angleSq);
-        alignas(16) const phVec4 axis = *turn * (1.0f / angle);
+        alignas(16) const phVec4 axis = phDivide3(*turn, angle);
         alignas(16) phMat44 rotation;
         Matrix_FromUnitAxisAngle(&rotation, &axis.x, angle);
         Matrix_MultiplyColumns(&m_matrix, &rotation);
@@ -321,7 +321,7 @@ void phCollider::ApplyPushAndTurn() {
     if (angleSq > kMinTurnSq) {
         m_lastTurn = m_turn;
         const float angle = sqrtf(angleSq);
-        m_turn = m_turn * (1.0f / angle);
+        m_turn = phDivide3(m_turn, angle);
         alignas(16) phMat44 rotation;
         Matrix_FromUnitAxisAngle(&rotation, &m_turn.x, angle);
         Matrix_MultiplyColumns(&m_matrix, &rotation);

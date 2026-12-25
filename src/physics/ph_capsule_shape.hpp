@@ -261,7 +261,7 @@ inline bool phCapsule_TestSphere(const Capsule* capsule, const phVec4* center, f
         float distance = 0.0f;
         if (distanceSq > 1e-12f) {
             distance = sqrtf(distanceSq);
-            normal = phScale3(relative, 1.0f / distance);
+            normal = phDivide3(relative, distance);
         }
         const float depth = reach - distance;
         phSegmentHit_SetCommon(hit, 0.0f, depth, part, phCapsuleTraits<Capsule>::HitMaterial(capsule), depth < radius);
@@ -318,7 +318,7 @@ inline bool phCapsule_TestMovingSphere(Capsule* capsule, const phVec4* start, co
         if (distanceSq > 1e-12f) {
             const float distance = sqrtf(distanceSq);
             depth = reach - distance;
-            normal = phScale3(relative, 1.0f / distance);
+            normal = phDivide3(relative, distance);
             position = phSubtractScaled(nearest, normal, radius - depth);
         } else {
             // The path crosses the axis: push sideways, at a right angle to it.

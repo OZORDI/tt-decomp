@@ -144,10 +144,11 @@ void clothController_PullBack(const void* self, int vertex, phVec4* positions, c
     if (phDot3(offset, offset) - maxDistance * maxDistance < 0.0f) {
         return;
     }
-    const phVec4 excess = position - (center + phNormalize3(offset) * maxDistance);
-    const float pull    = phGuestPtr<const phVec4>(controller->m_pPullFactors)[vertex].x / sqrtf(phDot3(excess, excess)) +
-                       phGuestPtr<const phVec4>(controller->m_pPullOffsets)[vertex].x;
-    position = position - excess * (pull < 1.0f ? pull : 1.0f);
+    const phVec4 excess = position - phAddScaled(center, phNormalize3(offset), maxDistance);
+    const float pull    = fmaf(phEstimateReciprocalRoot(phDot3(excess, excess)),
+                               phGuestPtr<const phVec4>(controller->m_pPullFactors)[vertex].x,
+                               phGuestPtr<const phVec4>(controller->m_pPullOffsets)[vertex].x);
+    position = phSubtractScaled(position, excess, pull < 1.0f ? pull : 1.0f);
 }
 
 /** clothController_MoveFixedPoints @ 0x823D8A20 | size: 0x180 (was lvlTable_8A20_h) */

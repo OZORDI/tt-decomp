@@ -29,7 +29,7 @@ static const uint16_t kFaceNeighbors[6][4] = {
 /** Slot 37 @ 0x822A78D0 | size: 0x130. Rebuilds the box and both radii from the size and centroid. */
 void phBoundBox::CalculateExtents() {
     const phVec4 halfSize = m_size * 0.5f;
-    m_radiusAboutCentroid = sqrtf(phDot3(halfSize, halfSize));
+    m_radiusAboutCentroid = phLengthFromSquare(phDot3(halfSize, halfSize));
     m_boxMax = halfSize + m_centroidOffset;
     m_boxMin = (phSplat(0.0f) - halfSize) + m_centroidOffset;
 

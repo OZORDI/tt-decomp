@@ -43,7 +43,7 @@ void phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vert
     if (polygon->m_vertex[3] != 0) {
         const phVec4& v3 = vertices[polygon->m_vertex[3]];
         const phVec4 cross = phCross3(v0 - v3, v2 - v3);
-        area += 0.5f * sqrtf(phDot3(cross, cross));
+        area = fmaf(phLengthFromSquare(phDot3(cross, cross)), 0.5f, area);
     }
     polygon->m_area = area;
     phPolygon_SetMaterialIndex(polygon, material);

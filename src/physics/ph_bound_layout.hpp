@@ -123,9 +123,9 @@ inline phVec4 phDivide3(const phVec4& v, float divisor) {
     return phScale(v, {reciprocal, reciprocal, reciprocal, fmaf(estimate, -(estimate * divisor), estimate)});
 }
 
-/** The estimate that the vector code starts from, rounded once; 0 for 0. The console's own has fewer correct bits. */
+/** 1 / sqrt(value) rounded once, for the estimate of the vector unit. The console's own has fewer correct bits. */
 inline float phEstimateReciprocalRoot(float value) {
-    return value == 0.0f ? 0.0f : static_cast<float>(1.0 / sqrt(static_cast<double>(value)));
+    return static_cast<float>(1.0 / sqrt(static_cast<double>(value)));
 }
 
 /**
@@ -133,9 +133,14 @@ inline float phEstimateReciprocalRoot(float value) {
  * products are not rounded before they are added. If lengthSq is out of range, the result is not a number.
  */
 inline float phReciprocalLength(float lengthSq) {
-    const float estimate = phEstimateReciprocalRoot(lengthSq);
+    const float estimate = lengthSq == 0.0f ? 0.0f : phEstimateReciprocalRoot(lengthSq);
     const float error = -fmaf(lengthSq, estimate * estimate, -1.0f);
     return fmaf(error, 0.5f * estimate, estimate);
+}
+
+/** The length for its square, as the vector code computes it. */
+inline float phLengthFromSquare(float lengthSq) {
+    return lengthSq * phReciprocalLength(lengthSq);
 }
 
 /** v / |v|, all four lanes scaled by the 3D length. A zero vector stays zero. */
@@ -143,7 +148,7 @@ inline phVec4 phNormalize3(const phVec4& v) {
     const float lengthSq = phDot3(v, v);
     const float scale = phReciprocalLength(lengthSq);
     // The constants 0x825CB7C0 and 0x825CB7D0 have 0 as w, so the estimate stays as it is there.
-    const float estimate = phEstimateReciprocalRoot(lengthSq);
+    const float estimate = lengthSq == 0.0f ? 0.0f : phEstimateReciprocalRoot(lengthSq);
     return phScale(v, {scale, scale, scale, fmaf(-(lengthSq * (estimate * estimate)), 0.0f, estimate)});
 }
 

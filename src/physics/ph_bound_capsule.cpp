@@ -64,7 +64,7 @@ void phBoundCapsule::UpdateWorldSpace(const phMat44* matrix) {
     m_worldEndA = phTransformPoint(*matrix, endA);
     m_worldEndB = phTransformPoint(*matrix, endB);
     const phVec4 axis = m_worldEndB - m_worldEndA;
-    m_worldAxis = axis * (1.0f / sqrtf(phDot3(axis, axis)));
+    m_worldAxis = axis * phEstimateReciprocalRoot(phDot3(axis, axis));
 }
 
 /** Slot 18 @ 0x822A32B8 | size: 0x1D4 */

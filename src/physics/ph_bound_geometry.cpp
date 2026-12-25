@@ -194,7 +194,7 @@ void phBoundGeometry::CalculateExtents() {
     ComputeSphereAndBox(&center, &m_radiusAboutCentroid, &m_boxMin, &m_boxMax);
     m_centroidOffset = center;
     m_hasCentroidOffset = phAnyNonZero3(center);
-    m_radiusAboutOrigin = m_radiusAboutCentroid + sqrtf(phDot3(center, center));
+    m_radiusAboutOrigin = m_radiusAboutCentroid + phLengthFromSquare(phDot3(center, center));
 }
 
 /** Slot 6 @ 0x82293D88 | size: 0x84 */
@@ -299,7 +299,7 @@ void phBoundPolyhedron::CalculateCenter(phVec4* outCenter) const {
         *outCenter = *outCenter + middle * weight;
         total += weight;
     }
-    *outCenter = *outCenter * (1.0f / total);
+    *outCenter = phDivide3(*outCenter, total);
     outCenter->w = 0.0f;
 }
 

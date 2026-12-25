@@ -55,7 +55,7 @@ void phBound::CenterOnBox() {
     m_hasCentroidOffset = phAnyNonZero3(center);
 
     const phVec4 halfDiagonal = center - boxMax;
-    m_radiusAboutCentroid = sqrtf(phDot3(halfDiagonal, halfDiagonal));
+    m_radiusAboutCentroid = phLengthFromSquare(phDot3(halfDiagonal, halfDiagonal));
 
     const phVec4 farCorner = {
         phSelect(fabsf(boxMax.x) - fabsf(boxMin.x), fabsf(boxMax.x), fabsf(boxMin.x)),

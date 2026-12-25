@@ -361,7 +361,7 @@ void phBoundRibbon::CalculateExtents() {
                     &m_boxMax);
     SetCentroidOffset(&center);
     m_radiusAboutOrigin =
-        sqrtf(phDot3(m_centroidOffset, m_centroidOffset)) + m_radiusAboutCentroid;
+        phLengthFromSquare(phDot3(m_centroidOffset, m_centroidOffset)) + m_radiusAboutCentroid;
 
     m_levelCount = 0;
     while ((1 << m_levelCount) < m_pointsPerCurve * 4 - 4) {

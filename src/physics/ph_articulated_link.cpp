@@ -114,7 +114,7 @@ void phArticulatedLink::Rotate(const phVec4* rotation) {
         return;
     }
     const float angle = sqrtf(angleSq);
-    axis = axis * (1.0f / angle);
+    axis = phDivide3(axis, angle);
     phTranspose3(&m_matrix);
     alignas(16) phMat44 turn;
     Matrix_FromUnitAxisAngle(&turn, &axis.x, angle);

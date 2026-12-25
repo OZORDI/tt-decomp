@@ -38,7 +38,7 @@ void phBoundTaperedCapsule::UpdateWorldSpace(const phMat44* matrix) {
     m_worldEndA = phTransformPoint(*matrix, endA);
     m_worldEndB = phTransformPoint(*matrix, endB);
     const phVec4 axis = m_worldEndB - m_worldEndA;
-    m_worldAxis = axis * (1.0f / sqrtf(phDot3(axis, axis)));
+    m_worldAxis = axis * phEstimateReciprocalRoot(phDot3(axis, axis));
 }
 
 /** Slot 9 @ 0x8233AD38 | size: 0x10 */
@@ -208,7 +208,7 @@ bool phBoundTaperedCapsule::TestSegment(const phSegment* segment, phSegmentHit* 
         if (phDot3(normal, travelled) > 0.0f) {
             return false;  // on the way out
         }
-        normal = normal * (1.0f / sqrtf(phDot3(normal, normal)));
+        normal = normal * phEstimateReciprocalRoot(phDot3(normal, normal));
         const float behind = phDot3(position - segment->end, normal);
         phSegmentHit_SetCommon(hit, t, phSelect(-behind, 0.0f, behind), static_cast<uint16_t>(part), 0, 1);
         hit->m_position = position;
@@ -325,7 +325,7 @@ bool phBoundTaperedCapsule::TestWorldSphere(const phVec4* center, float radius, 
         const float lean = part.beforeSide ? 0.0f : m_taperSine.x;
         const float depth = part.reach - distance * (part.beforeSide ? 1.0f : m_taperCosine.x);
         phVec4 normal = phAddScaled(*center - onAxis, m_worldAxis, distance * lean);
-        normal = normal * (1.0f / sqrtf(phDot3(normal, normal)));
+        normal = normal * phEstimateReciprocalRoot(phDot3(normal, normal));
         phSegmentHit_SetCommon(hit, 0.0f, depth, 0xFFFF, 0, depth < radius);
         hit->m_position = phSubtractScaled(*center, normal, radius - depth);
         hit->m_normal = normal;
@@ -352,7 +352,7 @@ bool phBoundTaperedCapsule::TestWorldSphereVec(const phVec4* center, phVec4* out
     const float lean = part.beforeSide ? 0.0f : m_taperSine.x;
     const float depth = part.reach - distance * (part.beforeSide ? 1.0f : m_taperCosine.x);
     phVec4 normal = phAddScaled(*center - onAxis, m_worldAxis, lean * distance);
-    normal = normal * (1.0f / sqrtf(phDot3(normal, normal)));
+    normal = normal * phEstimateReciprocalRoot(phDot3(normal, normal));
     *outPosition = phSubtractScaled(*center, normal, radius->x - depth);
     *outNormal = normal;
     *outDepth = {depth, depth, depth, m_radiusA.w};
