@@ -80,8 +80,8 @@ void pongCutScenePlayer::Process(const pongMessage* message) {
 // pongCutSceneManager
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Inlined in the original. */
-pongCutSceneManager::pongCutSceneManager() = default;
+/** Expanded inline in the original. */
+pongCutSceneManager::pongCutSceneManager() {}
 
 /** pongCutSceneManager::~pongCutSceneManager @ 0x823479F8 | size: 0x74 */
 pongCutSceneManager::~pongCutSceneManager() {
