@@ -261,7 +261,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
             if (pPlayer == nullptr || !pShadowMap->m_bCastsShadow[i][g_phFrameCounter]) {
                 continue;
             }
-            rage::cmMatrix34 matrix = *g_pGameData->m_pPlayerMatrices[i];
+            rage::Matrix34 matrix = *g_pGameData->m_pPlayerMatrices[i];
             pongCreature* const pCreature = pPlayer->m_creature;
             Matrix_PostMultiply(&matrix, &m_mirror);
             if (!isFloor) {

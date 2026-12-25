@@ -20,7 +20,7 @@ public:
 
     rage::cmVec4 m_lookAtPos;                           // +0x10  "m_lookAtPos"
     /** Its translation is "m_pos_d", where the light is. The axes are not read. */
-    rage::cmMatrix34 m_matrix = {{{1.0f, 0.0f, 0.0f, 0.0f},
+    rage::Matrix34 m_matrix = {{{1.0f, 0.0f, 0.0f, 0.0f},
                                   {0.0f, 1.0f, 0.0f, 0.0f},
                                   {0.0f, 0.0f, 1.0f, 0.0f},
                                   {0.0f, 9.4f, 0.0f, 0.0f}}};       // +0x20

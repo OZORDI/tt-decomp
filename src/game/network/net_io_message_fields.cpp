@@ -24,12 +24,12 @@ constexpr uint32_t kReliableFlag = 0x8000;
 constexpr uint32_t kBroadcastFlag = 0x4000;
 constexpr uint32_t kMessageTypeMask = 0x3FFF;
 
-bool HasHeader(const netBitBuffer& buffer) {
+bool HasHeader(const datBitBuffer& buffer) {
     return ((buffer.m_numBits + 7) & ~7) >= kHeaderBits;
 }
 
 // Reads one 16-bit header field without moving the read cursor.
-uint32_t PeekHeaderField(netBitBuffer& buffer, int fieldBit) {
+uint32_t PeekHeaderField(datBitBuffer& buffer, int fieldBit) {
     uint32_t field = 0;
     const int savedCursor = buffer.m_readBit;
     buffer.m_readBit = fieldBit;
@@ -39,20 +39,20 @@ uint32_t PeekHeaderField(netBitBuffer& buffer, int fieldBit) {
 }
 
 // Overwrites one 16-bit header field without moving the write cursor.
-void PokeHeaderField(netBitBuffer& buffer, int fieldBit, uint32_t field) {
+void PokeHeaderField(datBitBuffer& buffer, int fieldBit, uint32_t field) {
     const int savedCursor = buffer.m_writeBit;
     buffer.m_writeBit = fieldBit;
     buffer.WriteUnsigned(field, kHeaderFieldBits);
     buffer.m_writeBit = savedCursor;
 }
 
-void UpdateByteLength(netBitBuffer& buffer) {
+void UpdateByteLength(datBitBuffer& buffer) {
     const int byteLength = (buffer.m_numBits + 7) >> 3;
     buffer.EnsureHeader();
     PokeHeaderField(buffer, kByteLengthBit, static_cast<uint32_t>(byteLength));
 }
 
-void SetHeaderFlag(netBitBuffer& buffer, uint32_t flagMask, bool flag) {
+void SetHeaderFlag(datBitBuffer& buffer, uint32_t flagMask, bool flag) {
     buffer.EnsureHeader();
     const uint32_t field = PeekHeaderField(buffer, kFlagsBit);
     PokeHeaderField(buffer, kFlagsBit, flag ? field | flagMask : field & ~flagMask);
@@ -65,12 +65,12 @@ void SetHeaderFlag(netBitBuffer& buffer, uint32_t flagMask, bool flag) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * netBitBuffer::EnsureHeader @ 0x82238AE0 | size: 0xA0
+ * datBitBuffer::EnsureHeader @ 0x82238AE0 | size: 0xA0
  *
  * Writes a default header into an empty buffer that has a size limit, and
  * places the read cursor behind it.
  */
-void netBitBuffer::EnsureHeader() {
+void datBitBuffer::EnsureHeader() {
     if (m_maxBits <= 0 || ((m_numBits + 7) & ~7) != 0) {
         return;
     }
@@ -82,53 +82,53 @@ void netBitBuffer::EnsureHeader() {
     }
 }
 
-/** netBitBuffer::SetMessageType @ 0x822386F0 | size: 0x68 */
-void netBitBuffer::SetMessageType(uint16_t value) {
+/** datBitBuffer::SetMessageType @ 0x822386F0 | size: 0x68 */
+void datBitBuffer::SetMessageType(uint16_t value) {
     EnsureHeader();
     const uint32_t field = PeekHeaderField(*this, kFlagsBit);
     PokeHeaderField(*this, kFlagsBit, (field & ~kMessageTypeMask) | (value & kMessageTypeMask));
 }
 
-/** netBitBuffer::GetMessageType @ 0x82238758 | size: 0x7C */
-uint16_t netBitBuffer::GetMessageType() {
+/** datBitBuffer::GetMessageType @ 0x82238758 | size: 0x7C */
+uint16_t datBitBuffer::GetMessageType() {
     if (!HasHeader(*this)) {
         return kMessageTypeMask;
     }
     return static_cast<uint16_t>(PeekHeaderField(*this, kFlagsBit) & kMessageTypeMask);
 }
 
-/** netBitBuffer::GetHeaderByteLength @ 0x822387D8 | size: 0x70 */
-uint32_t netBitBuffer::GetHeaderByteLength() {
+/** datBitBuffer::GetHeaderByteLength @ 0x822387D8 | size: 0x70 */
+uint32_t datBitBuffer::GetHeaderByteLength() {
     return HasHeader(*this) ? PeekHeaderField(*this, kByteLengthBit) : 0;
 }
 
-void netBitBuffer::SetHeaderSequence(uint16_t sequence) {
+void datBitBuffer::SetHeaderSequence(uint16_t sequence) {
     EnsureHeader();
     PokeHeaderField(*this, kSequenceBit, sequence);
 }
 
-/** netBitBuffer::GetHeaderSequence @ 0x82238848 | size: 0x74 */
-uint16_t netBitBuffer::GetHeaderSequence() {
+/** datBitBuffer::GetHeaderSequence @ 0x82238848 | size: 0x74 */
+uint16_t datBitBuffer::GetHeaderSequence() {
     return HasHeader(*this) ? static_cast<uint16_t>(PeekHeaderField(*this, kSequenceBit)) : 0;
 }
 
-/** netBitBuffer::SetHeaderReliable @ 0x822388C0 | size: 0x80 */
-void netBitBuffer::SetHeaderReliable(bool isReliable) {
+/** datBitBuffer::SetHeaderReliable @ 0x822388C0 | size: 0x80 */
+void datBitBuffer::SetHeaderReliable(bool isReliable) {
     SetHeaderFlag(*this, kReliableFlag, isReliable);
 }
 
-/** netBitBuffer::IsHeaderReliable @ 0x82238940 | size: 0x8C */
-bool netBitBuffer::IsHeaderReliable() {
+/** datBitBuffer::IsHeaderReliable @ 0x82238940 | size: 0x8C */
+bool datBitBuffer::IsHeaderReliable() {
     return HasHeader(*this) && (PeekHeaderField(*this, kFlagsBit) & kReliableFlag) != 0;
 }
 
-/** netBitBuffer::SetHeaderBroadcast @ 0x822389D0 | size: 0x80 */
-void netBitBuffer::SetHeaderBroadcast(bool isBroadcast) {
+/** datBitBuffer::SetHeaderBroadcast @ 0x822389D0 | size: 0x80 */
+void datBitBuffer::SetHeaderBroadcast(bool isBroadcast) {
     SetHeaderFlag(*this, kBroadcastFlag, isBroadcast);
 }
 
-/** netBitBuffer::IsHeaderBroadcast @ 0x82238A50 | size: 0x8C */
-bool netBitBuffer::IsHeaderBroadcast() {
+/** datBitBuffer::IsHeaderBroadcast @ 0x82238A50 | size: 0x8C */
+bool datBitBuffer::IsHeaderBroadcast() {
     return HasHeader(*this) && (PeekHeaderField(*this, kFlagsBit) & kBroadcastFlag) != 0;
 }
 
@@ -136,40 +136,40 @@ bool netBitBuffer::IsHeaderBroadcast() {
 // Fields
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** netBitBuffer::AppendBytes @ 0x820D67C8 | size: 0x6C */
-int netBitBuffer::AppendBytes(const void* source, int byteCount) {
+/** datBitBuffer::AppendBytes @ 0x820D67C8 | size: 0x6C */
+int datBitBuffer::AppendBytes(const void* source, int byteCount) {
     EnsureHeader();
     const int written = WriteBytes(source, byteCount);
     UpdateByteLength(*this);
     return written;
 }
 
-/** netBitBuffer::AppendUnsigned @ 0x820D6838 | size: 0x6C */
-bool netBitBuffer::AppendUnsigned(uint32_t value, int bitCount) {
+/** datBitBuffer::AppendUnsigned @ 0x820D6838 | size: 0x6C */
+bool datBitBuffer::AppendUnsigned(uint32_t value, int bitCount) {
     EnsureHeader();
     const bool written = WriteUnsigned(value, bitCount);
     UpdateByteLength(*this);
     return written;
 }
 
-/** netBitBuffer::AppendSigned @ 0x820D68A8 | size: 0x6C */
-bool netBitBuffer::AppendSigned(int32_t value, int bitCount) {
+/** datBitBuffer::AppendSigned @ 0x820D68A8 | size: 0x6C */
+bool datBitBuffer::AppendSigned(int32_t value, int bitCount) {
     EnsureHeader();
     const bool written = WriteSigned(value, bitCount);
     UpdateByteLength(*this);
     return written;
 }
 
-/** netBitBuffer::AppendBool @ 0x820D6918 | size: 0x78 */
-bool netBitBuffer::AppendBool(bool value) {
+/** datBitBuffer::AppendBool @ 0x820D6918 | size: 0x78 */
+bool datBitBuffer::AppendBool(bool value) {
     EnsureHeader();
     const bool written = WriteUnsigned(value ? 1 : 0, 1);
     UpdateByteLength(*this);
     return written;
 }
 
-/** netBitBuffer::AppendFloat @ 0x820D6990 | size: 0x68 */
-bool netBitBuffer::AppendFloat(float value) {
+/** datBitBuffer::AppendFloat @ 0x820D6990 | size: 0x68 */
+bool datBitBuffer::AppendFloat(float value) {
     uint32_t bits;
     std::memcpy(&bits, &value, sizeof(bits));
     EnsureHeader();
@@ -178,16 +178,16 @@ bool netBitBuffer::AppendFloat(float value) {
     return written;
 }
 
-/** netBitBuffer::AppendString @ 0x821D9AD8 | size: 0x68 */
-int netBitBuffer::AppendString(const char* text) {
+/** datBitBuffer::AppendString @ 0x821D9AD8 | size: 0x68 */
+int datBitBuffer::AppendString(const char* text) {
     EnsureHeader();
     const int written = WriteString(text);
     UpdateByteLength(*this);
     return written;
 }
 
-/** netBitBuffer::AppendU64 @ 0x823DD1F0 | size: 0x68 */
-bool netBitBuffer::AppendU64(uint64_t value) {
+/** datBitBuffer::AppendU64 @ 0x823DD1F0 | size: 0x68 */
+bool datBitBuffer::AppendU64(uint64_t value) {
     EnsureHeader();
     const bool written = WriteU64(value);
     UpdateByteLength(*this);
@@ -195,7 +195,7 @@ bool netBitBuffer::AppendU64(uint64_t value) {
 }
 
 /** Returns the number of bits written. */
-int netBitBuffer::AppendBits(const void* source, int sourceBit, int bitCount) {
+int datBitBuffer::AppendBits(const void* source, int sourceBit, int bitCount) {
     EnsureHeader();
     const int written = WriteBitRange(source, sourceBit, bitCount);
     UpdateByteLength(*this);

@@ -2,22 +2,41 @@
 
 The effects of the game hold shaders for the graphics chip of the console. They are translated and compiled once, ahead of time, on the machine of each user who has the files of the game. No shader is compiled from source while the game runs.
 
-Never publish the results. The folders `shaders/`, `build_xenos/`, `tools/XenosRecomp/` and `converted/` are ignored by git for that reason.
+Never publish the results. The folders `shaders/`, `build_xenos/` and `converted/` are ignored by git for that reason.
 
 ## What is needed
 
 - The files of the game in `gamefiles/`
 - Xcode with the Metal compiler and the SDKs for the wanted platforms
 - CMake and Python 3
-- XenosRecomp, the translator of the hedge-dev project (MIT license), in `tools/XenosRecomp`, with its submodules
+- The libraries of the translator, see below
 
 ## Steps
 
-1. Apply the changes for this game in `tools/XenosRecomp`: `patch -p1 < ../assets/shaders/xenos_recomp.patch`. The patch was made against the copy this project started with; its exact upstream revision was not recorded, so a newer one may need small corrections by hand.
+1. Put the libraries of the translator into `tools/XenosRecomp/thirdparty`, once.
 2. Build the translator: `cmake -S tools/XenosRecomp -B build_xenos` and `cmake --build build_xenos`.
 3. Make the libraries in the root of the project: `python3 -m tools.assets.shader_library`. With `macos`, `ios` or `simulator` as arguments it makes only these.
 
 The result is `converted/shaders/shaders-macos.metallib`, `shaders-ios.metallib` and `shaders-simulator.metallib`. A compiled shader is used again only if its translated text is the same. The script stops if the translator is older than its sources.
+
+## The tools
+
+|Place|What it is|
+|-|-|
+|`tools/XenosRecomp`|the translator of the hedge-dev project (MIT license, see `LICENSE.md` there), with the changes for this game already in it|
+|`tools/assets/shader_library.py`|takes the shaders out of the effects, translates them and makes the libraries|
+|`tools/assets/shaders/xenos_recomp.patch`|the changes for this game alone, as a record. `patch -R -p1` in `tools/XenosRecomp` takes them out again. The copy this project started with had other changes to the original project before that; its exact revision was not recorded|
+|`tools/assets/shaders/*.py`|the first scripts, which took single shaders apart to study them|
+
+The translator needs these libraries, which are too large for this repository (about 230 MB):
+
+|Folder in `thirdparty`|From|Version used here|
+|-|-|-|
+|`fmt`|https://github.com/fmtlib/fmt|11.0.2|
+|`zstd`|https://github.com/facebook/zstd|1.5.7|
+|`xxHash`|https://github.com/Cyan4973/xxHash|0.8.3|
+|`smol-v`|https://github.com/aras-p/smol-v|not recorded|
+|`dxc-bin`|https://github.com/renderbag/dxc-bin|not recorded|
 
 ## Version
 

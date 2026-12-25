@@ -98,7 +98,7 @@ pongLiveManager::SessionManager::~SessionManager() {
 /** SessionManager::NewGamer [vtable slot 1] @ 0x823A9E88 | size: 0xF8 */
 rage::snGamer* pongLiveManager::SessionManager::NewGamer(const netGamerId& id, const char* name,
                                                          const rage::rlPeerDescriptor& address,
-                                                         const rage::netBitBuffer* data) {
+                                                         const rage::datBitBuffer* data) {
     if (m_pGamerPool->IsEmpty()) {
         return nullptr;
     }
@@ -133,8 +133,11 @@ void pongLiveManager::OnDeleteGamer(pongLiveManager* manager, Gamer* gamer) {
     rage_DebugLog("Freed a remote gamer: (%d,%d) %s", GetSessionNumber(gamer, kMatchSession),
                   GetSessionNumber(gamer, kSpectatorSession), gamer->GetName());
     for (int i = 0; i < rage::snSessionManager::kSessionCount; ++i) {
+        if (GetSessionNumber(gamer, i) == -1) {
+            continue;
+        }
         const int number = GetSessionNumber(gamer, i);
-        if (number >= 0 && number < kMaxNumbers) {
+        if (manager->GetSessionGamer(i, number) != nullptr) {
             manager->m_sessions[i].m_pGamers[number] = nullptr;
         }
     }
@@ -226,7 +229,7 @@ void pongLiveManager::OnJoinRequest(rage::snSession* session, rage::snNotifyJoin
         PongNet::Get()->m_pGameModes->m_pCoordinator->SendLevelConfig(index, number);
     }
     // He is told what we know of him, his number above all.
-    if (const rage::netBitBuffer* const data = gamer->GetData()) {
+    if (const rage::datBitBuffer* const data = gamer->GetData()) {
         request->m_replyData = static_cast<const rage::snGamerData&>(*data);
     }
     rage_DebugLog("NOTIFY_JOIN_REQUEST: %s peerIndex = %d connection = %d charId = %d,%d", gamer->GetName(),
@@ -260,7 +263,7 @@ void pongLiveManager::OnJoined(rage::snSession* session, const rage::snNotifyJoi
 }
 
 /** pongLiveManager::OnPlayerCache @ 0x823B0560 | size: 0x68, called by 0x823B3EF8 */
-void pongLiveManager::OnPlayerCache(void* manager, bool isReceived, int /*connection*/, rage::netBitBuffer* buffer) {
+void pongLiveManager::OnPlayerCache(void* manager, bool isReceived, int /*connection*/, rage::datBitBuffer* buffer) {
     if (isReceived) {
         const PooledMessage<PlayerCacheMessage> message;
         message->Read(*buffer);

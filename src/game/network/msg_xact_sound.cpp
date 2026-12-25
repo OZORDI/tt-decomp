@@ -77,7 +77,7 @@ ScheduledEvent* EventFromLink(ListNode* link) {
 }
 
 uint16_t ReadU16(const uint8_t* data) {
-    return *reinterpret_cast<const uint16_t*>(data);
+    return ReadBigEndian<uint16_t>(data);
 }
 
 // Calls `method` on every track until it fails.
@@ -506,7 +506,7 @@ Result Sound::CreateRpcInstances() {
     }
     Result result = kOk;
     for (uint8_t i = 0; i < count; ++i) {
-        uint16_t* data = m_pEngine->GetRpcData(GetRpcOffset(i));
+        RpcData* data = m_pEngine->GetRpcData(GetRpcOffset(i));
         result = m_pRpcInstances[i].AttachToSound(m_pEngine, this, data);
         if (result < 0) {
             return result;
@@ -518,11 +518,11 @@ Result Sound::CreateRpcInstances() {
 
 /**
  * RpcInstance::Update @ 0x82453078 | size: 0x20
- * Only curves over the variables 1 and 2, which are times, are evaluated on every update.
+ * Only curves over the attack and the release time are evaluated on every update.
  */
 void RpcInstance::Update() {
-    const uint16_t variable = *m_pData;
-    if (variable == 1 || variable == 2) {
+    const uint16_t variable = m_pData->m_variable;
+    if (variable == kVariableAttackTime || variable == kVariableReleaseTime) {
         Evaluate();
     }
 }

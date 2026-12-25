@@ -112,14 +112,14 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
     phVerletCloth_Construct(simulation);
     m_simulation = simulation;
     phVerletCloth_Init(simulation, phGuestPtr<const phVec4>(bound->m_pVertices), bound->m_vertexCount, polygons,
-                       bound->m_polygonCount);
+                       bound->m_NumPolygons);
     simulation->m_keptVelocity = kKeptVelocity;
     {
         AlternateAllocatorScope usesTemporaryMemory;
         m_topology = new rage::phClothTopology();
         phClothTopology_Allocate(m_topology, simulation->m_simulatedCount, simulation->m_edgeCount,
-                                 bound->m_polygonCount);
-        phClothTopology_Build(m_topology, polygons, bound->m_polygonCount);
+                                 bound->m_NumPolygons);
+        phClothTopology_Build(m_topology, polygons, bound->m_NumPolygons);
     }
     MatchPoints();
     {

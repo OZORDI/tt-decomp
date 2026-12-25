@@ -14,7 +14,7 @@
 #include "rage/math/refined_estimate.hpp"
 #include "rage/debug_log.h"
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 using rage::cmVec4;
 
 void Matrix_RotateLocalZ(phMat44* matrix, float angle);       // @ 0x82175D88
@@ -146,9 +146,9 @@ bool LimitCameraPosition(const cmVec4& position, const cmVec4& boxMin, const cmV
 }
 
 /** KeepCameraInHall @ 0x82175E38 | size: 0x300 */
-cmMatrix34 KeepCameraInHall(const cmMatrix34& camera, const boxSides& minSides, const boxSides& maxSides) {
+Matrix34 KeepCameraInHall(const Matrix34& camera, const boxSides& minSides, const boxSides& maxSides) {
     constexpr float kViewDistance = 50.0f;
-    cmMatrix34 result = camera;
+    Matrix34 result = camera;
     const cmVec4* const pRows = camera.m_aRows;
     const cmVec4& position = pRows[3];
 

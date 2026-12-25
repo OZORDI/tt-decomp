@@ -43,7 +43,7 @@ public:
 
     int32_t                  m_slotList;                  // +0x10  which of the lists of the level it uses
     int32_t                  m_boneCount;                 // +0x14
-    rage::cmMatrix34*        m_pFrameMatrices[2];         // +0x18  of the bones, for the frame that is filled and the one that is drawn; owned
+    rage::Matrix34*        m_pFrameMatrices[2];         // +0x18  of the bones, for the frame that is filled and the one that is drawn; owned
     rmcDrawable*             m_pDrawable;                 // +0x20  owned
     AnimSkeleton*            m_pSkeleton;                 // +0x24  owned
     grmShaderFx*             m_pShaders[2];               // +0x28  of the drawable

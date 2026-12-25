@@ -22,7 +22,7 @@
 #include "rage/mesh/msh_mesh.hpp"
 #include "rage/sys_param.hpp"
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 using rage::cmVec4;
 
 extern sysParam g_crowdMergeOption;    // @ 0x825D0F2C
@@ -278,7 +278,7 @@ void pongDrawable::LoadLocator(const rmcTypeFileParser::Arguments& arguments) {
             pList = new CrowdSlotList;
         }
 
-        cmMatrix34 matrix;
+        Matrix34 matrix;
         cmVec4& xAxis = matrix.m_aRows[0];
         cmVec4& yAxis = matrix.m_aRows[1];
         cmVec4& zAxis = matrix.m_aRows[2];
