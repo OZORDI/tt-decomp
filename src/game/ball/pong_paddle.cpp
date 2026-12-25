@@ -42,7 +42,7 @@ int FindHolder(const pongPaddle* paddle) {
 
 }  // namespace
 
-/** pongPaddle::~pongPaddle @ 0x823D4190, deleting destructor @ 0x823D4140 | size: 0x78 (was pongPaddle_4190_h) */
+/** pongPaddle::~pongPaddle @ 0x823D4190, deleting destructor @ 0x823D4140 | size: 0x78 */
 pongPaddle::~pongPaddle() {
     delete m_pDrawable;
     m_pDrawable = nullptr;
@@ -56,7 +56,7 @@ inline pongPaddle::pongPaddle(const rage::ResourceMap& map) :
     }
 }
 
-/** pongPaddle::Load @ 0x823D4A88 | size: 0xE0 (was ke_4A88) */
+/** pongPaddle::Load @ 0x823D4A88 | size: 0xE0 */
 pongPaddle* pongPaddle::Load(void* buffer, int32_t bufferSize, const char* name, int32_t version) {
     uint32_t base;
     uint32_t size;
@@ -73,7 +73,7 @@ void pongPaddle::SaveDrawData() {
     m_frameMatrices[g_phFrameIndex] = m_matrix;
 }
 
-/** pongPaddle::AddToBuckets @ 0x823D44E0 | size: 0xDC (was pongDrawBucket_44E0) */
+/** pongPaddle::AddToBuckets @ 0x823D44E0 | size: 0xDC */
 void pongPaddle::AddToBuckets(bool isFrontEnd) {
     float distance = 0.0f;
     uint8_t lod = 0;
@@ -89,7 +89,7 @@ void pongPaddle::AddToBuckets(bool isFrontEnd) {
                             m_pDrawable->GetBucketMask(0));
 }
 
-/** pongPaddle::Render @ 0x823D4208 | size: 0x27C (was pongPaddle_vfn_0) */
+/** pongPaddle::Render @ 0x823D4208 | size: 0x27C */
 void pongPaddle::Render(int bucket) {
     alignas(16) rage::cmMatrix34 matrix = m_frameMatrices[g_phFrameCounter];
     auto* const reflections = static_cast<pongReflections*>(g_animState);

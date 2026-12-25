@@ -59,7 +59,7 @@ uint32_t CloneChild(phBoundComposite* composite, int index) {
 
 // ── Parts ───────────────────────────────────────────────────────────────────
 
-/** fragCacheEntry::CreateDamage @ 0x82127D50 (was cmOperatorCtor_7D50_w) | size: 0x1E8 */
+/** fragCacheEntry::CreateDamage @ 0x82127D50 | size: 0x1E8 */
 void fragCacheEntry::CreateDamage(const fragState* from) {
     const fragTypeLayout* type = GetType(Inst());
     const int healthCount = type->m_damageRegions + type->m_childCount - 1;
@@ -82,7 +82,7 @@ void fragCacheEntry::CreateDamage(const fragState* from) {
     }
 }
 
-/** fragCacheEntry::CreateBound @ 0x82127F38 (was ph_7F38) | size: 0x2C8 */
+/** fragCacheEntry::CreateBound @ 0x82127F38 | size: 0x2C8 */
 void fragCacheEntry::CreateBound(const fragState* from) {
     const fragTypeLayout* type = GetType(Inst());
     const uint32_t matricesSize = type->m_childCount * sizeof(phMat44);
@@ -122,7 +122,7 @@ void fragCacheEntry::CreateBound(const fragState* from) {
     }
 }
 
-/** fragCacheEntry::SetPose @ 0x82128200 (was LocomotionStateAnim_8200_g) | size: 0x150 */
+/** fragCacheEntry::SetPose @ 0x82128200 | size: 0x150 */
 void fragCacheEntry::SetPose(const fragState* from, const fragSkeletonLayout* pose) {
     fragSkeletonLayout* skeleton = phGuestPtr<fragSkeletonLayout>(m_state.m_pSkeleton);
     if (skeleton == nullptr) {
@@ -147,7 +147,7 @@ void fragCacheEntry::SetPose(const fragState* from, const fragSkeletonLayout* po
     }
 }
 
-/** fragCacheEntry::InitArchetype @ 0x82128350 (was ph_8350) | size: 0x390 */
+/** fragCacheEntry::InitArchetype @ 0x82128350 | size: 0x390 */
 void fragCacheEntry::InitArchetype(uint16_t group) {
     fragInst* inst = Inst();
     const fragTypeLayout* type = GetType(inst);
@@ -207,7 +207,7 @@ void fragCacheEntry::InitArchetype(uint16_t group) {
     }
 }
 
-/** fragCacheEntry::CreateRope @ 0x821286E0 (was ph_ctor_86E0) | size: 0x2D8 */
+/** fragCacheEntry::CreateRope @ 0x821286E0 | size: 0x2D8 */
 void fragCacheEntry::CreateRope() {
     const fragTypeLayout* type = GetType(Inst());
     if (type->m_becomeRope == 0) {
@@ -241,7 +241,7 @@ void fragCacheEntry::CreateRope() {
 // ── Events ──────────────────────────────────────────────────────────────────
 
 /**
- * fragCacheEntry::CreateEventPlayers @ 0x8212A3B0 (was xe_A3B0) | size: 0x1A8
+ * fragCacheEntry::CreateEventPlayers @ 0x8212A3B0 | size: 0x1A8
  *
  * One for each child with events that go on all the time. They happen at the
  * child's bone, or at the object if it has no skeleton.
@@ -275,7 +275,7 @@ void fragCacheEntry::CreateEventPlayers() {
     }
 }
 
-/** fragCacheEntry::StartContinuousEvents @ 0x8212AAF0 (was atSingleton_AAF0_p46) | size: 0xD8 */
+/** fragCacheEntry::StartContinuousEvents @ 0x8212AAF0 | size: 0xD8 */
 void fragCacheEntry::StartContinuousEvents() {
     const fragTypeLayout* type = GetType(Inst());
     for (int i = 0; i < type->m_childCount; i++) {
@@ -310,7 +310,7 @@ static void SetPartsCanCollide(phArticulatedCollider* collider, int partA, int p
     collider->m_hasSelfCollision = 1;
 }
 
-/** fragCacheEntry::SetSelfCollision @ 0x8212A558 (was SinglesNetworkClient_A558_w) | size: 0x1A8 */
+/** fragCacheEntry::SetSelfCollision @ 0x8212A558 | size: 0x1A8 */
 void fragCacheEntry::SetSelfCollision() {
     const fragTypeLayout* type = GetType(Inst());
     if (m_state.m_pBody == 0) {
@@ -338,7 +338,7 @@ void fragCacheEntry::SetSelfCollision() {
 
 // ── All of it ───────────────────────────────────────────────────────────────
 
-/** fragPackEulers @ 0x8223F968 (was lvlLevelMgr_F968_p46) | size: 0xF0. For angles from -pi to pi. */
+/** fragPackEulers @ 0x8223F968 | size: 0xF0. For angles from -pi to pi. */
 uint32_t fragPackEulers(const float* eulers) {
     const float kInvPi = 0.318309873f;
     const int kMax[3] = {0x7FF, 0x7FF, 0x3FF};
@@ -351,7 +351,7 @@ uint32_t fragPackEulers(const float* eulers) {
     return packed[2] << 22 | packed[1] << 11 | packed[0];
 }
 
-/** fragCacheEntry::SetUser @ 0x8212A700 (was ph_A700) | size: 0x108 */
+/** fragCacheEntry::SetUser @ 0x8212A700 | size: 0x108 */
 void fragCacheEntry::SetUser(uint32_t typeStub, uint32_t type, const phMat44* matrix, fragInst* inst,
                              uint16_t group, const fragSkeletonLayout* pose, const fragState* from) {
     m_flags |= kIsRequested;
@@ -376,7 +376,7 @@ void fragCacheEntry::SetUser(uint32_t typeStub, uint32_t type, const phMat44* ma
     }
 }
 
-/** fragCacheEntry::Create @ 0x8212A808 (was ph_A808) | size: 0x2E8 */
+/** fragCacheEntry::Create @ 0x8212A808 | size: 0x2E8 */
 void fragCacheEntry::Create(uint16_t group, const fragSkeletonLayout* pose, const fragState* from) {
     if ((m_flags & kIsRequested) == 0) {
         return;

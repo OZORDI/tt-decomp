@@ -5,6 +5,7 @@
 #pragma once
 
 #include "physics/ph_bound_layout.hpp"
+#include "platform/layout.h"
 #include "sg_node.hpp"
 
 class rmcDrawable;
@@ -31,4 +32,4 @@ public:
     rmcDrawable* m_pDrawable = nullptr; // +0x54  may be null
     uint8_t      m_padding[8];          // +0x58
 };
-static_assert(sizeof(void*) != 4 || sizeof(sgRMDrawable) == 0x60, "sgRMDrawable");
+TT_ASSERT_SIZE(sgRMDrawable, 0x60);

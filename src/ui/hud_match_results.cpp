@@ -65,20 +65,35 @@ const MatchStat kMatchStats[] = {
 
 /**
  * Fills the row of a player in a table of the movie: his points in each game, "-" for the games that
- * are not played, and the number of games he has won. Expanded inline in the original.
+ * are not played, and the number of games he has won. Logs the row for the page after a game. Expanded inline in the
+ * original.
  */
 template <class Screen>
-void SetScoreRow(Screen& screen, const swfVALUE& table, int player, int playedCount, int shownCount) {
+void SetScoreRow(Screen& screen, const swfVALUE& table, int player, int playedCount, int shownCount,
+                 bool isLogged) {
     int32_t points[kMaxGames];
     std::memcpy(points, GetScore()->m_gamePoints[player == 0 ? 0 : 1],
                 std::min(playedCount, kMaxGames) * sizeof(int32_t));
 
+    if (isLogged) {
+        rage_DebugLog("Score Row %d = ", player);
+    }
     const int firstCell = player * hudTournament::kRowSize;
     for (int i = 0; i < shownCount; ++i) {
         screen.SetElement(table, firstCell + i, i < playedCount ? swfVALUE(points[i]) : hudTournament::MakeString("-"));
+        if (isLogged) {
+            if (i < playedCount) {
+                rage_DebugLog(" %d ", points[i]);
+            } else {
+                rage_DebugLog(" - ");
+            }
+        }
     }
-    screen.SetElement(table, firstCell + hudTournament::kGamesPerMatch,
-                      swfVALUE(GetScore()->m_games[player == 0 ? 0 : 1]));
+    const int32_t gamesWon = GetScore()->m_games[player == 0 ? 0 : 1];
+    if (isLogged) {
+        rage_DebugLog(" GamesWon=%d\n", gamesWon);
+    }
+    screen.SetElement(table, firstCell + hudTournament::kGamesPerMatch, swfVALUE(gamesWon));
 }
 
 bool IsLadderAtItsEnd() {
@@ -198,7 +213,7 @@ void hudHUD::UpdateScoreCard() {
     if (g_pLiveManager->IsLocalGamerWatching() && g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION) {
         movie->SetInt("maxGame", shownCount - 1);
         for (int i = 0; i < kPlayerCount; ++i) {
-            SetScoreRow(*this, *movie->FindVariable("tourneyGame_scores0"), i, playedCount, shownCount);
+            SetScoreRow(*this, *movie->FindVariable("tourneyGame_scores0"), i, playedCount, shownCount, false);
         }
         movie->SetArrayElement("finalGames", 0, swfVALUE(isMatchOver ? 1 : 0));
     }
@@ -267,7 +282,7 @@ void hudHUD::ShowPostGame() {
                 m_unlockController = controller;
             }
         }
-        SetScoreRow(*this, *movie->FindVariable("tourneyGame_scores"), i, playedCount, shownCount);
+        SetScoreRow(*this, *movie->FindVariable("tourneyGame_scores"), i, playedCount, shownCount, true);
     }
     movie->SetInt("finalGame", isMatchOver ? 1 : 0);
     rage_DebugLog(isMatchOver ? "final\n" : "prelim\n");

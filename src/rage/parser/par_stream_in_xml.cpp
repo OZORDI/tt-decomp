@@ -6,11 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#if defined(_MSC_VER)
-#include <malloc.h>
-#else
 #define alloca __builtin_alloca
-#endif
 
 #include "rage/par_stream.hpp"
 #include "rage/par_tree.hpp"

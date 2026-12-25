@@ -5,6 +5,7 @@
 #pragma once
 
 #include "game/network/pong_net_averager.hpp"
+#include "platform/layout.h"
 
 /**
  * Part of a player from +0x1F8 on; the class has no RTTI. All values are in
@@ -41,4 +42,4 @@ struct pongHitTiming {
     void OnHit(float hitTime);              // @ 0x821A6F40
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(pongHitTiming) == 0x15EC, "pongHitTiming is part of a player");
+TT_ASSERT_SIZE(pongHitTiming, 0x15EC);
