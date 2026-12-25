@@ -91,7 +91,7 @@ void gdCamData::AddValues() {
     RegisterSerializedField(this, "DOFFalloffRange", &m_dofFalloffRange, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFBlurMax", &m_dofBlurMax, &g_floatFieldType, 0);
     RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "SideNegZ", &m_isSideNegZ, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "SideNegZ", &m_sideNegZ, &g_boolFieldType, 0);
     RegisterSerializedField(this, "CamType", &m_camType, &g_camTypeFieldType, 0);
     RegisterSerializedField(this, "SubCamType", &m_subCamType, &g_subCamTypeFieldType, 0);
     RegisterSerializedField(this, "TuningFileName", &m_pTuningFileName, &g_stringFieldType, 0);
@@ -125,7 +125,7 @@ bool gdViewData::IsType(uint32_t typeId) const {
 /** gdViewData::AddValues @ 0x82217EB8 | size: 0xAC */
 void gdViewData::AddValues() {
     RegisterSerializedField(this, "ViewName", &m_pViewName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "OnSidePosZ", &m_isOnSidePosZ, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "OnSidePosZ", &m_onSidePosZ, &g_boolFieldType, 0);
     RegisterSerializedField(this, "NearAlpha", &m_nearAlpha, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FarAlpha", &m_farAlpha, &g_floatFieldType, 0);
 }

@@ -187,7 +187,7 @@ static int32_t ChooseOther(uint32_t* pGenerator, int32_t current, int32_t minimu
 
 /** pongAmbiencePlayer::pongAmbiencePlayer @ 0x821B8918 | size: 0x378 */
 pongAmbiencePlayer::pongAmbiencePlayer()
-    : m_priorityDropTime(g_pAudioTuning->m_cheerPriorityDecay), m_idleTime(g_pAudioTuning->m_crowdSilenceTimer) {
+    : m_priorityDropTime(g_pAudioTuning->m_cheerPriorityDecaySeconds), m_idleTime(g_pAudioTuning->m_crowdSilenceTimerSeconds) {
     const pongAudioTuning& tuning = *g_pAudioTuning;
 
     audControl_SetGroup(&m_front, GetManager()->m_pAmbienceGroup);
@@ -778,19 +778,19 @@ void pongAmbiencePlayer::Update() {
         ReleaseIfDone(m_pCueSurround);
         if (IsCueActive()) {
             m_cueTime += g_audRealFrameTime;
-            if (!m_isCueEnding && m_cueLength - m_cueTime < tuning.m_cheerEndingThreshold) {
+            if (!m_isCueEnding && m_cueLength - m_cueTime < tuning.m_cheerEndingThresholdSeconds) {
                 if (m_reaction == kMatchPointChant) {
                     React(kCheerLarge, 4, 0.0f);
                 } else {
                     m_isCueEnding = true;
                     StopMovements();
                 }
-            } else if (m_isShortCueMoving && m_cueTime > tuning.m_shortCheerStopTime) {
+            } else if (m_isShortCueMoving && m_cueTime > tuning.m_shortCheerStopTimeSeconds) {
                 StopMovements();
                 m_isShortCueMoving = false;
             }
         } else {
-            m_idleTime = tuning.m_crowdSilenceTimer *
+            m_idleTime = tuning.m_crowdSilenceTimerSeconds *
                          (LimitToUnit(GetIntensityMgr()->m_deepFocus) > 0.0f ? kFocusIdleFactor : 1.0f);
             m_priority = 0;
             StopMovements();
@@ -800,7 +800,7 @@ void pongAmbiencePlayer::Update() {
         if (m_priorityDropTime < 0.0f) {
             rage_DebugLog("[pongAmbiencePlayer] Cheer timer expired.  Requesting priority drop.");
             ForcePriorityDrop(false);
-            m_priorityDropTime = tuning.m_cheerPriorityDecay;
+            m_priorityDropTime = tuning.m_cheerPriorityDecaySeconds;
         }
         if (m_reaction == kMatchPointChant || m_reaction == kAnticipateFeet || m_reaction == kAnticipateRally ||
             m_reaction == kCheerLarge || m_reaction == kCheerMedium) {
@@ -900,7 +900,7 @@ void pongAmbiencePlayer::React(int32_t reaction, int32_t priority, float delay) 
     if (delay != 0.0f) {
         m_pendingReaction = reaction;
         m_pendingPriority = priority;
-        m_pendingDelay = delay < 0.0f ? g_pAudioTuning->m_crowdPrescienceDelay : delay;
+        m_pendingDelay = delay < 0.0f ? g_pAudioTuning->m_crowdPrescienceDelaySeconds : delay;
         return;
     }
     CrowdCue& cue = *m_apCues[reaction];
@@ -964,7 +964,7 @@ bool pongAmbiencePlayer::PlayCue(const char* pName, int32_t number, bool usesLow
     m_priority = priority == 4 ? 3 : priority;
     m_cueLength = static_cast<float>(std::max(pFrontEntry->m_length, pSurroundEntry->m_length)) * kMillisecond;
     m_cueTime = 0.0f;
-    m_isCueEnding = m_isShortCueMoving = !(m_cueLength > tuning.m_cheerEndingThreshold);
-    m_priorityDropTime = tuning.m_cheerPriorityDecay;
+    m_isCueEnding = m_isShortCueMoving = !(m_cueLength > tuning.m_cheerEndingThresholdSeconds);
+    m_priorityDropTime = tuning.m_cheerPriorityDecaySeconds;
     return true;
 }

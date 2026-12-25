@@ -288,7 +288,7 @@ bool pongSpeechPlayer::Callout(int32_t position, const char* pSound) {
     m_pCalloutControl->SetVolume(volume);
     m_pCalloutControl->Play();
     m_calloutPosition = place;
-    m_calloutMessageDelay = g_pAudioTuning->m_fanCalloutLookatDelay;
+    m_calloutMessageDelay = g_pAudioTuning->m_fanCalloutLookatDelaySeconds;
     return true;
 }
 
