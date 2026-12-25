@@ -40,13 +40,9 @@ phVec4 Correction(const phHoldRow& row, const phVec4& velocity) {
     return Negate(phToWorld(row.m_invResponse, velocity - row.m_target));
 }
 
-/** Body of `Solve` for the rows with friction, but for the relaxation. */
-template <class Row> void SolveContact(Row* row, const phVec4* relaxation) {
-    alignas(16) phVec4 total = Correction(*row, row->GetVelocity());
-    if (relaxation != nullptr) {
-        total = phScale(total, *relaxation);
-    }
-    total = total - row->m_impulse;
+/** Body of `Solve` for the rows with friction. `correction` is the impulse that is wanted besides the present one. */
+template <class Row> void SolveContact(Row* row, const phVec4& correction) {
+    alignas(16) phVec4 total = correction - row->m_impulse;
     row->LimitImpulse(&total);
     alignas(16) const phVec4 change = total + row->m_impulse;
     row->Apply(&change);
@@ -158,7 +154,7 @@ void phContactRow::LimitImpulse(phVec4* impulse) const {
 
 /** phContactRow::Solve (phSimulator_72F0) @ 0x822D72F0 | size: 0x12C */
 void phContactRow::Solve(const phVec4* relaxation) {
-    SolveContact(this, relaxation);
+    SolveContact(this, phScale(Correction(*this, GetVelocity()), *relaxation));
 }
 
 // ── Contacts without friction ────────────────────────────────────────────────
@@ -274,7 +270,7 @@ void phLinkContactRow::SetResponse(const phMat44* linkResponse) {
 
 /** phLinkContactRow::Solve (phSimulator_7788) @ 0x822D7788 | size: 0x110 */
 void phLinkContactRow::Solve() {
-    SolveContact(this, nullptr);
+    SolveContact(this, Correction(*this, GetVelocity()));
 }
 
 /** phLinkPairRow::GetVelocity (phSimulator_9CB0) @ 0x822D9CB0 | size: 0x104 */
@@ -296,7 +292,7 @@ void phLinkPairRow::Apply(const phVec4* impulse) {
 
 /** phLinkPairRow::Solve (phSimulator_7898) @ 0x822D7898 | size: 0x110 */
 void phLinkPairRow::Solve() {
-    SolveContact(this, nullptr);
+    SolveContact(this, Correction(*this, GetVelocity()));
 }
 
 /** phLinkHoldRow::GetVelocity (phSimulator_A120) @ 0x822DA120 | size: 0x1AC */
