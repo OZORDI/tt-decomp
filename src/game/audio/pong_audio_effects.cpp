@@ -8,6 +8,7 @@
 
 #include "pong_audio_effects.hpp"
 
+#include "platform/platform.h"
 #include "xam/audio.h"
 #include "rage/math/rounded_product.hpp"
 
@@ -479,19 +480,24 @@ int32_t CCompEffect::SetParameter(uint8_t index, uint32_t, const audEffectParam*
 }
 
 /**
- * CCompEffect_GetSize @ 0x821B1698 | size: 0x10
- *
- * The original reports 0x66C bytes, 16 less than its constructor fills: the last row of
- * the gain table lies outside. Here the whole object is counted.
+ * Size of the block for a CCompEffect. The console's program asks for 0x66C bytes, 16 less than its constructor fills:
+ * the last row of the gain table lies outside. On the other platforms the whole object is counted.
  */
+#if TT_PLATFORM_XBOX360
+static constexpr uint32_t kCompEffectBytes = sizeof(CCompEffect) - sizeof(CCompEffect::m_gainTable[0]);
+#else
+static constexpr uint32_t kCompEffectBytes = sizeof(CCompEffect);
+#endif
+
+/** CCompEffect_GetSize @ 0x821B1698 | size: 0x10 */
 int32_t CCompEffect_GetSize(const audEffectFormat*, uint32_t* size) {
-    *size = sizeof(CCompEffect);
+    *size = kCompEffectBytes;
     return kEffectOk;
 }
 
 /** CCompEffect_Create @ 0x821B16A8 | size: 0x70 */
 int32_t CCompEffect_Create(const audEffectFormat* format, audEffectAllocator* allocator, IXAudioEffect** effect) {
-    void* memory = allocator->Alloc(sizeof(CCompEffect));
+    void* memory = allocator->Alloc(kCompEffectBytes);
     *effect = memory != nullptr ? new (memory) CCompEffect(format->m_context) : nullptr;
     return kEffectOk;
 }
