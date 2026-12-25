@@ -176,10 +176,24 @@ public:
         return false;
     }
 
-    /** The value of a key; a new entry has the value 0. */
+    /** The value of a key; a new entry has the value 0. With a plain text and a number: @ 0x8241D760 */
     Value& operator[](Key key) {
-        Value* const value = Find(key);
-        return value != nullptr ? *value : Insert(key, Value())->m_value;
+        if (m_bucketCount == 0) {
+            AllocateBuckets();
+        }
+        uint32_t bucket = KeyTraits::Hash(key) % m_bucketCount;
+        for (Entry* entry = m_buckets[bucket]; entry != nullptr; entry = entry->m_next) {
+            if (KeyTraits::AreEqual(key, entry->m_key)) {
+                return entry->m_value;
+            }
+        }
+        ++m_count;
+        if (m_count == m_bucketCount) {
+            Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
+            bucket = KeyTraits::Hash(key) % m_bucketCount;
+        }
+        m_buckets[bucket] = new Entry(key, Value(), m_buckets[bucket]);
+        return m_buckets[bucket]->m_value;
     }
 
     int GetCount() const { return m_count; }
