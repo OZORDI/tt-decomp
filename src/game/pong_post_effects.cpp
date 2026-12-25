@@ -15,6 +15,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/grc_tiling.hpp"
+#include "platform/host_scene.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
@@ -333,6 +334,7 @@ void pongPostEffects::UpdateSettings() {
     dofParams.f[2] = 1.0f / dofParams.f[2];
     const float notNegative = dofParams.f[3] >= 0.0f ? dofParams.f[3] : 0.0f;
     dofParams.f[3] = notNegative >= 1.0f ? 1.0f : notNegative;
+    dofParams.f[3] = hostScene_TakeDepthOfField(dofParams.f[0], dofParams.f[2], dofParams.f[3]);
     SetVar(m_dofParamsVar, dofParams);
 
     if (const gdLevelData* const pLevel = pongGetCurrentLevel()) {
@@ -643,7 +645,11 @@ void pongPostEffects::DrawTargets() {
 /** pongPostEffects::DrawDepthOfField @ 0x82140770 | size: 0x794 */
 void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget* pTarget) {
     SetVar(m_depthMapVar, m_pCourtDepth);
-    const bool hasBloom = (m_mode == kDepthOfFieldAndBloom || g_bUsesFixedBloom) && !g_bDisablesBloom;
+    bool hasBloom = (m_mode == kDepthOfFieldAndBloom || g_bUsesFixedBloom) && !g_bDisablesBloom;
+    hostScene_DrawLens(m_pCourt, m_pCourtDepth, hasBloom);
+    if (hostScene_ReplacesBloom()) {
+        hasBloom = false;
+    }
     if (hasBloom) {
         grcRenderTarget* const pBloom = m_pQuarter;
         SetVar(m_renderMapLinearVar, pSource);

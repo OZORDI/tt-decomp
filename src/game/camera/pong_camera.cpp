@@ -34,6 +34,7 @@
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_graphics_manager.hpp"
+#include "platform/host_display.hpp"
 
 
 // These globals have names from other files. What they hold is given here.
@@ -383,7 +384,8 @@ void camBaseCS::PostLoad() {
 /** camBaseCS::UpdateViewport @ 0x8216DB10 | size: 0x74 */
 void camBaseCS::UpdateViewport() {
     if (m_pViewport != nullptr) {
-        m_pViewport->SetPerspective(m_fieldOfView, g_pShell->GetDisplayAspectRatio(), m_nearClip, m_farClip);
+        m_pViewport->SetPerspective(hostDisplay_GetFieldOfView(m_fieldOfView), g_pShell->GetDisplayAspectRatio(), m_nearClip,
+                                    m_farClip);
     }
 }
 
@@ -450,7 +452,7 @@ void camViewCS::ApplyToViewport() {
     g_pHudOverlay->SetCameraMatrix(&m_pCamera->m_matrix);
 
     const float aspectRatio = g_pShell->GetDisplayAspectRatio();
-    m_pViewport->SetPerspective(m_pCamera->m_fieldOfView, aspectRatio,
+    m_pViewport->SetPerspective(hostDisplay_GetFieldOfView(m_pCamera->m_fieldOfView), aspectRatio,
                                 m_useGlobalClip ? m_nearClip : m_pCamera->m_nearClip,
                                 m_useGlobalClip ? m_farClip : m_pCamera->m_farClip);
 }

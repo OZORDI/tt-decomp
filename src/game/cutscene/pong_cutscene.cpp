@@ -364,14 +364,14 @@ void pongCSActionLoop::Reset() {
 
 /** pongCSActionLoop::Play @ 0x82349840 | size: 0x28 */
 void pongCSActionLoop::Play() {
-    if (IsPlaying()) {
+    if (m_pData->m_numTimes != 0 && IsPlaying()) {
         pongCSAction::Play();
     }
 }
 
 /** pongCSActionLoop::Update @ 0x82349868 | size: 0x12C. A round is over when every child is finished. */
 void pongCSActionLoop::Update(float elapsed) {
-    if (!IsPlaying()) {
+    if (m_pData->m_numTimes == 0 || !IsPlaying()) {
         return;
     }
     pongCSAction::Update(elapsed);

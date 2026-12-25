@@ -19,6 +19,7 @@
 #include "game/pong_shell.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/draw_frames.h"
+#include "platform/host_display.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/misc/rage_cm_types.hpp"
 
@@ -155,7 +156,9 @@ void hudFlashBase::Render(int) {
     grcSetState(grcsDepthFunc, grccfLessEqual);
     grcSetState(grcsAlphaBlend, 1);
     g_pD3DDevice->SetRenderState(D3DRS_HALFPIXELOFFSET, 1);
+    hostDisplay_SetFit(kHostFitInside);
     m_pFlashContext->Draw();
+    hostDisplay_SetFit(kHostFitStretch);
     g_pD3DDevice->SetRenderState(D3DRS_HALFPIXELOFFSET, 0);
     if (isAntialiased) {
         grcDevice_EndTiledRendering();

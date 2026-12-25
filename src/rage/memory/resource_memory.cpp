@@ -135,6 +135,7 @@ static inline void PrintMemoryStatus() {
 
 /** rage_AllocateResourceMemory @ 0x820F8FB0 | size: 0x118 */
 void* rage_AllocateResourceMemory(uint32_t size) {
+    size = hostResource_GetMemorySize(size);
     void* const memory = XMemAlloc(size, kPhysicalMemory);
     if (memory == nullptr) {
         PrintMemoryStatus();

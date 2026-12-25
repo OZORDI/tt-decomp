@@ -90,7 +90,7 @@ LocomotionBlender::LocomotionBlender(const rage::ResourceMap& map) : m_states(ma
 LocomotionSpeedSettings::LocomotionSpeedSettings(const rage::ResourceMap& map)
     : m_transitions(map), m_actions(map), m_blockedAngles(map), m_leftStartPhases(map), m_rightStartPhases(map) {
     for (int i = 0; i < m_actions.GetCount(); ++i) {
-        new (&m_actions[i].m_rates) atArray<LocomotionRates>(map);
+        new (&m_actions[i].m_rates) atArray<float>(map);
     }
     for (int from = 0; from < m_actions.GetCount(); ++from) {
         new (&m_transitions[from]) atArray<LocomotionTransition>(map);

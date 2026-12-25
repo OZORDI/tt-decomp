@@ -16,6 +16,7 @@
 #include <cstdint>
 
 #include "rage/math/dot_product.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/time_manager.hpp"
 
 namespace rage {
@@ -34,7 +35,10 @@ struct alignas(16) cmVec4 {
 
 inline cmVec4 operator+(const cmVec4& a, const cmVec4& b) { return {a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w}; }
 inline cmVec4 operator-(const cmVec4& a, const cmVec4& b) { return {a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w}; }
-inline cmVec4 operator*(const cmVec4& v, float s) { return {v.x * s, v.y * s, v.z * s, v.w * s}; }
+// Each product is rounded by itself, also in a sum: vmulfp, then vaddfp. AddScaled rounds once.
+inline cmVec4 operator*(const cmVec4& v, float s) {
+    return {RoundedProduct(v.x, s), RoundedProduct(v.y, s), RoundedProduct(v.z, s), RoundedProduct(v.w, s)};
+}
 inline float cmDot3(const cmVec4& a, const cmVec4& b) { return DotProduct3(a, b); }
 
 // Row-vector 3x4 matrix, as passed to cmOperator::TransformState.

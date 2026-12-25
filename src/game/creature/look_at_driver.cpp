@@ -71,6 +71,10 @@ void pongLookAtDriver::UpdateWeight(float speed, float outWeight, float inWeight
 
 /** pongLookAtDriver::VirtualConstructFromPtr @ 0x820C9D98 | size: 0xF0 */
 void pongLookAtDriver::VirtualConstructFromPtr(const rage::ResourceMap& map, pongLookAtDriver* driver) {
+    // Characters of low detail have none. The original has no check and reads the type from address 4.
+    if (driver == nullptr) {
+        return;
+    }
     switch (static_cast<uint32_t>(driver->m_type)) {
     case TYPE_SKELETON:
         new (driver) pongSkelLookAtDriver(map);
