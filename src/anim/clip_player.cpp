@@ -9,8 +9,6 @@
 #include "rage/time_manager.hpp"
 #include "game/camera/replay_data.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;        // @ 0x8271A2EC  gdReplayMgr
-
 // ---------------------------------------------------------------------------
 // ClipPlayer
 // ---------------------------------------------------------------------------

@@ -13,6 +13,7 @@
 #include "rage/debug_log.h"
 #include "rage/fiStreamBuf.h"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/rage_string.h"
 
 #include <initializer_list>
 #include <string.h>
@@ -29,7 +30,6 @@ void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIn
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);           // @ 0x821181C8
 
 extern const float g_phVectorOne[4];                    // @ 0x825CB7C0  { 1, 1, 1, 0 }
-extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
 extern void* rage_Alloc(uint32_t size);                 // @ 0x820DEC88
 
 namespace rage {

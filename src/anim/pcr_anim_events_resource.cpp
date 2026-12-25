@@ -18,8 +18,6 @@
 #include <cstdlib>
 #include <cstring>
 
-extern "C" void rage_free(void* ptr);                                            // @ 0x820C00C0
-
 using rage::Relocate;
 
 // ── Events ──────────────────────────────────────────────────────────────────

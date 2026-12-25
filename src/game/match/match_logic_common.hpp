@@ -28,7 +28,6 @@
 #include "rage/debug_log.h"
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
-extern gdReplayMgr* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
 extern uint8_t g_pauseFlag;                     // @ 0x82606670

@@ -19,6 +19,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "graphics/draw_frames.h"
 
 #include <cmath>
 #include <new>
@@ -33,8 +34,6 @@ extern const char* pongNet_GetTimeText(void* self);            // @ 0x82391510  
 extern bool SwingPlan_CanHitBall(void* plan);                 // @ 0x820D6AA0 (was pongPlayer_IsLocoStateReady)
 
 namespace rage { void ReleaseSingleton(void* object); }                         // @ 0x821A9420  rage::xmlNode destructor body
-extern "C" void rage_free(void* memory);                      // @ 0x820C00C0
-extern "C" uint32_t g_phFrameIndex;                           // @ 0x826065DC  the frame that is being filled
 
 namespace {
 

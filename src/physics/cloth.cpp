@@ -10,8 +10,8 @@
 #include "ph_verlet_cloth.hpp"
 #include "ph_world.hpp"
 #include "rage/debug_log.h"
+#include "rage/rage_allocator.h"
 
-extern "C" void rage_free(void* memory);                     // @ 0x820C00C0
 extern "C" float g_hitVectorFlip[4];                         // @ 0x82606750  zero
 
 using rage::phClothArray;

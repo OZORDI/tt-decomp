@@ -15,7 +15,6 @@
 #include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;                       // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                        // @ 0x825CAEC0
 
 // ── fxLvlAnimData ───────────────────────────────────────────────────────────

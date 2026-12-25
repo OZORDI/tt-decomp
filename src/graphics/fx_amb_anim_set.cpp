@@ -18,7 +18,6 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;                       // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                        // @ 0x825CAEC0
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);    // @ 0x822E5908
 extern void* crAnimation_Construct(const char* name, int openFlag, int unknown);             // @ 0x82248F98

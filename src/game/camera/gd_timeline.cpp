@@ -9,8 +9,6 @@
 
 #include "replay_data.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  gdReplayMgr
-
 /** WrapInclusive @ 0x820DC4E8 | size: 0x58 (was pg_C4E8_g) */
 int WrapInclusive(int value, int low, int high) {
     if (high == low) return low;

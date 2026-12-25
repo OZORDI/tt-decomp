@@ -8,6 +8,7 @@
 
 #include "fx_level_pieces.hpp"
 #include "game/audio/pong_ambience_player.hpp"
+#include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -20,7 +21,6 @@
 #include "rage/data/xml_field_types.hpp"
 #include "rage/sys_param.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC
 extern sysParam g_debugCrowdOption;         // @ 0x825D0F64  "debugcrowd": only the first spectator
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);    // @ 0x821C9C00

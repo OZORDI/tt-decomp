@@ -48,12 +48,10 @@
 extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
 
-extern "C" void rage_free(void* memory);                    // @ 0x820C00C0
 
 
 sysParam g_showPhysicsStats("stats");       // @ 0x825D177C

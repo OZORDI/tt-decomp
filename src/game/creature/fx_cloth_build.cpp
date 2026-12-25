@@ -17,11 +17,10 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/mesh/msh_mesh.hpp"
+#include "rage/rage_string.h"
 
 #include <cmath>
 #include <new>
-
-extern "C" char* rage_strDuplicate(const char* text);    // @ 0x820C29E0
 
 extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 

@@ -4,14 +4,13 @@
  */
 
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/rage_string.h"
 #include "ph_field_access.hpp"
 #include "ph_tokenizer.hpp"
 
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-
-extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
 
 namespace {
 

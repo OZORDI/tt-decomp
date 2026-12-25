@@ -11,8 +11,8 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
+#include "rage/rage_string.h"
 
-extern "C" int _stricmp(const char* left, const char* right);       // @ 0x82433A40
 void phNormalizePath(char* out, const char* path, int size);        // @ 0x820F0908
 void fiAsciiTokenizer_SkipBlock(void* tokenizer);                   // @ 0x822E5CC8
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);          // @ 0x822E5908

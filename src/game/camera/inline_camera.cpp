@@ -15,12 +15,12 @@
 #include "game/pong_motion_blur.hpp"
 #include "inline_camera_internal.hpp"
 #include "inline_cinematics.hpp"
+#include "graphics/draw_frames.h"
 
 using namespace inlineCinematicParts;
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
-extern "C" uint32_t g_phFrameIndex;          // @ 0x826065DC
 
 void         PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
 float        pongCameraMgr_GetTuningFloat(const char* pName);   // @ 0x821734D0

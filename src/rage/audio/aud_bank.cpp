@@ -8,8 +8,8 @@
 
 #include "aud_text_file.hpp"
 #include "rage/debug_log.h"
+#include "rage/rage_string.h"
 
-extern "C" char* rage_snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
 extern "C" void Sleep(int milliseconds);  // @ 0x82566C80
 
 namespace rage {

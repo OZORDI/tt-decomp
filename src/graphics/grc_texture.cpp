@@ -11,16 +11,14 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
-extern "C" char* rage_strDuplicate(const char* text);          // @ 0x820C29E0
-extern "C" void  rage_free(void* memory);                      // @ 0x820C00C0
 extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);  // @ 0x8223A710
 namespace rage {
 uint32_t ComputeHash(const char* text);                        // @ 0x8223A818
 uint32_t cmHashName(const char* pName, uint32_t seed);         // @ 0x82165388
 }
-
-extern "C" int _stricmp(const char* a, const char* b);         // @ 0x82433A40
 
 namespace rage { extern bool g_bTextureEndianDirty; }         // @ 0x82606562  write files for the other byte order
 

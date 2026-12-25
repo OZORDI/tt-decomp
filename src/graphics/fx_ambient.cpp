@@ -11,6 +11,7 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/pong_level_view.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "rage/data/resource_map.hpp"
@@ -20,8 +21,6 @@
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pDrawBucketManager;                      // @ 0x826064F4
 extern void* g_pCameraMgr;                              // @ 0x8260641C  pongCameraMgr
-extern uint32_t g_phFrameIndex;                         // @ 0x826065DC  the frame that is being filled
-extern uint32_t g_phFrameCounter;                       // @ 0x825C4898  the frame that is being drawn
 
 namespace {
 

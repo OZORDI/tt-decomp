@@ -13,11 +13,6 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
-extern "C" {
-char* rage_strDuplicate(const char* text);              // @ 0x820C29E0
-void rage_free(void* memory);                           // @ 0x820C00C0
-}
-
 namespace {
 
 // Only for error messages, which the shipped game does not print.

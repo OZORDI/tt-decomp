@@ -17,6 +17,7 @@
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/fx_ball_trail_shader.hpp"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_effect.hpp"
@@ -29,6 +30,7 @@
 #include "game/pong_draw_bucket.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/gm_logic.hpp"
+#include "rage/rage_allocator.h"
 
 #include <algorithm>
 #include <cmath>
@@ -38,13 +40,11 @@ using namespace pongGuest;
 extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570
 extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its folder stack is at +0x600
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
-extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
 
 
 uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second sound of the ball along X
 
-extern "C" void rage_free(void* memory);           // @ 0x820C00C0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
 struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60

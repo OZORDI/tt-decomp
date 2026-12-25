@@ -19,7 +19,6 @@
 #include "rage/fiAssetManager.hpp"
 
 extern "C" {
-void rage_free(void* memory);                                                   // @ 0x820C00C0
 void XMemFree(void* memory, uint32_t attributes);                               // @ 0x820C02D0
 extern "C" void DbgBreakPoint();    // @ 0x8258662C, through a jump @ 0x82566B70
 void XGetVideoMode(void* pMode);                                                // @ 0x82585F0C

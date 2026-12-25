@@ -13,7 +13,6 @@
 #include "replay_data.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cameraViewport
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern int32_t g_screenWidth;                   // @ 0x825C9014

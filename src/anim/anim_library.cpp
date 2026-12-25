@@ -13,8 +13,8 @@
 #include "../rage/data/at_string_map.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/rage_string.h"
 
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
 extern "C" void* rage_Alloc(uint32_t byteCount);        // @ 0x820DEC88
 extern AnimClip* crAnimation_Construct(const char* name, int unknown1, int unknown2);  // @ 0x82248F98  loads a clip
 

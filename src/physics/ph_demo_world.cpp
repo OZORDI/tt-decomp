@@ -16,6 +16,7 @@
 #include "graphics/grc_font.hpp"
 #include "rage/at_pool.hpp"
 #include "rage/debug_log.h"
+#include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/match_timing.hpp"
@@ -26,7 +27,6 @@
 #endif
 
 extern "C" {
-char* rage_snprintf(char* text, size_t size, const char* format, ...);  // @ 0x820C0B40
 void XGetVideoMode(void* mode);                                    // @ 0x82585F0C
 void* rage_Alloc(uint32_t size);                                   // @ 0x820DEC88
 void Sleep(uint32_t milliseconds);                                 // @ 0x82566C80

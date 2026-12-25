@@ -6,8 +6,8 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_geometry.hpp"
 #include "ph_bound_load.hpp"
+#include "rage/rage_string.h"
 
-extern "C" int _stricmp(const char* a, const char* b);                // @ 0x82433A40
 uint32_t phAlignUp4(uint32_t value);                                  // @ 0x820F9598
 void phVec4Zero(void* vectorPtr);                                     // @ 0x820C3AB0
 float phVec3MagSquared(const float* vector);                          // @ 0x820C3AC0

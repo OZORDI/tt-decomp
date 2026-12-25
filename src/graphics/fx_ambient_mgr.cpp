@@ -21,14 +21,13 @@
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/rage_string.h"
 #include "rage/resource_memory.hpp"
 #include "rage/sys_param.hpp"
 
 extern gameLoop* g_pShell;                              // @ 0x825EAB30
-extern gdReplayMgr* g_pReplayMgr;                       // @ 0x8271A2EC
 
 extern "C" void XMemFree(void* memory, uint32_t attributes);        // @ 0x820C02D0
-extern "C" int _stricmp(const char* first, const char* second);     // @ 0x82433A40
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 extern void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 

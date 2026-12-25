@@ -14,8 +14,6 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rage_allocator.h"
 
-extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC
-
 namespace {
 
 constexpr uint32_t TYPE_CROWD_ANIM = 0x825C2E24;

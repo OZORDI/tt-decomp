@@ -9,11 +9,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
-
-extern "C" {
-int _stricmp(const char* first, const char* second);        // @ 0x82433A40
-}
 
 namespace {
 

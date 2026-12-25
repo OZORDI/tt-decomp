@@ -21,7 +21,6 @@ using rage::swfCONTEXT;
 
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
-extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern uint8_t g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t g_cameraSideFlag1;           // @ 0x826064CE
 

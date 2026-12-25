@@ -12,7 +12,6 @@
 #include <cmath>
 #include <initializer_list>
 
-extern gdReplayMgr* g_pReplayMgr;         // @ 0x8271A2EC  gdReplayMgr
 extern int32_t  g_cameraState;            // @ 0x825C5EB8
 extern float    g_cameraCounterLimit;     // @ 0x825C5EBC — no code writes this; initially 99999
 extern float    g_cameraTimeLimit;        // @ 0x825C5EC0 — look-ahead limit; 99999 = none

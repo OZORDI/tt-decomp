@@ -21,7 +21,6 @@
 
 extern "C" {
 
-extern gdReplayMgr* g_pReplayMgr;             // @ 0x8271A2EC  gdReplayMgr
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 }
 

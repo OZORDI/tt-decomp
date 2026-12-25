@@ -25,7 +25,6 @@ using rage::swfCONTEXT;
 using rage::swfVALUE;
 
 extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
-extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern int32_t ActiveCamera_GetShot(void* activeCamera);       // @ 0x821E7D90  number of the camera shot
 extern int32_t NextCameraShot(int32_t shot);                    // @ 0x821E7F48

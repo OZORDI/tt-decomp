@@ -12,11 +12,9 @@
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 
-extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
-
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
 extern pongInlineCinematics* g_pInlineCinematics;       // @ 0x82606424
 extern gameLoop* g_pShell;                              // @ 0x825EAB30
 extern int32_t g_levelVersion;                          // @ 0x826064F8
