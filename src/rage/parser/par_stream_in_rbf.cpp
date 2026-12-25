@@ -18,20 +18,20 @@ namespace {
 /** The original does not check that texts fit either. */
 constexpr int TEXT_SIZE = 0x400;
 
-uint16_t ReadShort(fiStreamBuf* stream) {
+uint16_t ReadShort(fiStream* stream) {
     uint16_t value = 0;
-    fiStreamBuf_ReadShorts(stream, &value, 1);
+    fiStream_ReadShorts(stream, &value, 1);
     return value;
 }
 
-uint32_t ReadInt(fiStreamBuf* stream) {
+uint32_t ReadInt(fiStream* stream) {
     uint32_t value = 0;
-    fiStreamBuf_ReadInts(stream, &value, 1);
+    fiStream_ReadInts(stream, &value, 1);
     return value;
 }
 
-void ReadFloats(fiStreamBuf* stream, float* values, int count) {
-    fiStreamBuf_ReadInts(stream, reinterpret_cast<uint32_t*>(values), count);
+void ReadFloats(fiStream* stream, float* values, int count) {
+    fiStream_ReadInts(stream, reinterpret_cast<uint32_t*>(values), count);
 }
 
 } // namespace
@@ -42,7 +42,7 @@ void parStreamInRbf::SkipComment() {
     uint32_t size = ReadInt(m_stream);
     while (size != 0) {
         size -= static_cast<uint32_t>(
-            fiStreamBuf_Read(m_stream, buffer, std::min(static_cast<int>(size), m_blockSize)));
+            fiStream_Read(m_stream, buffer, std::min(static_cast<int>(size), m_blockSize)));
     }
 }
 
@@ -78,7 +78,7 @@ void parStreamInRbf::ReadRecord(uint16_t& start, uint16_t& type, uint32_t& nameI
         char*& newName = names.Append(16);
         const uint16_t length = ReadShort(m_stream);
         newName = new char[length + 1];
-        fiStreamBuf_Read(m_stream, newName, length);
+        fiStream_Read(m_stream, newName, length);
         newName[length] = '\0';
     }
     name = names[static_cast<int>(nameIndex)];
@@ -122,7 +122,7 @@ void parStreamInRbf::ReadAttributes(parElement& element) {
             case PAR_RBF_STRING: {
                 char text[TEXT_SIZE];
                 const uint16_t length = ReadShort(m_stream);
-                fiStreamBuf_Read(m_stream, text, length);
+                fiStream_Read(m_stream, text, length);
                 text[length] = '\0';
                 element.AddAttribute(name, text, copyName, true);
                 if (strcmp(name, "content") == 0) {
@@ -258,18 +258,18 @@ int parStreamInRbf::ReadData(char* buffer, int size, Content content) {
         case CONTENT_BINARY:
         case CONTENT_RAW_XML:
         case CONTENT_CHAR_ARRAY:
-            fiStreamBuf_Read(m_stream, buffer, static_cast<int>(byteCount));
+            fiStream_Read(m_stream, buffer, static_cast<int>(byteCount));
             break;
         case CONTENT_UTF16:
         case CONTENT_SHORT_ARRAY:
-            fiStreamBuf_ReadShorts(m_stream, reinterpret_cast<uint16_t*>(buffer), static_cast<int>(byteCount / 2));
+            fiStream_ReadShorts(m_stream, reinterpret_cast<uint16_t*>(buffer), static_cast<int>(byteCount / 2));
             break;
         case CONTENT_INT_ARRAY:
         case CONTENT_FLOAT_ARRAY:
         case CONTENT_VECTOR2_ARRAY:
         case CONTENT_VECTOR3_ARRAY:
         case CONTENT_VECTOR4_ARRAY:
-            fiStreamBuf_ReadInts(m_stream, reinterpret_cast<uint32_t*>(buffer), static_cast<int>(byteCount / 4));
+            fiStream_ReadInts(m_stream, reinterpret_cast<uint32_t*>(buffer), static_cast<int>(byteCount / 4));
             break;
     }
     m_dataLeft -= byteCount;

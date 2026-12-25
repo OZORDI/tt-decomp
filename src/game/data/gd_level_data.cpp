@@ -117,8 +117,8 @@ bool gdLevelRegionalBias::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_LEVEL_REGIONAL_BIAS);
 }
 
-/** gdLevelRegionalBias::RegisterFields @ 0x821DA6B8 | size: 0x68 */
-void gdLevelRegionalBias::RegisterFields() {
+/** gdLevelRegionalBias::AddValues @ 0x821DA6B8 | size: 0x68 */
+void gdLevelRegionalBias::AddValues() {
     RegisterSerializedField(this, "CharacterName", &m_pCharacterName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "BiasRating", &m_biasRating, &g_xmlType_Int, 0);
 }
@@ -164,8 +164,8 @@ bool gdLevelPieceData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_LEVEL_PIECE);
 }
 
-/** gdLevelPieceData::RegisterFields @ 0x821DA8B0 | size: 0xC4 */
-void gdLevelPieceData::RegisterFields() {
+/** gdLevelPieceData::AddValues @ 0x821DA8B0 | size: 0xC4 */
+void gdLevelPieceData::AddValues() {
     RegisterSerializedField(this, "EntityName", &m_entityName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "EnableFog", &m_bEnableFog, &g_boolFieldType, 0);
     RegisterSerializedField(this, "VisibleFromViews", &m_visibleFromViews, &g_charArrayFieldType, 0);
@@ -283,8 +283,8 @@ gdLevelData::gdLevelData() : m_version(g_levelVersion + 0x90) {
     }
 }
 
-/** gdLevelData::RegisterFields @ 0x821DAEF0 | size: 0xAE0 */
-void gdLevelData::RegisterFields() {
+/** gdLevelData::AddValues @ 0x821DAEF0 | size: 0xAE0 */
+void gdLevelData::AddValues() {
     RegisterSerializedField(this, "FriendlyName", &m_pFriendlyName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "LevelName", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "TableName", &m_pTableName, &g_stringFieldType, 0);

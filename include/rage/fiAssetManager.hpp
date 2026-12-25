@@ -48,11 +48,11 @@ void fiAssetManager_BuildPath(fiAssetManager* manager, char* out, int outSize,
                               const char* name, const char* extension, int root);
 
 /** Opens name.extension in the first root that has it, or returns null. @ 0x822E3040 */
-extern "C" fiStreamBuf* fiStreamBuf_OpenAll(fiAssetManager* manager, const char* name, const char* extension,
+extern "C" fiStream* fiStream_OpenAll(fiAssetManager* manager, const char* name, const char* extension,
                                             int unused, bool isReadOnly);
 
 /** Makes a file in the first root. @ 0x822E30B8 */
-fiStreamBuf* fiAssetManager_Create(fiAssetManager* manager, const char* name, const char* extension);
+fiStream* fiAssetManager_Create(fiAssetManager* manager, const char* name, const char* extension);
 
 /** True if name.extension can be opened. @ 0x822E3118 */
 bool fiAssetManager_Exists(fiAssetManager* manager, const char* name, const char* extension);

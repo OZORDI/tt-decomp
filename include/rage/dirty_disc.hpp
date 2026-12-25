@@ -4,12 +4,18 @@
  */
 #pragma once
 
+namespace rage {
+
 /** Draws the message. The base class is abstract (vtable @ 0x82034A54). */
 struct fiDirtyDisc {
     virtual ~fiDirtyDisc() = default;   // [0]  @ 0x821510C8
     virtual void Draw() = 0;            // [1]  called again and again
     virtual void Begin() = 0;           // [2]  called once before that
 };
+
+}  // namespace rage
+
+using rage::fiDirtyDisc;
 
 extern fiDirtyDisc* g_dirtyDisc;        // @ 0x82606604  main sets it
 

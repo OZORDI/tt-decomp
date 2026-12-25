@@ -39,7 +39,7 @@ struct fxCrowdAnim : xmlDataNode {
     ~fxCrowdAnim() override;                        // [0]  @ 0x82387098, body @ 0x82387248
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82387040
-    void RegisterFields() override;                 // [21] @ 0x823872F0
+    void AddValues() override;                 // [21] @ 0x823872F0
     const char* GetTypeName() const override;       // [22] @ 0x82387088
 
     bool IsIdle() const { return m_type == kCrowdIdle + 1; }
@@ -54,7 +54,7 @@ struct fxCrowdAnim : xmlDataNode {
     float     m_blendIn = 0.0f;             // +0x24  "BlendIn"  part of the clip
     float     m_blendOut = 0.0f;            // +0x28  "BlendOut"
     float     m_randomRange[2] = {};        // +0x2C  "RandomRange"  also of the speed
-    AnimClip* m_pClips[kPartCount] = {};    // +0x34  owned
+    crAnimation* m_pClips[kPartCount] = {};    // +0x34  owned
 };
 TT_ASSERT_SIZE(fxCrowdAnim, 0x40);
 
@@ -87,8 +87,8 @@ struct fxCrowdPlayer {
     float       m_delay = 0.0f;                 // +0x1C  until the next one begins
     int32_t     m_part = fxCrowdAnim::kIn;      // +0x20  fxCrowdAnim::Part
     atQueue<const fxCrowdAnim*, 2> m_queue;     // +0x24
-    AnimFrame*  m_pFrame;                       // +0x38  the pose; owned
-    AnimFrame*  m_pNextFrame;                   // +0x3C  owned
+    crAnimFrame*  m_pFrame;                       // +0x38  the pose; owned
+    crAnimFrame*  m_pNextFrame;                   // +0x3C  owned
 
 private:
     /** @ 0x82386E50 */

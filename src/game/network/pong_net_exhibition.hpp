@@ -39,7 +39,7 @@ public:
     // Numbers in the first session, -1 before the end of the match
     int GetWinner() const { return m_winner; }
     int GetLoser() const { return m_loser; }
-    const MatchScore& GetScore() const { return m_score; }
+    const MatchData& GetScore() const { return m_score; }
 
 private:
     /** Gets the answer to RequestGameModeData. @ 0x823A8420, body @ 0x823A5908 */
@@ -58,6 +58,6 @@ private:
     int32_t          m_loser = -1;                             // +0x058
     SpectateRequest* m_pSpectateRequest = nullptr;             // +0x05C
     bool             m_isFinished = false;                     // +0x060
-    MatchScore       m_score;                                  // +0x064
+    MatchData       m_score;                                  // +0x064
     bool             m_isFinalized = false;                    // +0x194
 };

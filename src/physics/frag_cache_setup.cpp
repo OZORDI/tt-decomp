@@ -26,11 +26,11 @@ extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
 extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
 
 struct AnimSkeleton;
-struct AnimSkeletonData;
+struct crSkeletonData;
 void  AnimSkeleton_CalcBoneMatrices(void* skeleton);          // @ 0x8214C8F8
 void  AnimSkeleton_CalcLocalMatrices(void* skeleton);         // @ 0x8214CAA0
 void  AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);  // @ 0x8214C320
-void  AnimSkeleton_Init(AnimSkeleton* skeleton, AnimSkeletonData* data, const float* rootTransform);  // @ 0x8214C6D0
+void  AnimSkeleton_Init(AnimSkeleton* skeleton, crSkeletonData* data, const float* rootTransform);  // @ 0x8214C6D0
 
 namespace rage {
 
@@ -252,8 +252,8 @@ void fragCacheEntry::CreateEventPlayers() {
         if (m_state.IsMissing(i)) {
             continue;
         }
-        const fragTypeChildLayout* child = GetChild(type, i);
-        evtSetLayout* events = phGuestPtr<evtSetLayout>(child->m_pContinuousEvents);
+        const fragTypeChild* child = GetChild(type, i);
+        evtSet* events = phGuestPtr<evtSet>(child->m_pContinuousEvents);
         if (events == nullptr || events->m_count == 0) {
             continue;
         }
@@ -282,7 +282,7 @@ void fragCacheEntry::StartContinuousEvents() {
         if (m_state.IsMissing(i)) {
             continue;
         }
-        const evtSetLayout* events = phGuestPtr<const evtSetLayout>(GetChild(type, i)->m_pContinuousEvents);
+        const evtSet* events = phGuestPtr<const evtSet>(GetChild(type, i)->m_pContinuousEvents);
         if (events != nullptr && events->m_count != 0) {
             const uint32_t player = phGuestPtr<const uint32_t>(m_state.m_pEventPlayers)[i];
             evtPlayer_Play(phGuestPtr<evtPlayerLayout>(player), 0.0f, true);
@@ -393,7 +393,7 @@ void fragCacheEntry::Create(uint16_t group, const fragSkeletonLayout* pose, cons
 
     m_state.m_pSkeleton = 0;
     const uint32_t drawable = GetType(Inst())->m_pCommonDrawable;
-    AnimSkeletonData* const bones =
+    crSkeletonData* const bones =
         drawable != 0 ? phGuestPtr<const fragDrawable>(drawable)->m_pSkeleton : nullptr;
     if (bones != nullptr) {
         const int boneCount = FieldAt<uint16_t>(bones, 0xC);

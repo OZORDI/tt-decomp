@@ -204,7 +204,7 @@ void pongShadowMap::LoadLevel(int level) {
     std::sprintf(settings.m_name, g_pLevelDataManager->GetLevel(level)->m_pName);
 
     fiAssetManager_PushFolder(&g_assetManager, "tune/shadows");
-    if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, settings.m_name, "txt", 0, true)) {
+    if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, settings.m_name, "txt", 0, true)) {
         rage::fiAsciiTokenizer tokenizer;
         grmStartTokenizer(tokenizer, "Shadows", pStream);
         const auto readVector3 = [&tokenizer](const char* pName, cmVec4& value) {
@@ -287,7 +287,7 @@ void pongShadowMap::LoadLevel(int level) {
             settings.m_casters[6] = settings.m_casters[4];
             settings.m_casterCount = pongShadowLevel::kMaxCasters;
         }
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
     }
     for (int i = 0; i < settings.m_casterCount; ++i) {
         if (settings.m_casters[i].m_color.w < kMinIntensity) {
@@ -400,7 +400,7 @@ void pongShadowMap::UpdateBones() {
                 continue;
             }
             if (const void* const pBone = AnimSkeletonData_FindBone(pSkeleton->m_data, s_boneNames[i], 0, 0)) {
-                g_shadowBones[player][i] = static_cast<const AnimBone*>(pBone)->m_index;
+                g_shadowBones[player][i] = static_cast<const crBoneData*>(pBone)->m_index;
             } else {
                 rage_DebugLog("pongShadowMap::GenerateShadowMaps() - Missing bone data for %s", s_boneNames[i]);
             }

@@ -58,7 +58,7 @@ public:
 class fiSerialize : public datSerialize {
 public:
     /** Finds out whether the file is binary and reads its version. The last two arguments are not read. @ 0x822E7280 */
-    fiSerialize(::fiStreamBuf* stream, int, int);
+    fiSerialize(::fiStream* stream, int, int);
 
     void OnReservedAtStart() override {}                // [1]
     void Float(float& value) override;                  // [2]  @ 0x822E7AE8
@@ -73,28 +73,28 @@ public:
     void ReadText(char* text, int size) override;       // [11] @ 0x822E7E58
 
     /** The text reader and writer, as the file sees it: every call is a virtual one. */
-    fiAsciiTokenizer& Tokenizer() { return m_tokenizer; }
+    fiBaseTokenizer& Tokenizer() { return m_tokenizer; }
 
     static constexpr char kBinaryMark = 0x1A;  // first byte of a binary file
 
-    ::fiStreamBuf*     m_stream;      // +0x08
+    ::fiStream*     m_stream;      // +0x08
     fiAsciiTokenizer m_tokenizer;   // +0x0C  for text files
     int32_t          m_version;     // +0xB0  2: names with blanks are in quotation marks
 };
 
 /** Reads 32-bit numbers from a little-endian file; returns how many. @ 0x822E3CD8 */
-inline int fiStreamBuf_ReadInts(::fiStreamBuf* stream, void* values, int count) {
-    return ::fiStreamBuf_ReadInts(stream, static_cast<uint32_t*>(values), count);
+inline int fiStream_ReadInts(::fiStream* stream, void* values, int count) {
+    return ::fiStream_ReadInts(stream, static_cast<uint32_t*>(values), count);
 }
 
 /** Reads 16-bit numbers from a little-endian file; returns how many. @ 0x822E3C68 */
-inline int fiStreamBuf_ReadShorts(::fiStreamBuf* stream, void* values, int count) {
-    return ::fiStreamBuf_ReadShorts(stream, static_cast<uint16_t*>(values), count);
+inline int fiStream_ReadShorts(::fiStream* stream, void* values, int count) {
+    return ::fiStream_ReadShorts(stream, static_cast<uint16_t*>(values), count);
 }
 
 /** Writes 32-bit numbers in little-endian order; returns how many. @ 0x822E3DC0 */
-inline int fiStreamBuf_WriteInts(::fiStreamBuf* stream, const void* values, int count) {
-    return ::fiStreamBuf_WriteInts(stream, static_cast<const uint32_t*>(values), count);
+inline int fiStream_WriteInts(::fiStream* stream, const void* values, int count) {
+    return ::fiStream_WriteInts(stream, static_cast<const uint32_t*>(values), count);
 }
 
 /** Text to serialize. With m_owner nullptr the buffer is fixed and its size is not stored. */

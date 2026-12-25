@@ -49,8 +49,8 @@ private:
 
     fxAmbient*        m_pCharacter = nullptr;               // +0x224  the one with the name "robot"
     AnimSkeleton*     m_pSkeleton = nullptr;                // +0x228
-    AnimClip*         m_pReloadClip = nullptr;              // +0x22C
-    AnimFrame*        m_pFrame = nullptr;                   // +0x230
+    crAnimation*         m_pReloadClip = nullptr;              // +0x22C
+    crAnimFrame*        m_pFrame = nullptr;                   // +0x230
     float             m_reloadTime = 0.0f;                  // +0x234  place in the clip
     bool              m_isReloading = false;                // +0x238
     AnimLocalBone*    m_pLauncherBone = nullptr;            // +0x23C  the bone "launcher00"

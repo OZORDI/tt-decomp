@@ -163,23 +163,23 @@ mfMatrix mfRegisteredRoot::GetRoot(float u, const std::vector<float>& weights) c
     const uint8_t types[2] = {kAnimDofMoverRotation, kAnimDofMoverTranslation};
     const uint16_t ids[2] = {0, 0};
     const uint8_t kinds[2] = {kAnimDofQuaternion, kAnimDofVector};
-    std::vector<AnimFrame*> frames(m_clips->size());
-    std::vector<AnimFrame> storage(m_clips->size(), AnimFrame());
+    std::vector<crAnimFrame*> frames(m_clips->size());
+    std::vector<crAnimFrame> storage(m_clips->size(), crAnimFrame());
     for (int i = 0; i < (int)m_clips->size(); ++i) {
         const mfMotionClipRAGE* clip = (*m_clips)[i];
-        const bool hasMover = (clip->m_animation->m_flags & AnimClip::kHasMover) != 0;
+        const bool hasMover = (clip->m_animation->m_flags & crAnimation::kHasMover) != 0;
         mfMatrix root = hasMover ? clip->GetMoverMatrix(frameNumbers[i]) : clip->GetRootMatrix(frameNumbers[i]);
         mfMatrix offset = GetOffsetMatrix(offsets, i);
         Matrix_PostMultiply(offset, const_cast<float*>(m_alignment.m_values));
         Matrix_PostMultiply(root, offset);
 
-        AnimFrame* frame = &storage[i];
+        crAnimFrame* frame = &storage[i];
         AnimFrame_InitPair(frame, 2, types, ids, kinds);
         frames[i] = frame;
         AnimFrame_SetMoverMatrix(frame, root, false);
     }
 
-    AnimFrame blended;
+    crAnimFrame blended;
     AnimFrame_InitPair(&blended, 2, types, ids, kinds);
     BlendFrames(weights, frames, &blended);
     mfMatrix matrix;
@@ -189,7 +189,7 @@ mfMatrix mfRegisteredRoot::GetRoot(float u, const std::vector<float>& weights) c
 
 /** mfRegisteredRoot::Update @ 0x822335F0 | size: 0x380 */
 void mfRegisteredRoot::Update(const mfRootOffsets& offsets, const std::vector<float>& weights,
-                              const std::vector<AnimFrame*>& frames) {
+                              const std::vector<crAnimFrame*>& frames) {
     m_alignment = CarryAlignment(weights, m_offsets, offsets, m_alignment);
 
     // Turn a little towards the average direction that the offsets take away.
@@ -232,7 +232,7 @@ void mfRegisteredRoot::Update(const mfRootOffsets& offsets, const std::vector<fl
 }
 
 /** BlendFrames @ 0x822E0898 | size: 0x108 */
-void BlendFrames(const std::vector<float>& weights, const std::vector<AnimFrame*>& frames, AnimFrame* out) {
+void BlendFrames(const std::vector<float>& weights, const std::vector<crAnimFrame*>& frames, crAnimFrame* out) {
     float sum = 0.0f;
     for (size_t i = 0; i < weights.size(); ++i) {
         const float weight = weights[i];

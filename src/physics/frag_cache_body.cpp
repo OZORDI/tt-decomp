@@ -25,8 +25,8 @@ extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 
 void  Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);              // @ 0x820C3BC8
-struct AnimBone;
-void  AnimBone_GetJointRotation(const AnimBone* bone, float* matrix);             // @ 0x8214E718
+struct crBoneData;
+void  AnimBone_GetJointRotation(const crBoneData* bone, float* matrix);             // @ 0x8214E718
 float ph_Atan2fSafe(float y, float x);                                            // @ 0x820D0550
 
 sysParam PARAM_nofragarticulation("nofragarticulation");  // @ 0x825CA2A0
@@ -38,7 +38,7 @@ float fragType_GetPristineMass(const fragTypeLayout* type) {
     const uint32_t* const children = phGuestPtr<const uint32_t>(type->m_pChildren);
     float mass = 0.0f;
     for (int i = 0; i < type->m_childCount; ++i) {
-        mass += phGuestPtr<const fragTypeChildLayout>(children[i])->m_pristineMass;
+        mass += phGuestPtr<const fragTypeChild>(children[i])->m_pristineMass;
     }
     return mass;
 }
@@ -81,22 +81,22 @@ public:
 private:
     bool        IsGroupMissing(int group) const;
     const fragTypeGroupLayout* Group(int index) const;
-    int         FindParentBone(const fragTypeChildLayout* child, int bone, int* outGroup) const;
-    const fragTypeChildLayout* RootChild() const { return GetChild(m_type, m_rootChild); }
+    int         FindParentBone(const fragTypeChild* child, int bone, int* outGroup) const;
+    const fragTypeChild* RootChild() const { return GetChild(m_type, m_rootChild); }
     /** Whether the axes of joints count from those of the parent bone. */
     bool        UsesJointRotations() const;
     /** *out rows = the axes of a joint, in those of the object. */
-    void        GetJointAxes(const fragTypeChildLayout* child, int bone, phMat44* out) const;
+    void        GetJointAxes(const fragTypeChild* child, int bone, phMat44* out) const;
 
-    void        CreateRoot(const fragTypeChildLayout* child, int index);
-    phArticulatedLink* CreateLink(const fragTypeChildLayout* child, int index, int sourceLink) const;
+    void        CreateRoot(const fragTypeChild* child, int index);
+    phArticulatedLink* CreateLink(const fragTypeChild* child, int index, int sourceLink) const;
     phVec4      JointPosition(const fragBoneLayout* bone, int sourceLink) const;
-    phJoint*    CreateJoint1Dof(const fragTypeChildLayout* child, int bone, const TurnAxes& axes, const phVec4& position,
+    phJoint*    CreateJoint1Dof(const fragTypeChild* child, int bone, const TurnAxes& axes, const phVec4& position,
                                 phArticulatedLink* parent, phArticulatedLink* link) const;
-    phJoint*    CreateJoint3Dof(const fragTypeChildLayout* child, int bone, const TurnAxes& axes, const phVec4& position,
+    phJoint*    CreateJoint3Dof(const fragTypeChild* child, int bone, const TurnAxes& axes, const phVec4& position,
                                 phArticulatedLink* parent, phArticulatedLink* link) const;
 
-    phVec4 ChildInertia(const fragTypeChildLayout* child, int index) const {
+    phVec4 ChildInertia(const fragTypeChild* child, int index) const {
         return PointInertia(child->m_matrix.row[3], child->m_pristineMass) +
                phGuestPtr<const phVec4>(m_type->m_pPristineInertias)[index];
     }
@@ -152,7 +152,7 @@ const fragTypeGroupLayout* BodyBuilder::Group(int index) const {
  * The bone of the nearest group around the child's that has another bone with a
  * link; the root if there is none. *outGroup is the last group looked at.
  */
-int BodyBuilder::FindParentBone(const fragTypeChildLayout* child, int bone, int* outGroup) const {
+int BodyBuilder::FindParentBone(const fragTypeChild* child, int bone, int* outGroup) const {
     int group = child->m_groupIndex;
     int parent = Group(group)->m_parentGroup;
     while (parent != fragTypeGroupLayout::kNone) {
@@ -179,7 +179,7 @@ void BodyBuilder::AddChild(int index) {
     if (m_entry->m_state.IsMissing(index)) {
         return;
     }
-    const fragTypeChildLayout* child = GetChild(m_type, index);
+    const fragTypeChild* child = GetChild(m_type, index);
     const int bone = static_cast<int16_t>(child->m_boneIndex);
     if (bone <= 0) {
         return;
@@ -240,7 +240,7 @@ void BodyBuilder::AddChild(int index) {
 }
 
 /** Makes the body with its root link, and the collider. The child counts for the root as well as for its own link. */
-void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
+void BodyBuilder::CreateRoot(const fragTypeChild* child, int index) {
     fragState& state = m_entry->m_state;
     alignas(16) phMat44 axes;
     if (UsesJointRotations()) {
@@ -308,7 +308,7 @@ void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
 }
 
 /** Scales light parts up. The child's place is that of the source's link, or that in the type. */
-phArticulatedLink* BodyBuilder::CreateLink(const fragTypeChildLayout* child, int index, int sourceLink) const {
+phArticulatedLink* BodyBuilder::CreateLink(const fragTypeChild* child, int index, int sourceLink) const {
     phArticulatedLink* link = static_cast<phArticulatedLink*>(rage_Alloc(sizeof(phArticulatedLink)));
     if (link != nullptr) {
         link->Init();
@@ -367,17 +367,17 @@ phVec4 BodyBuilder::JointPosition(const fragBoneLayout* bone, int sourceLink) co
     return phToWorld(m_objectAxes, position - m_cgShift);
 }
 
-void BodyBuilder::GetJointAxes(const fragTypeChildLayout* child, int bone, phMat44* out) const {
+void BodyBuilder::GetJointAxes(const fragTypeChild* child, int bone, phMat44* out) const {
     if (UsesJointRotations()) {
         const fragSkeletonLayout* skeleton = phGuestPtr<const fragSkeletonLayout>(m_entry->m_state.m_pSkeleton);
         const int parent = skeleton->Parents()[bone];
-        AnimBone_GetJointRotation(reinterpret_cast<const AnimBone*>(Bone(parent)), &out->row[0].x);
+        AnimBone_GetJointRotation(reinterpret_cast<const crBoneData*>(Bone(parent)), &out->row[0].x);
     } else {
         phTransposeRotation(out, child->m_inverseBoneMatrix);
     }
 }
 
-phJoint* BodyBuilder::CreateJoint1Dof(const fragTypeChildLayout* child, int boneIndex, const TurnAxes& axes,
+phJoint* BodyBuilder::CreateJoint1Dof(const fragTypeChild* child, int boneIndex, const TurnAxes& axes,
                                       const phVec4& position, phArticulatedLink* parent,
                                       phArticulatedLink* link) const {
     const fragBoneLayout* bone = Bone(boneIndex);
@@ -418,7 +418,7 @@ phJoint* BodyBuilder::CreateJoint1Dof(const fragTypeChildLayout* child, int bone
     return joint;
 }
 
-phJoint* BodyBuilder::CreateJoint3Dof(const fragTypeChildLayout* child, int boneIndex, const TurnAxes& axes,
+phJoint* BodyBuilder::CreateJoint3Dof(const fragTypeChild* child, int boneIndex, const TurnAxes& axes,
                                       const phVec4& position, phArticulatedLink* parent,
                                       phArticulatedLink* link) const {
     const float kSmallAngle = 0.01f;
@@ -541,7 +541,7 @@ void fragCacheEntry::CreateArticulatedBody(const fragState* from) {
 bool fragType_GetRootTurn(const void* type, const phMat44* matrix, int32_t* outAxisCount, phVec4* outAxis,
                           phVec4* outLow, phVec4* outHigh) {
     const uint32_t drawable = static_cast<const fragTypeLayout*>(type)->m_pCommonDrawable;
-    const AnimSkeletonData* const skeleton =
+    const crSkeletonData* const skeleton =
         drawable != 0 ? phGuestPtr<const fragDrawable>(drawable)->m_pSkeleton : nullptr;
     if (skeleton == nullptr) {
         return false;

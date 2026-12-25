@@ -23,8 +23,8 @@ bool gdaiData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdaiData::RegisterFields @ 0x821E8BC0 | size: 0x18C */
-void gdaiData::RegisterFields() {
+/** gdaiData::AddValues @ 0x821E8BC0 | size: 0x18C */
+void gdaiData::AddValues() {
     RegisterSerializedField(this, "ExhibitionEasy", &m_exhibitionEasy, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "ExhibitionMedium", &m_exhibitionMedium, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "ExhibitionHard", &m_exhibitionHard, &g_xmlType_Int, 0);
@@ -67,8 +67,8 @@ bool gdaiDefPos::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdaiDefPos::RegisterFields @ 0x821E8EA8 | size: 0xC0 */
-void gdaiDefPos::RegisterFields() {
+/** gdaiDefPos::AddValues @ 0x821E8EA8 | size: 0xC0 */
+void gdaiDefPos::AddValues() {
     RegisterSerializedField(this, "Awareness", &m_awareness, &g_floatFieldType, 0);
     RegisterSerializedField(this, "LearningModifier", &m_learningModifier, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FavorMyStrongHand", &m_favorMyStrongHand, &g_floatFieldType, 0);
@@ -90,8 +90,8 @@ bool gdaiOffPos::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdaiOffPos::RegisterFields @ 0x821E90B8 | size: 0xA4 */
-void gdaiOffPos::RegisterFields() {
+/** gdaiOffPos::AddValues @ 0x821E90B8 | size: 0xA4 */
+void gdaiOffPos::AddValues() {
     RegisterSerializedField(this, "Awareness", &m_awareness, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FavorMyStrongHand", &m_favorMyStrongHand, &g_floatFieldType, 0);
     RegisterSerializedField(this, "SpinAdjustment", &m_spinAdjustment, &g_floatFieldType, 0);
@@ -112,8 +112,8 @@ bool gdaiShotSelection::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdaiShotSelection::RegisterFields @ 0x821E94F8 | size: 0x1F4 */
-void gdaiShotSelection::RegisterFields() {
+/** gdaiShotSelection::AddValues @ 0x821E94F8 | size: 0x1F4 */
+void gdaiShotSelection::AddValues() {
     RegisterSerializedField(this, "Awareness", &m_awareness, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Charging", &m_charging, &g_floatFieldType, 0);
     RegisterSerializedField(this, "UseTargetCounter", &m_useTargetCounter, &g_floatFieldType, 0);
@@ -146,8 +146,8 @@ bool gdaiSkillSet::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdaiSkillSet::RegisterFields @ 0x821E9850 | size: 0x114 */
-void gdaiSkillSet::RegisterFields() {
+/** gdaiSkillSet::AddValues @ 0x821E9850 | size: 0x114 */
+void gdaiSkillSet::AddValues() {
     RegisterSerializedField(this, "ShotTiming", &m_shotTiming, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Positioning", &m_positioning, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ReactionTime", &m_reactionTime, &g_floatFieldType, 0);
@@ -216,8 +216,8 @@ bool gdaiSkillStats::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdaiSkillStats::RegisterFields @ 0x821E9F10 | size: 0x130 */
-void gdaiSkillStats::RegisterFields() {
+/** gdaiSkillStats::AddValues @ 0x821E9F10 | size: 0x130 */
+void gdaiSkillStats::AddValues() {
     RegisterSerializedField(this, "WorstShotTiming", &m_worstShotTiming, &g_floatFieldType, 0);
     RegisterSerializedField(this, "WorstPositioning", &m_worstPositioning, &g_floatFieldType, 0);
     RegisterSerializedField(this, "WorstReactionTime", &m_worstReactionTime, &g_floatFieldType, 0);
@@ -243,8 +243,8 @@ bool gdaiDeficit::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdaiDeficit::RegisterFields @ 0x821EA7C0 | size: 0x8C */
-void gdaiDeficit::RegisterFields() {
+/** gdaiDeficit::AddValues @ 0x821EA7C0 | size: 0x8C */
+void gdaiDeficit::AddValues() {
     RegisterSerializedField(this, "PreviousDeficit", &m_previousGap, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "CurrentDeficit", &m_currentGap, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "DifficultyOffset", &m_difficultyOffset, &g_floatFieldType, 0);
@@ -264,8 +264,8 @@ bool gdaiLead::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdaiLead::RegisterFields @ 0x821EA9A0 | size: 0x8C */
-void gdaiLead::RegisterFields() {
+/** gdaiLead::AddValues @ 0x821EA9A0 | size: 0x8C */
+void gdaiLead::AddValues() {
     RegisterSerializedField(this, "PreviousLead", &m_previousGap, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "CurrentLead", &m_currentGap, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "DifficultyOffset", &m_difficultyOffset, &g_floatFieldType, 0);

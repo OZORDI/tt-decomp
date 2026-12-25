@@ -17,8 +17,8 @@ void fiAsciiTokenizer_ExpectToken(void* tokenizer, const char* name);  // drops 
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // case-sensitive @ 0x822E5908
 bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // ignores case   @ 0x822E59C8
 
-inline rage::fiAsciiTokenizer& phTokenizer(void* tokenizer) {
-    return *static_cast<rage::fiAsciiTokenizer*>(tokenizer);
+inline rage::fiBaseTokenizer& phTokenizer(void* tokenizer) {
+    return *static_cast<rage::fiBaseTokenizer*>(tokenizer);
 }
 
 inline int phTokenizer_GetToken(void* tokenizer, char* out, int size) {
@@ -43,5 +43,5 @@ inline void phTokenizer_SkipToken(void* tokenizer, const char* name) {
 }
 
 inline const char* phTokenizer_GetFileName(const void* tokenizer) {
-    return static_cast<const rage::fiAsciiTokenizer*>(tokenizer)->m_pFileName;
+    return static_cast<const rage::fiBaseTokenizer*>(tokenizer)->m_pFileName;
 }

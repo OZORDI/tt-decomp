@@ -11,13 +11,19 @@
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/rage_allocator.h"
 
+namespace rage {
 class grmShader;
 class grmShaderGroup;
+}
+using rage::grmShader;
+using rage::grmShaderGroup;
 namespace rage { struct ResourceMap; }
 using grcResourceMap = rage::ResourceMap;
 struct grmMatrixSet;
 struct mshBounds;
 struct mshMesh;
+
+namespace rage {
 
 /** [vtable @ 0x8202F3B4] */
 class grmModel : public rage::datBase {
@@ -99,6 +105,12 @@ public:
 
     static grmModelFactory* s_pInstance;    // @ 0x825EB1D4
 };
+
+}  // namespace rage
+
+using rage::grmModel;
+using rage::grmModelGeom;
+using rage::grmModelFactory;
 
 /** Collects what is to be drawn, so that everything with the same effect is drawn together. */
 class grmShaderSorter {

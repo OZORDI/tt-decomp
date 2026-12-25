@@ -8,7 +8,10 @@
 #include "platform/layout.h"
 #include "sg_node.hpp"
 
+namespace rage {
 class rmcDrawable;
+}
+using rage::rmcDrawable;
 
 /** sgRMDrawable — [vtable @ 0x82071C6C], 0x60 bytes */
 class sgRMDrawable : public sgNode {
@@ -21,7 +24,7 @@ public:
 
     const char* GetName() const override;                   // [19] @ 0x823D8F80
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x823D8DF8
-    void RegisterFields() override;                         // [21] @ 0x823D8F18
+    void AddValues() override;                         // [21] @ 0x823D8F18
     const char* GetTypeName() const override;               // [22] @ 0x823D8D18
     void Draw() override;                                   // [29] @ 0x823D8EA8
     virtual phMat44& GetMatrix();                           // [31] @ 0x823D8CD0

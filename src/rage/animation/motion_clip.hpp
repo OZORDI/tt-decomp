@@ -89,7 +89,7 @@ public:
     ~mfMotionClipRAGE() override;                              // [3] @ 0x822DFA98 (body 0x822DFAE8)
 
     /** Takes over an animation. False for one that loops, which is not supported. @ 0x822DFBB0 */
-    bool Init(AnimClip* animation, mfHierarchyRAGE* hierarchy, int frameRate, int unused);
+    bool Init(crAnimation* animation, mfHierarchyRAGE* hierarchy, int frameRate, int unused);
 
     /** Samples the pose into m_frame. The time counts from the first frame. @ 0x822E0458 */
     void SetTime(float time);
@@ -99,8 +99,8 @@ public:
     mfMatrix GetRootMatrix(float frame) const;
 
     mfHierarchyRAGE*     m_hierarchy = nullptr;     // +0xC0
-    AnimClip*            m_animation = nullptr;     // +0xC4  counted reference
-    AnimFrame            m_frame;                   // +0xC8  the pose at m_time
+    crAnimation*            m_animation = nullptr;     // +0xC4  counted reference
+    crAnimFrame            m_frame;                   // +0xC8  the pose at m_time
     float                m_time = 0.0f;             // +0xD8
     bool                 m_interpolates = true;     // +0xDC  otherwise SetTime rounds to a whole frame
     bool                 m_isBorrowed = false;      // +0xDD  m_animation is not released
@@ -118,16 +118,16 @@ private:
 /** Plays something on a skeleton of its own. Vtable @ 0x8205A054. */
 class mfAnimationController {
 public:
-    explicit mfAnimationController(AnimSkeletonData* bones);
+    explicit mfAnimationController(crSkeletonData* bones);
     explicit mfAnimationController(const ResourceMap& map) : m_skeleton(map) {}
     mfAnimationController(const mfAnimationController&) = delete;
 
     virtual ~mfAnimationController();                 // [0] @ 0x822DF638 (body 0x822DF5D8)
-    virtual void ApplyFrame(const AnimFrame* frame);  // [1] @ 0x822E1118
+    virtual void ApplyFrame(const crAnimFrame* frame);  // [1] @ 0x822E1118
     virtual void Start() = 0;                         // [2]
     virtual void Update(float timeStep) = 0;          // [3]
     virtual float GetLength() const = 0;              // [4]
-    virtual AnimFrame* GetFrame() = 0;                // [5]
+    virtual crAnimFrame* GetFrame() = 0;                // [5]
 
     AnimSkeleton m_skeleton;  // +0x04
 };
@@ -145,7 +145,7 @@ public:
     void Start() override;                              // [2] @ 0x822E0D60
     void Update(float timeStep) override;               // [3] @ 0x822E0DC8
     float GetLength() const override;                   // [4] @ 0x822E0FB0
-    AnimFrame* GetFrame() override;                     // [5] @ 0x822E1010
+    crAnimFrame* GetFrame() override;                     // [5] @ 0x822E1010
 
     mfMotionClipRAGE* m_clip;  // +0x2C
 };

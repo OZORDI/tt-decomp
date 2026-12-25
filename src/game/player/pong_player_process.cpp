@@ -62,7 +62,7 @@ const uint8_t g_cameraShotUses[6][3] = {  // @ 0x825D81CC
 
 namespace {
 
-/** Indices into ControllerRecord::m_pButtons, and codes for IsButtonDown. */
+/** Indices into gdInputData::m_pButtons, and codes for IsButtonDown. */
 enum PlayerButton : int {
     BUTTON_CAMERA      = 1,
     BUTTON_SWING_FIRST = 50,  // four of them
@@ -78,7 +78,7 @@ bool IsPerson(const pongPlayer* player) {
     return MatchSlots()->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_HUMAN;
 }
 
-ControllerRecord* Controller(const pongPlayer* player) {
+gdInputData* Controller(const pongPlayer* player) {
     return PlayerRecord(PlayerRecordIndex(player->m_inputSlotIdx));
 }
 
@@ -93,7 +93,7 @@ bool IsPlayerShot(int32_t shot) {
 
 /** Notes the state of the match in the shot entry. */
 void StampShot(pongBallHitData* shot) {
-    const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
+    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
     shot->m_gameNumber  = static_cast<uint8_t>(score->m_games[1] + score->m_games[0]);
     shot->m_serveNumber = static_cast<uint16_t>(score->m_servesThisGame);
 }
@@ -173,7 +173,7 @@ int32_t NextCameraShot(int32_t shot) {
 bool pongPlayer_CanChangeCamera(const pongPlayer* player) {
     const bool isSpectating = IsSpectating();
     const bool isRunning = static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning();
-    const bool isOver = static_cast<const MatchScore*>(g_pMatchData)->IsMatchOver();
+    const bool isOver = static_cast<const MatchData*>(g_pMatchData)->IsMatchOver();
     return !(isOver || isRunning || isSpectating || player->m_playMode == PLAY_MODE_RESTING
              || player->m_playMode == PLAY_MODE_WAITING
              || player->m_playMode == PLAY_MODE_EMOTE);
@@ -324,7 +324,7 @@ void pongPlayer_InitSwing(pongPlayer* player) {
 
     shot->m_flags &= 0xFF;
     shot->m_tableTargetKick = noKick;
-    shot->m_rallyCount = static_cast<uint16_t>(static_cast<const MatchScore*>(g_pMatchData)->m_rallyCount);
+    shot->m_rallyCount = static_cast<uint16_t>(static_cast<const MatchData*>(g_pMatchData)->m_rallyCount);
     StampShot(shot);
     player->m_firstTargetX = shot->m_tableTargetPos[0];
     player->m_firstTargetY = shot->m_tableTargetPos[1];
@@ -450,7 +450,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
     const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
     if (controlMode == gdGameData::CONTROL_HUMAN && !pongPlayer_IsInAIBattle(player)) {
         const float strength = pongPlayer_GetSpinStickStrength(player);
-        const ControllerRecord* const controller = Controller(player);
+        const gdInputData* const controller = Controller(player);
         const float now = GetMatchTiming()->m_time;
         if (player->m_swingTypeStartTime <= 0.0f) {
             if (strength <= 0.0f && !controller->IsButtonDown(BUTTON_SOFT_SHOT) && !controller->IsButtonDown(BUTTON_PARTIAL_ITZ)) {
@@ -573,7 +573,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
 void pongPlayer_ReleaseStick(pongPlayer* player) {
     if (!IsPerson(player))
         return;
-    const ControllerRecord* const controller = Controller(player);
+    const gdInputData* const controller = Controller(player);
     const auto direction = [controller](int stick) {
         return static_cast<float>(std::floor(static_cast<double>(ControllerRecord_GetStickValue(controller, stick) * 10.0f)));
     };
@@ -728,7 +728,7 @@ void UpdateServeState(pongPlayer* player, bool startsMeter) {
 void UpdateStick(pongPlayer* player) {
     pongCreature* const creature = player->m_creature;
     if (IsPerson(player)) {
-        const ControllerRecord* const controller = Controller(player);
+        const gdInputData* const controller = Controller(player);
         const float x = ControllerRecord_GetStickValue(controller, STICK_X);
         player->m_swingStrengthX = x;
         const float y = ControllerRecord_GetStickValue(controller, STICK_Y);
@@ -821,7 +821,7 @@ void pongPlayer::ProcessInput() {
         startsMeter = HandleSwingButton(this);
     } else if ((m_playMode == PLAY_MODE_RALLY || m_playMode == 6) && IsPerson(this)
                && m_creature->m_isInRally && m_creature->m_blender->IsSwingSystemIdle()) {
-        ControllerRecord* const controller = Controller(this);
+        gdInputData* const controller = Controller(this);
         if (controller->IsButtonDown(BUTTON_SOFT_SHOT))
             m_isSoftShotPressed = 1;
         else if (CheckButtonReleased(&controller->m_pButtons[BUTTON_SOFT_SHOT]))

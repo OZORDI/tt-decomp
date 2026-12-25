@@ -94,42 +94,42 @@ void BlendQuaternion(float* value, const float* target, float weight) {
 }  // namespace
 
 // ---------------------------------------------------------------------------
-// AnimDof
+// crAnimDof
 // ---------------------------------------------------------------------------
 
-/** AnimDof::GetVector @ 0x820C4688 | size: 0x3C */
-const float* AnimDof::GetVector() const {
+/** crAnimDof::GetVector @ 0x820C4688 | size: 0x3C */
+const float* crAnimDof::GetVector() const {
     static const float kZero[4] = {};  // @ 0x8271B100
     return kZero;
 }
 
-/** AnimDof::GetQuaternion @ 0x820C46C8 | size: 0x28. The original never fills it in, so w is 0 too. */
-const float* AnimDof::GetQuaternion() const {
+/** crAnimDof::GetQuaternion @ 0x820C46C8 | size: 0x28. The original never fills it in, so w is 0 too. */
+const float* crAnimDof::GetQuaternion() const {
     static const float kZero[4] = {};  // @ 0x8271B0E0
     return kZero;
 }
 
 // ---------------------------------------------------------------------------
-// AnimDofVector3
+// crAnimDofVector3
 // ---------------------------------------------------------------------------
 
-/** AnimDofVector3::RestoreInPlace @ 0x8224C7E0 | size: 0x18 [vtable slot 1] */
-void AnimDofVector3::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimDofVector3(map);
+/** crAnimDofVector3::RestoreInPlace @ 0x8224C7E0 | size: 0x18 [vtable slot 1] */
+void crAnimDofVector3::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimDofVector3(map);
 }
 
-/** AnimDofVector3::Clone @ 0x820C46F0 | size: 0xB0 */
-AnimDof* AnimDofVector3::Clone() const {
-    return new AnimDofVector3(*this);
+/** crAnimDofVector3::Clone @ 0x820C46F0 | size: 0xB0 */
+crAnimDof* crAnimDofVector3::Clone() const {
+    return new crAnimDofVector3(*this);
 }
 
-/** AnimDofVector3::SampleTrack @ 0x820C47A0 | size: 0x10 */
-void AnimDofVector3::SampleTrack(float time, const AnimTrack* track) {
+/** crAnimDofVector3::SampleTrack @ 0x820C47A0 | size: 0x10 */
+void crAnimDofVector3::SampleTrack(float time, const AnimTrack* track) {
     SampleVector(track, time, m_value);
 }
 
-/** AnimDofVector3::BlendToTrack @ 0x820C47B0 | size: 0xA0 */
-void AnimDofVector3::BlendToTrack(float time, const AnimTrack* track, float weight) {
+/** crAnimDofVector3::BlendToTrack @ 0x820C47B0 | size: 0xA0 */
+void crAnimDofVector3::BlendToTrack(float time, const AnimTrack* track, float weight) {
     if (!(weight > kMinWeight)) {
         return;
     }
@@ -143,13 +143,13 @@ void AnimDofVector3::BlendToTrack(float time, const AnimTrack* track, float weig
     }
 }
 
-/** AnimDofVector3::CopyFrom @ 0x820C4850 | size: 0x48 */
-void AnimDofVector3::CopyFrom(const AnimDof* other) {
+/** crAnimDofVector3::CopyFrom @ 0x820C4850 | size: 0x48 */
+void crAnimDofVector3::CopyFrom(const crAnimDof* other) {
     CopyLanes(m_value, other->GetVector());
 }
 
-/** AnimDofVector3::BlendTo @ 0x820C4898 | size: 0xB0 */
-void AnimDofVector3::BlendTo(const AnimDof* other, float weight) {
+/** crAnimDofVector3::BlendTo @ 0x820C4898 | size: 0xB0 */
+void crAnimDofVector3::BlendTo(const crAnimDof* other, float weight) {
     if (!(weight > kMinWeight)) {
         return;
     }
@@ -160,8 +160,8 @@ void AnimDofVector3::BlendTo(const AnimDof* other, float weight) {
     }
 }
 
-/** AnimDofVector3::AddScaled @ 0x820C4948 | size: 0x84 */
-void AnimDofVector3::AddScaled(const AnimDof* other, float scale) {
+/** crAnimDofVector3::AddScaled @ 0x820C4948 | size: 0x84 */
+void crAnimDofVector3::AddScaled(const crAnimDof* other, float scale) {
     if (scale * scale > kEpsilon) {
         const float* const value = other->GetVector();
         for (int lane = 0; lane < 4; lane++) {
@@ -170,8 +170,8 @@ void AnimDofVector3::AddScaled(const AnimDof* other, float scale) {
     }
 }
 
-/** AnimDofVector3::ReplaceIfLarger @ 0x820C49D0 | size: 0x64 */
-void AnimDofVector3::ReplaceIfLarger(const AnimDof* other, float limit) {
+/** crAnimDofVector3::ReplaceIfLarger @ 0x820C49D0 | size: 0x64 */
+void crAnimDofVector3::ReplaceIfLarger(const crAnimDof* other, float limit) {
     const float lengthSquared =
         m_value[0] * m_value[0] + m_value[1] * m_value[1] + m_value[2] * m_value[2];
     if (lengthSquared > limit * limit) {
@@ -179,59 +179,59 @@ void AnimDofVector3::ReplaceIfLarger(const AnimDof* other, float limit) {
     }
 }
 
-/** AnimDofVector3::Scale @ 0x820C4A38 | size: 0x24 */
-void AnimDofVector3::Scale(float scale) {
+/** crAnimDofVector3::Scale @ 0x820C4A38 | size: 0x24 */
+void crAnimDofVector3::Scale(float scale) {
     for (float& lane : m_value) {
         lane *= scale;
     }
 }
 
-/** AnimDofVector3::MirrorX @ 0x820C4A60 | size: 0x18 */
-void AnimDofVector3::MirrorX() {
+/** crAnimDofVector3::MirrorX @ 0x820C4A60 | size: 0x18 */
+void crAnimDofVector3::MirrorX() {
     m_value[0] = -m_value[0];
 }
 
-/** AnimDofVector3::Swap @ 0x820C4A78 | size: 0x80 */
-void AnimDofVector3::Swap(AnimDof* other) {
+/** crAnimDofVector3::Swap @ 0x820C4A78 | size: 0x80 */
+void crAnimDofVector3::Swap(crAnimDof* other) {
     float value[4];
     CopyLanes(value, other->GetVector());
     other->SetVector(m_value);
     CopyLanes(m_value, value);
 }
 
-/** AnimDofVector3::SetToIdentity @ 0x820C4AF8 | size: 0x18. The fourth lane is left alone. */
-void AnimDofVector3::SetToIdentity() {
+/** crAnimDofVector3::SetToIdentity @ 0x820C4AF8 | size: 0x18. The fourth lane is left alone. */
+void crAnimDofVector3::SetToIdentity() {
     m_value[0] = 0.0f;
     m_value[1] = 0.0f;
     m_value[2] = 0.0f;
 }
 
-/** AnimDofVector3::SetVector @ 0x820C4B10 | size: 0x10 */
-void AnimDofVector3::SetVector(const float* value) {
+/** crAnimDofVector3::SetVector @ 0x820C4B10 | size: 0x10 */
+void crAnimDofVector3::SetVector(const float* value) {
     CopyLanes(m_value, value);
 }
 
 // ---------------------------------------------------------------------------
-// AnimDofQuaternion
+// crAnimDofQuaternion
 // ---------------------------------------------------------------------------
 
-/** AnimDofQuaternion::RestoreInPlace @ 0x8224C7C8 | size: 0x18 [vtable slot 1] */
-void AnimDofQuaternion::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimDofQuaternion(map);
+/** crAnimDofQuaternion::RestoreInPlace @ 0x8224C7C8 | size: 0x18 [vtable slot 1] */
+void crAnimDofQuaternion::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimDofQuaternion(map);
 }
 
-/** AnimDofQuaternion::Clone @ 0x820C4B20 | size: 0xC8 */
-AnimDof* AnimDofQuaternion::Clone() const {
-    return new AnimDofQuaternion(*this);
+/** crAnimDofQuaternion::Clone @ 0x820C4B20 | size: 0xC8 */
+crAnimDof* crAnimDofQuaternion::Clone() const {
+    return new crAnimDofQuaternion(*this);
 }
 
-/** AnimDofQuaternion::SampleTrack @ 0x820C4BF0 | size: 0x10 */
-void AnimDofQuaternion::SampleTrack(float time, const AnimTrack* track) {
+/** crAnimDofQuaternion::SampleTrack @ 0x820C4BF0 | size: 0x10 */
+void crAnimDofQuaternion::SampleTrack(float time, const AnimTrack* track) {
     SampleQuaternion(track, time, m_value);
 }
 
-/** AnimDofQuaternion::BlendToTrack @ 0x820C4C00 | size: 0x12C */
-void AnimDofQuaternion::BlendToTrack(float time, const AnimTrack* track, float weight) {
+/** crAnimDofQuaternion::BlendToTrack @ 0x820C4C00 | size: 0x12C */
+void crAnimDofQuaternion::BlendToTrack(float time, const AnimTrack* track, float weight) {
     if (!(weight > kMinWeight)) {
         return;
     }
@@ -245,13 +245,13 @@ void AnimDofQuaternion::BlendToTrack(float time, const AnimTrack* track, float w
     }
 }
 
-/** AnimDofQuaternion::CopyFrom @ 0x820C4D30 | size: 0x50 */
-void AnimDofQuaternion::CopyFrom(const AnimDof* other) {
+/** crAnimDofQuaternion::CopyFrom @ 0x820C4D30 | size: 0x50 */
+void crAnimDofQuaternion::CopyFrom(const crAnimDof* other) {
     CopyLanes(m_value, other->GetQuaternion());
 }
 
-/** AnimDofQuaternion::BlendTo @ 0x820C4D80 | size: 0x144 */
-void AnimDofQuaternion::BlendTo(const AnimDof* other, float weight) {
+/** crAnimDofQuaternion::BlendTo @ 0x820C4D80 | size: 0x144 */
+void crAnimDofQuaternion::BlendTo(const crAnimDof* other, float weight) {
     if (!(weight > kMinWeight)) {
         return;
     }
@@ -263,11 +263,11 @@ void AnimDofQuaternion::BlendTo(const AnimDof* other, float weight) {
 }
 
 /**
- * AnimDofQuaternion::AddScaled @ 0x820C4EC8 | size: 0x258
+ * crAnimDofQuaternion::AddScaled @ 0x820C4EC8 | size: 0x258
  *
  * Factors of about 1 and -1 take the other rotation or its inverse as it is.
  */
-void AnimDofQuaternion::AddScaled(const AnimDof* other, float scale) {
+void crAnimDofQuaternion::AddScaled(const crAnimDof* other, float scale) {
     float turn[4];
     if ((scale - 1.0f) * (scale - 1.0f) < kEpsilon) {
         CopyLanes(turn, other->GetQuaternion());
@@ -294,21 +294,21 @@ void AnimDofQuaternion::AddScaled(const AnimDof* other, float scale) {
     CopyLanes(m_value, value);
 }
 
-/** AnimDofQuaternion::ReplaceIfLarger @ 0x820C5120 | size: 0x7C */
-void AnimDofQuaternion::ReplaceIfLarger(const AnimDof* other, float limit) {
+/** crAnimDofQuaternion::ReplaceIfLarger @ 0x820C5120 | size: 0x7C */
+void crAnimDofQuaternion::ReplaceIfLarger(const crAnimDof* other, float limit) {
     const float angle = Quat_GetAngle(m_value);
     if (angle * angle > limit * limit) {
         CopyLanes(m_value, other->GetQuaternion());
     }
 }
 
-/** AnimDofQuaternion::Scale @ 0x820C51A0 | size: 0x8 */
-void AnimDofQuaternion::Scale(float scale) {
+/** crAnimDofQuaternion::Scale @ 0x820C51A0 | size: 0x8 */
+void crAnimDofQuaternion::Scale(float scale) {
     Quat_ScaleAngle(m_value, scale);
 }
 
-/** AnimDofQuaternion::MirrorX @ 0x820C51A8 | size: 0x78 */
-void AnimDofQuaternion::MirrorX() {
+/** crAnimDofQuaternion::MirrorX @ 0x820C51A8 | size: 0x78 */
+void crAnimDofQuaternion::MirrorX() {
     float matrix[16];
     float eulers[4];
     Quat_ToMatrix(matrix, m_value);
@@ -319,50 +319,50 @@ void AnimDofQuaternion::MirrorX() {
     Quat_FromMatrix(m_value, matrix);
 }
 
-/** AnimDofQuaternion::Swap @ 0x820C5220 | size: 0x90 */
-void AnimDofQuaternion::Swap(AnimDof* other) {
+/** crAnimDofQuaternion::Swap @ 0x820C5220 | size: 0x90 */
+void crAnimDofQuaternion::Swap(crAnimDof* other) {
     float value[4];
     CopyLanes(value, other->GetQuaternion());
     other->SetQuaternion(m_value);
     CopyLanes(m_value, value);
 }
 
-/** AnimDofQuaternion::SetToIdentity @ 0x820C52B0 | size: 0x24 */
-void AnimDofQuaternion::SetToIdentity() {
+/** crAnimDofQuaternion::SetToIdentity @ 0x820C52B0 | size: 0x24 */
+void crAnimDofQuaternion::SetToIdentity() {
     m_value[0] = 0.0f;
     m_value[1] = 0.0f;
     m_value[2] = 0.0f;
     m_value[3] = 1.0f;
 }
 
-/** AnimDofQuaternion::SetQuaternion @ 0x820C52D8 | size: 0x18 */
-void AnimDofQuaternion::SetQuaternion(const float* value) {
+/** crAnimDofQuaternion::SetQuaternion @ 0x820C52D8 | size: 0x18 */
+void crAnimDofQuaternion::SetQuaternion(const float* value) {
     CopyLanes(m_value, value);
 }
 
 // ---------------------------------------------------------------------------
-// AnimDofFloat
+// crAnimDofFloat
 // ---------------------------------------------------------------------------
 
-/** AnimDofFloat::RestoreInPlace @ 0x8224C7F8 | size: 0x18 [vtable slot 1] */
-void AnimDofFloat::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimDofFloat(map);
+/** crAnimDofFloat::RestoreInPlace @ 0x8224C7F8 | size: 0x18 [vtable slot 1] */
+void crAnimDofFloat::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimDofFloat(map);
 }
 
-/** AnimDofFloat::Clone @ 0x8216EA78 | size: 0xA8 */
-AnimDof* AnimDofFloat::Clone() const {
-    return new AnimDofFloat(*this);
+/** crAnimDofFloat::Clone @ 0x8216EA78 | size: 0xA8 */
+crAnimDof* crAnimDofFloat::Clone() const {
+    return new crAnimDofFloat(*this);
 }
 
-/** AnimDofFloat::SampleTrack @ 0x8216EB28 | size: 0x30 */
-void AnimDofFloat::SampleTrack(float time, const AnimTrack* track) {
+/** crAnimDofFloat::SampleTrack @ 0x8216EB28 | size: 0x30 */
+void crAnimDofFloat::SampleTrack(float time, const AnimTrack* track) {
     if (track->GetFormat() == AnimTrack::kOneChannel) {
         track->m_channels[0]->GetFloat(time, &m_value);
     }
 }
 
-/** AnimDofFloat::BlendToTrack @ 0x8216EB58 | size: 0x94 */
-void AnimDofFloat::BlendToTrack(float time, const AnimTrack* track, float weight) {
+/** crAnimDofFloat::BlendToTrack @ 0x8216EB58 | size: 0x94 */
+void crAnimDofFloat::BlendToTrack(float time, const AnimTrack* track, float weight) {
     // Not set by the original when the format is unknown.
     float target = 0.0f;
     if (track->GetFormat() == AnimTrack::kOneChannel) {
@@ -371,31 +371,31 @@ void AnimDofFloat::BlendToTrack(float time, const AnimTrack* track, float weight
     m_value += (target - m_value) * ClampWeight(weight);
 }
 
-/** AnimDofFloat::CopyFrom @ 0x8216EBF0 | size: 0x40 */
-void AnimDofFloat::CopyFrom(const AnimDof* other) {
+/** crAnimDofFloat::CopyFrom @ 0x8216EBF0 | size: 0x40 */
+void crAnimDofFloat::CopyFrom(const crAnimDof* other) {
     m_value = other->GetFloat();
 }
 
-/** AnimDofFloat::BlendTo @ 0x8216EC30 | size: 0x74 */
-void AnimDofFloat::BlendTo(const AnimDof* other, float weight) {
+/** crAnimDofFloat::BlendTo @ 0x8216EC30 | size: 0x74 */
+void crAnimDofFloat::BlendTo(const crAnimDof* other, float weight) {
     m_value += (other->GetFloat() - m_value) * ClampWeight(weight);
 }
 
-/** AnimDofFloat::AddScaled @ 0x8216ECA8 | size: 0x54 */
-void AnimDofFloat::AddScaled(const AnimDof* other, float scale) {
+/** crAnimDofFloat::AddScaled @ 0x8216ECA8 | size: 0x54 */
+void crAnimDofFloat::AddScaled(const crAnimDof* other, float scale) {
     m_value += other->GetFloat() * scale;
 }
 
-/** AnimDofFloat::ReplaceIfLarger @ 0x8216ED00 | size: 0x7C */
-void AnimDofFloat::ReplaceIfLarger(const AnimDof* other, float limit) {
+/** crAnimDofFloat::ReplaceIfLarger @ 0x8216ED00 | size: 0x7C */
+void crAnimDofFloat::ReplaceIfLarger(const crAnimDof* other, float limit) {
     const float value = other->GetFloat();
     if (value * value > limit * limit) {
         m_value = other->GetFloat();
     }
 }
 
-/** AnimDofFloat::Swap @ 0x8216ED90 | size: 0x70 */
-void AnimDofFloat::Swap(AnimDof* other) {
+/** crAnimDofFloat::Swap @ 0x8216ED90 | size: 0x70 */
+void crAnimDofFloat::Swap(crAnimDof* other) {
     const float value = other->GetFloat();
     other->SetFloat(m_value);
     m_value = value;

@@ -98,7 +98,7 @@ void pongBlender::UpdateAnimationState() {
 
     UpdateFrame();
 
-    const AnimFrame* frame = &m_frame;
+    const crAnimFrame* frame = &m_frame;
     if (m_blendWeight >= 0.0f && m_blendWeight <= 1.0f) {
         BlendFrame(&m_frame);
         frame = &m_blendFrame;

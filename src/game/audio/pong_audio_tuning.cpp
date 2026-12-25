@@ -14,7 +14,7 @@ namespace {
 /** Reads labelled values one after the other. Inlined in the original. */
 class ValueReader {
 public:
-    explicit ValueReader(fiStreamBuf* pStream) { rage::audOpenTokenizer(&m_tokenizer, "global.data", pStream); }
+    explicit ValueReader(fiStream* pStream) { rage::audOpenTokenizer(&m_tokenizer, "global.data", pStream); }
 
     void Read(int32_t& value) {
         rage::audSkipLabel(&m_tokenizer);
@@ -44,7 +44,7 @@ private:
 /** pongAudioTuning::Load @ 0x821BCC40 | size: 0x1BE8 — the values in the file have a different order. */
 bool pongAudioTuning::Load() {
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/audio");
-    auto* const pStream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, "global", "data", 0, 1));
+    auto* const pStream = static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, "global", "data", 0, 1));
     const bool isFound = pStream != nullptr;
     if (isFound) {
         ValueReader reader(pStream);
@@ -165,7 +165,7 @@ bool pongAudioTuning::Load() {
             reader.Read(m_speakerCompensationGainHigh[option]);
             reader.Read(m_speakerCompensationSlope[option]);
         }
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
     }
     --g_assetManager.m_folderDepth;
     g_pGameData->m_minRallyDepthDifferential = m_minRallyDepthDifferential;

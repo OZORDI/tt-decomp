@@ -10,7 +10,7 @@
 #include "rage/data/resource_map.hpp"
 
 namespace rage {
-class fiAsciiTokenizer;
+class fiBaseTokenizer;
 }
 
 /** fxLvlAnimData — how an animation is played. Vtable 0x8206AA64, 0x14 bytes. */
@@ -26,7 +26,7 @@ struct fxLvlAnimData {
 
     virtual ~fxLvlAnimData();                                   // [0] @ 0x8237EEF8
     /** Reads the name, and three numbers that each come after a word. */
-    virtual void Load(rage::fiAsciiTokenizer& tokenizer);       // [1] @ 0x8237EF58
+    virtual void Load(rage::fiBaseTokenizer& tokenizer);       // [1] @ 0x8237EF58
 
     char*   m_pName = nullptr;          // +0x04  owned
     int32_t m_playCount = 0;            // +0x08  0 or less = for ever
