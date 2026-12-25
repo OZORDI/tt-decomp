@@ -107,7 +107,8 @@ POINTERS = {
     "fxReticleGrid": {"m_pFrameColor": "u32", "m_pSelectedTileColor": "u32", "m_pDefaultTileColor": "u32"},     # 0x82385340
     "fxBoneSpringAnimSpring": {"m_pReservedAfterCollider": "rage::phInst", "m_pReservedBeforeFrames": "rage::phBound",
                                "m_pReservedAtEnd": "text"},
-    "pongPlayerShaderParams": {"m_pPositiveSource": "AnimLocalBone", "m_pNegativeSource": "AnimLocalBone"},
+    # Two bones, but 0x82198BA0 leaves them at their addresses in the file; nothing reads what comes of them.
+    "pongPlayerShaderParams": {"m_pPositiveSource": "none", "m_pNegativeSource": "none"},
     # The creature 0x820C8138 and its type 0x820C30F8
     "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragType",
                          "m_pSkeletonData": "crSkeletonData"},

@@ -28,7 +28,8 @@ bool hostResource_Load(fiStream* stream, const pgResourceHeader& header, uint32_
 bool hostResource_Reload(fiStream* stream, const pgResourceHeader& header);
 /** There is no such file. If the game's archives are used, this ends the program with the name, because most callers use the object without a check. */
 void hostResource_ReportMissing(const char* name);
-/** pgFileLoad_Start cannot open the file. Writes its name once and returns: the game goes on, without what is in the file. */
+/** pgFileLoad_Start cannot open the file. Writes its name once and returns: the game goes on, without what is in the file.
+ *  For a character it is hostResource_ReportMissing. */
 void hostResource_ReportNotStreamed(const char* name);
 /** The memory for a resource file. Converted files are larger than the originals, for which the game's sizes were made:
  *  8 bytes for each pointer, which is 15% for a crowd with its many small animations. tools/assets/rules.py has the same limit. */

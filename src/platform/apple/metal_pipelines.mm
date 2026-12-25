@@ -432,7 +432,7 @@ id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const Target
         return found->second;
     }
     MTLRenderPipelineDescriptor* const descriptor = [MTLRenderPipelineDescriptor new];
-    descriptor.label = pFragmentName;
+    descriptor.label = pFragmentName != nil ? pFragmentName : @"depth only";    // Metal ends the program for nil
     descriptor.vertexFunction = [s_state.m_hostLibrary newFunctionWithName:@"hostCover"];
     descriptor.fragmentFunction = pFragmentName != nil ? [s_state.m_hostLibrary newFunctionWithName:pFragmentName] : nil;
     SetFormats(descriptor, formats);
