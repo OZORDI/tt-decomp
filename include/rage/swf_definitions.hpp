@@ -290,7 +290,7 @@ public:
     int16_t m_ascent;                           // +0x9A
     int16_t m_descent;                          // +0x9C
     swfFONTSHEET* m_pSheets[8];                 // +0xA0
-    char m_name[1];                             // +0xC0  longer in the original
+    char m_name[64];                            // +0xC0
 };
 
 /** Text that never changes. [vtable @ 0x820754B8] */
@@ -358,13 +358,13 @@ struct swfFILLSTYLE {
     /** White. */
     swfFILLSTYLE()
         : m_type(0), m_color(0xFFFFFFFF), m_textureMatrix{1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
-          m_pTexture(nullptr), m_pGradient(nullptr) {}
+          m_pBitmap(nullptr), m_pGradient(nullptr) {}
     explicit swfFILLSTYLE(const datResourceMap& map);               // @ 0x82407298
 
     uint8_t m_type;                             // +0x00
     uint32_t m_color;                           // +0x04
     swfMATRIX m_textureMatrix;                  // +0x08
-    grcTexture* m_pTexture;                     // +0x20
+    swfBITMAP* m_pBitmap;                       // +0x20  null: only the color
     swfGRADIENT* m_pGradient;                   // +0x24
 };
 
