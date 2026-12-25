@@ -38,7 +38,7 @@ pongBallHitData* pongBallHitData::Construct() {
     constexpr uint32_t kVtable = 0x8203E59C;
 
     m_pVtable = kVtable;
-    std::memset(_pad004, 0, sizeof(_pad004));
+    std::memset(m_reservedAfterVtable, 0, sizeof(m_reservedAfterVtable));
     new (&m_quality) netBallHitData();  // +0x10 to +0xC8 are what is sent over the network
 
     m_swingState = 0;
@@ -49,12 +49,12 @@ pongBallHitData* pongBallHitData::Construct() {
     m_tableTargetKick = {};
     m_tableTargetPos[0] = 0.0f;
     m_tableTargetPos[1] = 0.0f;
-    m_unk110[0] = m_unk110[1] = m_unk110[3] = 0.0f;
-    m_unk110[2] = 0.5f;
+    m_reservedAfterTableTargetPos[0] = m_reservedAfterTableTargetPos[1] = m_reservedAfterTableTargetPos[3] = 0.0f;
+    m_reservedAfterTableTargetPos[2] = 0.5f;
     m_fixedTarget = {};
     m_forceIncrease = 0.0f;
     m_hitElapsedTime = -1.0f;
-    m_unk138 = 0;
+    m_reservedAfterHitElapsedTime = 0;
     m_targetMaxError = 1.0f;
     m_maxPitch = 1.134464f;  // @ 0x82079FC0
     m_pitch = 0.0f;
@@ -67,7 +67,7 @@ pongBallHitData* pongBallHitData::Construct() {
 
 /** pongBallHitData::CopyFrom @ 0x821D3FC8 | size: 0x144 (was gdCharIntensityFactors_3FC8_p46) */
 pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
-    std::memcpy(_pad004, other._pad004, sizeof(_pad004));
+    std::memcpy(m_reservedAfterVtable, other.m_reservedAfterVtable, sizeof(m_reservedAfterVtable));
     SentData() = other.SentData();
     m_swingState       = other.m_swingState;
     m_isLocked         = other.m_isLocked;
@@ -80,11 +80,11 @@ pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
     m_tableTargetPos[0] = other.m_tableTargetPos[0];
     m_tableTargetPos[1] = other.m_tableTargetPos[1];
     for (int i = 0; i < 4; ++i)
-        m_unk110[i] = other.m_unk110[i];
+        m_reservedAfterTableTargetPos[i] = other.m_reservedAfterTableTargetPos[i];
     m_fixedTarget    = other.m_fixedTarget;
     m_forceIncrease  = other.m_forceIncrease;
     m_hitElapsedTime = other.m_hitElapsedTime;
-    m_unk138         = other.m_unk138;
+    m_reservedAfterHitElapsedTime         = other.m_reservedAfterHitElapsedTime;
     m_serveSpinFraction = other.m_serveSpinFraction;
     m_aimDistance    = other.m_aimDistance;
     m_targetMaxError = other.m_targetMaxError;
@@ -143,8 +143,8 @@ void pongBallHitData::Reset() {
     m_tableTargetKick = {};
     m_tableTargetPos[1] = 0.0f;
     m_tableTargetPos[0] = 0.0f;
-    m_unk110[0] = m_unk110[1] = m_unk110[3] = 0.0f;
-    m_unk110[2] = 0.5f;
+    m_reservedAfterTableTargetPos[0] = m_reservedAfterTableTargetPos[1] = m_reservedAfterTableTargetPos[3] = 0.0f;
+    m_reservedAfterTableTargetPos[2] = 0.5f;
     m_fixedTarget = {};
     m_forceIncrease = 0.0f;
     m_hitElapsedTime = -1.0f;
