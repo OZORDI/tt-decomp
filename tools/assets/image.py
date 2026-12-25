@@ -127,8 +127,10 @@ class Image:
                     fields.append((a + m["bit"] // 8 // size * size, b + n["bit"] // 8 // size * size, size,
                                    size * 8 - first - m["bits"], theirs, m["bits"]))
                 else:
-                    if m["type"][0] == "base" and m["name"].startswith(("m_p", "m_address")) and m["type"][2] == 4:
-                        pointers.append((a + m["offset"], b + n["offset"], 4))      # an address in an integer
+                    inner, count = (m["type"][1], m["type"][2]) if m["type"][0] == "array" else (m["type"], 1)
+                    if inner[0] == "base" and m["name"].startswith(("m_p", "m_address")) and inner[2] == 4:
+                        pointers += [(a + m["offset"] + 4 * i, b + n["offset"] + 4 * i, 4) for i in range(count)]
+                        # addresses in integers
                     self._collect(m["type"], a + m["offset"], b + n["offset"], plain, fields, pointers)
 
     def _convert(self, region, to):
@@ -154,7 +156,7 @@ class Image:
         links = self.r.links
         for x, y, size in pointers:
             for i in range(n):
-                address = links.get(region.address + i * a + x)
+                address = links.get(region.address + i * a + x) if i * a + x < region.size else None    # not the next object's
                 if address is not None:
                     struct.pack_into("<Q" if size == 8 else "<I", self.memory, out + i * b + y, self.map(address, region.user))
 

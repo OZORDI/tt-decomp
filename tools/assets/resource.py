@@ -202,7 +202,7 @@ class Resource:
         for owner, field, offset, kind, m in fields:
             rule = rules.POINTERS.get(owner, {}).get(field)
             user = f"{owner}.{field}"
-            if field.startswith("_vptr$"):
+            if field.startswith("_vptr$") or offset >= rules.SIZES.get(name, 1 << 32):
                 continue
             if owner.startswith("atArray<") and field == "m_data":
                 count = self.members(address, name)["m_count"]
@@ -232,7 +232,7 @@ class Resource:
                     continue
                 self.links[address + offset] = self.value(address + offset, kind)
                 self.follow(self.value(address + offset, kind), rule, numbers, user)
-            elif kind[0] == "base":
+            elif kind[0] == "base" or kind == ["class", "rage::phClothArray"]:
                 self.links[address + offset] = 0
 
     def vertices(self, drawable, lod, model, geometry):
