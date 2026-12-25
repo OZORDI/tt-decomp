@@ -10,7 +10,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "tt_symbol_alias.h"
+#include "platform/symbol_alias.h"
 
 #define TT_ALIGN16 __attribute__((aligned(16)))
 

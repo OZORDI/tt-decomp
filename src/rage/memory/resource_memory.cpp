@@ -104,11 +104,10 @@ void rage_UntrackMemory(void* pointer) {
     const int32_t index = s_tracked.Find({ address, address });
     if (index == -1) {
         rage_DebugLog("Invalid pointer passed to UntrackMemory");
-#if !defined(__powerpc__)
-        // The original goes on with -1: it moves the list down by one block,
-        // which damages the eight bytes in front of it.
-        return;
-#endif
+        // The original goes on with -1: it moves the list down by one block, which damages the eight bytes in front of it.
+        if (HOST_IGNORES_UNKNOWN_MEMORY) {
+            return;
+        }
     }
     for (int32_t i = index; i < s_tracked.m_count; ++i) {
         s_tracked.m_blocks[i] = s_tracked.m_blocks[i + 1];    // also copies the unused block behind the last one
@@ -116,24 +115,8 @@ void rage_UntrackMemory(void* pointer) {
     --s_tracked.m_count;
 }
 
-#if defined(__powerpc__)
-/** What the system tells about its memory. 32 bytes. */
-struct MEMORYSTATUS {
-    uint32_t dwLength;           // +0x00
-    uint32_t dwMemoryLoad;       // +0x04
-    uint32_t dwTotalPhys;        // +0x08
-    uint32_t dwAvailPhys;        // +0x0C
-    uint32_t dwTotalPageFile;    // +0x10
-    uint32_t dwAvailPageFile;    // +0x14
-    uint32_t dwTotalVirtual;     // +0x18
-    uint32_t dwAvailVirtual;     // +0x1C
-};
-extern "C" void GlobalMemoryStatus(MEMORYSTATUS* pStatus);    // @ 0x82566A48
-#endif
-
-/** Gives the state of the memory to the debug log. The host build has neither the numbers nor the heap. */
+/** Gives the state of the memory to the debug log. */
 static inline void PrintMemoryStatus() {
-#if defined(__powerpc__)
     MEMORYSTATUS status;
     GlobalMemoryStatus(&status);
     rage_DebugLog("\t\t dwLength %d", status.dwLength);
@@ -148,7 +131,6 @@ static inline void PrintMemoryStatus() {
         rage_GetThreadAllocator()->vtable->GetMemoryAvailable(rage_GetThreadAllocator())) >> 20;
     const uint32_t bytes = rage_GetThreadAllocator()->vtable->GetMemoryAvailable(rage_GetThreadAllocator());
     rage_DebugLog("current allocator memory: %d bytes, %d MB", bytes, megabytes);
-#endif
 }
 
 /** rage_AllocateResourceMemory @ 0x820F8FB0 | size: 0x118 */
@@ -190,11 +172,8 @@ extern "C" void rage_free(void* memory) {
     if (memory == nullptr || rage_FreeResourceMemory(memory)) {
         return;
     }
-    if (sysMemAllocator* const allocator = rage_GetThreadAllocator()) {
-        allocator->vtable->Free(allocator, memory);
-    } else {
-        hostHeap_Free(memory);    // the host build has no allocator for each thread
-    }
+    sysMemAllocator* const allocator = rage_GetThreadAllocator();
+    allocator->vtable->Free(allocator, memory);
 }
 
 void operator delete(void* memory) noexcept {

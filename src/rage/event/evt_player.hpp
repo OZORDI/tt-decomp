@@ -10,7 +10,7 @@
 #include "physics/ph_bound_layout.hpp"
 #include "physics/ph_resource.hpp"
 
-extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
+extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 
 // rage::evtParameterListLayout
 extern "C" uint32_t g_collisionEventParameters[5];  // @ 0x82617DC4

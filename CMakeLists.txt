@@ -54,6 +54,7 @@ set(SOURCES
     src/platform/host_clock.c
     src/platform/host_crash.c
     src/platform/host_heap.c
+    src/platform/host_text.c
     src/platform/host_thread.c
     src/platform/host_new.cpp
     src/platform/d3d_device.cpp
@@ -81,6 +82,7 @@ set(SOURCES
     src/crt/xapi_content.c
     src/crt/xapi_session.c
     src/crt/xapi_file.c
+    src/crt/xapi_memory.c
     src/crt/version.c
     src/globals.c
     src/globals_shared.c

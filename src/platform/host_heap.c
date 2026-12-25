@@ -282,6 +282,14 @@ uint32_t hostHeap_GetSize(const void* memory)
     return memory != NULL ? ((const BlockHeader*)memory - 1)->m_size : 0;
 }
 
+uint32_t hostHeap_GetTotal(void)
+{
+    pthread_mutex_lock(&s_mutex);
+    const size_t size = (size_t)(s_arenaEnd - s_arena);
+    pthread_mutex_unlock(&s_mutex);
+    return (uint32_t)size;
+}
+
 uint32_t hostHeap_GetAvailable(void)
 {
     size_t size = 0;
