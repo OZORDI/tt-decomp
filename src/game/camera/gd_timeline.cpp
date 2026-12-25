@@ -70,6 +70,7 @@ gdAttributeBuffer::gdAttributeBuffer(int32_t size)
 /** gdAttributeBuffer::~gdAttributeBuffer @ 0x82215C80 | size: 0x68 */
 gdAttributeBuffer::~gdAttributeBuffer() {
     delete[] m_pAttributes;
+    m_pAttributes = nullptr;
 }
 
 // ── gdEvent ─────────────────────────────────────────────────────────────────
@@ -188,6 +189,7 @@ gdTimeline::gdTimeline(int32_t, gdAttributeBuffer* pAttributes)
 /** gdTimeline::~gdTimeline @ 0x82216C28 | size: 0x68 */
 gdTimeline::~gdTimeline() {
     delete[] m_pEvents;
+    m_pEvents = nullptr;
 }
 
 /** Expanded inline in the original. */
