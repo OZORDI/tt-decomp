@@ -9,6 +9,9 @@
 #include "game/network/pong_live_manager.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/audio/pong_audio_manager.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/ball/pong_paddle.hpp"
+#include "game/creature/pong_creature.hpp"
 #include "game/cutscene/pong_cutscene.hpp"
 #include "game/cutscene/cutscene_manager.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -16,10 +19,14 @@
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_network.hpp"
+#include "game/player/pong_player.hpp"
+#include "game/pong_draw_bucket.hpp"
+#include "game/pong_drawable.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "graphics/fx_light_shaft.hpp"
 #include "graphics/pong_light_glow.hpp"
+#include "physics/ph_update_object.hpp"
 #include "pong_overlays.hpp"
 #include "pong_states_internal.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
@@ -30,7 +37,6 @@
 #include "ui/portraits.hpp"
 #include "xam/xapi.h"
 
-struct gmBallNode;
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
@@ -45,25 +51,8 @@ namespace {
 const int kWaitForever = -1;
 const uint32_t kNoShadowBone = ~0u;
 
-/** The parts of the game's objects used here. */
-struct DrawBucketManagerView {
-    uint8_t m_unk00[0x68];
-    bool m_bWaitForThread;          // +0x68
-};
-
-/** The ball, see gmBallNode. */
-struct BallView {
-    struct Model {
-        uint8_t m_unk00[0x60];
-        PlayerView::Drawable* m_pDrawable;  // +0x60
-    };
-
-    uint8_t m_unk00[0x7C];
-    Model* m_pModel;                // +0x7C
-};
-
-DrawBucketManagerView* GetDrawBuckets() {
-    return static_cast<DrawBucketManagerView*>(g_pDrawBucketManager);
+pongDrawBucketManager* GetDrawBuckets() {
+    return static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
 }
 
 /** @ 0x823089E8 */
@@ -78,8 +67,8 @@ Screen* CreateScreen(const char* movie) {
     return screen;
 }
 
-void BindTextures(const PlayerView::Drawable* drawable) {
-    drawable->m_pShaderGroup->BindNamedTextures();
+void BindTextures(const rmcDrawable* drawable) {
+    drawable->m_pShaders->BindNamedTextures();
 }
 
 }  // namespace
@@ -177,7 +166,7 @@ void pongLoadingContext::BeginLoading() {
     g_pMovieMgr->Play(MOVIE_NONE, false, false, 0.0f);
     g_pMovieMgr->SwitchMovie();
     if (HasRenderThread()) {
-        GetDrawBuckets()->m_bWaitForThread = true;
+        GetDrawBuckets()->m_isHudImmediate = true;
         StartRenderThread(RunLoadingScreen, m_pHud);
     }
 
@@ -240,7 +229,7 @@ void pongLoadingContext::EndLoading() {
     if (m_bWasRenderThreadRunning) {
         StartRenderThread();
     }
-    GetDrawBuckets()->m_bWaitForThread = false;
+    GetDrawBuckets()->m_isHudImmediate = false;
     m_pHud->OnLoadComplete();
     m_bLoaded = true;
 }
@@ -262,14 +251,16 @@ void pongLoadingContext::LoadPlayers() {
 /** pongLoadingContext::LoadLevel @ 0x82308008 | size: 0xC8 */
 void pongLoadingContext::LoadLevel() {
     static_cast<lvlLevelMgr*>(g_pLevelMgr)->LoadLevel(g_pGameData->m_level);
-    for (const PlayerView* const player : static_cast<PlayerManagerView*>(g_pPlayerMgr)->m_pPlayers) {
-        if (player != nullptr) {
-            const PlayerView::CreatureView::Model* const model = player->m_creature->m_pModel;
-            BindTextures(model != nullptr ? model->m_pDrawable : nullptr);
-            BindTextures(player->m_pPaddle->m_pDrawable);
+    for (PlayerView* const view : static_cast<PlayerManagerView*>(g_pPlayerMgr)->m_pPlayers) {
+        if (view != nullptr) {
+            const pongPlayer* const player = reinterpret_cast<const pongPlayer*>(view);
+            const pongCreatureType* const type = player->m_creature->m_type;
+            BindTextures(type != nullptr ? type->m_drawable : nullptr);
+            BindTextures(static_cast<const pongPaddle*>(player->m_pPaddle)->m_pDrawable);
         }
     }
-    BindTextures(reinterpret_cast<BallView*>(g_activeBallNodePtr)->m_pModel->m_pDrawable);
+    const phDemoObject* const ball = phGuestPtr<phDemoObject>(g_activeBallNodePtr->m_pObject);
+    BindTextures(phGuestPtr<rmcDrawable>(ball->m_pDrawable));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
