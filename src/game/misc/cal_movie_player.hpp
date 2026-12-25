@@ -130,16 +130,16 @@ struct CCalStreamOutput : CCalObject {
 // named by debug strings.
 struct CCalChannel : CCalObject {
     virtual int32_t InitializeWithStreams(CCalStreamInput* audioIn, CCalStreamOutput* audioOut, CCalStreamInput* videoIn,
-                                          CCalStreamOutput* videoOut, void* thirdIn, void* thirdOut) = 0;  // [9]  @ 0x824865A0
+                                          CCalStreamOutput* videoOut, void* subtitlesIn, void* subtitlesOut) = 0;  // [9]  @ 0x824865A0
     virtual int32_t InitializeDefault() = 0;                                                           // [10] @ 0x82228BD8
     virtual int32_t Shutdown() = 0;                                                                    // [11] @ 0x82486630
-    virtual int32_t SetInputs(CCalStreamInput* audio, CCalStreamInput* video, void* third) = 0;        // [12] @ 0x824866F0
-    virtual int32_t SetOutputs(CCalStreamOutput* audio, CCalStreamOutput* video, void* third) = 0;     // [13] @ 0x824867E0
+    virtual int32_t SetInputs(CCalStreamInput* audio, CCalStreamInput* video, void* subtitles) = 0;        // [12] @ 0x824866F0
+    virtual int32_t SetOutputs(CCalStreamOutput* audio, CCalStreamOutput* video, void* subtitles) = 0;     // [13] @ 0x824867E0
     virtual int32_t SetMediaInfo(const void* audio, const CCalVideoFormat* video,
                                  const void* subtitles) = 0;  // [14] @ 0x824868D0
-    virtual int32_t GetInputs(CCalStreamInput** audio, CCalStreamInput** video, void** third) = 0;      // [15] @ 0x82486C90
-    virtual int32_t GetOutputs(CCalStreamOutput** audio, CCalStreamOutput** video, void** third) = 0;   // [16] @ 0x82486D48
-    virtual int32_t GetQueues(CCalSampleQueue** audio, CCalSampleQueue** video, CCalSampleQueue** third) = 0;  // [17] @ 0x82486E00
+    virtual int32_t GetInputs(CCalStreamInput** audio, CCalStreamInput** video, void** subtitles) = 0;      // [15] @ 0x82486C90
+    virtual int32_t GetOutputs(CCalStreamOutput** audio, CCalStreamOutput** video, void** subtitles) = 0;   // [16] @ 0x82486D48
+    virtual int32_t GetQueues(CCalSampleQueue** audio, CCalSampleQueue** video, CCalSampleQueue** subtitles) = 0;  // [17] @ 0x82486E00
     virtual int32_t GetVideoLateness(int32_t* outLevel, int32_t* outMilliseconds) = 0;                 // [18] @ 0x82486E98
     virtual int32_t GetTimeUntil(int64_t timestamp, int32_t* outMilliseconds) = 0;                      // [19] @ 0x82486F40
     virtual int32_t Rewind() = 0;                                                                      // [20] @ 0x82486B10 resets inputs, queues and clocks
@@ -224,7 +224,7 @@ struct CCalMoviePlayer : CCalObject {
     virtual int32_t Stop();                                                   // [24] @ 0x8248E658
     virtual int32_t Rewind();                                                 // [25] @ 0x8248E758
     virtual int32_t Seek();                                                   // [26] @ 0x8248E790
-    virtual int32_t GetStates(int32_t* outAudio, int32_t* outVideo, int32_t* outThird);  // [27] @ 0x8248E7C8
+    virtual int32_t GetStates(int32_t* outAudio, int32_t* outVideo, int32_t* outSubtitles);  // [27] @ 0x8248E7C8
     virtual int32_t GetChannel(CCalChannel** outChannel);                     // [28] @ 0x8248E868
     virtual int32_t GetAudioOutputObject(void** outObject);                   // [29] @ 0x8248E8C8
     virtual void PresentNow(int64_t timestamp, int32_t* outMilliseconds);     // [30] @ 0x8248EBF0

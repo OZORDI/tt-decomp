@@ -263,7 +263,7 @@ uint8_t crIKSolverLimb::SolveMatrices(const crIKLimb* limb, const crIKTarget* ta
 
     alignas(16) Limits limits;
     if (m_hasLimits) {
-        const AnimBone* const* bones = limb->m_bones;
+        const ResourcePointer<AnimBone>* bones = limb->m_bones;
         const auto vector = [](const float* values) { return *reinterpret_cast<const phVec4*>(values); };
         limits = {vector(bones[crIKLimb::kUpper]->m_lowEulers),     vector(bones[crIKLimb::kUpper]->m_highEulers),
                   vector(bones[crIKLimb::kLower]->m_lowEulers),     vector(bones[crIKLimb::kLower]->m_highEulers),

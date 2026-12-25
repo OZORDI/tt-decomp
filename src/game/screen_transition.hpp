@@ -49,7 +49,7 @@ public:
     void Reset() override;                  // [6] @ 0x823786C8
 
     float m_fadeDuration = 0.33f;   // +0x30  m_duration is the time before the fade
-    alignas(16) float m_unk40[3] = {};      // +0x40  a colour that Draw does not use
+    alignas(16) float m_unusedColor[3] = {};  // +0x40  a colour that Draw does not use
     alignas(16) float m_brightness = 0.1f;  // +0x50
     bool m_bFading = false;         // +0x54
 };
@@ -75,7 +75,7 @@ public:
     void End() override;                    // [5] @ 0x82378A78
     void Reset() override;                  // [6] @ 0x82378A80
 
-    float m_unk30 = 1.0f;           // +0x30
+    float m_reservedBeforeAlpha = 1.0f;  // +0x30  purpose unknown
     float m_alpha = 1.0f;           // +0x34
 };
 

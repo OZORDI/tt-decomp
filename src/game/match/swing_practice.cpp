@@ -296,9 +296,9 @@ void gmLogicSwingPractice::stateShoot::OnEnter(int /*previousState*/) {
     PostGameMessage(msgGame::kEnterSwPShoot, kSendNow, 0, nullptr);
 
     ControllerRecord& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
-    if (controller.m_pUnk010 != nullptr) {
+    if (controller.m_pReservedRecord != nullptr) {
         const float time = GetMatchTiming()->m_time;
-        controller.m_pUnk010->m_time = time < 0.0f ? 0.0f : time;
+        controller.m_pReservedRecord->m_time = time < 0.0f ? 0.0f : time;
     }
 }
 
@@ -447,16 +447,16 @@ void gmLogicSwingPractice::CreateStates(void* /*argument*/) {
 
     m_aimDelay = 1.0f;
     m_postPointDelay = 1.0f;
-    m_unk84 = 0.2f;
-    m_unk80 = 0.1f;
+    m_reservedBeforeFlags = 0.2f;
+    m_reservedAfterPosition = 0.1f;
     m_drill = -1;
     m_keepsDrill = false;
     m_showsTarget = false;
     m_isPlayerMoved = false;
-    m_unk88 = true;
-    m_unk89 = false;
-    m_unk90 = 0.0f;
-    m_unk8C = 0.0f;
+    m_reservedFlagSet = true;
+    m_reservedFlagClear = false;
+    m_reservedBeforeRobot = 0.0f;
+    m_reservedAfterFlags = 0.0f;
 
     float lower[4];
     float upper[4];

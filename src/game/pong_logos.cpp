@@ -15,7 +15,7 @@
 
 /** pongLogosContext::OnReset @ 0x82306D48 | size: 0xC */
 void pongLogosContext::OnReset() {
-    m_unk1C = 1;
+    m_reservedFlag = 1;
 }
 
 /** pongLogosContext::OnUpdate @ 0x82306D58 | size: 0x50 */

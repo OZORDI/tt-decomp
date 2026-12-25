@@ -27,7 +27,6 @@ class pongDrawable;
 struct pcrAnimObserver;
 struct pongLookAtController;
 struct pongLookAtDriver;
-struct ClothSimulation;
 struct netCallback;
 struct pongBlender;
 
@@ -35,6 +34,7 @@ namespace rage {
 struct cmMatrix34;
 class crIKBodyHumanoid;
 struct crIKSolverSet;
+struct phVerletCloth;
 }
 
 // ---------------------------------------------------------------------------
@@ -151,7 +151,7 @@ struct pongCreature : rage::datBase, phUpdateObject {
     /** Fills the depth buffer before the creature is drawn. @ 0x820C6180 */
     void DrawDepth() const;
     /** Lets the cloths collide with the ball. @ 0x820C58B8 */
-    void AddBallToCloth(ClothSimulation* simulation, int unused);
+    void AddBallToCloth(rage::phVerletCloth* simulation, int unused);
     /** Puts the creature where a replay begins. @ 0x820C5780 */
     void ReplayStarting(bool skipInstance);
     /** Plays the clip of g_creatureAnimationRequests. @ 0x820C7530 */

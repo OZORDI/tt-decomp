@@ -12,8 +12,8 @@
 #pragma once
 
 #include "rage/animation/anim_channel.hpp"
+#include "rage/resource_pointer.hpp"
 
-#include <algorithm>
 #include <cstdint>
 
 // Values of AnimDof::m_type and AnimTrack::m_type that this code tests for.
@@ -31,13 +31,8 @@ enum AnimDofKind : uint8_t {
     kAnimDofFloat      = 2,
 };
 
-/**
- * Gets memory for owned pointers. Unlike atArray::Create it clears them. @ 0x8224DDE8
- */
-template <class T> void CreateOwned(atArray<T*>& array, int capacity) {
-    array.Create(static_cast<uint16_t>(capacity));
-    std::fill_n(array.begin(), capacity, nullptr);
-}
+/** A channel in a resource is restored in place, by its own class. Part of 0x8224DFC0. */
+void ConstructInResource(AnimChannel* channel, const rage::ResourceMap& map);
 
 /** The values of one dof in a clip. */
 struct AnimTrack {
@@ -58,6 +53,8 @@ struct AnimTrack {
     ~AnimTrack();
     void Clear();  // @ 0x8224D5B8
 
+    /** A channel for the values; the track itself is not used. */
+    AnimChannel* CreateFloatChannel(const float* values, int count, int skip, float tolerance) const;  // @ 0x8224D850
     // These replace the track by one value for each key frame.
     void SetFloats(uint8_t type, uint16_t id, const atArray<float>& values, float tolerance);
     void SetVectors(uint8_t type, uint16_t id, const atArray<AnimChannelLanes>& values,
@@ -74,7 +71,7 @@ struct AnimTrack {
     uint8_t                     m_type;      // +0x00
     uint8_t                     m_format;    // +0x01
     uint16_t                    m_id;        // +0x02
-    atArray<AnimChannel*> m_channels;  // +0x04  owned
+    atArray<rage::ResourceOwner<AnimChannel>> m_channels;  // +0x04  Create @ 0x8224DDE8, Append @ 0x8224DE98
 };
 
 /** rage::crAnimDof (vtable @ 0x82027B44). Slots 1 to 13 are pure virtual there. */
@@ -119,7 +116,7 @@ struct AnimDof {
 
     int GetKind() const { return m_kind; }
 
-    uint8_t  m_unk04 : 4;  // +0x04  never set
+    uint8_t         : 4;  // +0x04  never set
     uint8_t  m_kind : 4;   //        an AnimDofKind
     uint8_t  m_type;  // +0x05
     uint16_t m_id;    // +0x06  usually of a bone

@@ -16,7 +16,7 @@
 #include "rage/rage_string.h"
 
 extern "C" void* rage_Alloc(uint32_t byteCount);        // @ 0x820DEC88
-extern AnimClip* crAnimation_Construct(const char* name, int unknown1, int unknown2);  // @ 0x82248F98  loads a clip
+extern AnimClip* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);  // @ 0x82248F98  loads a clip
 
 AnimLibrary* g_pAnimLibrary = nullptr;                      // @ 0x82606328
 const xmlNodeStructAnimHashEntry g_clipFieldType;           // @ 0x825C9FA0

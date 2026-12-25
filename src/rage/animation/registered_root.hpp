@@ -63,14 +63,14 @@ struct mfRegisteredRoot {
     void Update(const mfRootOffsets& offsets, const std::vector<float>& weights,
                 const std::vector<AnimFrame*>& frames);
 
-    mfRootOffsets                   m_offsets;      // +0x000
-    uint8_t                         m_pad168[8];    // +0x168
-    mfMatrix                        m_alignment;    // +0x170
-    float                           m_realignment;  // +0x1B0  share of the turn to the average direction, per update
-    uint8_t                         m_pad1B4[0xC];  // +0x1B4
-    std::vector<float>              m_frames;       // +0x1C0  a frame per clip
-    mfRegistrationCurveData*        m_curve;        // +0x1CC
-    std::vector<mfMotionClipRAGE*>* m_clips;        // +0x1D0
+    mfRootOffsets                   m_offsets;                       // +0x000
+    uint8_t                         m_paddingAfterOffsets[8];        // +0x168
+    mfMatrix                        m_alignment;                     // +0x170
+    float                           m_realignment;                   // +0x1B0  share of the turn per update
+    uint8_t                         m_paddingAfterRealignment[0xC];  // +0x1B4
+    std::vector<float>              m_frames;                        // +0x1C0  a frame per clip
+    mfRegistrationCurveData*        m_curve;                         // +0x1CC
+    std::vector<mfMotionClipRAGE*>* m_clips;                         // +0x1D0
 };
 
 /** Blends frames into out, which takes over the first one that has a weight. @ 0x822E0898 */

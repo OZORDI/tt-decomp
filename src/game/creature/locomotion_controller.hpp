@@ -72,7 +72,7 @@ struct LocomotionTransition {
     };
 
     atArray<LocomotionPhaseWindow> m_windows;  // +0x00  one for each Window
-    uint8_t m_pad08[0x10];                     // +0x08
+    uint8_t m_paddingAfterWindows[0x10];       // +0x08
     float   m_time;                            // +0x18  length of the blend, negative when not set
 };
 
@@ -87,7 +87,7 @@ struct LocomotionRates {
 struct LocomotionActionSettings {
     float m_errorKept;            // +0x00  fraction of the position error left after 1/60 s
     float m_catchUpDistance[2];   // +0x04  error at which the speed starts to change, and where it is full
-    float m_unk0C[2];             // +0x0C
+    float m_reservedPair[2];      // +0x0C  kind 1 of GetCatchUpValues, which nobody asks for; purpose unknown
     float m_catchUpAngle;         // +0x14  degrees; the error must be this far off the movement
     float m_catchUpTurn;          // +0x18  degrees, largest change of the heading
     float m_slowDownAmount;       // +0x1C  change of the magnitude when ahead
@@ -100,7 +100,7 @@ struct LocomotionActionSettings {
     float m_maxSpeed;             // +0x38
     float m_minSpeed;             // +0x3C
     atArray<LocomotionRates> m_rates;  // +0x40
-    uint8_t m_pad48[0x20];        // +0x48
+    uint8_t m_paddingAfterRates[0x20];  // +0x48
 };
 
 /**
@@ -133,7 +133,7 @@ struct LocomotionSpeedSettings {
     /** Where to start a movement of the given magnitude that turns to the other side. @ 0x820DF290 */
     float GetStartPhase(bool isLeft, float magnitude) const;
 
-    /** kind 0: m_errorKept in both, 1: m_unk0C, 2: m_catchUpDistance, 3: angle and turn. @ 0x820DF420 */
+    /** kind 0: m_errorKept in both, 1: m_reservedPair, 2: m_catchUpDistance, 3: angle and turn. @ 0x820DF420 */
     void GetCatchUpValues(int action, int kind, float* first, float* second) const;
 
     /** @ 0x820DF4E8 */
@@ -150,9 +150,9 @@ struct LocomotionSpeedSettings {
     atArray<AngleRange> m_blockedAngles;             // +0x10  headings to stay out of
     atArray<float> m_leftStartPhases;                // +0x18  samples over the magnitude
     atArray<float> m_rightStartPhases;               // +0x20
-    uint8_t m_pad28[4];             // +0x28
+    uint8_t m_paddingAfterStartPhases[4];  // +0x28
     float   m_idleErrorTaken;       // +0x2C  fraction of the error the creature moves by while idle
-    uint8_t m_pad30[4];             // +0x30
+    uint8_t m_paddingAfterErrorTaken[4];  // +0x30
     float   m_playbackRate;         // +0x34
     float   m_nearDistance;         // +0x38  closer than this to the edge the creature stops
     float   m_farDistance;          // +0x3C  farther than this it moves freely
@@ -243,8 +243,8 @@ struct LocomotionController {
     int32_t                  m_mode;               // +0x1C  LocomotionMode
     int32_t                  m_side;               // +0x20  LocomotionSide
     int32_t                  m_action;             // +0x24  LocomotionAction
-    float                    m_unk28;              // +0x28
-    uint8_t                  m_pad2C[4];           // +0x2C
+    float                    m_reservedFactor;     // +0x28  1 from the start on; nothing reads it, purpose unknown
+    uint8_t                  m_paddingAfterFactor[4];  // +0x2C
     rage::cmVec4             m_position;           // +0x30
     rage::cmVec4             m_velocity;           // +0x40
     rage::cmVec4             m_animationOffset;    // +0x50  from m_position to the root of the animation
@@ -257,7 +257,7 @@ struct LocomotionController {
     float                    m_maxMagnitude[kLocomotionModeCount];   // +0x90
     float                    m_magnitudeKey;       // +0x98  hash of the speeds these are for
     int32_t                  m_stanceIndex;        // +0x9C
-    uint8_t                  m_padA0[0x20];        // +0xA0
+    uint8_t                  m_paddingAfterStance[0x20];  // +0xA0
     LocomotionBlender        m_blender;            // +0xC0
     atArray<LocomotionSpeedSettings> m_speedSettings;  // +0x130  one per mode
 
@@ -319,7 +319,7 @@ struct pongLocomotionController : LocomotionController {
     float         m_heightOffset;     // +0x138  added to the root of the pose
     float         m_inputExponent;    // +0x13C
     float         m_snapAngle;        // +0x140  degrees; headings this close to an axis are put on it
-    uint8_t       m_pad144[0x0C];     // +0x144
+    uint8_t       m_paddingAfterSnapAngle[0x0C];  // +0x144
     pongCreature* m_creature;         // +0x150
     bool          m_isEnabled;        // +0x154
     bool          m_isMoverIgnored;   // +0x155

@@ -10,10 +10,10 @@
 
 /** One registered field. Entries own their name. */
 struct SerializedField {
-    char*               m_pName;    // +0x00
-    void*               m_pField;   // +0x04
-    const xmlFieldType* m_pType;    // +0x08
-    uint32_t            m_unk0C;    // +0x0C  always written as 0
+    char*               m_pName;              // +0x00
+    void*               m_pField;             // +0x04
+    const xmlFieldType* m_pType;              // +0x08
+    uint32_t            m_reservedAfterType;  // +0x0C  always written as 0, purpose unknown
 };
 
 struct SerializedFieldArray {

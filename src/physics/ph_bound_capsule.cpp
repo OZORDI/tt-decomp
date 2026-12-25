@@ -39,7 +39,8 @@ void phBoundCapsule::CalculateExtents() {
 
 /** @ 0x822A2E08 | size: 0x94 */
 phBoundCapsule::phBoundCapsule()
-    : m_radius({1.0f, 1.0f, 1.0f, 0.0f}), m_length({1.0f, 1.0f, 1.0f, 0.0f}), m_materialId(0), m_padC4() {
+    : m_radius({1.0f, 1.0f, 1.0f, 0.0f}), m_length({1.0f, 1.0f, 1.0f, 0.0f}), m_materialId(0),
+      m_reservedAfterMaterial() {
     m_type = PH_BOUND_CAPSULE;
     m_centroidOffset = {0.0f, 0.0f, 0.0f, 0.0f};
     phBoundCapsule::CalculateExtents();
@@ -63,7 +64,7 @@ void phBoundCapsule::UpdateWorldSpace(const phMat44* matrix) {
     m_worldEndA = phTransformPoint(*matrix, endA);
     m_worldEndB = phTransformPoint(*matrix, endB);
     const phVec4 axis = m_worldEndB - m_worldEndA;
-    m_worldAxis = axis * (1.0f / sqrtf(phDot3(axis, axis)));
+    m_worldAxis = axis * phEstimateReciprocalRoot(phDot3(axis, axis));
 }
 
 /** Slot 18 @ 0x822A32B8 | size: 0x1D4 */
@@ -116,7 +117,7 @@ bool phBoundCapsule::TestSegment(const phSegment* segment, phSegmentHit* hit, fl
     return true;
 }
 
-/** One crossing of a segment, for slot 20. `from` is the end of the segment that `unk44` is about. */
+/** One crossing of a segment, for slot 20. `from` is the end of the segment that m_startsOutside is about. */
 static void WriteCrossing(const phBoundCapsule* capsule, const phSegment* segment, const phVec4& start,
                           const phVec4& from, float t, int part, phSegmentHit* hit) {
     const phVec4 travelled = (segment->end - segment->start) * t;
@@ -179,7 +180,7 @@ bool phBoundCapsule::TestSphere(const phVec4* center, float radius, phSegmentHit
 bool phBoundCapsule::TestWorldSphere(const phVec4* center, float radius, phSegmentHit* hit) {
     float along = phDot3(*center - m_worldEndA, m_worldAxis);
     along = phSelect(along, phSelect(along - m_length.x, m_length.x, along), 0.0f);
-    const phVec4 nearest = m_worldAxis * along + m_worldEndA;
+    const phVec4 nearest = phAddScaled(m_worldEndA, m_worldAxis, along);
     const float distanceSq = phDot3(nearest - *center, nearest - *center);
     const float reach = m_radius.x + radius;
     if (!(reach * reach - distanceSq >= 0.0f)) {
@@ -188,9 +189,9 @@ bool phBoundCapsule::TestWorldSphere(const phVec4* center, float radius, phSegme
     if (hit != nullptr) {
         const float distance = sqrtf(distanceSq);
         const float depth = reach - distance;
-        const phVec4 normal = phScale3(*center - nearest, 1.0f / distance);
+        const phVec4 normal = phDivide3(*center - nearest, distance);
         phSegmentHit_SetCommon(hit, 0.0f, depth, 0xFFFF, m_materialId, depth < radius);
-        hit->m_position = *center - normal * (radius - depth);
+        hit->m_position = phSubtractScaled(*center, normal, radius - depth);
         hit->m_normal = normal;
     }
     return true;
@@ -211,18 +212,17 @@ bool phBoundCapsule::TestWorldSphereVec(const phVec4* center, phVec4* outPositio
     } else if (along > length) {
         along = length;
     }
-    const phVec4 nearest = m_worldAxis * along + m_worldEndA;
+    const phVec4 nearest = phAddScaled(m_worldEndA, m_worldAxis, along);
     const float distanceSq = phDot3(nearest - *center, nearest - *center);
     const phVec4 reach = *radius + m_radius;
     if (!(reach.x * reach.x >= distanceSq && reach.y * reach.y >= distanceSq && reach.z * reach.z >= distanceSq)) {
         return false;
     }
-    const float distance = sqrtf(distanceSq);
-    const phVec4 normal = phScale3(*center - nearest, 1.0f / distance);
+    const float distance = distanceSq * phReciprocalLength(distanceSq);
+    const phVec4 normal = phDivide3(*center - nearest, distance);
     const phVec4 depth = reach - phSplat(distance);
     const phVec4 inside = *radius - depth;
-    *outPosition = {center->x - normal.x * inside.x, center->y - normal.y * inside.y, center->z - normal.z * inside.z,
-                    center->w};
+    *outPosition = phSubtractScaled(*center, normal, inside.x);
     *outNormal = normal;
     *outDepth = depth;
     return true;
@@ -303,16 +303,17 @@ bool phBoundCapsule::ContainsPointInFrame(const phVec4* point) const {
     const float z = point->z;
     const float radiusSq = radius * radius;
 
-    if (y > radius + halfLength || y < -(radius + halfLength) || x * x + z * z > radiusSq) {
+    if (y > radius + halfLength || y < -(radius + halfLength) ||
+        fmaf(z, z, x * x) > radiusSq) {
         return false;
     }
     if (y > halfLength) {
         const float above = y - halfLength;
-        return !(above * above + z * z + x * x > radiusSq);
+        return !(fmaf(z, z, above * above) + x * x > radiusSq);
     }
     if (y < -halfLength) {
         const float below = y + halfLength;
-        return !(below * below + z * z + x * x > radiusSq);
+        return !(fmaf(z, z, below * below) + x * x > radiusSq);
     }
     return true;
 }

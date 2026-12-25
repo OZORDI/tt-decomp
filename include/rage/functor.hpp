@@ -21,7 +21,7 @@ public:
 
     template <class T> Functor(T* object, Result (T::*member)(Args...)) : m_object(object), m_call(&CallMember<T>) {
         if (object != nullptr) {
-            m_target.m_member = reinterpret_cast<void (Unknown::*)()>(member);
+            m_target.m_member = reinterpret_cast<void (AnyClass::*)()>(member);
         }
     }
 
@@ -30,10 +30,10 @@ public:
     Result operator()(Args... args) const { return m_call(*this, args...); }
 
 private:
-    class Unknown;
+    class AnyClass;
     union Target {
         void (*m_function)() = nullptr;
-        void (Unknown::*m_member)();
+        void (AnyClass::*m_member)();
     };
 
     static Result CallFunction(const Functor& functor, Args... args) {

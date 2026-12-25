@@ -27,15 +27,15 @@ public:
     void Use() override {}
 };
 
-/** Body of AcceptMessage. Sent as raw bytes; the meaning of the fields is unknown. */
+/** Body of AcceptMessage. Sent as raw bytes; nothing reads the fields, their purpose is unknown. */
 struct netAcceptInfo {
-    int32_t m_unk00 = -1;                   // +0x000
-    int32_t m_unk04 = -1;                   // +0x004
-    int32_t m_unk08 = -1;                   // +0x008
-    uint8_t m_unk0C[12] = {};               // +0x00C
-    uint8_t m_unk18[0xF4];                  // +0x018  not initialised
-    int32_t m_unk10C = 0;                   // +0x10C
-    uint8_t m_unk110[8] = {};               // +0x110
+    int32_t m_reservedAtStart = -1;         // +0x000
+    int32_t m_reservedAfterStart = -1;      // +0x004
+    int32_t m_reservedBeforeZeros = -1;     // +0x008
+    uint8_t m_reservedZeros[12] = {};       // +0x00C
+    uint8_t m_reservedNotInitialised[0xF4];  // +0x018  not initialised
+    int32_t m_reservedAfterGap = 0;         // +0x10C
+    uint8_t m_reservedAtEnd[8] = {};        // +0x110
 };
 static_assert(sizeof(netAcceptInfo) == 0x118, "wrong netAcceptInfo layout");
 

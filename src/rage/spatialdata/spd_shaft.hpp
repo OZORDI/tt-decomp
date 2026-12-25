@@ -49,20 +49,20 @@ public:
     void SetBottom(float bottom) override;                                           // [5] @ 0x823D4FE8
 
     float  m_distance;                  // +0x130  of the rectangle that the planes are made from
-    float  m_unk134;                    // +0x134
+    float  m_reservedAfterDistance;     // +0x134  purpose unknown
     float  m_tanHalfHorizontal;         // +0x138
     float  m_tanHalfVertical;           // +0x13C
-    float  m_unk140;                    // +0x140
-    float  m_unk144;                    // +0x144
+    float  m_reservedAfterTangents;     // +0x140  purpose unknown
+    float  m_reservedBeforeWidth;       // +0x144  purpose unknown
     float  m_width;                     // +0x148  of the screen, in pixels
     float  m_height;                    // +0x14C
     phVec4 m_localPlanes[kPlaneCount];  // +0x150  of the camera, which looks along -z
     phVec4 m_planes[kPlaneCount];       // +0x1B0  in the world
-    phVec4 m_unk210[8];                 // +0x210
-    phVec4 m_unk290[2];                 // +0x290
-    float  m_unk2B0;                    // +0x2B0
-    alignas(16) bool m_unk2C0;          // +0x2C0  cleared when a plane changes
-    bool   m_unk2C1;                    // +0x2C1
+    phVec4 m_reservedAfterPlanes[8];    // +0x210  purpose unknown
+    phVec4 m_reservedVectors[2];        // +0x290  purpose unknown
+    float  m_reservedAfterVectors;      // +0x2B0  purpose unknown
+    alignas(16) bool m_isCacheValid;    // +0x2C0  cleared when a plane changes; named by that
+    bool   m_reservedFlag;              // +0x2C1  purpose unknown
     bool   m_isParallel;                // +0x2C2  no perspective
 
 private:

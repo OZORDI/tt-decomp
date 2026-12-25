@@ -28,9 +28,10 @@ public:
         Iterator& operator=(const Iterator&) = delete;
 
         void Stop() {   // @ 0x82415998
-            if (m_pMap != nullptr) {
-                m_pMap->m_iterators.Remove(this);
+            if (m_pMap == nullptr) {
+                return;
             }
+            m_pMap->m_iterators.Remove(this);
             m_pCurrent = nullptr;
             m_pMap = nullptr;
             m_advances = true;
@@ -62,7 +63,6 @@ public:
         while (m_iterators.First() != nullptr) {
             m_iterators.First()->Stop();
         }
-        m_map.Clear();
     }
 
     Element* Find(const Key& key) const { return m_map.Find(key); }
