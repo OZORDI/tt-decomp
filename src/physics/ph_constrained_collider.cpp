@@ -488,17 +488,20 @@ void phConstrainedCollider::GetTurnResponse(phMat44* out, const phVec4* pointA, 
         GetInvInertiaMatrix(&invInertia, 0);
         const phVec4* row = invInertia.row;
         const phVec4 turn[3] = {
-            row[1] * offsetA.z - row[2] * offsetA.y,
-            row[2] * offsetA.x - row[0] * offsetA.z,
-            row[0] * offsetA.y - row[1] * offsetA.x,
+            phAddScaled(-(row[2] * offsetA.y), row[1], offsetA.z),
+            phAddScaled(-(row[0] * offsetA.z), row[2], offsetA.x),
+            phAddScaled(-(row[1] * offsetA.x), row[0], offsetA.y),
         };
         const phVec4 axisResponse = phCross3(m_turnAxis, offsetB);
         for (int i = 0; i < 3; i++) {
-            const float along = phDot3(m_turnAxis, turn[i]);
+            // Scalar code in the original; the two cases add up the dot product in a different order.
+            const phVec4& axis = m_turnAxis;
+            const float alongY = turn[i].y * axis.y;
             if (m_turnFreedom == FREEDOM_ALONG_AXIS) {
-                out->row[i] = axisResponse * along;
+                out->row[i] = axisResponse * fmaf(turn[i].x, axis.x, fmaf(turn[i].z, axis.z, alongY));
             } else {
-                const phVec4 response = phCross3(turn[i] - m_turnAxis * along, offsetB);
+                const float along = fmaf(turn[i].z, axis.z, fmaf(turn[i].x, axis.x, alongY));
+                const phVec4 response = phCross3Scalar(phSubtractScaled(turn[i], axis, along), offsetB);
                 out->row[i].x = response.x;  // w stays
                 out->row[i].y = response.y;
                 out->row[i].z = response.z;

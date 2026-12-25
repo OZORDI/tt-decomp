@@ -72,7 +72,7 @@ inline phVec4 phScale(const phVec4& a, const phVec4& b) {
     return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
 }
 
-/** Scales x, y and z and clears w, as the vector reciprocal code does. */
+/** Scales x, y and z and clears w. */
 inline phVec4 phScale3(const phVec4& v, float s) {
     return {v.x * s, v.y * s, v.z * s, 0.0f};
 }
@@ -81,8 +81,20 @@ inline phVec4 phSplat(float s) {
     return {s, s, s, s};
 }
 
+/** base + v * s, rounded once, as the vector unit does it. */
+inline phVec4 phAddScaled(const phVec4& base, const phVec4& v, float s) {
+    return {fmaf(v.x, s, base.x), fmaf(v.y, s, base.y), fmaf(v.z, s, base.z), fmaf(v.w, s, base.w)};
+}
+
+/** base - v * s, rounded once. */
+inline phVec4 phSubtractScaled(const phVec4& base, const phVec4& v, float s) {
+    return {-fmaf(v.x, s, -base.x), -fmaf(v.y, s, -base.y), -fmaf(v.z, s, -base.z), -fmaf(v.w, s, -base.w)};
+}
+
+/** The vector unit rounds the sum of the three products only once. */
 inline float phDot3(const phVec4& a, const phVec4& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
+    return static_cast<float>(static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y +
+                              static_cast<double>(a.z) * b.z);
 }
 
 /** a * b - c * d as the vector unit computes it: only the first product is rounded. */
@@ -102,17 +114,32 @@ inline phVec4 phCross3Scalar(const phVec4& a, const phVec4& b) {
 }
 
 /**
- * v / |v|, all four lanes scaled by the 3D length. A zero vector stays zero.
- * As in the original, an estimate of 1 / |v| gets one Newton step in x, y and z:
- * if the squared length is out of range, the result is not a number.
+ * v / divisor as the vector code computes it: the estimate of the reciprocal gets one step of Newton's method. By that
+ * a divisor of 0 gives not-a-number. In w the constant 1 is missing, which leaves a rounding error times v.w.
  */
-inline phVec4 phNormalize3(const phVec4& v) {
-    const phVec4 one = {1.0f, 1.0f, 1.0f, 0.0f};   // @ 0x825CB7C0
-    const phVec4 half = {0.5f, 0.5f, 0.5f, 0.0f};  // @ 0x825CB7D0
-    const float lengthSq = phDot3(v, v);
+inline phVec4 phDivide3(const phVec4& v, float divisor) {
+    const float estimate = 1.0f / divisor;
+    const float reciprocal = fmaf(estimate, -fmaf(estimate, divisor, -1.0f), estimate);
+    return phScale(v, {reciprocal, reciprocal, reciprocal, fmaf(estimate, -(estimate * divisor), estimate)});
+}
+
+/**
+ * 1 / sqrt(lengthSq) as the vector code computes it, or 0 for 0: an estimate gets one step of Newton's method, whose
+ * products are not rounded before they are added. If lengthSq is out of range, the result is not a number.
+ */
+inline float phReciprocalLength(float lengthSq) {
     const float estimate = lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq);
-    const phVec4 error = one - phSplat(lengthSq * (estimate * estimate));
-    return phScale(v, phScale(error, half * estimate) + phSplat(estimate));
+    const float error = -fmaf(lengthSq, estimate * estimate, -1.0f);
+    return fmaf(error, 0.5f * estimate, estimate);
+}
+
+/** v / |v|, all four lanes scaled by the 3D length. A zero vector stays zero. */
+inline phVec4 phNormalize3(const phVec4& v) {
+    const float lengthSq = phDot3(v, v);
+    const float scale = phReciprocalLength(lengthSq);
+    // The constants 0x825CB7C0 and 0x825CB7D0 have 0 as w, so the estimate stays as it is there.
+    const float estimate = lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq);
+    return phScale(v, {scale, scale, scale, fmaf(-(lengthSq * (estimate * estimate)), 0.0f, estimate)});
 }
 
 /** v . (x, y, z) + w. The vector unit rounds such a sum only once, at the end. */

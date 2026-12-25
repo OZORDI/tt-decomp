@@ -239,7 +239,7 @@ static bool TestSphereAt(const phBoundSphere* sphere, const phVec4& center, cons
         float distance = 0.0f;
         if (distanceSq > 1e-12f) {  // @ 0x82079C58
             distance = sqrtf(distanceSq);
-            normal = phScale3(relative, 1.0f / distance);
+            normal = phDivide3(relative, distance);
         }
         const float depth = reach - distance;
         phSegmentHit_SetCommon(hit, 0.0f, depth, 0, sphere->m_materialId, depth < radius);
@@ -282,7 +282,7 @@ bool phBoundSphere::TestWorldSphereVec(const phVec4* center, phVec4* outPosition
     float distance = 0.0f;
     if (distanceSq > 1e-12f) {
         distance = sqrtf(distanceSq);
-        normal = phScale3(relative, 1.0f / distance);
+        normal = phDivide3(relative, distance);
     }
     *outDepth = reach - phSplat(distance);
     *outNormal = normal;
@@ -334,7 +334,7 @@ bool phBoundSphere::TestMovingSphere(const phVec4* start, const phVec4* travel, 
             }
             const float distance = sqrtf(distanceSq);
             depth = reach - distance;
-            normal = phScale3(nearest, 1.0f / distance);
+            normal = phDivide3(nearest, distance);
             position = nearest - normal * (radius - depth);
         } else {
             if (!(travelLength > 1e-6f) || t <= 0.0f) {  // @ 0x82079B10
@@ -386,7 +386,7 @@ bool phBoundSphere::TestMovingSphere(const phVec4* start, const phVec4* travel, 
             if (hit == nullptr) {
                 return true;
             }
-            normal = phScale3(*travel, 1.0f / -travelLength);
+            normal = phDivide3(*travel, -travelLength);
         }
         position = normal * m_radiusAboutCentroid + nearest;
     }

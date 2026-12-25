@@ -251,7 +251,7 @@ bool phBoundBox::TestSphere(const phVec4* center, float radius, phSegmentHit* hi
             float distance = 0.0f;
             if (distanceSq > 1e-12f) {
                 distance = sqrtf(distanceSq);
-                normal = phScale3(away, 1.0f / distance);
+                normal = phDivide3(away, distance);
             } else {
                 normal = phNormalize3(kBoxCornerSigns[index]);
             }
@@ -644,7 +644,7 @@ static bool SweepAgainstEdge(const phBoundBox* box, const phVec4& half, const ph
         }
         if (hit != nullptr) {
             const float distance = sqrtf(distanceSq);
-            const phVec4 normal = phScale3(away, 1.0f / distance);
+            const phVec4 normal = phDivide3(away, distance);
             SetHit(box, hit, 0.0f, inside ? distance + radius : radius - distance, path.index, PH_POLYGON_EDGE, 1,
                    FromBoxFrame(box, center - normal * distance), normal);
         }
@@ -705,7 +705,7 @@ static bool SweepAgainstCorner(const phBoundBox* box, const phVec4& half, const 
         float depth = radius;
         if (distanceSq > 1e-12f) {
             const float distance = sqrtf(distanceSq);
-            normal = phScale3(away, 1.0f / distance);
+            normal = phDivide3(away, distance);
             depth = IsInsideBox(half, center) ? distance + radius : radius - distance;
         } else {
             normal = kBoxCornerSigns[path.index] * 0.577350259f;

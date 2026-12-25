@@ -129,7 +129,7 @@ static float DistanceToPolygon(const phBoundPolyhedron* bound, const phVec4* poi
         next = polygon.m_vertex[i];
     }
     const float distance = sqrtf(distanceSq);
-    *outDirection = phScale3(*outDirection, 1.0f / distance);
+    *outDirection = phDivide3(*outDirection, distance);
     return distance;
 }
 
@@ -408,7 +408,7 @@ static bool FindDeepestContact(const MovingSphere& sphere, const phBoundPolyhedr
 static bool FindFirstContact(const MovingSphere& sphere, const phBoundPolyhedron* bound, phSegmentHit* hit) {
     const phPolygonSelection selection(bound);
     const phVec4 zero = {0.0f, 0.0f, 0.0f, 0.0f};
-    const phVec4 direction = sphere.length > 0.0f ? phScale3(*sphere.travel, 1.0f / sphere.length) : zero;
+    const phVec4 direction = sphere.length > 0.0f ? phDivide3(*sphere.travel, sphere.length) : zero;
     bool found = false;
     for (int i = 0; i < selection.count; i++) {
         const int index = selection.Index(i);

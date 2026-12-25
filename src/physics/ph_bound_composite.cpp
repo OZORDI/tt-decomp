@@ -116,7 +116,7 @@ void phBoundComposite::CalculateCenterOfGravity() {
         total = volume + total;
     }
     if (total > 1e-6f) {
-        sum = phScale3(sum, 1.0f / total);
+        sum = phDivide3(sum, total);
     }
     m_cgOffset = sum;
     m_hasCGOffset = true;
@@ -138,7 +138,7 @@ void phBoundComposite::CalculateCentroid() {
         count++;
     }
     if (count > 0) {
-        sum = phScale3(sum, 1.0f / static_cast<float>(count));
+        sum = phDivide3(sum, static_cast<float>(count));
     }
     SetCentroidOffset(&sum);
 }
