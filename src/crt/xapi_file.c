@@ -8,6 +8,7 @@
 #include "xam/xapi.h"
 
 #include "crt/crt_internal.h"
+#include "platform/host_files.h"
 #include "xam/kernel_file.h"
 
 #include <stddef.h>
@@ -267,7 +268,7 @@ static NTSTATUS QueryPosition(void* file, int64_t* position)
 uint32_t SetFilePointer(void* file, int32_t distance, int32_t* distanceHigh, uint32_t method)
 {
     const uint32_t kFailed = 0xFFFFFFFFu;
-    int64_t position = distance;
+    int64_t position = method == kFileBegin ? hostFiles_GetPosition(distance) : distance;
     if (distanceHigh != NULL) {
         position = (int64_t)((uint64_t)(uint32_t)*distanceHigh << 32 | (uint32_t)distance);
     }
