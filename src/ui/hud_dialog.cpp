@@ -35,7 +35,7 @@ hudDialog::hudDialog() {
     m_bActive = 0;
 }
 
-/** hudDialog::~hudDialog @ 0x823217E8 (scalar deleting wrapper at 0x82321798) */
+/** hudDialog::~hudDialog @ 0x823217E8, deleting destructor @ 0x82321798 */
 hudDialog::~hudDialog() {
     delete m_pMovieInfo;
 }

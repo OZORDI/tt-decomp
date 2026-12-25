@@ -8,7 +8,7 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-#include <string>
+#include <cstring>
 
 namespace rage {
 
@@ -65,15 +65,22 @@ void audControlMgr::Init(int32_t packetSize, const char* pSettingsName, audHeap*
     }
 
     const bool hasArgument = g_audPathArgument && g_audPathArgument[0] != '\0';
-    const std::string path = std::string(hasArgument ? g_audPathArgument : "$/") + "AUDIO/X360BANKS/";
+    const char* const pRoot = hasArgument ? g_audPathArgument : "$/";
+    char aBankPath[256];
+    std::strcpy(aBankPath, pRoot);
+    std::strcat(aBankPath, "AUDIO/X360BANKS/");
+    char aStreamPath[256];
+    std::strcpy(aStreamPath, pRoot);
+    std::strcat(aStreamPath, "AUDIO/X360BANKS/");
+
     g_pAudBankMgr = new audBankMgr;
-    g_audBankPath = rage_strDuplicate(path.c_str());
+    g_audBankPath = rage_strDuplicate(aBankPath);
 
     g_audReverbVolume = 0.0f;
     g_audControls = nullptr;
     g_audDefaultGroup = nullptr;
     audVoiceSfx::CreateVoices(g_audNumSfx);
-    audVoiceStream::CreateVoices(g_audNumStreams, path.c_str());
+    audVoiceStream::CreateVoices(g_audNumStreams, aStreamPath);
     g_audDefaultGroup = new audControlGroup(true, "Default");
 
     g_audHandles3d = g_audDriverSettings.m_handles3d;

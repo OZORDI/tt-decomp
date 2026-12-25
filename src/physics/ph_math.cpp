@@ -48,22 +48,6 @@ float ph_ClampAndSin(float t) {
 }
 
 /**
- * ph_GetCapsuleRadius @ 0x820CB598 | size: 0x58
- *
- * Returns the float at +0x1C, or 1 when either flag 0x02 or flag 0x10 of the
- * byte at +0x40 is set. The type of the object is not established.
- */
-float ph_GetCapsuleRadius(void* object) {
-    const uint8_t* bytes = static_cast<const uint8_t*>(object);
-    const uint8_t flags = bytes[0x40];
-
-    if (flags & (0x02 | 0x10)) {
-        return 1.0f;
-    }
-    return *reinterpret_cast<const float*>(bytes + 0x1C);
-}
-
-/**
  * ph_SinCos @ 0x820D04F0 | size: 0x60
  *
  * Writes the cosine and then the sine of one angle.

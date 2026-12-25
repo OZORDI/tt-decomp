@@ -80,7 +80,7 @@ public:
 
     bool IsLocal() const { return m_localIndex >= 0; }
     bool IsRemote() const { return !IsLocal() && m_name[0] != '\0'; }   // inlined in the original
-    bool IsSignedIn() const { return IsRemote() || m_isSignedIn; }    // also 0x823695A8
+    bool IsSignedIn() const { return IsRemote() || m_isSignedIn; }    // @ 0x823695A8
     bool IsOnline() const { return IsRemote() || m_isOnline; }        // @ 0x82369608
     /**
      * Shows friends what the gamer does: a text (X_CONTEXT_PRESENCE) and the values that it needs.
