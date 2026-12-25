@@ -18,7 +18,7 @@
 
 class grmShaderSorter;
 namespace rage {
-class fiAsciiTokenizer;
+class fiBaseTokenizer;
 struct ResourceMap;
 }
 
@@ -57,7 +57,7 @@ struct pongDrawBucket {
     /** Makes the table of callbacks. Must be called once. @ 0x822260B8 */
     static void InitStatics();
     /** Reads the sort type and the callbacks, all optional. @ 0x82225150 */
-    void Load(rage::fiAsciiTokenizer* pTokenizer);
+    void Load(rage::fiBaseTokenizer* pTokenizer);
     /** Sorts the entries of the frame that is being filled. @ 0x82225340 */
     void Sort();
     /** Draws the entries of the frame that is being drawn. @ 0x82225D90 */

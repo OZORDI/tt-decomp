@@ -66,36 +66,36 @@ parStream::Content parStream::FindContent(const char* name) {
 
 /** Inlined by the original. */
 void parStreamOutXml::WriteNewLine() {
-    fiStreamBuf_WriteByte(m_stream, '\r');
-    fiStreamBuf_WriteByte(m_stream, '\n');
+    fiStream_WriteByte(m_stream, '\r');
+    fiStream_WriteByte(m_stream, '\n');
 }
 
 /** rage::parStreamOutXml::WriteChar @ 0x8241B228 | size: 0x128 */
 void parStreamOutXml::WriteChar(char character, bool escapeQuotes) {
     switch (character) {
         case '<':
-            fiStreamBuf_Write(m_stream, "&lt;", 4);
+            fiStream_Write(m_stream, "&lt;", 4);
             return;
         case '>':
-            fiStreamBuf_Write(m_stream, "&gt;", 4);
+            fiStream_Write(m_stream, "&gt;", 4);
             return;
         case '&':
-            fiStreamBuf_Write(m_stream, "&amp;", 5);
+            fiStream_Write(m_stream, "&amp;", 5);
             return;
         case '\'':
             if (escapeQuotes) {
-                fiStreamBuf_Write(m_stream, "&apos;", 6);
+                fiStream_Write(m_stream, "&apos;", 6);
                 return;
             }
             break;
         case '"':
             if (escapeQuotes) {
-                fiStreamBuf_Write(m_stream, "&quot;", 6);
+                fiStream_Write(m_stream, "&quot;", 6);
                 return;
             }
             break;
     }
-    fiStreamBuf_WriteByte(m_stream, static_cast<uint8_t>(character));
+    fiStream_WriteByte(m_stream, static_cast<uint8_t>(character));
 }
 
 /** rage::parStreamOutXml::WriteText @ 0x8241B350 | size: 0x68 — ends at a terminator. A negative length sets no limit. */
@@ -117,12 +117,12 @@ void parStreamOutXml::WriteUtf16(const uint16_t* text, int length) {
         if (character < 0x80) {
             WriteChar(static_cast<char>(character), false);
         } else if (character < 0x800) {
-            fiStreamBuf_WriteByte(m_stream, static_cast<char>(0xC0 + (character >> 6)));
-            fiStreamBuf_WriteByte(m_stream, static_cast<uint8_t>(0x80 + (character & 0x3F)));
+            fiStream_WriteByte(m_stream, static_cast<char>(0xC0 + (character >> 6)));
+            fiStream_WriteByte(m_stream, static_cast<uint8_t>(0x80 + (character & 0x3F)));
         } else {
-            fiStreamBuf_WriteByte(m_stream, static_cast<char>(0xE0 + (character >> 12)));
-            fiStreamBuf_WriteByte(m_stream, static_cast<uint8_t>(0x80 + (character >> 6 & 0x3F)));
-            fiStreamBuf_WriteByte(m_stream, static_cast<uint8_t>(0x80 + (character & 0x3F)));
+            fiStream_WriteByte(m_stream, static_cast<char>(0xE0 + (character >> 12)));
+            fiStream_WriteByte(m_stream, static_cast<uint8_t>(0x80 + (character >> 6 & 0x3F)));
+            fiStream_WriteByte(m_stream, static_cast<uint8_t>(0x80 + (character & 0x3F)));
         }
     }
 }
@@ -138,7 +138,7 @@ void parStreamOutXml::WriteBase64(const uint8_t* data, int size) {
             continue;
         }
         for (int shift = 18; shift >= 0; shift -= 6) {
-            fiStreamBuf_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> shift & 0x3F)));
+            fiStream_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> shift & 0x3F)));
         }
         m_base64Count = 0;
         m_base64Bits = 0;
@@ -157,16 +157,16 @@ void parStreamOutXml::FinishBase64() {
     }
     if (m_base64Count == 1) {
         m_base64Bits <<= 16;
-        fiStreamBuf_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> 18 & 0x3F)));
-        fiStreamBuf_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> 12 & 0x3F)));
-        fiStreamBuf_WriteByte(m_stream, '=');
-        fiStreamBuf_WriteByte(m_stream, '=');
+        fiStream_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> 18 & 0x3F)));
+        fiStream_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> 12 & 0x3F)));
+        fiStream_WriteByte(m_stream, '=');
+        fiStream_WriteByte(m_stream, '=');
     } else if (m_base64Count == 2) {
         m_base64Bits <<= 8;
-        fiStreamBuf_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> 18 & 0x3F)));
-        fiStreamBuf_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> 12 & 0x3F)));
-        fiStreamBuf_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> 6 & 0x3F)));
-        fiStreamBuf_WriteByte(m_stream, '=');
+        fiStream_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> 18 & 0x3F)));
+        fiStream_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> 12 & 0x3F)));
+        fiStream_WriteByte(m_stream, EncodeBase64Digit(static_cast<uint8_t>(m_base64Bits >> 6 & 0x3F)));
+        fiStream_WriteByte(m_stream, '=');
     }
     WriteNewLine();
     m_base64Bits = 0;
@@ -176,18 +176,18 @@ void parStreamOutXml::FinishBase64() {
 
 /** rage::parStreamOutXml::WriteHeader @ 0x8241B810 | size: 0x2C */
 void parStreamOutXml::WriteHeader() {
-    fiStreamBuf_Printf(m_stream, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n");
+    fiStream_Printf(m_stream, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n");
 }
 
 /** rage::parStreamOutXml::WriteComment @ 0x8241B840 | size: 0x30 */
 void parStreamOutXml::WriteComment(const char* text) {
-    fiStreamBuf_Printf(m_stream, "\r\n<!-- %s -->\r\n", text);
+    fiStream_Printf(m_stream, "\r\n<!-- %s -->\r\n", text);
 }
 
 /** rage::parStreamOutXml::WriteTabs @ 0x8241B870 | size: 0x54 */
 void parStreamOutXml::WriteTabs(int count) {
     for (int i = 0; i < count; ++i) {
-        fiStreamBuf_WriteByte(m_stream, '\t');
+        fiStream_WriteByte(m_stream, '\t');
     }
 }
 
@@ -195,10 +195,10 @@ void parStreamOutXml::WriteTabs(int count) {
 void parStreamOutXml::WriteTag(const parElement& element, bool isLeaf) {
     WriteNewLine();
     WriteTabs(m_depth);
-    fiStreamBuf_Printf(m_stream, "<%s", element.GetName());
+    fiStream_Printf(m_stream, "<%s", element.GetName());
     m_content = CONTENT_NONE;
     if (element.m_version.IsSet()) {
-        fiStreamBuf_Printf(m_stream, " v=\"%d.%d\"", element.m_version.m_major, element.m_version.m_minor);
+        fiStream_Printf(m_stream, " v=\"%d.%d\"", element.m_version.m_major, element.m_version.m_minor);
     }
 
     const bool hasLines = element.GetAttributeCount() > MAX_ATTRIBUTES_PER_LINE;
@@ -207,13 +207,13 @@ void parStreamOutXml::WriteTag(const parElement& element, bool isLeaf) {
         if (hasLines) {
             WriteNewLine();
             WriteTabs(m_depth + 1);
-            fiStreamBuf_Printf(m_stream, "%s=\"", attribute.GetName());
+            fiStream_Printf(m_stream, "%s=\"", attribute.GetName());
         } else {
-            fiStreamBuf_Printf(m_stream, " %s=\"", attribute.GetName());
+            fiStream_Printf(m_stream, " %s=\"", attribute.GetName());
         }
         char buffer[0x40];
         WriteText(attribute.ToString(buffer), -1, true);
-        fiStreamBuf_Printf(m_stream, "\"");
+        fiStream_Printf(m_stream, "\"");
         if (strcmp(attribute.GetName(), "content") == 0) {
             m_content = FindContent(attribute.GetString());
         }
@@ -224,9 +224,9 @@ void parStreamOutXml::WriteTag(const parElement& element, bool isLeaf) {
     }
 
     if (isLeaf) {
-        fiStreamBuf_Printf(m_stream, "/>");
+        fiStream_Printf(m_stream, "/>");
     } else {
-        fiStreamBuf_WriteByte(m_stream, '>');
+        fiStream_WriteByte(m_stream, '>');
         ++m_depth;
     }
     m_hasData = false;
@@ -255,7 +255,7 @@ void parStreamOutXml::WriteEndElement(const parElement& element) {
     } else if (m_content == CONTENT_BINARY) {
         FinishBase64();
     }
-    fiStreamBuf_Printf(m_stream, "</%s>", element.GetName());
+    fiStream_Printf(m_stream, "</%s>", element.GetName());
     m_hasData = false;
     m_content = CONTENT_NONE;
 }
@@ -265,7 +265,7 @@ template <class Print> void parStreamOutXml::WriteLines(int count, Print print) 
     WriteNewLine();
     WriteTabs(m_depth - 1);
     for (int i = 0; i < count; ++i) {
-        fiStreamBuf_WriteByte(m_stream, '\t');
+        fiStream_WriteByte(m_stream, '\t');
         print(i);
         WriteTabs(m_depth - 1);
     }
@@ -297,40 +297,40 @@ void parStreamOutXml::WriteData(const void* data, int size, bool /*isComplete*/,
             break;
         case CONTENT_INT_ARRAY:
             WriteLines(static_cast<int>(byteCount / 4), [&](int i) {
-                fiStreamBuf_Printf(m_stream, "%d\r\n", static_cast<const int32_t*>(data)[i]);
+                fiStream_Printf(m_stream, "%d\r\n", static_cast<const int32_t*>(data)[i]);
             });
             break;
         case CONTENT_CHAR_ARRAY:
             WriteLines(size, [&](int i) {
-                fiStreamBuf_Printf(m_stream, "%d\r\n", static_cast<const int8_t*>(data)[i]);
+                fiStream_Printf(m_stream, "%d\r\n", static_cast<const int8_t*>(data)[i]);
             });
             break;
         case CONTENT_SHORT_ARRAY:
             WriteLines(static_cast<int>(byteCount / 2), [&](int i) {
-                fiStreamBuf_Printf(m_stream, "%d\r\n", static_cast<const int16_t*>(data)[i]);
+                fiStream_Printf(m_stream, "%d\r\n", static_cast<const int16_t*>(data)[i]);
             });
             break;
         case CONTENT_FLOAT_ARRAY:
             WriteLines(static_cast<int>(byteCount / 4), [&](int i) {
-                fiStreamBuf_Printf(m_stream, "%f\n", floats[i]);
+                fiStream_Printf(m_stream, "%f\n", floats[i]);
             });
             break;
         case CONTENT_VECTOR2_ARRAY:
             WriteLines(static_cast<int>(byteCount / 8), [&](int i) {
                 const float* const v = floats + i * 2;
-                fiStreamBuf_Printf(m_stream, "%f\t%f\r\n", v[0], v[1]);
+                fiStream_Printf(m_stream, "%f\t%f\r\n", v[0], v[1]);
             });
             break;
         case CONTENT_VECTOR3_ARRAY:
             WriteLines(static_cast<int>(byteCount / 16), [&](int i) {
                 const float* const v = floats + i * 4;
-                fiStreamBuf_Printf(m_stream, "%f\t%f\t%f\r\n", v[0], v[1], v[2]);
+                fiStream_Printf(m_stream, "%f\t%f\t%f\r\n", v[0], v[1], v[2]);
             });
             break;
         case CONTENT_VECTOR4_ARRAY:
             WriteLines(static_cast<int>(byteCount / 16), [&](int i) {
                 const float* const v = floats + i * 4;
-                fiStreamBuf_Printf(m_stream, "%f\t%f\t%f\t%f\r\n", v[0], v[1], v[2], v[3]);
+                fiStream_Printf(m_stream, "%f\t%f\t%f\t%f\r\n", v[0], v[1], v[2], v[3]);
             });
             break;
     }

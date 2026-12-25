@@ -7,7 +7,10 @@
 #include <cstdint>
 
 struct grcImage;
+namespace rage {
 class grcTexture;
+}
+using rage::grcTexture;
 
 struct grcFont {
     grcTexture* m_pTexture = nullptr;       // +0x00

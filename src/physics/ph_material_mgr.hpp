@@ -9,18 +9,18 @@
 
 #include <cstdint>
 
-struct fiStreamBuf;
+struct fiStream;
 
 namespace rage {
 
-class fiAsciiTokenizer;
+class fiBaseTokenizer;
 
 /** How two surfaces act on each other when they touch. The start values are those of a pongSurface. */
 class phMaterial {
 public:
     virtual ~phMaterial() = default;                        // [0]
-    virtual void Load(fiAsciiTokenizer& tokenizer);         // [1] @ 0x82410B68
-    virtual void Save(fiAsciiTokenizer& tokenizer) const;   // [2] @ 0x82410BF8
+    virtual void Load(fiBaseTokenizer& tokenizer);         // [1] @ 0x82410B68
+    virtual void Save(fiBaseTokenizer& tokenizer) const;   // [2] @ 0x82410BF8
 
     int32_t m_type = 0;             // +0x04  see pongSurface::PONG_MATERIAL
     const char* m_pName = "default";    // +0x08  owned by the map of the manager
@@ -31,8 +31,8 @@ public:
 /** Adds what a soft surface and its particles need. */
 class phSurface : public phMaterial {
 public:
-    void Load(fiAsciiTokenizer& tokenizer) override;        // [1] @ 0x82410CB8
-    void Save(fiAsciiTokenizer& tokenizer) const override;  // [2] @ 0x82410EB0
+    void Load(fiBaseTokenizer& tokenizer) override;        // [1] @ 0x82410CB8
+    void Save(fiBaseTokenizer& tokenizer) const override;  // [2] @ 0x82410EB0
 
     float m_grip = 1.0f;                        // +0x14
     float m_drag = 0.0f;                        // +0x18
@@ -70,8 +70,8 @@ public:
     virtual const phMaterial& GetMaterialImpl(int32_t id) const = 0;    // [11]
     virtual int32_t FindMaterialIdImpl(const char* name) const = 0;     // [12]
     virtual void OnReservedAfterFindMaterialId() {}                     // [13] shared; no caller found, purpose unknown
-    virtual void LoadMaterial(phMaterial& material, fiAsciiTokenizer& tokenizer) const;         // [14] @ 0x824109A0
-    virtual void SaveMaterial(const phMaterial& material, fiAsciiTokenizer& tokenizer) const;   // [15] @ 0x82410AF0
+    virtual void LoadMaterial(phMaterial& material, fiBaseTokenizer& tokenizer) const;         // [14] @ 0x824109A0
+    virtual void SaveMaterial(const phMaterial& material, fiBaseTokenizer& tokenizer) const;   // [15] @ 0x82410AF0
 
 protected:
     char* m_pFolder = nullptr;  // +0x04  where the materials came from
@@ -86,8 +86,8 @@ public:
 
     pongSurface() { m_type = PONG_MATERIAL; }                       //     @ 0x82243E20 (was grcDisplay_Create)
     ~pongSurface() override = default;                              // [0] @ 0x8222A960
-    void Load(rage::fiAsciiTokenizer& tokenizer) override;          // [1] @ 0x82243EA8
-    void Save(rage::fiAsciiTokenizer& tokenizer) const override;    // [2] @ 0x82243F78
+    void Load(rage::fiBaseTokenizer& tokenizer) override;          // [1] @ 0x82243EA8
+    void Save(rage::fiBaseTokenizer& tokenizer) const override;    // [2] @ 0x82243F78
 
     int16_t m_effect = -1;          // +0x34  -1: none
     int16_t m_soundEffect = -1;     // +0x36  -1: none
@@ -115,7 +115,7 @@ public:
 
 private:
     void Reserve(int count);
-    void LoadFile(fiStreamBuf* pStream, const char* name);          // @ 0x8222AA18
+    void LoadFile(fiStream* pStream, const char* name);          // @ 0x8222AA18
     bool IsDefaultName(const char* name) const;
 
     pongSurface m_default;                          // +0x08

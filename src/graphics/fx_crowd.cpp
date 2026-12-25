@@ -56,7 +56,7 @@ bool IsHomeLevelOfAPlayer() {
 }
 
 /** Shows the pose of a clip in a frame. */
-void Sample(const replayCrowdSample::ClipTime& clip, const AnimFrame* pFrame) {
+void Sample(const replayCrowdSample::ClipTime& clip, const crAnimFrame* pFrame) {
     AnimClip_Sample(clip.m_pClip, clip.m_pClip->m_duration * clip.m_phase, pFrame, false, true);
 }
 
@@ -91,8 +91,8 @@ const char* fxCrowdArchetype::GetTypeName() const {
     return "fxCrowdArchetype";
 }
 
-/** fxCrowdArchetype::RegisterFields @ 0x823866A8 | size: 0x64 */
-void fxCrowdArchetype::RegisterFields() {
+/** fxCrowdArchetype::AddValues @ 0x823866A8 | size: 0x64 */
+void fxCrowdArchetype::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Series", &m_series, &g_xmlType_Int, 0);
 }

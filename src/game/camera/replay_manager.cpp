@@ -83,13 +83,13 @@ void gdReplayMgr::CompressionThreadFunc(void* pParameter) {
 }
 
 /** gdReplayMgr::Init @ 0x821CBB68 | size: 0x598 */
-void gdReplayMgr::Init(const AnimSkeletonData* pFirst, const AnimSkeletonData* pSecond) {
+void gdReplayMgr::Init(const crSkeletonData* pFirst, const crSkeletonData* pSecond) {
     ReplayHeapScope useReplayHeap;
     m_heapSize = useReplayHeap.GetMemoryAvailable();
     m_isInitialized = true;
 
-    m_pFrameLists[0] = new atArray<AnimFrame*>(uint16_t{kFramesPerClip});
-    m_pFrameLists[1] = new atArray<AnimFrame*>(uint16_t{kFramesPerClip});
+    m_pFrameLists[0] = new atArray<crAnimFrame*>(uint16_t{kFramesPerClip});
+    m_pFrameLists[1] = new atArray<crAnimFrame*>(uint16_t{kFramesPerClip});
     for (int32_t i = 0; i < 3; i++) {
         AnimFrame_InitFromSkeleton(&m_poses[0][i], pFirst);
         AnimFrame_InitFromSkeleton(&m_poses[1][i], pSecond);
@@ -135,7 +135,7 @@ void gdReplayMgr::Shutdown() {
 
     ReplayHeapScope useReplayHeap;
     const uint32_t before = useReplayHeap.GetMemoryAvailable();
-    for (atArray<AnimFrame*>*& pList : m_pFrameLists) {
+    for (atArray<crAnimFrame*>*& pList : m_pFrameLists) {
         delete pList;
         pList = nullptr;
     }

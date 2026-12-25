@@ -40,13 +40,13 @@ static const xaudEffect s_shelvingEffect = {4, nullptr};  // @ 0x8202D980
 void xact2InitMasteringEffect() {
     rage_DebugLog("[xact2System] Setting up mastering effect(s)...");
     fiAssetManager_PushFolder(&g_assetManager, "$/audio");
-    auto* pStream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, "effects", "list", 0, 1));
+    auto* pStream = static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, "effects", "list", 0, 1));
     if (pStream != nullptr) {
         fiAsciiTokenizer tokenizer;
         audOpenTokenizer(&tokenizer, "effects.list", pStream);
         audSkipLabel(&tokenizer);
         g_xact2HasMasteringEffect = tokenizer.GetInt() != 0;
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
     }
 
     if (g_xact2HasMasteringEffect) {
@@ -64,7 +64,7 @@ void xact2InitMasteringEffect() {
 /** xact2LoadEffects @ 0x821AC228 | size: 0x400 — creates the voices for all effects in the file. */
 void xact2LoadEffects() {
     fiAssetManager_PushFolder(&g_assetManager, "$/audio");
-    auto* pStream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, "effects", "list", 0, 1));
+    auto* pStream = static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, "effects", "list", 0, 1));
     if (pStream != nullptr) {
         fiAsciiTokenizer tokenizer;
         audOpenTokenizer(&tokenizer, "effects.list", pStream);
@@ -130,7 +130,7 @@ void xact2LoadEffects() {
             effect.m_reverbLevel = 0.0f;
             xact2SetEffectVolumes(i, effect.m_volumes);
         }
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
         rage_DebugLog("[xact2System] Loaded.");
     } else {
         rage_DebugLog("[xact2System] No '$/audio/effects.list' file found!");

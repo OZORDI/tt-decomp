@@ -20,7 +20,7 @@ struct fxReticleTexture {
 
     explicit fxReticleTexture(const rage::ResourceMap& map);  // @ 0x823851A8
     ~fxReticleTexture();
-    void Load(rage::fiAsciiTokenizer* tokenizer);  // @ 0x82385218
+    void Load(rage::fiBaseTokenizer* tokenizer);  // @ 0x82385218
 };
 
 /** Look of a grid of nine tiles. The colours are 0xAARRGGBB. */
@@ -33,7 +33,7 @@ struct fxReticleGrid {
     explicit fxReticleGrid(const rage::ResourceMap& map);  // @ 0x82385340
     ~fxReticleGrid();
     /** The names in the file start with `name`. @ 0x823853E0 */
-    void Load(const char* name, rage::fiAsciiTokenizer* tokenizer);
+    void Load(const char* name, rage::fiBaseTokenizer* tokenizer);
 };
 
 /** fxReticle [vtables @ 0x8206AE94, 0x8206AEAC, 0x8206AEBC]. pongPlayer +0x1840. */

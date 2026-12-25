@@ -99,7 +99,7 @@ void pongLookAtDriver::VirtualConstructFromPtr(const rage::ResourceMap& map, pon
 /** pongSkelLookAtDriver::Body::Body @ 0x820D5280 | size: 0x240 */
 pongSkelLookAtDriver::Body::Body(const rage::ResourceMap& map) {
     rage::Relocate(m_skeleton, map);
-    for (AnimBone*& bone : m_bones) {
+    for (crBoneData*& bone : m_bones) {
         rage::Relocate(bone, map);
     }
 }
@@ -123,7 +123,7 @@ pongSkelLookAtDriver::pongSkelLookAtDriver(const rage::ResourceMap& map) : m_bod
 }
 
 bool pongSkelLookAtDriver::HasAllBones() const {
-    AnimBone* const* const bones = m_body.m_bones;
+    crBoneData* const* const bones = m_body.m_bones;
     return bones[BONE_BELOW_NECK] != nullptr && bones[BONE_NECK] != nullptr && bones[BONE_HEAD] != nullptr &&
            bones[BONE_EYE_A] != nullptr && bones[BONE_EYE_B] != nullptr;
 }
@@ -194,7 +194,7 @@ void pongSkelLookAtDriver::UpdateFace(const LookAtTarget* target) {
 }
 
 /** pongSkelLookAtDriver::ApplyToFrame @ 0x820D5948 | size: 0x60 [vtable slot 4]. The skeleton has been moved already. */
-void pongSkelLookAtDriver::ApplyToFrame(AnimFrame* frame, bool /*isFace*/) {
+void pongSkelLookAtDriver::ApplyToFrame(crAnimFrame* frame, bool /*isFace*/) {
     AnimSkeleton* const skeleton = m_body.m_skeleton;
     for (int i = 0, count = frame->m_dofs.m_count; i < count; ++i) {
         AnimSkeleton_ReadDof(frame->m_dofs[i], 0.0f, skeleton);
@@ -227,7 +227,7 @@ void pongSkelLookAtDriver::SetBoneMatrix(const phMat44* matrix, int bone) {
     *reinterpret_cast<phMat44*>(m_body.m_skeleton->m_localBones[m_body.m_bones[bone]->m_index].m_matrix) = m_localMatrices[bone];
 
     for (int next = bone + 1; next <= BONE_HEAD; ++next) {
-        const AnimBone* const child = m_body.m_bones[next];
+        const crBoneData* const child = m_body.m_bones[next];
         phMatrix33_Multiply(m_body.m_skeleton->m_boneMatrices[child->m_index],
                             m_body.m_skeleton->m_localBones[child->m_index].m_matrix,
                             m_body.m_skeleton->m_boneMatrices[child->m_parent->m_index]);

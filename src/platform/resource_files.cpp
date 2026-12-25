@@ -152,7 +152,7 @@ bool IsForConsole(const pgResourceHeader& header) {
 }
 
 /** The image of a movie that shows nothing. */
-void* CreateEmptyMovie(fiStreamBuf* stream, uint32_t* base, uint32_t* size) {
+void* CreateEmptyMovie(fiStream* stream, uint32_t* base, uint32_t* size) {
     HOST_NOT_IMPLEMENTED("Flash movies from resource files; empty ones are used");
     static_assert(offsetof(EmptyMovie, m_file) == sizeof(pgResourceHeader), "rage_FreeResourceMemory needs this");
 
@@ -170,7 +170,7 @@ void* CreateEmptyMovie(fiStreamBuf* stream, uint32_t* base, uint32_t* size) {
         pFile->m_pFrames[i].m_pCommands = pCommand;
     }
     static char names[kMaxNames];
-    const int length = fiStreamBuf_Read(stream, names, sizeof(names) - 1);
+    const int length = fiStream_Read(stream, names, sizeof(names) - 1);
     names[length > 0 ? length : 0] = '\0';
     const bool hasLateActions = WriteLateActions(reinterpret_cast<rage::swfACTIONS*>(actions[1])->m_code, names);
     WriteActions(reinterpret_cast<rage::swfACTIONS*>(actions[0])->m_code, names, !hasLateActions);
@@ -191,7 +191,7 @@ void* CreateEmptyMovie(fiStreamBuf* stream, uint32_t* base, uint32_t* size) {
 
 }  // namespace
 
-bool hostResource_Load(fiStreamBuf* stream, const pgResourceHeader& header, uint32_t* base, uint32_t* size, void** ppImage) {
+bool hostResource_Load(fiStream* stream, const pgResourceHeader& header, uint32_t* base, uint32_t* size, void** ppImage) {
     *ppImage = nullptr;
     if (IsStandIn(header)) {
         *ppImage = CreateEmptyMovie(stream, base, size);
@@ -200,16 +200,16 @@ bool hostResource_Load(fiStreamBuf* stream, const pgResourceHeader& header, uint
     } else {
         return false;
     }
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
     return true;
 }
 
-bool hostResource_Reload(fiStreamBuf* stream, const pgResourceHeader& header) {
+bool hostResource_Reload(fiStream* stream, const pgResourceHeader& header) {
     if (!IsForConsole(header)) {
         return false;
     }
     HOST_NOT_IMPLEMENTED("resource files of the console: big-endian, with pointers of 32 bits");
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
     return true;
 }
 

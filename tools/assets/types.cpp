@@ -72,11 +72,11 @@ struct ResourceClasses {
     fxAmbient* m_06;
     fxCrowdManager* m_07;
 
-    grmModelGeom* m_10;
-    grmShaderBasic* m_11;
-    grmShaderFx* m_12;
-    grcTextureXenon* m_13;
-    grcTextureReference* m_14;
+    rage::grmModelGeom* m_10;
+    rage::grmShaderBasic* m_11;
+    rage::grmShaderFx* m_12;
+    rage::grcTextureXenon* m_13;
+    rage::grcTextureReference* m_14;
     grcTextureDictionary* m_15;
 
     phDemoObject* m_20;
@@ -102,24 +102,24 @@ struct ResourceClasses {
     rage::phCollider* m_39;
     environmentClothLayout* m_50;
     clothControllerLayout* m_51;
-    phClothVerletInst* m_52;
+    rage::phClothVerletInst* m_52;
     rage::phClothVerletBehavior* m_53;
     rage::phVerletCloth* m_54;
     rage::phVerletEdge* m_55;
     rage::phClothPolygonMap* m_56;
 
-    AnimDofVector3* m_16;
-    AnimDofQuaternion* m_17;
-    AnimDofFloat* m_18;
-    AnimChannelRawFloat* m_40;
-    AnimChannelRawVector* m_41;
-    AnimChannelRawQuaternion* m_42;
-    AnimChannelStaticFloat* m_43;
-    AnimChannelCurveFloat* m_44;
-    AnimChannelQuantizeFloat* m_45;
-    AnimChannelRawInt* m_46;
-    AnimChannelRawBool* m_47;
-    AnimChannelStaticQuaternion* m_48;
+    rage::crAnimDofVector3* m_16;
+    rage::crAnimDofQuaternion* m_17;
+    rage::crAnimDofFloat* m_18;
+    rage::crAnimChannelRawFloat* m_40;
+    rage::crAnimChannelRawVector3* m_41;
+    rage::crAnimChannelRawQuaternion* m_42;
+    rage::crAnimChannelStaticFloat* m_43;
+    rage::crAnimChannelCurveFloat* m_44;
+    rage::crAnimChannelQuantizeFloat* m_45;
+    rage::crAnimChannelRawInt* m_46;
+    rage::crAnimChannelRawBool* m_47;
+    rage::crAnimChannelStaticQuaternion* m_48;
 
     pcrAnimEventFootContact* m_60;
     pcrAnimEventFootScuff* m_61;

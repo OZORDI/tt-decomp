@@ -54,26 +54,26 @@ txtStringData::~txtStringData() {
  *
  * The name of the font is read and not used.
  */
-bool txtStringData::Load(fiStreamBuf* stream) {
-    fiStreamBuf_ReadInts(stream, &m_hash, 1);
-    fiStreamBuf_ReadShorts(stream, &m_flags, 1);
+bool txtStringData::Load(fiStream* stream) {
+    fiStream_ReadInts(stream, &m_hash, 1);
+    fiStream_ReadShorts(stream, &m_flags, 1);
 
     uint32_t fontNameLength = 0;
-    fiStreamBuf_ReadInts(stream, &fontNameLength, 1);
+    fiStream_ReadInts(stream, &fontNameLength, 1);
     if (fontNameLength != 0) {
         char* const fontName = static_cast<char*>(__builtin_alloca(fontNameLength + 1));
-        fiStreamBuf_Read(stream, fontName, static_cast<int32_t>(fontNameLength));
+        fiStream_Read(stream, fontName, static_cast<int32_t>(fontNameLength));
         fontName[fontNameLength] = '\0';
     }
 
     uint32_t textLength = 0;        // with the 0 at the end
-    fiStreamBuf_ReadInts(stream, &textLength, 1);
+    fiStream_ReadInts(stream, &textLength, 1);
     uint16_t* const text = static_cast<uint16_t*>(__builtin_alloca((textLength + 1) * sizeof(uint16_t)));
-    fiStreamBuf_ReadShorts(stream, text, static_cast<int32_t>(textLength));
+    fiStream_ReadShorts(stream, text, static_cast<int32_t>(textLength));
 
-    fiStreamBuf_ReadInts(stream, reinterpret_cast<uint32_t*>(&m_scaleX), 2);
-    fiStreamBuf_Read(stream, &m_reservedAfterScale, 1);
-    fiStreamBuf_Read(stream, &m_reservedBeforeFlags, 1);
+    fiStream_ReadInts(stream, reinterpret_cast<uint32_t*>(&m_scaleX), 2);
+    fiStream_Read(stream, &m_reservedAfterScale, 1);
+    fiStream_Read(stream, &m_reservedBeforeFlags, 1);
     if (m_flags == 0) {
         return false;
     }
@@ -186,33 +186,33 @@ bool txtStringTable::Load(const char* name, int language) {
     constexpr int kSlotCount = 100;
     g_stringTable.m_table = new txtHashTable(kSlotCount);
 
-    fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "strtbl", 0, true);
+    fiStream* stream = fiStream_OpenAll(&g_assetManager, name, "strtbl", 0, true);
     if (stream == nullptr) {
         return false;
     }
     stream = fiStream_LoadIntoMemory(stream);
 
     uint32_t languageCount = 0;
-    fiStreamBuf_ReadInts(stream, &languageCount, 1);
+    fiStream_ReadInts(stream, &languageCount, 1);
     int32_t start = 0;
     for (int i = 0; i < static_cast<int32_t>(languageCount); ++i) {
         uint32_t position;
-        fiStreamBuf_ReadInts(stream, &position, 1);
+        fiStream_ReadInts(stream, &position, 1);
         if (i == language) {
             start = static_cast<int32_t>(position);
         }
     }
     uint32_t unused;
-    fiStreamBuf_ReadInts(stream, &unused, 1);
+    fiStream_ReadInts(stream, &unused, 1);
     if (start == 0) {
         rage_DebugLog("No data for language %d", language);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
         return false;
     }
-    fiStreamBuf_Reset(stream, start);
+    fiStream_Reset(stream, start);
 
     uint32_t textCount = 0;
-    fiStreamBuf_ReadInts(stream, &textCount, 1);
+    fiStream_ReadInts(stream, &textCount, 1);
     for (int i = 0; i < static_cast<int32_t>(textCount); ++i) {
         txtStringData data;
         if (data.Load(stream)) {
@@ -224,7 +224,7 @@ bool txtStringTable::Load(const char* name, int language) {
         data.m_font = 0;
         data.m_text = nullptr;
     }
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
 
     if (textCount == 0) {
         rage_DebugLog("No translations available for %s", g_languageCodes[language]);

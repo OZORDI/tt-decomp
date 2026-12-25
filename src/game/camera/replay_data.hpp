@@ -126,7 +126,7 @@ public:
 
     // ── Set-up, replay_manager.cpp ──
     /** Allocates everything for two creatures. @ 0x821CBB68 */
-    void Init(const AnimSkeletonData* pFirst, const AnimSkeletonData* pSecond);
+    void Init(const crSkeletonData* pFirst, const crSkeletonData* pSecond);
     /** Undoes Init. @ 0x821CC100 */
     void Shutdown();
     /** Deletes the recording. @ 0x821CC450 */
@@ -146,7 +146,7 @@ public:
     /** The same for a player. @ 0x821CCFE0 */
     bool IsPlayerDue(int32_t side) const;
     /** Adds the pose and place of a player at this moment. @ 0x821CD460 */
-    void RecordPlayer(int32_t side, const rage::cmVec4* pPosition, const AnimFrame* pPose, float heading);
+    void RecordPlayer(int32_t side, const rage::cmVec4* pPosition, const crAnimFrame* pPose, float heading);
     /** Adds the animation of a spectator. @ 0x821CD2B0 */
     void RecordCrowdSample(int32_t index, const replayCrowdSample* pSample);
     /** Adds the animation of the judge at this moment. @ 0x821CD380 */
@@ -197,16 +197,16 @@ public:
     alignas(16) replayPlayerTrack m_players[2];     // +0x11370
     replayCrowdTrack    m_crowd[kCrowdSize];    // +0x26570
     replayJudgeTrack    m_judge;            // +0x65BA0
-    AnimFrame           m_frames[2][2][kFramesPerClip];     // +0x685E8  by write buffer and side
+    crAnimFrame           m_frames[2][2][kFramesPerClip];     // +0x685E8  by write buffer and side
     int32_t             m_writeBuffer = 0;  // +0x68AE8  the other one is being compressed
     int32_t             m_frame[2] = {};    // +0x68AEC  the next one of the clip that is recorded
     int32_t             m_clip[2] = {};     // +0x68AF4
-    AnimClip*           m_pClips[2][kClipCount] = {};  // +0x68AFC  by side of the table
+    crAnimation*           m_pClips[2][kClipCount] = {};  // +0x68AFC  by side of the table
     /** The pose that is shown and the two it is mixed from. */
-    AnimFrame           m_poses[2][3];      // +0x68C6C
+    crAnimFrame           m_poses[2][3];      // +0x68C6C
     float               m_startTimes[2] = {};   // +0x68CCC  of the recording
     float               m_endTimes[2] = {};     // +0x68CD4
-    atArray<AnimFrame*>* m_pFrameLists[2] = {};  // +0x68CDC  frames that are being compressed
+    atArray<crAnimFrame*>* m_pFrameLists[2] = {};  // +0x68CDC  frames that are being compressed
     float               m_time = -1.0f;     // +0x68CE4  the moment that is shown
     float               m_previousTime = -1.0f;     // +0x68CE8
     float               m_speed = 1.0f;     // +0x68CEC

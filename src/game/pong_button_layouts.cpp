@@ -42,12 +42,12 @@ extern const ButtonLayout g_buttonLayouts[kButtonLayoutCount] = {  // @ 0x825C62
 #undef COMMON_BINDINGS
 
 /**
- * ControllerRecord::ApplyLayout @ 0x821E05A8 | size: 0x4E8
+ * gdInputData::ApplyLayout @ 0x821E05A8 | size: 0x4E8
  *
  * Fills the list of bindings from the layout of the record; an unknown layout
  * number gives layout 0. The second stick is mirrored when the two settings differ.
  */
-void ControllerRecord::ApplyLayout(uint8_t side, uint8_t setting) {
+void gdInputData::ApplyLayout(uint8_t side, uint8_t setting) {
     SetBindings(m_layout < kButtonLayoutCount ? static_cast<int>(m_layout) : 0);
     m_bMirrorStick2A = side != setting;
 }

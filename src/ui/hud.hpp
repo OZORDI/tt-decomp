@@ -61,8 +61,12 @@
 #include "rage/swf_definitions.hpp"
 
 /** Reference-counted object: virtual destructor, count at +0x06. */
+namespace rage {
 class grcRenderTarget;
 class grcTexture;
+}
+using rage::grcRenderTarget;
+using rage::grcTexture;
 
 class atStringMap;        // rage/data/at_string_map.hpp
 
