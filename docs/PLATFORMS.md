@@ -51,8 +51,8 @@ On Apple's systems the program reads only files that were converted ahead of tim
 |`TT_PLAYERS`|on Apple's systems, players who sign in and out at certain pictures instead of Game Center: `1500:Anna,2000:-,ask:Zoe`; `-` is nobody, `ask` is who comes out of the sign-in screen|
 |`TT_GAME_CENTER`|1 uses GameKit without the entitlement, to see its errors; 0 never uses it|
 |`TT_PICTURES`, `TT_PICTURE_PATH`|numbers of pictures to save, and where; for checks of the renderer|
-|`TT_SOUND_FILE`|a WAV file (six channels, 48000 Hz) that the mixed sound is written to; the program itself is silent then; for checks of the sound|
-|`TT_BUTTONS`|buttons pressed at certain pictures, like `1500:start,1700:down,1750:a`; for checks of the menus, see `src/platform/button_script.hpp`|
+|`TT_SOUND_FILE`, `TT_SOUND_SECONDS`|a WAV file (six channels, 48000 Hz) that the mixed sound is written to, for 60 seconds or another time; the program itself is silent then; for checks of the sound|
+|`TT_BUTTONS`|buttons pressed at certain pictures, like `1500:start,1700:down,1750:a`. Keyboard and controllers do not count then, and the window stays in the background; for checks of the menus, see `src/platform/button_script.hpp`|
 
 An app that is not started in the folder of the project looks for the folders `gamefiles` and `converted` among its resources, then in `Library/Application Support/BUNDLE-ID`, where `saved` is as well; its cache is `Library/Caches/BUNDLE-ID`.
 

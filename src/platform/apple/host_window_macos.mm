@@ -11,6 +11,7 @@
 
 #include "platform/apple/app_window.hpp"
 #include "platform/apple/metal_objects.hpp"
+#include "platform/button_script.hpp"
 #include "platform/host_ball_test.hpp"
 #include "platform/host_window.hpp"
 
@@ -70,6 +71,10 @@ void Open() {
     if (device == nil) {
         std::fprintf(stderr, "[metal] this system has no device for Metal\n");
         return;
+    }
+    if (buttonScript_IsUsed()) {
+        SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1");
+        SDL_SetHint(SDL_HINT_WINDOW_NO_ACTIVATION_WHEN_SHOWN, "1");
     }
     if (SDL_Init(SDL_INIT_VIDEO) == 0) {
         s_window.m_pWindow = SDL_CreateWindow("Rockstar Games presents Table Tennis", SDL_WINDOWPOS_CENTERED,
