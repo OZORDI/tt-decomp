@@ -152,7 +152,7 @@ struct WaveBuffer {
 
     uint32_t        m_pData;           // +0x00
     uint32_t        m_byteCount;       // +0x04
-    uint32_t        m_loopCount;       // +0x08  the flag passed to Allocate
+    uint32_t        m_loopCount;       // +0x08
     Loop            m_loops[6];        // +0x0C  one for PCM; XMA has more
     uint32_t        m_pContext;        // +0x54  address of m_pWaveInstance, the voice gives it back
     uint32_t        m_overlapped[2];   // +0x58  start of the OVERLAPPED of the read, which goes on to m_event
@@ -170,7 +170,7 @@ struct WaveBuffer {
 
     WaveBuffer* Construct();                              // @ 0x8245BF40
     void        FreeMemory();                             // @ 0x8245BFA0
-    Result      Allocate(uint32_t size, bool isLoop);     // @ 0x8245BFC0
+    Result      Allocate(uint32_t size, uint8_t loopCount);  // @ 0x8245BFC0
     uint32_t    SetDataFromRead(uint32_t bytesRead);      // @ 0x8245C030
 };
 static_assert(sizeof(WaveBuffer) == 0x8C, "WaveBuffer is overlaid on guest memory");
@@ -382,7 +382,7 @@ struct WaveBank {
     WaveBank* ConstructBase(Engine* engine);                           // @ 0x82456090
     WaveBank* ConstructStreaming(Engine* engine);                      // @ 0x824585A0
     Result AllocateStreamBuffers(uint16_t index, GuestPtr<WaveBuffer>* first,
-                                 GuestPtr<WaveBuffer>* second, bool allowSingle);                   // @ 0x82458218
+                                 GuestPtr<WaveBuffer>* second, uint8_t loopCount);                  // @ 0x82458218
     Result GetLoopBuffer(uint16_t index, GuestPtr<WaveBuffer>* result);        // @ 0x82458708
     Result GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loopMs);  // @ 0x82455F40
     void   GetWaveFormat(uint16_t index, uint32_t* format);            // @ 0x82455C10
