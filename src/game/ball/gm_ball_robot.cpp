@@ -53,7 +53,7 @@ extern void* g_pAudioManager;                   // @ 0x82606410  pongAudioManage
 void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused1,
                                 unsigned int unused2);  // @ 0x8214B8D8
 void  Matrix_RotateLocalY(phMat44* pMatrix, float angle);           // @ 0x82111EA0
-void  pongShot_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
+void  pongBallHit_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Creation
@@ -189,12 +189,12 @@ void gmBallRobot::AimAtTarget() {
 
 /** gmBallRobot::Launch @ 0x82112710 | size: 0xDC */
 void gmBallRobot::Launch() {
-    pongShot& shot = g_playerShots[1];
+    pongBallHit& shot = g_playerShots[1];
     shot.m_hit.m_isLockingEnabled = 0;
     shot.m_hit.m_isLocked = 1;
     shot.m_hit.m_hitElapsedTime = GetMatchTiming()->m_time;
     shot.m_hit.UpdateWorldTarget(1);
-    pongShot_UpdateElasticity(&shot, 0.0f, 0);
+    pongBallHit_UpdateElasticity(&shot, 0.0f, 0);
     shot.m_hit.m_isLockingEnabled = 1;
     shot.m_hit.m_isLocked = 1;
     shot.m_slot = 1;
