@@ -459,7 +459,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     const gdCharIntensityFactors& factors = Factors(this, player);
     const float farDistance = factors.m_farShotDist * factors.m_farShotDist;
     const vec3& position = reinterpret_cast<const vec3&>(ball->GetLastMatrix()->row[3]);
-    if (farDistance <= DotRoundedOnce(position, position))
+    if (farDistance <= rage::DotProduct3(position, position))
         PostEvent(msgIntensity::kFarShot, target);
 
     alignas(16) vec3 across;  // the fourth component is not set

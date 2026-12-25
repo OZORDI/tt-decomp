@@ -218,15 +218,9 @@ extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image
 extern const float g_kFloatOne;           // @ 0x8202D108  1.0
 extern const float g_kFloatZero;          // @ 0x8202D110  0.0
 
-/** The vector unit adds the three products exactly and rounds once. */
-inline float DotRoundedOnce(const vec3& a, const vec3& b) {
-    return static_cast<float>(static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y +
-                              static_cast<double>(a.z) * b.z);
-}
-
 // Zero for a vector without length.
 inline vec3 NormalizeOrZero(const vec3& v) {
-    const float scale = rage::RefinedInverseRoot(DotRoundedOnce(v, v));
+    const float scale = rage::RefinedInverseRoot(rage::DotProduct3(v, v));
     return { v.x * scale, v.y * scale, v.z * scale, 0.0f };
 }
 
