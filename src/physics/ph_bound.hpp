@@ -70,9 +70,9 @@ struct phBound : phBoundBase {
     virtual bool UpdatesWorldSpace() const;                                                         // [2]  @ 0x8228CE20
     /** Computes the world-space copies for a bound at `matrix`. */
     virtual void UpdateWorldSpace(const phMat44* matrix);                                           // [3]  @ 0x8228D0E8
-    virtual bool vfn_4() const { return true; }                                                     // [4]  shared
+    virtual bool GetReservedAfterUpdateWorldSpace() const { return true; }                          // [4]  shared; no caller found, purpose unknown
     /** True only for a grid. */
-    virtual bool vfn_5() const { return false; }                                                    // [5]  shared
+    virtual bool IsOTGrid() const { return false; }                                                  // [5]  shared; no caller found, named after the class that returns true
     virtual void SetCentroidOffset(const phVec4* offset);                                           // [6]  @ 0x8228D178
     virtual void AddCentroidOffset(const phVec4* /*offset*/) {}                                     // [7]  shared
     virtual float GetVolume() const { return 0.0f; }                                                // [8]  shared
@@ -128,7 +128,7 @@ struct phBound : phBoundBase {
     virtual bool FindImpactsToCapsule(phImpactListLayout* /*impacts*/) { return false; }            // [29] shared
     virtual bool FindImpactsToBox(phImpactListLayout* /*impacts*/) { return false; }                // [30] shared
     virtual bool FindImpactsToGeometry(phImpactListLayout* /*impacts*/) { return false; }           // [31] shared
-    virtual bool vfn_32(phImpactListLayout* /*impacts*/) { return false; }                          // [32] shared
+    virtual bool FindReservedImpacts(phImpactListLayout* /*impacts*/) { return false; }             // [32] shared; FindImpacts does not know a type for it
 
     /** How far the bound reaches along `direction`, from its centroid or from the origin. */
     virtual float GetReach(const phVec4* direction, bool fromCentroid) const;                       // [33] @ 0x8228D9F8
@@ -552,7 +552,7 @@ PH_CHECK_OFFSET32(phBoundGeomCullable, m_pTree, 0xB0);
 static_assert(sizeof(void*) != 4 || sizeof(phBoundGeomCullable) == 0xC0, "phBoundGeomCullable");
 
 /** rage::phBoundOctree [vtable @ 0x8205872C] */
-struct phBoundOctree : phBoundGeomCullable {
+struct alignas(16) phBoundOctree : phBoundGeomCullable {
     typedef phOctree Tree;
     /** Whether the search for cuts stops when a table is full. */
     static const bool kStopsWhenFull = true;
@@ -641,7 +641,7 @@ struct phBoundOTGrid : phBound {
     explicit phBoundOTGrid(const ResourceMap& map);                                                 // @ 0x8229D5D0
     ~phBoundOTGrid() override;                                                                      // [0]  @ 0x8229B550
 
-    bool vfn_5() const override { return true; }                                                    // [5]  shared
+    bool IsOTGrid() const override { return true; }                                                  // [5]  shared
     // Without a component these take the first cell.
     const phMaterial* GetMaterial(int index) const override;                                        // [11] @ 0x8229D448
     uint32_t GetMaterialId(int index) const override;                                               // [12] @ 0x8229D488

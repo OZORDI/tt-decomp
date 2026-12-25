@@ -46,8 +46,8 @@ struct fxBallTrailData : fxTrailData {
     /** [4] @ 0x82380928 */
     virtual const float* GetSpinColor(int direction) const { return m_spinColors[direction]; }
 
-    alignas(16) uint8_t m_unk50 = 0;                         // +0x50
-    int32_t m_unk54 = 0;                                     // +0x54
+    alignas(16) uint8_t m_reservedFlag = 0;                  // +0x50  only cleared, purpose unknown
+    int32_t m_reservedNumber = 0;                            // +0x54  only cleared, purpose unknown
     float   m_lengths[kPowerCount];                          // +0x58  "trail_length_%s"  sections
     float   m_alphaScales[kPowerCount];                      // +0x68  "swing_power_alpha_scale_%s"
     alignas(16) float m_spinColors[kSpinCount][4];           // +0x80  "trail_color_%s"
@@ -110,7 +110,7 @@ public:
     vec3    m_lastPosition;                     // +0xB440  of AddPosition
     vec3    m_firstPosition;                    // +0xB450
     bool    m_isFirst;                          // +0xB460  AddPosition has not been called yet
-    float   m_unkB464;                          // +0xB464
+    float   m_reservedAfterIsFirst;             // +0xB464  only cleared, purpose unknown
     float   m_lengthScale;                      // +0xB468
     float   m_alpha;                            // +0xB46C
     int32_t m_power;                            // +0xB470  index into the arrays of fxBallTrailData

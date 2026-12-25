@@ -113,7 +113,7 @@ pongRemotePlayer* GetRemotePlayer(pongPlayer* player);
 /** The creature of a player. The player's own class calls it its opponent. */
 pongCreature* GetCreature(pongPlayer* player);
 inline pongHitTiming& HitTimingOf(pongPlayer* player) {
-    return *reinterpret_cast<pongHitTiming*>(player->_pad1F8);
+    return player->m_hitTiming;
 }
 
 /** Position of the character, from the matrices of gdGameData. */

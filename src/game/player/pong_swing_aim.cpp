@@ -422,13 +422,13 @@ void pongSwingGrid::MoveByStick(const vec3* kick, int32_t direction, const vec3*
             m_stickOffset.x = m_lastStickOffset.x + way.x * m_stickStep;
             m_stickOffset.y = m_lastStickOffset.y + way.y * m_stickStep;
             m_stickOffset.z = m_lastStickOffset.z + way.z * m_stickStep;
-            m_stickOffset._pad = m_lastStickOffset._pad + way._pad * m_stickStep;
+            m_stickOffset.w = m_lastStickOffset.w + way.w * m_stickStep;
         }
     }
 
     InitializeEdges(3, 3, m_mode, 0);
     InitializeCells(3, 3, m_mode);
-    m_offset = { kick->x + m_stickOffset.x, kick->y + m_stickOffset.y, kick->z + m_stickOffset.z, kick->_pad + m_stickOffset._pad };
+    m_offset = { kick->x + m_stickOffset.x, kick->y + m_stickOffset.y, kick->z + m_stickOffset.z, kick->w + m_stickOffset.w };
     // abs() is taken of the comparison in the original, so only the positive side is checked.
     if (m_offset.x > 1.0f || m_offset.z > 1.25f)
         m_stickOffset = m_lastStickOffset;

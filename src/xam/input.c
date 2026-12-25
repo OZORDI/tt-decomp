@@ -1,129 +1,44 @@
 /**
- * input.c - Xbox 360 controller and user imports on SDL2
+ * input.c - Xbox 360 controller and user imports
  * Rockstar Presents Table Tennis
  *
- * See include/xam/input.h.
+ * See include/xam/input.h. The controllers come from platform/host_input.h.
  */
 
 #include "xam/input.h"
 
-#include <SDL2/SDL.h>
+#include "platform/host_input.h"
+
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
-enum { kUserCount = 4 };
+enum { kUserCount = kHostPadCount };
 
 /* ── Controllers ─────────────────────────────────────────────────────────── */
 
 static struct {
-    SDL_GameController* m_pController;      /* NULL when not connected */
+    bool m_isConnected;
     XINPUT_STATE m_state;
 } s_pads[kUserCount];
 
-static int FindPad(SDL_JoystickID id)
-{
-    for (int i = 0; i < kUserCount; ++i) {
-        if (s_pads[i].m_pController != NULL &&
-            SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(s_pads[i].m_pController)) == id) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-/** Drops controllers that are gone and gives new ones to the first free user. */
-static void UpdatePads(void)
-{
-    if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER)) {
-        static int s_bFailed = 0;
-        if (s_bFailed || SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) < 0) {
-            if (!s_bFailed) {
-                fprintf(stderr, "[INPUT] no controllers: %s\n", SDL_GetError());
-            }
-            s_bFailed = 1;
-            return;
-        }
-    }
-    SDL_GameControllerUpdate();
-
-    for (int i = 0; i < kUserCount; ++i) {
-        if (s_pads[i].m_pController != NULL &&
-            !SDL_GameControllerGetAttached(s_pads[i].m_pController)) {
-            SDL_GameControllerClose(s_pads[i].m_pController);
-            s_pads[i].m_pController = NULL;
-        }
-    }
-    for (int device = 0; device < SDL_NumJoysticks(); ++device) {
-        if (!SDL_IsGameController(device) || FindPad(SDL_JoystickGetDeviceInstanceID(device)) >= 0) {
-            continue;
-        }
-        for (int i = 0; i < kUserCount; ++i) {
-            if (s_pads[i].m_pController == NULL) {
-                s_pads[i].m_pController = SDL_GameControllerOpen(device);
-                memset(&s_pads[i].m_state, 0, sizeof(s_pads[i].m_state));
-                break;
-            }
-        }
-    }
-}
-
-static SDL_GameController* GetController(uint32_t userIndex)
-{
-    UpdatePads();
-    return userIndex < kUserCount ? s_pads[userIndex].m_pController : NULL;
-}
-
-static uint8_t GetTrigger(SDL_GameController* controller, SDL_GameControllerAxis axis)
-{
-    const int value = SDL_GameControllerGetAxis(controller, axis);      /* 0 to 32767 */
-    return (uint8_t)(value > 0 ? value * 255 / 32767 : 0);
-}
-
-/** Up is positive on the console and negative in SDL. */
-static int16_t GetVerticalAxis(SDL_GameController* controller, SDL_GameControllerAxis axis)
-{
-    return (int16_t)~SDL_GameControllerGetAxis(controller, axis);
-}
-
 uint32_t XamInputGetState(uint32_t dwUserIndex, uint32_t dwFlags, XINPUT_STATE* pState)
 {
-    static const struct { SDL_GameControllerButton m_button; uint16_t m_mask; } kButtons[] = {
-        { SDL_CONTROLLER_BUTTON_DPAD_UP,       XINPUT_GAMEPAD_DPAD_UP },
-        { SDL_CONTROLLER_BUTTON_DPAD_DOWN,     XINPUT_GAMEPAD_DPAD_DOWN },
-        { SDL_CONTROLLER_BUTTON_DPAD_LEFT,     XINPUT_GAMEPAD_DPAD_LEFT },
-        { SDL_CONTROLLER_BUTTON_DPAD_RIGHT,    XINPUT_GAMEPAD_DPAD_RIGHT },
-        { SDL_CONTROLLER_BUTTON_START,         XINPUT_GAMEPAD_START },
-        { SDL_CONTROLLER_BUTTON_BACK,          XINPUT_GAMEPAD_BACK },
-        { SDL_CONTROLLER_BUTTON_LEFTSTICK,     XINPUT_GAMEPAD_LEFT_THUMB },
-        { SDL_CONTROLLER_BUTTON_RIGHTSTICK,    XINPUT_GAMEPAD_RIGHT_THUMB },
-        { SDL_CONTROLLER_BUTTON_LEFTSHOULDER,  XINPUT_GAMEPAD_LEFT_SHOULDER },
-        { SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, XINPUT_GAMEPAD_RIGHT_SHOULDER },
-        { SDL_CONTROLLER_BUTTON_A,             XINPUT_GAMEPAD_A },
-        { SDL_CONTROLLER_BUTTON_B,             XINPUT_GAMEPAD_B },
-        { SDL_CONTROLLER_BUTTON_X,             XINPUT_GAMEPAD_X },
-        { SDL_CONTROLLER_BUTTON_Y,             XINPUT_GAMEPAD_Y },
-    };
     (void)dwFlags;
 
-    SDL_GameController* const controller = GetController(dwUserIndex);
-    if (controller == NULL) {
+    XINPUT_GAMEPAD pad;
+    if (dwUserIndex >= kUserCount) {
         return ERROR_DEVICE_NOT_CONNECTED;
     }
-
-    XINPUT_GAMEPAD pad = {0};
-    for (size_t i = 0; i < sizeof(kButtons) / sizeof(kButtons[0]); ++i) {
-        if (SDL_GameControllerGetButton(controller, kButtons[i].m_button)) {
-            pad.wButtons |= kButtons[i].m_mask;
-        }
+    const bool wasConnected = s_pads[dwUserIndex].m_isConnected;
+    s_pads[dwUserIndex].m_isConnected = hostInput_GetPad(dwUserIndex, &pad);
+    if (!s_pads[dwUserIndex].m_isConnected) {
+        return ERROR_DEVICE_NOT_CONNECTED;
     }
-    pad.bLeftTrigger = GetTrigger(controller, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
-    pad.bRightTrigger = GetTrigger(controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
-    pad.sThumbLX = SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTX);
-    pad.sThumbLY = GetVerticalAxis(controller, SDL_CONTROLLER_AXIS_LEFTY);
-    pad.sThumbRX = SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTX);
-    pad.sThumbRY = GetVerticalAxis(controller, SDL_CONTROLLER_AXIS_RIGHTY);
-
     XINPUT_STATE* const state = &s_pads[dwUserIndex].m_state;
+    if (!wasConnected) {
+        memset(state, 0, sizeof(*state));
+    }
     if (memcmp(&state->Gamepad, &pad, sizeof(pad)) != 0) {
         state->Gamepad = pad;
         ++state->dwPacketNumber;
@@ -143,14 +58,10 @@ uint32_t XamInputSetState(uint32_t dwUserIndex, uint32_t dwFlags,
     (void)dwUnk7;
     (void)dwUnk8;
 
-    SDL_GameController* const controller = GetController(dwUserIndex);
-    if (controller == NULL) {
+    if (dwUserIndex >= kUserCount ||
+        !hostInput_SetRumble(dwUserIndex, pVibration->wLeftMotorSpeed, pVibration->wRightMotorSpeed)) {
         return ERROR_DEVICE_NOT_CONNECTED;
     }
-    /* SDL stops the motors after 65.5 seconds, the console never. A controller
-     * without motors is no error on the console. */
-    SDL_GameControllerRumble(controller, pVibration->wLeftMotorSpeed,
-                             pVibration->wRightMotorSpeed, 0xFFFF);
     return ERROR_SUCCESS;
 }
 

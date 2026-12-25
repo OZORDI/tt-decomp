@@ -27,7 +27,7 @@ struct pongMover {
     float         m_posX;                 // +0x10
     float         m_posZ;                 // +0x14
     float         m_timeLeft;             // +0x18  seconds to reach m_posX and m_posZ
-    float         m_unk1C;                // +0x1C  share of the target in the movement, 0 or 1; the stick has the rest
+    float         m_targetShare;          // +0x1C  share of the target in the movement, 0 or 1; the stick has the rest
     float         m_stickX;               // +0x20
     float         m_stickZ;               // +0x24
     float         m_lastStickX;           // +0x28  the last ones that were not 0

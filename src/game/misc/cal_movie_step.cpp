@@ -104,18 +104,18 @@ static int32_t StartFilling(CCalMoviePlayer* player, bool isIntoPicture) {
         input->Release();
     }
 
-    if (!isIntoPicture && (player->m_pOutput3Callback != nullptr || player->m_pOutput4Callback != nullptr)) {
+    if (!isIntoPicture && (player->m_pBeforeDrawCallback != nullptr || player->m_pAfterDrawCallback != nullptr)) {
         CCalStreamOutput* output = nullptr;
         player->m_pChannel->GetOutputs(nullptr, &output, nullptr);
-        output->SetCallback(3, player->m_pOutput3Callback, player->m_pOutput3Context);
-        output->SetCallback(4, player->m_pOutput4Callback, player->m_pOutput4Context);
+        output->SetCallback(3, player->m_pBeforeDrawCallback, player->m_pBeforeDrawContext);
+        output->SetCallback(4, player->m_pAfterDrawCallback, player->m_pAfterDrawContext);
         if (output != nullptr) {
             output->Release();
         }
     }
 
     player->Lock();
-    player->SignalEvent7();
+    player->SignalVideoRenderParked();
     player->SetAudioState(kCalStreamStarting);
     player->SetVideoState(kCalStreamStarting);
     ResumeThread(player->m_hFillAudioThread);
@@ -139,7 +139,7 @@ static int32_t RenderToOutput(CCalMoviePlayer* player, CCalSample* sample) {
     player->m_pChannel->GetOutputs(nullptr, &output, nullptr);
     output->SetSample(sample);
     while (output->RenderWholeFrame() == kResultPending) {
-        player->WaitForEvent3();
+        player->WaitForVideoSamples();
     }
     const int32_t result = output->ReleaseSample();
     if (output != nullptr) {
@@ -192,7 +192,7 @@ int32_t CCalMoviePlayer::Step(uint32_t playFlags, int32_t* outMilliseconds, CCal
                 queue->Release();
                 return kResultNoFrameYet;
             }
-            WaitForEvent3();
+            WaitForVideoSamples();
         }
 
         sample = queue->PeekReadSample();
@@ -246,7 +246,7 @@ int32_t CCalMoviePlayer::Step(uint32_t playFlags, int32_t* outMilliseconds, CCal
     } else {
         queue->AdvanceRead();
         PresentNow(timestamp, &milliseconds);
-        SignalEvent1();
+        SignalVideoRoom();
     }
 
     if ((GetPlayFlags() & kCalPlayNoFrameWait) == 0 && milliseconds > kSpareMilliseconds) {

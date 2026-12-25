@@ -185,7 +185,7 @@ void cvCurve_Load(cvCurve<Vector3>* curve, void* tokenizer) {
         curve->m_points = nullptr;
     }
     curve->m_pointCount = 0;
-    curve->vfn_6();
+    curve->BeforeLoadPoints();
     if (curve->m_pointCapacity == 0) {
         AllocatePoints(curve, count);
     }

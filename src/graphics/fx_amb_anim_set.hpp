@@ -76,7 +76,7 @@ struct fxAmbAnimSet {
 
     /** Starts again; with either flag only an animation of the queue. Expanded inline in the original. */
     void Reset(rage::cmMatrix34& matrix) {
-        if (!m_unk00 && !m_unk01) {
+        if (!m_playsLastRequest && !m_playsRequestsInTurn) {
             m_pCurrent = m_pFirst;
         } else {
             m_pCurrent = nullptr;
@@ -94,8 +94,8 @@ struct fxAmbAnimSet {
     void ApplyToSkeleton(AnimSkeleton* pSkeleton) const;
 
     // With either flag set only the animations of the queue are played.
-    bool                   m_unk00;          // +0x00  what the two flags stand for is not known
-    bool                   m_unk01;          // +0x01  with it, a stopped animation is followed by that of the queue
+    bool                   m_playsLastRequest;       // +0x00  a new request removes the waiting ones; named by its use
+    bool                   m_playsRequestsInTurn;    // +0x01  a stopped animation is followed by that of the queue; named by its use
     uint32_t               m_state;          // +0x04  State
     float                  m_time;           // +0x08  in the clip
     float                  m_timer;          // +0x0C  left to wait, or how long it has been moving

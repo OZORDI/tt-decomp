@@ -176,8 +176,8 @@ public:
     virtual bool GetMember(const char*, swfVALUE&) { return false; }        // [4]
     virtual bool SetMember(const char*, const swfVALUE&) { return false; }  // [5]
     virtual bool CanFocus() { return false; }                       // [6]
-    virtual void vfn_7() {}                                         // [7]
-    virtual void vfn_8() {}                                         // [8]
+    virtual void OnReservedAfterCanFocus() {}                       // [7] no caller found, purpose unknown
+    virtual void OnReservedBeforeGetBounds() {}                     // [8] no caller found, purpose unknown
     virtual const swfRECT* GetBounds() { return nullptr; }          // [9]
 
     /** Turns the image of any character except a file into an object. @ 0x824037F8 */

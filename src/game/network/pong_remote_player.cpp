@@ -2,6 +2,7 @@
  * pong_remote_player.cpp — moves the player that the other machine controls
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/player/pong_blender.hpp"
 #include "game/network/pong_remote_player.hpp"
 
 #include <algorithm>
@@ -49,7 +50,7 @@ bool IsIdleInput(pongPlayer* player) {
 }
 
 pongLocomotionController* GetLocomotion(pongPlayer* player) {
-    return player->m_creature->m_blender->m_pLocomotion;
+    return player->m_creature->m_blender->m_locomotion;
 }
 
 bool HasSameSign(float a, float b) {
@@ -322,7 +323,7 @@ void pongRemotePlayer::MoveTo(const vec3& position, const vec3& velocity) {
     }
     alignas(16) const vec3 advanced = {
         velocity.x * delay + position.x, velocity.y * delay + position.y,
-        velocity.z * delay + position.z, velocity._pad * delay + position._pad};
+        velocity.z * delay + position.z, velocity.w * delay + position.w};
     SetTarget(advanced, velocity);
 }
 
@@ -435,7 +436,7 @@ vec3 pongRemotePlayer::LimitMove(float maxSpeed) {
         }
     }
     if (move.x * move.x + move.z * move.z > maxSpeed * maxSpeed) {
-        const phVec4 limited = phNormalize3({move.x, move.y, move.z, move._pad}) * maxSpeed;
+        const phVec4 limited = phNormalize3({move.x, move.y, move.z, move.w}) * maxSpeed;
         move = {limited.x, limited.y, limited.z, limited.w};
         // The average continues from the limited move.
         const int newest = pongnet::netMoveAverage::Count() - 1;

@@ -67,7 +67,7 @@ class gmLogicSwingPractice::stateBase : public gmLogicState {
 public:
     explicit stateBase(gmLogicSwingPractice* pLogic) : m_pLogic(pLogic) {}
 
-    virtual void vfn_17() {}            // [17]
+    virtual void OnReservedEvent() {}   // [17] no caller found, purpose unknown
 
 protected:
     gmLogicSwingPractice* m_pLogic;     // +0x08

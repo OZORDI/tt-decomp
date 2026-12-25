@@ -28,9 +28,7 @@
  * Field offsets are given beside each member below. They were read from the
  * original code; the few still unknown are named m_unkXX.
  *
- * The player state, the pongBlender of the creature, is typed as pongPlayer here
- * because the state queries were first written that way. It is a different object: its +0x04 and
- * the index of the player, and +0x20 to +0x50 are four frames of animation.
+ * The animations are those of the creature, see pongBlender in pong_blender.hpp.
  *
  * ── Notes ─────────────────────────────────────────────────────────────
  *
@@ -45,6 +43,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "game/player/plr_swing_logic.hpp"
+#include "game/player/pong_hit_timing.hpp"
+#include "game/match/pong_context.hpp"
+#include "game/pong_draw_bucket.hpp"
+#include "physics/ph_bound_layout.hpp"
 #include "rage/data/dat_base.hpp"
 
 // Forward declarations
@@ -62,47 +65,17 @@ struct pcrEmoteBlender;
 struct pcrPostPointBlender;
 struct vec3 {
     float x, y, z;
-    float _pad;  // 16-byte aligned on PPC AltiVec
+    float w;  // fills the vector register, not part of the position
 };
-class fxBoobs;          // graphics/fx_body_springs.hpp
+class fxBoneSpringAnim;  // graphics/fx_body_springs.hpp
+class fxBoobs;
+class pongPaddle;       // game/ball/pong_paddle.hpp
 class fxReticle;        // graphics/fx_reticle.hpp
 class fxStringGroup;    // graphics/fx_strings.hpp
 struct pcrSwingSolver;  // anim/pcr_swing.hpp
-struct pcrServeBlenderLayout;
 struct pongBlender;
 
 struct pongLocomotionController;
-
-// ── Sub-struct: pcrServeBlenderLayout ────────────────────────────────────────
-struct pcrServeBlenderLayout {
-    uint32_t    m_unk00;         // +0x00
-    int32_t     m_playerIndex;   // +0x04  bit number in the 0x1002 message mask
-    void*       m_pCreature;     // +0x08  slot index at +0xCC
-    void*       m_pServes;       // +0x0C  array of pcrServeData pointers
-    uint16_t    m_serveCount;    // +0x10
-    uint8_t     _pad12[2];       // +0x12
-    void*       m_pAlternateServes;  // +0x14  array of pcrServeData pointers
-    uint16_t    m_alternateServeCount; // +0x18
-    uint8_t     _pad1A[10];      // +0x1A..+0x23
-    void*       m_pServe; // +0x24  serve in progress, null when none
-    int32_t     m_blend; // +0x28  index in the serve's list of blends, -1 when reset
-    uint8_t     m_isWaiting;     // +0x2C  the serve may not start yet
-    uint8_t     _pad2D[3];       // +0x2D..+0x2F
-    float       m_startTime;     // +0x30  clock value when the clip started, -1 when reset
-    uint8_t     _pad34[12];      // +0x34..+0x3F
-    vec3        m_startPosition; // +0x40
-    vec3        m_onRelease;     // +0x50  a netCallback: the ball leaves the hand
-    vec3        m_isLockedCallback;  // +0x60  a netCallback: asks whether the serve is locked,
-                                 //   see 0x820DD388 (kind at +0x6C)
-    vec3        m_motion;        // +0x70  how far the clip moved the creature
-    uint8_t     _pad80[40];      // +0x80..+0xA7
-    float       m_previousPhase;  // +0xA8  before the last update
-    float       m_phase; // +0xAC  0 to 1, 1 when the serve is over
-    uint8_t     _padB0[24];      // +0xB0..+0xC7
-    int32_t     m_fixedClip;     // +0xC8  -1 when reset
-    uint32_t    m_unkCC;         // +0xCC
-    uint32_t    m_fixedFrame;    // +0xD0
-};
 
 /** What pongPlayer_UpdateFootSounds knows of the two feet, left one first (pongPlayer +0x1918). */
 struct pongFootSounds {
@@ -245,46 +218,35 @@ enum PlayMode {
 // ── Outer class: pongPlayer ───────────────────────────────────────────────
 // The vtable (0x8203A43C) is modelled as a plain pointer, so no method here is
 // declared virtual; the slot of each virtual function is given in its comment.
-struct pongPlayer {
-    void**              vtable;              // +0x000
-    uint32_t            m_flags;             // +0x004
-    pcrCreature*        m_unk008;            // +0x008
-    uint32_t            m_unk00C;            // +0x00C
-    uint32_t*           m_pBody;             // +0x010  body/transform (float at +12 = speed)
-    uint8_t             m_isEmoteStarted;    // +0x014
-    uint8_t             _pad015[3];          // +0x015
+struct pongPlayer : public rage::datBase, public pongMessageSink, public pongRenderable {
+    /** For a player in a resource file. */
+    explicit pongPlayer(const rage::ResourceMap& map);    //     @ 0x82198BA0
+    virtual ~pongPlayer();                                // [0] @ 0x8218B3C0 (deleting), 0x8218B410
+    virtual bool HasController() const;                   // [1] @ 0x8218EDB0 (was IsMatchSlotValid)
+    virtual void ProcessInput();                          // [2] @ 0x8218F958
+    virtual void Update();                                // [3] @ 0x8218CF08
+    virtual void Update1();                               // [4] @ 0x8218CF30
+    virtual void Update2();                               // [5] @ 0x8218D200
+    virtual void PostUpdate(bool isReplay, bool updateHair);  // [6] @ 0x8218CE00
+    virtual void ProcessReplayInput();                    // [7] @ 0x8218EE10 (was CheckButtonInput)
+    virtual void UpdateReplay();                          // [8] @ 0x8218E178
+    virtual void PrepareAIShot();                         // [9] @ 0x821935B8 (was OnButtonReleased)
+    // pongMessageSink. Its destructor is the thunk at 0x82199100.
+    void Process(const pongMessage* message) override;    // @ 0x82196348
+    // pongRenderable
+    void Render(int bucket) override;                     // @ 0x8218E6E8
+    void SaveDrawData() override;                         // @ 0x8218E860
+
     uint8_t             m_unk018;            // +0x018  set when the player is hidden by message 0x837
-    uint8_t             _pad019[3];          // +0x019
-    void*               m_pSkeleton;         // +0x01C  (blender) AnimSkeleton
-    uint32_t            m_animFrame;         // +0x020  (blender) an AnimFrame, the pose
-    uint8_t             m_unk024;            // +0x024
+    uint8_t             _pad019[0x0C];       // +0x019
     uint8_t             m_logsHitZone;       // +0x025
     uint8_t             m_hasHitBall;        // +0x026  cleared by every swing
     uint8_t             _pad027[5];          // +0x027
     uint8_t             m_bActivated;        // +0x02C  0: Update logs "player is not active"
     uint8_t             _pad02D[3];          // +0x02D
-    void*               m_pPaddle;           // +0x030  pongPaddle, matrix at +0x20
-    uint8_t             _pad034[28];         // +0x034
-    uint32_t            m_blendFrame;        // +0x050  (blender) an AnimFrame, see pongBlender_BlendFrame
-    uint8_t             _pad054[16];         // +0x054
-    pcrSwingSolver*     m_pSwingSolvers[5];  // +0x064  (blender) pongBlender_SelectSwing takes one of them
-    pcrSwingSolver*     m_pSelectedSolver;   // +0x078  (blender) the one that pongBlender_SelectSwing took
-    pcrSwingBlender*    m_pSwingBlender;     // +0x07C
-    pcrServeBlenderLayout*  m_pServeBlender;  // +0x080
-    uint32_t            m_faceBlender;       // +0x084
-    pcrJunkSwingBlender* m_pJunkSwingBlender;  // +0x088  the swings that a player makes while he waits
-    pcrEmoteBlender*    m_pEmoteBlender;     // +0x08C
-    pcrPostPointBlender* m_pPostPointBlender;  // +0x090  a pcrPostPointBlender
-    pongLocomotionController* m_pLocomotion;  // +0x094  moves the creature when no clip does
-    uint32_t            m_bodyPartFilter;    // +0x098  (blender) AnimBoneSlotWeightFilter
-    uint32_t            m_extraFrame;        // +0x09C  (blender) frame that is laid over everything, or null
-    float               m_fadeInEnd;         // +0x0A0  (blender) phase at which a clip hides the movement
-    uint8_t             _pad0A4[4];          // +0x0A4
-    float               m_movementWeight;    // +0x0A8  (player state) of the movement against the clip, 0 to 1
-    int32_t             m_swingSelectResult; // +0x0AC  (blender) last result of pongBlender_SelectSwing
-    float               m_blendWeight;       // +0x0B0  (blender) of m_blendFrame, -1 when it is over
-    uint8_t             _pad0B4[0x108];      // +0x0B4
-    void*               m_pDrawData;         // +0x1BC (+444) draw/render data object
+    pongPaddle*         m_pPaddle;           // +0x030
+    uint8_t             _pad034[12];         // +0x034
+    phMat44             m_attachmentMatrices[6];  // +0x040  head, neck, ankles and toes, see gdCrData::ATTACHMENT_HEAD
     uint32_t            m_pBall;             // +0x1C0  guest address of the ball object
     pongCreature*       m_creature;          // +0x1C4  the body of this player
     float               m_serveTargetZ;      // +0x1C8  set by pongPlayer_Serve; no reader is known
@@ -304,7 +266,8 @@ struct pongPlayer {
     pongSwingTracker*   m_pSwingTracker;     // +0x1EC
     aiPlayer*           m_pActionState;      // +0x1F0
     pongRemotePlayer*   m_pMessageHandler;   // +0x1F4
-    uint8_t             _pad1F8[5616];       // +0x1F8  pongHitTiming
+    pongHitTiming       m_hitTiming;         // +0x1F8
+    uint8_t             _pad17E4[4];         // +0x17E4
     float               m_serveLockTime;     // +0x17E8
     uint32_t            m_serveLockReason;   // +0x17EC
     pongServeMeter*     m_pServeMeter;       // +0x17F0
@@ -314,9 +277,9 @@ struct pongPlayer {
     fxStringGroup*      m_pStrings;          // +0x17FC
     fxHairGroup*        m_pHair;             // +0x1800
     fxTrail*            m_pTrails[4];        // +0x1804  behind the arm; only the first one is used
-    uint32_t*           m_pAccessories;      // +0x1814  array of fxBoneSpringAnim pointers
+    fxBoneSpringAnim**  m_pAccessories;      // +0x1814
     uint16_t            m_accessoryCount;    // +0x1818
-    uint8_t             _pad181A[2];         // +0x181A
+    uint16_t            m_accessoryCapacity;  // +0x181A
     fxBoobs*            m_pBoobs;            // +0x181C
     int32_t             m_limbBones[8];      // +0x1820  bone indices of elbow_r, wrist_r, elbow_l, wrist_l, knee_r, ankle_r, knee_l, ankle_l
     fxReticle*          m_pReticle;          // +0x1840
@@ -328,19 +291,7 @@ struct pongPlayer {
     uint8_t             m_unk1855;           // +0x1855  set by every hit
     uint8_t             _pad1856[2];         // +0x1856
     uint32_t            m_unk1858;           // +0x1858  cleared by every hit
-    uint8_t             _pad185C[4];         // +0x185C  plrSwingLogic starts here
-    uint8_t             m_isItzActivated;    // +0x1860
-    uint8_t             _pad1861[1];         // +0x1861
-    uint8_t             m_isSoftShot;        // +0x1862
-    uint8_t             _pad1863[1];         // +0x1863
-    float               m_focusMeter;        // +0x1864  0 to 1000; the computer uses it by gdaiMeterLogic
-    uint8_t             _pad1868[8];         // +0x1868
-    float               m_focusMeterGhost;   // +0x1870  the statistics take it from m_focusMeter
-    uint8_t             _pad1874[20];        // +0x1874
-    int32_t             m_focusLevel;        // +0x1888
-    uint8_t             _pad188C[12];        // +0x188C
-    float               m_missingFocus;      // +0x1898  how much more was spent than the meter had
-    uint8_t             _pad189C[16];        // +0x189C
+    plrSwingLogic       m_swingLogic;        // +0x185C
     uint32_t            m_trailSwingType;    // +0x18AC  cleared by EndTrails
     float               m_swingStrengthX;    // +0x18B0  passed to 0x8219EF38
     float               m_swingStrengthY;    // +0x18B4  passed to 0x8219EF38
@@ -438,27 +389,7 @@ struct pongPlayer {
     int32_t             m_standingFrames;    // +0x19F8
     float               m_movedMessageAmount;  // +0x19FC
 
-    void ScalarDtor(int flags);              // slot 0 — @ 0x8218B3C0
-    bool IsMatchSlotValid() const;           // slot 1 — @ 0x8218EDB0
-    void Update();                           // slot 3 — @ 0x8218CF08
-    void CheckButtonInput();                 // slot 7 — @ 0x8218EE10
-    void UpdateReplay();                     // slot 8 — @ 0x8218E178
-    void OnButtonReleased();                 // slot 9 — @ 0x821935B8
-
     // ── State queries (pong_player_state.cpp) ──────────────────────────
-    bool IsSwinging()     const;          // @ 0x820CD550 (was IsSwingTimerActive)
-    bool IsServing()           const;     // @ 0x820CD598 (was IsRecovering)
-    bool IsJunkSwinging()    const;       // @ 0x820CD5F0 (was IsSwingPhaseBlocked)
-    bool IsEmoting()   const;             // @ 0x820CD660 (was IsCreatureStateReady)
-    bool IsReactingToPoint() const;       // @ 0x820CD6B8 (was IsCreatureState2Active)
-    bool CanStartJunkSwing()    const;    // @ 0x820CC3C8 (was CanAcceptSwingInput)
-    bool IsAnticipating()      const;     // @ 0x820CDCD8 (was IsBeforeSwingPeak)
-    bool IsPastBlendOut()     const;      // @ 0x820CDA58 (was IsSwingApexReached)
-    bool IsSwingSystemIdle()      const;  // @ 0x820CDDC0
-    bool IsInReturnPosition()     const;  // @ 0x820CDE98
-    vec3 GetSwingTargetVector()   const;  // @ 0x820CD7B0
-    void CancelSwing();                                   // @ 0x820CD908
-    void UpdateAnimationState();                          // @ 0x820CD228
     bool CanHitBall() const;                              // @ 0x82192578 (was IsLocomotionReady)
     bool CanWalk() const;                                 // @ 0x82195890 (was CheckOpponentSwingApex)
 
@@ -494,23 +425,13 @@ struct pongPlayer {
     void VtMarkServeStartedChanged();                     // @ 0x821991E8 (was VtMarkNetDirtyScore)
 };
 
-static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_inputSlotIdx) == 0x1D0
+static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_attachmentMatrices) == 0x40
+                                     && offsetof(pongPlayer, m_inputSlotIdx) == 0x1D0
                                      && offsetof(pongPlayer, m_serveLockTime) == 0x17E8
+                                     && offsetof(pongPlayer, m_swingLogic) == 0x185C
                                      && offsetof(pongPlayer, m_footSounds) == 0x1918
                                      && offsetof(pongPlayer, m_movedMessageAmount) == 0x19FC),
               "pongPlayer layout");
-
-// ── The blender of a creature: pongBlender ───────────────────────────────
-// RTTI has a class pongBlender (vtables 0x82028254 and 0x82028260), which is no
-// pongPlayer. Its members are still part of the struct above, marked with
-// "(blender)", and the state queries 0x820CDxxx are declared there too.
-struct pongBlender : pongPlayer {
-    // On this object +0x08 holds the player index.
-    int32_t PlayerIndex() const {
-        return static_cast<int32_t>(reinterpret_cast<uintptr_t>(m_unk008));
-    }
-};
-
 
 // ── Global constants and singletons ──────────────────────────────────────
 extern const float g_recoveryTimerThreshold; // @ 0x8202D108

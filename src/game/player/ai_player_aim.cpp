@@ -15,21 +15,21 @@ void aiPlayer::SetMeterUse(bool isWanted) {
     uint8_t& isFocusShot = ShotEntry(m_pPlayer->m_inputSlotIdx)->m_isFocusShot;
     if (!isWanted) {
         isFocusShot = 0;
-        m_pPlayer->m_isItzActivated = 0;
+        m_pPlayer->m_swingLogic.m_isItzActivated = 0;
         return;
     }
-    const float meter = m_pPlayer->m_focusMeter * 0.001f;
+    const float meter = m_pPlayer->m_swingLogic.m_focusMeter.m_value * 0.001f;
     if (IsBehindOrLevel()) {
         const float random = NextRandomFraction();
         if (random <= AiData()->GetIntelligence() && meter <= 0.125f
             && MatchSlots()->m_onFire[m_pPlayer->m_inputSlotIdx][2].m_isSet == 0) {
             isFocusShot = 0;
-            m_pPlayer->m_isItzActivated = 0;
+            m_pPlayer->m_swingLogic.m_isItzActivated = 0;
             return;
         }
     }
     isFocusShot = !(IsBehindOrLevel() && ShotEntry(m_pPlayer->m_inputSlotIdx)->m_kickPitchOffset > 5);
-    m_pPlayer->m_isItzActivated = 1;
+    m_pPlayer->m_swingLogic.m_isItzActivated = 1;
 }
 
 /**
@@ -93,7 +93,7 @@ void aiPlayer::PlanShortShot(float* aimY) {
     if (!(std::fabs(distance) <= 0.5f && shot->m_postHitSpeed < 9.0f) && !(shot->m_kickPitchOffset > 5))
         return;
     SetMeterUse(false);
-    m_pPlayer->m_isSoftShot = 1;
+    m_pPlayer->m_swingLogic.m_isSoftShot = 1;
     m_softShotForce = 0.75f;
     m_isShortShotPlanned = 1;
     *aimY = -1.0f;
@@ -117,7 +117,7 @@ void aiPlayer::PlanShot() {
 void aiPlayer::PlanKillShot(float* aimX) {
     const float random = NextRandomFraction();
     const bool isWide = random <= m_wideFactor * AiData()->GetAttackWide();
-    m_pPlayer->m_isSoftShot = 0;
+    m_pPlayer->m_swingLogic.m_isSoftShot = 0;
     m_pSpin->Clear();
     GetSideAwayFromOpponent(aimX, 0.0f);
     m_strengthY = 0.0f;
