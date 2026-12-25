@@ -257,7 +257,7 @@ void swfINSTANCE::UpdateFocus() {
     constexpr float kColumnTolerance = 60.0f;                   // @ 0x825C4948
     constexpr float kRowTolerance = 10.0f;                      // @ 0x825C8A50
 
-    if (g_pSwfInput->IsKeyDown(swfINPUT::kKeyEnter)) {
+    if (swfINPUT::IsKeyDown(swfINPUT::kKeyEnter)) {
         return;
     }
 
@@ -368,7 +368,7 @@ void swfINSTANCE::Draw(const swfDRAWSTATE& parent) {
         if (!m_drawState.IsHidden()) {
             swfBUTTONSTATE state = SWF_BUTTON_UP;
             if (g_pSwfFocus == this) {
-                state = g_pSwfInput->IsKeyDown(swfINPUT::kKeyEnter) ? SWF_BUTTON_DOWN : SWF_BUTTON_OVER;
+                state = swfINPUT::IsKeyDown(swfINPUT::kKeyEnter) ? SWF_BUTTON_DOWN : SWF_BUTTON_OVER;
             }
             m_pObject->Draw(m_drawState, state);
         }
