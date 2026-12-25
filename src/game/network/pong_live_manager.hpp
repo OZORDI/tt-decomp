@@ -66,14 +66,14 @@ public:
         /** Tells the live manager about a gamer. */
         struct GamerCallback {
             void (*m_pFunction)(pongLiveManager* manager, Gamer* gamer) = nullptr;   // +0x00
-            uint32_t m_unk04;                                                        // +0x04
+            uint32_t m_functionRest;                                                 // +0x04
             pongLiveManager* m_pManager = nullptr;                                   // +0x08
             void (*m_pCall)(const GamerCallback* callback, Gamer* gamer);            // +0x0C  not set without a manager
 
             GamerCallback() = default;
             /** @ 0x823B3E58 */
             GamerCallback(pongLiveManager* manager, void (*function)(pongLiveManager* manager, Gamer* gamer))
-                : m_pFunction(manager != nullptr ? function : nullptr), m_unk04(0), m_pManager(manager), m_pCall(&Call) {}
+                : m_pFunction(manager != nullptr ? function : nullptr), m_functionRest(0), m_pManager(manager), m_pCall(&Call) {}
 
             /** Does nothing without a function. */
             void operator()(Gamer* gamer) const {
