@@ -242,13 +242,17 @@ static void CreateMemcardControl() {
     g_pMemcardControl = new atSingleton<mcMemcardControl>;
 }
 
+/** pongShell::CreateFirstStates @ 0x822BC1B8 | size: 0xCC */
+void pongShell::CreateFirstStates() {
+    m_pStates[GAME_STATE_INIT] = AsState(new shInit);
+    m_pStates[GAME_STATE_END] = AsState(new shEnd);
+}
+
 /** pongShell::CreateStatesAndData @ 0x822BE268 | size: 0x838 (was xe_E268) */
 void pongShell::CreateStatesAndData(const shShellParams& params) {
     m_stateCount = GAME_STATE_COUNT;
     m_pStates = new pongnet::State*[GAME_STATE_COUNT];
-    // The first two have a function of their own, 0x822BC1B8.
-    m_pStates[GAME_STATE_INIT] = AsState(new shInit);
-    m_pStates[GAME_STATE_END] = AsState(new shEnd);
+    CreateFirstStates();
     m_pStates[GAME_STATE_BOOT] = AsState(new pongBootState);
     m_pStates[GAME_STATE_LOGOS] = AsState(new pongLogosState);
     m_pStates[GAME_STATE_LEGALS] = AsState(new pongLegalsState);
@@ -339,7 +343,10 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
     CreateVoice();
     g_pVoice->Init(0x20, 0x3E9, true);
     CreateFragmentManager();
-    // The original lists the names of all levels here, but does not use the list.
+    // The original lists the names of all levels here, but does not use the list. Only the search is left of it.
+    for (int32_t level = 0; level < g_pLevelDataManager->m_levelCount; ++level) {
+        static_cast<void>(g_pLevelDataManager->GetLevel(level));
+    }
     pongnet::PongNet* const net = new atSingleton<pongnet::PongNet>;
     g_pPongNet = net;
     net->Init();
