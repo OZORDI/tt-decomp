@@ -224,8 +224,8 @@ void gmLogicSinglesMatch::statePostMatch::onEnterState(int /*previousState*/) {
     stateBase::onEnterState(0);
     m_isFinished = false;
     m_isLeaving = false;
-    const bool isOnline = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION ||
-                          g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT;
+    const bool isOnline = g_pGameData->m_gameType == gdGameData::GAME_NET_EXHIBITION ||
+                          g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT;
     Send(msgGame::kEnterPostMatch, kEventSendNow);
     g_pGameData->m_bShowRematchMenu = !isOnline && !IsTournamentMatchWon();
     g_pGameData->m_bRematchChosen = false;
@@ -274,7 +274,7 @@ void gmLogicSinglesMatch::statePostMatch::Leave() {
     const int32_t winner = GetScore()->m_matchWinner;
     g_pGameData->m_bCanResume = false;
     g_pGameData->m_bMatchRestarted = false;
-    if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT) {
         Send(msgGame::kMatchComplete, kEventSendNow, winner);
         return;
     }
@@ -331,7 +331,7 @@ void gmLogicSinglesMatch::statePostTourney::onUpdate() {
     }
 
     const int32_t controller = g_pInputDataMgr->m_playerControllers[0];
-    const gdUnlockItemData* const pItem = g_pUnlockMgr->GetGroup(UNLOCK_GROUP_GAME_MODES)->FindItem("allstar");
+    const gdUnlockItemData* const pItem = g_pUnlockMgr->GetGroup(GROUP_GAME_MODES)->FindItem("allstar");
     const gdUnlockItemData::State& state = pItem->m_states[controller];
     if (state.m_bLocked || !state.m_bNew) {
         Finish();

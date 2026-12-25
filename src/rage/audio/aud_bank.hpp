@@ -19,7 +19,7 @@ public:
     audBank(const audBank&) = delete;
     audBank& operator=(const audBank&) = delete;
 
-    bool LoadDescription(const char* pKey, const char* pName, bool onlyDescription);  // @ 0x82164DC8
+    bool LoadBank(const char* pKey, const char* pName, bool onlyDescription);  // @ 0x82164DC8
     bool LoadBank(bool unused1, int32_t unused2, int32_t streamBuffer);  // @ 0x82164768
     void RemoveUser(bool wait);     // @ 0x82164AB0
     bool IsLoaded() const;          // @ 0x82164D48

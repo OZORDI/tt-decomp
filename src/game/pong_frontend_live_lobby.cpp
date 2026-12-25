@@ -392,7 +392,7 @@ void pongFrontendLive::UpdateCharacter() {
     const int count = g_pCharDataMgr->m_count;
     const auto isLocked = [](int number) {
         const char* const name = g_pCharDataMgr->m_ppCharacters[number]->m_pCreature->m_modelNames[0][0];
-        return g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_CHARACTERS, name);
+        return g_pUnlockMgr->IsLockedForAll(GROUP_CHARACTERS, name);
     };
     if (ReadInt("lobbyNextCharacter") > 0) {
         do {
@@ -419,7 +419,7 @@ void pongFrontendLive::UpdateVariation() {
     int variation = GetVariation();
     const auto isLocked = [character](int number) {
         const char* const name = g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_modelNames[0][number];
-        return g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_OUTFITS, name);
+        return g_pUnlockMgr->IsLockedForAll(GROUP_OUTFITS, name);
     };
     if (ReadInt("lobbyNextVariant") > 0) {
         rage_DebugLog("Next outfit requested (current outfit = %d)...", variation);
@@ -447,7 +447,7 @@ void pongFrontendLive::UpdateLevel() {
 
     int level = g_pGameData->m_level;
     const int count = g_pLevelDataManager->m_levelCount;
-    const auto isLocked = [](const char* name) { return g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_LEVELS, name); };
+    const auto isLocked = [](const char* name) { return g_pUnlockMgr->IsLockedForAll(GROUP_LEVELS, name); };
     const auto canBeChosen = [&isLocked](int number) {
         const char* const name = g_pLevelDataManager->GetLevel(number)->m_pName;
         const bool isSelectable = g_pLevelDataManager->GetLevel(number)->m_bIsSelectable;

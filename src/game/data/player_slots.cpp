@@ -7,14 +7,13 @@
 #include "player_slots.hpp"
 
 #include "gd_char_data.hpp"
+#include "game/player/pong_player.hpp"
 #include "xam/xapi.h"
 
 extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 }
 
 extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 struct pongPlayer;
-extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);   // @ 0x8218E1E0
-extern void pongPlayer_Deactivate(pongPlayer* player);  // @ 0x8218BDC0
 
 /** IsPlayerStreamReady @ 0x82188280 | size: 0x6C */
 bool IsPlayerStreamReady(const PlayerManagerView* manager, int slot, int stream) {
@@ -66,7 +65,7 @@ void DeactivatePlayerIfRequested(PlayerManagerView* manager, int slot) {
 
     if (manager->m_pPlayers[player] != nullptr) {
         rage_DebugLog("[PLAYERMGR] Deactivating Player[%d]", slot);
-        pongPlayer_Deactivate(manager->m_pPlayers[player]);
+        manager->m_pPlayers[player]->Deactivate();
         manager->m_pPlayers[player] = nullptr;
     } else {
         rage_DebugLog("[PLAYERMGR] no need to deactivate player[%d]", slot);
@@ -98,7 +97,7 @@ void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* manager, uint32_t slot) {
     const int player = manager->m_slotPlayers[slot];
     if (manager->m_pPlayers[player] != nullptr && manager->m_requests[player].m_character < 0 &&
         !manager->m_bDeactivateRequested[player]) {
-        pongPlayer_Draw(manager->m_pPlayers[player], true);
+        manager->m_pPlayers[player]->Draw(true);
     }
 }
 

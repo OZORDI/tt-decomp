@@ -82,7 +82,7 @@ int WatchList::FindLocalMatch() const {
 void pongHUDLive::Update(hudHUD* hud) {
     FlashLock lock(hud);
     m_pMovie = hud->GetFlashContext();
-    if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT) {
         if (hud->m_roundDelay <= 0) {
             SendResults(hud->m_round);
         }
