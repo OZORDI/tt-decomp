@@ -310,8 +310,9 @@ cmVec4 positionAverager::Get() const {
     if (m_count <= 0) {
         return {};
     }
-    const float scale = rage::RefinedReciprocal(static_cast<float>(m_count));
-    return {m_sum.x * scale, m_sum.y * scale, m_sum.z * scale, 0.0f};
+    const float count = static_cast<float>(m_count);
+    const float scale = rage::RefinedReciprocal(count);
+    return {m_sum.x * scale, m_sum.y * scale, m_sum.z * scale, m_sum.w * rage::RefinedReciprocalFourthLane(count)};
 }
 
 void positionAverager::Clear() {
