@@ -17,7 +17,7 @@ public:
     /** Changes the ramp if the option has changed. @ 0x8214AE00 */
     void Update();
     /** Draws the three curves of the ramp as lines. @ 0x8214B028 */
-    void DrawCurves() const;
+    static void DrawCurves();
 
     int32_t m_brightness = -1;            // +0x04  option that the ramp is for
     bool    m_drawsCurves = false;        // +0x08

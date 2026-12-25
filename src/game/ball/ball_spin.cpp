@@ -24,6 +24,8 @@
 #include "physics/ph_spatial_math.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/dat_parser.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
@@ -75,17 +77,14 @@ float FullSpin() {
     return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinDirection(), shot->m_swingType, isServe) * kFullTurn;
 }
 
-float Dot(const vec3& a, const vec3& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
 phMat44* AsMatrix(vec3* rows) {
     return reinterpret_cast<phMat44*>(rows);
 }
 
 /** origin + direction * distance */
 vec3 PointOn(const vec3& origin, const vec3& direction, float distance) {
-    return {direction.x * distance + origin.x, direction.y * distance + origin.y, direction.z * distance + origin.z, 0.0f};
+    return {rage::RoundedProduct(direction.x, distance) + origin.x, rage::RoundedProduct(direction.y, distance) + origin.y,
+            rage::RoundedProduct(direction.z, distance) + origin.z, 0.0f};
 }
 
 /** Turns the axes of a matrix around a direction. */
@@ -308,7 +307,7 @@ void fxBallSpinLines::Update() {
         return;
 
     vec3 spin = BallPrediction()->m_initialAngularVelocity;
-    if (!(Dot(spin, spin) < kTooLargeSq))
+    if (!(rage::DotProduct3(spin, spin) < kTooLargeSq))
         rage_DebugLog("fxBallSpinLines::Update() - initialAngVel is bad");
     if (m_pData->m_minTopspin > 0.1f && !m_pData->m_axisSpin) {
         if (spin.y > 0.0f)
@@ -318,7 +317,7 @@ void fxBallSpinLines::Update() {
     }
     spin.x = -spin.x;
     spin.y = -spin.y;
-    const float spinSq = Dot(spin, spin);
+    const float spinSq = rage::DotProduct3(spin, spin);
     m_spinAmount = spinSq / (fullSpin * fullSpin);
     if (m_spinAmount > 1.0f)
         m_spinAmount = 1.0f;
@@ -332,9 +331,9 @@ void fxBallSpinLines::Update() {
         const vec3 ballPosition = ball->Position();
         const vec3 position = {spin.x + ballPosition.x, spin.y + ballPosition.y, spin.z + ballPosition.z,
                                spin.w + ballPosition.w};
-        if (!(Dot(ballPosition, ballPosition) < kTooLargeSq))
+        if (!(rage::DotProduct3(ballPosition, ballPosition) < kTooLargeSq))
             rage_DebugLog("fxBallSpinLines::Update() - ballPos is bad");
-        if (!(Dot(position, position) < kTooLargeSq))
+        if (!(rage::DotProduct3(position, position) < kTooLargeSq))
             rage_DebugLog("fxBallSpinLines::Update() - pos is bad");
 
         vec3 (&orbit)[4] = m_OrbitMtx[g_phFrameIndex];
@@ -342,7 +341,7 @@ void fxBallSpinLines::Update() {
         alignas(16) const vec3 direction = {position.x - orbit[3].x, position.y - orbit[3].y, position.z - orbit[3].z,
                                             position.w - orbit[3].w};
         Matrix_LookAlong(&orbit[0].x, &direction.x, kWorldUp);
-        if (!(Dot(orbit[2], orbit[2]) < 1.5f))    // @ 0x825C9C8C
+        if (!(rage::DotProduct3(orbit[2], orbit[2]) < 1.5f))    // @ 0x825C9C8C
             rage_DebugLog("fxBallSpinLines::Update() - m_OrbitMtx.c is bad");
 
         // Backwards if there is more sidespin than backspin.
@@ -428,9 +427,9 @@ void fxBallSpinLines::DrawArc(const phMat44* matrix, const vec3* axis, const flo
         Matrix_FromAxisAngle(&rotation, &axis->x, place * 1.75f);    // @ 0x825C9D60
         const vec3& middle = rows[1];
         const phVec4 (&turn)[4] = rotation.row;
-        const vec3 direction = {middle.x * turn[0].x + middle.y * turn[1].x + middle.z * turn[2].x,
-                                middle.x * turn[0].y + middle.y * turn[1].y + middle.z * turn[2].y,
-                                middle.x * turn[0].z + middle.y * turn[1].z + middle.z * turn[2].z, 0.0f};
+        const vec3 direction = {rage::DotProduct3(middle, vec3{turn[0].x, turn[1].x, turn[2].x}),
+                                rage::DotProduct3(middle, vec3{turn[0].y, turn[1].y, turn[2].y}),
+                                rage::DotProduct3(middle, vec3{turn[0].z, turn[1].z, turn[2].z}), 0.0f};
         const vec3 point = PointOn(rows[3], direction, radius);
         float pointColor[4] = {color[0], color[1], color[2], color[3]};
         if (point.z < m_frameMatrices[g_phFrameCounter][3].z)

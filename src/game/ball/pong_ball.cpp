@@ -17,6 +17,7 @@
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_world.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/math/dot_product.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -157,7 +158,7 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
 
     const vec3& impulse = impact.m_impulse;
     const float impactSquared =
-        impulse.x * impulse.x + impulse.y * impulse.y + impulse.z * impulse.z;
+        rage::DotProduct3(impulse, impulse);
     const float contactZ = impact.m_contactPoint[0].z;
 
     switch (collision) {
