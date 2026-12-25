@@ -28,7 +28,7 @@ static char* ConvertToUpper(char* pText) {
 }
 
 static sysParam g_optionNoDynFx("nodynfx");  // @ 0x825CB0A0
-int32_t     g_audUnk825EDD30 = 0;              // @ 0x825EDD30  only written here
+int32_t     g_isAudioDriverSetUp = 0;              // @ 0x825EDD30  only written here
 
 /** pongAudioManager::pongAudioManager @ 0x821B3DC8 | size: 0xFC — m_pMenuSongs and m_pSoundTracker are not set. */
 pongAudioManager::pongAudioManager(bool isEnabled) : audControlMgr(isEnabled) {}
@@ -78,8 +78,8 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
 
     if (m_isEnabled) {
         const uint32_t zero = 0;
-        rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemUnk1014, &m_unk64, 1);
-        g_audUnk825EDD30 = 1;
+        rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemUnk1014, &m_reservedDriverValue, 1);
+        g_isAudioDriverSetUp = 1;
         rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemUnk1005, &zero, 1);
         rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemSetReverbPreset, &zero, 1);
         if (rage::g_audReverbVolume != 0.0f) {
@@ -385,7 +385,7 @@ void pongAudioManager::Reset() {
     m_isPostGameUi = false;
     if (m_isTimeWarp) {
         m_isTimeWarp = false;
-        m_unk59 = false;
+        m_isTimeWarpWithoutCinematic = false;
     }
     Update();
 }

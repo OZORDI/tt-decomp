@@ -147,7 +147,7 @@ void pcrSwingBlender::Start(const SwingPlan* plan, const vec3* targetPosition) {
  * A miss or a broken-off swing never reaches the end: its last pose is held.
  */
 void pcrSwingBlender::UpdatePhase(const SwingPlan* plan) {
-    m_unk8D = 0;
+    m_reservedAfterAnticipation = 0;
     if (plan->m_clips.CountClips() <= 0) {
         m_phase = 1.0f;
         return;

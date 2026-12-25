@@ -80,14 +80,14 @@ static void EnableAlphaToMask() {
 
 /** Inlined in Create. The matrices, the lists and the variables are not set. */
 pongMotionBlur::pongMotionBlur()
-    : m_pFrameCopy(nullptr), m_pDepthCopy(nullptr), m_pUnk00008(nullptr),
+    : m_pFrameCopy(nullptr), m_pDepthCopy(nullptr), m_pReservedTarget(nullptr),
       m_bEnabled(!PARAM_nomotionblur.IsSet()), m_isCut{true, true}, m_isCutNext{true, true},
       m_objectCount(0), m_pObjects(), m_bActive(false), m_bDrawsBall(false) {
 }
 
 pongMotionBlur::~pongMotionBlur() {
     delete m_pShader;
-    for (grcRenderTarget* const pTarget : {m_pUnk00008, m_pFrameCopy, m_pDepthCopy}) {
+    for (grcRenderTarget* const pTarget : {m_pReservedTarget, m_pFrameCopy, m_pDepthCopy}) {
         if (pTarget != nullptr) {
             pTarget->Release();
         }
@@ -135,7 +135,7 @@ void pongMotionBlur::AddObject(rmcDrawable* pDrawable, const cmMatrix34& matrix,
     m_previousObjectMatrices[m_objectCount] = IsCut() ? matrix : previousMatrix;
     m_pObjects[m_objectCount] = pDrawable;
     m_objectScales[m_objectCount] = kDefaultScale;
-    m_unk00920[m_objectCount] = false;
+    m_reservedObjectFlags[m_objectCount] = false;
     m_objectStrengths[m_objectCount] = 1.0f;
     ++m_objectCount;
 }

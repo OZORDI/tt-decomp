@@ -68,7 +68,7 @@ static pongGraphicsManager* GetGraphicsManager() {
     return static_cast<pongGraphicsManager*>(g_phShadowState);
 }
 
-/** pongShell::pongShell @ 0x822BC2D0 | size: 0x108 (was gameLoop_init_C2D0). m_unk23C stays unset; nothing reads it. */
+/** pongShell::pongShell @ 0x822BC2D0 | size: 0x108 (was gameLoop_init_C2D0) */
 pongShell::pongShell() {}
 
 /** pongShell::~pongShell @ 0x822BC3D8 | size: 0x68 — only what the base classes do. */

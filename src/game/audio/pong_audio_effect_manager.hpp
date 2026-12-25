@@ -28,14 +28,14 @@ public:
     bool             m_isBypassed = true;            // +0x01
     float            m_openingTarget = 0.0f;         // +0x04  1 without focus, 0 with full focus
     float            m_opening = 0.0f;               // +0x08  of the filters
-    float            m_unk0C = 1.0f;                 // +0x0C
-    float            m_unk10 = 0.05f;                // +0x10
+    float            m_reservedAfterOpening = 1.0f;  // +0x0C  no reader found, purpose unknown
+    float            m_reservedBeforeMasteringOption = 0.05f;  // +0x10  no reader found, purpose unknown
     int32_t          m_masteringOption = -1;         // +0x14  gdOptionsValues::m_speakers
     rage::audControl m_heartbeat;                    // +0x18
     rage::audControl m_deepRallyTones[2];            // +0x60  one per player
     int32_t          m_focusEffects[kNumFocusEffects];  // +0xF0
     bool             m_isHeartbeatOn = false;        // +0x108
-    bool             m_unk109 = false;               // +0x109
+    bool             m_reservedFlag = false;         // +0x109  purpose unknown
 };
 
 extern pongAudioEffectManager* g_pAudioEffectManager;  // @ 0x8271A7B4

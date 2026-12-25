@@ -32,7 +32,7 @@ struct pongBallInstance;
 struct gmBallNode : sgPhysicalObject, pongMessageSink {
     float    m_popFlyMinHeight = 1.0f;                  // +0x84  XML PopFlyMinHeight
     uint8_t  m_isLoaded = 1;                            // +0x88
-    uint8_t  _pad89[3];                                 // +0x89
+    uint8_t  m_paddingAfterLoaded[3];                   // +0x89
     float    m_scale = 1.0f;                            // +0x8C  XML Scale
     float    m_visualSpinScale = 1.0f;                  // +0x90  XML VisualSpinScale
     float    m_fadeValue = 1.0f;                        // +0x94  moves from m_fadeStart to m_fadeEnd = 1.0f; what it scales is not established
@@ -41,7 +41,7 @@ struct gmBallNode : sgPhysicalObject, pongMessageSink {
     float    m_fadeDuration = 0.0f;                     // +0xA0
     float    m_fadeTime = -1.0f;                        // +0xA4  -1 when not fading
     uint8_t  m_resetWhenActive = 1;                     // +0xA8  clear the effects as long as the ball has a collider
-    uint8_t  _padA9[3];                                 // +0xA9
+    uint8_t  m_paddingAfterResetFlag[3];                // +0xA9
     uint32_t m_pTrails[2] = {};                         // +0xAC  fxBallTrail
     uint32_t m_pShadow = 0;                             // +0xB4  fxBallShadow
     uint32_t m_pSpinEffect = 0;                         // +0xB8  fxBallSpinTex
@@ -55,12 +55,12 @@ struct gmBallNode : sgPhysicalObject, pongMessageSink {
     float    m_maxGamePaceDelta = 0.1f;                 // +0xD8
     float    m_serveTimeout = 10.0f;                    // +0xDC
     float    m_networkFastestBallTravelTime = 0.2f;     // +0xE0
-    uint8_t  m_unkE4[3] = {};                           // +0xE4
-    uint8_t  _padE7[9];                                 // +0xE7
+    uint8_t  m_reservedFlags[3] = {};                   // +0xE4  purpose unknown
+    uint8_t  m_paddingAfterReservedFlags[9];            // +0xE7
     vec3     m_lastMatrix[4];                           // +0xF0  matrix of the instance at the last update
     vec3     m_velocity = {};                           // +0x130  distance to the update before, by the frame time
     uint32_t m_ballColorVar = 0;                        // +0x140  global shader parameter "Ball_Color"
-    uint8_t  _pad144[0x0C];                             // +0x144
+    uint8_t  m_paddingAfterColorVar[0x0C];              // +0x144
 
     gmBallNode();                                // @ 0x822809B8
     ~gmBallNode() override;                      // [0]  @ 0x82280B18
@@ -90,7 +90,7 @@ struct netBallHitData;
 /** pongBallHit  [vtable @ 0x820573A8] */
 struct pongBallHit {
     uint32_t m_pVtable;            // +0x00
-    uint8_t  _pad04[0x2C];         // +0x04
+    uint8_t  m_skippedBeforeNode[0x2C];  // +0x04  not described here
     uint8_t  m_node[4];            // +0x30  embedded rage::xmlNode, size not established
 
     pongBallHit* DeletingDestructor(int flags);  // [0] @ 0x822824A8
@@ -108,14 +108,14 @@ extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  loggin
  */
 struct pongBallHitData {
     uint32_t m_pVtable;            // +0x000
-    uint8_t  _pad004[12];          // +0x004
+    uint8_t  m_reservedAfterVtable[12];  // +0x004  cleared and copied; probably the links of a rage::xmlNode
     float    m_quality;            // +0x010  XML Quality
     float    m_force;              // +0x014  XML Force
     float    m_hitForce;           // +0x018  XML HitForce
-    uint8_t  _pad01C[4];           // +0x01C
+    uint8_t  m_paddingAfterHitForce[4];  // +0x01C
     vec3     m_worldTargetPos;     // +0x020  XML WorldTgtPos
     int32_t  m_kickPitchOffset;    // +0x030  XML KickPitchOffset, -31 to 31
-    uint8_t  _pad034[12];          // +0x034
+    uint8_t  m_paddingAfterKickPitchOffset[12];  // +0x034
     vec3     m_spinAxis;           // +0x040  XML SpinAxis
     vec3     m_spinVelocity;       // +0x050  angular velocity for m_spinAxis
     vec3     m_ballPos;            // +0x060  XML BallPos
@@ -133,25 +133,25 @@ struct pongBallHitData {
     uint16_t m_rallyCount;         // +0x0C0  +0x18 of the match score when the swing began
     uint16_t m_serveNumber;        // +0x0C2  serves in this game by then
     uint8_t  m_gameNumber;         // +0x0C4  finished games by then
-    uint8_t  _pad0C5;              // +0x0C5
+    uint8_t  m_paddingAfterGameNumber;  // +0x0C5
     uint16_t m_flags;              // +0x0C6  see the constants below
-    uint8_t  _pad0C8[8];           // +0x0C8
+    uint8_t  m_paddingAfterFlags[8];  // +0x0C8
     uint32_t m_swingState;         // +0x0D0
     uint8_t  m_isLocked;           // +0x0D4  nothing may be changed
     uint8_t  m_isLockingEnabled;   // +0x0D5
     uint8_t  m_side;               // +0x0D6  court side
     uint8_t  m_isServeMeterLeft;   // +0x0D7  g_bServeMeterLeft for player 0
     uint8_t  m_bUseFixedTarget;    // +0x0D8  take m_fixedTarget instead of m_tableTargetPos
-    uint8_t  _pad0D9[7];           // +0x0D9
+    uint8_t  m_paddingAfterFixedTargetFlag[7];  // +0x0D9
     vec3     m_tableTargetError;   // +0x0E0  XML TableTgtError
     vec3     m_tableTargetKick;    // +0x0F0  XML TableTgtKick
     float    m_tableTargetPos[2];  // +0x100  XML TableTgtPos: X and Z on the table, each in [-0.5, 0.5]
-    uint8_t  _pad108[8];           // +0x108
-    float    m_unk110[4];          // +0x110  the third is 0.5 at first
+    uint8_t  m_paddingAfterTableTargetPos[8];  // +0x108
+    float    m_reservedAfterTableTargetPos[4];  // +0x110  the third is 0.5 at first
     vec3     m_fixedTarget;        // +0x120
     float    m_forceIncrease;      // +0x130
     float    m_hitElapsedTime;     // +0x134  XML HitElapsedTime
-    uint32_t m_unk138;             // +0x138
+    uint32_t m_reservedAfterHitElapsedTime;  // +0x138  only cleared and copied, purpose unknown
     float    m_serveSpinFraction;  // +0x13C
     float    m_aimDistance;        // +0x140  distance between the aim and +0x1E4 of the player
     float    m_targetMaxError;     // +0x144  XML TgtMaxError
@@ -160,12 +160,12 @@ struct pongBallHitData {
     uint8_t  m_isAimPushed;        // +0x150  the spin of the incoming ball moves the aim
     uint8_t  m_isSpecialtySwing;   // +0x151
     uint8_t  m_isFocusShot;        // +0x152
-    uint8_t  _pad153;              // +0x153
+    uint8_t  m_paddingAfterFocusShot;  // +0x153
     float    m_distanceFactor;     // +0x154
     float    m_finalSpeed;         // +0x158
     float    m_pacedSpeed;         // +0x15C
     uint8_t  m_isNetHit;           // +0x160
-    uint8_t  _pad161[15];          // +0x161
+    uint8_t  m_paddingAfterNetHit[15];  // +0x161
 
     pongBallHitData() = default;
     /** The members from +0x10 to +0xC8, which are sent over the network. */
@@ -240,7 +240,7 @@ struct pongShotFlight {
     uint8_t m_isBounceGood;        // +0x28  the first bounce is on the half of the server
     uint8_t m_isUnderTable;        // +0x29  m_edgeEntry is set and the ball did not come up again
     uint8_t m_hitsNet;             // +0x2A
-    uint8_t _pad2B[5];             // +0x2B
+    uint8_t m_paddingAfterHitsNet[5];  // +0x2B
 };
 static_assert(sizeof(pongShotFlight) == 0x30, "pongShotFlight size");
 
@@ -252,10 +252,10 @@ struct pongShotCandidate {
     float   m_netHeight;           // +0x24
     uint8_t m_isGood;              // +0x28
     uint8_t m_hitsNet;             // +0x29
-    uint8_t _pad2A[2];             // +0x2A
+    uint8_t m_paddingAfterHitsNet[2];  // +0x2A
     float   m_score;               // +0x2C
     float   m_pitch;               // +0x30  angle that the search began with
-    uint8_t _pad34[12];            // +0x34
+    uint8_t m_paddingAfterPitch[12];  // +0x34
 
     bool IsNearMiss() const;       // @ 0x82285170
 };
@@ -289,19 +289,17 @@ struct pongShot {
     uint32_t m_pVtable = 0x820573A8;  // +0x00
     uint8_t m_isServeReady;        // +0x04  the contact point has been found
     uint8_t m_isServeWanted;       // +0x05  look for it in the next update
-    uint8_t _pad06[2];             // +0x06
-    float   m_unk08 = 0.75f;       // +0x08
-    uint8_t _pad0C[4];             // +0x0C
-    float   m_unk10 = 0.25f;       // +0x10
-    float   m_unk14 = 0.25f;       // +0x14
-    float   m_unk18 = 0.25f;       // +0x18
-    uint8_t _pad1C[4];             // +0x1C
-    float   m_unk20 = 1e-4f;       // +0x20
-    uint8_t m_unk24 = 1;           // +0x24
-    uint8_t m_unk25 = 1;           // +0x25
-    uint8_t _pad26[2];             // +0x26
+    uint8_t m_paddingAfterServeFlags[2];  // +0x06
+    float   m_reservedAfterServeFlags = 0.75f;  // +0x08  purpose unknown
+    uint8_t m_paddingBeforeReservedValues[4];  // +0x0C
+    float   m_reservedValues[3] = {0.25f, 0.25f, 0.25f};  // +0x10  purpose unknown
+    uint8_t m_paddingAfterReservedValues[4];  // +0x1C
+    float   m_reservedAfterValues = 1e-4f;  // +0x20  purpose unknown
+    uint8_t m_reservedFlag = 1;    // +0x24  purpose unknown
+    uint8_t m_allowsSoftShot = 1;  // +0x25  read by pongPlayer_ChooseSwingType; named by its use
+    uint8_t m_paddingAfterReservedFlags[2];  // +0x26
     int32_t m_slot;                // +0x28
-    uint8_t _pad2C[4];             // +0x2C
+    uint8_t m_paddingAfterSlot[4];  // +0x2C
     pongBallHitData m_hit;         // +0x30
 
     // pong_ball_flight.cpp
@@ -337,7 +335,7 @@ struct pongShot {
     void InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285FB8
 };
 static_assert(sizeof(pongShot) == 0x1A0, "pongShot size");
-static_assert(offsetof(pongShot, m_unk25) == 0x25 && offsetof(pongShot, m_hit) == 0x30, "pongShot layout");
+static_assert(offsetof(pongShot, m_allowsSoftShot) == 0x25 && offsetof(pongShot, m_hit) == 0x30, "pongShot layout");
 extern "C" pongShot g_playerShots[2];           // @ 0x8261A3D0, also seen as netPlayerHitRecord
 float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
 static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100, "pongServeSearch layout");
@@ -390,15 +388,15 @@ struct pongBallInstance : rage::phInst, pongMessageSink {
     // +0x50 is the vtable of pongMessageSink.
     uint8_t  m_bLogCollisions;     // +0x54
     uint8_t  m_bAllowActivation;   // +0x55
-    uint8_t  _pad56[2];            // +0x56
+    uint8_t  m_paddingAfterAllowActivation[2];  // +0x56
     pongBallAudio* m_pAudio;       // +0x58  owned
-    uint8_t  _pad5C[4];            // +0x5C
+    uint8_t  m_paddingAfterAudio[4];  // +0x5C
     phMat44  m_lastMatrix;         // +0x60  ActivateBall takes the velocity from its distance to the position
     vec3     m_angularVelocity;    // +0xA0  of the predicted path
     vec3     m_lastAngularVelocity;  // +0xB0
     uint32_t m_tableHitFrame[2];   // +0xC0  frame of the last table hit on the side of each player
     uint32_t m_netHitFrame;        // +0xC8  frame of the last hit on the net
-    uint8_t  _padCC[4];            // +0xCC
+    uint8_t  m_paddingAfterNetHitFrame[4];  // +0xCC
 };
 PH_CHECK_OFFSET32(pongBallInstance, m_bLogCollisions, 0x54);
 PH_CHECK_OFFSET32(pongBallInstance, m_lastMatrix, 0x60);

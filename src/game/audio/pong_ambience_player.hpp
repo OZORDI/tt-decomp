@@ -134,12 +134,12 @@ public:
 
     bool              m_isStarted = false;           // +0x04
     bool              m_hasCrowd = false;            // +0x05
-    bool              m_unk06 = false;               // +0x06
+    bool              m_reservedFlag = false;        // +0x06  only cleared, purpose unknown
     bool              m_isDeepRally = false;         // +0x07  the current rally has reached the threshold
     float             m_lastDeepRally = 0.0f;        // +0x08  plyrIntensityMgr::m_lastDeepRally at the last point
     bool              m_hasTouchedTableEdge = false;  // +0x0C  the last shot
     int32_t           m_numEmoteChants = 0;          // +0x10
-    int32_t           m_unk14 = 0;                   // +0x14
+    int32_t           m_reservedAfterEmoteChants = 0;  // +0x14  only cleared, purpose unknown
     int32_t           m_numAnticipationChants = 0;   // +0x18
     bool              m_hasChantedAtMatchPoint = false;  // +0x1C
     bool              m_hasStampedFeet = false;      // +0x1D

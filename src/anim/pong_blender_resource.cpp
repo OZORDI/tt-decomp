@@ -29,20 +29,20 @@ constexpr uint32_t kBlenderVtable2 = 0x82028260;  // of the second base, the mes
 struct BodyPartFilter {
     void*   m_pSkeletonData;  // +0x00
     void*   m_pSlotOfBone;    // +0x04
-    uint8_t m_pad08[4];       // +0x08
+    uint8_t m_skippedBeforeSlotWeights[4];  // +0x08  not described here
     void*   m_pSlotWeights;   // +0x0C
 };
 
 struct BlenderLayout {
     uint32_t                   m_vtable;             // +0x00
     uint32_t                   m_vtable2;            // +0x04
-    uint8_t                    m_pad08[0x10];        // +0x08
-    void*                      m_unk18;              // +0x18
+    uint8_t                    m_skippedAfterVtables[0x10];  // +0x08  not described here
+    void*                      m_reservedBeforeSkeleton;  // +0x18  restored after loading, purpose unknown
     void*                      m_pSkeleton;          // +0x1C
     AnimFrame                  m_frames[4];          // +0x20
     pcrSwingSpaceMgr*          m_swingSpaces;        // +0x60
     pcrSwingSolver*            m_solvers[5];         // +0x64
-    uint8_t                    m_pad78[4];           // +0x78
+    uint8_t                    m_skippedAfterSolvers[4];  // +0x78  not described here
     pcrSwingBlender*           m_swingBlender;       // +0x7C
     pcrServeBlender*           m_serveBlender;       // +0x80
     pcrFaceAnimBlender*        m_faceBlender;        // +0x84
@@ -94,7 +94,7 @@ void pongBlender_Restore(void* blender, const rage::ResourceMap& map) {
     RelocateObject(self->m_junkSwingBlender, map);
     RelocateObject(self->m_emoteBlender, map);
     RelocateObject(self->m_postPointBlender, map);
-    Relocate(self->m_unk18, map);
+    Relocate(self->m_reservedBeforeSkeleton, map);
     Relocate(self->m_pSkeleton, map);
     RelocateObject(self->m_locomotion, map);
     RestoreBodyPartFilter(map, self->m_bodyPartFilter);

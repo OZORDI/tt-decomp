@@ -37,14 +37,14 @@ struct pcrSwingBlender : rage::datBase, pcrBlenderBase2 {
     float             m_catchUpPhase;       // +0x28  the clip has its own speed again from here on
     int32_t           m_catchUpFrames;      // +0x2C  length of that stretch after the contact
     float             m_blendEndPhase;      // +0x30  the swing is over
-    uint8_t           m_pad34[12];          // +0x34
+    uint8_t           m_paddingAfterBlendEndPhase[12];  // +0x34
     vec3              m_targetPosition;     // +0x40  where the creature is to be at the contact
     vec3              m_motion;             // +0x50  movement of the creature in this step
     FilteredAnimFrame m_frame;              // +0x60
     FilteredAnimFrame m_blendFrame;         // +0x74  scratch space of pcrSwingBlend::Sample
     int32_t           m_playerIndex;        // +0x88
     uint8_t           m_hasAnticipation;    // +0x8C  there is time to wait at the anticipation frame
-    uint8_t           m_unk8D;              // +0x8D
+    uint8_t           m_reservedAfterAnticipation;  // +0x8D  only cleared, purpose unknown
 
     explicit pcrSwingBlender(const rage::ResourceMap& map);  // @ 0x820DB458
     ~pcrSwingBlender() override;  // [0] @ 0x820DA170, through the second base 0x820DB500
@@ -85,23 +85,23 @@ inline void pcrSwingBlender::Stop() {
     // The fourth lanes are left alone.
     m_targetPosition.x = m_targetPosition.y = m_targetPosition.z = 0.0f;
     m_motion.x = m_motion.y = m_motion.z = 0.0f;
-    m_unk8D = 0;
+    m_reservedAfterAnticipation = 0;
 }
 
 /** What a player's running serve or swing will do. One per player at 0x82619990. */
 struct pcrPlayback {
     uint8_t m_isServe;            // +0x00
     uint8_t m_isKindOne;          // +0x01  serves only
-    uint8_t m_pad02[2];           // +0x02
+    uint8_t m_paddingAfterKind[2];  // +0x02
     int32_t m_hitZone;            // +0x04  HitZone
     float   m_endTime;            // +0x08  match clock when the clip ends
-    uint8_t m_pad0C[4];           // +0x0C
+    uint8_t m_paddingAfterEndTime[4];  // +0x0C
     vec3    m_endPosition;        // +0x10
     float   m_contactTime;        // +0x20  match clock
-    uint8_t m_pad24[12];          // +0x24
+    uint8_t m_paddingAfterContactTime[12];  // +0x24
     vec3    m_contactPosition;    // +0x30
     float   m_anticipationTime;   // +0x40  match clock; swings only
-    uint8_t m_pad44[12];          // +0x44
+    uint8_t m_paddingAfterAnticipationTime[12];  // +0x44
 };
 static_assert(sizeof(pcrPlayback) == 0x50, "pcrPlayback");
 

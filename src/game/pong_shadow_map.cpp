@@ -100,15 +100,15 @@ static void SetMatrices(FXLHANDLE var, const cameraMatrix44* pMatrices, int coun
 /** The net of the table in g_pLevelMgr; only what its shadow needs. */
 struct pongShadowNet {
     struct Part {
-        uint32_t     m_unk00;            // +0x00
+        uint32_t     m_skippedBeforeDrawable;  // +0x00
         rmcDrawable* m_pDrawable;        // +0x04
     };
 
     void Draw() const;
 
-    uint8_t    m_unk00[0x10];
+    uint8_t    m_skippedBeforeMatrix[0x10];
     cmMatrix34 m_matrix;                 // +0x10
-    uint8_t    m_unk50[0x8C];
+    uint8_t    m_skippedAfterMatrix[0x8C];
     Part*      m_pParts[3];              // +0xDC
     bool       m_bVisible;               // +0xE8
 };
@@ -131,8 +131,8 @@ pongShadowCaster::pongShadowCaster() : m_bEnabled(false), m_depthBias(-0.005f), 
     m_composite = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f},
                     {0.0f, 0.0f, 0.0f, 1.0f}}};
     m_color = {};
-    m_unkA0 = {};
-    m_unkB0 = {};
+    m_reservedAfterColor = {};
+    m_reservedBeforeNearClip = {};
 }
 
 /** pongShadowLevel::pongShadowLevel @ 0x82144258 | size: 0x258 */
@@ -165,7 +165,8 @@ pongShadowLevel::pongShadowLevel() : m_casterCount(0), m_boundsCount(0), m_blur(
 /** pongShadowMap::pongShadowMap @ 0x821444B0 | size: 0x1B0 */
 pongShadowMap::pongShadowMap()
     : m_pLevels(nullptr), m_pLevel(nullptr), m_bEnabled(!PARAM_noshadowdraw.IsSet()), m_pTable(nullptr),
-      m_pFloor(nullptr), m_pUnk3D8(nullptr), m_miscVar(0), m_colorVar(0), m_compositeVar(0), m_poissonVar(0),
+      m_pFloor(nullptr), m_pReservedAfterFloor(nullptr), m_miscVar(0), m_colorVar(0), m_compositeVar(0),
+      m_poissonVar(0),
       m_intensityScaleVar(0), m_playerAlpha{1.0f, 1.0f}, m_bCastsShadow{}, m_selfShadowCount(0), m_pBall(nullptr) {
     s_misc = FXLConstant();
 }
@@ -184,8 +185,8 @@ pongShadowMap::~pongShadowMap() {
     m_pLevels = nullptr;
     ReleaseTarget(m_pFloor);
     ReleaseTarget(m_pTable);
-    ReleaseTarget(m_pUnk3D8);
-    ReleaseTarget(m_pUnk3DC);
+    ReleaseTarget(m_pReservedAfterFloor);
+    ReleaseTarget(m_pReservedBeforeSelfShadow);
     for (int light = 0; light < kLightCount; ++light) {
         for (int row = 0; row < kRowCount; ++row) {
             ReleaseTarget(m_pSelfShadow[row][light]);
@@ -382,7 +383,8 @@ grcRenderTarget* pongShadowMap::GetSelfShadow(int player, int light) const {
 void pongShadowMap::UpdateBones() {
     static const char* const s_boneNames[kShadowBoneCount] = {
         "head",     "neck",        "neck",    "pelvis",      "neck",    "arm_r",  "spine03",  "arm_r",       "arm_r",
-        "elbow_r",  "arm_r",       "elbow_r", "elbow_r",     "wrist_r", "wrist_r", "finger_13_r", "wrist_r", "finger_33_r",
+        "elbow_r",  "arm_r",       "elbow_r", "elbow_r",     "wrist_r", "wrist_r", "finger_13_r", "wrist_r",
+      "finger_33_r",
         "neck",     "arm_l",       "spine03", "arm_l",       "arm_l",   "elbow_l", "elbow_l", "wrist_l",     "wrist_l",
         "finger_13_l", "wrist_l",  "finger_43_l", "arm_r",   "hip_r",   "arm_l",  "hip_l",    "pelvis",      "hip_r",
         "hip_r",    "knee_r",      "knee_r",  "ankle_r",     "ankle_r", "toe_r",  "pelvis",   "hip_l",       "hip_l",
@@ -581,7 +583,8 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
         phUpdateObject& creature = *GetPlayer(player)->m_creature;
         creature.DrawShadow(set == 0, 1.0f);
         const pongPaddle* const pPaddle = static_cast<const pongPaddle*>(GetPlayer(player)->m_pPaddle);
-        pongGetGraphicsManager()->DrawWithOverrideShader(*pPaddle->m_pDrawable, pPaddle->m_frameMatrices[g_phFrameCounter],
+        pongGetGraphicsManager()->DrawWithOverrideShader(*pPaddle->m_pDrawable,
+      pPaddle->m_frameMatrices[g_phFrameCounter],
                                                          false);
     }
     if (drawsBall && m_pBall != nullptr && m_bCastsShadow[kPlayerCount][g_phFrameCounter] &&

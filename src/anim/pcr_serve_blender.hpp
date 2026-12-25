@@ -47,19 +47,19 @@ struct pcrServeBlender : rage::datBase {
     atArray<pcrServeData*>   m_allServes;        // +0x1C  the entries of both lists
     pcrServeData*            m_serve;            // +0x24  the running one
     int32_t                  m_blend;            // +0x28  index in the serve's m_blends
-    uint8_t                  m_unk2C[0x14];      // +0x2C
+    uint8_t                  m_reservedAfterBlend[0x14];  // +0x2C  purpose unknown
     vec3                     m_position;         // +0x40  of the creature
     vec3                     m_onRelease;        // +0x50
     vec3                     m_isLockedCallback;  // +0x60
-    uint8_t                  m_unk70[0x10];      // +0x70
+    uint8_t                  m_reservedAfterLockedCallback[0x10];  // +0x70  purpose unknown
     FilteredAnimFrame        m_frame;            // +0x80
     FilteredAnimFrame        m_blendFrame;       // +0x94
-    uint8_t                  m_unkA8[8];         // +0xA8
-    ConstString              m_unkB0;            // +0xB0
+    uint8_t                  m_reservedAfterBlendFrame[8];  // +0xA8  purpose unknown
+    ConstString              m_reservedText;     // +0xB0  purpose unknown
     XmlTree                  m_tree;             // +0xB4
     xmlNode*                 m_root;             // +0xC4  parent of all serves
     int32_t                  m_fixedClip;        // +0xC8
-    uint32_t                 m_unkCC;            // +0xCC
+    uint32_t                 m_reservedAfterFixedClip;  // +0xCC  purpose unknown
     uint32_t                 m_fixedFrame;       // +0xD0
 
     explicit pcrServeBlender(const rage::ResourceMap& map);  // @ 0x820DD568

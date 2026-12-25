@@ -364,7 +364,7 @@ bool pongFrontendContext::HasCharacter(int slot) {
 
 /** pongFrontendContext::OnPostUpdate @ 0x8230EAE8 | size: 0x118 */
 void pongFrontendContext::OnPostUpdate() {
-    typedef void (*PlayerMethod)(pongPlayer* player, int unk1, int unk2);
+    typedef void (*PlayerMethod)(pongPlayer* player, int firstFlag, int secondFlag);
 
     if (IsPictureKept()) {
         return;
