@@ -65,7 +65,6 @@ public:
     void Unregister() {
         if (m_pNotifier != nullptr) {
             m_pNotifier->Remove(this);
-            m_pNotifier = nullptr;
         }
     }
 
@@ -79,10 +78,15 @@ class rlNotifier : public SafeList<rlNotifyHandler<Source, Code, Argument>> {
 public:
     using NotifyHandler = rlNotifyHandler<Source, Code, Argument>;
 
-    /** The original also has copies that are not inlined. @ 0x822EDAD8, 0x82329DD0 */
+    /** The original also has a copy that is not inlined. @ 0x82329DD0 */
     void Add(NotifyHandler* handler) {
         this->PushBack(handler);
         handler->m_pNotifier = this;
+    }
+    /** Inlined everywhere. The handler does not have to be in the list. */
+    void Remove(NotifyHandler* handler) {
+        SafeList<NotifyHandler>::Remove(handler);
+        handler->m_pNotifier = nullptr;
     }
 
     void Notify(Source* source, Code code, Argument* argument) {   // @ 0x82371BF8
