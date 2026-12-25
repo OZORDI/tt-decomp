@@ -207,7 +207,7 @@ void phMatrix33_InvertPositive(float* matrix, int stride) {
     const float pivot1 = phSelect(minPivot - rest1, minPivot, rest1);
     const float inv1 = 1.0f / pivot1;
     const float low21 = inv1 * rest12;
-    const float scaled10 = inv1 * low10;
+    const float scaled10 = rage::RoundedProduct(inv1, low10);
     const float back20 = low21 * low10 - low20;
     const float pivot2 = rest2 - low21 * rest12;
     const float inv2 = 1.0f / phSelect(minPivot - pivot2, minPivot, pivot2);
