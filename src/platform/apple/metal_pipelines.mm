@@ -272,7 +272,8 @@ void SetFormats(MTLRenderPipelineDescriptor* descriptor, const TargetFormats& fo
         descriptor.colorAttachments[i].pixelFormat = formats.m_colors[i];
     }
     descriptor.depthAttachmentPixelFormat = formats.m_depthStencil;
-    descriptor.stencilAttachmentPixelFormat = formats.m_depthStencil;
+    descriptor.stencilAttachmentPixelFormat =
+        HasStencil(formats.m_depthStencil) ? formats.m_depthStencil : MTLPixelFormatInvalid;
     descriptor.rasterSampleCount = formats.m_sampleCount;
 }
 
