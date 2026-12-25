@@ -16,6 +16,7 @@
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_shell.hpp"
+#include "rage/data/resource_map.hpp"
 
 #include <new>
 #include <stdlib.h>
@@ -63,17 +64,10 @@ void phNormalizePath(char* out, const char* path, int size) {
 /**
  * ph_AdvanceSegmentedPtr @ 0x820C3870 | size: 0x38
  *
- * Relocates one pointer of an object that was loaded in place. The resource holds
- * the original base address (+0x4), a page size (+0x4C) and, from +0x8, what to
- * add to the pointers into each page. Null stays null.
+ * Relocates one pointer of an object that was loaded in place. Null stays null.
  */
-void ph_AdvanceSegmentedPtr(void* resource, void* pointer) {
-    uint32_t& address = *static_cast<uint32_t*>(pointer);
-    if (address == 0) {
-        return;
-    }
-    const uint32_t page = (address - FieldAt<uint32_t>(resource, 0x4)) / FieldAt<uint32_t>(resource, 0x4C);
-    address += (&FieldAt<uint32_t>(resource, 0x8))[page];
+void ph_AdvanceSegmentedPtr(const rage::ResourceMap* map, uint32_t* pointer) {
+    rage::Relocate(*pointer, *map);
 }
 
 /** phAlignUp4 @ 0x820F9598 | size: 0xC */

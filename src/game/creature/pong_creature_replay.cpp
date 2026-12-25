@@ -20,8 +20,6 @@
 
 using namespace pongGuest;
 
-extern "C" const float g_identityMatrix[16];     // @ 0x825CB800
-
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                           bool immediate, bool skipInstance);             // @ 0x820C7CE8
 

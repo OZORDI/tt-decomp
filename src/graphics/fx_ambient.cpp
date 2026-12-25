@@ -15,13 +15,13 @@
 #include "graphics/grc_state.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/grmodel/grm_model.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pDrawBucketManager;                      // @ 0x826064F4
 extern void* g_pCameraMgr;                              // @ 0x8260641C  pongCameraMgr
 extern uint32_t g_phFrameIndex;                         // @ 0x826065DC  the frame that is being filled
 extern uint32_t g_phFrameCounter;                       // @ 0x825C4898  the frame that is being drawn
-extern rage::cmMatrix34 g_identityMatrix;               // @ 0x825CB800
 
 namespace {
 

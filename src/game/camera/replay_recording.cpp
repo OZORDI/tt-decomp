@@ -11,7 +11,6 @@
 #include "replay_heap.hpp"
 #include "xam/xapi.h"
 
-extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second,
                                              //               [20] the pace of the game
 extern "C" void rage_DebugLog(const char* format, ...);
@@ -19,7 +18,7 @@ extern "C" void rage_DebugLog(const char* format, ...);
 namespace {
 
 float GetNow() {
-    return static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
+    return g_pongMatchTiming->m_time;
 }
 
 /** With the normal pace every frame is recorded. In slow motion some are left out. */

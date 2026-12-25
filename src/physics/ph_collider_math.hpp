@@ -33,10 +33,6 @@ inline phVec4 phToWorld(const phMat44& m, const phVec4& v) {
             v.x * m.row[0].z + v.y * m.row[1].z + v.z * m.row[2].z, x};
 }
 
-inline phVec4 phScale(const phVec4& a, const phVec4& b) {
-    return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
-}
-
 /** Unit vector along the first three floats of `in`, or the y axis if they are nearly zero. */
 void phVec3_NormalizeOrUp(const float* in, phVec4* out);  // @ 0x8224E398
 

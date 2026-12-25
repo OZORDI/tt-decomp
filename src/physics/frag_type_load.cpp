@@ -11,6 +11,7 @@
 #include "ph_tokenizer.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiStreamBuf.h"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <initializer_list>
 #include <string.h>
@@ -26,7 +27,6 @@ void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIn
 
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);           // @ 0x821181C8
 
-extern const float g_identityMatrix[16];                // @ 0x825CB800
 extern const float g_phVectorOne[4];                    // @ 0x825CB7C0  { 1, 1, 1, 0 }
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  prints in debug builds
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
@@ -436,7 +436,7 @@ void CreateSkeletons(fragTypeLayout* type, SkeletonDataLayout* data, phMat44* bo
     }
     int32_t axisCount = 0;
     alignas(16) phVec4 axis, low, high;
-    if (fragType_GetRootTurn(type, reinterpret_cast<const phMat44*>(g_identityMatrix), &axisCount, &axis, &low,
+    if (fragType_GetRootTurn(type, reinterpret_cast<const phMat44*>(&g_identityMatrix), &axisCount, &axis, &low,
                              &high)) {
         type->m_flags |= fragTypeLayout::kNeedsCacheEntry;
     }

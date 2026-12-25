@@ -10,6 +10,8 @@
 
 #include "game/camera/pong_camera.hpp"
 #include "game/pong_graphics_manager.hpp"
+#include "game/pong_reflections.hpp"
+#include "graphics/draw_frames.h"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
@@ -17,16 +19,8 @@
 
 #include <string.h>
 
-extern "C" {
-extern uint32_t g_phFrameCounter;  // @ 0x825C4898  frame being drawn
-extern uint32_t g_phFrameIndex;    // @ 0x826065DC  frame being updated
-}
 extern void* g_pCameraMgr;     // @ 0x8260641C
 extern void* g_pDrawBucketManager;  // @ 0x826064F4
-extern void* g_phShadowState;  // @ 0x826063C8
-extern void* g_animState;      // @ 0x826063C4  if byte +0x18 is set, the matrix at +0x20 is applied when drawing
-
-extern "C" void rage_free(void* memory);  // operator delete @ 0x820C00C0
 
 extern void Matrix_PostMultiply(void* matrix, void* transform);         // matrix = matrix * transform @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g)
 
@@ -177,8 +171,9 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
     }
 
     alignas(16) phMat44 drawMatrix = *matrix;
-    if (FieldAt<uint8_t>(g_animState, 0x18) != 0) {
-        Matrix_PostMultiply(&drawMatrix, SubObject(g_animState, 0x20));
+    pongReflections* const reflections = static_cast<pongReflections*>(g_animState);
+    if (reflections->m_bIsDrawing) {
+        Matrix_PostMultiply(&drawMatrix, &reflections->m_mirror);
     }
     drawable->Draw(reinterpret_cast<const rage::cmMatrix34&>(drawMatrix), bucket, m_lod, nullptr);
 }

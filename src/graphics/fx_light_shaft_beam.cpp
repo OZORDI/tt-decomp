@@ -21,13 +21,13 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
 
 extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
 extern float g_gameTime;                                            // @ 0x825CAECC  seconds
-extern "C" const float g_identityMatrix[16];                        // @ 0x825CB800
 extern void ph_BuildRotationMatrixX(void* outMatrix, float angle);  // @ 0x820C3F10
 extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);  // @ 0x820C3F98
 
@@ -59,10 +59,6 @@ constexpr float kNoiseSpeed = 0.05f;
 
 const cameraViewport& GetViewport() {
     return *static_cast<const cameraViewport*>(g_pHudOverlay);
-}
-
-const cmMatrix34& GetIdentity() {
-    return *reinterpret_cast<const cmMatrix34*>(g_identityMatrix);
 }
 
 /** From -1 to 1. */
@@ -256,7 +252,7 @@ void fxLightShaft::SetClipPlanes() {
     setSide(4, pNear[3], pFar[2], pNear[2]);
     setSide(5, pFar[0], pFar[1], pFar[2]);
 
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(GetIdentity(), GetIdentity());
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_FlushIfNeeded();
     for (int i = 0; i < kSideCount; ++i) {
         m_sides[i].w *= -1.0f;
@@ -301,7 +297,7 @@ void fxLightShaft::UpdateCorners() {
 
 /** fxLightShaft::DrawEdges @ 0x8237B220 | size: 0x218 (was pongShadowMap_B220) */
 void fxLightShaft::DrawEdges() const {
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(GetIdentity(), GetIdentity());
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     g_grcImmediateColor = 0xFFFFFFFF;
     for (const cmVec4* const pCorners : {m_pNearCorners, m_pFarCorners}) {
         grcBegin(grcdmLineStrip, kCornerCount + 1);
@@ -440,7 +436,7 @@ void fxLightShaft::Draw() {
     }
     const cmVec4 size = m_boundsMax - m_boundsMin;
     cmMatrix34 plane = {{axisX * size.x, axisY * size.y, axisZ * size.z, m_center}};
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(GetIdentity(), GetIdentity());
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     const fxLightShaftMgr& manager = *static_cast<const fxLightShaftMgr*>(g_pLightShaftMgr);
     g_pGrmOverrideShader = manager.m_pShader;
