@@ -90,7 +90,7 @@ bool xmlNode::IsType(uint32_t typeId) const {
 // xmlNodeString
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Part of the array delete, 0x821AA680. */
+/** Inlined in the array delete. */
 xmlNodeString::Property::~Property() {
     rage_free(m_pValue);
     rage_free(m_pName);
@@ -111,7 +111,7 @@ xmlNodeString::~xmlNodeString() = default;
 
 xmlNodeString::PropertyArray::~PropertyArray() {
     if (m_capacity != 0) {
-        delete[] m_pElements;
+        delete[] m_pElements;       // @ 0x821AA680, made by the compiler
     }
 }
 
