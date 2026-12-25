@@ -30,7 +30,6 @@ using namespace pongGuest;
 const float g_shotGravity = -11.85f;  // @ 0x825C7600
 pongBallInstance** g_gameBallStatePtr = nullptr;  // @ 0x8271A2F4
 
-constexpr uint32_t kDatBaseVtable = 0x820276C4;
 
 
 extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
@@ -364,19 +363,4 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
 
     gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
     PostGameMessage(msgBall::kBecomesPhysical, kEventSendNow, 0, nullptr);
-}
-
-// ── pongBallHit ───────────────────────────────────────────
-
-namespace rage {
-void ReleaseSingleton(void* object);               // @ 0x821A9420  rage::xmlNode destructor body
-}
-
-/** pongBallHit::DeletingDestructor @ 0x822824A8 | size: 0x60 */
-pongBallHit* pongBallHit::DeletingDestructor(int flags) {
-    rage::ReleaseSingleton(m_node);
-    m_pVtable = kDatBaseVtable;
-    if (flags & 1)
-        rage_free(this);
-    return this;
 }

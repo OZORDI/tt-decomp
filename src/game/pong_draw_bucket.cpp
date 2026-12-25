@@ -57,10 +57,7 @@ static DrawCallback s_callbacks[9] = {{"", nullptr}, {"", nullptr}, {"", nullptr
 
 static void SetCallback(int index, const char* pName, void* pFunction) {
     s_callbacks[index].m_pName = pName;
-    netCallback* const pCallback = new netCallback;
-    pCallback->m_function = pFunction;
-    pCallback->m_kind = netCallback::kPlain;
-    s_callbacks[index].m_pCallback = pCallback;
+    s_callbacks[index].m_pCallback = new netCallback{nullptr, pFunction, nullptr, netCallback::kPlain};
 }
 
 static void InvokeCallback(int index) {

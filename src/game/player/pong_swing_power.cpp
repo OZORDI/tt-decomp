@@ -263,7 +263,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     float meterSpent = player->m_swingLogic.m_focusMeterGhost.m_value * kMeterScale - player->m_swingLogic.m_focusMeter.m_value * kMeterScale;
     if (MatchSlots()->m_onFire[player->m_inputSlotIdx][2].m_isSet)
         meterSpent = 1.0f;
-    pongShot_UpdateSpeed(&g_playerShots[player->m_inputSlotIdx],
+    pongBallHit_UpdateSpeed(&g_playerShots[player->m_inputSlotIdx],
                          ClampToRange(meterSpent, 0.0f, 1.0f), player->m_swingLogic.m_focusLevel.m_value);
 }
 
@@ -302,7 +302,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     alignas(16) vec3 velocity = {};
     alignas(16) vec3 nextSpin;
     path->GetNextVelocity(&velocity, &nextSpin);
-    const float power = pongShot_GetSpinPower(&spin, &velocity);
+    const float power = pongBallHit_GetSpinPower(&spin, &velocity);
 
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const float fullSpin = g_pCharDataMgr->m_pLimits->GetRevolutions(

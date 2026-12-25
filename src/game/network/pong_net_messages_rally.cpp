@@ -163,7 +163,7 @@ bool HitDataMessage::CanUse() const {
 void HitDataMessage::Use() {
     pongPlayer* player = FindPlayer(m_playerIndex);
     const int playerIndex = PlayerIndex(player);
-    pongShot& shot = GetShot(player);
+    pongBallHit& shot = GetShot(player);
     shot.SetHit(m_hit);
 
     if (m_hit.IsFinalized()) {
@@ -331,7 +331,7 @@ void SpectatorBallHitMessage::Set(uint8_t playerIndex, float time) {
 void SpectatorBallHitMessage::Use() {
     pongPlayer* player = FindPlayer(m_playerIndex);
     const int playerIndex = PlayerIndex(player);
-    pongShot& shot = GetShot(player);
+    pongBallHit& shot = GetShot(player);
     shot.SetHit(m_hit);
     if (!m_hit.IsServe()) {
         PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEventSendNow);

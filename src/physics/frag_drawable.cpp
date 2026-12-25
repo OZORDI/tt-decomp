@@ -406,7 +406,9 @@ void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
 void fragDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments) {
     fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     char word[64];
+    word[0] = '\0';
     tokenizer.GetToken(word, sizeof(word));
+    word[0] = '\0';
     tokenizer.GetToken(word, sizeof(word));
     const int count = tokenizer.GetInt();
     m_animations.Create(count);
@@ -416,9 +418,11 @@ void fragDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments)
 
     for (int i = 0; i < count; ++i) {
         char name[64];
+        word[0] = '\0';
         tokenizer.GetToken(word, sizeof(word));
         tokenizer.GetToken(name, sizeof(name));
         const int numberCount = tokenizer.GetInt();
+        word[0] = '\0';
         tokenizer.GetToken(word, sizeof(word));
         int32_t* const pNumbers = static_cast<int32_t*>(__builtin_alloca(numberCount * sizeof(int32_t)));
         for (int j = 0; j < numberCount; ++j) {
@@ -429,6 +433,7 @@ void fragDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments)
         const bool isRootsOnly = fiAsciiTokenizer_CheckToken(&tokenizer, "rootsonly", true);
         AddAnimation(name, numberCount, pNumbers, isRootsOnly);
     }
+    word[0] = '\0';
     tokenizer.GetToken(word, sizeof(word));
 }
 

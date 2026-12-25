@@ -634,8 +634,8 @@ void BallFudge_Copy(int32_t from, int32_t to) {
     }
 }
 
-/** pongShot::MergeHit @ 0x82282A50 | size: 0x200 */
-bool pongShot::MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended) {
+/** pongBallHit::MergeHit @ 0x82282A50 | size: 0x200 */
+bool pongBallHit::MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended) {
     gdBallPredictManager* const state = g_pBallPredictManager;
     // The hit that the corrected path was made from.
     const auto& known = Path(1)->m_hit.SentData();

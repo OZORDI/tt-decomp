@@ -100,7 +100,7 @@ pongPlayer* GetPlayer(int playerIndex);
 inline int PlayerIndex(const pongPlayer* player) { return player->m_inputSlotIdx; }
 /** 1 for the player of the other machine. */
 inline int PlayerRemoteFlag(const pongPlayer* player) { return player->m_isRemote; }
-pongShot& GetShot(const pongPlayer* player);                     // 0x8261A3D0 + index * 0x1A0
+pongBallHit& GetShot(const pongPlayer* player);                     // 0x8261A3D0 + index * 0x1A0
 pongRemotePlayer* GetRemotePlayer(pongPlayer* player);
 /** The creature of a player. The player's own class calls it its opponent. */
 pongCreature* GetCreature(pongPlayer* player);

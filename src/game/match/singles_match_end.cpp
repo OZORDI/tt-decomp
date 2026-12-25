@@ -239,7 +239,7 @@ void gmLogicSinglesMatch::statePostMatch::onEnterState(int /*previousState*/) {
     if (!g_pCutScenePlayer->m_isPlaying) {
         Send(msgCS::kPlayCSPostMatchUI, kEventSendNow);
     }
-    for (pongShot& shot : g_playerShots) {
+    for (pongBallHit& shot : g_playerShots) {
         shot.m_hit.m_isLockingEnabled = false;
         shot.m_hit.m_isLocked = true;
     }

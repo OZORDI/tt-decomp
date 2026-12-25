@@ -102,7 +102,7 @@ void gmLogicSinglesMatch::statePreGame::onEnterState(int /*previousState*/) {
     SetNextState(kAnticipationCam);
     PostGameMessagef(msgGame::kSetGames, kEventToEveryone, "ii", GetScore()->m_games[0], GetScore()->m_games[1]);
     GetReplay()->m_requestedState = gdReplayMgr::kStopped;
-    for (pongShot& shot : g_playerShots) {
+    for (pongBallHit& shot : g_playerShots) {
         shot.m_hit.m_isLockingEnabled = true;
         shot.m_hit.m_isLocked = true;
     }

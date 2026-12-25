@@ -66,9 +66,12 @@ Message* SpectatorNetworkClient::ReceiveDelayed(datBitBuffer& buffer) {
  *   0x823CD750  PlayerMovementMessage       0x823CDD70  ServeLetMessage
  *   0x823CD858  PlayerStopMessage           0x823CDA60  ServeAbortMessage
  *   0x823CD960  ServeReadyMessage           0x823CE578  TwoMinuteWarningMessage
+ *
+ * All callers give true as the second argument, here and in RelayAndKeep. No copy reads it,
+ * so the original does not show what it is for.
  */
 template <class Message>
-void SpectatorNetworkClient::RelayDelayed(datBitBuffer& buffer, int flags) {
+void SpectatorNetworkClient::RelayDelayed(datBitBuffer& buffer, bool /*alwaysTrue*/, int flags) {
     Message* message = ReceiveDelayed<Message>(buffer);
     GetClock()->Add(message);
     SendToSpectators(*message, flags);
@@ -82,14 +85,14 @@ void SpectatorNetworkClient::RelayDelayed(datBitBuffer& buffer, int flags) {
  *   0x823CE258  PostPointExitMessage
  */
 template <class Message>
-void SpectatorNetworkClient::RelayAndKeep(datBitBuffer& buffer) {
+void SpectatorNetworkClient::RelayAndKeep(datBitBuffer& buffer, bool /*alwaysTrue*/, int flags) {
     Message* message = FindPending<Message>(m_queue);
     if (message == nullptr) {
         message = Message::Allocate();
         m_queue.Add(message);
     }
     message->Read(buffer);
-    SendToSpectators(*message, kSendReliable);
+    SendToSpectators(*message, flags);
 }
 
 void SpectatorNetworkClient::LogReceived(const char* format) const {
@@ -142,7 +145,7 @@ bool SpectatorNetworkClient::OnPlayMessage(int32_t type, int connection, datBitB
             return false;
         }
         if (canUse) {
-            RelayDelayed<SpectatorBallHitMessage>(buffer, 0);
+            RelayDelayed<SpectatorBallHitMessage>(buffer, true, 0);
         }
     } else if (type == PlayerUpdateMessage::s_type.m_id) {
         if (canUse) {
@@ -150,28 +153,28 @@ bool SpectatorNetworkClient::OnPlayMessage(int32_t type, int connection, datBitB
         }
     } else if (type == PlayerMovementMessage::s_type.m_id) {
         if (canUse) {
-            RelayDelayed<PlayerMovementMessage>(buffer, kSendReliable);
+            RelayDelayed<PlayerMovementMessage>(buffer, true, kSendReliable);
         }
     } else if (type == PlayerStopMessage::s_type.m_id) {
         if (canUse) {
-            RelayDelayed<PlayerStopMessage>(buffer, kSendReliable);
+            RelayDelayed<PlayerStopMessage>(buffer, true, kSendReliable);
         }
     } else if (type == ServeReadyMessage::s_type.m_id) {
         if (canUse) {
-            RelayDelayed<ServeReadyMessage>(buffer, kSendReliable);
+            RelayDelayed<ServeReadyMessage>(buffer, true, kSendReliable);
         }
     } else if (type == ServeStartedMessage::s_type.m_id) {
         if (canUse) {
-            RelayDelayed<ServeStartedMessage>(buffer, kSendReliable);
+            RelayDelayed<ServeStartedMessage>(buffer, true, kSendReliable);
         }
     } else if (type == ServeAbortMessage::s_type.m_id) {
         if (canUse) {
-            RelayDelayed<ServeAbortMessage>(buffer, kSendReliable);
+            RelayDelayed<ServeAbortMessage>(buffer, true, kSendReliable);
         }
     } else if (type == SignalReadyToServeMessage::s_type.m_id) {
         if (connection == m_connection && connection != kNoConnection &&
             m_matchDataSync.m_state == netMatchDataSync::kReceived) {
-            RelayAndKeep<SignalReadyToServeMessage>(buffer);
+            RelayAndKeep<SignalReadyToServeMessage>(buffer, true, kSendReliable);
         }
     } else if (type == ServeUnlockMessage::s_type.m_id) {
         if (canUse) {
@@ -191,11 +194,11 @@ bool SpectatorNetworkClient::OnPlayMessage(int32_t type, int connection, datBitB
         }
     } else if (type == ServeFaultMessage::s_type.m_id) {
         if (CanUseData(connection)) {
-            RelayDelayed<ServeFaultMessage>(buffer, kSendReliable);
+            RelayDelayed<ServeFaultMessage>(buffer, true, kSendReliable);
         }
     } else if (type == ServeLetMessage::s_type.m_id) {
         if (CanUseData(connection)) {
-            RelayDelayed<ServeLetMessage>(buffer, kSendReliable);
+            RelayDelayed<ServeLetMessage>(buffer, true, kSendReliable);
         }
     } else {
         return false;
@@ -228,22 +231,22 @@ bool SpectatorNetworkClient::OnReplayMessage(int32_t type, int connection, datBi
         SendToSpectators(*message, kSendReliable);
     } else if (type == SkipReplayMessage::s_type.m_id) {
         if (CanUseData(connection)) {
-            RelayAndKeep<SkipReplayMessage>(buffer);
+            RelayAndKeep<SkipReplayMessage>(buffer, true, kSendReliable);
             LogReceived("received SkipReplayMessage, state = %s");
         }
     } else if (type == EnteringReplayMessage::s_type.m_id) {
         if (CanUseData(connection)) {
-            RelayAndKeep<EnteringReplayMessage>(buffer);
+            RelayAndKeep<EnteringReplayMessage>(buffer, true, kSendReliable);
             LogReceived("received EnteringReplayMessage, state = %s");
         }
     } else if (type == ExitPostGameMessage::s_type.m_id) {
         if (CanUseData(connection)) {
-            RelayAndKeep<ExitPostGameMessage>(buffer);
+            RelayAndKeep<ExitPostGameMessage>(buffer, true, kSendReliable);
             LogReceived("received ExitPostGameMessage, state = %s");
         }
     } else if (type == PostPointExitMessage::s_type.m_id) {
         if (CanUseData(connection)) {
-            RelayAndKeep<PostPointExitMessage>(buffer);
+            RelayAndKeep<PostPointExitMessage>(buffer, true, kSendReliable);
             LogReceived("received ExitPostGameMessage, state = %s");
         }
     } else {
@@ -336,7 +339,7 @@ bool SpectatorNetworkClient::OnDataMessage(int32_t type, int connection, datBitB
         }
     } else if (type == TwoMinuteWarningMessage::s_type.m_id) {
         if (isFromPeer && m_matchDataSync.m_state == netMatchDataSync::kReceived) {
-            RelayDelayed<TwoMinuteWarningMessage>(buffer, kSendReliable);
+            RelayDelayed<TwoMinuteWarningMessage>(buffer, true, kSendReliable);
         }
     } else if (type == MatchStatsMessage::s_type.m_id) {
         if (isFromPeer) {

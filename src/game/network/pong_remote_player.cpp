@@ -257,7 +257,7 @@ void pongRemotePlayer::ServeCallback(pongRemotePlayer* remotePlayer) {
 
 /** pongRemotePlayer::StartSwing @ 0x8239CCB0 | size: 0x108 */
 void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarget) {
-    pongShot& shot = GetShot(m_pPlayer);
+    pongBallHit& shot = GetShot(m_pPlayer);
     m_isSwingStarted = true;
     m_pPlayer->m_creature->m_isInRally = 1;
     shot.m_hit.Unlock();

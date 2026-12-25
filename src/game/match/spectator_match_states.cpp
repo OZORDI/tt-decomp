@@ -46,7 +46,7 @@ int32_t PlayerOfPaddle(uint16_t message) {
 
 /** Neither player can hit any more, and nobody waits for him to. */
 void UnlockHits() {
-    for (pongShot& shot : g_playerShots) {
+    for (pongBallHit& shot : g_playerShots) {
         shot.m_hit.m_isLockingEnabled = false;
         shot.m_hit.m_isLocked = true;
     }
@@ -101,7 +101,7 @@ void gmLogicSpectator::statePreMatch::onEnterState(int previousState) {
     Send(msgGame::kEnterPreMatch, kEventSendNow);
     Send(msgNet::kResetMatchTimer, kEventSendNow, 0);
     GetScore()->m_isPointOver = false;
-    for (pongShot& shot : g_playerShots) {
+    for (pongBallHit& shot : g_playerShots) {
         shot.m_hit.m_isLockingEnabled = true;
         shot.m_hit.m_isLocked = true;
     }

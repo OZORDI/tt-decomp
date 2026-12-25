@@ -66,7 +66,7 @@ gdBallPredictData* Path(int32_t queue) {
 float MatchTime() {
     return GetMatchTiming()->m_time;
 }
-pongShot* CurrentShot() {
+pongBallHit* CurrentShot() {
     return &g_playerShots[g_currentInputSlot];
 }
 pongBallInstance* Ball() {
@@ -147,7 +147,7 @@ bool IsFiniteVector(const vec3* vector) {
 
 /** ballPredict::Step @ 0x82288368 | size: 0x8FC */
 void ballPredict::Step(gdBallPredictSample* sample, int32_t queue) {
-    const pongShot* const shot = CurrentShot();
+    const pongBallHit* const shot = CurrentShot();
     alignas(16) vec3 velocity = sample->m_velocity;
     alignas(16) vec3 spin     = sample->m_angularVelocity;
     const vec3 acceleration = shot->GetAcceleration(&velocity, &spin);

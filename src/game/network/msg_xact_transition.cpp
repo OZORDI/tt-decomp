@@ -569,6 +569,60 @@ void TransitionCue_OnVariableChanged(void* observer, float value) {
 
 // ── forwarding to every sound ───────────────────────────────────────────────
 
+/** TransitionCue::Pause @ 0x82456B78 | size: 0x148 */
+Result TransitionCue::Pause(int32_t isPaused) {
+    EngineLock lock(m_pEngine);
+    if (m_state == kCueStopped) {
+        return kInvalidUsage;
+    }
+    if (isPaused == m_isPaused) {
+        return kOk;
+    }
+    Result result = Cue::Pause(isPaused);
+    if (result >= 0 && m_pIntermediate != nullptr) {
+        result = m_pIntermediate->Pause(isPaused != 0);
+    }
+    if (result >= 0 && m_pNextSound != nullptr) {
+        result = m_pNextSound->Pause(isPaused != 0);
+    }
+    if (result < 0) {
+        return result;
+    }
+    m_isPaused = isPaused != 0;
+    if (m_state == kCuePlaying) {
+        if (m_isPaused != 0) {
+            m_pauseTick = GetTickCount();
+        } else {
+            const int32_t now = GetTickCount();
+            m_pausedTime = m_pausedTime - m_pauseTick + now;
+            m_pauseTick = 0;
+        }
+    }
+    return result;
+}
+
+/** TransitionCue::SetChannelMap @ 0x82456CC0 | size: 0xB0 */
+Result TransitionCue::SetChannelMap(ChannelVolumes* map) {
+    EngineLock lock(m_pEngine);
+    if (map == nullptr) {
+        return kInvalidArg;
+    }
+    const Result result = Cue::SetChannelMap(map);
+    if (result < 0) {
+        return result;
+    }
+    if (m_pNextSound != nullptr) {
+        m_pNextSound->SetChannelMap(&m_channelVolumes);
+    }
+    if (m_pIntermediate != nullptr) {
+        m_pIntermediate->SetChannelMap(&m_channelVolumes);
+    }
+    if (m_pPreviousSound != nullptr) {
+        m_pPreviousSound->SetChannelMap(&m_channelVolumes);
+    }
+    return result;
+}
+
 /** TransitionCue::SetChannelMatrix @ 0x82456E38 | size: 0x74 */
 Result TransitionCue::SetChannelMatrix(ChannelMatrix* matrix) {
     EngineLock lock(m_pEngine);

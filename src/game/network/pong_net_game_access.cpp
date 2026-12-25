@@ -198,7 +198,7 @@ pongPlayer* GetPlayer(int playerIndex) {
     return PlayerOfSlot(GetPlayerManager()->m_slotPlayers[playerIndex]);
 }
 
-pongShot& GetShot(const pongPlayer* player) {
+pongBallHit& GetShot(const pongPlayer* player) {
     return g_playerShots[PlayerIndex(player)];
 }
 

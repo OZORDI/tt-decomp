@@ -6,6 +6,7 @@
 
 #include <cstddef>
 
+#include "platform/big_endian.hpp"
 #include "rage/debug_log.h"
 #include "rage/pgStreamer.hpp"
 #include "rage/rage_string.h"
@@ -175,7 +176,7 @@ void xact2Bank::FinishLoading() {
     m_pSoundRead = nullptr;
 
     bool isOk = true;
-    if (*static_cast<const uint32_t*>(m_pSoundData) != kSoundBankMagic) {
+    if (ReadBigEndian<uint32_t>(m_pSoundData) != kSoundBankMagic) {
         rage_DebugLog("[xact2Bank] Sound bank is for wrong architecture.");
         isOk = false;
     } else if (xactCreateSoundBank(m_pSoundData, m_soundDataSize, 0, 0, &m_pSoundBank) < 0) {
