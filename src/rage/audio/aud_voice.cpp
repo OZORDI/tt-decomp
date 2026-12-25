@@ -116,15 +116,6 @@ void audVoiceSfx::CreateVoices(int32_t count) {
     }
 }
 
-/** Null when there is none. Inlined in the original. */
-audVoice* audVoiceSfx::GetSfxRef() {
-    audVoice* const pVoice = g_audFreeSfxVoices.Take();
-    if (!pVoice && audIsEnabled()) {
-        rage_DebugLog("audVoiceSfx::GetSfxRef out of free sounds");
-    }
-    return pVoice;
-}
-
 void audVoiceSfx::Send(uint16_t commandId) {
     audDriver_Send(kAudCommandSfx, commandId, &m_pRef->m_handle, 1);
 }
