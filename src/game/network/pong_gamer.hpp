@@ -38,12 +38,12 @@ public:
 
     /** What the leaderboards say about him: numbers of matches or tournaments. */
     struct Totals {
-        int32_t m_skillA = 0;           // +0x00  two leaderboards; which is which is not known
-        int32_t m_skillB = 0;           // +0x04
-        int32_t m_weeklyWins = 0;       // +0x08
-        int32_t m_weeklyLosses = 0;     // +0x0C
-        int32_t m_yearlyWins = 0;       // +0x10
-        int32_t m_yearlyLosses = 0;     // +0x14
+        int32_t m_skillA;               // +0x00  two leaderboards; which is which is not known
+        int32_t m_skillB;               // +0x04
+        int32_t m_weeklyWins;           // +0x08
+        int32_t m_weeklyLosses;         // +0x0C
+        int32_t m_yearlyWins;           // +0x10
+        int32_t m_yearlyLosses;         // +0x14
     };
 
     Gamer();                                        // @ 0x823B4048

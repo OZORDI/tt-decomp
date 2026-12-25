@@ -25,30 +25,6 @@ extern "C" void rage_free(void* memory);                                    // @
 
 namespace {
 
-constexpr uint32_t kDatBaseVtable       = 0x820276C4;
-constexpr uint32_t kMessageSinkVtable   = 0x82027B34;
-constexpr uint32_t kPlayerVtables[3]    = {0x8203A43C, 0x8203A46C, 0x8203A47C};
-
-/** The members of pongRenderable. */
-struct RenderableView {
-    uint32_t m_pVtable;     // +0x00
-    float    m_sortKey;     // +0x04
-    uint32_t m_lod;         // +0x08
-    int32_t  m_lightGroup;  // +0x0C
-
-    void Clear() {
-        m_sortKey    = 0.0f;
-        m_lod        = 0;
-        m_lightGroup = -1;
-    }
-};
-
-void SetVtables(pongPlayer* player) {
-    FieldAt<uint32_t>(player, 0) = kPlayerVtables[0];
-    FieldAt<uint32_t>(player, 4) = kPlayerVtables[1];
-    FieldAt<uint32_t>(player, 8) = kPlayerVtables[2];
-}
-
 /** Moves a pointer to an object and finishes the object with place(object). */
 template <typename T, typename Place>
 void PlaceMember(T*& member, const rage::ResourceMap& map, Place place) {
@@ -64,15 +40,6 @@ void DeleteMember(T*& member) {
     member = nullptr;
 }
 
-/** For classes that have no virtual functions here yet. */
-template <typename T>
-void DeleteGuestMember(T*& member) {
-    if (member != nullptr) {
-        CallVirtual(member, 0, 1);
-    }
-    member = nullptr;
-}
-
 template <typename T>
 void FreeMember(T*& member) {
     rage_free(member);
@@ -81,90 +48,61 @@ void FreeMember(T*& member) {
 
 } // namespace
 
-/** pongPlayer_PlaceResource @ 0x82198BA0 | size: 0x4A8 (was game_8BA0). Constructor of a player in a resource. */
-pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* loaded) {
-    const rage::ResourceMap& map = *loaded;
-    static_cast<RenderableView*>(static_cast<void*>(&player->m_unk008))->Clear();
-    SetVtables(player);
-    new (&player->_pad1F8) pongHitTiming;
-    player->m_serveLockTime = 0.0f;
-    player->m_serveLockReason = 0;
-    rage::Relocate(player->m_pAccessories, map);
-    reinterpret_cast<plrSwingLogic*>(&player->_pad185C)->Construct();
-    player->m_isServeStarted.m_isPending = 0;
-    player->m_isServeStarted.m_argument = nullptr;
-    player->m_isServeStarted.m_function = nullptr;
+/** pongPlayer::pongPlayer @ 0x82198BA0 | size: 0x4A8 (was game_8BA0). For a player in a resource. */
+pongPlayer::pongPlayer(const rage::ResourceMap& map) {
+    m_serveLockTime = 0.0f;
+    m_serveLockReason = 0;
+    rage::Relocate(m_pAccessories, map);
+    m_isServeStarted.m_isPending = 0;
+    m_isServeStarted.m_argument = nullptr;
+    m_isServeStarted.m_function = nullptr;
 
-    PlaceMember(player->m_creature, map, [&](pongCreature* creature) {
+    PlaceMember(m_creature, map, [&](pongCreature* creature) {
         new (creature) pongCreature(map);
     });
-    PlaceMember(player->m_pActionState, map, [&](aiPlayer* ai) { ai->PlaceResource(map); });
-    PlaceMember(player->m_pMessageHandler, map, [](pongRemotePlayer* remote) { new (remote) pongRemotePlayer; });
-    PlaceMember(player->m_pSwingTracker, map, [](pongSwingTracker* tracker) {
+    PlaceMember(m_pActionState, map, [&](aiPlayer* ai) { new (ai) aiPlayer(map); });
+    PlaceMember(m_pMessageHandler, map, [](pongRemotePlayer* remote) { new (remote) pongRemotePlayer; });
+    PlaceMember(m_pSwingTracker, map, [](pongSwingTracker* tracker) {
         new (tracker) pongSwingTracker;
         tracker->m_gridA.Construct();
         tracker->m_gridB.Construct();
     });
-    rage::Relocate(player->m_pServeMeter, map);
-    PlaceMember(player->m_pStrings, map, [&](fxStringGroup* strings) { new (strings) fxStringGroup(map); });
-    PlaceMember(player->m_pHair, map, [&](fxHairGroup* hair) { new (hair) fxHairGroup(map); });
-    PlaceMember(player->m_pBoobs, map, [&](fxBoobs* boobs) { new (boobs) fxBoobs(map); });
-    PlaceMember(player->m_pReticle, map, [&](fxReticle* reticle) { new (reticle) fxReticle(map); });
-    PlaceMember(player->m_pShaderParams, map, [&](pongPlayerShaderParams* params) {
+    rage::Relocate(m_pServeMeter, map);
+    PlaceMember(m_pStrings, map, [&](fxStringGroup* strings) { new (strings) fxStringGroup(map); });
+    PlaceMember(m_pHair, map, [&](fxHairGroup* hair) { new (hair) fxHairGroup(map); });
+    PlaceMember(m_pBoobs, map, [&](fxBoobs* boobs) { new (boobs) fxBoobs(map); });
+    PlaceMember(m_pReticle, map, [&](fxReticle* reticle) { new (reticle) fxReticle(map); });
+    PlaceMember(m_pShaderParams, map, [&](pongPlayerShaderParams* params) {
         new (params) pongPlayerShaderParams;
         rage::Relocate(params->m_player, map);
     });
-    for (int i = 0; i < player->m_accessoryCount; ++i) {
-        uint32_t& accessory = player->m_pAccessories[i];
-        rage::Relocate(accessory, map);
-        if (accessory != 0) {
-            new (GuestPtr<void>(accessory)) fxBoneSpringAnim(map);
-        }
+    for (int i = 0; i < m_accessoryCount; ++i) {
+        PlaceMember(m_pAccessories[i], map, [&](fxBoneSpringAnim* accessory) { new (accessory) fxBoneSpringAnim(map); });
     }
-    for (fxTrail*& trail : player->m_pTrails) {
+    for (fxTrail*& trail : m_pTrails) {
         rage::RelocateObject(trail, map);
     }
-    return player;
 }
 
-/** pongPlayer_Destruct @ 0x8218B410 | size: 0x2E0. Destructor without the freeing of the memory. */
-void pongPlayer_Destruct(pongPlayer* player) {
-    constexpr uint32_t kAveragerVtable   = 0x8203A910;
-    constexpr uint32_t kAveragerVtable20 = 0x8203A91C;  // of the ones with fewer samples
-
-    SetVtables(player);
-    DeleteMember(player->m_creature);
-    DeleteMember(player->m_pShaderParams);
-    DeleteMember(player->m_pReticle);
-    for (int i = 0; i < player->m_accessoryCount; ++i) {
-        uint32_t& accessory = player->m_pAccessories[i];
-        if (accessory != 0) {
-            CallVirtual(GuestPtr<void>(accessory), 0, 1);
-        }
-        player->m_pAccessories[i] = 0;
+/** pongPlayer::~pongPlayer @ 0x8218B410 | size: 0x2E0, deleting destructor [0] @ 0x8218B3C0 */
+pongPlayer::~pongPlayer() {
+    DeleteMember(m_creature);
+    DeleteMember(m_pShaderParams);
+    DeleteMember(m_pReticle);
+    for (int i = 0; i < m_accessoryCount; ++i) {
+        DeleteMember(m_pAccessories[i]);
     }
-    DeleteGuestMember(player->m_pBoobs);
-    DeleteMember(player->m_pSwingTracker);
-    DeleteGuestMember(player->m_pActionState);
-    DeleteMember(player->m_pMessageHandler);
-    FreeMember(player->m_pServeMeter);
-    DeleteGuestMember(player->m_pStrings);
-    DeleteMember(player->m_pHair);
-    for (fxTrail*& trail : player->m_pTrails) {
+    DeleteMember(m_pBoobs);
+    DeleteMember(m_pSwingTracker);
+    DeleteMember(m_pActionState);
+    DeleteMember(m_pMessageHandler);
+    FreeMember(m_pServeMeter);
+    DeleteMember(m_pStrings);
+    DeleteMember(m_pHair);
+    for (fxTrail*& trail : m_pTrails) {
         FreeMember(trail);
     }
-
-    // The members and the base classes.
-    FieldAt<uint32_t>(player, 0x185C) = kDatBaseVtable;
-    if (FieldAt<uint16_t>(player, 0x181A) != 0) {           // capacity of m_pAccessories
-        rage_free(player->m_pAccessories);
+    if (m_accessoryCapacity != 0) {
+        rage_free(m_pAccessories);
     }
-    for (const int offset : {0x1714, 0xE70, 0xDA4}) {
-        FieldAt<uint32_t>(player, offset) = kAveragerVtable20;
-    }
-    for (const int offset : {0x1328, 0xF3C, 0x9C0, 0x5DC, 0x1F8}) {
-        FieldAt<uint32_t>(player, offset) = kAveragerVtable;
-    }
-    FieldAt<uint32_t>(player, 4) = kMessageSinkVtable;
-    FieldAt<uint32_t>(player, 0) = kDatBaseVtable;
 }

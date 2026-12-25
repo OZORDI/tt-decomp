@@ -5,6 +5,7 @@
 
 #include "ai_player.hpp"
 
+#include "game/match/match_timing.hpp"
 #include "anim/pcr_swing.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/data/gd_char_data.hpp"
@@ -159,7 +160,7 @@ void aiPlayer::UpdateReadyPosition() {
     if (m_hasReadyPosition)
         return;
     if (m_reactionStart == 0.0f)
-        m_reactionStart = FieldAt<float>(g_pongMatchTiming, 0x30);
+        m_reactionStart = GetMatchTiming()->m_time;
     if (!HasReacted())
         return;
 
@@ -264,7 +265,7 @@ void aiPlayer::UpdateCatchPosition() {
     if (m_isCatchPositionChosen)
         return;
     if (m_reactionStart == 0.0f)
-        m_reactionStart = FieldAt<float>(g_pongMatchTiming, 0x30);
+        m_reactionStart = GetMatchTiming()->m_time;
     if (!HasReacted())
         return;
 

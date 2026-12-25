@@ -1,0 +1,2 @@
+#pragma once
+namespace std{class type_info{public:virtual ~type_info();const char*name()const;bool operator==(const type_info&)const;bool operator!=(const type_info&)const;};class bad_cast{};}

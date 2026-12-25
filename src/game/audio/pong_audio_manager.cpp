@@ -6,7 +6,6 @@
  */
 #include "pong_audio_manager.hpp"
 
-#include <cctype>
 #include <cstdio>
 #include <cstring>
 
@@ -21,7 +20,9 @@ extern "C" float g_frameTimer[];                          // @ 0x825CAEB8  frame
 /** _strupr @ 0x82433A98 */
 static char* ConvertToUpper(char* pText) {
     for (char* pCharacter = pText; *pCharacter; ++pCharacter) {
-        *pCharacter = static_cast<char>(std::toupper(static_cast<unsigned char>(*pCharacter)));
+        if (*pCharacter >= 'a' && *pCharacter <= 'z') {
+            *pCharacter = static_cast<char>(*pCharacter - ('a' - 'A'));
+        }
     }
     return pText;
 }

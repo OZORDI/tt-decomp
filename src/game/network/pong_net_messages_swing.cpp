@@ -2,6 +2,7 @@
  * pong_net_messages_swing.cpp — SwingStartedMessage and the swing plan it carries
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/player/pong_blender.hpp"
 #include "game/network/pong_net_messages_rally.hpp"
 
 #include <algorithm>
@@ -23,8 +24,6 @@ extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — de
 
 extern float g_audRealFrameTime;              // @ 0x825CAF0C — not changed by slow motion
 extern float g_lastBallHitTime;               // @ 0x82606574 — base of the times in a swing plan
-
-void* pongBlender_GetSolver(pongPlayer* playerState, uint32_t slot);      // @ 0x820CE3F0 (was pongPlayer_E3F0_p45)
 }
 
 // The swing plan. Its own code is in the player and animation areas.
@@ -37,11 +36,7 @@ using pongnet::GetCreature;
 namespace {
 
 pongBlender* GetPlayerState(pongPlayer* player) {
-    return static_cast<pongBlender*>(GetCreature(player)->m_blender);
-}
-
-pcrSwingSolver* GetSwing(pongBlender* state, int slot) {
-    return static_cast<pcrSwingSolver*>(pongBlender_GetSolver(state, static_cast<uint32_t>(slot)));
+    return GetCreature(player)->m_blender;
 }
 
 /** The flags of the predicted path of the ball and when they are decided. */
@@ -63,15 +58,15 @@ pongnet::netBallHitRecord* FindHitRecord(int16_t updateCount) {
 } // namespace
 
 /**
- * pongBlender_GetSelectedSolverIndex @ 0x820CE380 | size: 0x6C (was pongPlayerState_GetSelectedSlot)
+ * pongBlender::GetSelectedSolverIndex @ 0x820CE380 | size: 0x6C (was pongPlayerState_GetSelectedSlot)
  *
  * Index of the chosen solver of a blender, -1 if it is none of its five. With several equal ones
  * the first one counts.
  */
-static int pongBlender_GetSelectedSolverIndex(const pongBlender* state) {
+int pongBlender::GetSelectedSolverIndex() const {
     int slot = 0;
-    for (const pcrSwingSolver* swing : state->m_pSwingSolvers) {
-        if (swing == state->m_pSelectedSolver) {
+    for (const pcrSwingSolver* swing : m_swingSolvers) {
+        if (swing == m_selectedSolver) {
             return slot;
         }
         ++slot;
@@ -160,7 +155,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
     m_endPositionZ = endPosition.z;
 
     pongBlender* state = GetPlayerState(player);
-    const pcrSwingSolver* selected = GetSwing(state, pongBlender_GetSelectedSolverIndex(state));
+    const pcrSwingSolver* selected = state->GetSolver(static_cast<uint32_t>(state->GetSelectedSolverIndex()));
     m_swing.m_isSwinging = selected != nullptr && state->m_swingSelectResult == 0;
     if (!m_swing.m_isSwinging) {
         m_hitTime = -FLT_MAX;
@@ -168,9 +163,9 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
         return;
     }
 
-    m_swingSlot = static_cast<uint8_t>(pongBlender_GetSelectedSolverIndex(state));
+    m_swingSlot = static_cast<uint8_t>(state->GetSelectedSolverIndex());
     m_swingSelectResult = static_cast<uint8_t>(state->m_swingSelectResult);
-    m_swing.m_plan.CopyFrom(state->m_pSelectedSolver->m_plan);
+    m_swing.m_plan.CopyFrom(state->m_selectedSolver->m_plan);
     std::fill_n(m_swing.m_clipIndices, netSwingPlan::kClipCount, static_cast<int16_t>(-1));
     for (int clip = 0; clip < netSwingPlan::kClipCount; ++clip) {
         if (const AnimClip* pointer = m_swing.m_plan.m_clips.m_clips[clip]) {
@@ -274,8 +269,8 @@ void SwingStartedMessage::Use() {
     }
 
     pongBlender* state = GetPlayerState(player);
-    pcrSwingSolver* swing = GetSwing(state, m_swingSlot);
-    state->m_pSelectedSolver = swing;
+    pcrSwingSolver* swing = state->GetSolver(m_swingSlot);
+    state->m_selectedSolver = swing;
     swing->m_plan.CopyFrom(m_swing.m_plan);
     state->m_swingSelectResult = m_swingSelectResult;
 
