@@ -9,10 +9,9 @@
 
 #include "../match/match_timing.hpp"
 #include "replay_heap.hpp"
+#include "rage/time_manager.hpp"
 #include "xam/xapi.h"
 
-extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second,
-                                             //               [20] the pace of the game
 extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace {
@@ -24,10 +23,10 @@ float GetNow() {
 /** With the normal pace every frame is recorded. In slow motion some are left out. */
 template <typename Ring>
 bool IsSampleDue(const Ring& ring) {
-    if (ring.m_count == 0 || g_frameTimer[20] == 1.0f) {
+    if (ring.m_count == 0 || g_timeManager.m_timeScale == 1.0f) {
         return true;
     }
-    return GetNow() - ring.At(ring.m_count - 1).m_time > 1.0f / g_frameTimer[3] - 0.0001f;
+    return GetNow() - ring.At(ring.m_count - 1).m_time > 1.0f / g_timeManager.m_frameRate - 0.0001f;
 }
 
 /** The oldest sample makes room for a new one. */
@@ -178,7 +177,7 @@ void gdReplayMgr::CompressClip(int32_t side, int32_t frameCount, int32_t clip, b
     m_pClips[side][clip] = pClip;
     if (pClip->m_frameCount == 0) {
         pClip->m_frameCount = static_cast<uint16_t>(frameCount);
-        pClip->m_duration = static_cast<float>(frameCount - 1) / g_frameTimer[3];
+        pClip->m_duration = static_cast<float>(frameCount - 1) / g_timeManager.m_frameRate;
         pClip->m_displacement = {1.0f, 1.0f, 1.0f, 0.0f};
         pClip->m_flags |= kUnk0040;
     }
