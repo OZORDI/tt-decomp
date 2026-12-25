@@ -54,9 +54,9 @@ void ReleaseTexture(grcTexture*& texture) {
 
 /** lvlLevelPiece::lvlLevelPiece @ 0x82241B30 | size: 0xCC */
 lvlLevelPiece::lvlLevelPiece(const rage::ResourceMap& map) :
-    sgPhysicalObject(map), m_pSkeleton(m_pSkeleton), m_unk84(m_unk84) {
+    sgPhysicalObject(map), m_pSkeleton(m_pSkeleton), m_pReservedAfterSkeleton(m_pReservedAfterSkeleton) {
     rage::RelocateObject(m_pSkeleton, map);
-    rage::Relocate(m_unk84, map);
+    rage::Relocate(m_pReservedAfterSkeleton, map);
 }
 
 /** lvlLevelPiece::~lvlLevelPiece @ 0x82241288 | size: 0x80 */

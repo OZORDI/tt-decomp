@@ -33,7 +33,7 @@ constexpr float kScoringSyncTime = 0.15f;
 
 /** The tips do not wait for the dialog of the end of the game. */
 bool AreTipsWaiting() {
-    return !GetScore()->IsGameOver() && pongHelpTipMgr::IsAnyWaiting();
+    return !GetScore()->IsGameOver() && helpTipsManager::IsAnyWaiting();
 }
 
 void Swipe() {

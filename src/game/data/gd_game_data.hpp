@@ -128,11 +128,11 @@ public:
     bool m_bMatchRestarted;         // +0x1E
     bool m_bShowTrainingMenu;       // +0x1F
     uint8_t m_playerCount;          // +0x20
-    int32_t m_unk24;                // +0x24
+    int32_t m_reservedAfterPlayerCount;  // +0x24  purpose unknown
     int32_t m_level;                // +0x28
     bool m_bLevelForced;            // +0x2C  m_level comes from the command line
     int32_t m_quitReason;           // +0x30  4 = online match left, 1 = other matches
-    int8_t m_unk34;                 // +0x34
+    int8_t m_reservedAfterQuitReason;  // +0x34  set to -1 only, purpose unknown
     int32_t m_controlModes[kMaxPlayers];        // +0x38
     bool m_bFarSide[2];             // +0x40  for each player: he stands on the side of positive z; given to his ControllerRecords
     bool m_bFarSideAtStart[2];      // +0x42  copied to m_bFarSide before a match

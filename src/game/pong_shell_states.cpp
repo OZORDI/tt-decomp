@@ -357,7 +357,7 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
     g_pDialogManager = new dialogManager;
     RegisterMessageSink(g_pDialogManager);
     LoadDialogData(g_pDialogManager);
-    pongHelpTipMgr::Create();
+    helpTipsManager::Create();
     g_pHelpTipsManager->Init();
     g_pHelpTipsManager->Load();
 

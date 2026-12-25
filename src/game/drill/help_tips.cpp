@@ -23,7 +23,7 @@
 sysParam PARAM_nohelptips("nohelptips");                        // @ 0x825CA1A0
 sysParam PARAM_multiplayerhelptips("multiplayerhelptips");      // @ 0x825CA1B4
 
-pongHelpTipMgr* g_pHelpTipsManager = nullptr;       // @ 0x8271A338
+helpTipsManager* g_pHelpTipsManager = nullptr;       // @ 0x8271A338
 
 extern void* g_pMatchData;                          // @ 0x825EAB2C  the MatchScore
 
@@ -107,16 +107,16 @@ bool AreCountsReached(const tipCounts& counts, int eventCount, Matches matches) 
 // Setup
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongHelpTipMgr::~pongHelpTipMgr @ 0x82116420, deleting destructor @ 0x822C0240 */
-pongHelpTipMgr::~pongHelpTipMgr() {}
+/** helpTipsManager::~helpTipsManager @ 0x82116420, deleting destructor @ 0x822C0240 */
+helpTipsManager::~helpTipsManager() {}
 
-/** pongHelpTipMgr::Create @ 0x822BFCC8 | size: 0xC8 */
-void pongHelpTipMgr::Create() {
-    g_pHelpTipsManager = new atSingleton<pongHelpTipMgr>;
+/** helpTipsManager::Create @ 0x822BFCC8 | size: 0xC8 */
+void helpTipsManager::Create() {
+    g_pHelpTipsManager = new atSingleton<helpTipsManager>;
 }
 
-/** pongHelpTipMgr::Init @ 0x82116490 | size: 0x5E8 */
-void pongHelpTipMgr::Init() {
+/** helpTipsManager::Init @ 0x82116490 | size: 0x5E8 */
+void helpTipsManager::Init() {
     const hitTipData hitTip;
     m_tree.AddNodeType(hitTip);  // creator @ 0x82115BE8
     const serveTipData serveTip;
@@ -140,8 +140,8 @@ void pongHelpTipMgr::Init() {
     RegisterMessageSink(this, kMessageSelector);
 }
 
-/** pongHelpTipMgr::Load @ 0x82116A78 | size: 0x438 */
-void pongHelpTipMgr::Load() {
+/** helpTipsManager::Load @ 0x82116A78 | size: 0x438 */
+void helpTipsManager::Load() {
     rage_DebugLog("Loading help tip data...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/helptips");
     m_tree.Load(kTipsFile, 0, 1);
@@ -168,8 +168,8 @@ void pongHelpTipMgr::Load() {
 // Dialogs
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongHelpTipMgr::CanShow @ 0x82117FA8 | size: 0x120 */
-bool pongHelpTipMgr::CanShow() {
+/** helpTipsManager::CanShow @ 0x82117FA8 | size: 0x120 */
+bool helpTipsManager::CanShow() {
     if (PARAM_nohelptips.IsSet() || !g_pOptionsData->m_values.m_bHelpTips || g_pGameData->IsTraining() ||
         g_pGameData->m_bXboxLive || g_pGameData->m_systemLinkRole != 0) {
         return false;
@@ -178,8 +178,8 @@ bool pongHelpTipMgr::CanShow() {
     return humanCount < 2 || PARAM_multiplayerhelptips.IsSet();
 }
 
-/** pongHelpTipMgr::IsAnyWaiting @ 0x821180C8 | size: 0x60 */
-bool pongHelpTipMgr::IsAnyWaiting() {
+/** helpTipsManager::IsAnyWaiting @ 0x821180C8 | size: 0x60 */
+bool helpTipsManager::IsAnyWaiting() {
     int count = 0;
     for (int i = 0; i < g_pDialogManager->m_list.m_count; ++i) {
         if (g_pDialogManager->m_list.m_pages[i].m_type == DIALOG_TYPE_POINT_TIP) {
@@ -189,12 +189,12 @@ bool pongHelpTipMgr::IsAnyWaiting() {
     return count > 0;
 }
 
-/** pongHelpTipMgr::Show @ 0x82117068 | size: 0x1A0 */
-bool pongHelpTipMgr::Show(int player, int dialogId) {
+/** helpTipsManager::Show @ 0x82117068 | size: 0x1A0 */
+bool helpTipsManager::Show(int player, int dialogId) {
     if (!IsHuman(player) || IsAnyWaiting() || g_cheatStates[CHEAT_AI_BATTLE].m_bEntered) {
         return false;
     }
-    void (pongHelpTipMgr::*const onClosed)() = &pongHelpTipMgr::OnClosed;
+    void (helpTipsManager::*const onClosed)() = &helpTipsManager::OnClosed;
     dialogRequest request;
     request.m_type = DIALOG_TYPE_POINT_TIP;
     request.m_dialogId = dialogId;
@@ -209,8 +209,8 @@ bool pongHelpTipMgr::Show(int player, int dialogId) {
     return true;
 }
 
-/** pongHelpTipMgr::OnClosed @ 0x82117420 | size: 0x70 */
-void pongHelpTipMgr::OnClosed() {
+/** helpTipsManager::OnClosed @ 0x82117420 | size: 0x70 */
+void helpTipsManager::OnClosed() {
     PostGameMessage(msgUI::kHelpTipDismissed, 0x80, 0, nullptr);
     if (g_pDialogManager->m_answer == 2) {
         // The gamer wants no more of them.
@@ -219,14 +219,14 @@ void pongHelpTipMgr::OnClosed() {
     }
 }
 
-/** pongHelpTipMgr::EnterDialogState @ 0x82117208 | size: 0x88 */
-void pongHelpTipMgr::EnterDialogState() {
+/** helpTipsManager::EnterDialogState @ 0x82117208 | size: 0x88 */
+void helpTipsManager::EnterDialogState() {
     g_pDialogManager->EnableType(DIALOG_TYPE_POINT_TIP);
     g_pDialogManager->EnterDialogState();
 }
 
-/** pongHelpTipMgr::Retract @ 0x82117290 | size: 0x190 */
-void pongHelpTipMgr::Retract(int controller) {
+/** helpTipsManager::Retract @ 0x82117290 | size: 0x190 */
+void helpTipsManager::Retract(int controller) {
     dialogPage page;
     while (g_pDialogManager->Find(page, DIALOG_TYPE_POINT_TIP, controller)) {
         if ((controller != -1 && page.m_controller != controller) || page.m_type != DIALOG_TYPE_POINT_TIP) {
@@ -249,8 +249,8 @@ void pongHelpTipMgr::Retract(int controller) {
     }
 }
 
-/** pongHelpTipMgr::FindReviewable @ 0x82118128 | size: 0xA0 */
-int pongHelpTipMgr::FindReviewable(int index, int step, bool wrap) const {
+/** helpTipsManager::FindReviewable @ 0x82118128 | size: 0xA0 */
+int helpTipsManager::FindReviewable(int index, int step, bool wrap) const {
     index += step;
     if (wrap) {
         index = WrapInclusive(index, 0, m_tips.m_count - 1);
@@ -267,8 +267,8 @@ int pongHelpTipMgr::FindReviewable(int index, int step, bool wrap) const {
 // Conditions
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongHelpTipMgr::Process @ 0x82116EB0 | size: 0x1B8 */
-void pongHelpTipMgr::Process(const pongMessage* message) {
+/** helpTipsManager::Process @ 0x82116EB0 | size: 0x1B8 */
+void helpTipsManager::Process(const pongMessage* message) {
     switch (message->m_id) {
         case msgUI::kStatsHitUpdated: {
             const int player = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
@@ -312,8 +312,8 @@ void pongHelpTipMgr::Process(const pongMessage* message) {
     }
 }
 
-/** pongHelpTipMgr::OnPointEnded @ 0x82117490 | size: 0x328. `player` has won the point. */
-void pongHelpTipMgr::OnPointEnded(int player) {
+/** helpTipsManager::OnPointEnded @ 0x82117490 | size: 0x328. `player` has won the point. */
+void helpTipsManager::OnPointEnded(int player) {
     if (!CanShow()) {
         return;
     }
@@ -371,8 +371,8 @@ void pongHelpTipMgr::OnPointEnded(int player) {
     }
 }
 
-/** pongHelpTipMgr::CheckFirstServeTip @ 0x821177B8 | size: 0x158 */
-void pongHelpTipMgr::CheckFirstServeTip(int player, firstServeTipData& tip) {
+/** helpTipsManager::CheckFirstServeTip @ 0x821177B8 | size: 0x158 */
+void helpTipsManager::CheckFirstServeTip(int player, firstServeTipData& tip) {
     if (!tip.CanShowAgain() || !IsHuman(player)) {
         return;
     }
@@ -390,8 +390,8 @@ void pongHelpTipMgr::CheckFirstServeTip(int player, firstServeTipData& tip) {
     timesEver->Increment();
 }
 
-/** pongHelpTipMgr::MatchesHitTip @ 0x82117A68 | size: 0x148 */
-bool pongHelpTipMgr::MatchesHitTip(const hitTipData& tip, const gdStatsGame::Hit& hit) const {
+/** helpTipsManager::MatchesHitTip @ 0x82117A68 | size: 0x148 */
+bool helpTipsManager::MatchesHitTip(const hitTipData& tip, const gdStatsGame::Hit& hit) const {
     switch (tip.m_type) {
         case hitTipData::LATE_SWING:
             return hit.m_type == -1 || hit.m_type == 8 || hit.m_type == 16;
@@ -410,8 +410,8 @@ bool pongHelpTipMgr::MatchesHitTip(const hitTipData& tip, const gdStatsGame::Hit
     }
 }
 
-/** pongHelpTipMgr::CheckHitTip @ 0x82117910 | size: 0x158 */
-void pongHelpTipMgr::CheckHitTip(int player, hitTipData& tip) {
+/** helpTipsManager::CheckHitTip @ 0x82117910 | size: 0x158 */
+void helpTipsManager::CheckHitTip(int player, hitTipData& tip) {
     if (!tip.CanShowAgain()) {
         return;
     }
@@ -423,8 +423,8 @@ void pongHelpTipMgr::CheckHitTip(int player, hitTipData& tip) {
     }
 }
 
-/** pongHelpTipMgr::CheckServeTip @ 0x82117BB0 | size: 0x178 */
-void pongHelpTipMgr::CheckServeTip(int player, serveTipData& tip) {
+/** helpTipsManager::CheckServeTip @ 0x82117BB0 | size: 0x178 */
+void helpTipsManager::CheckServeTip(int player, serveTipData& tip) {
     if (!tip.CanShowAgain()) {
         return;
     }
@@ -437,8 +437,8 @@ void pongHelpTipMgr::CheckServeTip(int player, serveTipData& tip) {
     }
 }
 
-/** pongHelpTipMgr::CheckFocusMeterTip @ 0x82117D28 | size: 0xE8 */
-void pongHelpTipMgr::CheckFocusMeterTip(int player, focusMeterTipData& tip) {
+/** helpTipsManager::CheckFocusMeterTip @ 0x82117D28 | size: 0xE8 */
+void helpTipsManager::CheckFocusMeterTip(int player, focusMeterTipData& tip) {
     if (tip.CanShowAgain() &&
         GetMatchStats(player).GetValue(gdStatsMatch::VALUE_FOCUS_METER_FILLS)->m_int >= tip.m_focusMeterFills &&
         GetMatchStats(player).GetValue(gdStatsMatch::VALUE_FOCUS_SHOTS)->m_int <= tip.m_focusShotsUsed &&
@@ -447,8 +447,8 @@ void pongHelpTipMgr::CheckFocusMeterTip(int player, focusMeterTipData& tip) {
     }
 }
 
-/** pongHelpTipMgr::CheckNoSoftShotsTip @ 0x82117E10 | size: 0xE0 */
-void pongHelpTipMgr::CheckNoSoftShotsTip(int player, noSoftShotsTipData& tip) {
+/** helpTipsManager::CheckNoSoftShotsTip @ 0x82117E10 | size: 0xE0 */
+void helpTipsManager::CheckNoSoftShotsTip(int player, noSoftShotsTipData& tip) {
     if (!tip.CanShowAgain()) {
         return;
     }
@@ -461,8 +461,8 @@ void pongHelpTipMgr::CheckNoSoftShotsTip(int player, noSoftShotsTipData& tip) {
     }
 }
 
-/** pongHelpTipMgr::CheckBadSoftShotTip @ 0x82117EF0 | size: 0xB8 */
-void pongHelpTipMgr::CheckBadSoftShotTip(int player, badSoftShotTipData& tip) {
+/** helpTipsManager::CheckBadSoftShotTip @ 0x82117EF0 | size: 0xB8 */
+void helpTipsManager::CheckBadSoftShotTip(int player, badSoftShotTipData& tip) {
     if (tip.CanShowAgain() &&
         GetMatchStats(player).GetValue(gdStatsMatch::VALUE_BAD_SOFT_SHOTS)->m_int >= tip.m_timesPerMatch &&
         Show(player, tip.GetDialogId())) {

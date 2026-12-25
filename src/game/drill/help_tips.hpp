@@ -15,11 +15,11 @@
 #include "rage/data/dat_base.hpp"
 #include "training_tips.hpp"
 
-/** rage::atSingleton<pongHelpTipMgr>, object at *0x8271A338  [vtable @ 0x82059234, sink @ 0x82059240], 0x20 bytes */
-class pongHelpTipMgr : public rage::datBase, public pongMessageSink {
+/** rage::atSingleton<helpTipsManager>, object at *0x8271A338  [vtable @ 0x82059234, sink @ 0x82059240], 0x20 bytes */
+class helpTipsManager : public rage::datBase, public pongMessageSink {
 public:
-    pongHelpTipMgr() {}         // expanded inline
-    ~pongHelpTipMgr() override;                         // [0] @ 0x822C0240 (body 0x82116420)
+    helpTipsManager() {}         // expanded inline
+    ~helpTipsManager() override;                         // [0] @ 0x822C0240 (body 0x82116420)
 
     static void Create();                               // @ 0x822BFCC8
     void Init();                                        // @ 0x82116490
@@ -63,4 +63,4 @@ private:
     void CheckFirstServeTip(int player, firstServeTipData& tip);        // @ 0x821177B8
 };
 
-extern pongHelpTipMgr* g_pHelpTipsManager;      // @ 0x8271A338
+extern helpTipsManager* g_pHelpTipsManager;      // @ 0x8271A338

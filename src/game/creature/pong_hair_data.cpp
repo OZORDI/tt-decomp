@@ -65,9 +65,9 @@ bool g_hairSharesRegisters = false;    // @ 0x82606335  nothing in the game sets
 
 /** pongHairData::pongHairData @ 0x820D03E8 | size: 0x108 */
 pongHairData::pongHairData(const rage::ResourceMap& map) : parFileIO(map) {
-    m_unk08 = 0;
+    m_reservedAtStart = 0;
     rage::RelocateObject(m_vertices, map);
-    rage::Relocate(m_unkE0, map);
+    rage::Relocate(m_pReservedAfterVertices, map);
 }
 
 /** pongHairData::RegisterFields @ 0x820CFC68 | size: 0x1B4 */

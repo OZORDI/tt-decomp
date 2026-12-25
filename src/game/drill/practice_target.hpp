@@ -59,10 +59,10 @@ public:
     void Render(int bucket) override;             // pongRenderable [0] @ 0x82113490
 
     /** Chooses the next target of a set at random. Works on g_pTableTargets. The other arguments are not used. */
-    void SelectSet(int32_t setId, int32_t unk1, int32_t unk2);      // @ 0x821137B0
+    void SelectSet(int32_t setId, int32_t, int32_t);      // @ 0x821137B0
 
     /** Puts the round target anywhere on the far half of the table. The argument is not used. */
-    void SetRandomPosition(int32_t unk);                            // @ 0x82113A98
+    void SetRandomPosition(int32_t);                            // @ 0x82113A98
 
     /** Moves the round target; `target` is the position and the radius. */
     void SetPosition(const float target[4]);                        // @ 0x82113BA8
@@ -82,8 +82,8 @@ private:
     void UpdateAreas();                         // @ 0x821132B0
 
     randomOrder*       m_pOrder;                // +0x18
-    uint32_t           m_unk1C = 0;             // +0x1C
-    uint32_t           m_unk20 = 0;             // +0x20
+    uint32_t           m_reservedAfterOrder = 0;  // +0x1C  only cleared, purpose unknown
+    uint32_t           m_reservedBeforeLook = 0;  // +0x20  only cleared, purpose unknown
     practiceTargetLook m_look;                  // +0x24
     practiceTargetLook m_look2;                 // +0x34  loaded but not used by this class
     int32_t            m_setId = 0;             // +0x44  target set in use

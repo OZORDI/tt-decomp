@@ -21,12 +21,12 @@ struct phMat44;
 struct gdCrAttachmentData : xmlDataNode {
     char*    m_propName = nullptr;   // +0x10  XML PropName
     char*    m_boneName = nullptr;   // +0x14  XML BoneName
-    uint8_t  m_pad18[8];             // +0x18
+    uint8_t  m_paddingAfterBoneName[8];  // +0x18
     vec3     m_eulers;               // +0x20  XML Eulers
     vec3     m_offset;               // +0x30  XML Offset
     uint16_t m_boneId = 0;           // +0x40
     uint8_t  m_isLocalToBone = 0;    // +0x42  XML LocalDotBone
-    uint8_t  m_pad43[13];            // +0x43
+    uint8_t  m_paddingAfterIsLocalToBone[13];  // +0x43
 
     static xmlDataNode* Create();                 // @ 0x821D0648
 
@@ -72,7 +72,6 @@ struct gdCrData : xmlDataNode {
     float    m_characterHeight;           // +0x100  XML CharacterHeight
     uint8_t  m_bFacingDownNegZ;           // +0x104  XML FacingDownNegZ
     uint8_t  m_hasFaceRig[kLodCount][kMaxVariations];  // +0x105  XML HasFaceRigLod%dVar%d
-    uint8_t  m_pad10F;                    // +0x10F
     char*    m_feIdleAnim;                // +0x110  XML FEIdleAnim
     char*    m_feReadyAnim;               // +0x114  XML FEReadyAnim
     char*    m_cvIdleAnim;                // +0x118  XML CVIdleAnim
@@ -87,7 +86,7 @@ struct gdCrData : xmlDataNode {
     float    m_neckTranslateYAdj;         // +0x13C  XML NeckTranslateYAdj
     float    m_neckTranslateZAdj;         // +0x140  XML NeckTranslateZAdj
     gdCrAttachmentData* m_attachments[ATTACHMENT_COUNT];  // +0x144
-    uint8_t  m_pad164[0x0C];              // +0x164
+    uint8_t  m_paddingAfterAttachments[0x0C];  // +0x164
 
     gdCrData();                                   // @ 0x821D01D0
     ~gdCrData() override;                         // [0]  @ 0x821D03C0, body 0x821D0410

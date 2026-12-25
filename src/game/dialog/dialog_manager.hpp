@@ -94,7 +94,7 @@ public:
     bool m_bIsMoreImportant = false;    // +0x0008
     int32_t m_answer = 0;               // +0x000C  how the last dialog was left: 1 = next, 3 = previous
     int32_t m_controller;               // +0x0010
-    int32_t m_unk14 = 0;                // +0x0014
+    int32_t m_reservedAfterController = 0;  // +0x0014  only cleared, purpose unknown
     int32_t m_lineCounts[kMaxDialogId]; // +0x0018  by dialog id, see LoadDialogData
     PageList m_list;                    // +0x0360
     int32_t m_types[kMaxTypes + 1];     // +0x9364  the enabled types

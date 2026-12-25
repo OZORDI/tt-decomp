@@ -25,6 +25,7 @@
 #include "pong_mover.hpp"
 
 #include "game/player/pong_player_internal.hpp"
+#include "game/match/match_score.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/data/gd_char_emotion.hpp"
 #include "game/pong_graphics_manager.hpp"
@@ -78,11 +79,6 @@ constexpr int kReflectionLod = 2;
 /** The byte +0x240 of g_pShell selects one, as in pongGetCurrentLevelIndex. @ 0x825C9F80 */
 const FXLConstant kSilhouetteColors[2] = {{1.0f, 1.0f, 1.0f, 1.0f}, {0.1f, 0.1f, 0.1f, 1.0f}};
 
-struct RenderObject {
-    uint8_t m_pad000[0x128];  // +0x000
-    int32_t m_playerIndex;    // +0x128
-};
-
 template <typename T>
 void DeleteAndClear(T*& object) {
     delete object;
@@ -133,7 +129,7 @@ pongCreature::~pongCreature() {
     for (float (*matrices)[16] : m_skinMatrices) {
         rage_free(matrices);
     }
-    FreeAndClear(m_unkFC);
+    FreeAndClear(m_pReservedMemory);
     DeleteAndClear(m_lookAtController);
     DeleteAndClear(m_lookAtDriver);
     FreeAndClear(m_blendShapeController);
@@ -304,7 +300,7 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
     m_blender->Reset();
 
-    m_mover->Reset(m_playerIndex == ((const RenderObject*)g_pMatchData)->m_playerIndex);
+    m_mover->Reset(m_playerIndex == static_cast<const MatchScore*>(g_pMatchData)->m_server);
 
     g_pGameData->m_pPlayerMatrices[m_playerIndex] =
         reinterpret_cast<const rage::cmMatrix34*>(&m_instance->m_matrix);
