@@ -408,17 +408,6 @@ struct pcrSwingSolver : rage::datBase {
  * and shared by all solvers. @ 0x82606970
  */
 struct SwingBallPath {
-    /** Nothing that uses these has been found. */
-    struct Unknown7B0 {
-        float   m_unk00 = 0.0f;             // +0x00
-        float   m_unk04 = 0.0f;             // +0x04
-        uint8_t m_unk08[3] = {};            // +0x08
-        alignas(16) vec3 m_unk10 = {};      // +0x10
-        alignas(16) vec3 m_unk20 = {};      // +0x20
-        alignas(16) vec3 m_unk30 = {};      // +0x30
-        float   m_unk40[4] = { 0.0f, 0.0f, 0.0f, 1.0f };    // +0x40
-    };
-
     int32_t  m_playerIndex = -1;     // +0x000
     int32_t  m_count = 0;            // +0x004
     int32_t  m_first = -1;           // +0x008  index of the first sample in the ball queue, -1 for none
@@ -428,7 +417,7 @@ struct SwingBallPath {
     float    m_unk794 = 0.0f;        // +0x794
     float    m_unk798 = 2.0f;        // +0x798
     float    m_unk79C[4] = {};       // +0x79C
-    Unknown7B0 m_unk7B0[3];          // +0x7B0
+    gdBallPredictSample m_unk7B0[3];  // +0x7B0  cleared once; nothing that uses them has been found
 
     SwingBallPath();                                                       // @ 0x820E8830
     void Refresh(const vec3* toCreature, int32_t playerIndex);             // @ 0x820E88F8

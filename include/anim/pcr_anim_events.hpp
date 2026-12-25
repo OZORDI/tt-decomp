@@ -14,6 +14,7 @@
 #include "game/data/xml_data_node.hpp"
 #include "game/data/xml_tree.hpp"
 #include "rage/at_map.hpp"
+#include "rage/const_string.hpp"
 #include "rage/data/resource_map.hpp"
 
 #include <cstdint>
@@ -165,7 +166,7 @@ struct pcrAnimObserved : xmlDataNode {
 
 /** One loaded event file (vtable @ 0x820283C4). */
 struct pcrAnimObserverHash {
-    char*    m_name = nullptr;       // +0x04
+    ConstString m_name;              // +0x04
     rage::atMap<const char*, pcrAnimObserved*> m_observedByClip;     // +0x08
     XmlTree  m_tree;                 // +0x10  owns the events
     xmlNode* m_root = nullptr;       // +0x20  the root of m_tree again; restored when a resource is loaded

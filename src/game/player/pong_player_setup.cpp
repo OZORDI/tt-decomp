@@ -117,7 +117,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     creature->m_animObserver->m_playerIndex = index;
     if (pongLookAtController* const lookAt = creature->m_lookAtController) {
         lookAt->m_reactions.m_playerIndex = index;
-        lookAt->m_driver->m_unk08 = index;
+        lookAt->m_driver->m_playerIndex = index;
         if (LookAtWanderer* const wanderer = lookAt->m_wanderer)
             wanderer->m_playerIndex = index;
     }

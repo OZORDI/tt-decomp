@@ -103,7 +103,7 @@ fragInst::fragInst() {
 
     const phMat44& identity = *reinterpret_cast<const phMat44*>(g_identityMatrix);
     m_startPosition = identity.row[3];
-    m_unkC0 = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
+    m_userData = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
     m_matrix = identity;
     m_viewRadius = 0.0f;
     m_viewCenter = identity.row[3];
@@ -125,12 +125,12 @@ fragInst::fragInst(const ResourceMap& map) : phInstBreakable(map) {
     FixupResourcePointer(&m_pType);
     FixupResourcePointer(&m_pTypeStub);
     m_packedEulers = 0;
-    m_unkC0 = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
+    m_userData = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
 }
 
 /** fragInst::~fragInst (pongCreatureInst_D470_p33) @ 0x8211D470 | size: 0x58 */
 fragInst::~fragInst() {
-    fragManager::Call(Manager()->m_onDestruct, m_unkC0);
+    fragManager::Call(Manager()->m_onDestruct, m_userData);
 }
 
 /**
@@ -146,7 +146,7 @@ bool fragInst::Add(bool checkMap) {
         }
     }
     m_flags |= kIsAdded;
-    fragManager::Call(Manager()->m_onAdd, m_unkC0);
+    fragManager::Call(Manager()->m_onAdd, m_userData);
     if (rage::GetType(this) != nullptr) {
         AddToLevel();
     }
@@ -198,7 +198,7 @@ void fragInst::Remove() {
         start.row[3] = m_startPosition;
         m_viewCenter = phTransformPoint(start, rage::GetType(this)->m_center);
     }
-    fragManager::Call(Manager()->m_onRemove, m_unkC0);
+    fragManager::Call(Manager()->m_onRemove, m_userData);
     if (m_levelIndex != kNotInLevel) {
         static_cast<phSimulator*>(g_phSimulatorPtr)->RemoveInstance(m_levelIndex);
     }
@@ -287,7 +287,7 @@ void fragInst::HasMoved() {
         Bound();
     m_viewRadius = bound->m_radiusAboutCentroid;
     m_viewCenter = phTransformPoint(m_matrix, bound->m_centroidOffset);
-    fragManager::Call(Manager()->m_onMove, m_unkC0);
+    fragManager::Call(Manager()->m_onMove, m_userData);
     PlaceParts();
 }
 
@@ -391,7 +391,7 @@ void fragInst::PoseWasChanged() {
             m_viewCenter = phTransformPoint(m_matrix, bound->m_centroidOffset);
         }
     }
-    fragManager::Call(Manager()->m_onMove, m_unkC0);
+    fragManager::Call(Manager()->m_onMove, m_userData);
     if (m_levelIndex == kNotInLevel) {
         return;
     }
