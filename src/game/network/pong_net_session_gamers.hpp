@@ -7,7 +7,9 @@
  */
 #pragma once
 
-#include "game/network/pong_net_message.hpp"
+#include "game/network/pong_gamer.hpp"
+#include "game/network/pong_net_connections.hpp"
+#include "game/network/pong_net_game_access.hpp"
 #include "rage/network/sn_session.hpp"
 
 class Gamer;
@@ -45,14 +47,66 @@ private:
     const rage::snSession* m_pSession;
 };
 
-/** Sends to all members of the first session. */
-void SendToMatchMembers(PongNetMessage& message);
-/** Sends to all members of the second session. */
-void SendToSpectatorMembers(PongNetMessage& message);
-/** Sends to the members of the second session that are not in the first one, too. */
-void SendToOtherSessionMembers(PongNetMessage& message);
+/**
+ * SendToMatchMembers<ForfeitMatchMessage> @ 0x823A8428 | size: 0x138
+ *
+ * Sends to all members of the first session. The original has a copy for every message class:
+ *   0x823A79A8  JoinSpectatorSessionMessage     0x823A8938  GamerUpdateMessage
+ *   0x823A7AE0  StartLobbyCountdownMessage      0x823A8BC0  LevelConfigMessage
+ *   0x823A7CC8  CancelLobbyCountdownMessage     0x823A8F98  GamerReadyMessage
+ *   0x823A86B0  LeaveSpectatorSessionMessage    0x823A9220  MatchScoreMessage
+ */
+template <class Message>
+void SendToMatchMembers(Message& message);
+/**
+ * SendToSpectatorMembers<SpectatorQuitMessage> @ 0x823A7EB0 | size: 0x13C
+ *
+ * Sends to all members of the second session.
+ */
+template <class Message>
+void SendToSpectatorMembers(Message& message);
+/**
+ * SendToOtherSessionMembers<LeaveSpectatorSessionMessage> @ 0x823A87E8 | size: 0x150
+ *
+ * Sends to the members of the second session that are not in the first one, too. The other copies:
+ *   0x823A7FF0  TournamentCompleteMessage       0x823A8CF8  LevelConfigMessage
+ *   0x823A8560  ForfeitMatchMessage             0x823A90D0  GamerReadyMessage
+ *   0x823A8A70  GamerUpdateMessage              0x823A9358  MatchScoreMessage
+ */
+template <class Message>
+void SendToOtherSessionMembers(Message& message);
+
+/** Sends to all members of a session. Inlined in the original. */
+template <class Message>
+void SendToMembers(const rage::snSession* session, Message& message) {
+    for (Gamer* const gamer : SessionGamers(session)) {
+        SendReliableMessage(FindGamerConnection(gamer), message);
+    }
+}
+
+template <class Message>
+void SendToMatchMembers(Message& message) {
+    SendToMembers(GetSession(0), message);
+}
+
+template <class Message>
+void SendToSpectatorMembers(Message& message) {
+    SendToMembers(GetSession(1), message);
+}
+
+template <class Message>
+void SendToOtherSessionMembers(Message& message) {
+    const rage::snSession* const match = GetSession(0);
+    for (Gamer* const gamer : SessionGamers(GetSession(1))) {
+        if (!match->HasMember(gamer->GetId())) {
+            SendReliableMessage(FindGamerConnection(gamer), message);
+        }
+    }
+}
+
 /** Sends to all members of both sessions, to everybody once. */
-inline void SendToAllMembers(PongNetMessage& message) {
+template <class Message>
+void SendToAllMembers(Message& message) {
     SendToMatchMembers(message);
     SendToOtherSessionMembers(message);
 }

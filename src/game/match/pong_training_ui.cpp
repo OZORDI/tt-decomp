@@ -23,7 +23,6 @@ extern int g_trainingPopUpVersion;              // @ 0x82606538  "TrainingPopUp"
 /** pongTrainingUIContext::~pongTrainingUIContext @ 0x82307080 | size: 0xA0 */
 pongTrainingUIContext::~pongTrainingUIContext() {
     delete m_pHud;
-    m_pHud = nullptr;
 }
 
 /** pongTrainingUIContext::OnActivate @ 0x82307120 | size: 0x60 */
@@ -120,7 +119,9 @@ void pongTrainingUIState::onCreate(void* argument) {
 
 /** pongTrainingUIState::onDestroy @ 0x823075A8 | size: 0x7C */
 void pongTrainingUIState::onDestroy() {
-    DestroyContext(m_pContext);
+    m_pContext->Deactivate();
+    delete m_pContext;
+    m_pContext = nullptr;
 }
 
 /** pongTrainingUIState::onEnterState @ 0x82307628 | size: 0x100 */

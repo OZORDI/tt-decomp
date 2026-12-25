@@ -74,22 +74,6 @@ bool SpectatorNetworkClient::IsConnected(SpectatorNetworkClient* client, int con
     return connection == client->m_connection || client->m_spectators.Find(connection) >= 0;
 }
 
-/*
- * Copies of SpectatorNetworkClient::SendToSpectators in the original that are not inlined:
- *   0x823CDE70  UserRequestReplayMessage    0x823CE360  SpectatorQuitMessage
- *   0x823CE4A8  InternalMessageRelay
- */
-void SpectatorNetworkClient::SendToSpectators(PongNetMessage& message, int flags) {
-    for (int i = 0; i < m_spectators.m_count; ++i) {
-        if (!m_spectators.IsReady(i))
-            continue;
-        // Unlike SinglesNetworkClient it looks up the connection a second time.
-        const int connection = pongnet::GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
-        if (connection != kNoConnection)
-            pongnet::SendMessage(connection, message, flags);
-    }
-}
-
 void SpectatorNetworkClient::ForgetMatchData() {
     m_matchDataKind = 0;
     m_matchData.Clear();
@@ -162,7 +146,7 @@ void SpectatorNetworkClient::RequestMatchData() {
     message->m_time = pongnet::GetFrameTime();
     uint16_t sequence;   // not set without a connection
     if (m_connection != kNoConnection) {
-        pongnet::SendMessage(m_connection, *message, kSendReliable, &sequence);
+        SendMessage(m_connection, *message, kSendReliable, &sequence);
     }
     m_matchDataSync.m_state = netMatchDataSync::kRequested;
     m_matchDataSync.m_requestTime = pongnet::GetMainClock()->GetTime();
@@ -255,7 +239,7 @@ void SpectatorNetworkClient::SendDataRequest(int32_t dataId) {
     message->m_dataId = static_cast<int16_t>(dataId);
     message->m_time = pongnet::GetFrameTime();
     if (m_connection != kNoConnection) {
-        pongnet::SendMessage(m_connection, *message, kSendReliable | kSendNow);
+        SendMessage(m_connection, *message, kSendReliable | kSendNow);
     }
 }
 
@@ -265,7 +249,7 @@ void SpectatorNetworkClient::Leave() {
     }
     // The original does not set the time of the message.
     const PooledMessage<RemoveSpectatorMessage> message;
-    pongnet::SendMessage(m_connection, *message, kSendReliable);
+    SendMessage(m_connection, *message, kSendReliable);
     pongnet::GetMainClock()->m_peer.Reset();
     m_isSpectating = false;
     m_connection = kNoConnection;
@@ -281,7 +265,7 @@ bool SpectatorNetworkClient::OnEvent(const pongGameEvent& event) {
         SendDataRequest(event.GetArgument());
         break;
     case msgNet::kSendQueryResponse:
-        pongnet::SendRequestedData(m_dataRequests);
+        pongnet::SendRequestedData(*this, m_dataRequests);
         break;
     case msgNet::kExitingSpectatorMode:
         Leave();

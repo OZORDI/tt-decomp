@@ -31,6 +31,8 @@ public:
     enum { kDrillCount = 11 };
     enum DrillResult { RESULT_NONE = 0, RESULT_PASSED = 1, RESULT_FAILED = 2 };
 
+    /** Inlined in gmLogicNode::Initialize. The fourth component of the position is not set. */
+    gmLogicSwingPractice() { m_playerPosition[0] = m_playerPosition[1] = m_playerPosition[2] = 0.0f; }
     ~gmLogicSwingPractice() override;                       // [0]  @ 0x82101F80, body 0x82101FD0
     void CreateStates(void* argument) override;                           // [8]  @ 0x821020D8
     void onReset() override;                                // [10] @ 0x82102A58
@@ -55,23 +57,23 @@ public:
     /** Whether the drill is over. Without a drill it always is, and counts as passed. */
     bool IsDrillFinished(uint8_t* pPassed) const;
 
-    XmlTree m_tuning;                    // +0x18
-    pongTrainingDrill* m_pDrills[kDrillCount];      // +0x28  by pongDrillType
-    int32_t m_drill;                                // +0x54  a pongDrillType, -1 = none
-    bool    m_showsTarget;                          // +0x58
-    bool    m_isPlayerMoved;                        // +0x59  to m_playerPosition before each ball
-    float   m_aimDelay;                             // +0x5C  seconds; of the current drill
-    float   m_postPointDelay;                       // +0x60
+    XmlTree m_tuning;                               // +0x18
+    pongTrainingDrill* m_pDrills[kDrillCount] = {}; // +0x28  by pongDrillType
+    int32_t m_drill = -1;                           // +0x54  a pongDrillType, -1 = none
+    bool    m_showsTarget = false;                  // +0x58
+    bool    m_isPlayerMoved = false;                // +0x59  to m_playerPosition before each ball
+    float   m_aimDelay = 0.0f;                      // +0x5C  seconds; of the current drill
+    float   m_postPointDelay = 0.0f;                // +0x60
     alignas(16) float m_playerPosition[4];          // +0x70  the middle of his area
-    float   m_unk80;                                // +0x80  0.1
-    float   m_unk84;                                // +0x84  0.2
-    bool    m_unk88;                                // +0x88  true
-    bool    m_unk89;                                // +0x89
-    float   m_unk8C;                                // +0x8C
-    float   m_unk90;                                // +0x90
-    gmBallRobot*      m_pRobot;                     // +0x94
-    gmPracticeTarget* m_pTarget;                    // +0x98
-    bool    m_keepsDrill;                           // +0x9C  the drill starts again without the menu
+    float   m_unk80 = 0.0f;                         // +0x80  0.1
+    float   m_unk84 = 0.0f;                         // +0x84  0.2
+    bool    m_unk88 = false;                        // +0x88  true
+    bool    m_unk89 = false;                        // +0x89
+    float   m_unk8C = 0.0f;                         // +0x8C
+    float   m_unk90 = 0.0f;                         // +0x90
+    gmBallRobot*      m_pRobot = nullptr;           // +0x94
+    gmPracticeTarget* m_pTarget = nullptr;          // +0x98
+    bool    m_keepsDrill = false;                   // +0x9C  the drill starts again without the menu
 
 private:
     class stateBase;
