@@ -89,10 +89,12 @@ class Converter:
         if is_resource and root_of(path) is None:
             self.missing[path.split("/")[-3] if path.count("/") > 2 else path] += 1
             return None
-        if self.wanted and not any(all(part in path for part in w.split("/")) for w in self.wanted):
-            self.count["not asked for"] += 1
-            return self.store.files.get(path)                   # the loader compares version and layouts itself
         source = hashlib.sha256(stored).hexdigest()
+        if self.wanted and not any(all(part in path for part in w.split("/")) for w in self.wanted):
+            # One outdated file would make the game refuse the whole archive, so what was there is converted again.
+            if path not in self.store.files or self.is_new(path, source):
+                self.count["not asked for"] += 1
+                return self.store.files.get(path)
         if self.is_new(path, source):
             self.count["not changed"] += 1
             return self.store.files[path]
