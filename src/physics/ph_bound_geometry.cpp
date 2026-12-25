@@ -61,7 +61,7 @@ static uint32_t ArraySize(uint32_t count, uint32_t elementSize) {
  */
 void phBoundGeometry::Allocate(uint32_t vertexCount, uint8_t materialCount, uint32_t polygonCount) {
     m_vertexCount = vertexCount;
-    m_polygonCount = polygonCount;
+    m_NumPolygons = polygonCount;
     m_materialCount = materialCount;
     const uint32_t polygons = phHeap_Allocate(ArraySize(polygonCount, sizeof(phPolygonLayout)));
     if (polygons != 0) {
@@ -70,7 +70,7 @@ void phBoundGeometry::Allocate(uint32_t vertexCount, uint8_t materialCount, uint
         }
     }
     m_pPolygons = polygons;
-    m_pWorldPolygons = phHeap_Allocate(ArraySize(m_polygonCount, sizeof(phPolygonLayout)));
+    m_pWorldPolygons = phHeap_Allocate(ArraySize(m_NumPolygons, sizeof(phPolygonLayout)));
     m_pVertices = phHeap_Allocate(ArraySize((m_vertexCount + 3) & ~3u, sizeof(phVec4)));
     m_pWorldVertices = phHeap_Allocate(ArraySize((m_vertexCount + 3) & ~3u, sizeof(phVec4)));
     m_pMaterials = phHeap_Allocate(m_materialCount * sizeof(uint32_t));
@@ -99,7 +99,7 @@ void phBoundPolyhedron::Copy(const phBound* other) {
 /** Slot 34 @ 0x822941D0 | size: 0x15C. Makes this mesh a copy with arrays of its own. */
 void phBoundGeometry::Copy(const phBound* other) {
     const phBoundGeometry* source = static_cast<const phBoundGeometry*>(other);
-    Allocate(source->m_vertexCount, static_cast<uint8_t>(source->GetMaterialCount()), source->m_polygonCount);
+    Allocate(source->m_vertexCount, static_cast<uint8_t>(source->GetMaterialCount()), source->m_NumPolygons);
 
     // The world copies are lost here: the fields below point to those of `other`.
     const uint32_t vertices = m_pVertices;
@@ -123,7 +123,7 @@ float phBoundPolyhedron::GetVolume() const {
     const phVec4* vertices = phGuestPtr<const phVec4>(m_pVertices);
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(m_pPolygons);
     float sum = 0.0f;
-    for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
+    for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
         const phPolygonLayout& polygon = polygons[i];
         const phVec4& v = vertices[polygon.m_vertex[0]];
         const float height = polygon.m_normal[0] * v.x + polygon.m_normal[1] * v.y + polygon.m_normal[2] * v.z;
@@ -150,7 +150,7 @@ const rage::phMaterial* phBoundGeometry::GetMaterialFromPartIndex(int partIndex,
  * material; without one, 0 if there is a single material, else -1.
  */
 int phBoundGeometry::GetMaterialIndexFromPartIndex(int partIndex, int /*component*/) const {
-    const int polygonCount = static_cast<int>(m_polygonCount);
+    const int polygonCount = static_cast<int>(m_NumPolygons);
     if (partIndex < polygonCount && partIndex >= 0) {
         return phPolygon_GetMaterialIndex(&phGuestPtr<const phPolygonLayout>(m_pPolygons)[partIndex]);
     }
@@ -278,7 +278,7 @@ static bool HasOpenEdge(const phPolygonLayout& polygon) {
 void phBoundPolyhedron::CalculateCenter(phVec4* outCenter) const {
     const phPolygonLayout* polygons = phGuestPtr<phPolygonLayout>(m_pPolygons);
     const phVec4* vertices = phGuestPtr<phVec4>(m_pVertices);
-    const int count = static_cast<int>(m_polygonCount);
+    const int count = static_cast<int>(m_NumPolygons);
 
     bool isOpen = false;
     for (int i = 0; i < count && !isOpen; i += 2) {
@@ -317,7 +317,7 @@ struct PolygonUse {
  * with more than two polygons is reported with the name of the bound's file.
  */
 void phBoundGeometry::FindNeighbors(const char* fileName) {
-    if (m_polygonCount == 0) {
+    if (m_NumPolygons == 0) {
         return;
     }
     phPolygonLayout* polygons = phGuestPtr<phPolygonLayout>(m_pPolygons);
@@ -325,7 +325,7 @@ void phBoundGeometry::FindNeighbors(const char* fileName) {
     uint32_t* usesOfVertex = static_cast<uint32_t*>(rage_Alloc(ArraySize(m_vertexCount, sizeof(uint32_t))));
     memset(usesOfVertex, 0, m_vertexCount * sizeof(uint32_t));
 
-    for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
+    for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
         phPolygonLayout& polygon = polygons[i];
         polygon.m_neighbor[0] = 0xFFFF;
         polygon.m_neighbor[1] = 0xFFFF;
@@ -342,7 +342,7 @@ void phBoundGeometry::FindNeighbors(const char* fileName) {
         }
     }
 
-    for (uint32_t i = 0; i < m_polygonCount - 1; i++) {
+    for (uint32_t i = 0; i < m_NumPolygons - 1; i++) {
         phPolygonLayout& polygon = polygons[i];
         const int count = polygon.m_vertex[3] != 0 ? 4 : 3;
         for (int j = 0; j < count; j++) {

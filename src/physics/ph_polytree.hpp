@@ -662,7 +662,7 @@ template <class Tree> struct phPolytreeCode {
         bound->m_pTree = phGuestAddress(tree);
         phPolytree_Configure(tree, indexCount, maxHeight, maxPerCell, maxDuplication);
         tree->m_pBound = phGuestAddress(bound);
-        tree->m_polygonCount = static_cast<int32_t>(bound->m_polygonCount);
+        tree->m_polygonCount = static_cast<int32_t>(bound->m_NumPolygons);
         tree->m_vertexCount = static_cast<int32_t>(bound->m_vertexCount);
         tree->m_boxMin = *boxMin;
         tree->m_boxMax = *boxMax;

@@ -178,7 +178,7 @@ static int FindNearestPolygon(const phBoundGeometry* bound, const phVec4& point)
     float leastDistance = FLT_MAX;
     int nearest = -1;
     int nearestSide = -1;
-    for (int i = 0; i < static_cast<int>(bound->m_polygonCount); i++) {
+    for (int i = 0; i < static_cast<int>(bound->m_NumPolygons); i++) {
         const phPolygonLayout& polygon = polygons[i];
         const int sideCount = polygon.m_vertex[3] != 0 ? 4 : 3;
         for (int side = 0; side < sideCount; side++) {
