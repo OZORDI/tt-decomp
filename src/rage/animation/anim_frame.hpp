@@ -23,8 +23,8 @@ struct QuatPose;
 
 namespace rage {
 struct ResourceMap;
-}
 class fiBaseTokenizer;
+}
 struct fiStream;
 
 /** The dofs of a frame, which owns them; an atArray of owning pointers in the original. */
@@ -137,10 +137,10 @@ struct crBoneData {
     crBoneData();  // @ 0x8214D620
 
     /** Read the bone with its children from a file of that version. Names from their debug texts. @ 0x8214D6E8 */
-    bool Load_v100(fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex);
-    bool Load_v101(fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex);  // @ 0x8214DAA0
+    bool Load_v100(rage::fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex);
+    bool Load_v101(rage::fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex);  // @ 0x8214DAA0
     /** The name follows the other two. @ 0x8214DFE0 */
-    bool Load_v104(fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex);
+    bool Load_v104(rage::fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex);
 
     const char* m_name;                // +0x00
     uint32_t    m_flags;               // +0x04  also AnimBoneDofFlags

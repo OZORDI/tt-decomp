@@ -293,7 +293,7 @@ void fragCacheEntry::StartContinuousEvents() {
 // ── Collisions of the object with itself ────────────────────────────────────
 
 /** Adds a pair of parts. Inlined in the original. */
-void phArticulatedCollider::SetPartsCanCollide(int partA, int partB) {
+inline void phArticulatedCollider::SetPartsCanCollide(int partA, int partB) {
     int count = 0;
     while (count < m_selfCollisionA.m_count && m_selfCollisionA[count] != -1) {
         const int a = m_selfCollisionA[count];
