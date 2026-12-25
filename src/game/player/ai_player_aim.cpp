@@ -212,8 +212,8 @@ void aiPlayer::CorrectAim() {
     const int32_t slot = m_pPlayer->m_inputSlotIdx;
     const vec3 target = ShotEntry(slot)->m_worldTargetPos;
     const float scale = m_isAimHeld ? 0.975f : m_aimsNearEdge ? 0.985f : 0.98f;
-    const float beyondX = -__builtin_fmaf(TableDims()->m_extentX * 0.5f, scale, -std::fabs(target.x));
-    const float beyondZ = -__builtin_fmaf(TableDims()->m_extentZ * 0.5f, scale, -std::fabs(target.z));
+    const float beyondX = std::fabs(target.x) - TableDims()->m_extentX * 0.5f * scale;
+    const float beyondZ = std::fabs(target.z) - TableDims()->m_extentZ * 0.5f * scale;
     const float beyondNet = std::fabs(target.z) - m_minNetDistance;
     if (!m_isAimHeld) {
         const auto* tracker = m_pPlayer->m_pShotTarget;
@@ -237,7 +237,7 @@ void aiPlayer::CorrectAim() {
             return;
         if (!m_pPlayer->m_isAimingSwing)
             return;
-        m_aimHoldTime = g_timeManager.m_realFrameTime + m_aimHoldTime;
+        m_aimHoldTime += g_timeManager.m_realFrameTime;
         if (!(m_aimHoldTime > m_aimHoldLimit))
             return;
         if (m_isShortShotPlanned || ShotEntry(slot)->m_isAimPushed) {
@@ -289,7 +289,7 @@ void aiSpin::Choose() {
             m_useNegativeY = 1;
         else if (random <= negativeX + negativeY + positiveY)
             m_useNegativeX = 1;
-        else if (random <= __builtin_fmaf(scale, m_chancePositiveX, negativeX) + negativeY + positiveY)
+        else if (random <= scale * m_chancePositiveX + negativeX + negativeY + positiveY)
             m_usePositiveX = 1;
         else
             m_usePositiveY = 1;
