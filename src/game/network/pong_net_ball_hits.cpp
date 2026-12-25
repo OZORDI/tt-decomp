@@ -4,6 +4,7 @@
  */
 #include "game/player/pong_blender.hpp"
 #include "anim/pcr_serve_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 
@@ -181,7 +182,7 @@ netBallHitRecord* NetBallHitManager::CreateRecord(int playerIndex) {
     }
     record->m_time = GetGameTime();
     record->m_playerIndex = playerIndex;
-    record->m_hit = g_ballHitData[playerIndex].m_hit;
+    record->m_hit = g_playerShots[playerIndex].m_hit.SentData();
     return record;
 }
 

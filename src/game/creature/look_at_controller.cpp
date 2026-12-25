@@ -28,7 +28,6 @@ extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
 
 extern void*       g_pPlayerMgr;                 // @ 0x82606430
 extern pongBallInstance** g_gameBallStatePtr;    // @ 0x8271A2F4  points to a pointer to the ball
-extern uint8_t     g_ballHitData[];              // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t    g_frameNumber;                // @ 0x825CAEE0  number of the update
 extern uint32_t    g_locomotionRngState[2];      // @ 0x825CA2B8  value, carry
 sysParam g_optionDebugHeadIk("debugheadik");  // @ 0x825C9FBC
@@ -361,7 +360,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
     case msgPlyr::kSwingAnimSwing:
         if (IsForPlayer(message, m_playerIndex)) {
             const int hitter = message->GetPlayerID();
-            switch (reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[hitter].m_hit.m_hitZone) {
+            switch (g_playerShots[hitter].m_hit.m_hitZone) {
             case 2:   // forehand lunge
             case 3:   // forehand far lunge
             case 4:   // forehand slam

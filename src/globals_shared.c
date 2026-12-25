@@ -2,15 +2,11 @@
  * globals_shared.c - Globals that several areas share
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Initial values are those of the executable's image. Where the sources know
- * one object by several names, TT_SAME_OBJECT gives every name the same
- * storage, so a write through one name is seen through the others.
+ * Initial values are those of the executable's image.
  */
 
 #include <stddef.h>
 #include <stdint.h>
-
-#include "platform/symbol_alias.h"
 
 #define TT_ALIGN16 __attribute__((aligned(16)))
 
@@ -32,8 +28,6 @@ float g_blendCurveOffset = 0.01f;  // @ 0x825C8078
 float g_swingSlotGridDefault = 0.001f;  // @ 0x825CAF7C
 TT_ALIGN16 float g_gravity[4] = {0.0f, -9.8f, 0.0f, 0.0f};      // @ 0x825CBCE0  gravity, set by a static initialiser
 float g_inputScoreByPlayer[2] = {0};  // @ 0x825EAB40
-TT_ALIGN16 uint8_t g_ballHitData[2 * (0x190 + 4 * sizeof(void*))] = {0};  // @ 0x8261A3D0  hit record per player
-TT_SAME_OBJECT(g_playerShots, g_ballHitData);
 void* g_phSimulatorPtr = NULL;  // @ 0x825F5BD0
 uint32_t g_pairBroadphaseScratch[0x42B8 / 4] = {
     [0x1088] = 0x3F800000u, [0x108D] = 0x3F800000u, [0x1092] = 0x3F800000u, [0x1098] = 0x3F800000u, [0x109D] = 0x3F800000u, [0x10A2] = 0x3F800000u,
@@ -127,7 +121,6 @@ int32_t g_unlocksHudVersion = 0;  // @ 0x82606554
 void* g_flashCommandHandler = NULL;  // @ 0x826066D4
 void* g_pHudDialog = NULL;  // @ 0x82606628
 void* g_pStatsContext = NULL;  // @ 0x8260662C
-uint8_t g_bServeMeterLeft = 0;  // @ 0x8261A4D7
 void* g_pAudioManager = NULL;    // @ 0x82606410  sound manager
 uint32_t g_assetManager[0x608 / 4] = {[0x604 / 4] = 1};  // @ 0x825D0080  fiAssetManager: 4 roots and 8 folders of 0x80 bytes, folder depth, number of roots
 TT_ALIGN16 uint32_t g_zeroVector[4] = {0};  // @ 0x8261A0C0

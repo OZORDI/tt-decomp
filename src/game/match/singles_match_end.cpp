@@ -4,6 +4,7 @@
  */
 
 #include "singles_match_states.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <algorithm>
 
@@ -236,9 +237,9 @@ void gmLogicSinglesMatch::statePostMatch::onEnterState(int /*previousState*/) {
     if (!g_pCutScenePlayer->m_isPlaying) {
         Send(msgCS::kPlayCSPostMatchUI, kEventSendNow);
     }
-    for (netPlayerHitRecord& record : g_ballHitData) {
-        record.m_isLockingEnabled = false;
-        record.m_isLocked = true;
+    for (pongBallHit& shot : g_playerShots) {
+        shot.m_hit.m_isLockingEnabled = false;
+        shot.m_hit.m_isLocked = true;
     }
 }
 

@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/network/pong_net_game_access.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include "game/creature/pong_creature.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -205,8 +206,8 @@ pongPlayer* GetPlayer(int playerIndex) {
     return PlayerOfSlot(GetPlayerManager()->m_slotPlayers[playerIndex]);
 }
 
-netPlayerHitRecord& PlayerHitRecord(const pongPlayer* player) {
-    return g_ballHitData[PlayerIndex(player)];
+pongBallHit& GetShot(const pongPlayer* player) {
+    return g_playerShots[PlayerIndex(player)];
 }
 
 pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
