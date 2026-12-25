@@ -507,10 +507,8 @@ void PongNetRoundRobinCoordinator::OnSpectatorForfeit(Gamer* gamer) {
 
 /** PongNetRoundRobinCoordinator::UpdateInternalRequest @ 0x823A3940 | size: 0x2F4 */
 void PongNetRoundRobinCoordinator::UpdateInternalRequest(uint32_t now) {
-    if (m_pInternalRequest != nullptr) {
-        UpdateSpectateRequest(m_pInternalRequest, SpectateKind::kInternal,
-                              &m_pData->m_matches[m_pInternalRequest->m_match], now);
-    }
+    UpdateSpectateRequest(m_pInternalRequest, SpectateKind::kInternal, &m_pData->m_matches[m_pInternalRequest->m_match],
+                          now);
 }
 
 /** PongNetRoundRobinCoordinator::UpdateExternalRequest @ 0x823A32E0 | size: 0x528 */
