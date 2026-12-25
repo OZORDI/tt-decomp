@@ -10,7 +10,7 @@
 #include "game/data/xml_node_types.hpp"
 #include "game/match/render_thread.hpp"
 #include "game/screen_capture.hpp"
-#include "graphics/host_window.hpp"
+#include "platform/host_window.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"

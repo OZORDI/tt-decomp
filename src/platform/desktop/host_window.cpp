@@ -3,8 +3,11 @@
  *
  * Not part of the original game: there the console's Direct3D owns the screen.
  */
+#include "platform/platform.h"
 
-#include "graphics/host_window.hpp"
+#if TT_PLATFORM_DESKTOP
+
+#include "platform/host_window.hpp"
 #include "platform/host_ball_test.hpp"
 
 #include <atomic>
@@ -114,3 +117,5 @@ void hostWindow_FinishFrame() {
 void hostWindow_Clear() {
     s_mustClear = true;
 }
+
+#endif

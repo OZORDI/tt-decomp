@@ -31,7 +31,7 @@ void phBoundOctree::FreeRoot(phPolytreeCell* root) {
     phOctree::FreeChildren(root);
 }
 
-/** @ 0x82297220 | size: 0x78. The deleting destructor is @ 0x8229B6F8 | size: 0xA4, also for arrays. */
+/** phBoundOctree::~phBoundOctree @ 0x82297220, deleting destructor @ 0x8229B6F8 (also for arrays) | size: 0x78 */
 phBoundOctree::~phBoundOctree() {
     Code::FreeTree(this);
 }

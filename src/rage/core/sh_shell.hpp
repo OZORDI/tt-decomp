@@ -37,7 +37,7 @@ public:
         kEnd = 1,       // shEnd: leaves the main loop
     };
 
-    shShell();                                          // part of 0x822BC2D0
+    shShell() = default;                                // inlined in the original
     ~shShell() override;                                // part of 0x822BC3D8
 
     void Start(void* params) override;                  // [1]  @ 0x82228F30
