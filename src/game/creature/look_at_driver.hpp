@@ -82,7 +82,7 @@ struct pongLookAtDriver {
     virtual void UpdateWeight(float speed, float outWeight, float inWeight);  // [20] @ 0x820C9EC0
 
     int32_t  m_type;            // +0x04  Type
-    uint32_t m_unk08;           // +0x08
+    uint32_t m_playerIndex;     // +0x08
     bool     m_isActive;        // +0x0C
     float    m_weight;          // +0x10  0: the pose is left alone, 1: full effect
     bool     m_isFadingIn;      // +0x14

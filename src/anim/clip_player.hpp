@@ -13,7 +13,7 @@
 
 /** Loops one clip; also the entry of a face clip list. Times are fractions of the clip's length. */
 struct ClipPlayer {
-    uint32_t  m_unk00;       // +0x00
+    uint32_t  m_flags;       // +0x00
     float     m_rate;        // +0x04
     float     m_fadeIn;      // +0x08
     float     m_fadeOut;     // +0x0C

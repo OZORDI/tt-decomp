@@ -66,8 +66,8 @@ void SetTextureHeader(D3DResource& texture, uint32_t width, uint32_t height, uin
     }
     texture.m_common = kTexture << 16 | 1;
     texture.m_fence = 0;
-    texture.m_unk08[0] = 0;
-    texture.m_unk08[1] = 0;
+    texture.m_baseFlush = 0;
+    texture.m_mipFlush = 0;
     TextureWords words(texture);
     words.m_word0 = 2;    // this is a texture
     words.m_word1 = 0;
@@ -149,7 +149,7 @@ void XGSetVertexBufferHeader(uint32_t length, uint32_t usage, uint32_t /*pool*/,
     const uint32_t kUsageWithoutLock = 4;    // sets the same mark that the game sets for its own memory
     pBuffer->m_common = kVertexBuffer << 16 | 1 | ((usage & kUsageWithoutLock) != 0 ? 0x40000000u : 0);
     pBuffer->m_fence = 0;
-    pBuffer->m_unk08 = 0xFFFF0000;
+    pBuffer->m_baseFlush = 0xFFFF0000;
     pBuffer->m_address = baseOffset | 3;
     pBuffer->m_size = (length & 0x3FFFFFC) | 2;
 }

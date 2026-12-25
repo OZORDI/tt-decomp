@@ -83,7 +83,7 @@ float pongMover_GetMaxSpeed(const pongMover* mover) {
  */
 float pongMover_GetMaxAcceleration(const pongMover* mover) {
     const uint32_t player = mover->m_playerIndex;
-    const float limit = mover->m_usesSpeedUpAcceleration ? Limits().m_maxMoveAccel : Limits().m_unk60;
+    const float limit = mover->m_usesSpeedUpAcceleration ? Limits().m_maxMoveAccel : Limits().m_maxMoveAccelNoSpeedUp;
     if (IgnoresStats(player))
         return limit;
     return Attributes(player).m_footwork * limit;
