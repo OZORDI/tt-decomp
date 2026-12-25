@@ -18,6 +18,7 @@
 #include "graphics/d3d_device.hpp"
 #include "platform/host_heap.h"
 #include "platform/host_log.h"
+#include "platform/metal_backend.hpp"
 #include "platform/xenon_format.hpp"
 #include "xam/xapi.h"
 
@@ -221,6 +222,8 @@ void D3DDevice_SetViewport(D3DDevice* pDevice, const D3DVIEWPORT9* pViewport) {
     viewport.m_width = std::min(viewport.m_width, size.m_width - viewport.m_x);
     viewport.m_height = std::min(viewport.m_height, size.m_height - viewport.m_y);
     pDevice->m_viewport = viewport;
+    metalBackend_SetViewport(viewport.m_x, viewport.m_y, viewport.m_width, viewport.m_height,
+                             viewport.m_minZ, viewport.m_maxZ);
 }
 
 /** @ 0x82356290 — the first target also sets the viewport to its size. */
@@ -364,18 +367,28 @@ void D3DDevice_BeginExport(D3DDevice* /*pDevice*/, uint32_t /*flags*/, D3DBuffer
 /** @ 0x823533C8 */
 void D3DDevice_EndExport(D3DDevice* /*pDevice*/, uint32_t /*flags*/, D3DBuffer* /*pBuffer*/) {}
 
-/** @ 0x8235CFD8 */
-void D3DDevice_Clear(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const void* /*pRect*/, const float* /*pColor*/,
-                     float /*depth*/, uint32_t /*stencil*/) {
-    HOST_NOT_IMPLEMENTED("clearing a target");
+/** @ 0x8235CFD8 — forwards clear color/depth/stencil to the Metal backend. */
+void D3DDevice_Clear(D3DDevice* /*pDevice*/, uint32_t flags, const void* /*pRect*/, const float* pColor,
+                     float depth, uint32_t stencil) {
+    if ((flags & 0xFu) != 0 && pColor != nullptr) {
+        metalBackend_SetClearColor(pColor[0], pColor[1], pColor[2], pColor[3]);
+        metalBackend_RequestClear();
+    }
+    if ((flags & 0x30u) != 0) {
+        metalBackend_SetClearDepthStencil(depth, stencil);
+    }
 }
 
-/** @ 0x8235DD08 */
+/** @ 0x8235DD08 — forwards front-buffer clear parameters to the Metal backend. */
 void D3DDevice_Resolve(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const void* /*pSourceRect*/,
                        D3DResource* /*pTexture*/, const void* /*pDestPoint*/, uint32_t /*level*/, uint32_t /*face*/,
-                       const float* /*pClearColor*/, float /*clearZ*/, uint32_t /*clearStencil*/,
+                       const float* pClearColor, float clearZ, uint32_t clearStencil,
                        const void* /*pParameters*/) {
-    HOST_NOT_IMPLEMENTED("copying a target to a texture");
+    if (pClearColor != nullptr) {
+        metalBackend_SetClearColor(pClearColor[0], pClearColor[1], pClearColor[2], pClearColor[3]);
+        metalBackend_RequestClear();
+    }
+    metalBackend_SetClearDepthStencil(clearZ, clearStencil);
 }
 
 /** @ 0x8235C038 */
@@ -415,10 +428,10 @@ void D3DDevice_SynchronizeToPresentationInterval(D3DDevice* /*pDevice*/) {
     AddNanoseconds(&s_state.m_nextVerticalBlank, 1000000000 / 60);
 }
 
-/** The frame ends, but no picture appears. The window stays black, see host_window.cpp. @ 0x8235B750 */
+/** The frame ends and is marked ready for presentation on the Metal layer. @ 0x8235B750 */
 void D3DDevice_Swap(D3DDevice* pDevice, D3DResource* /*pFrontBuffer*/, const void* /*pParameters*/) {
-    HOST_NOT_IMPLEMENTED("showing the picture");
     ++pDevice->m_currentFence;
+    metalBackend_MarkFrameReady();
 }
 
 /** @ 0x8235BDC0 */

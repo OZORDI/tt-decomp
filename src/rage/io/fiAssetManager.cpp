@@ -212,6 +212,11 @@ void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder) {
 extern "C" fiStreamBuf* fiStreamBuf_OpenAll(fiAssetManager* manager, const char* name,
                                             const char* extension, int /*unused*/, bool isReadOnly) {
     fiStreamBuf* stream = nullptr;
+    if (manager->m_rootCount == 0 || !IsRelative(name)) {
+        char path[0x100];
+        fiAssetManager_BuildPath(manager, path, sizeof(path), name, extension, 0);
+        return fiStream_Open(path, isReadOnly);
+    }
     for (int i = 0; i < manager->m_rootCount && stream == nullptr; ++i) {
         char path[0x100];
         fiAssetManager_BuildPath(manager, path, sizeof(path), name, extension, i);

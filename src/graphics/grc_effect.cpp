@@ -128,6 +128,12 @@ FXLHANDLE grcEffect::LookupGlobalVar(const char* pName, bool isRequired) {
 
 /** grcEffect::LookupVar @ 0x8215A368 | size: 0x68 */
 FXLHANDLE grcEffect::LookupVar(const char* pName, bool isRequired) const {
+    if (m_pEffect == nullptr) {
+        if (isRequired) {
+            rage_DebugLog("LookupVar(%s) failed: effect not loaded.", pName);
+        }
+        return 0;
+    }
     const FXLHANDLE var = FXLEffect_GetParameterHandle(m_pEffect, pName);
     if (isRequired && var == 0) {
         rage_DebugLog("LookupVar(%s) failed on required variable.", pName);
@@ -137,6 +143,12 @@ FXLHANDLE grcEffect::LookupVar(const char* pName, bool isRequired) const {
 
 /** grcEffect::LookupTechnique @ 0x8215ADD0 | size: 0xC0 */
 FXLHANDLE grcEffect::LookupTechnique(const char* pName, bool isRequired) const {
+    if (m_pEffect == nullptr) {
+        if (isRequired) {
+            rage_DebugLog("LookupTechnique(%s) failed: effect not loaded.", pName);
+        }
+        return 0;
+    }
     for (uint32_t i = 0; i < m_pEffect->m_techniqueCount; ++i) {
         if (strcmp(m_pEffect->m_ppTechniques[i]->m_pName, pName) == 0) {
             return i << 18 | FXLEffect::kTechniqueHandle;

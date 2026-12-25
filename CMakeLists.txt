@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.10)
 project(RockstarTableTennis VERSION 1.0.0 LANGUAGES C CXX)
+if(APPLE)
+    enable_language(OBJCXX)
+endif()
 
 # Set C++ standard
 set(CMAKE_CXX_STANDARD 17)
@@ -23,14 +26,10 @@ endif()
 
 # Find required packages
 find_package(SDL2 REQUIRED)
-find_package(OpenGL REQUIRED)
-find_package(GLEW REQUIRED)
 find_package(ZLIB REQUIRED)
 
 # Include directories
 include_directories(${SDL2_INCLUDE_DIRS})
-include_directories(${OPENGL_INCLUDE_DIRS})
-include_directories(${GLEW_INCLUDE_DIRS})
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src/include)
@@ -38,6 +37,9 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src/include)
 # Add definitions
 add_definitions(${SDL2_DEFINITIONS})
 add_definitions(-DTT_PLATFORM_PC=1)
+if(APPLE)
+    add_definitions(-DTT_RENDERER_METAL=1)
+endif()
 
 # Source files
 set(SOURCES
@@ -834,8 +836,6 @@ target_link_libraries(${PROJECT_NAME} tt_library_code)
 # Link libraries
 target_link_libraries(${PROJECT_NAME}
     ${SDL2_LIBRARIES}
-    ${OPENGL_LIBRARIES}
-    GLEW::GLEW
     ZLIB::ZLIB
     pthread  # For POSIX threads on Linux/macOS
 )
@@ -850,11 +850,17 @@ if(WIN32)
         SDL2
     )
 elseif(APPLE)
-    # macOS-specific libraries
-    find_library(COCOA_LIBRARY Cocoa)
-    find_library(IOKIT_LIBRARY IOKit)
-    find_library(COREVIDEO_LIBRARY CoreVideo)
+    # macOS-specific libraries (native Metal renderer)
+    target_sources(${PROJECT_NAME} PRIVATE src/platform/metal_backend.mm)
+    set_source_files_properties(src/platform/metal_backend.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    find_library(METAL_LIBRARY Metal REQUIRED)
+    find_library(QUARTZCORE_LIBRARY QuartzCore REQUIRED)
+    find_library(COCOA_LIBRARY Cocoa REQUIRED)
+    find_library(IOKIT_LIBRARY IOKit REQUIRED)
+    find_library(COREVIDEO_LIBRARY CoreVideo REQUIRED)
     target_link_libraries(${PROJECT_NAME}
+        ${METAL_LIBRARY}
+        ${QUARTZCORE_LIBRARY}
         ${COCOA_LIBRARY}
         ${IOKIT_LIBRARY}
         ${COREVIDEO_LIBRARY}
@@ -892,8 +898,9 @@ message(STATUS "Rockstar Presents Table Tennis - Cross-Platform Rewrite")
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "C++ standard: ${CMAKE_CXX_STANDARD}")
 message(STATUS "SDL2 version: ${SDL2_VERSION}")
-message(STATUS "OpenGL found: ${OPENGL_FOUND}")
-message(STATUS "GLEW found: ${GLEW_FOUND}")
+if(APPLE)
+    message(STATUS "Renderer backend: Metal (native macOS)")
+endif()
 
 # The log of the original is an empty function. Only this file knows about the option.
 option(TT_DEBUG_LOG "Print what the game passes to rage_DebugLog" OFF)

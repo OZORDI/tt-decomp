@@ -104,7 +104,11 @@ static NTSTATUS GetHostPath(const ANSI_STRING* name, char (*path)[kMaxPath])
         }
         const char* root = getenv(kDrives[i].m_variable);
         if (root == NULL || root[0] == '\0') {
-            root = kDrives[i].m_default;
+            if (strcmp(kDrives[i].m_variable, "TT_GAME_PATH") == 0 && access("gamefiles/assets", F_OK) == 0) {
+                root = "gamefiles";
+            } else {
+                root = kDrives[i].m_default;
+            }
         }
         if (strcmp(kDrives[i].m_prefix, "cache:") == 0) {
             mkdir(root, 0777);      /* on the console this partition always exists */

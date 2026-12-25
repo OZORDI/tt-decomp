@@ -157,3 +157,11 @@ build_main/
 xex_excavation_tt/*.py
 xex_excavation_tt/flirt_labeled*.txt
 xex_excavation_tt/*.i64
+
+# Made from the game's shaders on each user's own machine (see docs/apple/SHADERS.md); never publish
+shaders/
+build_xenos/
+tools/XenosRecomp/
+
+# Build folders of the Apple targets
+build_ios/

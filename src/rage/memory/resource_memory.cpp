@@ -5,6 +5,7 @@
 
 #include "rage/resource_memory.hpp"
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <new>
@@ -192,6 +193,19 @@ void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint3
         fiStreamBuf_Close(stream);
         return nullptr;
     }
+#if !defined(__powerpc__)
+    if (sizeof(void*) != 4 && header.m_base >= 0x80000000u) {
+        static bool s_loggedBigEndianResource = false;
+        if (!s_loggedBigEndianResource) {
+            s_loggedBigEndianResource = true;
+            std::fprintf(stderr,
+                         "[host] big-endian 32-bit csrr resource '%s' (base=0x%08X) cannot be placed directly on 64-bit host (needs conversion)\n",
+                         name, header.m_base);
+        }
+        fiStreamBuf_Close(stream);
+        return nullptr;
+    }
+#endif
     *size = header.m_size;
     *base = header.m_base + sizeof(header);
     if (static_cast<int32_t>(header.m_version) != version) {
@@ -222,6 +236,19 @@ void* rage_ReloadResource(void* buffer, int32_t bufferSize, const char* name, in
         fiStreamBuf_Close(stream);
         return nullptr;
     }
+#if !defined(__powerpc__)
+    if (sizeof(void*) != 4 && header->m_base >= 0x80000000u) {
+        static bool s_loggedBigEndianReload = false;
+        if (!s_loggedBigEndianReload) {
+            s_loggedBigEndianReload = true;
+            std::fprintf(stderr,
+                         "[host] big-endian 32-bit csrr resource '%s' (base=0x%08X) cannot be reloaded directly on 64-bit host (needs conversion)\n",
+                         name, header->m_base);
+        }
+        fiStreamBuf_Close(stream);
+        return nullptr;
+    }
+#endif
     *size = header->m_size;
     *base = header->m_base + sizeof(*header);
     if (static_cast<int32_t>(header->m_size) > bufferSize) {
