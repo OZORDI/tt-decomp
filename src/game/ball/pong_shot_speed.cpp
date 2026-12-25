@@ -32,13 +32,13 @@ float FastServeSpeed(int32_t swingType) {
     return swingType == 8 || swingType == 9 || swingType == 10 ? 8.0f : 8.3f;  // @ 0x825C7564
 }
 
-/** Speeds of other shots: types 7 to 9, type 10, the rest. */
-float ByKind(int32_t swingType, float types7To9, float type10, float other) {
+/** Speeds of other shots: types 7 to 9 (firstTypes), type 10 (lastType), the rest. */
+float ByKind(int32_t swingType, float firstTypes, float lastType, float other) {
     switch (swingType) {
     case 7:
     case 8:
-    case 9:  return types7To9;
-    case 10: return type10;
+    case 9:  return firstTypes;
+    case 10: return lastType;
     default: return other;
     }
 }
