@@ -25,10 +25,10 @@
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 
 extern "C" {
-extern const float g_identityMatrix[16];       // @ 0x825CB800
 }
 extern void* g_pDrawBucketManager;             // @ 0x826064F4
 
@@ -229,8 +229,7 @@ void pongGraphicsManager::DrawModels(const atArray<grmModel*>& models, grmShader
         shader.EndDraw();
     }
 
-    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
-    setWorldMatrix(identity, true);
+    setWorldMatrix(g_identityMatrix, true);
     mustBegin = true;
     for (int i = 0; i < models.GetCount(); ++i) {
         const grmModel* const pModel = models[i];

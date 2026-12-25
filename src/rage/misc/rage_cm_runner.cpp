@@ -4,8 +4,7 @@
  */
 
 #include "rage_cm_runner.hpp"
-
-extern "C" const float g_identityMatrix[16];                // @ 0x825CB800
+#include "rage/misc/rage_cm_types.hpp"
 
 namespace rage {
 
@@ -106,7 +105,7 @@ void cmMachineRunner::Update() {
     ForgetLastFrame();
     m_data.m_flags = 0;
     // Nothing moves the platform in this game.
-    m_data.m_pMatrix = reinterpret_cast<const cmMatrix34*>(g_identityMatrix);
+    m_data.m_pMatrix = &g_identityMatrix;
     m_pPlant->Move(&m_data, m_pRoot);
     cmTransformOperators(m_data.m_pCachedOperators->m_operators, m_data.m_pMatrix);
     cmTransformOperators(m_pOperators->m_operators, m_data.m_pMatrix);

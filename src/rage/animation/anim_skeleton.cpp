@@ -6,7 +6,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/rage_allocator.h"
-#include "globals.h"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cstring>
 #include <new>
@@ -337,7 +337,7 @@ void AnimSkeleton_ResetLocalMatrices(void* skeletonPtr) {
  *     translation = L.translation * transpose(J) + J.translation
  */
 static void CalcJointMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix) {
-    const float* jointFrame = g_identityMatrix;
+    const float* jointFrame = &g_identityMatrix.m_aRows[0].x;
     if (bone->m_parent && skeleton->m_data->m_jointFrames) {
         jointFrame = skeleton->m_data->m_jointFrames[bone->m_parent->m_index];
     }
@@ -384,7 +384,7 @@ static void CalcJointMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, 
  * J's translation is added a second time. Both agree if J and post are identity.
  */
 void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const AnimBone* bone, const float* matrix) {
-    const float* jointFrame = g_identityMatrix;
+    const float* jointFrame = &g_identityMatrix.m_aRows[0].x;
     if (bone->m_parent && skeleton->m_data->m_jointFrames) {
         jointFrame = skeleton->m_data->m_jointFrames[bone->m_parent->m_index];
     }
@@ -623,7 +623,7 @@ void AnimSkeleton_Allocate(AnimSkeleton* skeleton, int boneCount, int /*unused*/
         (AnimLocalBone*)operator new((size_t)boneCount * sizeof(AnimLocalBone));  // 16-byte aligned
     for (int i = 0; i < boneCount; ++i) {
         AnimLocalBone& bone = skeleton->m_localBones[i];
-        memcpy(bone.m_matrix, g_identityMatrix, sizeof(bone.m_matrix));
+        memcpy(bone.m_matrix, &g_identityMatrix, sizeof(bone.m_matrix));
         bone.m_skeleton = nullptr;
         bone.m_boneIndex = 0;
         bone.m_dofFlags = 0;

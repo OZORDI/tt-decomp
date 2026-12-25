@@ -38,7 +38,7 @@ public:
 
     /** The button of a key, or an empty one when it has none. @ 0x823FB188 */
     ButtonState* GetKey(int key);
-    bool IsKeyDown(int key);                    // @ 0x823FB1F0  the original is a copy for kKeyEnter
+    static bool IsKeyDown(int key);             // @ 0x823FB1F0  of g_pSwfInput; the original is a copy for kKeyEnter
     bool IsKeyPressed(int key) { return CheckButtonPressed(GetKey(key)); }
     bool IsKeyReleased(int key) { return CheckButtonReleased(GetKey(key)); }
 

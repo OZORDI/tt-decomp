@@ -5,8 +5,7 @@
 #include "rage/spatialdata/spd_shaft.hpp"
 
 #include "graphics/grc_matrix.hpp"
-
-extern "C" const float g_identityMatrix[16];  // @ 0x825CB800
+#include "rage/misc/rage_cm_types.hpp"
 
 namespace rage {
 
