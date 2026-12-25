@@ -37,7 +37,7 @@ const vec3 s_directions[9] = {
 };
 
 float Length(const vec3& v) {
-    return rage::RefinedLength(v.x * v.x + v.y * v.y + v.z * v.z);
+    return rage::RefinedLength(Dot(v, v));
 }
 
 /** 0 to 2^23, not scaled yet. */
@@ -448,7 +448,7 @@ bool pongSwingGrid::IsDirectionOutward(int32_t direction) {
     if (!(Length(target) > 0.0f) || !(Length(way) > 0.0f))
         return false;
     const vec3 position = NormalizeOrZero(target);
-    const float along = position.x * way.x + position.y * way.y + position.z * way.z;
+    const float along = Dot(position, way);
     return m_mode ? along <= 0.0f : along >= 0.0f;
 }
 
