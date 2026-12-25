@@ -134,7 +134,7 @@ void rlGamer::Shutdown() {
     m_address = {};
     m_isSignedIn = 0;
     m_isOnline = 0;
-    m_unk1B4 = 0;
+    m_reservedFlags = 0;
     m_name[0] = '\0';
     if (m_notificationListener != nullptr) {
         sysIpcHandle_Close(m_notificationListener);

@@ -128,8 +128,8 @@ void netChannel::Reset() {
     m_nextReceived = 1;
     m_lastQueuedUnreliable = 0;
     m_nextReceivedUnreliable = 1;
-    m_unk30 = 0;
-    m_unk32 = 0;
+    m_reservedAfterNextReceived = 0;
+    m_reservedBeforeMessages = 0;
 }
 
 void netChannel::RestartKeepAlive() {

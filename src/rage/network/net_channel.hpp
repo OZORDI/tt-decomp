@@ -28,7 +28,7 @@ struct netChannelPolicies {
     int32_t m_qosInterval = 1000;        // +0x10  of the pings, 0: never
     uint8_t m_notifyAcks : 1;            // +0x14  there is a message for each acknowledgement
     uint8_t m_isCompressed : 1;
-    uint8_t m_unk14Rest : 6;             //        never written
+    uint8_t m_reservedFlags : 6;         //        never written
 
     netChannelPolicies() : m_notifyAcks(1), m_isCompressed(0) {}
 };
@@ -201,8 +201,8 @@ private:
     uint16_t m_lastAcknowledged = 0;         // +0x2A
     uint16_t m_lastQueuedUnreliable = 0;     // +0x2C  numbers of unreliable messages
     uint16_t m_nextReceivedUnreliable = 1;   // +0x2E
-    uint16_t m_unk30 = 0;                    // +0x30
-    uint16_t m_unk32 = 0;                    // +0x32
+    uint16_t m_reservedAfterNextReceived = 0;   // +0x30  only cleared, purpose unknown
+    uint16_t m_reservedBeforeMessages = 0;      // +0x32  the same
     netMessagePool* m_pMessages = nullptr;   // +0x34
     netChannelPolicies m_policies;           // +0x38
     int32_t m_id = -1;                       // +0x50

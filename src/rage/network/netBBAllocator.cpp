@@ -5,7 +5,7 @@
 #include "rage/network/netBBAllocator.hpp"
 
 extern "C" void sysMemSimpleAllocator_Constructor(void* heap, std::uint32_t heapSize,
-                                                  std::uint32_t unkB8);   // @ 0x82186CA8
+                                                  std::uint32_t reservedFlag);   // @ 0x82186CA8
 void* rage_Alloc(std::uint32_t size);
 
 namespace rage {
