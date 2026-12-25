@@ -15,6 +15,7 @@
 #include "graphics/d3d_device.hpp"
 #include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
+#include "platform/new_memory.hpp"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
@@ -378,6 +379,7 @@ static void SetPointLight(grcLight& light, const FXLConstant& source, const FXLC
 
 /** pongDrawBucketManager::pongDrawBucketManager @ 0x82226F78 | size: 0x338 */
 pongDrawBucketManager::pongDrawBucketManager() : m_uiBucketMask(0), m_effectsBucketMask(0), m_isHudImmediate(false) {
+    newMemory_LeaveOn(m_bEnabled);
     m_configExt[0] = '\0';
     m_configBasename[0] = '\0';
 
