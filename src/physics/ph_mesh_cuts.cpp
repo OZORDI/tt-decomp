@@ -240,7 +240,7 @@ bool phMeshes_FindCuts(phBoundPolyhedron* bound, phImpactListLayout* impacts, co
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
     const phMat44* lastA = &impacts->m_lastMatrix[0];
     const phMat44* lastB = &impacts->m_lastMatrix[1];
-    const phVec4 opposite = -*separation;
+    const phVec4 opposite = phSplat(0.0f) - *separation;  // no negative zeros, as in the original
 
     phVec4 directionA;
     phVec4 directionB;

@@ -39,6 +39,11 @@ inline phVec4 Negated(const phVec4& v) {
     return phSplat(0.0f) - v;
 }
 
+/** Dot product in scalar steps: y first, then z and x are added with one rounding each. */
+inline float Dot3Scalar(const phVec4& a, const phVec4& b) {
+    return a.x * b.x + (a.z * b.z + RoundedProduct(a.y, b.y));
+}
+
 /** Speed of the child relative to the parent about `axis`. */
 inline float RelativeSpeed(const phJoint3Dof& joint, const phVec4& axis) {
     return phDot3(axis, joint.Child()->m_angVelocity) - phDot3(axis, joint.Parent()->m_angVelocity);
@@ -193,7 +198,8 @@ void phJoint3Dof::UpdateAxesAndTwist() {
         m_twistAxisScale = 1.0f;
         m_sideAxis = phCross3(m_swingAxis, parentThird);
         alignas(16) const phVec4 childFirst = phToLocal(Child()->m_matrix, ColumnX(m_frames.m_childFrame));
-        m_twistAngle = atan2f(phDot3(childFirst, ColumnY(m_worldFrame)), phDot3(childFirst, ColumnX(m_worldFrame)));
+        m_twistAngle =
+            atan2f(Dot3Scalar(childFirst, ColumnY(m_worldFrame)), Dot3Scalar(childFirst, ColumnX(m_worldFrame)));
         return;
     }
 
