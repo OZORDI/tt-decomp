@@ -33,14 +33,14 @@ static float RandomInRange(float lower, float upper) {
     return std::fma((upper - lower) * RandomSteps(), kRandomScale, lower);
 }
 
-/** Amplitude times the sine of the phase, plus noise. Expanded inline in the original. */
+/** Amplitude times the sine of the phase, plus noise; w is the product without a sine. Expanded inline in the original. */
 static cmVec4 GetOffset(const cmVec4& phase, const cmVec4& amplitude, const cmVec4& random) {
     const cmVec4 wave = {std::sin(phase.x) * amplitude.x, std::sin(phase.y) * amplitude.y,
-                         std::sin(phase.z) * amplitude.z, 0.0f};
+                         std::sin(phase.z) * amplitude.z, phase.w * amplitude.w};
     const float x = RandomInRange(-random.x, random.x);
     const float y = RandomInRange(-random.y, random.y);
     const float z = RandomInRange(-random.z, random.z);
-    return {x + wave.x, y + wave.y, z + wave.z, 0.0f};
+    return {x + wave.x, y + wave.y, z + wave.z, wave.w};
 }
 
 /** cameraShakeLayer::LoadTuning @ 0x8216D0C0 | size: 0x128 (was pongCameraMgr_D0C0) */
