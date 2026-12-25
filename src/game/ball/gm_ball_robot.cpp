@@ -53,17 +53,10 @@ void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned
                                 unsigned int unused2);  // @ 0x8214B8D8
 void  Matrix_RotateLocalY(phMat44* pMatrix, float angle);           // @ 0x82111EA0
 void  pongShot_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
-namespace rage {
-void ReleaseSingleton(void* pObject);                   // @ 0x821A9420  destructor of rage::xmlNode
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Creation
 // ─────────────────────────────────────────────────────────────────────────────
-
-gmBallRobot::Shot::~Shot() {
-    rage::ReleaseSingleton(this);
-}
 
 /** gmBallRobot::gmBallRobot @ 0x82111F50 | size: 0x158 */
 gmBallRobot::gmBallRobot() {
@@ -149,7 +142,7 @@ void gmBallRobot::Update() {
     if (m_pCharacter != nullptr) {
         UpdateAnimation();
     }
-    // The path of the ball has no points yet, see ballPredict_UpdateBall.
+    // The path of the ball has no points yet, see ballPredict::UpdateBall.
     if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count != 0) {
         return;
     }

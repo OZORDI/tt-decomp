@@ -11,6 +11,9 @@
 
 #include <cstdint>
 
+struct pongMessage;
+void Message_ReadArguments(const pongMessage* message, const char* format, ...);   // @ 0x8225E998
+
 /** Event as the listeners get it. */
 struct pongGameEvent {
     static constexpr int kMaxArguments = 255;
@@ -20,8 +23,12 @@ struct pongGameEvent {
     uint8_t  m_argumentCount;            // +0x03  in words
     uint32_t m_arguments[kMaxArguments]; // +0x04  only m_argumentCount of them exist
 
-    /** An int argument. The original reads the arguments with a format string, "i" for this one. */
-    int32_t GetArgument(int index = 0) const { return static_cast<int32_t>(m_arguments[index]); }
+    /** The int argument of an event that has one. */
+    int32_t GetArgument() const {
+        int32_t value;
+        Message_ReadArguments(reinterpret_cast<const pongMessage*>(this), "i", &value);
+        return value;
+    }
 };
 
 /** Posts an event with its arguments as an array of words. @ 0x8225E6E0 */

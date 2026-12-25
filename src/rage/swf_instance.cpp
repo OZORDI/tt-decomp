@@ -192,7 +192,7 @@ void swfINSTANCE::SetEventHandlers(uint32_t eventFlags, swfEVENTHANDLER* handler
 }
 
 /** swfINSTANCE::FireEvent @ 0x823FD3E8 | size: 0x68 */
-void swfINSTANCE::FireEvent(uint32_t events) {
+void swfINSTANCE::FireEvent(uint32_t events, const char* /*name*/) {
     for (const EventNode* node = m_pEvents; node != nullptr; node = node->m_pNext) {
         if ((node->m_pHandler->m_events & events) != 0) {
             node->m_pHandler->m_pActions->Run(this);

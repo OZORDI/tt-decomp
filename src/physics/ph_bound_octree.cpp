@@ -138,7 +138,7 @@ bool phBoundOctree::FindTreeCuts(phImpactListLayout* impacts, phMeshCut* ownCuts
 }
 
 /** Slot 31 @ 0x822978C0 | size: 0xF0 */
-bool phBoundOctree::FindImpactsToGeometry(phImpactListLayout* impacts) {
+bool phBoundOctree::FindImpactsToPoly(phImpactListLayout* impacts) {
     int32_t ownCount = 0;
     int32_t otherCount = 0;
     if (!FindTreeCuts(impacts, g_phMeshCutsA, kMaxMeshCuts, &ownCount, g_phMeshCutsB, kMaxMeshCuts, &otherCount)) {

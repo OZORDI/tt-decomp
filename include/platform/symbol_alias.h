@@ -1,5 +1,5 @@
 /**
- * tt_symbol_alias.h — several names for one global object
+ * symbol_alias.h — several names for one global object
  *
  * The sources know some objects of the original by several names. These macros
  * give every name the same storage, so a write through one name is seen
@@ -7,11 +7,9 @@
  */
 #pragma once
 
-#if defined(_MSC_VER)
-#error "needs symbol aliases; add an MSVC version of TT_PART_OF_OBJECT"
-#endif
+#include "platform/platform.h"
 
-#if defined(__APPLE__)
+#if TT_PLATFORM_APPLE
 #define TT_SYMBOL(name) "_" #name
 #else
 #define TT_SYMBOL(name) #name

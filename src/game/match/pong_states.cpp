@@ -99,7 +99,7 @@ void pongCreditsContext::Process(const pongMessage* message) {
 /** pongCreditsContext::Restart @ 0x82309D68 | size: 0x98 */
 void pongCreditsContext::Restart(bool showBackPrompt) {
     if (!showBackPrompt) {
-        g_pMovieMgr->Play(MOVIE_FRONT_END, true, false, 0.0f);
+        g_pMovieMgr->Play(MOVIE_FE_A, true, false, 0.0f);
     }
     if (m_pHud != nullptr) {
         m_pHud->m_bShowBackPrompt = showBackPrompt;

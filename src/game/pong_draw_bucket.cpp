@@ -81,7 +81,7 @@ static int FindCallback(const char* pName) {
 
 /** pongDrawBucket::pongDrawBucket @ 0x82224F40 | size: 0x130 */
 pongDrawBucket::pongDrawBucket(int size)
-    : m_sort(kUnsorted), m_preDrawCallback(0), m_postDrawCallback(0), m_bEnabled(true) {
+    : m_sort(kNone), m_preDrawCallback(0), m_postDrawCallback(0), m_bEnabled(true) {
     for (int list = 0; list < 2; ++list) {
         m_entryCounts[list] = 0;
         m_entries[list].Resize(size);
@@ -98,7 +98,7 @@ pongDrawBucket::pongDrawBucket(int size)
 /** pongDrawBucket::~pongDrawBucket @ 0x82225070 | size: 0xE0 */
 pongDrawBucket::~pongDrawBucket() {
     m_name[0] = '\0';
-    m_sort = kUnsorted;
+    m_sort = kNone;
     for (int list = 0; list < 2; ++list) {
         for (int i = 0; i < m_entries[list].GetCount(); ++i) {
             m_entries[list][i] = nullptr;
@@ -113,7 +113,7 @@ pongDrawBucket::~pongDrawBucket() {
 void pongDrawBucket::Load(rage::fiBaseTokenizer* pTokenizer) {
     char text[32];
 
-    m_sort = kUnsorted;
+    m_sort = kNone;
     if (fiAsciiTokenizer_CheckTokenNoCase(pTokenizer, "BucketSort:", 1)) {
         pTokenizer->GetToken(text, sizeof(text));
         int sort = 1;
@@ -164,7 +164,7 @@ static int CompareEntries(const void* pLeft, const void* pRight) {
 
 /** pongDrawBucket::Sort @ 0x82225340 | size: 0x110 */
 void pongDrawBucket::Sort() {
-    if (m_sort == kUnsorted || m_sort == kByState) {
+    if (m_sort == kNone || m_sort == kState) {
         return;
     }
     const uint32_t list = g_phFrameIndex;
@@ -196,7 +196,7 @@ void pongDrawBucket::Draw(int bucket) {
 
         // Entries without a light group are first given to the sorter, which draws them shader by shader.
         auto* pManager = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
-        const int passCount = pManager->m_pSorter != nullptr && m_sort == kByState ? 2 : 1;
+        const int passCount = pManager->m_pSorter != nullptr && m_sort == kState ? 2 : 1;
 
         const gdLevelData* const pLevel = pongGetCurrentLevel();
 
@@ -504,19 +504,19 @@ void pongDrawBucketManager::Clear(bool bothFrames) {
     }
 }
 
-/** pongDrawBucket_AddEntry @ 0x822278D8 | size: 0xE8 — an entry that does not fit is only reported. */
-void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask) {
-    if (!manager->m_bEnabled) {
+/** pongDrawBucketManager::AddEntry @ 0x822278D8 | size: 0xE8 — an entry that does not fit is only reported. */
+void pongDrawBucketManager::AddEntry(void* renderable, uint32_t bucketMask) {
+    if (!m_bEnabled) {
         return;
     }
     auto* const pEntry = static_cast<pongRenderable*>(renderable);
     pEntry->SaveDrawData();
     const uint32_t list = g_phFrameIndex;
-    for (int i = 0; i < manager->m_buckets.GetCount() && bucketMask != 0; ++i, bucketMask >>= 1) {
+    for (int i = 0; i < m_buckets.GetCount() && bucketMask != 0; ++i, bucketMask >>= 1) {
         if ((bucketMask & 1) == 0) {
             continue;
         }
-        pongDrawBucket* const pBucket = manager->m_buckets[i];
+        pongDrawBucket* const pBucket = m_buckets[i];
         atArray<pongRenderable*>& entries = pBucket->m_entries[list];
         if (++pBucket->m_entryCounts[list] > entries.GetCount()) {
             rage_DebugLog("pongDrawBucket::AddEntry() - adding more than %d entries to bucket '%s'", entries.GetCount(),

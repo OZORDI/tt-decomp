@@ -54,6 +54,7 @@ set(SOURCES
     src/platform/host_clock.c
     src/platform/host_crash.c
     src/platform/host_heap.c
+    src/platform/host_text.c
     src/platform/host_thread.c
     src/platform/host_new.cpp
     src/platform/d3d_device.cpp
@@ -82,6 +83,7 @@ set(SOURCES
     src/crt/xapi_content.c
     src/crt/xapi_session.c
     src/crt/xapi_file.c
+    src/crt/xapi_memory.c
     src/crt/version.c
     src/globals.c
     src/globals_shared.c
@@ -437,7 +439,6 @@ set(SOURCES
     src/game/network/net_io_dynamic_cast.cpp
     src/game/network/net_io_message_fields.cpp
     src/game/network/net_io_misc.cpp
-    src/game/network/net_io_stream_names.cpp
     src/game/network/pong_live_gamers.cpp
     src/game/network/pong_live_manager.cpp
     src/game/network/pong_live_session_events.cpp

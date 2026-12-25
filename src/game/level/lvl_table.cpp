@@ -25,6 +25,8 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/rage_allocator.h"
+#include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 
 extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
@@ -233,29 +235,29 @@ void lvlTable::HitNet(float timeUntilHit, const vec3& position, const vec3& velo
         timeUntilHit = timeUntilHit < 0.0f ? -kShortestTime : kShortestTime;
     }
     const gdNetData& net = *Table().m_pNet;
-    if (m_strength > net.m_initialImpact * 0.25f) {     // @ 0x825C8080
+    if (m_strength > net.m_netInitialImpact * 0.25f) {     // @ 0x825C8080
         return;
     }
     g_lastNetHitVelocity = velocity;
     m_hitPosition = ToVector(position);
     m_hitVelocity = ToVector(velocity);
-    m_hitVelocity.x *= net.m_initialDampVector.x;
-    m_hitVelocity.y *= net.m_initialDampVector.y;
-    m_hitVelocity.z *= net.m_initialDampVector.z;
+    m_hitVelocity.x *= net.m_netInitialDampVector.x;
+    m_hitVelocity.y *= net.m_netInitialDampVector.y;
+    m_hitVelocity.z *= net.m_netInitialDampVector.z;
 
     // Everything below is relative to the middle of the net.
-    const float middleX = (net.m_lowerRight.x + net.m_upperLeft.x) * 0.5f;
-    const float middleY = (net.m_upperLeft.y + net.m_lowerRight.y) * 0.5f;
-    const float highX = net.m_upperLeft.x - middleX, highY = net.m_upperLeft.y - middleY;
-    const float lowX  = net.m_lowerRight.x - middleX, lowY = net.m_lowerRight.y - middleY;
+    const float middleX = (net.m_netLowerRight.x + net.m_netUpperLeft.x) * 0.5f;
+    const float middleY = (net.m_netUpperLeft.y + net.m_netLowerRight.y) * 0.5f;
+    const float highX = net.m_netUpperLeft.x - middleX, highY = net.m_netUpperLeft.y - middleY;
+    const float lowX  = net.m_netLowerRight.x - middleX, lowY = net.m_netLowerRight.y - middleY;
     const float x = position.x - middleX, y = position.y - middleY;
 
-    const float slopeX = std::fabs(net.m_looseSize[0] / ((highX - lowX) * 0.5f));
-    const float slopeY = std::fabs(net.m_looseSize[1] / ((highY - lowY) * 0.5f));
-    float fade = Clamp01((net.m_constraints[0] + highX - x) * slopeX);
-    fade *= Clamp01(-((lowX - net.m_constraints[2] - x) * slopeX));
-    fade *= Clamp01((net.m_constraints[1] + highY - y) * slopeY);
-    fade *= Clamp01(-((lowY - net.m_constraints[3] - y) * slopeY));
+    const float slopeX = std::fabs(net.m_netLooseSize[0] / ((highX - lowX) * 0.5f));
+    const float slopeY = std::fabs(net.m_netLooseSize[1] / ((highY - lowY) * 0.5f));
+    float fade = Clamp01((net.m_netConstraints[0] + highX - x) * slopeX);
+    fade *= Clamp01(-((lowX - net.m_netConstraints[2] - x) * slopeX));
+    fade *= Clamp01((net.m_netConstraints[1] + highY - y) * slopeY);
+    fade *= Clamp01(-((lowY - net.m_netConstraints[3] - y) * slopeY));
     m_hitVelocity = m_hitVelocity * fade;
 
     const float hitTime = GetMatchTiming()->m_lastTime + timeUntilHit;
@@ -265,7 +267,7 @@ void lvlTable::HitNet(float timeUntilHit, const vec3& position, const vec3& velo
     if (Replay().m_state == gdReplayMgr::kRecording) {
         Replay().RecordNetSample(&firstSample);
     }
-    m_strength = net.m_initialImpact;
+    m_strength = net.m_netInitialImpact;
     const float after = std::fma(timeUntilHit, 0.005f, before);     // @ 0x8202D17C
     const replayNetSample secondSample = {after, m_strength, m_timeSinceHit};
     if (Replay().m_state == gdReplayMgr::kRecording) {
@@ -292,7 +294,8 @@ void lvlTable::Update() {
 
     // The spheres that push the cloths grow with the speed of the ball.
     const phVec4 ballVelocity = GetBallVelocity();
-    const float speed = std::sqrt(phDot3(ballVelocity, ballVelocity));
+    const float speed =
+        rage::RefinedLength(phSumProducts(ballVelocity, ballVelocity.x, ballVelocity.y, ballVelocity.z));
     const float ballSpeed = speed >= kMaxBallSpeed ? kMaxBallSpeed : speed;
     for (int i = 0; i < CLOTH_COUNT; ++i) {
         if (m_pCloths[i] == 0 || !m_usesClothNet) {
@@ -321,10 +324,10 @@ void lvlTable::UpdateStrength(float timeStep) {
         m_timeSinceHit = 0.0f;
     }
     if (m_strength > 0.0f) {
-        const float rate = net.m_dampening + m_strength;
+        const float rate = net.m_netDampening + m_strength;
         m_strength -= rate * rate * timeStep;
     }
-    if (replay.m_state == gdReplayMgr::kRecording && m_strength != net.m_initialImpact) {
+    if (replay.m_state == gdReplayMgr::kRecording && m_strength != net.m_netInitialImpact) {
         replayNetSample sample;
         sample.m_strength = m_strength;
         sample.m_timeSinceHit = m_timeSinceHit;
@@ -351,8 +354,8 @@ void lvlTable::UpdateStrength(float timeStep) {
 /** Tells the shader where the net is hit and how far it is pushed out. All positions are relative to its middle. */
 void lvlTable::SetShaderVars(float timeStep) {
     const gdNetData& net = *Table().m_pNet;
-    const phVec4 upperLeft  = ToVector(net.m_upperLeft);
-    const phVec4 lowerRight = ToVector(net.m_lowerRight);
+    const phVec4 upperLeft  = ToVector(net.m_netUpperLeft);
+    const phVec4 lowerRight = ToVector(net.m_netLowerRight);
     const phVec4 center = {
         (lowerRight.x + upperLeft.x) * 0.5f,
         (upperLeft.y + lowerRight.y) * 0.5f,
@@ -365,15 +368,15 @@ void lvlTable::SetShaderVars(float timeStep) {
     // The point of the hit moves to the middle in time.
     phVec4 hit = m_hitPosition - center;
     hit.z = 0.0f;
-    const float progress = net.m_impactTowardsCenterRate * m_timeSinceHit;
-    hit = hit + (phVec4{} - hit) * (progress > 1.0f ? 1.0f : progress);
+    const float progress = net.m_netImpactTowardsCenterRate * m_timeSinceHit;
+    hit = rage::AddScaled(hit, phVec4{} - hit, progress > 1.0f ? 1.0f : progress);
 
     const float size[2]  = {upper.x - lower.x, upper.y - lower.y};
     const float halfX    = size[0] * 0.5f;
     const float halfY    = size[1] * 0.5f;
     const float positiveRange[2] = {Reciprocal(halfX - hit.x), Reciprocal(halfY - hit.y)};
     const float negativeRange[2] = {Reciprocal(halfX + hit.x), Reciprocal(halfY + hit.y)};
-    const float swing = static_cast<float>(std::sin(static_cast<double>(net.m_swingFrequency * m_timeSinceHit * kPi)));
+    const float swing = static_cast<float>(std::sin(static_cast<double>(net.m_netSwingFrequency * m_timeSinceHit * kPi)));
     m_penetration = m_strength * swing * 60.0f * 3.0f;
 
     grmShaderGroup& shaders = *phGuestPtr<rmcDrawable>(phGuestPtr<phDemoObject>(m_pObject)->m_pDrawable)->m_pShaders;
@@ -386,7 +389,7 @@ void lvlTable::SetShaderVars(float timeStep) {
     shaders.SetVar(m_positiveRangeVar, positiveRange);
     shaders.SetVar(m_negativeRangeVar, negativeRange);
     shaders.SetVar(m_sizeVar, size);
-    shaders.SetVar(m_constraintsVar, reinterpret_cast<const FXLConstant&>(net.m_constraints));
+    shaders.SetVar(m_constraintsVar, reinterpret_cast<const FXLConstant&>(net.m_netConstraints));
 }
 
 phBoundSphere* lvlTable::SphereBound() const {
@@ -436,8 +439,8 @@ void lvlTable::UpdateBentCloth(pongBallInstance& ball, float ballSpeed, float ti
     // Only the points that are not simulated: the edge that holds the cloth.
     rage::phVerletCloth& cloth = *part.Cloth();
     const gdNetData& net = *Table().m_pNet;
-    const float centerX = (net.m_lowerRight.x + net.m_upperLeft.x) * 0.5f;
-    const float width   = (net.m_upperLeft.x - centerX) - (net.m_lowerRight.x - centerX);
+    const float centerX = (net.m_netLowerRight.x + net.m_netUpperLeft.x) * 0.5f;
+    const float width   = (net.m_netUpperLeft.x - centerX) - (net.m_netLowerRight.x - centerX);
     const phVec4* const startPositions = phGuestPtr<const phVec4>(cloth.m_pStartPositions);
     phVec4* const positions     = phGuestPtr<phVec4>(cloth.m_pPositions);
     phVec4* const lastPositions = phGuestPtr<phVec4>(cloth.m_pLastPositions);
@@ -464,7 +467,7 @@ void lvlTable::UpdateFreeCloth(int index, pongBallInstance& ball, const phVec4& 
     const float radius = GetRadius(ball);
     const phMat44& matrix = ::GetMatrix(ball);
     phMat44 lastMatrix = matrix;
-    lastMatrix.row[3] = matrix.row[3] - ballVelocity * g_cm_frameTime;
+    lastMatrix.row[3] = rage::SubtractScaled(matrix.row[3], ballVelocity, g_cm_frameTime);
     phGuestPtr<rage::phInst>(*phGuestPtr<uint32_t>(m_instances.m_pElements))->m_matrix = matrix;
     MoveSphere(matrix, lastMatrix);
     SetSphereRadius((ballSpeed * 0.375f + 2.0f) * radius);

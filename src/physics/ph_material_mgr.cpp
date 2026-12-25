@@ -199,7 +199,7 @@ void phMaterialMgrImpl::Destroy() {
     g_pMaterialMgr = nullptr;
 }
 
-/** Makes room for a number of materials besides the default one. The array is created @ 0x8222A838 */
+/** Makes room for a number of materials besides the default one. */
 void phMaterialMgrImpl::Reserve(int count) {
     m_byName.Rehash(atHashMap_ChooseBucketCount(static_cast<uint16_t>(count)));
     m_materials.Create(count);

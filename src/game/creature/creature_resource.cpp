@@ -57,9 +57,11 @@ pongCreatureType::pongCreatureType(const rage::ResourceMap& map)
       m_fragType(m_fragType),
       m_pSkeletonData(m_pSkeletonData),
       m_textures(m_textures) {
-    Relocate(m_clips, map);
-    for (int i = 0; i < m_clipCount; ++i) {
-        new (&m_clips[i]) pongAnimationInfo(map);
+    if (m_clips != nullptr) {
+        Relocate(m_clips, map);
+        for (int i = 0; i < m_clipCount; ++i) {
+            new (&m_clips[i]) pongAnimationInfo(map);
+        }
     }
     RelocateObject(m_textures, map);
     RelocateObject(m_drawable, map);
