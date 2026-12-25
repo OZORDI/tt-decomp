@@ -76,17 +76,14 @@ bool IsCondition(const xmlNode* node) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** gdUnlockRuleData::~gdUnlockRuleData @ 0x82214938 | size: 0x78 */
-gdUnlockRuleData::~gdUnlockRuleData() {
-    ::operator delete(m_pHint);
-    ::operator delete(m_pName);
-}
+gdUnlockRuleData::~gdUnlockRuleData() {}
 
 /** gdUnlockRuleData::PostLoadProperties @ 0x8221B7A8 | size: 0xB0 */
 void gdUnlockRuleData::PostLoadProperties() {
-    if (m_pName == nullptr) {
+    if (m_name.m_pText == nullptr) {
         rage_DebugLog("no rule name specified");
-    } else if (strlen(m_pName) >= kNameSize) {
-        rage_DebugLog("rule name [%s] is too long by %d characters!", m_pName, strlen(m_pName) - (kNameSize - 1));
+    } else if (strlen(m_name) >= kNameSize) {
+        rage_DebugLog("rule name [%s] is too long by %d characters!", m_name.m_pText, strlen(m_name) - (kNameSize - 1));
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -118,8 +115,8 @@ bool gdUnlockRuleData::IsType(uint32_t typeId) const {
 
 /** gdUnlockRuleData::RegisterFields @ 0x8221B6E0 | size: 0xC4 */
 void gdUnlockRuleData::RegisterFields() {
-    RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "Hint", &m_pHint, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "Hint", &m_hint, &g_stringFieldType, 0);
     RegisterSerializedField(this, "DialogID", &m_dialogId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "GlobalLimit", &m_globalLimit, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "PerUpdateLimit", &m_perUpdateLimit, &g_xmlType_Int, 0);
@@ -176,20 +173,18 @@ const char* gdUnlockItemRuleData::GetTypeName() const {
 gdUnlockItemData::gdUnlockItemData() = default;
 
 /** gdUnlockItemData::~gdUnlockItemData @ 0x82213610 | size: 0x70 */
-gdUnlockItemData::~gdUnlockItemData() {
-    ::operator delete(m_pName);
-}
+gdUnlockItemData::~gdUnlockItemData() {}
 
 /** gdUnlockItemData::PostLoadProperties @ 0x8221C600 | size: 0xD0 */
 void gdUnlockItemData::PostLoadProperties() {
-    if (m_pName == nullptr) {
+    if (m_name.m_pText == nullptr) {
         rage_DebugLog("no item name specified");
-    } else if (strlen(m_pName) >= kNameSize) {
-        rage_DebugLog("unlock item name [%s] is too long by %d characters!", m_pName,
-                      strlen(m_pName) - (kNameSize - 1));
+    } else if (strlen(m_name) >= kNameSize) {
+        rage_DebugLog("unlock item name [%s] is too long by %d characters!", m_name.m_pText,
+                      strlen(m_name) - (kNameSize - 1));
     }
     if (m_dialogId < 0 || m_dialogId >= kDialogIdLimit) {
-        rage_DebugLog("Invalid unlock dialog message found: %d for item: %s", m_dialogId, m_pName);
+        rage_DebugLog("Invalid unlock dialog message found: %d for item: %s", m_dialogId, m_name.m_pText);
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -221,7 +216,7 @@ bool gdUnlockItemData::IsType(uint32_t typeId) const {
 
 /** gdUnlockItemData::RegisterFields @ 0x8221C3C8 | size: 0x100 */
 void gdUnlockItemData::RegisterFields() {
-    RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "NumRequired", &m_requiredRuleCount, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "DialogID", &m_dialogId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "AchievementID", &m_achievementId, &g_xmlType_Int, 0);
@@ -349,7 +344,7 @@ void gdUnlockDataMgr::LoadRules() {
             ++m_limitedRuleCount;
         }
         m_rules.Append(rule);
-        m_rulesByName.Insert(rule->m_pName, rule);
+        m_rulesByName.Insert(rule->m_name, rule);
     }
     rage_DebugLog("Unlock rules load done...");
 }
