@@ -100,8 +100,8 @@ struct ResourceClasses {
     phBoundRef* m_37;
     phMat44* m_38;
     rage::phCollider* m_39;
-    environmentClothLayout* m_50;
-    clothControllerLayout* m_51;
+    rage::environmentCloth* m_50;
+    rage::clothController* m_51;
     rage::phClothVerletInst* m_52;
     rage::phClothVerletBehavior* m_53;
     rage::phVerletCloth* m_54;
