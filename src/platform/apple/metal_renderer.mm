@@ -144,11 +144,14 @@ struct State {
     CAMetalLayer*                m_layer;
     uint32_t                     m_pictureCount = 0;
     uint32_t                     m_drawCount = 0, m_skippedCount = 0;    // in this picture
-} s_state;
+};
 
-std::mutex              s_fenceMutex;
-std::condition_variable s_fenceReached;
-uint32_t                s_finishedFence = 0;
+// Never destroyed: at the end of the program other threads can still draw while the static objects go away.
+State& s_state = *new State;
+
+std::mutex&              s_fenceMutex = *new std::mutex;
+std::condition_variable& s_fenceReached = *new std::condition_variable;
+uint32_t                 s_finishedFence = 0;
 
 uint32_t GetFinishedFence() {
     std::lock_guard<std::mutex> lock(s_fenceMutex);

@@ -62,7 +62,10 @@ struct State {
     std::unordered_map<std::string, Pipeline>             m_pipelines;
     std::unordered_map<uint64_t, id<MTLDepthStencilState>> m_depthStencilStates;
     std::unordered_map<std::string, id<MTLRenderPipelineState>> m_hostPipelines;
-} s_state;
+};
+
+// Never destroyed: at the end of the program other threads can still draw while the static objects go away.
+State& s_state = *new State;
 
 std::string GetLibraryPath() {
 #if TARGET_OS_SIMULATOR

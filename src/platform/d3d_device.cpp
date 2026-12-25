@@ -52,7 +52,10 @@ struct HostState {
     bool     m_isExporting;        // between BeginExport and EndExport
     D3DVertexDeclaration* m_pDeclaration;
     timespec m_nextVerticalBlank;
-} s_state;
+};
+
+// Never destroyed: at the end of the program other threads can still draw while the static objects go away.
+HostState& s_state = *new HostState;
 
 template <size_t kState>
 void StoreRenderState(D3DDevice* /*pDevice*/, uint32_t value) {

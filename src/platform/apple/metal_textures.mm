@@ -75,7 +75,10 @@ struct State {
     std::unordered_map<uint64_t, uint32_t>                           m_samplers;
     std::vector<id<MTLSamplerState>>                                 m_samplerStates;    // keeps them alive
     bool                                                             m_isReady;
-} s_state;
+};
+
+// Never destroyed: at the end of the program other threads can still draw while the static objects go away.
+State& s_state = *new State;
 
 void WriteHeap(Heap heap, uint32_t index, MTLResourceID resource) {
     static_cast<MTLResourceID*>(s_state.m_heaps[heap].contents)[index] = resource;

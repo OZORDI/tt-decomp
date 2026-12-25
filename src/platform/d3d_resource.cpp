@@ -41,7 +41,7 @@ constexpr uint32_t kTileCount = 2048;
 constexpr uint32_t kTileBytes = 80 * 16 * 4;
 constexpr uint32_t kPlacedByLibrary = 0x80000000;    // in m_common
 
-std::mutex s_tileMutex;
+std::mutex& s_tileMutex = *new std::mutex;    // never destroyed, other threads can outlive the static objects
 bool s_isTileUsed[kTileCount];
 
 bool TakeTiles(uint32_t count, uint32_t* pFirst) {

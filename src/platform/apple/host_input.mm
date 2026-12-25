@@ -32,7 +32,7 @@ struct Pad {
     Motor         m_motors[2];    // left with the low frequency, right with the high one
 };
 
-std::mutex s_mutex;
+std::mutex& s_mutex = *new std::mutex;    // never destroyed, other threads can outlive the static objects
 Pad        s_pads[kHostPadCount];
 
 void StopMotors(Pad& pad) {
