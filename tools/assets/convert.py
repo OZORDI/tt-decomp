@@ -104,11 +104,11 @@ class Converter:
         return record
 
     def archive(self, archive, path):
-        """Returns (size, pieces, classes) of an archive that has the converted files, with a new index."""
+        """Returns (size, pieces, classes, number of files) of an archive that has the converted files, with a new index."""
         raw, names = archive._raw, archive._names
         places = {e.offset: e for e in archive.entries}
         index, data = [raw[0]], []
-        folders = [0]
+        folders, number_of_files = [0], 0
         while folders:
             at = folders.pop(0)
             word, first, number, _ = index[at]
@@ -124,17 +124,17 @@ class Converter:
                 entry = places[old[1]]
                 if name.lower().endswith(".rpf"):
                     kept, self.folder = self.folder, {}
-                    size, pieces, classes = self.archive(Archive(archive.read(entry), full), full)
+                    size, pieces, classes, files = self.archive(Archive(archive.read(entry), full), full)
                     self.folder = kept
-                    record = {"stored": size, "size": size, "pieces": pieces, "classes": classes} if size else None
+                    record = {"stored": size, "size": size, "pieces": pieces, "classes": classes}
+                    number_of_files += files
                 else:
                     record = self.file(full, archive, entry)
+                    number_of_files += record is not None
                 if record is not None:
                     data.append((len(index), record))
                     index.append((old[0], 0, record["stored"], record["size"]))
             index[at] = (word, start, len(index) - start, len(index) - start)
-        if not data:
-            return 0, [], {}
         head = b"".join(struct.pack("<4I", *e) for e in index)
         end = (HEADER + len(head) + len(names) + 0x7FF) // 0x800 * 0x800
         pieces, classes = [], {}
@@ -147,17 +147,18 @@ class Converter:
         head = b"".join(struct.pack("<4I", *e) for e in index) + names
         first = struct.pack("<4s5I", b"RPF0", len(head), len(index), 0, 0, 0).ljust(HEADER, b"\0") + head
         place, length = self.store.put(first)
-        return end, [[0, length, length, place], *pieces], classes
+        return end, [[0, length, length, place], *pieces], classes, number_of_files
 
     def run(self, path, name):
         self.folder = {}
-        size, pieces, classes = self.archive(Archive.open(path), name)
+        size, pieces, classes, files = self.archive(Archive.open(path), name)
         if size > LIMIT:
             raise ValueError(f"{name} would have {size} bytes; the game cannot seek behind {LIMIT}")
-        if size:
-            self.store.save()                                   # the pieces must be there before the map
-            self.store.map(name, VERSION, size, [(at, length, place) for at, length, _, place in pieces],
-                           {n: h[0] for n, h in classes.items()})
+        self.store.save()                                       # the pieces must be there before the map
+        self.store.map(name, VERSION, size, [(at, length, place) for at, length, _, place in pieces],
+                       {n: h[0] for n, h in classes.items()})
+        if not files:
+            print(f"{name}: EMPTY, nothing in it is converted yet")
         return size
 
 
