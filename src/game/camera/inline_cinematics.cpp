@@ -697,13 +697,14 @@ bool pongInlineCinematics::HandleSwing(const pongMessage* pMessage) {
     const float now = GetInlineCinematics()->m_time;
 
     if (pMessage->m_id == msgInline::kSwingMissAndFall) {
+        const pcrPlayback* const pPlayback = PlaybackOf(GetPlayerOf(pMessage));
         const int32_t hitZone = GetLastHit(GetPlayerOf(pMessage)).m_hitZone;
         if (!IsBackhand(hitZone) && !IsForehand(hitZone)) {
             return true;
         }
         inlineCinematicRequest request;
         request.m_time = now;
-        request.m_eventTime = PlaybackOf(GetPlayerOf(pMessage))->m_contactTime;
+        request.m_eventTime = pPlayback->m_contactTime;
         request.m_type = kMissFar;
         request.m_isNear = IsNearPlayer(GetPlayerOf(pMessage));
         request.m_isBack = IsBackhand(hitZone);
@@ -731,11 +732,11 @@ bool pongInlineCinematics::HandleSwing(const pongMessage* pMessage) {
         const bool isLunge = hitZone == HIT_ZONE_FH_LUNGE_FAR || hitZone == HIT_ZONE_BH_LUNGE_FAR ||
                              hitZone == HIT_ZONE_FH_LUNGE || hitZone == HIT_ZONE_BH_LUNGE;
         const bool isBack = IsBackhand(hitZone);
+        const pcrPlayback* const pPlayback = PlaybackOf(GetPlayerOf(pMessage));
         if (swingType == kSoftSwing || (!isBack && !IsForehand(hitZone))) {
             return true;
         }
 
-        const pcrPlayback* const pPlayback = PlaybackOf(GetPlayerOf(pMessage));
         const bool isHigh = m_reachHeight + GetPlayerPosition(GetPlayerOf(pMessage)).y < pPlayback->m_contactPosition.y;
         inlineCinematicRequest request;
         request.m_time = now;
