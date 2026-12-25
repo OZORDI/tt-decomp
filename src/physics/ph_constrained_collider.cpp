@@ -77,9 +77,13 @@ void Constrain(phVec4* v, int32_t freedom, const phVec4& axis) {
  * the first three components of conjugate(rest) * rotation.
  */
 phVec4 AxisFromRest(const float* rotation, const float* rest) {
-    alignas(16) const phVec4 a = {rotation[0], rotation[1], rotation[2], 0.0f};
-    alignas(16) const phVec4 b = {rest[0], rest[1], rest[2], 0.0f};
-    return a * rest[3] - b * rotation[3] + phCross3(a, b);
+    const float x = -rest[0];
+    const float y = -rest[1];
+    const float z = -rest[2];
+    const float w = rest[3];
+    return {w * rotation[0] + rotation[3] * x + rotation[2] * y - rotation[1] * z,
+            z * rotation[0] + y * rotation[3] + rotation[1] * w - rotation[2] * x,
+            rotation[1] * x + z * rotation[3] + rotation[2] * w - y * rotation[0], 0.0f};
 }
 
 /** Angle between two unit vectors. */
