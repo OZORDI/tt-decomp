@@ -489,6 +489,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
         const cmMatrix34 cameraCopy = view;
         grcInvert(view, cameraCopy);
 
+        cmVec4 visible[kMaxPoints];
         int visibleCount = 0;    // not set in the original, but ClipLine always writes it
         for (const cmVec4 (&line)[2] : lines) {
             if (!isSelfShadow) {
@@ -498,25 +499,24 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
                 continue;
             }
             const cmVec4 points[2] = {TransformPoint(line[0], view), TransformPoint(line[1], view)};
-            cmVec4 visible[kMaxPoints];
             ClipLine(2, points, &visibleCount, visible, planes, pDirection);
             if (visibleCount == 0) {
                 continue;
             }
             isEmpty = false;    // even if ClipBounds leaves nothing below
-            const cmVec4 start = TransformPoint(visible[0], camera);
+            visible[0] = TransformPoint(visible[0], camera);
             if (visibleCount == 3) {
                 // Never happens: a line keeps two ends.
-                const cmVec4 difference = start - visible[1];
+                const cmVec4 difference = visible[0] - visible[1];
                 if (rage::RefinedLength(rage::DotProduct3(difference, difference)) < 0.001f) {
                     visible[1] = visible[2];
                 }
             }
-            const cmVec4 end = TransformPoint(visible[1], camera);
-            const cmVec4 extent = start - end;
+            visible[1] = TransformPoint(visible[1], camera);
+            const cmVec4 extent = visible[0] - visible[1];
             pongShadowBounds box;
             box.m_size = cmVec4{std::fabs(extent.x), std::fabs(extent.y), std::fabs(extent.z), 0.0f} + s_lineThickness;
-            box.m_center = GetMiddle(start, end);
+            box.m_center = GetMiddle(visible[0], visible[1]);
             if (ClipBounds(box, pDirection)) {
                 cmVec4 corners[kCornerCount];
                 pongGetBoxCorners(corners, box.m_center, box.m_size);
