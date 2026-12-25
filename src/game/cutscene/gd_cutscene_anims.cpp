@@ -18,6 +18,7 @@
 #include "game/player/plyr_intensity_mgr.hpp"
 #include "cutscene_internal.hpp"
 #include "rage/at_map.hpp"
+#include "rage/data/xml_field_types.hpp"
 
 extern void* g_pIntensityMgr;           // @ 0x8271A308
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
@@ -138,7 +139,7 @@ gdCSCharCamShotName::~gdCSCharCamShotName() {
 
 /** gdCSCharCamShotName::PostLoadProperties @ 0x8240C5C0 | size: 0x12C */
 void gdCSCharCamShotName::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_weight < 0) {
         rage_DebugLog("gdCSCharCamShotName::PostLoadProperties() - cannot have negative weight");
     }
@@ -182,7 +183,7 @@ const char* gdCSCharCamShotName::GetTypeName() const {
 
 /** gdCSCharCamShotNameSeq::PostLoadProperties @ 0x8240C878 | size: 0x44. The names of a sequence itself are not used. */
 void gdCSCharCamShotNameSeq::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_weight < 0) {
         rage_DebugLog("gdCSCharCamShotNameSeq::PostLoadProperties() - cannot have negative weight");
     }
@@ -214,7 +215,7 @@ gdCSCamAnimShotName::~gdCSCamAnimShotName() {
 
 /** gdCSCamAnimShotName::PostLoadProperties @ 0x8240DDC0 | size: 0xF4 */
 void gdCSCamAnimShotName::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_weight < 0) {
         rage_DebugLog("gdCSCamAnimShotName::PostLoadProperties() - cannot have negative weight");
     }
@@ -251,7 +252,7 @@ const char* gdCSCamAnimShotName::GetTypeName() const {
 
 /** gdCSCamAnimShotNameSeq::PostLoadProperties @ 0x8240E038 | size: 0x44. The name of a sequence itself is not used. */
 void gdCSCamAnimShotNameSeq::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_weight < 0) {
         rage_DebugLog("gdCSCamAnimShotNameSeq::PostLoadProperties() - cannot have negative weight");
     }
@@ -315,7 +316,7 @@ gdCSCharAnimData::~gdCSCharAnimData() {
 
 /** gdCSCharAnimData::PostLoadProperties @ 0x8240CD00 | size: 0xE8 */
 void gdCSCharAnimData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
         rage_DebugLog("gdCSCharAnimData::PostLoadProperties() - missing property 'FileName'");
     }

@@ -17,7 +17,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** A shot that follows a character, with one version for each side of the table.  [vtable @ 0x82076CE4] */
-struct gdCSCharCamShotName : public xmlDataNode {
+struct gdCSCharCamShotName : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C2B84;
 
     ~gdCSCharCamShotName() override;                // [0]  @ 0x8240FBA8 (shared)
@@ -48,7 +48,7 @@ struct gdCSCharCamShotNameSeq : public gdCSCharCamShotName {
 };
 
 /** A shot that does not depend on a character.  [vtable @ 0x82077024] */
-struct gdCSCamAnimShotName : public xmlDataNode {
+struct gdCSCamAnimShotName : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C2B78;
 
     ~gdCSCamAnimShotName() override;                // [0]  @ 0x8240DCB8 (shared)
@@ -82,7 +82,7 @@ struct gdCSCamAnimShotNameSeq : public gdCSCamAnimShotName {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** The camera shots to choose from for a CamAnim action.  [vtable @ 0x8206521C] */
-struct gdCSCamAnimNames : public xmlDataNode {
+struct gdCSCamAnimNames : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C2B80;
 
     ~gdCSCamAnimNames() override {                  // [0]  @ 0x82346908, body 0x8240E240
@@ -102,7 +102,7 @@ struct gdCSCamAnimNames : public xmlDataNode {
 };
 
 /** One animation of a character, with the camera shots that go with it.  [vtable @ 0x82076D4C] */
-struct gdCSCharAnimData : public xmlDataNode {
+struct gdCSCharAnimData : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C2B8C;
     static constexpr float kNoPosition = -1001.0f;
 
@@ -136,7 +136,7 @@ struct gdCSCharAnimData : public xmlDataNode {
 };
 
 /** The animations to choose from for a CharAnim action.  [vtable @ 0x82076DB4] */
-struct gdCSCharAnimNames : public xmlDataNode {
+struct gdCSCharAnimNames : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C2B90;
 
     ~gdCSCharAnimNames() override {                 // [0]  @ 0x8240D230, body 0x8240D280
@@ -185,7 +185,7 @@ void ResetLastCharacterAnimation();
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Root of the list.  [vtable @ 0x820779DC] */
-struct gdCutSceneNames : public xmlDataNode {
+struct gdCutSceneNames : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C2B14;
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E5F8
@@ -194,7 +194,7 @@ struct gdCutSceneNames : public xmlDataNode {
 };
 
 /** One script and the message that starts it.  [vtable @ 0x82077A44] */
-struct gdCSNameData : public xmlDataNode {
+struct gdCSNameData : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C2B18;
 
     ~gdCSNameData() override;                       // [0]  @ 0x821D0168 (shared)
@@ -214,7 +214,7 @@ struct gdCSNameData : public xmlDataNode {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Base of the actions of a script. */
-struct gdCSActionData : public xmlDataNode {
+struct gdCSActionData : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C2B1C;
 
     bool IsType(uint32_t typeId) const override;

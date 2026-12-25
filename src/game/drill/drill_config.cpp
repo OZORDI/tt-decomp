@@ -6,6 +6,7 @@
  * and the report function does nothing in the shipped game.
  */
 #include "game/drill/drill_config.hpp"
+#include "rage/data/xml_field_types.hpp"
 
 #include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
@@ -30,7 +31,7 @@ bool IsDrillType(uint32_t typeId, uint32_t ownTypeId) {
 
 /** gdTrainingDrills::IsType @ 0x821DE200 | size: 0x48 */
 bool gdTrainingDrills::IsType(uint32_t typeId) const {
-    return typeId == TYPE_TRAINING_DRILLS || xmlDataNode::IsType(typeId);
+    return typeId == TYPE_TRAINING_DRILLS || rage::xmlNodeStruct::IsType(typeId);
 }
 
 /** gdTrainingDrills::GetTypeName @ 0x821DE248 | size: 0xC */
@@ -45,7 +46,7 @@ gdTrainingDrillData::~gdTrainingDrillData() {
 
 /** gdTrainingDrillData::PostLoadProperties @ 0x821DE5C8 | size: 0x2D0 */
 void gdTrainingDrillData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 
     if (m_totalNumTries <= 0) {
         rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'TotalNumTries' must be positive");

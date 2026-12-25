@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "game/data/xml_data_node.hpp"
+#include "game/data/xml_enum_types.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/player/pong_player.hpp"
 #include "rage/debug_log.h"
@@ -22,7 +23,10 @@ struct netBallHitData;
  * the table at 0x8261A3D0 belong to the player slots; each follows 0x30 other
  * bytes there.
  */
-struct pongBallHitData : public xmlDataNode {
+struct pongBallHitData : public rage::xmlNodeStruct {
+    class xmlNodeStructHitZone;
+    class xmlNodeStructSwingType;
+
     /** Values of m_swingType, named after the table at 0x825C766C. ITZ: in the zone, with the focus meter. */
     enum SwingType : int32_t {
         SWING_NONE = 0,
@@ -124,7 +128,7 @@ struct pongBallHitData : public xmlDataNode {
     static constexpr uint16_t kFlagCounts = 0x0800;
     static constexpr uint16_t kFlagLoaded = 0x6000;  // set after loading, meaning not established
 
-    /** Direction of the stronger axis of m_spinAxis. Names from the table of xmlNodeStructSpinType, 0x825C760C. */
+    /** Direction of the stronger axis of m_spinAxis. Names from the table of gdUnlockConditionFinalHitData::xmlNodeStructSpinType, 0x825C760C. */
     enum SpinType {
         SPIN_TOP = 0,    // about -x; also no spin
         SPIN_BACK = 1,   // about +x
@@ -160,6 +164,8 @@ private:
     /** Everything but the vtable and the padding. Written out in both places of the original. */
     void CopyMembers(const pongBallHitData& other);
 };
+XML_ENUM_FIELD_TYPE(pongBallHitData::xmlNodeStructHitZone, g_hitZoneFieldType, 19);  // @ 0x825CB3E0, vtable @ 0x8203E600
+XML_ENUM_FIELD_TYPE(pongBallHitData::xmlNodeStructSwingType, g_swingTypeFieldType, 12);  // @ 0x825CB3E4, vtable @ 0x8203E628
 static_assert(sizeof(void*) != 4 || sizeof(pongBallHitData) == 0x170, "pongBallHitData size");
 static_assert(sizeof(void*) != 4 || offsetof(pongBallHitData, m_flags) == 0xC6, "pongBallHitData layout");
 static_assert(sizeof(void*) != 4 || offsetof(pongBallHitData, m_targetMaxError) == 0x144, "pongBallHitData layout");

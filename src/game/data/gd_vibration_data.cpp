@@ -11,6 +11,7 @@
 #include "gd_game_data.hpp"
 #include "gd_options_data.hpp"
 #include "game/pong_controls.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/io_pad.hpp"
@@ -72,7 +73,7 @@ void gdVibSample::PostLoadProperties() {
     if (m_time < 0.0f) {
         m_time = 0.0f;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdVibSample::IsType @ 0x8220E840 | size: 0x48 */
@@ -189,7 +190,7 @@ const char* gdVibEffect::GetTypeName() const {
 
 /** gdVibEvent::PostLoadProperties @ 0x8220FB18 | size: 0x108 */
 void gdVibEvent::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     m_messageId = GetMessageIdFromName(m_pMessageName);
     if (m_messageId == 0) {
         rage_DebugLog("Could not find message %s", m_pMessageName);

@@ -4,6 +4,7 @@
  */
 
 #include "asset_versions.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/rage_allocator.h"
 
 #include <cstring>

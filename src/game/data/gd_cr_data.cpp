@@ -10,6 +10,7 @@
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 #include <cstdio>
@@ -75,7 +76,7 @@ gdCrAttachmentData::gdCrAttachmentData() {
 }
 
 /** gdCrAttachmentData::Create @ 0x821D0648 | size: 0xAC */
-xmlDataNode* gdCrAttachmentData::Create() {
+rage::xmlNodeStruct* gdCrAttachmentData::Create() {
     return new gdCrAttachmentData();
 }
 

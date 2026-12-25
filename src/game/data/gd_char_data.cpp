@@ -12,6 +12,7 @@
 #include "xml_node_types.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/misc/asset_versions.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
@@ -437,7 +438,7 @@ void gdCharData::PostLoadProperties() {
     for (int32_t& skill : m_menuSkills) {
         skill = skill < 0 ? 0 : skill > 100 ? 100 : skill;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdCharData::PostLoadChildren @ 0x821D1B58 | size: 0x270 */

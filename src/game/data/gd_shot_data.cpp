@@ -72,7 +72,7 @@ void gdCamData::PostLoadProperties() {
             rage_DebugLog("missing anim '%s' for CAM_ANIMATED*", m_pAnimName);
         }
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdCamData::IsType @ 0x822178D0 | size: 0x48 */
@@ -114,7 +114,7 @@ void gdViewData::PostLoadProperties() {
     if (IsEmpty(m_pViewName)) {
         rage_DebugLog("no name specified for view");
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdViewData::IsType @ 0x82217DC8 | size: 0x48 */
@@ -149,7 +149,7 @@ void gdShotData::PostLoadProperties() {
     if (IsEmpty(m_pCamName) || IsEmpty(m_pViewName)) {
         rage_DebugLog("empty name specified for either cam or view in shot %s", m_pName);
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdShotData::IsType @ 0x821DCB40 | size: 0x48 */

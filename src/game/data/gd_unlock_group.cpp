@@ -36,7 +36,7 @@ void gdUnlockGroupData::PostLoadProperties() {
     if (m_type < 0 || m_type >= kUnlockGroupTypeCount) {
         rage_DebugLog("Invalid group type found: %d", m_type);
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdUnlockGroupData::PostLoadChildren @ 0x8221C7C0 | size: 0x170 */

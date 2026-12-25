@@ -105,7 +105,7 @@ pongBallHitData& pongBallHitData::operator=(const pongBallHitData& other) {
 }
 
 /** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 */
-pongBallHitData::pongBallHitData(const pongBallHitData& other) : xmlDataNode() {
+pongBallHitData::pongBallHitData(const pongBallHitData& other) : rage::xmlNodeStruct() {
     CopyMembers(other);
 }
 

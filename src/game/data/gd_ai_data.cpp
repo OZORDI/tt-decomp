@@ -10,6 +10,7 @@
 
 #include "game/match/pong_ladder.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 
 using namespace pongGuest;

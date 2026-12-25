@@ -30,6 +30,7 @@
 #include "game/pong_draw_bucket.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/gm_logic.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/rage_allocator.h"
 
 #include <algorithm>

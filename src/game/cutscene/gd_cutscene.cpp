@@ -12,6 +12,7 @@
 #include <strings.h>
 
 #include "game/message_names.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 
 namespace {
@@ -56,7 +57,7 @@ gdCSNameData::~gdCSNameData() {
 
 /** gdCSNameData::PostLoadProperties @ 0x8240E828 | size: 0xA8 */
 void gdCSNameData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
         rage_DebugLog("gdCSNameData::PostLoadProperties() - missing property 'FileName'");
     }
@@ -109,7 +110,7 @@ gdCutSceneData::~gdCutSceneData() {
 
 /** gdCutSceneData::PostLoadProperties @ 0x8240EA10 | size: 0x68 */
 void gdCutSceneData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_skipMsg != nullptr) {
         m_skipMessageId = FindMsgCS(m_skipMsg);
         if (m_skipMessageId == 0) {
@@ -202,7 +203,7 @@ gdCSActionIfData::~gdCSActionIfData() {
  * not have. A missing "Condition" crashes here, as in the original.
  */
 void gdCSActionIfData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 
     int condition = 0;
     while (condition < kConditionCount && std::strcmp(kConditionNames[condition], m_conditionName) != 0) {
@@ -318,7 +319,7 @@ gdCSActionCamAnimData::~gdCSActionCamAnimData() {
 
 /** gdCSActionCamAnimData::PostLoadProperties @ 0x8240F2A0 | size: 0x6C */
 void gdCSActionCamAnimData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
         rage_DebugLog("gdCSActionCamAnimData::PostLoadProperties() - missing property 'FileName'");
     }
@@ -352,7 +353,7 @@ gdCSActionCharAnimData::~gdCSActionCharAnimData() {
 
 /** gdCSActionCharAnimData::PostLoadProperties @ 0x8240F450 | size: 0x84 */
 void gdCSActionCharAnimData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_playerId == -1) {
         rage_DebugLog("gdCSActionCharAnimData::PostLoadProperties() - missing property 'PlayerID'");
     }
@@ -387,7 +388,7 @@ const char* gdCSActionCharAnimData::GetTypeName() const {
 
 /** gdCSActionCharVisibleData::PostLoadProperties @ 0x8240F5C0 | size: 0x44 */
 void gdCSActionCharVisibleData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_playerId == -1) {
         rage_DebugLog("gdCSActionCharVisibleData::PostLoadProperties() - missing property 'PlayerID'");
     }
@@ -422,7 +423,7 @@ gdCSActionPlayAudioData::~gdCSActionPlayAudioData() {
 
 /** gdCSActionPlayAudioData::PostLoadProperties @ 0x8240F6F0 | size: 0x128 */
 void gdCSActionPlayAudioData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_audioEventTypeName)) {
         rage_DebugLog("gdCSActionPlayAudioData::PostLoadProperties() - missing property 'AudioEventType'");
     }
@@ -474,7 +475,7 @@ gdCSActionLvlAnimData::~gdCSActionLvlAnimData() {
 
 /** gdCSActionLvlAnimData::PostLoadProperties @ 0x8240F8D8 | size: 0x6C */
 void gdCSActionLvlAnimData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_animName)) {
         rage_DebugLog("gdCSActionLvlAnimData::PostLoadProperties() - missing property 'AnimName'");
     }
@@ -504,7 +505,7 @@ gdCSActionLvlAmbAnimData::~gdCSActionLvlAmbAnimData() {
 
 /** gdCSActionLvlAmbAnimData::PostLoadProperties @ 0x8240FAA0 | size: 0xAC */
 void gdCSActionLvlAmbAnimData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_ambName)) {
         rage_DebugLog("gdCSActionLvlAmbAnimData::PostLoadProperties() - missing property 'AmbName'");
     }
@@ -539,7 +540,7 @@ gdCSActionCharAmbAnimData::~gdCSActionCharAmbAnimData() {
 
 /** gdCSActionCharAmbAnimData::PostLoadProperties @ 0x8240FCC8 | size: 0xC4 */
 void gdCSActionCharAmbAnimData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_playerId == -1) {
         rage_DebugLog("gdCSActionCharAmbAnimData::PostLoadProperties() - missing property 'PlayerID'");
     }
