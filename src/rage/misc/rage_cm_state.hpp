@@ -99,7 +99,7 @@ protected:
 // ── State (rage_cm_state.cpp) ────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmDifferential — a scaled by the time step. It keeps no state. vtable @ 0x82054884 */
-class cmDifferential : public cmNaryOperator<1> {
+class cmDifferential : public cmUnaryOperator {
 public:
     void EvaluateVector(cmVec4* pOut) override;  // @ 0x82277E78 (was GetVector)
     void EvaluateFloat(float* pOut) override;  // @ 0x82277E28 (was GetFloat)
@@ -110,15 +110,15 @@ public:
  * cmBufferedOperator — operator that computes into m_pState and publishes it to m_pOutput, which the getters read.
  * The machine calls Update on every operator and then CommitState, so all of them see the previous frame's outputs.
  *
- * Function addresses are for N = 1, 2 and 3. Nothing frees the values of the one- and two-port classes: their
+ * Ports is the class with the ports. Function addresses are for one, two and three of them. Nothing frees the values of the one- and two-port classes: their
  * destructor (0x8227CBA0) is that of a class without members. The three-port classes (the approaches) free theirs, and
  * only override the vector and float getters.
  */
-template <int N>
-class cmBufferedOperator : public cmNaryOperator<N> {
+template <class Ports>
+class cmBufferedOperator : public Ports {
 public:
-    cmValue* m_pState = nullptr;   // +0x10 + N * 8
-    cmValue* m_pOutput = nullptr;  // +0x14 + N * 8
+    cmValue* m_pState = nullptr;   // +0x10 + 8 for each port
+    cmValue* m_pOutput = nullptr;  // +0x14 + 8 for each port
 
     void EvaluatePointer(void** ppOut) override;               // @ 0x82271340, 0x82271640 (was GetPointer)
     void EvaluateVector(cmVec4* pOut) override;                // @ 0x822712A0, 0x822715A0, 0x82278D20 (was GetVector)
@@ -131,29 +131,35 @@ public:
     void AllocateState() override;                             // @ 0x822710B0, 0x82271390
 };
 
+/** cmRefreshableOperator — cmBufferedOperator with one port. */
+class cmRefreshableOperator : public cmBufferedOperator<cmUnaryOperator> {};
+
+/** cmRefreshableInitOperator — cmBufferedOperator with two ports; the first one is the value to start with. */
+class cmRefreshableInitOperator : public cmBufferedOperator<cmBinaryOperator> {};
+
 /** cmMemory — b as it was on the previous update; a before the first one. vtable @ 0x820548DC */
-class cmMemory : public cmBufferedOperator<2> {
+class cmMemory : public cmRefreshableInitOperator {
 public:
     void Update() override { m_pState->SetFromPort(m_aPorts[1]); }  // @ 0x82278158
     void RegisterPorts() override;                                  // @ 0x82262960
 };
 
 /** cmIntegrate — a plus the integral of b over time. vtable @ 0x82054934 */
-class cmIntegrate : public cmBufferedOperator<2> {
+class cmIntegrate : public cmRefreshableInitOperator {
 public:
     void Update() override;         // @ 0x82278420
     void RegisterPorts() override;  // @ 0x82262A60
 };
 
 /** cmIntegrate0 — integral of a over time, from zero. vtable @ 0x8205498C */
-class cmIntegrate0 : public cmBufferedOperator<1> {
+class cmIntegrate0 : public cmRefreshableOperator {
 public:
     void Update() override;         // @ 0x82278510
     void RegisterPorts() override;  // @ 0x822628E0
 };
 
-/** cmTimerOperator — common part of the timers of duration a: elapsed / a as a float, elapsed >= a as a bool. */
-class cmTimerOperator : public cmBufferedOperator<1> {
+/** cmTimer — common part of the timers of duration a: elapsed / a as a float, elapsed >= a as a bool. */
+class cmTimer : public cmRefreshableOperator {
 public:
     bool  m_useTimeScale;      // +0x20  false: advance by g_cm_unwarpedFrameTime
     float m_elapsed = 0.0f;    // +0x24
@@ -162,37 +168,39 @@ public:
     void Update() override;    // @ 0x82278630
 
 protected:
-    explicit cmTimerOperator(bool useTimeScale) : m_useTimeScale(useTimeScale) {}
+    explicit cmTimer(bool useTimeScale) : m_useTimeScale(useTimeScale) {}
 };
 
 /** cmNormalizedTimer — elapsed time as a fraction of a, not clamped. vtable @ 0x82052DA4 */
-class cmNormalizedTimer : public cmTimerOperator {
+class cmNormalizedTimer : public cmTimer {
 public:
-    explicit cmNormalizedTimer(bool useTimeScale = true) : cmTimerOperator(useTimeScale) {}
+    cmNormalizedTimer() : cmTimer(true) {}
     void RegisterPorts() override;  // @ 0x822623F8
 };
 
 /** cmAlarmTimer — true once a seconds have passed. vtable @ 0x82052DFC */
-class cmAlarmTimer : public cmTimerOperator {
+class cmAlarmTimer : public cmTimer {
 public:
-    explicit cmAlarmTimer(bool useTimeScale = true) : cmTimerOperator(useTimeScale) {}
+    cmAlarmTimer() : cmTimer(true) {}
     void RegisterPorts() override;  // @ 0x82262AE0
 };
 
 /** cmUnwarpedNormalizedTimer — cmNormalizedTimer that ignores the time scale. vtable @ 0x82052E54 */
-class cmUnwarpedNormalizedTimer : public cmNormalizedTimer {
+class cmUnwarpedNormalizedTimer : public cmTimer {
 public:
-    cmUnwarpedNormalizedTimer() : cmNormalizedTimer(false) {}
+    cmUnwarpedNormalizedTimer() : cmTimer(false) {}
+    void RegisterPorts() override;  // @ 0x822623F8
 };
 
 /** cmUnwarpedAlarmTimer — cmAlarmTimer that ignores the time scale. vtable @ 0x82052EAC */
-class cmUnwarpedAlarmTimer : public cmAlarmTimer {
+class cmUnwarpedAlarmTimer : public cmTimer {
 public:
-    cmUnwarpedAlarmTimer() : cmAlarmTimer(false) {}
+    cmUnwarpedAlarmTimer() : cmTimer(false) {}
+    void RegisterPorts() override;  // @ 0x82262AE0
 };
 
 /** cmResettableTimer — cmNormalizedTimer that restarts while b is true. vtable @ 0x82056954 */
-class cmResettableTimer : public cmBufferedOperator<2> {
+class cmResettableTimer : public cmRefreshableInitOperator {
 public:
     float m_elapsed = 0.0f;  // +0x28
 
@@ -202,7 +210,7 @@ public:
 };
 
 /** cmPreviousValueOperator — operator that also remembers its input from the last update. */
-class cmPreviousValueOperator : public cmBufferedOperator<1> {
+class cmPreviousValueOperator : public cmRefreshableOperator {
 public:
     cmValue* m_pPrevious = nullptr;   // +0x20  has the input's type; not freed either
     bool     m_isFirstUpdate = true;  // +0x24
@@ -242,7 +250,7 @@ public:
 };
 
 /** cmCapture — value that a had when the operator started. vtable @ 0x820569AC */
-class cmCapture : public cmNaryOperator<1> {
+class cmCapture : public cmUnaryOperator {
 public:
     cmValue* m_pCaptured = nullptr;  // +0x18  not freed either
 
@@ -265,7 +273,7 @@ public:
  * cmApproachOperator — moves at a constant rate; floats and vectors. vtable @ 0x82056A04
  * Its deleting destructor (0x8226CC20) is also that of the power, angle and pause approaches: it sets this vtable.
  */
-class cmApproachOperator : public cmBufferedOperator<3> {
+class cmApproachOperator : public cmBufferedOperator<cmNaryOperator<3>> {
 public:
     ~cmApproachOperator() override {
         delete m_pState;

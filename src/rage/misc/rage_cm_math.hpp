@@ -21,13 +21,13 @@ class cmValueSet;
 // bases stands for one such function.
 
 // float -> float
-class cmFloatUnary : public cmNaryOperator<1> {
+class cmFloatUnary : public cmUnaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x822623F8
 };
 
 // float, float -> float
-class cmFloatBinary : public cmNaryOperator<2> {
+class cmFloatBinary : public cmBinaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x82262438
 };
@@ -39,67 +39,67 @@ public:
 };
 
 // float -> float, int -> int
-class cmNumberUnary : public cmNaryOperator<1> {
+class cmNumberUnary : public cmUnaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x82262478
 };
 
 // int, int -> int; float, float -> float
-class cmNumberBinary : public cmNaryOperator<2> {
+class cmNumberBinary : public cmBinaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x822624F8
 };
 
 // two floats, ints or vectors -> the same type
-class cmArithmeticBinary : public cmNaryOperator<2> {
+class cmArithmeticBinary : public cmBinaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x822622A8
 };
 
 // two floats or ints -> bool
-class cmCompareBinary : public cmNaryOperator<2> {
+class cmCompareBinary : public cmBinaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x822627B8
 };
 
 // two bools or ints -> the same type
-class cmLogicBinary : public cmNaryOperator<2> {
+class cmLogicBinary : public cmBinaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x82262820
 };
 
 // vector -> vector
-class cmVectorUnary : public cmNaryOperator<1> {
+class cmVectorUnary : public cmUnaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x82262F58
 };
 
 // vector, vector -> vector
-class cmVectorBinary : public cmNaryOperator<2> {
+class cmVectorBinary : public cmBinaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x82262F98
 };
 
 // vector -> float
-class cmVectorToFloat : public cmNaryOperator<1> {
+class cmVectorToFloat : public cmUnaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x82262FD8
 };
 
 // vector, vector -> float
-class cmVectorPairToFloat : public cmNaryOperator<2> {
+class cmVectorPairToFloat : public cmBinaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x82263018
 };
 
 // vector, float -> vector
-class cmVectorFloatToVector : public cmNaryOperator<2> {
+class cmVectorFloatToVector : public cmBinaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x82263058
 };
 
 // any type -> the same type
-class cmPassThroughUnary : public cmNaryOperator<1> {
+class cmPassThroughUnary : public cmUnaryOperator {
 public:
     void RegisterPorts() override;  // @ 0x82262C10
 };
@@ -168,7 +168,7 @@ public:
 
 // -a
 // vtable @ 0x82053C24
-class cmNegate : public cmNaryOperator<1> {
+class cmNegate : public cmUnaryOperator {
 public:
     void EvaluateVector(cmVec4* pOut) override;             // @ 0x8227B518 (was GetVector)
     void EvaluateFloat(float* pOut) override;               // @ 0x8227B4E0 (was GetFloat)
@@ -388,7 +388,7 @@ public:
 
 // a == b; vectors compare x, y and z
 // vtable @ 0x8205461C
-class cmEquals : public cmNaryOperator<2> {
+class cmEquals : public cmBinaryOperator {
 public:
     void EvaluateBool(bool* pOut) override;                 // @ 0x8227C6D0 (was GetBool)
     void RegisterPorts() override;                          // @ 0x822626F8
@@ -418,7 +418,7 @@ public:
 
 // a != b for bools
 // vtable @ 0x8205477C
-class cmXor : public cmNaryOperator<2> {
+class cmXor : public cmBinaryOperator {
 public:
     void EvaluateBool(bool* pOut) override;                 // @ 0x8227CA10 (was GetBool)
     void RegisterPorts() override;                          // @ 0x822628A0
@@ -434,7 +434,7 @@ public:
 
 // !a; bitwise for ints, although RegisterPorts only accepts a bool
 // vtable @ 0x8205482C
-class cmNot : public cmNaryOperator<1> {
+class cmNot : public cmUnaryOperator {
 public:
     void EvaluateBool(bool* pOut) override;                 // @ 0x8227CB28 (was GetBool)
     void EvaluateInteger(int32_t* pOut) override;           // @ 0x8227CB68 (was GetInt)
@@ -455,7 +455,7 @@ public:
 
 // a != null
 // vtable @ 0x82054E04
-class cmIsValid : public cmNaryOperator<1> {
+class cmIsValid : public cmUnaryOperator {
 public:
     void EvaluateBool(bool* pOut) override;                 // @ 0x8227B068 (was GetBool)
     void RegisterPorts() override;                          // @ 0x82262F18
@@ -464,16 +464,16 @@ public:
 // element b of the pointer array that a points to
 // vtable @ 0x82054DAC
 // Known difference: the original's creator (0x8226A608) allocates 0x18 bytes, room for one port only, so that its second
-// port lies on the port count and behind the end of the object. Ours has 0x20 bytes, with room for both.
-class cmSelectPointerFromArray : public cmNaryOperator<2> {
+// port lies on the port count and behind the end of the object (its class derives from cmUnaryOperator). Ours has 0x20
+// bytes, with room for both.
+class cmSelectPointerFromArray : public cmBinaryOperator {
 public:
     void EvaluatePointer(void** ppOut) override;            // @ 0x8227B028 (was GetPointer)
     void RegisterPorts() override;                          // @ 0x82262ED8
 };
 
-// a, unchanged
-// vtable @ 0x82052F04
-class cmPassThrough : public cmPassThroughUnary {
+// The value of a, unchanged
+class cmPassThroughOperator : public cmPassThroughUnary {
 public:
     void EvaluatePointer(void** ppOut) override;            // @ 0x8227ACB0 (was GetPointer)
     void EvaluateVector(cmVec4* pOut) override;             // @ 0x8227AC70 (was GetVector)
@@ -482,17 +482,21 @@ public:
     void EvaluateInteger(int32_t* pOut) override;           // @ 0x8227ABC8 (was GetInt)
 };
 
+// a, unchanged
+// vtable @ 0x82052F04
+class cmPassThrough : public cmPassThroughOperator {};
+
 // cmPassThrough whose printing was compiled out
 // vtable @ 0x82052F5C
-class cmPrint : public cmPassThrough {};
+class cmPrint : public cmPassThroughOperator {};
 
 // cmPassThrough whose printing was compiled out
 // vtable @ 0x82052FB4
-class cmSPrint : public cmPassThrough {};
+class cmSPrint : public cmPassThroughOperator {};
 
 // cmPassThrough of a (int, float or bool); the int b is never read
 // vtable @ 0x8205300C
-class cmGraph : public cmNaryOperator<2> {
+class cmGraph : public cmBinaryOperator {
 public:
     void EvaluateBool(bool* pOut) override;                 // @ 0x8227AC38 (was GetBool)
     void EvaluateFloat(float* pOut) override;               // @ 0x8227AC00 (was GetFloat)

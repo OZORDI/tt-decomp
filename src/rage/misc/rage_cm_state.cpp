@@ -4,49 +4,51 @@
  */
 #include "rage_cm_state.hpp"
 
+#include <type_traits>
+
 namespace rage {
 
 // ── cmBufferedOperator ───────────────────────────────────────────────────────────────────────────────────────────────
 
-template <int N>
-void cmBufferedOperator<N>::EvaluatePointer(void** ppOut) {
+template <class Ports>
+void cmBufferedOperator<Ports>::EvaluatePointer(void** ppOut) {
     this->EnsureStarted();
     *ppOut = m_pOutput->m_pointer;
 }
 
-template <int N>
-void cmBufferedOperator<N>::EvaluateVector(cmVec4* pOut) {
+template <class Ports>
+void cmBufferedOperator<Ports>::EvaluateVector(cmVec4* pOut) {
     this->EnsureStarted();
     *pOut = m_pOutput->m_vector;
 }
 
-template <int N>
-void cmBufferedOperator<N>::EvaluateBool(bool* pOut) {
+template <class Ports>
+void cmBufferedOperator<Ports>::EvaluateBool(bool* pOut) {
     this->EnsureStarted();
     *pOut = m_pOutput->m_bool;
 }
 
-template <int N>
-void cmBufferedOperator<N>::EvaluateFloat(float* pOut) {
+template <class Ports>
+void cmBufferedOperator<Ports>::EvaluateFloat(float* pOut) {
     this->EnsureStarted();
     *pOut = m_pOutput->m_float;
 }
 
-template <int N>
-void cmBufferedOperator<N>::EvaluateInteger(int32_t* pOut) {
+template <class Ports>
+void cmBufferedOperator<Ports>::EvaluateInteger(int32_t* pOut) {
     this->EnsureStarted();
     *pOut = m_pOutput->m_int;
 }
 
-// The original transforms the output first for N = 2 and 3. The two values do not depend on each other.
-template <int N>
-void cmBufferedOperator<N>::TransformState(const cmMatrix34* pMatrix) {
+// The original transforms the output first for two and three ports. The two values do not depend on each other.
+template <class Ports>
+void cmBufferedOperator<Ports>::TransformState(const cmMatrix34* pMatrix) {
     this->TransformValue(m_pState, pMatrix);
     this->TransformValue(m_pOutput, pMatrix);
 }
 
-template <int N>
-void cmBufferedOperator<N>::CommitState() {
+template <class Ports>
+void cmBufferedOperator<Ports>::CommitState() {
     m_pOutput->SetFromPort(cmNodePort(m_pState));
 }
 
@@ -56,19 +58,19 @@ static void RenewValue(cmValue** ppValue, int32_t type) {
     *ppValue = cmNewValue(type);
 }
 
-template <int N>
-void cmBufferedOperator<N>::AllocateState() {
+template <class Ports>
+void cmBufferedOperator<Ports>::AllocateState() {
     RenewValue(&m_pState, this->m_outputType);
     RenewValue(&m_pOutput, this->m_outputType);
 }
 
 /**
- * cmBufferedOperator::Start @ 0x82271188 (N = 1), 0x82271468 (N = 2), 0x82278AE0 (N = 3)
+ * cmBufferedOperator::Start @ 0x82271188, 0x82271468, 0x82278AE0 for one, two and three ports
  * With several ports, a is the initial value. An operator of one port starts from zero.
  */
-template <int N>
-void cmBufferedOperator<N>::Start() {
-    if constexpr (N == 1) {
+template <class Ports>
+void cmBufferedOperator<Ports>::Start() {
+    if constexpr (std::is_base_of_v<cmNaryOperator<1>, Ports>) {
         m_pState->Reset();
         m_pOutput->Reset();
     } else {
@@ -78,9 +80,9 @@ void cmBufferedOperator<N>::Start() {
     this->m_flags |= cmOperator::kStarted;
 }
 
-template class cmBufferedOperator<1>;
-template class cmBufferedOperator<2>;
-template class cmBufferedOperator<3>;
+template class cmBufferedOperator<cmUnaryOperator>;
+template class cmBufferedOperator<cmBinaryOperator>;
+template class cmBufferedOperator<cmNaryOperator<3>>;
 
 // ── cmMemory ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -163,14 +165,14 @@ static void SetTimerResult(cmValue* pValue, int32_t type, float elapsed, float d
     }
 }
 
-/** cmTimerOperator::Start @ 0x822785E0 | size: 0x4C */
-void cmTimerOperator::Start() {
+/** cmTimer::Start @ 0x822785E0 | size: 0x4C */
+void cmTimer::Start() {
     cmBufferedOperator::Start();
     m_elapsed = 0.0f;
 }
 
-/** cmTimerOperator::Update @ 0x82278630 | size: 0xC8 */
-void cmTimerOperator::Update() {
+/** cmTimer::Update @ 0x82278630 | size: 0xC8 */
+void cmTimer::Update() {
     if (m_useTimeScale) {
         m_elapsed += g_cm_frameTime * g_cm_timeScale;
     } else {
@@ -179,20 +181,32 @@ void cmTimerOperator::Update() {
     SetTimerResult(m_pState, m_outputType, m_elapsed, m_aPorts[0].GetFloat());
 }
 
+// a: the duration. The timers with and without the time scale differ only in the constructor.
+static const cmPortSignature kElapsedFractionSignatures[] = {
+    {{CM_DIM_FLOAT, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_FLOAT},
+};
+static const cmPortSignature kIsElapsedSignatures[] = {
+    {{CM_DIM_FLOAT, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_BOOL},
+};
+
 /** cmNormalizedTimer::RegisterPorts @ 0x822623F8 */
 void cmNormalizedTimer::RegisterPorts() {
-    static const cmPortSignature kSignatures[] = {
-        {{CM_DIM_FLOAT, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_FLOAT},
-    };
-    ChooseSignature(kSignatures);
+    ChooseSignature(kElapsedFractionSignatures);
+}
+
+/** cmUnwarpedNormalizedTimer::RegisterPorts @ 0x822623F8 */
+void cmUnwarpedNormalizedTimer::RegisterPorts() {
+    ChooseSignature(kElapsedFractionSignatures);
 }
 
 /** cmAlarmTimer::RegisterPorts @ 0x82262AE0 */
 void cmAlarmTimer::RegisterPorts() {
-    static const cmPortSignature kSignatures[] = {
-        {{CM_DIM_FLOAT, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_BOOL},
-    };
-    ChooseSignature(kSignatures);
+    ChooseSignature(kIsElapsedSignatures);
+}
+
+/** cmUnwarpedAlarmTimer::RegisterPorts @ 0x82262AE0 */
+void cmUnwarpedAlarmTimer::RegisterPorts() {
+    ChooseSignature(kIsElapsedSignatures);
 }
 
 /** cmResettableTimer::Start @ 0x822786F8 | size: 0x38 — the output starts as the duration, not as zero. */
@@ -231,7 +245,7 @@ void cmPreviousValueOperator::Start() {
 /** cmPreviousValueOperator::AllocateState @ 0x82278168 | size: 0xB8 */
 void cmPreviousValueOperator::AllocateState() {
     m_pPrevious = cmNewValue(m_aPorts[0].GetDim());  // does not free the last one
-    cmBufferedOperator<1>::AllocateState();
+    cmBufferedOperator::AllocateState();
 }
 
 /** cmChanged::Update @ 0x82277EF0 | size: 0x128 */
@@ -312,7 +326,7 @@ void cmDifferentiate::Start() {
 /** cmDifferentiate::TransformState @ 0x82278270 | size: 0x60 */
 void cmDifferentiate::TransformState(const cmMatrix34* pMatrix) {
     TransformValue(m_pPrevious, pMatrix);
-    cmBufferedOperator<1>::TransformState(pMatrix);
+    cmBufferedOperator::TransformState(pMatrix);
 }
 
 /** cmDifferentiate::Update @ 0x822782D0 | size: 0x14C */

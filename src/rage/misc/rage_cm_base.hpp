@@ -205,4 +205,10 @@ protected:
     }
 };
 
+/** cmUnaryOperator — operator with one port. Named in the type information of the derived classes. */
+class cmUnaryOperator : public cmNaryOperator<1> {};
+
+/** cmBinaryOperator — operator with two ports. Named in the type information of the derived classes. */
+class cmBinaryOperator : public cmNaryOperator<2> {};
+
 }  // namespace rage
