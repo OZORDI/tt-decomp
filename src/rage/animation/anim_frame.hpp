@@ -78,7 +78,7 @@ struct AnimClip {
     void CopyFrom(const AnimClip* other);       // @ 0x82248588
 
     /** Reads an "anim" file. The last argument is not used. @ 0x82249708 */
-    bool Load(const char* name, int openFlag, bool unknown);
+    bool Load(const char* name, int openFlag, bool ignoredFlag);
     void Serialize(AnimArchive& archive);       // @ 0x822490A0
 
     // These add tracks for all dofs of some frames, whose number has to be

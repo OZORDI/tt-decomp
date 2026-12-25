@@ -7,6 +7,7 @@
 
 #include "motion_clip_factory.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -25,14 +26,15 @@ constexpr float kTwoPi = 6.2831854820251465f;    // @ 0x8202C02C
 constexpr float kHalfPi = 1.5707963705062866f;   // @ 0x8202CFF0
 constexpr float kDegreesPerRadian = 57.2957764f;
 
+/** The sum is rounded once, as the vector unit does it. */
 float Dot(const float* a, const float* b) {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return static_cast<float>(static_cast<double>(a[0]) * b[0] + static_cast<double>(a[1]) * b[1] +
+                              static_cast<double>(a[2]) * b[2]);
 }
 
 /** Unit vector; zero stays zero. */
 void Normalize(float* out, const float* vector) {
-    const float lengthSquared = Dot(vector, vector);
-    const float scale = lengthSquared != 0.0f ? 1.0f / std::sqrt(lengthSquared) : 0.0f;
+    const float scale = RefinedInverseRoot(Dot(vector, vector));
     for (int i = 0; i < 3; ++i) {
         out[i] = vector[i] * scale;
     }
@@ -214,7 +216,7 @@ float GetPointDistance(const std::vector<mfPoint>& a, const std::vector<mfPoint>
         }
         const float difference[3] = {a[i].m_values[0] - point[0], a[i].m_values[1] - point[1],
                                      a[i].m_values[2] - point[2]};
-        const float length = std::sqrt(Dot(difference, difference));
+        const float length = RefinedLength(Dot(difference, difference));
         distance += length * length * scale;
     }
     return distance;
