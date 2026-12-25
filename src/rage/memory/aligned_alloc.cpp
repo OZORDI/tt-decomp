@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "alternate_allocator.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/resource_memory.hpp"
 
@@ -17,10 +18,9 @@ extern "C" void* rage_Alloc(uint32_t byteCount);    // operator new @ 0x820DEC88
  * than a pointer.
  */
 void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment) {
-    if (sysMemAllocator* const allocator = rage_GetThreadAllocator()) {
-        if (allocator->vtable->IsBuildingResource(allocator)) {
-            return rage_GetThreadAllocator()->vtable->Allocate(rage_GetThreadAllocator(), size, alignment);
-        }
+    if (IsBuildingResource()) {
+        sysMemAllocator* const allocator = rage_GetThreadAllocator();
+        return allocator->vtable->Allocate(allocator, size, alignment);
     }
 
     void* const block = rage_Alloc(size + alignment);
@@ -35,10 +35,8 @@ void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment) {
  * Memory of a resource is not freed on its own.
  */
 void sysMemAllocator_Free(void* memory) {
-    if (sysMemAllocator* const allocator = rage_GetThreadAllocator()) {
-        if (allocator->vtable->IsBuildingResource(allocator)) {
-            return;
-        }
+    if (IsBuildingResource()) {
+        return;
     }
     if (!rage_FreeResourceMemory(memory) && memory != nullptr) {
         rage_free(static_cast<void**>(memory)[-1]);
