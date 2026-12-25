@@ -67,7 +67,7 @@ public:
     /** Flags of the host's session, rlSession::kChangeableFlags. Inlined in the original. */
     bool ChangePresence(uint32_t flags);
     /** `data` can be null. @ 0x823E6E18 */
-    bool Join(snGamer* gamer, int32_t slotType, bool unk, const netBitBuffer* data);
+    bool Join(snGamer* gamer, int32_t slotType, bool includesPrivate, const netBitBuffer* data);
     bool Leave(snGamer* gamer);                                       // @ 0x823E6F48
     /** The host makes a gamer of another console leave. @ 0x823E6FF8 */
     void Kick(const snGamer* gamer);
