@@ -12,6 +12,7 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "pong_ball.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -236,26 +237,37 @@ void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity
 }
 
 /**
+ * a x b in all four lanes, as the vector unit does it: the second product is not rounded. The fourth lane is
+ * the rounding error of a.w * b.w.
+ */
+static vec3 CrossInAllLanes(const vec3& a, const vec3& b) {
+    return {
+        __builtin_fmaf(-a.z, b.y, a.y * b.z),
+        __builtin_fmaf(-a.x, b.z, a.z * b.x),
+        __builtin_fmaf(-a.y, b.x, a.x * b.y),
+        __builtin_fmaf(-a.w, b.w, a.w * b.w),
+    };
+}
+
+/**
  * pongBallHitData::TurnAlongShot @ 0x82282E70 | size: 0x270 (was phBoundCapsule_2E70_fw)
  *
  * X of the spin becomes a rotation about the horizontal axis across the way
  * from the ball to its target; it turns the same way for both players. Y
- * stays. The original also computes the angle
- * between that way and the long axis of the table, and does not use it.
+ * stays. The original also computes the angle between that way and the long axis
+ * of the table, and does not use it.
  */
 void pongBallHitData::TurnAlongShot(vec3* spin) const {
-    float wayX = m_worldTargetPos.x - m_ballPos.x;
-    float wayZ = m_worldTargetPos.z - m_ballPos.z;
-    const float lengthSquared = wayX * wayX + wayZ * wayZ;
-    const float scale = lengthSquared == 0.0f ? 0.0f : 1.0f / std::sqrt(lengthSquared);
-    wayX *= scale;
-    wayZ *= scale;
+    vec3 axis = {m_worldTargetPos.x - m_ballPos.x, 0.0f, m_worldTargetPos.z - m_ballPos.z,
+                 m_worldTargetPos.w - m_ballPos.w};
+    const float scale = rage::RefinedInverseRoot(axis.x * axis.x + axis.z * axis.z);
+    const vec3 way = {axis.x * scale, axis.y * scale, axis.z * scale, axis.w * scale};
 
-    // The upward axis times the way, or the reverse for a shot from the far side.
-    const float strength = m_ballPos.z > 0.0f ? -spin->x : spin->x;
-    spin->x = wayZ * strength;
-    spin->z = -wayX * strength;
-    spin->w = 0.0f;
+    axis.x = 0.0f;
+    axis.y = 1.0f;
+    axis.z = 0.0f;
+    const vec3 across = m_ballPos.z > 0.0f ? CrossInAllLanes(way, axis) : CrossInAllLanes(axis, way);
+    *spin = {across.x * spin->x, spin->y, across.z * spin->x, across.w * spin->x};
 }
 
 /** pongBallHitData::SetSpin @ 0x821D6360 | size: 0x84 (was pongPlayer_6360_g) */
