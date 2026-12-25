@@ -8,7 +8,7 @@
 #include <cstring>
 
 extern "C" {
-extern uint32_t g_unk_825B1F70;                                                             // @ 0x825B1F70  1 in the image, written by the library
+extern uint32_t g_isPoolStateShared;                                                        // @ 0x825B1F70  one state block serves the pool of all effects; 0 once there is a second pool
 void D3DVertexShader_Release(D3DVertexShader* pShader);                                    // @ 0x82356DA8
 void D3DPixelShader_Release(D3DPixelShader* pShader);                                      // @ 0x82356CF0
 }
@@ -244,7 +244,7 @@ void FXLEffect_BeginPass(FXLEffect* pEffect, FXLPass* pPass) {
         // The words are set in pairs, so their number is rounded up.
         memset(pEffect->m_dirtyBits, 0, sizeof(pEffect->m_dirtyBits));
         memset(pEffect->m_dirtyBits, 0xFF, (pEffect->m_dirtyWords + 1) / 2 * 16);
-        if (g_unk_825B1F70 == 0 || pEffect->m_unk2B8 == 0) {
+        if (g_isPoolStateShared == 0 || pEffect->m_pEffectPool == nullptr) {
             memset(pEffect->m_pPoolDirtyBits, 0, 0x80);
             memset(pEffect->m_pPoolDirtyBits, 0xFF, (pEffect->m_poolDirtyWords + 1) / 2 * 16);
         }

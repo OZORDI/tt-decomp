@@ -27,7 +27,10 @@ char EncodeBase64Digit(uint8_t value) {
     if (value < 62) {
         return static_cast<char>('0' + value - 52);
     }
-    return value == 62 ? '+' : '/';
+    if (value == 62) {
+        return '+';
+    }
+    return value == 63 ? '/' : '\0';
 }
 
 } // namespace
@@ -114,12 +117,12 @@ void parStreamOutXml::WriteUtf16(const uint16_t* text, int length) {
         if (character < 0x80) {
             WriteChar(static_cast<char>(character), false);
         } else if (character < 0x800) {
-            fiStreamBuf_WriteByte(m_stream, 0xC0 + (character >> 6));
-            fiStreamBuf_WriteByte(m_stream, 0x80 + (character & 0x3F));
+            fiStreamBuf_WriteByte(m_stream, static_cast<char>(0xC0 + (character >> 6)));
+            fiStreamBuf_WriteByte(m_stream, static_cast<uint8_t>(0x80 + (character & 0x3F)));
         } else {
-            fiStreamBuf_WriteByte(m_stream, 0xE0 + (character >> 12));
-            fiStreamBuf_WriteByte(m_stream, 0x80 + (character >> 6 & 0x3F));
-            fiStreamBuf_WriteByte(m_stream, 0x80 + (character & 0x3F));
+            fiStreamBuf_WriteByte(m_stream, static_cast<char>(0xE0 + (character >> 12)));
+            fiStreamBuf_WriteByte(m_stream, static_cast<uint8_t>(0x80 + (character >> 6 & 0x3F)));
+            fiStreamBuf_WriteByte(m_stream, static_cast<uint8_t>(0x80 + (character & 0x3F)));
         }
     }
 }
