@@ -5,6 +5,7 @@
 
 #include "rage/animation/anim_frame.hpp"
 
+#include "physics/ph_heap.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
@@ -251,8 +252,8 @@ bool AnimClip::ReadFrames(fiStreamBuf* stream) {
 /**
  * AnimClip::Load @ 0x82249708 | size: 0x30C
  *
- * The original makes the clip for an "ANI1" file, and everything that
- * belongs to it, in the heap for temporary objects.
+ * The clip for an "ANI1" file, and everything that belongs to it, is in the
+ * base heap of the thread.
  */
 bool AnimClip::Load(const char* name, int openFlag, bool /*unknown*/) {
     fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "anim", openFlag, 1);
@@ -288,10 +289,15 @@ bool AnimClip::Load(const char* name, int openFlag, bool /*unknown*/) {
             "perfect and works only if target is a simple skeleton.\nTo avoid re-export using up-to-date version of "
             "exporter...",
             name);
-        AnimClip* clip = new AnimClip;
-        clip->m_name = rage_strDuplicate(name);
-        isLoaded = clip->ReadFrames(stream);
+        AnimClip* clip;
+        {
+            phBaseHeapScope baseHeap;
+            clip = new AnimClip;
+            clip->m_name = rage_strDuplicate(name);
+            isLoaded = clip->ReadFrames(stream);
+        }
         CopyFrom(clip);
+        phBaseHeapScope baseHeap;
         delete clip;
         break;
     }
