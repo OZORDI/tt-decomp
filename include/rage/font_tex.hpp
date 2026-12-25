@@ -8,7 +8,10 @@
 
 #include "rage/at_array.hpp"
 
+namespace rage {
 class grcTexture;
+}
+using rage::grcTexture;
 struct grcImage;
 
 namespace rage {

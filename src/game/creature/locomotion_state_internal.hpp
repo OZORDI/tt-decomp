@@ -26,11 +26,11 @@ inline void CopyMatrix(float* out, const float* matrix) {
     std::memcpy(out, matrix, 16 * sizeof(float));
 }
 
-inline bool MatchToken(rage::fiAsciiTokenizer* tokenizer, const char* name) {
+inline bool MatchToken(rage::fiBaseTokenizer* tokenizer, const char* name) {
     return fiAsciiTokenizer_CheckTokenNoCase(tokenizer, name, 1);
 }
 
-inline void ReadName(rage::fiAsciiTokenizer* tokenizer, char (&name)[256]) {
+inline void ReadName(rage::fiBaseTokenizer* tokenizer, char (&name)[256]) {
     while (tokenizer->ReadLine(name, 255, '\n', true) == 0) {
     }
 }

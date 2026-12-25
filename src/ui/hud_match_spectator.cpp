@@ -34,7 +34,7 @@ bool g_hasSwitchedShotSet = false;          // @ 0x8271A838
 
 namespace {
 
-/** Buttons for somebody who watches, in ControllerRecord::m_pButtons. */
+/** Buttons for somebody who watches, in gdInputData::m_pButtons. */
 enum SpectatorButton : int {
     BUTTON_CAMERA = 14,
     BUTTON_BACK = 15,

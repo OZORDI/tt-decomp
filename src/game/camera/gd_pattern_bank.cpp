@@ -89,8 +89,8 @@ void AddPointPatterns(gdPatternBank* pBank) {
     AddPattern(pBank, "PaddleHitThenScoreB_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
                {CONDITION(MatchPaddleHitThenScoreB), CONDITION(MatchTimerPointThreeSevenFiveSec),
                 CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
-    // MatchScore is a class here.
-    AddPattern(pBank, "Score", kAny, {{ MatchAnyScore, "MatchScore" }});
+    // MatchData is a class here.
+    AddPattern(pBank, "Score", kAny, {{ MatchScore, "MatchScore" }});
     AddPattern(pBank, "ScoreA", kAny, {CONDITION(MatchScoreA)});
     AddPattern(pBank, "ScoreB", kAny, {CONDITION(MatchScoreB)});
     AddPattern(pBank, "WindowScore", kAny, {CONDITION(MatchWindowScore)});

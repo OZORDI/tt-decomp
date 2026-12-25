@@ -40,7 +40,7 @@ float NextRandomBits() {
 }
 
 /** Position of the next token in a list of names; an unlisted token is left unread and gives 0. */
-int MatchName(rage::fiAsciiTokenizer* tokenizer, const char* const (&names)[4]) {
+int MatchName(rage::fiBaseTokenizer* tokenizer, const char* const (&names)[4]) {
     for (int index = 0; index < 4; index++) {
         if (MatchToken(tokenizer, names[index])) {
             return index;
@@ -75,7 +75,7 @@ void LocomotionState::ClearClips() {
  *
  * Reads the settings every state accepts and stops at the first other token.
  */
-bool LocomotionState::Load(rage::fiAsciiTokenizer* tokenizer) {
+bool LocomotionState::Load(rage::fiBaseTokenizer* tokenizer) {
     char name[256];
 
     for (;;) {
@@ -95,8 +95,8 @@ bool LocomotionState::Load(rage::fiAsciiTokenizer* tokenizer) {
                 m_overlayClip = m_owner->m_controller->FindClip(name);
             } else if (MatchToken(tokenizer, "bone")) {
                 ReadName(tokenizer, name);
-                AnimSkeletonData* skeletonData = m_owner->m_controller->m_skeletonData;
-                m_firstOverlayBone = (AnimBone*)AnimSkeletonData_FindBone(skeletonData, name, 0, 0);
+                crSkeletonData* skeletonData = m_owner->m_controller->m_skeletonData;
+                m_firstOverlayBone = (crBoneData*)AnimSkeletonData_FindBone(skeletonData, name, 0, 0);
                 if (m_firstOverlayBone) {
                     // The range ends at the last bone below the named one.
                     AnimBoneIterator iterator = {m_firstOverlayBone, m_firstOverlayBone};
@@ -157,11 +157,11 @@ void LocomotionState::BlendFrom(LocomotionState* from, float duration, float /*p
 }
 
 /** LocomotionState::Evaluate @ 0x820DFC50 [vtable slot 7] */
-bool LocomotionState::Evaluate(AnimFrame* frame) {
+bool LocomotionState::Evaluate(crAnimFrame* frame) {
     return m_blendFrom ? m_blendFrom->Evaluate(frame) : false;
 }
 
-void LocomotionState::BlendOutgoingPose(AnimFrame* frame) {
+void LocomotionState::BlendOutgoingPose(crAnimFrame* frame) {
     for (int i = 0; i < m_blendFrame->m_dofs.m_count; i++) {
         m_blendFrame->m_dofs[i]->SetToIdentity();
     }
@@ -208,7 +208,7 @@ float LocomotionState::GetProgress() {
 }
 
 /** LocomotionState::ApplyOverlay @ 0x820DFC78 */
-void LocomotionState::ApplyOverlay(AnimFrame* frame) {
+void LocomotionState::ApplyOverlay(crAnimFrame* frame) {
     if (!m_overlayClip || !m_firstOverlayBone || !m_lastOverlayBone) {
         return;
     }
@@ -289,7 +289,7 @@ void LocomotionStateAnim::ClearClips() {
 }
 
 /** LocomotionStateAnim::ClipChoice::Load @ 0x820E0190 | size: 0x148 */
-bool LocomotionStateAnim::ClipChoice::Load(const LocomotionState* state, rage::fiAsciiTokenizer* tokenizer) {
+bool LocomotionStateAnim::ClipChoice::Load(const LocomotionState* state, rage::fiBaseTokenizer* tokenizer) {
     char name[256];
 
     m_weight = tokenizer->GetFloat();
@@ -297,7 +297,7 @@ bool LocomotionStateAnim::ClipChoice::Load(const LocomotionState* state, rage::f
     m_speedIndex = MatchName(tokenizer, kSpeedNames);
 
     ReadName(tokenizer, name);
-    AnimClip* clip = state->m_owner->m_controller->FindClip(name);
+    crAnimation* clip = state->m_owner->m_controller->FindClip(name);
     if (!clip) {
         rage_DebugLog("LocomotionStateAnim::Load - failed to load alternative anim file '%s%s", RootFolder(), name);
         return false;
@@ -307,7 +307,7 @@ bool LocomotionStateAnim::ClipChoice::Load(const LocomotionState* state, rage::f
 }
 
 /** LocomotionStateAnim::Load @ 0x820E02D8 | size: 0x320 [vtable slot 3] */
-bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
+bool LocomotionStateAnim::Load(rage::fiBaseTokenizer* tokenizer) {
     if (!LocomotionState::Load(tokenizer)) {
         return false;
     }
@@ -317,7 +317,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
         if (MatchToken(tokenizer, "anim")) {
             ReadName(tokenizer, name);
             m_baseClips.Resize(1);
-            AnimClip* clip = m_owner->m_controller->FindClip(name);
+            crAnimation* clip = m_owner->m_controller->FindClip(name);
             if (!clip) {
                 rage_DebugLog("LocomotionStateAnim::Load - failed to load anim file '%s%s", RootFolder(), name);
                 return false;
@@ -379,7 +379,7 @@ void LocomotionStateAnim::Update(float timeStep) {
         const float previous = m_time;
         m_time = (float)std::fmod((double)(previous + step), (double)m_clip->m_duration);
         if (m_time < previous) {
-            AnimClip* next = SelectClip(&m_baseClips, source->GetSpeedIndex(), -1);
+            crAnimation* next = SelectClip(&m_baseClips, source->GetSpeedIndex(), -1);
             if (next && next != m_clip) {
                 GetRootMatrix(root);
                 m_clip = next;
@@ -395,7 +395,7 @@ void LocomotionStateAnim::Update(float timeStep) {
             }
             // Switch only at the start of a loop of the base clip.
             if (m_alternativeDelay <= m_clip->m_duration && m_time <= step) {
-                AnimClip* next = SelectClip(&m_alternativeClips, source->GetSpeedIndex(), -1);
+                crAnimation* next = SelectClip(&m_alternativeClips, source->GetSpeedIndex(), -1);
                 if (next) {
                     rage_DebugLog("LocomotionStateAnim::Update - selecting new alternative idle animation '%s'\n",
                                   next->m_name);
@@ -488,7 +488,7 @@ void LocomotionStateAnim::BlendFrom(LocomotionState* from, float duration, float
  * Samples the clip, moves its root to world space, then mixes in the state
  * that is being blended out.
  */
-bool LocomotionStateAnim::Evaluate(AnimFrame* frame) {
+bool LocomotionStateAnim::Evaluate(crAnimFrame* frame) {
     AnimClip_Sample(m_clip, m_time, frame, false, true);
     ApplyOverlay(frame);
 
@@ -554,7 +554,7 @@ bool LocomotionStateAnim::IsPlayingAlternative() {
  * Without a match the speed falls back to 0 first, then the stance. At most
  * ten matching clips take part in the draw.
  */
-AnimClip* LocomotionStateAnim::SelectClip(const ClipList* list, int speedIndex, int stanceIndex) {
+crAnimation* LocomotionStateAnim::SelectClip(const ClipList* list, int speedIndex, int stanceIndex) {
     speedIndex = speedIndex < 0 ? 0 : speedIndex;
     stanceIndex = stanceIndex < 0 ? 0 : stanceIndex;
 
@@ -618,7 +618,7 @@ void LocomotionStateAnim::PlaceMover(const float* world) {
 }
 
 /** LocomotionStateAnim::GetClipRootMatrix @ 0x820E10D8 | size: 0x9C */
-void LocomotionStateAnim::GetClipRootMatrix(float* matrix, float time, const AnimClip* clip) {
+void LocomotionStateAnim::GetClipRootMatrix(float* matrix, float time, const crAnimation* clip) {
     if (!clip) {
         clip = m_clip;
     }

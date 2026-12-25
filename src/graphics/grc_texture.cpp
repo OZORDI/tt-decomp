@@ -421,7 +421,7 @@ const grcTextureTune* grcTextureFactory::FindTune(const char* pName) const {
  * settings in braces.
  */
 bool grcTextureFactory::LoadTune(const char* pFileName) {
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pFileName, "textune", 1, 1);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pFileName, "textune", 1, 1);
     if (pStream == nullptr) {
         return false;
     }
@@ -460,7 +460,7 @@ bool grcTextureFactory::LoadTune(const char* pFileName) {
             *g_textureTunes.LookupOrInsert(name) = tune;
         }
     }
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     return true;
 }
 

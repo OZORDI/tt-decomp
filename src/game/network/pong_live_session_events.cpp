@@ -28,7 +28,7 @@
 #include "rage/network/sn_notify.hpp"
 
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
-extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
+extern gdInputDataMgr* g_pInputDataMgr;               // @ 0x8271A31C
 
 namespace {
 

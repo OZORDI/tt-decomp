@@ -19,7 +19,7 @@
  */
 void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int /*unused*/,
                                 unsigned int /*unused*/) {
-    const AnimSkeletonData* data = static_cast<const AnimSkeletonData*>(skeletonData);
+    const crSkeletonData* data = static_cast<const crSkeletonData*>(skeletonData);
     for (int i = 0; i < data->m_boneCount; ++i) {
         if (std::strcmp(data->m_bones[i].m_name, boneName) == 0) {
             return &data->m_bones[i];

@@ -16,12 +16,12 @@ struct netMatchState;
  * copies the part from +0x04 to +0x6F, which the network code calls
  * netMatchState.
  */
-struct MatchScore {
+struct MatchData {
     enum { kMaxGames = 7, kGameSlots = 8 };
     enum Winner : int32_t { kNoWinner = -1, kTie = 2 };     // otherwise the index of a player
 
-    MatchScore();               // @ 0x82100B78
-    virtual ~MatchScore() {}    // [0] @ 0x823083F8, shared code
+    MatchData();               // @ 0x82100B78
+    virtual ~MatchData() {}    // [0] @ 0x823083F8, shared code
 
     int32_t m_points[2] = {};       // +0x04  in the current game
     int32_t m_totalPoints[2] = {};  // +0x0C  in all games, see SumPoints
@@ -71,10 +71,10 @@ struct MatchScore {
     bool IsLastGameOver() const;
 };
 
-TT_ASSERT_OFFSET(MatchScore, m_games, 0x1C);
-TT_ASSERT_OFFSET(MatchScore, m_matchWinner, 0x68);
-TT_ASSERT_OFFSET(MatchScore, m_bNoMessages, 0x120);
-TT_ASSERT_SIZE(MatchScore, 0x130);
+TT_ASSERT_OFFSET(MatchData, m_games, 0x1C);
+TT_ASSERT_OFFSET(MatchData, m_matchWinner, 0x68);
+TT_ASSERT_OFFSET(MatchData, m_bNoMessages, 0x120);
+TT_ASSERT_SIZE(MatchData, 0x130);
 
 /**
  * gmLogicSinglesMatch::MidGame @ 0x8238C9F0 | size: 0xFC

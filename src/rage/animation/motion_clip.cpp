@@ -103,7 +103,7 @@ int mfMotionClipRAGE::GetBoneCount() const {
 
 /** mfMotionClipRAGE::GetPoints @ 0x822E02E0 | size: 0x178 */
 int mfMotionClipRAGE::GetPoints(mfPointCloud* points, int frame) {
-    AnimFrame pose;
+    crAnimFrame pose;
     AnimFrame_InitFromClip(&pose, m_animation);
     AnimClip_Sample(m_animation, static_cast<float>(frame) * kSecondsPerFrame, &pose, true, true);
 
@@ -125,10 +125,10 @@ int mfMotionClipRAGE::GetPoints(mfPointCloud* points, int frame) {
  * The original takes the memory for Measure from the allocator at the top of
  * the thread's allocator stack.
  */
-bool mfMotionClipRAGE::Init(AnimClip* animation, mfHierarchyRAGE* hierarchy, int frameRate, int /*unused*/) {
+bool mfMotionClipRAGE::Init(crAnimation* animation, mfHierarchyRAGE* hierarchy, int frameRate, int /*unused*/) {
     m_frameRate = frameRate;
     m_animation = animation;
-    if ((animation->m_flags & AnimClip::kLoops) != 0) {
+    if ((animation->m_flags & crAnimation::kLoops) != 0) {
         rage_DebugLog("MF doesnt like looping .anim files - reexport %s\n", animation->m_name);
         return false;
     }
@@ -156,7 +156,7 @@ void mfMotionClipRAGE::SetTime(float time) {
 /** mfMotionClipRAGE::GetMoverMatrix @ 0x822E05D0 | size: 0xDC */
 mfMatrix mfMotionClipRAGE::GetMoverMatrix(float frame) const {
     mfMatrix matrix;
-    AnimFrame pose;
+    crAnimFrame pose;
     AnimFrame_InitMover(&pose);
     AnimClip_Sample(m_animation, GetFirstTime() + frame / static_cast<float>(m_frameRate), &pose, false, true);
     AnimFrame_GetMoverMatrix(matrix, &pose);
@@ -166,7 +166,7 @@ mfMatrix mfMotionClipRAGE::GetMoverMatrix(float frame) const {
 /** mfMotionClipRAGE::GetRootMatrix @ 0x822E06B0 | size: 0xFC */
 mfMatrix mfMotionClipRAGE::GetRootMatrix(float frame) const {
     mfMatrix matrix;
-    AnimFrame pose;
+    crAnimFrame pose;
     AnimFrame_AddDof(&pose, kAnimDofTranslation, 0, kAnimDofVector);
     AnimFrame_AddDof(&pose, kAnimDofRotation, 0, kAnimDofQuaternion);
     AnimClip_Sample(m_animation, GetFirstTime() + frame / static_cast<float>(m_frameRate), &pose, false, true);
@@ -183,7 +183,7 @@ mfMatrix mfMotionClipRAGE::GetRootMatrix(float frame) const {
 int mfMotionClipRAGE::CountPoseTurns() {
     mfNativeAnimationController controller(this);
     const int count = m_lastFrame - m_firstFrame + 1;
-    AnimFrame first;
+    crAnimFrame first;
     AnimFrame_InitFromClip(&first, m_animation);
     AnimClip_Sample(m_animation, 0.0f, &first, true, true);
 
@@ -278,7 +278,7 @@ void mfHierarchyRAGE::FreeWork(void* /*unused*/, void** work) {
 
 // ── Controllers ─────────────────────────────────────────────────────────────
 
-mfAnimationController::mfAnimationController(AnimSkeletonData* bones) {
+mfAnimationController::mfAnimationController(crSkeletonData* bones) {
     AnimSkeleton_Construct(&m_skeleton, bones->m_boneCount, 1);
     AnimSkeleton_Init(&m_skeleton, bones, nullptr);
 }
@@ -289,7 +289,7 @@ mfAnimationController::~mfAnimationController() {
 }
 
 /** mfAnimationController::ApplyFrame @ 0x822E1118 | size: 0xA8 */
-void mfAnimationController::ApplyFrame(const AnimFrame* frame) {
+void mfAnimationController::ApplyFrame(const crAnimFrame* frame) {
     AnimSkeleton_ApplyFrame(&m_skeleton, frame);
     AnimSkeleton_CalcBoneMatrices(&m_skeleton);
 }
@@ -323,7 +323,7 @@ float mfNativeAnimationController::GetLength() const {
 }
 
 /** mfNativeAnimationController::GetFrame @ 0x822E1010 | size: 0x10 */
-AnimFrame* mfNativeAnimationController::GetFrame() {
+crAnimFrame* mfNativeAnimationController::GetFrame() {
     return &m_clip->m_frame;
 }
 

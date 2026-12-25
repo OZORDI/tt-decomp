@@ -80,9 +80,9 @@ struct pcrFaceAnimBlender : rage::datBase {
     float         m_anticipationTime;  // +0x28  copied from pcrPlayback
     float         m_contactTime;       // +0x2C  match clock
     float         m_endTime;           // +0x30  match clock
-    AnimFrame*    m_frame;             // +0x34  the finished face
-    AnimFrame*    m_clipFrame;         // +0x38
-    AnimFrame*    m_idleFrame;         // +0x3C
+    crAnimFrame*    m_frame;             // +0x34  the finished face
+    crAnimFrame*    m_clipFrame;         // +0x38
+    crAnimFrame*    m_idleFrame;         // +0x3C
     void*         m_reservedAfterIdleFrame;  // +0x40  restored after loading, purpose unknown
     ClipPlayer*   m_active;            // +0x44  clip of a swing or after a point
     ClipPlayer*   m_base;              // +0x48  always played
@@ -107,7 +107,7 @@ struct pcrFaceAnimBlender : rage::datBase {
     void Reset();
 
     /** Plays everything and blends the face into the body's frame. @ 0x820C1E68 */
-    void Update(AnimFrame* bodyFrame);
+    void Update(crAnimFrame* bodyFrame);
     /** The face for the clip of a serve. @ 0x820C2770 */
     void StartServe(const char* bodyClipName);
     /** The face for the clip of an emote. @ 0x820C2678 */

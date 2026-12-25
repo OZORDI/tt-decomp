@@ -59,7 +59,7 @@ grcTextureDictionary* SwapCurrentDictionary(grcTextureDictionary* dictionary) {
 
 /** Loads the textures named in entityTextureList.txt into a new dictionary. */
 grcTextureDictionary* LoadTextureDictionary() {
-    fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 0, true);
+    fiStream* stream = fiStream_OpenAll(&g_assetManager, "entityTextureList", "txt", 0, true);
     rage::fiTokenizer tokenizer;
     char name[kTokenSize];
 
@@ -68,7 +68,7 @@ grcTextureDictionary* LoadTextureDictionary() {
     while (tokenizer.GetToken(name, kTokenSize) != 0) {
         count++;
     }
-    fiStreamBuf_Reset(stream, 0);
+    fiStream_Reset(stream, 0);
     tokenizer.Start("entityTextureList.txt", stream);
 
     auto* const dictionary = new grcTextureDictionary(count);
@@ -78,7 +78,7 @@ grcTextureDictionary* LoadTextureDictionary() {
             rage_DebugLog("Texture '%s' already in this texdict!", name);
         }
     }
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
     return dictionary;
 }
 
@@ -133,11 +133,11 @@ void phDemoObject::Load(const char* assetFolder) {
     g_loadedVertexCount = 0;
     fiAssetManager_PushFolder(&g_assetManager, assetFolder);
 
-    fiStreamBuf* listFile = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 1, true);
+    fiStream* listFile = fiStream_OpenAll(&g_assetManager, "entityTextureList", "txt", 1, true);
     const bool hasTextureList = listFile != nullptr;
     grcTextureDictionary* previousDictionary = nullptr;
     if (hasTextureList) {
-        fiStreamBuf_Close(static_cast<fiStreamBuf*>(listFile));
+        fiStream_Close(static_cast<fiStream*>(listFile));
         grcTextureDictionary* const dictionary = LoadTextureDictionary();
         m_pTextureDictionary = AddressOf(dictionary);
         previousDictionary = SwapCurrentDictionary(dictionary);
