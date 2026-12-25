@@ -294,6 +294,7 @@ public:
     ~gdBallPredictManager() override;      // [0] @ 0x821D3218, deleting form 0x821D31C8
                                            // and, for atSingleton<gdBallPredictManager>, 0x821CA530
 
+    /** The path that the ball is led to. */
     gdBallPredictData* GetTargetPath() const { return m_pPaths[kTargetPath]; }
     gdBallPredictData* GetCorrectedPath() const { return m_pPaths[kCorrectedPath]; }
 
