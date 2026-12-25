@@ -10,6 +10,7 @@
 #include "gd_timeline.hpp"
 #include "rage/at_array.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 class gdPatternBank;
@@ -105,7 +106,7 @@ struct replaySegment {
 };
 
 /** gdReplayMgr — vtable @ 0x8203D238, the object at *0x8271A2EC. */
-class gdReplayMgr {
+class gdReplayMgr : public rage::datBase {
 public:
     enum State : int32_t {
         kRecording = 0,
@@ -120,7 +121,7 @@ public:
     static constexpr int kMaxSegments = 32;
 
     gdReplayMgr();
-    virtual ~gdReplayMgr();                     // [0] @ 0x821CB928, body 0x821CA720; of atSingleton @ 0x821CA6C0
+    ~gdReplayMgr() override;                    // [0] @ 0x821CB928, body 0x821CA720; of atSingleton @ 0x821CA6C0
     gdReplayMgr(const gdReplayMgr&) = delete;
 
     // ── Set-up, replay_manager.cpp ──

@@ -86,7 +86,7 @@ fxHair::fxHair(const rage::ResourceMap& map) : m_segments(map), m_restPoints(map
     SetIdentity(m_turnedParentMatrix);
 }
 
-/** fxHair::~fxHair @ 0x820FEE58 | size: 0x21C (was atSingleton_EE58_fw) */
+/** fxHair::~fxHair @ 0x820FEE58, deleting destructor @ 0x820FEAE8 | size: 0x21C (was atSingleton_EE58_fw) */
 fxHair::~fxHair() {
     for (Segment* segment : m_segments) {
         rage_free(segment);
@@ -222,7 +222,7 @@ fxHairGroup::fxHairGroup(const rage::ResourceMap& map) : m_hairs(map) {
         rage::RelocateObject(m_hairs[i], map);
 }
 
-/** fxHairGroup::~fxHairGroup @ 0x820FFCA8 | size: 0x118 (was atSingleton_FCA8_fw) */
+/** fxHairGroup::~fxHairGroup @ 0x820FFCA8, deleting destructor @ 0x820FEA98 | size: 0x118 (was atSingleton_FCA8_fw) */
 fxHairGroup::~fxHairGroup() {
     for (fxHair* hair : m_hairs) {
         delete hair;
