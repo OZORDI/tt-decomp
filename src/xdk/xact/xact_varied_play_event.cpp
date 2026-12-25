@@ -36,7 +36,6 @@ constexpr uint32_t kNewWaveForEachLoop = 0x00400000;  // in VariationTableHeader
 
 // A marker one millisecond after it is scheduled.
 constexpr uint32_t kNextWaveMarkerHeader = 0x20000000 | 1 << 5 | kEventMarker;
-constexpr int32_t  kMarkerForNextWave    = 1;
 
 uint8_t* DataOf(const ScheduledEvent* event) {
     return reinterpret_cast<uint8_t*>(event->m_pData.Get());
@@ -63,7 +62,7 @@ VariedPlayEvent* VariedPlayEvent::Construct(Engine* engine, Wave* wave, EventDat
     m_startTick = 0;
     m_releaseTick = 0;
     m_waveStartTick = 0;
-    m_nextWaveMarker.Construct(engine, wave, reinterpret_cast<EventData*>(&m_nextWaveData), kMarkerForNextWave, nullptr,
+    m_nextWaveMarker.Construct(engine, wave, reinterpret_cast<EventData*>(&m_nextWaveData), ScheduledMarker::kNextWave, nullptr,
                                nullptr, true, nullptr);
     m_nextWaveLink.m_pEvent = &m_nextWaveMarker;
     m_nextWaveLink.m_link.m_vtable = kVtableWaveEventLink;

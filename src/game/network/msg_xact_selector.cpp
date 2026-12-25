@@ -86,6 +86,11 @@ VariationSelector* VariationSelector::Construct(Engine* engine, void* table) {
     return this;
 }
 
+/** VariationSelector::Destroy @ 0x8245A828 | size: 0x10 */
+void VariationSelector::Destroy() {
+    m_vtable = kVtableSelector;
+}
+
 /**
  * VariationSelector::Select @ 0x8245B3E0 | size: 0x70
  * The original has an error path (0x8AC70014) for "nothing selected", but it

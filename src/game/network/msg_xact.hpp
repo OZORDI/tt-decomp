@@ -379,6 +379,12 @@ struct Notification {
             uint32_t m_pSoundBank; // +0x11
             uint32_t m_pCue;       // +0x15
         } m_wave;
+        struct {
+            uint16_t m_cueIndex;   // +0x09
+            uint32_t m_pBank;      // +0x0B
+            uint32_t m_pCue;       // +0x0F
+            uint32_t m_value;      // +0x13  from the marker's data
+        } m_marker;
         uint32_t m_pBank;          // +0x09  bank notifications
     };
     uint8_t m_padding[3];
@@ -419,6 +425,22 @@ struct Condition {
     uint8_t m_operators;      // +0x21  bits 0..1 Junction, 2..4 first and 5..7 second Comparison
 };
 static_assert(sizeof(Condition) == 0x22, "Condition is read from sound bank files");
+
+// How an event changes a value.
+struct ValueChange {
+    enum Operation : uint32_t { kReplace = 0, kAdd = 1, kSubtract = 2, kScale = 3 };
+    enum Source : uint32_t { kVariable = 0, kConstant = 1 };  // otherwise a random number between the two values
+
+    uint8_t m_flags;  // +0x00  bits 0..1 Operation, bits 2..3 Source
+    union {
+        BigEndian<uint16_t> m_variable;
+        BigEndian<float>    m_values[2];
+    };                // +0x01
+
+    uint32_t GetOperation() const { return m_flags & 3; }
+    uint32_t GetSource() const { return m_flags >> 2 & 3; }
+};
+static_assert(sizeof(ValueChange) == 9, "ValueChange is read from sound bank files");
 #pragma pack(pop)
 
 enum NotificationType : uint8_t {
@@ -520,6 +542,7 @@ struct Engine {
     Result StopCues(struct SoundBank* bank, uint16_t cueIndex, int32_t immediate, int32_t wait);  // @ 0x8244A158
     float RandomFloat(float minimum, float maximum);                   // @ 0x82447D48
     bool EvaluateCondition(const Condition* condition);                // @ 0x82447DD0
+    void ChangeValue(float* value, const ValueChange* change, float unit);  // @ 0x82448170
     bool Matches(const Notification& notification, const NotificationDescription& description);  // @ 0x82448308
     uint16_t HashName(const char* name, uint16_t tableSize) const;     // @ 0x82448290
     Result CheckNotCallback();                                         // @ 0x824484C0

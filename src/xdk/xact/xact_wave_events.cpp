@@ -14,8 +14,6 @@ constexpr uint32_t kSlotEventPrepare = 0x08;
 
 constexpr uint32_t kEventFromWaveStart = 0x20000000;  // in EventData::m_header; otherwise m_separator is an earlier event
 
-constexpr int32_t kMarkerForGame = 0;
-
 // The types of the events, with the names of the public descriptions of the format as far as they have one.
 enum EventType : uint32_t {
     kStop               = 0x00,
@@ -213,7 +211,7 @@ ScheduledEvent* CreateEvent(Engine* engine, Wave* wave, EventData* data, Schedul
         case kMarkerRepeated: {
             auto* event = Allocate<ScheduledMarker>(kMemTagMarkerEvent);
             RepeatData* repeats = data->Type() == kMarkerRepeated ? RepeatsAt(data, 0x0B) : nullptr;
-            return event != nullptr ? event->Construct(engine, wave, data, kMarkerForGame, reference, repeats, false, nullptr)
+            return event != nullptr ? event->Construct(engine, wave, data, ScheduledMarker::kNotify, reference, repeats, false, nullptr)
                                     : nullptr;
         }
         case kNextWave:
