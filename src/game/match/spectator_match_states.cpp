@@ -140,13 +140,11 @@ void gmLogicSpectator::statePreGame::OnEnter(int previousState) {
 
 /** Expanded inline in the original. */
 void gmLogicSpectator::statePreGameSync::Request() {
-    constexpr int kStatusAnimation = 2;
-
     if (pongnet::IsGameLoading(true)) {
         return;
     }
     m_isStatusShown = true;
-    g_pShellContext->ShowStatus(-1, kStatusAnimation, "syncingSpectator");
+    g_pShellContext->ShowStatus(-1, hudShell::ANIM_SYNC, "syncingSpectator");
     g_pScreenTransitions->CancelNext();
     ++g_pScreenCaptureMgr->m_onlinePauseCount;
     GetClient()->RequestMatchData();
@@ -201,7 +199,7 @@ void gmLogicSpectator::statePreGameSync::Abort() {
         return;
     }
     m_isStatusShown = false;
-    g_pShellContext->ShowStatus(-1, -1, nullptr);
+    g_pShellContext->ShowStatus(-1, hudShell::ANIM_NONE, nullptr);
     if (g_pScreenCaptureMgr->m_onlinePauseCount > 0) {
         --g_pScreenCaptureMgr->m_onlinePauseCount;
     }

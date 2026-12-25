@@ -48,7 +48,6 @@ enum Dialog : int32_t {
     DIALOG_NEW_CHALLENGER = 0xA3,
 
     PROMPT_CHALLENGE = 0x13,
-    ANSWER_YES = 1,
 };
 
 /** A text that is given to the movie once. */
@@ -436,7 +435,7 @@ void hudHUD::AskChallenger(int controller) {
 
 /** hudHUD::OnChallengeAnswer @ 0x822F4C98 | size: 0x70 (was SinglesNetworkClient_4C98_g) */
 void hudHUD::OnChallengeAnswer(hudHUD* hud) {
-    if (g_pDialogManager->m_answer == ANSWER_YES) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         hud->GetFlashContext()->SetInt("newChallenger", 1);
     } else {
         hud->m_challenger = -1;
@@ -465,7 +464,7 @@ void hudHUD::OnQuitAnswer(hudHUD* hud) {
     constexpr int32_t kQuitOnlineMatch = 4;
 
     MatchFlashLock lock(hud);
-    if (g_pDialogManager->m_answer == ANSWER_YES) {
+    if (g_pDialogManager->m_answer == RESULT_YES) {
         hud->m_mode = MODE_NONE;
         PostGameMessage(msgUI::kPostMatchUIEnd, kEventToEveryone, 0, nullptr);
         g_pGameData->m_quitReason = kQuitOnlineMatch;
@@ -500,7 +499,7 @@ void hudHUD::SetMode(const char* constantName) {
 void hudHUD::OnScore(int player) {
     MatchFlashLock lock(this);
     SetScore(player, GetScore()->m_points[player], true);
-    SetRallyCommand(GetFlashContext(), RALLY_STOP);
+    SetRallyCommand(GetFlashContext(), RALLY_COMMAND_FADEOUT);
 }
 
 /** Expanded inline in the original. */
@@ -660,7 +659,7 @@ void hudHUD::Process(const pongMessage* message) {
         }
         MatchFlashLock lock(this);
         SetMode("iMODE_GAME_PLAY");
-        SetRallyCommand(GetFlashContext(), RALLY_START);
+        SetRallyCommand(GetFlashContext(), RALLY_COMMAND_RESET);
         break;
     }
     case msgGame::kEnterReplay:

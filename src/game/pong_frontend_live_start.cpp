@@ -101,7 +101,7 @@ void pongFrontendLive::EnterSync() {
     g_pLiveManager->CacheGamers();
     EnterLimbo(LOBBY_STARTING);
     GoToPage(FE_LIMBO);
-    g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
+    g_pShellContext->ShowStatus(-1, hudShell::ANIM_CONNECT, "stxt_limbo_connecting");
 }
 
 /** pongFrontendLive::UpdateSync @ 0x82301F38 | size: 0x168 */
@@ -318,9 +318,6 @@ void pongFrontendLive::Fail(int32_t failure) {
 
 /** pongFrontendLive::UpdateFailure @ 0x82302FB0 | size: 0x170 */
 void pongFrontendLive::UpdateFailure() {
-    constexpr int kAnswerYes = 1;
-    constexpr int kAnswerNo = 2;
-
     if (!IsPageComplete()) {
         return;
     }
@@ -335,13 +332,13 @@ void pongFrontendLive::UpdateFailure() {
         LeaveLimbo(m_previousPage, LOBBY_NONE);
         return;
     }
-    if (m_failureAnswer == kAnswerYes) {
+    if (m_failureAnswer == RESULT_YES) {
         rage_DebugLog("Search failed -- user chose to create new match");
         LeaveLimbo(FE_CREATE, LOBBY_NONE);
-    } else if (m_failureAnswer == kAnswerNo) {
+    } else if (m_failureAnswer == RESULT_NO) {
         rage_DebugLog("Search failed -- user didn't want to create match");
         LeaveLimbo(m_previousPage, LOBBY_NONE);
-    } else if (m_failureAnswer == 0) {
+    } else if (m_failureAnswer == RESULT_UNKNOWN) {
         rage_DebugLog("CreateNewMatch Dialog aborted?");
     }
     m_lobbyState = LOBBY_NONE;
