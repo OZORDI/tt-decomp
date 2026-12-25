@@ -170,7 +170,7 @@ bool phBoundPolyhedron::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
                 normal = direction;
             }
         }
-        SetHit(hit, 0.0f, nearest, nearestPolygon, PH_POLYGON_FACE, 0, normal * nearest + *point, normal);
+        SetHit(hit, 0.0f, nearest, nearestPolygon, PH_POLYGON_FACE, 0, phAddScaled(*point, normal, nearest), normal);
         hit->m_materialId = GetMaterialId(static_cast<uint32_t>(phPolygon_GetMaterialIndex(&polygons[nearestPolygon])));
     }
     return true;
@@ -393,7 +393,7 @@ static bool FindDeepestContact(const MovingSphere& sphere, const phBoundPolyhedr
             }
             if (depth > hit->m_depth) {
                 SetHit(hit, along, depth, index * 4 + side, PH_POLYGON_EDGE, 1,
-                       onAxis - normal * (sphere.radius - depth), normal);
+                       phSubtractScaled(onAxis, normal, sphere.radius - depth), normal);
                 found = true;
             }
         }
@@ -425,23 +425,23 @@ static bool FindFirstContact(const MovingSphere& sphere, const phBoundPolyhedron
         }
         const phVec4 normal = phNormalize3(polygonNormal);
         const float radiusT = sphere.radius / descent;  // negative
-        const float centerT = -1.0f / descent * phDot3(fromVertex, normal);
+        const float centerT = phProduct(-1.0f / descent, phDot3(fromVertex, normal));
         if (!(centerT <= 1.0f - radiusT)) {
             continue;
         }
-        const float depth = (1.0f - centerT - radiusT) * sphere.length;
+        const float depth = phProduct(1.0f - centerT - radiusT, sphere.length);
         if (!(depth < sphere.length) || (hit != nullptr && !(depth > hit->m_depth))) {
             continue;
         }
-        const phVec4 center = direction * (sphere.length - depth) + *sphere.start;
-        const phVec4 below = center - normal * (sphere.radius * 1.01f);
+        const phVec4 center = phAddScaled(*sphere.start, direction, sphere.length - depth);
+        const phVec4 below = phSubtractScaled(center, normal, sphere.radius * 1.01f);
         if (!phPolygonLayout_LineEnters(&polygon, selection.vertices, &center, &below)) {
             continue;
         }
         if (hit == nullptr) {
             return true;
         }
-        SetHit(hit, centerT, depth, index, PH_POLYGON_FACE, 1, center - normal * sphere.radius, normal);
+        SetHit(hit, centerT, depth, index, PH_POLYGON_FACE, 1, phSubtractScaled(center, normal, sphere.radius), normal);
         found = true;
     }
 
@@ -490,7 +490,7 @@ static bool FindFirstContact(const MovingSphere& sphere, const phBoundPolyhedron
 bool phBoundGeometry_FindMovingSphereContact(const phVec4* start, const phVec4* travel, float radius,
                                              float travelLength, const phBoundPolyhedron* bound, phSegmentHit* hit,
                                              bool firstContact) {
-    const phVec4 offset = *travel * 0.5f + *start - bound->m_centroidOffset;
+    const phVec4 offset = phAddScaled(*start, *travel, 0.5f) - bound->m_centroidOffset;
     const float reach = bound->m_radiusAboutCentroid + (travelLength * 0.5f + radius);
     if (phDot3(offset, offset) > reach * reach) {
         return false;

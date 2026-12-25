@@ -64,17 +64,31 @@ inline phVec4 operator-(const phVec4& v) {
     return {-v.x, -v.y, -v.z, -v.w};
 }
 
+/**
+ * a * b rounded by itself. The build joins a * b + c into one operation, as the original's compiler did; where the
+ * original rounds the product first, because it needs it twice or in another function, that would be wrong.
+ */
+inline float phProduct(float a, float b) {
+#pragma clang fp contract(off)
+    float product = a * b;
+#if defined(__aarch64__)
+    __asm__("" : "+w"(product));  // the compiler for arm64 would still join it with a sum in the caller
+#endif
+    return product;
+}
+
+/** The products are rounded by themselves; use phAddScaled for a sum that the original rounds once. */
 inline phVec4 operator*(const phVec4& v, float s) {
-    return {v.x * s, v.y * s, v.z * s, v.w * s};
+    return {phProduct(v.x, s), phProduct(v.y, s), phProduct(v.z, s), phProduct(v.w, s)};
 }
 
 inline phVec4 phScale(const phVec4& a, const phVec4& b) {
-    return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
+    return {phProduct(a.x, b.x), phProduct(a.y, b.y), phProduct(a.z, b.z), phProduct(a.w, b.w)};
 }
 
 /** Scales x, y and z and clears w. */
 inline phVec4 phScale3(const phVec4& v, float s) {
-    return {v.x * s, v.y * s, v.z * s, 0.0f};
+    return {phProduct(v.x, s), phProduct(v.y, s), phProduct(v.z, s), 0.0f};
 }
 
 inline phVec4 phSplat(float s) {
@@ -140,7 +154,14 @@ inline float phReciprocalLength(float lengthSq) {
 
 /** The length for its square, as the vector code computes it. */
 inline float phLengthFromSquare(float lengthSq) {
-    return lengthSq * phReciprocalLength(lengthSq);
+    return phProduct(lengthSq, phReciprocalLength(lengthSq));
+}
+
+/** The same in all lanes. In w the constants 0.5 and 1 of the step are 0, so that the bare estimate stays there. */
+inline phVec4 phLengthsFromSquare(float lengthSq) {
+    const float length = phLengthFromSquare(lengthSq);
+    const float estimate = lengthSq == 0.0f ? 0.0f : phEstimateReciprocalRoot(lengthSq);
+    return {length, length, length, phProduct(lengthSq, estimate)};
 }
 
 /** v / |v|, all four lanes scaled by the 3D length. A zero vector stays zero. */

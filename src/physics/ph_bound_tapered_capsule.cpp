@@ -111,14 +111,14 @@ bool phBoundTaperedCapsule::ContainsPoint(const phVec4* point, phSegmentHit* hit
 
 /** Where a path first meets the endless double cone around the y axis. The caller checks the height. */
 static bool ClipToCone(const phVec4& start, const phVec4& delta, float apexY, float slope, float* outT) {
-    const float squash = slope * slope + 1.0f;
+    const float squash = phProduct(slope, slope) + 1.0f;
     const phVec4 fromApex = {start.x, start.y - apexY, start.z, 0.0f};
     const float steepness = squash * delta.y;
     const float a = -fmaf(delta.y, steepness, -phDot3(delta, delta));
     const float halfB = -fmaf(fromApex.y, steepness, -phDot3(fromApex, delta));
     const float c = -fmaf(squash * fromApex.y, fromApex.y, -phDot3(fromApex, fromApex));
     const float b = halfB * 2.0f;
-    const float discriminant = b * b - c * a * 4.0f;
+    const float discriminant = phProduct(b, b) - phProduct(c, a) * 4.0f;
     if (discriminant < 0.0f) {
         return false;
     }
@@ -286,7 +286,7 @@ struct TaperedCapsuleReach {
 };
 
 static inline float RoundTwice(float a, float b, float c) {
-    return a * b + c;
+    return phProduct(a, b) + c;
 }
 
 /**
@@ -299,13 +299,13 @@ static TaperedCapsuleReach ReachAt(const phBoundTaperedCapsule* capsule, float a
     const float sine = capsule->m_taperSine.x;
     const float length = capsule->m_length.x;
     const float radiusA = capsule->m_radiusA.x + radius;
-    const float sideStart = sine * radiusA;
+    const float sideStart = phProduct(sine, radiusA);
     const float sideEnd = MultiplyAdd(capsule->m_radiusB.x + radius, sine, length);
     if (along - sideStart < 0.0f) {
         return {0.0f, capsule->m_radiusA.x, true};
     }
     if (along - sideEnd < 0.0f) {
-        return {along, -MultiplyAdd(along - sideStart, sine, -(radiusA * capsule->m_taperCosine.x)), false};
+        return {along, -MultiplyAdd(along - sideStart, sine, -phProduct(radiusA, capsule->m_taperCosine.x)), false};
     }
     return {length, capsule->m_radiusB.x, false};
 }
@@ -323,8 +323,8 @@ bool phBoundTaperedCapsule::TestWorldSphere(const phVec4* center, float radius, 
         // At the side, and also at the ball of end B, the normal leans by the taper.
         const float distance = sqrtf(distanceSq);
         const float lean = part.beforeSide ? 0.0f : m_taperSine.x;
-        const float depth = part.reach - distance * (part.beforeSide ? 1.0f : m_taperCosine.x);
-        phVec4 normal = phAddScaled(*center - onAxis, m_worldAxis, distance * lean);
+        const float depth = part.reach - phProduct(distance, part.beforeSide ? 1.0f : m_taperCosine.x);
+        phVec4 normal = phAddScaled(*center - onAxis, m_worldAxis, phProduct(distance, lean));
         normal = normal * phEstimateReciprocalRoot(phDot3(normal, normal));
         phSegmentHit_SetCommon(hit, 0.0f, depth, 0xFFFF, 0, depth < radius);
         hit->m_position = phSubtractScaled(*center, normal, radius - depth);
@@ -348,10 +348,10 @@ bool phBoundTaperedCapsule::TestWorldSphereVec(const phVec4* center, phVec4* out
     if (!(part.reach * part.reach >= distanceSq)) {
         return false;
     }
-    const float distance = distanceSq * phReciprocalLength(distanceSq);
+    const float distance = phLengthFromSquare(distanceSq);
     const float lean = part.beforeSide ? 0.0f : m_taperSine.x;
-    const float depth = part.reach - distance * (part.beforeSide ? 1.0f : m_taperCosine.x);
-    phVec4 normal = phAddScaled(*center - onAxis, m_worldAxis, lean * distance);
+    const float depth = part.reach - phProduct(distance, part.beforeSide ? 1.0f : m_taperCosine.x);
+    phVec4 normal = phAddScaled(*center - onAxis, m_worldAxis, phProduct(lean, distance));
     normal = normal * phEstimateReciprocalRoot(phDot3(normal, normal));
     *outPosition = phSubtractScaled(*center, normal, radius->x - depth);
     *outNormal = normal;

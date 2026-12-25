@@ -113,7 +113,7 @@ inline int phCapsule_ClipSegment(const Capsule* capsule, const phVec4* start, co
     float nearY;
     float farY;
     if (horizontalSq > 1e-6f) {
-        const float radiusSq = radius * radius;
+        const float radiusSq = phProduct(radius, radius);
         const float cross = fmaf(start->z, delta.x, -(start->x * delta.z));
         if (cross * cross > radiusSq * horizontalSq) {
             return 0;

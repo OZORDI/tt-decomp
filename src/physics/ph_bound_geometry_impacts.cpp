@@ -70,9 +70,9 @@ bool phBoundPolyhedron::FindImpactsToSphere(phImpactListLayout* impacts) {
                 continue;
             }
             normal = -polygonNormal;
-            onSphere = center - polygonNormal * radius;
+            onSphere = phSubtractScaled(center, polygonNormal, radius);
             depth = phDot3(corners[0] - onSphere, polygonNormal);
-            onPolygon = onSphere + polygonNormal * depth;
+            onPolygon = phAddScaled(onSphere, polygonNormal, depth);
             element = index;
             kind = PH_IMPACT_FACE_ON_A;
         }

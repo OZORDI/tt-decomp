@@ -218,9 +218,9 @@ bool phBoundCapsule::TestWorldSphereVec(const phVec4* center, phVec4* outPositio
     if (!(reach.x * reach.x >= distanceSq && reach.y * reach.y >= distanceSq && reach.z * reach.z >= distanceSq)) {
         return false;
     }
-    const float distance = distanceSq * phReciprocalLength(distanceSq);
-    const phVec4 normal = phDivide3(*center - nearest, distance);
-    const phVec4 depth = reach - phSplat(distance);
+    const phVec4 distance = phLengthsFromSquare(distanceSq);
+    const phVec4 normal = phDivide3(*center - nearest, distance.x);
+    const phVec4 depth = reach - distance;
     const phVec4 inside = *radius - depth;
     *outPosition = phSubtractScaled(*center, normal, inside.x);
     *outNormal = normal;

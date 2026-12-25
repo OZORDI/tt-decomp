@@ -429,7 +429,7 @@ void phBoundRibbon::BalanceSections(float* sectionT, int segmentCount, const flo
     float before = 0.0f;              // weight of the segments in front of `segment`
     float after = weights[0];         // the same with `segment` itself
     for (int i = 1; i < segmentCount; i++) {
-        const float target = static_cast<float>(i) * share * total;
+        const float target = phProduct(static_cast<float>(i) * share, total);
         while (target > after) {
             segment++;
             before = after;
@@ -541,5 +541,8 @@ float phBoundSurface::SampleHeight(float fx, float fy) const {
 
     const float tx = x - (static_cast<float>(column) - 16.0f);
     const float ty = y - (static_cast<float>(row) - 16.0f);
-    return tx * ty * h00 + (1.0f - tx) * ty * h10 + tx * (1.0f - ty) * h01 + (1.0f - tx) * (1.0f - ty) * h11;
+    float height = tx * (1.0f - ty) * h01;
+    height = fmaf((1.0f - tx) * (1.0f - ty), h11, height);
+    height = fmaf((1.0f - tx) * ty, h10, height);
+    return fmaf(tx * ty, h00, height);
 }

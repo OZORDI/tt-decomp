@@ -210,7 +210,7 @@ static bool AddEndImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule,
                 if (!phPolygonLayout_TestSegment(&polygon, selection.vertices, &path, hit, 2.0f)) {
                     continue;
                 }
-                positionB = center - polygonNormal * capsule.radius;
+                positionB = phSubtractScaled(center, polygonNormal, capsule.radius);
                 depth = phDot3(corners[0] - positionB, polygonNormal);
                 positionA = positionB + polygonNormal * depth;
                 normal = -polygonNormal;
@@ -281,14 +281,14 @@ static bool AddSideImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule
                 }
                 normal = phDivide3(normal, sqrtf(normalSq));
                 // The line of the capsule's surface that would touch first.
-                const phVec4 lineStart = normal * radius + capsule.end[0];
+                const phVec4 lineStart = capsule.end[0] + normal * radius;
                 const phVec4 lineEnd = capsule.end[1] + normal * radius;
                 const phVec4 line = lineEnd - lineStart;
                 moving = phEdges_TestMoving(&edgeStart, &edgeEnd, &edge, &lineStart, &lineEnd, &line, &capsule.travel,
                                             &positionA, &positionB);
                 if (moving) {
                     depth = phLines_Distance(&edgeStart, &edge, &lineStart, &line, nullptr, 1e-6f);
-                    onAxis = positionB - normal * radius;
+                    onAxis = phSubtractScaled(positionB, normal, radius);
                     *outHitWhileMoving = true;
                 }
             }
@@ -302,7 +302,7 @@ static bool AddSideImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule
                     continue;
                 }
                 normal = -normal;
-                positionB = normal * radius + onAxis;
+                positionB = phAddScaled(onAxis, normal, radius);
                 bool pushOtherWay;
                 if (contact == PH_EDGE_VERTEX) {
                     kind = PH_IMPACT_FACE_ON_B;
@@ -317,7 +317,7 @@ static bool AddSideImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule
                 }
                 if (pushOtherWay) {
                     depth = radius * 2.0f - depth;
-                    positionB = positionB - normal * (radius * 2.0f);
+                    positionB = phSubtractScaled(positionB, normal, radius * 2.0f);
                     normal = -normal;
                 }
                 if (contact == PH_EDGE_VERTEX) {
@@ -328,7 +328,7 @@ static bool AddSideImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule
                 } else if (!IsNormalOfEdge(mesh, polygon, neighbor, edge, normal)) {
                     continue;
                 }
-                positionA = positionB - normal * depth;
+                positionA = phSubtractScaled(positionB, normal, depth);
             }
 
             full = phImpactList_AddCulled(impacts, moving, PH_CULL_SAME_SIDE, &positionA, &positionB, &normal, depth,
@@ -373,8 +373,8 @@ static void AddAxisImpacts(phBoundPolyhedron* mesh, const CapsuleInMesh& capsule
             if (!phSegments_Nearest(&edgeStart, &edge, &capsule.end[0], &delta, &alongEdge, &alongAxis)) {
                 continue;
             }
-            const phVec4 onEdge = edge * alongEdge + edgeStart;
-            const phVec4 between = delta * alongAxis + capsule.end[0] - onEdge;
+            const phVec4 onEdge = phAddScaled(edgeStart, edge, alongEdge);
+            const phVec4 between = phAddScaled(capsule.end[0], delta, alongAxis) - onEdge;
             const float lengthSq = phDot3(between, between);
             if (!(lengthSq > 0.0f)) {
                 continue;
@@ -415,7 +415,7 @@ static void AddAxisImpacts(phBoundPolyhedron* mesh, const CapsuleInMesh& capsule
             const float below = -phDot3(capsule.end[end] - vertices[polygon.m_vertex[0]], polygonNormal);
             if (below < shortest) {
                 // The original moves the point further away from the polygon instead of onto it.
-                positionA = capsule.end[end] - polygonNormal * below;
+                positionA = phSubtractScaled(capsule.end[end], polygonNormal, below);
                 normal = -polygonNormal;
                 shortest = phSelect(below, below, 0.0f);
                 cull = PH_CULL_ALL;
@@ -425,7 +425,7 @@ static void AddAxisImpacts(phBoundPolyhedron* mesh, const CapsuleInMesh& capsule
             }
         }
         const float depth = capsule.radius + shortest;
-        const phVec4 positionB = normal * depth + positionA;
+        const phVec4 positionB = phAddScaled(positionA, normal, depth);
         full = phImpactList_AddCulled(impacts, 0, cull, &positionA, &positionB, &normal, depth, kind, element,
                                       elementB, 1, &middle, &delta);
     }

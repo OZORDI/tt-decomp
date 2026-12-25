@@ -33,12 +33,12 @@ inline bool phCapsule_FindImpactsToSphere(phBound* capsule, phImpactListLayout* 
     if (travelSq > 1e-6f) {
         const phVec4 start = localCenter - localTravel;
         if (capsule->TestMovingSphere(&start, &localTravel, otherRadius, sqrtf(travelSq), &hit, true)) {
-            positionB = phNormalize3(localTravel) * hit.m_depth + hit.m_position;
+            positionB = phAddScaled(hit.m_position, phNormalize3(localTravel), hit.m_depth);
             found = true;
         }
     }
     if (!found && capsule->TestSphere(&localCenter, otherRadius, &hit)) {
-        positionB = hit.m_position - hit.m_normal * hit.m_depth;
+        positionB = phSubtractScaled(hit.m_position, hit.m_normal, hit.m_depth);
         found = true;
     }
     if (!found) {
@@ -162,7 +162,7 @@ inline void FindMovingCapsuleImpacts(Capsule* capsuleA, phBoundCapsule* capsuleB
         const float remaining = 1.0f - hit.m_t;
         const float depth = phDot3(normal, worldTravel) * remaining;
         const phVec4 positionA = phTransformPoint(*matrixA, hit.m_position);
-        const phVec4 positionB = worldTravel * remaining + positionA;
+        const phVec4 positionB = phAddScaled(positionA, worldTravel, remaining);
         phImpactList_Add(impacts, &positionA, &positionB, &normal, phSelect(depth, depth, 0.0f), PH_IMPACT_GENERAL,
                          static_cast<int16_t>(hit.m_part), end, nullptr, 0);
         earliest = end == 0 ? hit.m_t : phSelect(hit.m_t - earliest, earliest, hit.m_t);
@@ -198,7 +198,7 @@ inline void FindMovingCapsuleImpacts(Capsule* capsuleA, phBoundCapsule* capsuleB
         const float remaining = 1.0f - hit.m_t;
         const float depth = phDot3(normal, travelA) * remaining;
         const phVec4 positionB = phTransformPoint(*matrixB, hit.m_position);
-        const phVec4 positionA = positionB - travelA * remaining;
+        const phVec4 positionA = phSubtractScaled(positionB, travelA, remaining);
         phImpactList_Add(impacts, &positionA, &positionB, &normal, phSelect(depth, depth, 0.0f), PH_IMPACT_GENERAL, end,
                          static_cast<int16_t>(hit.m_part), nullptr, 0);
         earliest = phSelect(hit.m_t - earliest, earliest, hit.m_t);
@@ -214,8 +214,8 @@ inline int PartAt(float along) {
 inline bool AddAxisImpact(phImpactListLayout* impacts, const phMat44* matrixA, float radiusA, const phVec4& onAxis,
                           const phVec4& normal, float depth, int partA, int partB) {
     const phVec4 worldNormal = phRotate(*matrixA, normal);
-    const phVec4 positionA = phTransformPoint(*matrixA, onAxis) - worldNormal * radiusA;
-    const phVec4 positionB = worldNormal * depth + positionA;
+    const phVec4 positionA = phSubtractScaled(phTransformPoint(*matrixA, onAxis), worldNormal, radiusA);
+    const phVec4 positionB = phAddScaled(positionA, worldNormal, depth);
     return phImpactList_Add(impacts, &positionA, &positionB, &worldNormal, depth, PH_IMPACT_GENERAL, partA, partB,
                             nullptr, 0);
 }
@@ -256,8 +256,8 @@ inline bool phCapsule_FindImpactsToCapsule(Capsule* capsuleA, phImpactListLayout
     float alongA;
     float alongB;
     phSegments_Nearest(&lowA, &deltaA, &lowB, &deltaB, &alongA, &alongB);
-    const phVec4 nearestA = deltaA * alongA + lowA;
-    const phVec4 nearestB = deltaB * alongB + lowB;
+    const phVec4 nearestA = phAddScaled(lowA, deltaA, alongA);
+    const phVec4 nearestB = phAddScaled(lowB, deltaB, alongB);
     const phVec4 between = nearestA - nearestB;
     const float distanceSq = phDot3(between, between);
 
@@ -335,11 +335,11 @@ inline bool phCapsule_FindImpactsToCapsule(Capsule* capsuleA, phImpactListLayout
                     secondPartB = 2;
                 }
             }
-            if (AddAxisImpact(impacts, matrixA, radiusA, deltaA * first + lowA, normal, depth, firstPartA,
+            if (AddAxisImpact(impacts, matrixA, radiusA, phAddScaled(lowA, deltaA, first), normal, depth, firstPartA,
                               firstPartB)) {
                 return true;
             }
-            const phVec4 secondOnA = deltaA * second + lowA;
+            const phVec4 secondOnA = phAddScaled(lowA, deltaA, second);
             const phVec4 toB = lowB - secondOnA;
             const float secondDepth = reach - phLine_DistanceToOrigin(&toB, &deltaB, nullptr);
             if (secondDepth >= 0.0f) {
@@ -372,7 +372,7 @@ inline bool phCapsule_FindImpactsToCapsule(Capsule* capsuleA, phImpactListLayout
                 normal = -normal;
             }
         } else if (phDot3(a.high, a.high) > 1e-6f) {
-            normal = phScale3(a.high, 1.0f / sqrtf(phDot3(a.high, a.high)));
+            normal = phDivide3(a.high, sqrtf(phDot3(a.high, a.high)));
         } else {
             normal = {1.0f, 0.0f, 0.0f, 0.0f};
         }
@@ -381,8 +381,8 @@ inline bool phCapsule_FindImpactsToCapsule(Capsule* capsuleA, phImpactListLayout
     phVec4 onAxis = nearestA;
     phMat44_TransformPoint(matrixA, &onAxis);
     const phVec4 worldNormal = phRotate(*matrixA, normal);
-    const phVec4 positionA = onAxis - worldNormal * radiusA;
-    const phVec4 positionB = onAxis - worldNormal * (radiusA - depth);
+    const phVec4 positionA = phSubtractScaled(onAxis, worldNormal, radiusA);
+    const phVec4 positionB = phSubtractScaled(onAxis, worldNormal, radiusA - depth);
     phImpactList_Add(impacts, &positionA, &positionB, &worldNormal, depth, PH_IMPACT_GENERAL, partA, partB, nullptr, 0);
     return true;
 }

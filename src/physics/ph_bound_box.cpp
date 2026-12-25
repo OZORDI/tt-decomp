@@ -112,9 +112,9 @@ float phBoundBox::GetVolume() const {
 /** Slot 9 @ 0x822A7AA0 | size: 0x6C. Principal moments of a solid box. */
 phVec4 phBoundBox::GetInertia(float mass) const {
     const phVec4 size = m_boxMax - m_boxMin;
-    const float xx = size.x * size.x;
-    const float yy = size.y * size.y;
-    const float zz = size.z * size.z;
+    const float xx = phProduct(size.x, size.x);
+    const float yy = phProduct(size.y, size.y);
+    const float zz = phProduct(size.z, size.z);
     const float kTwelfth = 1.0f / 12.0f;  // @ 0x82079BC0
     phVec4 inertia;  // w is not set
     inertia.x = (zz + yy) * mass * kTwelfth;

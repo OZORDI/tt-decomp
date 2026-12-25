@@ -231,11 +231,11 @@ int phBoundOTGrid::FindFirstCell(const phVec4* start, const phVec4* travel) cons
     int stepCount;
     if (lengthX >= lengthZ && lengthX > 1e-6f) {
         stepX = travel->x > 0.0f ? cellSize : -cellSize;
-        stepZ = travel->z / travel->x * stepX;
+        stepZ = phProduct(travel->z / travel->x, stepX);
         stepCount = static_cast<int>(lengthX / cellSize) + 1;
     } else if (lengthZ > 1e-6f) {
         stepZ = travel->z > 0.0f ? cellSize : -cellSize;
-        stepX = travel->x / travel->z * stepZ;
+        stepX = phProduct(travel->x / travel->z, stepZ);
         stepCount = static_cast<int>(lengthZ / cellSize) + 1;
     } else {
         return -1;
@@ -313,10 +313,10 @@ bool phBoundOTGrid::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
         const int row = index / m_cellCountX;
         const int x = index - row * m_cellCountX + m_minCellX;
         const int z = row + m_minCellZ;
-        if (hit->m_position.x >= static_cast<float>(x) * m_cellSize - 1e-6f &&
-            hit->m_position.x <= static_cast<float>(x + 1) * m_cellSize + 1e-6f &&
-            hit->m_position.z >= static_cast<float>(z) * m_cellSize - 1e-6f &&
-            hit->m_position.z <= static_cast<float>(z + 1) * m_cellSize + 1e-6f) {
+        if (hit->m_position.x >= phProduct(static_cast<float>(x), m_cellSize) - 1e-6f &&
+            hit->m_position.x <= phProduct(static_cast<float>(x + 1), m_cellSize) + 1e-6f &&
+            hit->m_position.z >= phProduct(static_cast<float>(z), m_cellSize) - 1e-6f &&
+            hit->m_position.z <= phProduct(static_cast<float>(z + 1), m_cellSize) + 1e-6f) {
             break;
         }
     }
