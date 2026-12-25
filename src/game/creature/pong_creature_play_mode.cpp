@@ -115,7 +115,7 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
     out->x = change.x * inverse * 0.5f;
     out->y = change.y * inverse * 0.5f;
     out->z = change.z * inverse * 0.5f;
-    out->_pad = change._pad * inverse * 0.5f;
+    out->w = change.w * inverse * 0.5f;
     return out;
 }
 
