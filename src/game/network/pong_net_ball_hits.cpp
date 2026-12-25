@@ -20,8 +20,6 @@ extern "C" void rage_DebugLog(const char* format, ...);       // @ 0x8240E6D0 �
 
 int GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
 
-namespace pongnet {
-
 // ── netBallHitRecord ────────────────────────────────────────────────────────
 
 netBallHitRecord::NetBallHitManagerFreeList* netBallHitRecord::s_pPool = nullptr;
@@ -326,5 +324,3 @@ void NetBallHitManager::UpdateSampleTimer(float samplesPerSecond, float frameLen
     m_sampleTimer = samplesPerSecond * frameLength + m_sampleTimer;
     m_isSampleDue = previous < static_cast<int32_t>(m_sampleTimer);
 }
-
-} // namespace pongnet

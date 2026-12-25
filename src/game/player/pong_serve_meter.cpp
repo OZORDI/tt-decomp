@@ -223,9 +223,9 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
     if (ShotHeader(player->m_inputSlotIdx)->m_isServeWanted) {
         float force;
         switch (shot->m_swingType) {
-        case 10: force = stats.m_strengthMaxITZ; break;
-        case 9:
-        case 8:  force = stats.m_strengthITZ; break;
+        case pongBallHitData::SWING_ITZ_FULL: force = stats.m_strengthMaxITZ; break;
+        case pongBallHitData::SWING_ITZ_PARTIAL:
+        case pongBallHitData::SWING_ITZ_SLAM: force = stats.m_strengthITZ; break;
         default: force = stats.m_strength; break;
         }
         shot->m_force = force;
@@ -273,7 +273,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
 
     player->m_pShotTarget->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
                       stats.m_approachRate, player->m_playMode == PLAY_MODE_WAITING,
-                      MatchSlots()->m_bFarSide[player->m_inputSlotIdx], shot->m_swingType == 3);
+                      MatchSlots()->m_bFarSide[player->m_inputSlotIdx], shot->m_swingType == pongBallHitData::SWING_SOFT);
     player->m_pShotTarget->ApplyAim(
         &FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30));
 }

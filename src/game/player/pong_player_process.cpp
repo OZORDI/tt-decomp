@@ -249,9 +249,9 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
  * kept for a soft one.
  */
 void pongPlayer::SetupServe() {
-    rage_DebugLog("pongPlayer::SetupServe %s", pongnet::FormatCurrentTime());
+    rage_DebugLog("pongPlayer::SetupServe %s", FormatCurrentTime());
     pongBallHitData* const shot = ShotEntry(m_inputSlotIdx);
-    if (shot->m_swingType != 3)
+    if (shot->m_swingType != pongBallHitData::SWING_SOFT)
         shot->m_spinAxis = vec3{};
 
     m_pShotTarget->FinalizeServeSetup();
@@ -294,7 +294,7 @@ void pongPlayer_InitServe(pongPlayer* player) {
     ClearSpinButtons(player);
     const float force = meter->m_stoppedValue;
     shot->m_serveMeterValue = force;
-    shot->m_swingType = 1;
+    shot->m_swingType = pongBallHitData::SWING_SERVE;
     shot->m_flags = 0;
     shot->m_hitForce = ClampToRange(force, 0.2f, 1.0f);  // @ 0x825C8084
     StampShot(shot);
@@ -409,21 +409,23 @@ void pongPlayer_SetupSwing(pongPlayer* player) {
     rage_DebugLog("Called Setup Swing for Player %d", player->m_inputSlotIdx);
     player->m_isChoosingSwingType = 0;
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
-    if (shot->m_swingType != 3)
+    if (shot->m_swingType != pongBallHitData::SWING_SOFT)
         shot->m_spinAxis = vec3{};
 
     plrSwingLogic* const logic = &player->m_swingLogic;
     const bool isTracked = MatchSlots()->m_onFire[player->m_inputSlotIdx][player->m_swingLogic.m_focusLevel.m_value].m_isSet
-                        && shot->m_swingType != 3;
+                        && shot->m_swingType != pongBallHitData::SWING_SOFT;
     if (isTracked) {
-        shot->m_swingType = 9;
+        shot->m_swingType = pongBallHitData::SWING_ITZ_PARTIAL;
         logic->m_isItzActivated = 1;
-    } else if (shot->m_swingType >= 8 && player->m_swingLogic.m_focusMeter.m_value * 0.001f <= 0.0f) {
+    } else if (shot->m_swingType >= pongBallHitData::SWING_ITZ_SLAM
+               && player->m_swingLogic.m_focusMeter.m_value * 0.001f <= 0.0f) {
         logic->m_isItzActivated = 0;
-        shot->m_swingType = shot->m_swingType == 11 ? 6 : 5;
+        shot->m_swingType = shot->m_swingType == pongBallHitData::SWING_ITZ_MAX
+                                ? pongBallHitData::SWING_SPECIAL : pongBallHitData::SWING_NORMAL;
     }
-    pongPlayer_SetSwingFlags(&player->m_swingFlags, isTracked, shot->m_swingType == 3, player->m_isSpinUpPressed,
-                             player->m_isSpinDownPressed, player->m_isSpinLeftPressed, player->m_isSpinRightPressed);
+    pongPlayer_SetSwingFlags(&player->m_swingFlags, isTracked, shot->m_swingType == pongBallHitData::SWING_SOFT,
+                             player->m_isSpinUpPressed, player->m_isSpinDownPressed, player->m_isSpinLeftPressed, player->m_isSpinRightPressed);
     player->m_isSwingPending = 1;
 }
 
@@ -452,16 +454,16 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
         const float now = GetMatchTiming()->m_time;
         if (player->m_swingTypeStartTime <= 0.0f) {
             if (strength <= 0.0f && !controller->IsButtonDown(BUTTON_SOFT_SHOT) && !controller->IsButtonDown(BUTTON_PARTIAL_ITZ)) {
-                shot->m_swingType = 5;
+                shot->m_swingType = pongBallHitData::SWING_NORMAL;
                 pongPlayer_SetupSwing(player);
                 return;
             }
             if (controller->IsButtonDown(BUTTON_SOFT_SHOT)) {
                 player->m_swingTypeStartTime = now;
-                shot->m_swingType = 3;
+                shot->m_swingType = pongBallHitData::SWING_SOFT;
             } else if (controller->IsButtonDown(BUTTON_PARTIAL_ITZ)) {
                 player->m_swingTypeStartTime = now;
-                shot->m_swingType = 9;
+                shot->m_swingType = pongBallHitData::SWING_ITZ_PARTIAL;
                 shot->m_isFocusShot = 1;
                 player->m_swingLogic.m_isItzActivated = 1;
                 pongPlayer_SetupSwing(player);
@@ -478,10 +480,10 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
             player->m_swingTypeStartTime = 0.0f;
             if (ShotHeader(player->m_inputSlotIdx)->m_allowsSoftShot) {
                 if (!player->m_isSpinStickUsed) {
-                    shot->m_swingType = 3;
+                    shot->m_swingType = pongBallHitData::SWING_SOFT;
                     shot->m_hitForce = ClampToRange(shot->m_hitForce + kForceUp, 0.0f, kMaxForce);
                 } else if (strength >= 0.0f && strength < 0.5f) {
-                    shot->m_swingType = 3;
+                    shot->m_swingType = pongBallHitData::SWING_SOFT;
                     shot->m_hitForce = ClampToRange(player->m_maxSpinStick * 0.5f, 0.5f, kMaxForce);
                 }
             }
@@ -533,7 +535,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
         }
     }
 
-    const bool isSoft = shot->m_swingType == 3;
+    const bool isSoft = shot->m_swingType == pongBallHitData::SWING_SOFT;
     if (player->m_pReticle)
         player->m_pReticle->m_usesGridA = isSoft ? 1 : 0;
     pongPlayer_ReadSpinButtons(player, (shot->m_flags & pongBallHitData::kFlagServe) != 0);
@@ -547,7 +549,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
     if (player->m_pMessageHandler->m_isActive == 1 || !player->CanHitBall()
         || !(shot->m_hitElapsedTime > 0.0f))
         return;
-    const pongnet::NetBallHitManager* const hits = pongnet::PongNet::Get()->m_pBallHits;
+    const NetBallHitManager* const hits = PongNet::Get()->m_pBallHits;
     if (!hits || !hits->m_isSampleDue)
         return;
 
@@ -618,7 +620,7 @@ void UpdateRemoteMover(pongPlayer* player) {
     const float topSpeed = pongPlayer_GetTopSpeed(player);
     mover->m_topSpeed = topSpeed;
     mover->m_topSpeedSquared = topSpeed * topSpeed;
-    const NetTuningData* const tuning = pongnet::PongNet::Get()->m_pTuning;
+    const NetTuningData* const tuning = PongNet::Get()->m_pTuning;
     const float limit = IsInServeMode(player) ? tuning->m_serverReadyRemoteGoalTolerance : tuning->m_remoteGoalTolerance;
     mover->m_arrivalRadius = limit;
     mover->m_arrivalRadiusSquared = limit * limit;

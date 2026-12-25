@@ -38,9 +38,10 @@ inline float rmPtxRates::GetRate(float time) const {
 
 /** Expanded inline in the original. The fourth values of the rows are not set there. */
 inline rmPtxEmitter::rmPtxEmitter()
-    : m_pMatrix(nullptr), m_pPosition(nullptr), m_name("Untitled_Emitter"), m_time(0.0f), m_inverseLife(1.0f),
+    : m_pMatrix(nullptr), m_pPosition(nullptr), m_time(0.0f), m_inverseLife(1.0f),
       m_timeWarp(1.0f), m_loopCount(-1), m_loopsLeft(-1), m_particleCount(0), m_isEmitting(false),
       m_turnsParticles(false) {
+    std::strcpy(m_name, "Untitled_Emitter");
     m_matrix.Identity();
     m_lastMatrix.Identity();
 }

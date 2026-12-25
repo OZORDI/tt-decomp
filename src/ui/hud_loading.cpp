@@ -184,13 +184,13 @@ void hudLoadingScreen::OnEnter() {
         switch (g_pGameData->m_gameType) {
         case 1:
         case 2:
-            SetLoadingType(0);
+            SetLoadingType(OFFLINE_EXHIBITION);
             break;
         case 3:
             SetUpTournament();
             break;
         case 4:
-            SetLoadingType(1);
+            SetLoadingType(ONLINE_EXHIBITION);
             break;
         case 5:
             SetUpRoundRobin();

@@ -35,8 +35,6 @@ extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
 
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0
 
-namespace pongnet {
-
 // ── game events ─────────────────────────────────────────────────────────────
 
 void PostEvent(int eventId, int targets) {
@@ -323,5 +321,3 @@ const char* PongNet::FormatCurrentTime(ClockIndex index) {
     }
     return clock->m_text;
 }
-
-} // namespace pongnet

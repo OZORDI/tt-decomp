@@ -30,8 +30,6 @@ extern int32_t g_screenWidth;         // 1 in the image, meaning unknown
 void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);  // @ 0x82566D28, CreateSemaphore
 }
 
-namespace pongnet {
-
 namespace {
 
 constexpr int kWaitForever = -1;
@@ -389,5 +387,3 @@ void PongNet::SetConnectionPolicies(int connection, bool isSpectator) {
     }
     GetConnections()->SetConnectionPolicies(connection, policies->m_values);
 }
-
-} // namespace pongnet

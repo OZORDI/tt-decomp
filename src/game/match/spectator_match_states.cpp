@@ -25,7 +25,7 @@ namespace {
 
 /** The table of the score changes when it is not behind a loading screen. */
 void SendUpdateScoreCard() {
-    Send(msgGame::kUpdateScoreCard, pongnet::SendNowUnlessLoading());
+    Send(msgGame::kUpdateScoreCard, SendNowUnlessLoading());
 }
 
 /** `slots` are the control modes that go with the paddles A and B. They are swapped in the original after a serve. */
@@ -140,13 +140,11 @@ void gmLogicSpectator::statePreGame::OnEnter(int previousState) {
 
 /** Expanded inline in the original. */
 void gmLogicSpectator::statePreGameSync::Request() {
-    constexpr int kStatusAnimation = 2;
-
-    if (pongnet::IsGameLoading(true)) {
+    if (IsGameLoading(true)) {
         return;
     }
     m_isStatusShown = true;
-    g_pShellContext->ShowStatus(-1, kStatusAnimation, "syncingSpectator");
+    g_pShellContext->ShowStatus(-1, hudShell::ANIM_SYNC, "syncingSpectator");
     g_pScreenTransitions->CancelNext();
     ++g_pScreenCaptureMgr->m_onlinePauseCount;
     GetClient()->RequestMatchData();
@@ -181,8 +179,8 @@ void gmLogicSpectator::statePreGameSync::OnUpdate() {
         }
     } else if (sync.m_state == netMatchDataSync::kResetting && sync.m_acknowledgeTime != FLT_MAX) {
         // Never happens, as the state cannot be both. It would ask again after a while.
-        const float waited = pongnet::GetMainClock()->GetTime() - sync.m_acknowledgeTime;
-        if (waited >= pongnet::GetNetworkTuning()->m_loadingLockQueryResendTime && !pongnet::IsGameLoading(true)) {
+        const float waited = GetMainClock()->GetTime() - sync.m_acknowledgeTime;
+        if (waited >= GetNetworkTuning()->m_loadingLockQueryResendTime && !IsGameLoading(true)) {
             GetClient()->RequestMatchData();
         }
     }
@@ -201,7 +199,7 @@ void gmLogicSpectator::statePreGameSync::Abort() {
         return;
     }
     m_isStatusShown = false;
-    g_pShellContext->ShowStatus(-1, -1, nullptr);
+    g_pShellContext->ShowStatus(-1, hudShell::ANIM_NONE, nullptr);
     if (g_pScreenCaptureMgr->m_onlinePauseCount > 0) {
         --g_pScreenCaptureMgr->m_onlinePauseCount;
     }
@@ -238,7 +236,7 @@ void gmLogicSpectator::statePreServe::OnEnter(int previousState) {
 
     if (SpectatorNetworkClient* const pClient = GetClient()) {
         pClient->m_queue.Clear();
-        pongnet::NetPeerTiming& peer = pongnet::GetMainClock()->m_peer;
+        NetPeerTiming& peer = GetMainClock()->m_peer;
         peer.Reset();
         peer.m_isEnabled = true;
         if (pClient->m_matchDataKind == kWithPlaces) {
@@ -380,11 +378,11 @@ bool gmLogicSpectator::statePostPoint::IsOver() {
 /** gmLogicSpectator::statePostPoint::OnEnter @ 0x8238F1C0 | size: 0x160 */
 void gmLogicSpectator::statePostPoint::OnEnter(int previousState) {
     stateBase::OnEnter(previousState);
-    m_startTime = pongnet::GetMainClock()->GetTime();
+    m_startTime = GetMainClock()->GetTime();
     Send(msgGame::kEnterPostPoint, kEventSendNowToEveryone);
     EnableLightEffects();
     if (GetClient() != nullptr) {
-        pongnet::GetMainClock()->m_peer.Reset();
+        GetMainClock()->m_peer.Reset();
         if (IsOver()) {
             Finish(true);
         } else {
@@ -398,7 +396,7 @@ void gmLogicSpectator::statePostPoint::OnEnter(int previousState) {
 /** gmLogicSpectator::statePostPoint::OnUpdate @ 0x8238F388 | size: 0xD4 */
 void gmLogicSpectator::statePostPoint::OnUpdate() {
     if ((GetClient() != nullptr && IsOver()) ||
-        pongnet::GetMainClock()->GetTime() - m_startTime > s_postPointDelay) {
+        GetMainClock()->GetTime() - m_startTime > s_postPointDelay) {
         Finish(true);
     }
 }
@@ -714,7 +712,7 @@ void gmLogicSpectator::stateQuit::OnEnter(int previousState) {
 void gmLogicSpectator::stateQuit::OnUpdate() {
     constexpr float kDuration = 1.0f;
 
-    m_time += pongnet::GetMainClock()->m_frameLength;
+    m_time += GetMainClock()->m_frameLength;
     if (m_time > kDuration) {
         m_isDone = true;
         Send(msgGame::kMatchComplete, kEventSendNow, GetScore()->m_matchWinner);
