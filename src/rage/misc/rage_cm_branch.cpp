@@ -106,7 +106,7 @@ void cmRemap<N>::EvaluateVector(cmVec4* pOut) {
         return;
     }
     const cmVec4 from = this->m_aPorts[2 * index].GetVector();
-    *pOut = from + (to - from) * Ease(t);
+    *pOut = cmMulAdd(from, to - from, Ease(t));
 }
 
 template <int N>

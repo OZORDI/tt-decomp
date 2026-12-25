@@ -4,6 +4,8 @@
  */
 #include "rage_cm_math.hpp"
 
+#include "physics/ph_segment_tests.hpp"
+
 #include <cmath>
 
 void Vector_RotateX(float* vector, float angle);  // @ 0x8223AB00
@@ -32,7 +34,9 @@ static float CrossY(const cmVec4& a, const cmVec4& b) {
 }
 
 static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
+    // All four lanes take the same steps: the first product is rounded, the second is not, and w keeps the rounding error.
+    return {__builtin_fmaf(-a.z, b.y, a.y * b.z), __builtin_fmaf(-a.x, b.z, a.z * b.x),
+            __builtin_fmaf(-a.y, b.x, a.x * b.y), __builtin_fmaf(-a.w, b.w, a.w * b.w)};
 }
 
 static cmVec4 Multiply(const cmVec4& a, const cmVec4& b) {
@@ -253,8 +257,9 @@ void cmRotateZ::EvaluateVector(cmVec4* pOut) {
     const float sine = std::sin(angle);
     const float cosine = std::cos(angle);
     *pOut = v;
-    pOut->x = v.x * cosine - v.y * sine;
-    pOut->y = v.y * cosine + v.x * sine;
+    // Which product is fused shows in the result when the two nearly cancel.
+    pOut->x = __builtin_fmaf(v.x, cosine, -(v.y * sine));
+    pOut->y = __builtin_fmaf(v.y, cosine, v.x * sine);
 }
 
 /** cmLookAtAngles::EvaluateVector @ 0x8227AA40 */
@@ -307,9 +312,9 @@ void cmScreenToWorld::EvaluateVector(cmVec4* pOut) {
         pOut->z = 0.0f;
         return;
     }
-    const cmVec4* const pRows = camera.m_aRows;
-    *pOut = pRows[0] * (screen.x * halfWidth) + pRows[1] * (screen.y * halfWidth * kHeightToWidth) + pRows[2] * screen.z +
-            pRows[3];
+    cmVec4 point = {screen.x * halfWidth, screen.y * (halfWidth * kHeightToWidth), screen.z, screen.w};
+    phMat44_TransformPoint(reinterpret_cast<const phMat44*>(&camera), reinterpret_cast<phVec4*>(&point));
+    *pOut = point;
 }
 
 // ── Debug drawing ─────────────────────────────────────────────────────────────────────────────────────────────────────
