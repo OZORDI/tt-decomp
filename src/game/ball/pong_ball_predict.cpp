@@ -21,6 +21,8 @@
 #include "game/data/gd_game_data.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "graphics/draw_frames.h"
 
 #include <cmath>
@@ -554,9 +556,9 @@ void BallFudge_MovePositions(gdBallPredictSample* contact, const vec3* position,
     for (int32_t i = bounce + 1; i <= index; ++i) {
         gdBallPredictSample& sample = ring.At(i);
         const float t = i == index ? 1.0f : (sample.m_time - startTime) / (endTime - startTime);
-        sample.m_position.x += offset.x * t;
-        sample.m_position.y += offset.y * t;
-        sample.m_position.z += offset.z * t;
+        sample.m_position.x += rage::RoundedProduct(offset.x, t);
+        sample.m_position.y += rage::RoundedProduct(offset.y, t);
+        sample.m_position.z += rage::RoundedProduct(offset.z, t);
         if (i > 0) {
             const gdBallPredictSample& previous = ring.At(i - 1);
             const float rate = rage::RefinedReciprocal(sample.m_time - previous.m_time);
@@ -703,8 +705,7 @@ void SwingPlan::FudgeBall() {
     if (std::signbit(origin.z) == std::signbit(normal.z))
         normal = { -normal.x, -normal.y, -normal.z };
     const float distance = BallRadius() + kRacketThickness;
-    const vec3 position = { origin.x + normal.x * distance, origin.y + normal.y * distance,
-                            origin.z + normal.z * distance };
+    const vec3 position = rage::AddScaled(origin, normal, distance);
 
     int32_t index = -1;
     if (!Path(1)->FindNearestHittableSample(&m_snapshot, &index)) {
