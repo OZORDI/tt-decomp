@@ -17,7 +17,7 @@ parStructure* GetNoStructure(const void*) { return nullptr; }                   
 void OnLoadNode(const parTreeNode*) {}                                                  // @ 0x8240E6D0
 void OnSaveNode(parTreeNode*) {}                                                        // @ 0x8240E6D0
 void OnInstance() {}                                                                    // @ 0x8240E6D0
-void OnUnknown(void*) {}                                                                // @ 0x8240E6D0
+void OnReserved(void*) {}                                                                // @ 0x8240E6D0
 void OnMember(const parTreeNode*, parMember*, void*) {}                                 // @ 0x8240E6D0
 
 /** Calls a hook of the structure and of all its base structures. Inlined by the original. */
@@ -37,7 +37,7 @@ void CallHooks(parStructure* structure, Hook parStructure::*hook, void* instance
 /** rage::parStructure::parStructure @ 0x8234CAD0 | size: 0x310 */
 parStructure::parStructure()
     : m_create(CreateNothing), m_getStructure(GetNoStructure), m_preLoad(OnLoadNode), m_postLoad(OnInstance),
-      m_preSave(OnInstance), m_postSave(OnSaveNode), m_unk7C(OnUnknown), m_unk8C(OnUnknown), m_preSet(OnMember),
+      m_preSave(OnInstance), m_postSave(OnSaveNode), m_reservedHookAfterSave(OnReserved), m_reservedHookBeforeSet(OnReserved), m_preSet(OnMember),
       m_postSet(OnMember) {}
 
 /** rage::parStructure::~parStructure @ 0x8234CE30 | size: 0xC0 */

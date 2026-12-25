@@ -49,7 +49,7 @@ struct netRemoteMove {
 /** Position that is drawn for a remote player, element of the pool below. */
 struct alignas(16) netMoveMarker {
     float    m_position[3];   // +0x00
-    uint8_t  m_pad0C[4];      // +0x0C
+    uint8_t  m_paddingAfterPosition[4];  // +0x0C
     uint16_t m_previousFree;  // +0x10
     uint16_t m_nextFree;      // +0x12
 };
@@ -138,7 +138,7 @@ public:
     pongnet::netRemoteServe    m_serve;               // +0x160
     // Set by ServeStartedMessage if its sender was not in the inner idle; then no kServeStartedResponse is posted.
     bool                       m_isServeResponseSuppressed;  // +0x168
-    bool                       m_unk169;              // +0x169  cleared when the clock passes +0x1724 of the player; never set
+    bool                       m_waitsForEstimate;  // +0x169  cleared when the clock passes +0x1724 of the player; never set
     bool                       m_isSwingStarted;      // +0x16A  a serve or swing was started
     bool                       m_isMoveEnabled;       // +0x16B
 
@@ -168,6 +168,6 @@ void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled);  // @ 0
 void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block);   // @ 0x821952C0
 bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time);         // @ 0x82194CB0
 bool pongPlayer_GetHitTime(pongPlayer* player, float* time);              // @ 0x82194D30
-float pongPlayer_EstimateHitTime(void* statistics, float hitTime, int32_t unused);   // @ 0x821A6E40
+float pongPlayer_EstimateHitTime(pongHitTiming* timing, float hitTime, int32_t unused);   // @ 0x821A6E40
 void pongPlayer_EnterServeMode(pongPlayer* player);                       // @ 0x82192668
 void pongPlayer_Serve(pongPlayer* player);                                // @ 0x82193298

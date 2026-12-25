@@ -106,7 +106,7 @@ void SpectatorNetworkClient::Connect(int connection) {
     m_spectators.m_count = 0;
     m_connection = connection;
     pongnet::GetMatchSettings()->m_bHost = false;
-    m_state = kState3;
+    m_state = kSpectator;
     m_hasMatchTime = false;
 }
 
@@ -141,7 +141,9 @@ void SpectatorNetworkClient::ResetPeerConnection(bool dropSpectators, bool viaFo
 
 /** SpectatorNetworkClient::RequestMatchData @ 0x823CC620 | size: 0xEC */
 void SpectatorNetworkClient::RequestMatchData() {
-    m_isMatchDataMissing = true;
+    if (!m_isMatchDataMissing) {
+        m_isMatchDataMissing = true;
+    }
     const PooledMessage<MatchDataSyncMessage> message;
     message->m_time = pongnet::GetFrameTime();
     uint16_t sequence;   // not set without a connection

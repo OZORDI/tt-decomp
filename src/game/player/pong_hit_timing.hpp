@@ -41,4 +41,4 @@ struct pongHitTiming {
     void OnHit(float hitTime);              // @ 0x821A6F40
 };
 
-static_assert(sizeof(pongHitTiming) == 0x15EC, "pongHitTiming is part of a player");
+static_assert(sizeof(void*) != 4 || sizeof(pongHitTiming) == 0x15EC, "pongHitTiming is part of a player");

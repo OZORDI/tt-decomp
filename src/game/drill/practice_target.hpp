@@ -10,7 +10,7 @@
 #include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-class randomOrder;
+class aRandomizer;
 
 /** Colours of a target, from $/fx/fx_target and $/fx/fx_target2. */
 struct practiceTargetLook {
@@ -81,7 +81,7 @@ public:
 private:
     void UpdateAreas();                         // @ 0x821132B0
 
-    randomOrder*       m_pOrder;                // +0x18
+    aRandomizer*       m_pOrder;                // +0x18
     uint32_t           m_unk1C = 0;             // +0x1C
     uint32_t           m_unk20 = 0;             // +0x20
     practiceTargetLook m_look;                  // +0x24

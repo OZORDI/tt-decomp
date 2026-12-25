@@ -68,6 +68,7 @@ private:
     void StartRound();
     void AnnounceWinner();
     bool CanWriteStats() const;
+    bool CanWriteQuitterStats() const;
 
     /** Waits for an answer of players of the first session. @ 0x823A3940 */
     void UpdateInternalRequest(uint32_t now);

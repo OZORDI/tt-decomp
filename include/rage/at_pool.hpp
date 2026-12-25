@@ -52,7 +52,6 @@ private:
     uint32_t m_elementSize;         // +0x08
     FreeElement* m_pFirstFree;      // +0x0C
     uint8_t m_bOwnsMemory : 1;      // +0x10
-    uint8_t m_unk10 : 7;
 };
 
 /** The same with 32-bit sizes. Its name is made up. */
@@ -126,7 +125,6 @@ private:
     uint32_t m_elementSize;                 // +0x0C
     FreeElement* m_pFirstFree = nullptr;    // +0x10
     uint8_t m_bOwnsMemory : 1 = 0;          // +0x14
-    uint8_t m_unk14 : 7;
 };
 
 /** Pool of N elements whose memory is a part of it. */

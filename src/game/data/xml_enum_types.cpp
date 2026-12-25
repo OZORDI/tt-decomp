@@ -10,21 +10,21 @@
 #include <cstring>
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlEnumFieldType
+// xmlNodeStructEnumIncremental
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** @ 0x82227B88 | size: 0x1C */
-bool xmlEnumFieldType::Load(void* field, const char* text) const {
+bool xmlNodeStructEnumIncremental::Load(void* field, const char* text) const {
     return Parse(text, static_cast<int32_t*>(field));
 }
 
 /** @ 0x82227BA8 | size: 0x4C */
-void xmlEnumFieldType::Save(char* text, const void* field) const {
+void xmlNodeStructEnumIncremental::Save(char* text, const void* field) const {
     rage_snprintf(text, 0x100, GetValueName(*static_cast<const int32_t*>(field)));
 }
 
 /** @ 0x82227BF8 | size: 0xD4 — an unknown name leaves *value as it was. */
-bool xmlEnumFieldType::Parse(const char* text, int32_t* value) const {
+bool xmlNodeStructEnumIncremental::Parse(const char* text, int32_t* value) const {
     for (int i = 0; i < GetNameCount(); ++i) {
         if (strcmp(text, GetValueName(i)) == 0) {
             *value = GetFirstValue() + i;
@@ -35,7 +35,7 @@ bool xmlEnumFieldType::Parse(const char* text, int32_t* value) const {
 }
 
 /** @ 0x82227CD0 | size: 0x50 */
-const char* xmlEnumFieldType::GetValueName(int32_t value) const {
+const char* xmlNodeStructEnumIncremental::GetValueName(int32_t value) const {
     const int first = GetFirstValue();
     return GetNames()[value - first];
 }

@@ -161,7 +161,16 @@ void pongCreature_MoveTo(pongCreature* creature, const vec3* position) {
 
 namespace {
 
-/** Callback of a synced value. The thunks are at 0x82199188 to 0x821991E8. */
+/**
+ * Callback of a synced value:
+ * MarkDirty<&pongPlayer::MarkFocusMeterChanged> @ 0x82199188
+ * MarkDirty<&pongPlayer::MarkFocusMeterGhostChanged> @ 0x82199198
+ * MarkDirty<&pongPlayer::MarkFocusLevelChanged> @ 0x821991A8
+ * MarkDirty<&pongPlayer::MarkOnFire0Changed> @ 0x821991B8
+ * MarkDirty<&pongPlayer::MarkOnFire1Changed> @ 0x821991C8
+ * MarkDirty<&pongPlayer::MarkOnFire2Changed> @ 0x821991D8
+ * MarkDirty<&pongPlayer::MarkServeStartedChanged> @ 0x821991E8
+ */
 template <void (pongPlayer::*Mark)()>
 void MarkDirty(void* player) {
     (static_cast<pongPlayer*>(player)->*Mark)();
@@ -177,10 +186,6 @@ template <void (pongPlayer::*Mark)(), class Synced>
 void SetCallback(Synced& value, pongPlayer* player, bool isEnabled) {
     value.m_pCallbackArg = isEnabled ? player : nullptr;
     value.m_pOnChange = isEnabled ? reinterpret_cast<void*>(&MarkDirty<Mark>) : nullptr;
-}
-
-gdGameData::NotifiedFlag& GetSyncByte(pongPlayer* player) {
-    return reinterpret_cast<gdGameData::NotifiedFlag&>(player->m_isServeStarted);
 }
 
 }  // namespace
@@ -200,7 +205,7 @@ void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled) {
     SetCallback<&pongPlayer::MarkOnFire0Changed>(columns[0], player, isEnabled);
     SetCallback<&pongPlayer::MarkOnFire1Changed>(columns[1], player, isEnabled);
     SetCallback<&pongPlayer::MarkOnFire2Changed>(columns[2], player, isEnabled);
-    SetCallback<&pongPlayer::MarkServeStartedChanged>(GetSyncByte(player), player, isEnabled);
+    SetCallback<&pongPlayer::MarkServeStartedChanged>(player->m_isServeStarted, player, isEnabled);
     player->m_netDirtyFlags = 0;
 }
 
@@ -240,8 +245,8 @@ void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
         }
     }
     if (present & 0x40) {
-        const uint8_t value = block.Take<uint8_t>();
-        pongSync_SetByte(&GetSyncByte(player), &value);
+        const bool isStarted = block.Take<bool>();
+        pongSync_SetFlag(&player->m_isServeStarted, &isStarted);
     }
     pongPlayer_SetNetDirtyTracking(player, wasTracking);
     block.m_readPosition = -1;
@@ -278,25 +283,14 @@ bool pongPlayer_GetHitTime(pongPlayer* player, float* time) {
     return hasSwing;
 }
 
-namespace {
-
-struct statistic {
-    FloatAverager<20> m_average;   // +0x00
-    float             m_maximum;   // +0xC4
-    float             m_minimum;   // +0xC8
-};
-
-}  // namespace
-
 /**
  * pongPlayer_EstimateHitTime @ 0x821A6E40 | size: 0xE0
  *
  * Network time at which the other machine should learn of a hit at `hitTime`,
- * a match time. `statistics` is the object at +0x1F8 of a player. The last
- * argument is not used.
+ * a match time. The last argument is not used.
  */
-float pongPlayer_EstimateHitTime(void* statistics, float hitTime, int32_t /*unused*/) {
-    const auto record = [](statistic& values, float value) {
+float pongPlayer_EstimateHitTime(pongHitTiming* timing, float hitTime, int32_t /*unused*/) {
+    const auto record = [](pongHitTiming::Estimates& values, float value) {
         values.m_average.AddSample(value);
         if (value > values.m_maximum) {
             values.m_maximum = value;
@@ -305,18 +299,18 @@ float pongPlayer_EstimateHitTime(void* statistics, float hitTime, int32_t /*unus
             values.m_minimum = value;
         }
     };
-    float delay = Field<FloatAverager<20>>(statistics, 0x3E4).m_average;
+    float delay = timing->m_hitDelay.m_average;
     if (delay == 0.0f) {
-        delay = Field<FloatAverager<20>>(statistics, 0x000).m_average;
+        delay = timing->m_delay.m_average;
     }
     const float timeLeft = hitTime - GetMatchTiming()->m_time;
     const float frameRatio = pongnet::GetMainClock()->m_pFrameTime->m_frameTimeRatio;
     const float now = pongnet::GetClock()->GetTime();
 
     const float estimate = std::fma(frameRatio, timeLeft, now) + delay;
-    record(Field<statistic>(statistics, 0xBAC), estimate);
-    const float corrected = Field<FloatAverager<20>>(statistics, 0xD44).m_average + estimate;
-    record(Field<statistic>(statistics, 0xC78), corrected);
+    record(timing->m_estimates, estimate);
+    const float corrected = timing->m_errors.m_average.m_average + estimate;
+    record(timing->m_correctedEstimates, corrected);
     return corrected;
 }
 
@@ -405,19 +399,19 @@ void pongPlayer_ThrowBall(pongPlayer* player, rage::phCollider* collider, float 
 }
 
 /**
- * pongSwingTracker_CorrectServeTarget @ 0x8219FBD8 | size: 0x100
+ * shotTarget::CorrectServeTarget @ 0x8219FBD8 | size: 0x100
  *
  * A ball that is thrown behind the end of the table needs a target further
  * away from the net.
  */
-void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phCollider* collider) {
+void shotTarget::CorrectServeTarget(const rage::phCollider* collider) {
     constexpr float kMargin = 0.1f;
     const float ballZ = std::fabs(AsVec3(collider->m_matrix.row[3]).z);
     const float extentZ = TableDims()->m_extentZ;
     if (!(ballZ > extentZ - kMargin)) {
         return;
     }
-    const int32_t slot = tracker->m_pOwner->m_inputSlotIdx;
+    const int32_t slot = m_pOwner->m_inputSlotIdx;
     pongBallHitData* shot = ShotEntry(slot);
     float targetZ = ballZ - extentZ + kMargin;
     if (!(std::fabs(shot->m_worldTargetPos.z) < targetZ)) {
@@ -466,6 +460,6 @@ void pongPlayer_Serve(pongPlayer* player) {
     pongGuest::GuestPtr<rage::phInst>(ball->m_pInstance)->Archetype()->SetGravityFactor(1.0f);
     pongPlayer_ThrowBall(player, ball, timeLeft);
     pongnet::PostEvent(msgGame::kServeToss, pongnet::EventPlayer(player->m_inputSlotIdx));
-    pongSwingTracker_CorrectServeTarget(player->m_pSwingTracker, ball);
+    player->m_pShotTarget->CorrectServeTarget(ball);
     player->m_isServeReminderDone = 0;
 }

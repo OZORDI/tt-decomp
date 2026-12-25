@@ -14,6 +14,7 @@
 #include "game/network/pong_net_spectator_client.hpp"
 #include "rage/debug_log.h"
 #include "rage/network/sn_session.hpp"
+#include "game/match/event_targets.hpp"
 
 using pongnet::PongNet;
 
@@ -288,10 +289,10 @@ void PlayerCacheMessage::Write(Buffer& buffer) {
 
 /** StartLobbyCountdownMessage::Use @ 0x823BF658 | size: 0x3C */
 void StartLobbyCountdownMessage::Use() {
-    PostGameMessagef(msgNet::kStartLobbyCountdown, pongnet::kEvent40, "f", m_time);
+    PostGameMessagef(msgNet::kStartLobbyCountdown, kEventSendNow, "f", m_time);
 }
 
 /** CancelLobbyCountdownMessage::Use @ 0x823BF7C0 | size: 0x14 */
 void CancelLobbyCountdownMessage::Use() {
-    pongnet::PostEvent(msgNet::kCancelLobbyCountdown, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kCancelLobbyCountdown, kEventSendNow);
 }

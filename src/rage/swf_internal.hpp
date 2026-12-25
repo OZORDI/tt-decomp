@@ -78,6 +78,9 @@ public:
     static constexpr int kRegisterCount = 256;
     static constexpr int kMaxConstants = 0x500;
 
+    /** Copies all members, but not the virtual table. @ 0x82402FC0 */
+    swfACTIONFUNC& operator=(const swfACTIONFUNC& other);
+
     void GotoFrame(uint16_t frame, bool execute) override;      // [1]  @ 0x823FF4E8
     void NextFrame(bool execute) override;                      // [2]  @ 0x823FF500
     void PrevFrame() override;                                  // [3]  @ 0x823FF518

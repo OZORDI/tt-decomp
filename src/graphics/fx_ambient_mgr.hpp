@@ -20,9 +20,9 @@ struct gdLevelData;
 class fxCharacterAmbient : public fxAmbientBase, public pongRenderable {
 public:
     const char*         m_pName;            // +0x14
-    uint8_t             m_unk18[0x58];      // +0x18
+    uint8_t             m_skippedAfterName[0x58];  // +0x18  not looked at here
     bool                m_isShown;          // +0x70
-    uint8_t             m_unk71[0x63];      // +0x71
+    uint8_t             m_skippedAfterIsShown[0x63];  // +0x71  not looked at here
     bool                m_isOnPosZSide;     // +0xD4  as his player
     fxCharacterAmbient* m_pNext;            // +0xD8
 };
@@ -36,12 +36,12 @@ public:
  * the audience of a level and moves and draws them. They are parts of the
  * buffers and thus never freed on their own.
  */
-class fxAmbientMgr : public sgNode, public pongMessageSink {
+class fxAmbientMgr : public sgNode, public msgMsgSink {
 public:
     /** Expanded inline in CreateObject. */
     fxAmbientMgr();
 
-    ~fxAmbientMgr() override;                               // [0]  @ 0x8237DC60; through pongMessageSink 0x8237EEF0
+    ~fxAmbientMgr() override;                               // [0]  @ 0x8237DC60; through msgMsgSink 0x8237EEF0
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x8237DB10
     void RegisterFields() override;                         // [21] @ 0x8237E490
     const char* GetTypeName() const override { return "fxAmbientMgr"; }     // [22] @ 0x8237DB48
@@ -80,7 +80,7 @@ public:
     int32_t             m_crowdVersion;                     // +0x40
     float               m_characterBufferSize = 0.0f;       // +0x44  "AmbientBufferSize"
     void*               m_pCharacterBuffer = nullptr;       // +0x48  only if the size is not 0
-    uint32_t            m_unk4C[4] = {};                    // +0x4C
+    uint32_t            m_reservedAfterCharacterBuffer[4] = {};  // +0x4C  only cleared, purpose unknown
     uint32_t            m_visiblePieces = ~0u;               // +0x5C  of the level, a bit for each
 
     void LoadCrowd(const gdLevelData& level);               // @ 0x8237ED28

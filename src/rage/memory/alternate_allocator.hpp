@@ -10,7 +10,7 @@
 /** The start of the thread-local storage: which allocator the thread uses. The host build has one heap. */
 class ThreadAllocators {
 #if defined(__powerpc__)
-    uint32_t m_unk00;
+    void*    m_pDefault;    // +0x00  named by its use: what the thread was given (sys_thread.cpp)
     void*    m_pCurrent;    // +0x04
     void*    m_pAlternate;  // +0x08
     int32_t  m_nesting;     // +0x0C

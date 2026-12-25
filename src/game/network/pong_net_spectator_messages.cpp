@@ -20,6 +20,7 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "rage/debug_log.h"
+#include "game/match/event_targets.hpp"
 
 using pongnet::kSendReliable;
 using pongnet::PooledMessage;
@@ -256,7 +257,7 @@ bool SpectatorNetworkClient::OnReplayMessage(int32_t type, int connection, netBi
 // ── Data ────────────────────────────────────────────────────────────────────
 
 void SpectatorNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer) {
-    if (pongnet::IsLoopInState8(false)) {
+    if (pongnet::IsGameLoading(false)) {
         pongnet::RefuseDataRequest(*this, connection);
         return;
     }
@@ -298,7 +299,7 @@ void SpectatorNetworkClient::OnMatchData(netBitBuffer& buffer) {
     auto* const logic = static_cast<gmLogicSpectator*>(m_pGameLogic);
     if (logic->m_pClient != nullptr) {
         const int32_t kind = logic->m_pClient->m_matchDataKind;
-        pongnet::PostEvent(msgNet::kSetSpectatorPlayerSides, pongnet::kEvent40);
+        pongnet::PostEvent(msgNet::kSetSpectatorPlayerSides, kEventSendNow);
         if (kind == kWithPlaces) {
             logic->ChooseServer();
         }
@@ -379,7 +380,7 @@ void SpectatorNetworkClient::OnConnectionClosed(int connection) {
     }
     ResetPeerConnection(true, true);
     rage_DebugLog("MRB- #2 msgNet::kOpponentDropSpectatorMode, winner=%d forfeit=%d", 1, 1);
-    PostGameMessagef(msgNet::kOpponentDropSpectatorMode, pongnet::EventTargetUnlessState8(), "ii", 1, 1);
+    PostGameMessagef(msgNet::kOpponentDropSpectatorMode, pongnet::SendNowUnlessLoading(), "ii", 1, 1);
 }
 
 /** Messages about connections. True if it is one of them. */
@@ -392,7 +393,7 @@ bool SpectatorNetworkClient::OnConnectionMessage(int32_t type, int connection, n
         ResetPeerConnection(true, message->m_viaForfeit);
         const int viaForfeit = message->m_viaForfeit ? 1 : 0;
         rage_DebugLog("MRB- msgNet::kOpponentDropSpectatorMode winner=%d forfeit=%d", 0, viaForfeit);
-        PostGameMessagef(msgNet::kOpponentDropSpectatorMode, pongnet::EventTargetUnlessState8(), "ii", 0, viaForfeit);
+        PostGameMessagef(msgNet::kOpponentDropSpectatorMode, pongnet::SendNowUnlessLoading(), "ii", 0, viaForfeit);
     } else {
         return false;
     }
@@ -404,7 +405,7 @@ int SpectatorNetworkClient::OnMessage(const rage::rlPeerAddress* from, int conne
     if (OnMessageBase(from, connection, buffer) == kHandled) {
         return kHandled;
     }
-    const int32_t type = buffer.GetHeaderValue14();
+    const int32_t type = buffer.GetMessageType();
     if (type == g_netNotifyDropMessageType.m_id || type == g_netNotifyCloseMessageType.m_id ||
         type == g_netNotifyKillMessageType.m_id) {
         OnConnectionClosed(connection);
@@ -428,7 +429,7 @@ void SpectatorNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connectio
     constexpr float kRetransmissionFactor = 0.0015f;        // @ 0x8207A010, 1.5 times in seconds
     constexpr float kTolerance = 0.5f;
 
-    if (m_state != kState3 || connection == kNoConnection) {
+    if (m_state != kSpectator || connection == kNoConnection) {
         return;
     }
     const PooledMessage<MatchTimeSyncMessage> message;

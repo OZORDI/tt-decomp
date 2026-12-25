@@ -53,7 +53,9 @@ crIKSolverSimple::crIKSolverSimple(const ResourceMap& map) {
 
 /** crIKSolverIterativeLimb::crIKSolverIterativeLimb @ 0x8213C650 | size: 0xAC */
 crIKSolverIterativeLimb::crIKSolverIterativeLimb()
-    : m_stepCount(10), m_unk34(0.08726647f), m_maxStepAngle(0.2617994f), m_startBlend(0.75f), m_resultBlend(0.25f) {
+    : m_stepCount(10),
+      m_reservedAngle(0.08726647f),
+      m_maxStepAngle(0.2617994f), m_startBlend(0.75f), m_resultBlend(0.25f) {
     m_kind = kIterativeLimb;
     m_hasLimits = false;
     m_hasPlainMatrices = false;

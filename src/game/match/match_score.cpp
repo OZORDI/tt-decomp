@@ -10,6 +10,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "rage/debug_log.h"
+#include "game/match/event_targets.hpp"
 
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480
 void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
@@ -19,8 +20,6 @@ namespace {
 
 const int kMaxPoints = 99;
 
-constexpr int kSendNow = 0x40;
-constexpr int kSendLater = 0x80;
 
 const gdGameData* GetSettings() {
     return g_pGameData;
@@ -49,7 +48,7 @@ void MatchScore::Reset() {
     m_isPointOver = 0;
 
     if (!m_bNoMessages) {
-        PostGameMessagef(msgGame::kSetGames, kSendLater, "ii", m_games[0], m_games[1]);
+        PostGameMessagef(msgGame::kSetGames, kEventToEveryone, "ii", m_games[0], m_games[1]);
     }
 }
 
@@ -61,15 +60,15 @@ void MatchScore::SetFirstPlayerPoints(int32_t points) {
     m_points[0] = points;
     m_points[1] = 0;
     if (!m_bNoMessages) {
-        PostGameMessagef(msgGame::kSetScores, kSendLater, "ii", points, 0);
+        PostGameMessagef(msgGame::kSetScores, kEventToEveryone, "ii", points, 0);
     }
 }
 
 /** MatchScore::SendMessages @ 0x82100DD0 | size: 0x80 */
 void MatchScore::SendMessages() const {
-    PostGameMessagef(msgGame::kRallyCount, kSendNow, "i", m_rallyCount);
-    PostGameMessagef(msgGame::kSetGames, kSendLater, "ii", m_games[0], m_games[1]);
-    PostGameMessagef(msgGame::kSetScores, kSendLater, "ii", m_points[0], m_points[1]);
+    PostGameMessagef(msgGame::kRallyCount, kEventSendNow, "i", m_rallyCount);
+    PostGameMessagef(msgGame::kSetGames, kEventToEveryone, "ii", m_games[0], m_games[1]);
+    PostGameMessagef(msgGame::kSetScores, kEventToEveryone, "ii", m_points[0], m_points[1]);
 }
 
 /** MatchScore::SetExchanged @ 0x82100E50 | size: 0x104 */
@@ -208,7 +207,7 @@ void MatchScore::EndGame() {
     if (gameWinner != kNoWinner && !m_isForfeited) {
         ++m_games[gameWinner];
         if (!m_bNoMessages) {
-            PostGameMessagef(msgGame::kSetGames, kSendLater, "ii", m_games[0], m_games[1]);
+            PostGameMessagef(msgGame::kSetGames, kEventToEveryone, "ii", m_games[0], m_games[1]);
         }
     }
 
@@ -226,13 +225,13 @@ void MatchScore::EndGame() {
             static const uint16_t kMessages[] = {msgGame::kMatchWinnerA, msgGame::kMatchWinnerB, msgGame::kMatchTie};
             m_matchWinner = matchWinner;
             if (!m_bNoMessages) {
-                PostGameMessage(kMessages[matchWinner], kSendLater, 1, &gameWinner);
+                PostGameMessage(kMessages[matchWinner], kEventToEveryone, 1, &gameWinner);
             }
             return;
         }
     }
     if (!m_bNoMessages) {
-        PostGameMessage(gameWinner == 0 ? msgGame::kGameWinnerA : msgGame::kGameWinnerB, kSendLater, 0, nullptr);
+        PostGameMessage(gameWinner == 0 ? msgGame::kGameWinnerA : msgGame::kGameWinnerB, kEventToEveryone, 0, nullptr);
     }
 }
 
