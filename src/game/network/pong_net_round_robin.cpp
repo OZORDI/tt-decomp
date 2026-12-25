@@ -555,6 +555,23 @@ void PongNetRoundRobinCoordinator::SetMatchScore(const netMatchScore& score) {
     const int32_t* homePoints = score.m_homePoints;
     const int32_t* awayPoints = score.m_awayPoints;
     constexpr int kPointCount = netRoundRobinData::kMaxGames;
+    const char* result = "INVALID!!!";
+    switch (score.m_result) {
+    case netMatchScore::kRunning:
+        result = "on-going";
+        break;
+    case netMatchScore::kHomeWon:
+        result = "homeWon";
+        break;
+    case netMatchScore::kAwayWon:
+        result = "awayWon";
+        break;
+    case netMatchScore::kTie:
+        result = "tie";
+        break;
+    }
+    rage_DebugLog("HandleMatchScoreMessage: MatchIndex=%d: Name=%s, %d vs %d (%s) NumGames=%d", match,
+                  m_pData->m_matches[match].m_label, home, away, result, score.m_gameCount);
     switch (score.m_result) {
     case netMatchScore::kHomeWon:
         rage_DebugLog("Received final score message for %d (won) vs %d (lost) ", home, away);
@@ -705,15 +722,15 @@ void PongNetRoundRobinCoordinator::WriteQuitterStats(int player) {
     if (!CanWriteQuitterStats()) {
         return;
     }
+    TournamentStatsFor<live::kTournamentYearLosses> yearLosses;
+    TournamentStatsFor<live::kTournamentYearDnf> yearQuits;
+    TournamentStatsFor<live::kTournamentWeekLosses> weekLosses;
+    TournamentStatsFor<live::kTournamentWeekDnf> weekQuits;
     Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, player);
     if (gamer == nullptr) {
         rage_DebugLog("WriteStatsQuitter - invalid gamer, not writing");
         return;
     }
-    TournamentStatsFor<live::kTournamentYearLosses> yearLosses;
-    TournamentStatsFor<live::kTournamentYearDnf> yearQuits;
-    TournamentStatsFor<live::kTournamentWeekLosses> weekLosses;
-    TournamentStatsFor<live::kTournamentWeekDnf> weekQuits;
     LogTotals(*gamer);
     const uint32_t yearPercentage = GetYearWinPercentage(*gamer, false);
     const uint32_t weekPercentage = GetWeekWinPercentage(*gamer, false);

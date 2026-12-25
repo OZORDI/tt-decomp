@@ -434,6 +434,10 @@ void pongLiveManager::ElectNewHost(rage::snSession* session) {
                 continue;
             }
             Gamer* const gamer = GetSessionGamer(index, i);
+            if (gamer == nullptr) {
+                rage_DebugLog("Migration -- Not electing (%d) -- null gamer ptr!", i);
+                continue;
+            }
             if (gamer == user || m_sessionManager.GetConnections().IsConnected(gamer->GetAddress(), session)) {
                 rage_DebugLog("Migration -- Electing %s (%d) as new host!", gamer->GetName(),
                               GetSessionNumber(gamer, index));
