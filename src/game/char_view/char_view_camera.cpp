@@ -17,7 +17,7 @@
 extern void* g_pAudioManager;       // @ 0x82606410  the sound manager
 
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
-extern void audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8 (was pg_21B8_g)  sets the group
+extern void audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8  sets the group
 
 namespace {
 

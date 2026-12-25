@@ -7,13 +7,12 @@
 #include <cmath>
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/par_manager.hpp"
 #include "rage/par_structure.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);         // debug text, compiled out
 
 namespace rage {
 
@@ -67,7 +66,7 @@ void cmMetafileTuningSet::LoadDescriptions(const char* pFileName) {
         AddTuning(type, &m_descriptions.Append(16), tokenizer);
     } while (tokenCount < kMaxTokenCount);
     if (tokenCount >= kMaxTokenCount) {
-        rage_DebugLog("Error: Load Tuning Descriptions sanity check (<10000 tuning descriptions) failed");
+        rage_DebugLog("Error: Load Tuning Descriptions sanity check (<10000 tunables) failed!");
     }
     fiStreamBuf_Close(pStream);
 }

@@ -115,7 +115,7 @@ public:
     virtual ~pongCineCamMgr();                            // [0]  @ 0x82166FD8, body 0x82167028
 
     void SetRequest(Request request);                     // @ 0x821670B0
-    void StartReplay();                                   // @ 0x82167110 (was pongLerpQueue_7110_w)
+    void StartReplay();                                   // @ 0x82167110
     void UpdateState();                                   // @ 0x82167180
     void UpdateShot();                                    // @ 0x82167558
 

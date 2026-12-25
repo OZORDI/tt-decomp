@@ -9,9 +9,9 @@
 #include "gd_game_data.hpp"
 #include "gd_level_data.hpp"
 #include "xml_enum_types.hpp"
+#include "rage/debug_log.h"
 
 extern pongTableDims* g_pTableDims;                     // @ 0x8271A304
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 

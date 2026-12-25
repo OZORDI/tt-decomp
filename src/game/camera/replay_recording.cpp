@@ -10,9 +10,9 @@
 #include "../match/match_timing.hpp"
 #include "replay_heap.hpp"
 #include "xam/xapi.h"
+#include "rage/debug_log.h"
 #include "rage/time_manager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace {
 

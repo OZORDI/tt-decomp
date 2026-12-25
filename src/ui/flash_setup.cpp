@@ -19,7 +19,7 @@ namespace {
 int32_t s_unk82601E54 = 0;                  // @ 0x82601E54  only written
 grcTexture* (*s_loadTexture)(const char* name) = nullptr;       // @ 0x82602840  only written
 
-/** @ 0x822EC220 | size: 0x74 (was cmOperatorCtor_C220_2hr) */
+/** @ 0x822EC220 | size: 0x74 */
 grcTexture* LoadFlashTexture(const char* name) {
     grcTexture* const texture = g_pGrcTextureFactory->Create(name);
     if (g_bWrapFlashTextures) {
@@ -28,12 +28,12 @@ grcTexture* LoadFlashTexture(const char* name) {
     return texture;
 }
 
-/** @ 0x822EC298 | size: 0x20 (was cmOperatorCtor_C298_2h) */
+/** @ 0x822EC298 | size: 0x20 */
 void SetFlashTexture(grcTexture* texture) {
     grcState_SetTexture(0, 0, texture != nullptr ? texture : g_pNoneTexture);
 }
 
-/** For the textures within a resource file. @ 0x822EC3F0 | size: 0x28 (was cmOperatorCtor_C3F0_2h) */
+/** For the textures within a resource file. @ 0x822EC3F0 | size: 0x28 */
 void PlaceFlashTexture(const rage::datResourceMap& map, grcTexture** texture) {
     g_pGrcTextureFactory->PlaceTexture(map, texture, 1);
 }
@@ -45,7 +45,7 @@ void PlayFlashSound(const char* name, bool /*loop*/) {
 
 }  // namespace
 
-/** SetUpFlash @ 0x822EC2B8 | size: 0x138 (was cmOperatorCtor_C2B8_w). The original contains the constructor of swfINPUT. */
+/** SetUpFlash @ 0x822EC2B8 | size: 0x138. The original contains the constructor of swfINPUT. */
 void SetUpFlash() {
     s_unk82601E54 = 0x40000;
     s_loadTexture = LoadFlashTexture;

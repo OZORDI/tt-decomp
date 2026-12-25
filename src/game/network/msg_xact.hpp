@@ -23,19 +23,19 @@
 
 #include "xam/xapi.h"
 #include "platform/host_address.h"
+#include "rage/rage_allocator.h"
 
 // Implemented elsewhere (kernel shim and the game's XMem overrides).
 extern "C" void RtlInitializeCriticalSection(void* criticalSection);  // @ 0x82585ECC
 extern "C" void RtlEnterCriticalSection(void* criticalSection);  // @ 0x82585E0C
 extern "C" void RtlLeaveCriticalSection(void* criticalSection);  // @ 0x82585DFC
-extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @ 0x820C01B8 (was rage_01B8)
-extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0 (was _locale_register)
+extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @ 0x820C01B8
+extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0
 
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
-extern "C" void* GetCurrentThreadId();                                   // @ 0x82566B78 (was _crt_tls_fiber_setup)  GetCurrentThreadId
-extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88 (was xe_EC88)  operator new
-extern "C" void rage_free(void* memory);                      // @ 0x820C00C0, through the jump at 0x820C0120
-int32_t  XactWave_CreateEvents(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110 (was msgMsgSink_9110_w)  create the events
+extern "C" void* GetCurrentThreadId();                                   // @ 0x82566B78  GetCurrentThreadId
+extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88  operator new
+int32_t  XactWave_CreateEvents(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110  create the events
 
 namespace xact {
 
@@ -522,7 +522,7 @@ struct GlobalSettings {
     uint8_t             GetLimitBehavior(uint16_t category);         // [5]  @ 0x8244B5F0
     uint16_t            GetParentCategory(uint16_t category);        // [6]  @ 0x8244B628
     uint8_t             GetCategoryFileVolume(uint16_t category);    // [7]  @ 0x8244B658
-    bool                IsBackgroundMusic(uint16_t category);         // [8]  @ 0x8244B758
+    bool                IsBackgroundMusic(uint16_t category);        // [8]  @ 0x8244B758
     uint16_t            GetCategoryIndex(const NameEntry* entry);    // [9]  @ 0x8244B688
     uint16_t            GetVariableIndex(const NameEntry* entry);    // [10] @ 0x8244B6F0
     const GlobalSettingsHeader* GetHeader();                         // [11] @ 0x8244B380

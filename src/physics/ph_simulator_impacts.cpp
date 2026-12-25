@@ -105,13 +105,13 @@ void phFunctor_InvokeOnImpulses(const phFunctor* functor, const phImpulseReport*
     reinterpret_cast<Function>(HostPointer(functor->m_pFunction))(&copy);
 }
 
-/** BreakFunctor_Invoke @ 0x822C4C98 (was phSimulator_4C98) | size: 0x58 — calls the functor with its own copy of the event */
+/** BreakFunctor_Invoke @ 0x822C4C98 | size: 0x58 — calls the functor with its own copy of the event */
 void BreakFunctor_Invoke(void* functor, const phImpulseReport* event) {
     phImpulseReport copy = *event;
     Invoke(*static_cast<const phFunctor*>(functor), &copy);
 }
 
-/** phImpactList_GetInstA @ 0x822944E8 (was phSimulator_44E8_h) | size: 0x2C — instance A of the last impact */
+/** phImpactList_GetInstA @ 0x822944E8 | size: 0x2C — instance A of the last impact */
 uint32_t phImpactList_GetInstA(const phImpactList* impacts) {
     if (impacts->m_pInst[0] != 0) {
         return impacts->m_pInst[0];
@@ -119,7 +119,7 @@ uint32_t phImpactList_GetInstA(const phImpactList* impacts) {
     return impacts->m_impacts[impacts->m_count - 1].m_pInst[0];
 }
 
-/** phImpactList_GetInstB @ 0x82294518 (was phSimulator_4518_h) | size: 0x2C — instance B of the last impact */
+/** phImpactList_GetInstB @ 0x82294518 | size: 0x2C — instance B of the last impact */
 uint32_t phImpactList_GetInstB(const phImpactList* impacts) {
     if (impacts->m_pInst[1] != 0) {
         return impacts->m_pInst[1];

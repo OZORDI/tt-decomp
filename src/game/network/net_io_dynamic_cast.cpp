@@ -163,7 +163,7 @@ const BaseClassDescriptor* FindVirtualInheritance(GuestAddress completeObject,
 } // namespace
 
 /**
- * rage_DynamicCast @ 0x82430978 (was rlEvent_Init) | size: 0x1CC
+ * rage_DynamicCast @ 0x82430978 | size: 0x1CC
  *
  * This is __RTDynamicCast of the C++ runtime. Returns null when `src` is null or
  * the cast fails. The last argument asks for a bad_cast exception when a cast

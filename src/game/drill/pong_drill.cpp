@@ -294,7 +294,7 @@ float pongTrainingDrill::GetPostPointDelay() {
     return m_pConfig->m_postPointDelay;
 }
 
-/** pongTrainingDrill::GetBestRating @ 0x8210CC70 | size: 0x8 (was GetUnk15) */
+/** pongTrainingDrill::GetBestRating @ 0x8210CC70 | size: 0x8 */
 int pongTrainingDrill::GetBestRating() {
     return 5;
 }

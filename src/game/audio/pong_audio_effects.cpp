@@ -152,9 +152,9 @@ void CPeakMeterEffect::DownmixToStereo(const float* samples) {
 
 /** CPeakMeterEffect::GetInfo @ 0x821AD9D8 | size: 0x1C — shared with the compressor */
 int32_t CPeakMeterEffect::GetInfo(audEffectInfo* info) {
-    info->m_unk00 = 1;
-    info->m_unk02 = 1;
-    info->m_unk04 = 0;
+    info->m_reservedAtStart = 1;
+    info->m_reservedInMiddle = 1;
+    info->m_reservedAtEnd = 0;
     return kEffectOk;
 }
 
@@ -259,9 +259,9 @@ uint32_t CCompEffect::Release() {
 
 /** Shared code @ 0x821AD9D8 */
 int32_t CCompEffect::GetInfo(audEffectInfo* info) {
-    info->m_unk00 = 1;
-    info->m_unk02 = 1;
-    info->m_unk04 = 0;
+    info->m_reservedAtStart = 1;
+    info->m_reservedInMiddle = 1;
+    info->m_reservedAtEnd = 0;
     return kEffectOk;
 }
 
@@ -616,9 +616,9 @@ int32_t CDelayEffect::Process(void* frameBuffer) {
 
 /** CDelayEffect::GetInfo @ 0x821B1A30 | size: 0x20 */
 int32_t CDelayEffect::GetInfo(audEffectInfo* info) {
-    info->m_unk00 = 1;
-    info->m_unk02 = 0x400;
-    info->m_unk04 = 0;
+    info->m_reservedAtStart = 1;
+    info->m_reservedInMiddle = 0x400;
+    info->m_reservedAtEnd = 0;
     return kEffectOk;
 }
 

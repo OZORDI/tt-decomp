@@ -48,7 +48,7 @@ void FreeMember(T*& member) {
 
 } // namespace
 
-/** pongPlayer::pongPlayer @ 0x82198BA0 | size: 0x4A8 (was game_8BA0). For a player in a resource. */
+/** pongPlayer::pongPlayer @ 0x82198BA0 | size: 0x4A8. For a player in a resource. */
 pongPlayer::pongPlayer(const rage::ResourceMap& map) {
     m_serveLockTime = 0.0f;
     m_serveLockReason = 0;

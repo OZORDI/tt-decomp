@@ -218,7 +218,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
 
     const uint8_t* const end = code + length;
     char buffer[kTextBufferSize];
-    char buffer2[kTextBufferSize];
+    char leftBuffer[kTextBufferSize];
 
     while (*code != kActionEnd) {
         if (length != 0 && code >= end) {
@@ -499,7 +499,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
                 Push(swfVALUE(left.ToFloat() < right.ToFloat()));
             } else {
                 const char* const rightText = right.ToString(buffer, sizeof(buffer));
-                const char* const leftText = left.ToString(buffer2, sizeof(buffer2));
+                const char* const leftText = left.ToString(leftBuffer, sizeof(leftBuffer));
                 Push(swfVALUE(strcmp(leftText, rightText) < 0));
             }
             break;
@@ -511,7 +511,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
                 Push(swfVALUE(left.ToFloat() > right.ToFloat()));
             } else {
                 const char* const rightText = right.ToString(buffer, sizeof(buffer));
-                const char* const leftText = left.ToString(buffer2, sizeof(buffer2));
+                const char* const leftText = left.ToString(leftBuffer, sizeof(leftBuffer));
                 Push(swfVALUE(strcmp(leftText, rightText) > 0));
             }
             break;
@@ -521,7 +521,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             const swfVALUE& left = Pop();
             if (right.IsString() || left.IsString()) {
                 const char* const rightText = right.ToString(buffer, sizeof(buffer));
-                const char* const leftText = left.ToString(buffer2, sizeof(buffer2));
+                const char* const leftText = left.ToString(leftBuffer, sizeof(leftBuffer));
                 Push(swfVALUE(strcmp(leftText, rightText) == 0));
             } else if (right.m_type == SWF_VALUE_FLOAT || left.m_type == SWF_VALUE_FLOAT) {
                 Push(swfVALUE(right.ToFloat() == left.ToFloat()));
@@ -545,7 +545,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             const swfVALUE& right = Pop();
             const char* const rightText = right.ToString(buffer, sizeof(buffer));
             const swfVALUE& left = Pop();
-            const char* const leftText = left.ToString(buffer2, sizeof(buffer2));
+            const char* const leftText = left.ToString(leftBuffer, sizeof(leftBuffer));
             Push(swfVALUE(strcmp(rightText, leftText) == 0));
             break;
         }
@@ -553,7 +553,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             const swfVALUE& right = Pop();
             const char* const rightText = right.ToString(buffer, sizeof(buffer));
             const swfVALUE& left = Pop();
-            const char* const leftText = left.ToString(buffer2, sizeof(buffer2));
+            const char* const leftText = left.ToString(leftBuffer, sizeof(leftBuffer));
             Push(swfVALUE(strcmp(leftText, rightText) < 0));
             break;
         }
@@ -565,7 +565,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             const swfVALUE& right = Pop();
             const char* const rightText = right.ToString(buffer, sizeof(buffer));
             const swfVALUE& left = Pop();
-            const char* const leftText = left.ToString(buffer2, sizeof(buffer2));
+            const char* const leftText = left.ToString(leftBuffer, sizeof(leftBuffer));
             Push(swfVALUE(Concatenate(leftText, rightText)));
             break;
         }
@@ -576,7 +576,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
                 Push(swfVALUE(right.ToFloat() + left.ToFloat()));
             } else {
                 const char* const rightText = right.ToString(buffer, sizeof(buffer));
-                const char* const leftText = left.ToString(buffer2, sizeof(buffer2));
+                const char* const leftText = left.ToString(leftBuffer, sizeof(leftBuffer));
                 Push(swfVALUE(Concatenate(leftText, rightText)));
             }
             break;

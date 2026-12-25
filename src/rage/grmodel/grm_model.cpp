@@ -2,6 +2,7 @@
  * grm_model.cpp — Models: geometry and which shader draws which part
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/grmodel/grm_model.hpp"
 
 #include <cfloat>
@@ -18,7 +19,6 @@
 #include "rage/mesh/msh_mesh.hpp"
 #include "rage/sys_param.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0  debug log, empty here
 extern void* g_pHudOverlay;                               // @ 0x825EBAA0  the current cameraViewport
 
 bool grmModel::s_createsSpheres = false;

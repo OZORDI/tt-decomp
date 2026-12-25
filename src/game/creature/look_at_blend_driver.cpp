@@ -22,7 +22,7 @@ void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);            
 void  Matrix_RotateLocalX(phMat44* matrix, float angle);                           // @ 0x820D05A0
 void  Matrix_GetEulers(const phMat44* matrix, float* outAngles);                   // @ 0x820D0658
 void  ph_MoveTowardTarget2D(void* position, const float* target, float speed, float timeStep);  // @ 0x820C9CF8
-bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0 (was pongPlayer_99B0_g)  moves a value towards a target
+bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0  moves a value towards a target
 
 extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
 
@@ -120,7 +120,7 @@ void BlendPoses(const float (&weights)[3], const float (&poses)[3], AnimFrame* f
 // ---------------------------------------------------------------------------
 
 /**
- * pongBlendLookAtDriver(map) @ 0x820D0790 | size: 0x2F8 (was game_0790)
+ * pongBlendLookAtDriver(map) @ 0x820D0790 | size: 0x2F8
  *
  * The frames and filters are restored by 0x820C2C50 and 0x820C2CA0. A driver
  * without a skeleton is left as it is.
@@ -214,7 +214,7 @@ void pongBlendLookAtDriver::Interrupt() {
     m_reservedFlagB = false;
 }
 
-/** pongBlendLookAtDriver::GetWeight @ 0x820D0CA0 | size: 0x2C [vtable slot 18] (was CalculateBlendFactor) */
+/** pongBlendLookAtDriver::GetWeight @ 0x820D0CA0 | size: 0x2C [vtable slot 18] */
 float pongBlendLookAtDriver::GetWeight() {
     return std::fabs(m_upright - kPosesExchanged) * 2.0f * m_weight;
 }

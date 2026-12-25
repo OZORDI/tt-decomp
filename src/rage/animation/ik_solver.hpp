@@ -112,14 +112,17 @@ protected:
     /** The bones that share the turn. */
     struct Chain {
         const crIKPart*   m_part;
-        AnimBone* const*  m_bones;  // null to ask the part
+        const ResourcePointer<AnimBone>* m_bones;  // null to ask the part
         int               m_count;
         float             m_maxSpeed;
         phVec4            m_forward;
         phVec4            m_up;
 
         const AnimBone* GetBone(int index) const {
-            return m_bones != nullptr ? m_bones[index] : m_part->GetBone(index + 1);
+            if (m_bones != nullptr) {
+                return m_bones[index];
+            }
+            return m_part->GetBone(index + 1);
         }
     };
 

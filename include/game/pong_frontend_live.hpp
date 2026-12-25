@@ -111,7 +111,7 @@ private:
     /** A line of the results of a match or tournament. */
     struct Row {
         const netCachedPlayer* m_pPlayer;   // +0x00  null for an unknown one
-        int32_t m_unk04;                // +0x04
+        int32_t m_reservedAfterPlayer;  // +0x04  purpose unknown
         int32_t m_rank;                 // +0x08  from 1, -1 while there is none
         bool m_hasQuit;                 // +0x0C
         int32_t m_gamesWon;             // +0x10
@@ -241,13 +241,13 @@ private:
     char m_foundNames[kMaxFound][kTextSize];        // +0x0034
     char m_characterNames[kMaxRows][kTextSize];     // +0x0CB4  the movie keeps these and the next ones
     char m_gamerTags[kMaxRows][kTextSize];          // +0x10B4
-    uint8_t m_unk14B4[0x80];                        // +0x14B4
+    uint8_t m_reservedAfterGamerTags[0x80];         // +0x14B4  purpose unknown
     char m_levelName[kTextSize];                    // +0x1534
     char m_countdownText[kTextSize];                // +0x1574
     rage::swfCONTEXT* m_pMovie = nullptr;           // +0x15B4  null outside of Update
     int32_t m_page = PAGE_NONE;                     // +0x15B8  of the movie
     int32_t m_previousPage;                         // +0x15BC  where to go back to; not initialised
-    uint8_t m_unk15C0[4];                           // +0x15C0
+    uint8_t m_reservedAfterPreviousPage[4];         // +0x15C0  purpose unknown
     Result m_results[kMaxFound];                    // +0x15C4
     bool m_areResultsSorted;                        // +0x1754
     bool m_isInLimbo = false;                       // +0x1755  the ring of lights is shown

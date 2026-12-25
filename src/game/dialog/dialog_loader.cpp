@@ -10,10 +10,10 @@
 #include "../data/xml_tree.hpp"
 #include "../match/pong_ui_data.hpp"
 #include "dialog_manager.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/string_table.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);            // @ 0x8240E6D0, no-op in the shipped game
 extern void CopyLocalizedText(const char* key, char* out, uint32_t outSize);    // @ 0x82228990
 
 namespace {

@@ -12,12 +12,12 @@
 #include "gd_level_data.hpp"
 #include "gd_options_data.hpp"
 #include "player_slots.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/par_register.hpp"
 #include "game/match/pong_message_ids.hpp"
 
 extern gameLoop* g_pShell;                          // @ 0x825EAB30
-extern "C" void rage_DebugLog(const char* format, ...); // @ 0x8240E6D0, no-op in the shipped game
 
 rage::parStructure* g_pTourneySaveValuesStructure = nullptr;    // @ 0x826064A8
 rage::parStructure* g_pTrainingSaveValuesStructure = nullptr;   // @ 0x826064DC

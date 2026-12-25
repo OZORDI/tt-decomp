@@ -9,9 +9,8 @@
 #include "../rage/memory/miniheap.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_heap.hpp"
+#include "rage/debug_log.h"
 
-
-extern "C" void rage_DebugLog(const char* format, ...);                // @ 0x8240E6D0
 bool phSimulator_ActivateFor(void* context, rage::phInst* instance);  // @ 0x822D5400
 
 extern void*    g_phContactGroupsPtr;            // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
