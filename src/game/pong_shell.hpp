@@ -38,7 +38,7 @@ public:
     void* m_pBootScreen = nullptr;                      // +0x230  hudBoot, see hud_boot.cpp
     void* m_pLegalsScreen = nullptr;                    // +0x234  hudLegals
     bool m_bThreadStopped = false;                      // +0x238  the boot screen has stopped the render thread
-    int32_t m_reservedAfterThreadStopped;               // +0x23C  not set and not read, purpose unknown
+    int32_t m_playerUpdateFrame;                        // +0x23C  last frame in which the players were updated; not read
     bool m_bClearColor = false;                         // +0x240  the front end is shown
     bool m_bClearDepth = false;                         // +0x241  the screen with the characters is shown
     bool m_bClearStencil = false;                       // +0x242  a match or a drill is shown

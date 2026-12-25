@@ -45,7 +45,6 @@ extern uint8_t  g_cheatStates[];               // @ 0x825C5EC8  options; [0x30] 
 uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second sound of the ball along X
 
 extern "C" void rage_free(void* memory);           // @ 0x820C00C0
-extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
 struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
 extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the ball prediction

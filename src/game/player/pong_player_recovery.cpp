@@ -54,7 +54,7 @@ void pcrServeBlender::Reset() {
     m_serve = nullptr;
     m_blend = -1;
     m_fixedClip = -1;
-    m_unkCC = 0;
+    m_reservedAfterFixedClip = 0;
     m_fixedFrame = 0;
     m_isLockedCallback = {};
 }
