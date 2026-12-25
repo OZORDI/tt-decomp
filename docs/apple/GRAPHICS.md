@@ -4,18 +4,20 @@ Options, "Graphics Settings". The page exists only on Apple's systems. It borrow
 
 |Setting|Values|Default|
 |-|-|-|
+|Resolution|Auto, 720p, 900p, 1080p, 1440p, 2160p|Auto: the pixels of the window or screen; no 2160p on iOS|
 |Aspect ratio|Auto, 16:9, 16:10, 21:9, 4:3|Auto: the shape of the window or screen, up to its edges|
 |VSync|Off, On|On; not shown on iOS, where it is always on|
 |Anti-aliasing|Off, TAA, MetalFX|MetalFX, or TAA where there is no MetalFX|
 |MetalFX upscaling|Native, Quality, Balanced, Performance|Native; needs MetalFX anti-aliasing|
 |Frame generation|Off, On|Off; needs macOS 26 or iOS 26 and a screen with 100 Hz or more|
 |Motion blur, depth of field, bloom|Off, Original, Modern|Modern|
-|Shadows|Original, PCSS|PCSS|
-|Shadow softness|Low, Medium, High|Medium|
+|Shadows|Original, PCSS Low, PCSS Medium, PCSS High: how soft they get|PCSS Medium|
 
 The multisampling of the game is never used on these systems.
 
-`TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are aspect, vsync, aa, upscaling, framegen, motionblur, dof, bloom, shadows and softness; the numbers count from 0 in the order of the table. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
+`TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are resolution, aspect, vsync, aa, upscaling, framegen, motionblur, dof, bloom and pcss; the numbers count from 0 in the order of the table. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
+
+The same file adds the line "Exit Game" to the main menu on macOS. iOS has none, because a program does not end itself there.
 
 ## Files
 

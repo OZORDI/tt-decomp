@@ -31,6 +31,7 @@
 #include <tuple>
 #include <vector>
 
+#include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/host_shader_types.h"
 #include "platform/apple/metal_effects.hpp"
 #include "platform/host_address.h"
@@ -1372,15 +1373,27 @@ static void Show(id<CAMetalDrawable> drawable, NSArray<id<MTLTexture>>* pSources
     [encoder endEncoding];
 }
 
-/** The next picture gets the size of its place in the window. Everything of the old size goes away. */
+/** The lines that the player has chosen, in the shape of the place in the window. Show makes the picture fit there. */
+static PictureSize GetChosenSize(PictureSize place) {
+    constexpr uint32_t kLines[graphics::kResolutionCount] = {0, 720, 900, 1080, 1440, 2160};
+    constexpr uint32_t kLargestWidth = 8192;
+    const uint32_t lines = kLines[graphics::Get(graphics::kResolution)];
+    if (lines == 0) {
+        return place;
+    }
+    const uint32_t width = static_cast<uint32_t>(std::lround(static_cast<double>(lines) * place.m_width / place.m_height));
+    return {std::clamp(width, 1u, kLargestWidth), lines};
+}
+
+/** The next picture gets the size of its place in the window or the chosen one. Everything of the old size goes away. */
 static void UpdatePictureSize() {
     if (s_state.m_layer == nil) {
         return;
     }
     const CGSize window = s_state.m_layer.drawableSize;
     const hostRect area = GetShownArea(window.width, window.height);
-    const PictureSize size = {static_cast<uint32_t>(std::max(area.m_right - area.m_left, 1)),
-                              static_cast<uint32_t>(std::max(area.m_bottom - area.m_top, 1))};
+    const PictureSize size = GetChosenSize({static_cast<uint32_t>(std::max(area.m_right - area.m_left, 1)),
+                                            static_cast<uint32_t>(std::max(area.m_bottom - area.m_top, 1))});
     if (size == s_state.m_pictureSize) {
         return;
     }
