@@ -113,7 +113,7 @@ struct gdLevelData : public xmlDataNode {
     int32_t m_noizSpecialSamples = 0;                   // +0x74  "NoizSpecialSamples"
     int32_t m_noizSuperSamples = 0;                     // +0x78  "NoizSuperSamples"
     uint8_t m_paddingAfterSamples[4];                   // +0x7C
-    vec3 m_fogColor = {1.0f, 1.0f, 1.0f};               // +0x80  "FogColor"
+    vec3 m_fogColor;                                    // +0x80  "FogColor"
     float m_fogStartPos = 3.0f;                         // +0x90  "FogStartPos"
     float m_fogEndPos = 20.0f;                          // +0x94  "FogEndPos"
     float m_fogMaxColorDensity = 0.0f;                  // +0x98  "FogMaxColorDensity"
@@ -152,7 +152,7 @@ struct gdLevelData : public xmlDataNode {
     FXLConstant m_postConstAdd = {{0.0f, 0.0f, 0.0f, 0.0f}};// +0x16B0  "PostConstAdd"
     float m_postdeSat = 1.0f;                           // +0x16C0  "PostdeSat"
     uint8_t m_paddingAfterDeSat[0xC];                   // +0x16C4
-    vec3 m_postScale = {1.0f, 0.0f, 0.0f};              // +0x16D0  "PostScale"
+    vec3 m_postScale;                                   // +0x16D0  "PostScale"
     float m_postRHO = 3.0f;                             // +0x16E0  "PostRHO"
     float m_postContrast = 1.0f;                        // +0x16E4  "PostContrast"
     FXLConstant m_postDofParamters = {{5.0f, 5.0f, 5.0f, 0.5f}};// +0x16F0  "PostDofParamters"

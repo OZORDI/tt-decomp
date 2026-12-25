@@ -251,6 +251,13 @@ void gdLevelData::PostLoadChildren() {
 
 /** gdLevelData::gdLevelData @ 0x821DAA28 | size: 0x36C */
 gdLevelData::gdLevelData() : m_version(g_levelVersion + 0x90) {
+    // The original leaves w alone.
+    m_fogColor.x = 1.0f;
+    m_fogColor.y = 1.0f;
+    m_fogColor.z = 1.0f;
+    m_postScale.x = 1.0f;
+    m_postScale.y = 0.0f;
+    m_postScale.z = 0.0f;
     for (int group = 0; group < kLightGroupCount; ++group) {
         m_lights[group].Reset(-1);
         m_onFireLights[group].Reset(-1);
