@@ -574,7 +574,7 @@ XmlTree* const* FindCutSceneAnimation(const char* fileName) {
     return g_cutSceneAnimations.Find(fileName);
 }
 
-/** Expanded inline in the original, where the caller calls AllocateBuckets (0x82346C60). */
+/** Expanded inline in the original; the caller there calls AllocateBuckets of the map. */
 void CreateCutSceneAnimations(int bucketCount) {
     if (g_cutSceneAnimations.GetBucketCount() == 0) {
         g_cutSceneAnimations.AllocateBuckets(static_cast<uint16_t>(bucketCount));
