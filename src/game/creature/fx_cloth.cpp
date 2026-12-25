@@ -337,7 +337,8 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
         const float facing = cosine < 0.0f ? cosine : 0.0f;
         phVec4& result = GetPositions(*m_simulation)[point];
         const float shift = facing * distance * facing;
-        result = phAddScaled(result, outward, shift);
+        result.x = outward.x * shift + result.x;
+        result.z = outward.z * shift + result.z;
     }
     vertices.Unlock();
     m_restVertices->Unlock();
@@ -368,10 +369,9 @@ void fxCloth::MoveFixedPoints(fxCloth* cloth) {
             if (!(LengthSquared(offset) - maxDistance * maxDistance > 0.0f)) {
                 continue;
             }
-            const phVec4 excess = position - phAddScaled(target, phNormalize3(offset), maxDistance);
-            const float pull = phEstimateReciprocalRoot(LengthSquared(excess)) * cloth->m_pullFactors[i][0] +
-                               cloth->m_pullOffsets[i][0];
-            position = phSubtractScaled(position, excess, pull < 1.0f ? pull : 1.0f);
+            const phVec4 excess = position - (target + phNormalize3(offset) * maxDistance);
+            const float pull = cloth->m_pullFactors[i][0] / sqrtf(LengthSquared(excess)) + cloth->m_pullOffsets[i][0];
+            position = position - excess * (pull < 1.0f ? pull : 1.0f);
         }
     }
     cloth->m_restVertices->Unlock();
