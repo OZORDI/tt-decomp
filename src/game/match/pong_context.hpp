@@ -176,17 +176,17 @@ struct pongMessage {
 };
 
 /** Receives broadcast messages once registered. Second base class of the contexts that use it. */
-class pongMessageSink {
+class msgMsgSink {
 public:
-    virtual ~pongMessageSink() {}                           // [0] @ 0x822808A0
+    virtual ~msgMsgSink() {}                           // [0] @ 0x822808A0
     virtual void Process(const pongMessage* message) = 0; // [1]
 };
 
 // Adds a sink to the broadcast list. Expanded inline at every site. The second
 // word stored with it is 0x10 for most screens and 0x16 for the front end; what
 // it selects has not been worked out.
-void RegisterMessageSink(pongMessageSink* sink, uint32_t group = 0x10);
-void UnregisterMessageSink(pongMessageSink* sink);  // @ 0x8225E8C0
+void RegisterMessageSink(msgMsgSink* sink, uint32_t group = 0x10);
+void UnregisterMessageSink(msgMsgSink* sink);  // @ 0x8225E8C0
 
 // Copies message arguments out by format: 'i' int, 'f' float, 's' pointer to
 // the string inside the message. One output pointer per letter. @ 0x8225E998

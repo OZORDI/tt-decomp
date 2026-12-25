@@ -8,6 +8,7 @@
 #include "../camera/inline_camera_internal.hpp"
 #include "pong_message_ids.hpp"
 #include "singles_match.hpp"
+#include "game/match/event_targets.hpp"
 
 extern uint32_t g_prngState[2];              // @ 0x825CA2C8  value, carry
 
@@ -64,7 +65,7 @@ void postPointMgr::FinishDecisions() {
     }
     rage_DebugLog("[POSTPOINTMGR] mini-emote=%d, emote=%d, replay=%d, anticipation subject was=%d", isMiniEmoteChosen,
                   isEmoteChosen, isReplayChosen, pManager->m_anticipation.m_player);
-    PostGameMessage(msgGame::kPostPointSequenceDecided, 0x40, 0, nullptr);
+    PostGameMessage(msgGame::kPostPointSequenceDecided, kEventSendNow, 0, nullptr);
 }
 
 /** postPointMgr::Process @ 0x821D6AA8 | size: 0x1C8 */

@@ -21,6 +21,7 @@
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_session.hpp"
 #include "rage/debug_log.h"
+#include "game/match/event_targets.hpp"
 
 using pongnet::PongNet;
 using pongnet::PooledMessage;
@@ -60,7 +61,7 @@ void SinglesNetworkClient::SetSpectatorCutoff(float matchSeconds) {
 
 /** SinglesNetworkClient::OnSpectatorCutoff @ 0x82396518 | size: 0x18 */
 void SinglesNetworkClient::OnSpectatorCutoff(void* /*client*/) {
-    pongnet::PostEvent(msgNet::kSpectatorCutOff, 0x40);
+    pongnet::PostEvent(msgNet::kSpectatorCutOff, kEventSendNow);
 }
 
 /** SinglesNetworkClient::IsRankedSession @ 0x82396530 | size: 0x68 */
@@ -334,7 +335,7 @@ void SinglesNetworkClient::OnHitAcknowledged(SinglesNetworkClient* client) {
 
 /** SinglesNetworkClient::OnEmoteAcknowledged @ 0x823966D8 | size: 0x18 */
 void SinglesNetworkClient::OnEmoteAcknowledged(SinglesNetworkClient* /*client*/) {
-    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorAcked, pongnet::kEventSendNow);
+    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorAcked, kEventSendNow);
 }
 
 /** SinglesNetworkClient::GetLogicState @ 0x82396690 | size: 0x10 */

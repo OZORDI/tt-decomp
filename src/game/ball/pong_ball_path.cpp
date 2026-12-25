@@ -23,6 +23,7 @@
 #include "game/table_dims.hpp"
 #include "rage/sys_param.hpp"
 #include "game/camera/replay_data.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cmath>
 
@@ -426,7 +427,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
         rage_DebugLog("gdBallPredictData::SetInitialBallAngVelocity() - angVelocity is bad");
     path->m_initialAngularVelocity = startSpin;
     path->m_initialVelocity        = startVelocity;
-    PostGameMessagef(34, 0x40, "i", 1);
+    PostGameMessagef(34, kEventSendNow, "i", 1);
 }
 
 // ── Outcome ─────────────────────────────────────────────────────────────────
@@ -737,24 +738,24 @@ void ballPredict_UpdateBall() {
         ball->m_pAudio->PreImpact(impulse * impulse, collision, &ball->Position(), 0);
     };
     if (isHighest)
-        PostGameMessage(11, 0x40, 0, nullptr);
+        PostGameMessage(11, kEventSendNow, 0, nullptr);
     if (isBounce) {
         rage_DebugLog("Sending msgBall::kBounceTable%s now(%f)", isServerSideBounce ? "A" : "B", MatchTime());
-        PostGameMessage(isServerSideBounce ? 1 : 2, 0x40, 0, nullptr);
+        PostGameMessage(isServerSideBounce ? 1 : 2, kEventSendNow, 0, nullptr);
         playImpact(BALL_HIT_TABLE);
     }
     if (hitsNet) {
-        PostGameMessage(7, 0x40, 0, nullptr);
+        PostGameMessage(7, kEventSendNow, 0, nullptr);
         playImpact(BALL_HIT_NET);
     }
     if (leavesTableEnd)
-        PostGameMessage(13, 0x40, 0, nullptr);
+        PostGameMessage(13, kEventSendNow, 0, nullptr);
     if (fallsBelowTable)
-        PostGameMessage(12, 0x40, 0, nullptr);
+        PostGameMessage(12, kEventSendNow, 0, nullptr);
     if (hitsFloor) {
-        PostGameMessage(10, 0x40, 0, nullptr);
-        PostGameMessage(44, 0x40, 0, nullptr);
+        PostGameMessage(10, kEventSendNow, 0, nullptr);
+        PostGameMessage(44, kEventSendNow, 0, nullptr);
     }
     if (passesPlayer)
-        PostGameMessage(14, SlotMask(slot) | 0x40, 0, nullptr);
+        PostGameMessage(14, SlotMask(slot) | kEventSendNow, 0, nullptr);
 }

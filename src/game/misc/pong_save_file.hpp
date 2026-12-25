@@ -27,9 +27,12 @@ protected:
     atArray<mcFileSegment*> m_segments;     // +0x04
 };
 
+/** Base class of pongSaveFile in the original, which has no table for it. What it declares itself is not known. */
+class mcFile : public mcSegmentContainer {};
+
 /** Loads and saves the profiles of four users and the settings.
  *  [vtables @ 0x8203CB18 (+0x00) and 0x8203CB30 (+0x0C)], 0x127F4 bytes */
-class pongSaveFile : public mcSegmentContainer, public pongMessageSink {
+class pongSaveFile : public mcFile, public msgMsgSink {
 public:
     /** What the game asks for; done by Update when nothing else is going on. */
     enum Request : int32_t {

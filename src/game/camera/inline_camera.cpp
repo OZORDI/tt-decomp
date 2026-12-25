@@ -17,6 +17,7 @@
 #include "inline_cinematics.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "graphics/draw_frames.h"
+#include "game/match/event_targets.hpp"
 
 using namespace inlineCinematicParts;
 
@@ -32,7 +33,7 @@ rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName);  // @ 0x82173638
 namespace {
 
 void Post(int message) {
-    PostGameMessage(message, 0x40, 0, nullptr);
+    PostGameMessage(message, kEventSendNow, 0, nullptr);
 }
 
 /** The picture of this frame has nothing to do with the last one. */

@@ -25,9 +25,9 @@ public:
     rage::audControl*   m_pControl;             // +0x00
     rage::audBankEntry* m_pPendingEntry;        // +0x04  plays later
     float               m_delay;                // +0x08  seconds
-    randomOrder*        m_pGoodProgressCues;    // +0x0C
-    randomOrder*        m_pBadProgressCues;     // +0x10
-    randomOrder*        m_pGoodCompletionCues;  // +0x14
-    randomOrder*        m_pBadCompletionCues;   // +0x18
+    aRandomizer*        m_pGoodProgressCues;    // +0x0C
+    aRandomizer*        m_pBadProgressCues;     // +0x10
+    aRandomizer*        m_pGoodCompletionCues;  // +0x14
+    aRandomizer*        m_pBadCompletionCues;   // +0x18
     Progress            m_lastProgress;         // +0x1C
 };

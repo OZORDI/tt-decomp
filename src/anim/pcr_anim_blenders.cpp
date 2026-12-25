@@ -21,6 +21,7 @@
 #include "game/player/plyr_intensity_mgr.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -86,7 +87,7 @@ void pcrEmoteBlender::Update() {
     m_creature->m_animObserver->OnClipPlayed(m_player.GetClip()->m_name, m_player.m_previousPhase,
                                              m_player.m_phase);
     if (!wasStopped && isStopped) {
-        PostGameMessage(msgPlyr::kEmoteAnimDone, static_cast<uint8_t>(1u << m_playerIndex) | 0x40, 0, nullptr);
+        PostGameMessage(msgPlyr::kEmoteAnimDone, static_cast<uint8_t>(1u << m_playerIndex) | kEventSendNow, 0, nullptr);
     }
 }
 

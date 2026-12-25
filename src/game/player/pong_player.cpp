@@ -228,10 +228,10 @@ void pongPlayer::RegisterMessageSinks() {
         ++count;
     };
 
-    append(static_cast<pongMessageSink*>(m_pReticle), 0x407);
+    append(static_cast<msgMsgSink*>(m_pReticle), 0x407);
     if (m_creature->m_lookAtController)
         append(m_creature->m_lookAtController, 15);
-    append(static_cast<pongMessageSink*>(this), 0x6A7);
+    append(static_cast<msgMsgSink*>(this), 0x6A7);
 
     g_messageSinkCount = count;
 }
