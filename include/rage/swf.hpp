@@ -320,7 +320,7 @@ public:
 
     void SetEventHandlers(uint32_t eventFlags, swfEVENTHANDLER* handlers, int count);       // @ 0x823FD320
     /** Runs the handlers for any of the events. */
-    void FireEvent(uint32_t events);                            // @ 0x823FD3E8
+    void FireEvent(uint32_t events, const char* name);          // @ 0x823FD3E8  the name is not used
 
     void DeleteEvents();                                        // inlined
 

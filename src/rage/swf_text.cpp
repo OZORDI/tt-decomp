@@ -10,6 +10,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 #include <new>
 
 #include "graphics/grc_immediate.hpp"
@@ -386,13 +387,26 @@ namespace {
 /** Reads "#RRGGBB". */
 uint32_t ParseHtmlColor(const char* text) {
     const auto parseByte = [](const char* digits) {
-        const char number[] = {digits[0], digits[1], '\0'};
-        return static_cast<uint32_t>(strtol(number, nullptr, 16));
+        char number[5];
+        strcpy(number, "0x");
+        strncpy(number + 2, digits, 2);
+        number[4] = '\0';
+        return static_cast<uint32_t>(strtol(number, nullptr, 0));
     };
     const uint32_t red = parseByte(text + 1);
     const uint32_t green = parseByte(text + 3);
     const uint32_t blue = parseByte(text + 5);
     return 0xFF000000 | blue << 16 | green << 8 | red;
+}
+
+/** Asks in the order of the list and stops at the first that fits. */
+bool IsOneOf(const char* name, std::initializer_list<const char*> tags) {
+    for (const char* const tag : tags) {
+        if (_stricmp(name, tag) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /** Null if the movie does not have it. */
@@ -415,8 +429,7 @@ const swfFONT* FindFont(const char* name) {
  * swfEDITTEXT::DrawHtml @ 0x82405260 | size: 0x7D4
  *
  * Draws the text of each element on its own, from the top of the field. "p" has the alignment and "font" the name,
- * the size and the colour. The original also compares the names with "a", "b", "i", "u", "li" and "textformat", and
- * those of the end tags with all of these, but does nothing with them.
+ * the size and the colour. The other tags are known, but do nothing.
  */
 void swfEDITTEXT::DrawHtml(const swfDRAWSTATE& state) {
     constexpr int kUnitsPerPixel = 20;
@@ -453,6 +466,10 @@ void swfEDITTEXT::DrawHtml(const swfDRAWSTATE& state) {
                         alignment = kCenter;
                     }
                 }
+            } else if (_stricmp(name, "br") == 0) {
+                isBreak = true;
+            } else if (_stricmp(name, "a") == 0) {
+                // no effect
             } else if (_stricmp(name, "font") == 0) {
                 for (int i = 0; i < element.GetAttributeCount(); ++i) {
                     const parAttribute& attribute = element.GetAttribute(i);
@@ -464,8 +481,8 @@ void swfEDITTEXT::DrawHtml(const swfDRAWSTATE& state) {
                         color = ParseHtmlColor(attribute.GetString());
                     }
                 }
-            } else {
-                isBreak = _stricmp(name, "br") == 0 || _stricmp(name, "tab") == 0;
+            } else if (!IsOneOf(name, {"b", "i", "u", "li", "textformat"})) {
+                isBreak = _stricmp(name, "tab") == 0;
             }
         }
         if (isBreak) {
@@ -477,7 +494,10 @@ void swfEDITTEXT::DrawHtml(const swfDRAWSTATE& state) {
             DrawText(text, FindFont(fontName), size, color, alignment, state);
         }
         char endTag[0x80];
-        xml.ReadEndTagIfNext(endTag);
+        if (xml.ReadEndTagIfNext(endTag)) {
+            // No end tag has an effect. It was probably planned, as they are all told apart.
+            IsOneOf(endTag, {"p", "br", "a", "font", "b", "i", "u", "li", "textformat", "tab"});
+        }
     }
     fiStreamBuf_Close(stream);
 }
