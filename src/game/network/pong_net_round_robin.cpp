@@ -600,6 +600,29 @@ bool PongNetRoundRobinCoordinator::CanWriteStats() const {
     return true;
 }
 
+/** The same checks as CanWriteStats, with messages of their own. */
+bool PongNetRoundRobinCoordinator::CanWriteQuitterStats() const {
+    Gamer* local = GetLocalGamer();
+    if (local == nullptr) {
+        rage_DebugLog("WriteStatsQuitter - done, stats not written because local user doesn't exist!!!");
+        return false;
+    }
+    if (!g_pLiveManager->IsRankedMatch()) {
+        rage_DebugLog("WriteStatsQuitter - done, stats not written because it's not a Ranked Match, or local player "
+                      "already quit (loozer)!");
+        return false;
+    }
+    if (!GetSession(kMatchSession)->HasMember(local->GetId())) {
+        rage_DebugLog("WriteStatsQuitter - done, stats not written because you're not part of this session!");
+        return false;
+    }
+    if (!static_cast<const rage::rlGamer*>(local)->IsOnline()) {
+        rage_DebugLog("WriteStatsQuitter -- done, local user is offline, can't end or write stats");
+        return false;
+    }
+    return true;
+}
+
 /** PongNetRoundRobinCoordinator::WriteFourPlayerWin @ 0x823A0C68 | size: 0x310 */
 void PongNetRoundRobinCoordinator::WriteFourPlayerWin(Gamer* gamer) {
     TournamentStatsFor<live::kTournamentYearWins4> year;
@@ -679,7 +702,7 @@ void PongNetRoundRobinCoordinator::WriteStats() {
 /** PongNetRoundRobinCoordinator::WriteQuitterStats @ 0x823A1868 | size: 0x630 */
 void PongNetRoundRobinCoordinator::WriteQuitterStats(int player) {
     rage_DebugLog("WriteStatsQuitter - someone quit, write their stats");
-    if (!CanWriteStats()) {
+    if (!CanWriteQuitterStats()) {
         return;
     }
     Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, player);
