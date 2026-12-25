@@ -269,7 +269,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
     const float elapsed = g_gameTime - player->m_preServeStartTime;
     if (!player->m_isServeReminderDone && player->m_preServeStartTime >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
         if (g_pGameData->m_bHost && g_gameLogicType == GAME_LOGIC_MATCH) {
-            const int32_t voice = ReadGuestPtr<randomOrder>(g_pAudioManager, 0x90)->Next();
+            const int32_t voice = ReadGuestPtr<aRandomizer>(g_pAudioManager, 0x90)->Next();
             PostGameMessagef(msgNet::kNetRebroadcast_ii, 0xC0, "iii", msgAudio::kNetBoredomCallout, -1, voice);
         }
         player->m_isServeReminderDone = 1;

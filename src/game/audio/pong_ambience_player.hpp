@@ -74,8 +74,8 @@ class pongAmbiencePlayer {
 public:
     struct CrowdCue {
         char        m_name[0x20];         // +0x00
-        randomOrder m_fullCrowdOrder;     // +0x20  numbers of the sounds
-        randomOrder m_smallCrowdOrder;    // +0x34
+        aRandomizer m_fullCrowdOrder;     // +0x20  numbers of the sounds
+        aRandomizer m_smallCrowdOrder;    // +0x34
         bool        m_usesLowFrequency;   // +0x48  the rear sound goes to the low frequency speaker too; always true
         int32_t     m_movements;          // +0x4C  flags of what the bystanders do, for msgCrowd::kCompound
         float       m_movementWeights[3]; // +0x50

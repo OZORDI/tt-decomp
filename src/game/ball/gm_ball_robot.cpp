@@ -83,7 +83,7 @@ gmBallRobot::~gmBallRobot() {
     delete m_pFrame;
 }
 
-/** gmBallRobot::Process @ 0x82112160 | size: 0x20C [slot 1 of pongMessageSink] */
+/** gmBallRobot::Process @ 0x82112160 | size: 0x20C [slot 1 of msgMsgSink] */
 void gmBallRobot::Process(const pongMessage* pMessage) {
     if (pMessage->m_id == msgGame::kLoadingStateAlmostDone) {
         if (g_pAmbientMgr == nullptr || m_pCharacter != nullptr) {

@@ -120,7 +120,7 @@ void PickNode(const pongCamGovernor* pGovernor, const gdCameraDef* pDef) {
     }
 
     pongCameraState* const pState = pGovernor->m_ppStates[pDef->m_index];
-    int32_t picked = pState->m_pRandomizer->m_order.Next();
+    int32_t picked = pState->m_pRandomizer->Next();
     const xmlArray<gdCameraDest*>& dests = pDef->m_insts[0]->m_dests;
     if (!IsAllowedNow(dests[picked]->m_pTarget)) {
         const int choices = pDef->m_insts.m_count - 1;

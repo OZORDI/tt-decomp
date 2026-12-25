@@ -253,7 +253,7 @@ void pongPlayer_Activate(pongPlayer* player) {
         }
     }
 
-    const pongMessageSink* const sink = player;
+    const msgMsgSink* const sink = player;
     bool isRegistered = false;
     for (uint32_t i = 0; i < g_messageSinkCount && !isRegistered; ++i)
         isRegistered = g_messageSinks[i] == sink;

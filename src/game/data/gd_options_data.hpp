@@ -56,7 +56,7 @@ struct gdProfileOptionsValues {
 };
 
 /** rage::atSingleton<gdOptionsData>, object at *0x8271A364  [vtable @ 0x8204A594, sink @ 0x8204A5AC], 0x78 bytes */
-class gdOptionsData : public mcFileSegment, public pongMessageSink {
+class gdOptionsData : public mcFileSegment, public msgMsgSink {
 public:
     enum { kProfileCount = 4 };
 

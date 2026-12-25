@@ -17,7 +17,7 @@ class rlSchema;
  * pongPresence — vtable @ 0x82070914, 0x24 bytes, a part of the live manager
  * Keeps the text that belongs to each user's profile up to date: "in a match, 5 to 3" and the like.
  */
-class pongPresence final : public pongMessageSink {
+class pongPresence final : public msgMsgSink {
 public:
     pongPresence() { RegisterMessageSink(this, 2); }        // inlined in the original
     ~pongPresence() override { UnregisterMessageSink(this); }   // [0] @ 0x823C82A8

@@ -45,7 +45,7 @@ void DispatchGameEvent(const pongGameEvent& event) {
         const uint8_t flags = g_messageSinkTargets[i];
         if ((event.m_targets & kEventToEveryone) != 0 || ((flags | event.m_targets) & kPlayerBits) != 0 ||
             (flags & kEventToEveryone) != 0) {
-            static_cast<pongMessageSink*>(g_messageSinks[i])
+            static_cast<msgMsgSink*>(g_messageSinks[i])
                 ->Process(reinterpret_cast<const pongMessage*>(&event));
         }
     }

@@ -36,12 +36,12 @@ public:
  * the audience of a level and moves and draws them. They are parts of the
  * buffers and thus never freed on their own.
  */
-class fxAmbientMgr : public sgNode, public pongMessageSink {
+class fxAmbientMgr : public sgNode, public msgMsgSink {
 public:
     /** Expanded inline in CreateObject. */
     fxAmbientMgr();
 
-    ~fxAmbientMgr() override;                               // [0]  @ 0x8237DC60; through pongMessageSink 0x8237EEF0
+    ~fxAmbientMgr() override;                               // [0]  @ 0x8237DC60; through msgMsgSink 0x8237EEF0
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x8237DB10
     void RegisterFields() override;                         // [21] @ 0x8237E490
     const char* GetTypeName() const override { return "fxAmbientMgr"; }     // [22] @ 0x8237DB48

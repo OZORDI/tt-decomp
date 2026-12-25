@@ -30,7 +30,7 @@ struct pongBallInstance;
  * The ball in the scene: its settings, its physics instance and its effects.
  * Also a renderable (+0x60) and a message sink (+0x80).
  */
-struct gmBallNode : sgPhysicalObject, pongMessageSink {
+struct gmBallNode : sgPhysicalObject, msgMsgSink {
     float    m_popFlyMinHeight = 1.0f;                  // +0x84  XML PopFlyMinHeight
     uint8_t  m_isLoaded = 1;                            // +0x88
     uint8_t  m_paddingAfterLoaded[3];                   // +0x89
@@ -368,12 +368,15 @@ enum pongBallCollision {
     BALL_HIT_UNKNOWN  = 5,
 };
 
+/** Base class of pongBallInstance in the original, which has no table for it. What it declares itself is not known. */
+struct pongInstance : rage::phInst {};
+
 /**
  * pongBallInstance  [vtables @ 0x8205700C, 0x82057094 (+0x50)]
  *
  * The physics instance of the ball.
  */
-struct pongBallInstance : rage::phInst, pongMessageSink {
+struct pongBallInstance : pongInstance, msgMsgSink {
     pongBallInstance();                                    // @ 0x8227F870
     ~pongBallInstance() override;                          // [0]  @ 0x8227F990
     int32_t GetType() const override { return 4; }         // [1]  shared
@@ -400,7 +403,7 @@ struct pongBallInstance : rage::phInst, pongMessageSink {
     vec3&       Position() { return Rows()[3]; }
     const vec3& Position() const { return Rows()[3]; }
 
-    // +0x50 is the vtable of pongMessageSink.
+    // +0x50 is the vtable of msgMsgSink.
     uint8_t  m_bLogCollisions;     // +0x54
     uint8_t  m_bAllowActivation;   // +0x55
     uint8_t  m_paddingAfterAllowActivation[2];  // +0x56

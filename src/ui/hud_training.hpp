@@ -8,7 +8,7 @@
 #include "hud.hpp"
 
 /** [vtables @ 0x8205CB50, 0x8205CB78 (+0x04), 0x8205CB88 (+0x60)], 0x294 bytes. Shows the "TrainingHUD" movie. */
-class hudTrainingHUD : public hudFlashBase, public pongMessageSink {
+class hudTrainingHUD : public hudFlashBase, public msgMsgSink {
 public:
     enum { kDrillCount = 11, kTextCount = 13, kTextSize = 0x20 };
 

@@ -58,7 +58,7 @@ private:
  * [vtables @ 0x8205C75C, 0x8205C784 (+0x04), 0x8205C794 (+0x60)], 0x1230 bytes.
  * Shows the movie "Pong_HUD_001".
  */
-class hudHUD : public hudFlashBase, public pongMessageSink {
+class hudHUD : public hudFlashBase, public msgMsgSink {
 public:
     enum { kPlayerCount = 2, kTextSize = 0x20, kLongTextSize = 0x40 };
 

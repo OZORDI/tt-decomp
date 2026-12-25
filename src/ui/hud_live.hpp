@@ -12,7 +12,7 @@ class swfCONTEXT;
 }
 
 /** [vtable @ 0x82078FD4], 0x56C bytes. Writes the results of the other matches into the movie of hudHUD. */
-class pongHUDLive : public pongMessageSink {
+class pongHUDLive : public msgMsgSink {
 public:
     enum { MAX_GAMES = 8, PLAYER_COUNT = 2, NAME_SIZE = 0x20 };
 

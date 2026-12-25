@@ -817,7 +817,7 @@ void pongAmbiencePlayer::Update() {
         m_pendingDelay -= g_audRealFrameTime;
         if (m_pendingDelay <= 0.0f) {
             CrowdCue& cue = *m_apCues[m_pendingReaction];
-            randomOrder& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;
+            aRandomizer& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;
             if (PlayCue(cue.m_name, order.Next(), cue.m_usesLowFrequency, cue.m_movements, cue.m_movementWeights[0],
                         cue.m_movementWeights[1], cue.m_movementWeights[2], m_pendingPriority)) {
                 m_reaction = m_pendingReaction;
@@ -904,7 +904,7 @@ void pongAmbiencePlayer::React(int32_t reaction, int32_t priority, float delay) 
         return;
     }
     CrowdCue& cue = *m_apCues[reaction];
-    randomOrder& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;
+    aRandomizer& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;
     if (PlayCue(cue.m_name, order.Next(), cue.m_usesLowFrequency, cue.m_movements, cue.m_movementWeights[0],
                 cue.m_movementWeights[1], cue.m_movementWeights[2], priority)) {
         m_reaction = reaction;

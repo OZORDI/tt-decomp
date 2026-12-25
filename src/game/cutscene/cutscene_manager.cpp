@@ -35,11 +35,11 @@ const gdLevelData* GetActiveLevel() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// cutScenePlayer
+// pongCutScenePlayer
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** cutScenePlayer::Update @ 0x82346E28 | size: 0x11C. The scene ends one frame after it has finished. */
-void cutScenePlayer::Update() {
+/** pongCutScenePlayer::Update @ 0x82346E28 | size: 0x11C. The scene ends one frame after it has finished. */
+void pongCutScenePlayer::Update() {
     if (IsScreenBlocked()) {
         return;
     }
@@ -59,8 +59,8 @@ void cutScenePlayer::Update() {
     }
 }
 
-/** cutScenePlayer::Process @ 0x82346F48 | size: 0xE8 */
-void cutScenePlayer::Process(const pongMessage* message) {
+/** pongCutScenePlayer::Process @ 0x82346F48 | size: 0xE8 */
+void pongCutScenePlayer::Process(const pongMessage* message) {
     if (message->m_id == msgCS::kEndCurCutScene) {
         m_isPlaying = false;
         int32_t isFadeWanted = 0;
@@ -178,7 +178,7 @@ void pongCutSceneManager::Process(const pongMessage* message) {
         if (scene->m_pNameData->m_triggerMessageId != message->m_id) {
             continue;
         }
-        cutScenePlayer* const player = g_pCutScenePlayer;
+        pongCutScenePlayer* const player = g_pCutScenePlayer;
         player->m_pScene = scene;
         ResetLastCharacterAnimation();
         player->m_pScene->Reset();

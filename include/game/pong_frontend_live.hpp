@@ -33,7 +33,7 @@ struct frontendLiveTexts {
 extern frontendLiveTexts g_liveTexts;       // @ 0x82601E60
 
 /** pongFrontendLive — vtable @ 0x8205DEB4, 0x19F4 bytes. pongFrontendContext has one. */
-class pongFrontendLive : public pongMessageSink {
+class pongFrontendLive : public msgMsgSink {
 public:
     pongFrontendLive();                             //     @ 0x822FBA38
     ~pongFrontendLive() override;                   // [0] @ 0x822FBCA8

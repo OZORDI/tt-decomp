@@ -104,7 +104,7 @@ public:
     char**               m_ppStaticBankNames = nullptr;   // +0x74
     char**               m_ppDynamicBankNames = nullptr;  // +0x78
     const char*          m_pHudBankName = nullptr;    // +0x7C
-    randomOrder*         m_pMenuSongs;                // +0x80  numbers of the songs
+    aRandomizer*         m_pMenuSongs;                // +0x80  numbers of the songs
     pongSpeechPlayer*    m_pSpeechPlayer = nullptr;   // +0x84
     pongAmbiencePlayer*  m_pAmbiencePlayer = nullptr;  // +0x88
     pongMusicPlayer*     m_pMusicPlayer = nullptr;    // +0x8C
