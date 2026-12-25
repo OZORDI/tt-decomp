@@ -25,7 +25,7 @@ static void SetXYZ(cmVec4* pOut, float x, float y, float z) {
 }
 
 static float DotXZ(const cmVec4& a, const cmVec4& b) {
-    return a.x * b.x + a.z * b.z;
+    return a.z * b.z + a.x * b.x;    // the order decides which product is fused
 }
 
 /** The y component of a × b: its sign tells on which side of b the vector a lies, seen from above. */
@@ -172,7 +172,7 @@ void cmScale::EvaluateVector(cmVec4* pOut) {
 // ── Lengths ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 static float LengthXZ(const cmVec4& v) {
-    return std::sqrt(v.x * v.x + v.z * v.z);
+    return std::sqrt(DotXZ(v, v));
 }
 
 /** cmNormal::EvaluateVector @ 0x8227A1A8 */
@@ -210,7 +210,7 @@ void cmDist2::EvaluateFloat(float* pOut) {
 /** cmFlatDist2::EvaluateFloat @ 0x8227A508 */
 void cmFlatDist2::EvaluateFloat(float* pOut) {
     const cmVec4 difference = m_aPorts[0].GetVector() - m_aPorts[1].GetVector();
-    *pOut = difference.x * difference.x + difference.z * difference.z;
+    *pOut = DotXZ(difference, difference);
 }
 
 // ── Angles and rotation ───────────────────────────────────────────────────────────────────────────────────────────────
