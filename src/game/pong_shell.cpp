@@ -57,6 +57,11 @@ extern "C" {
 }
 extern uint32_t g_grmWriteFrame;                    // @ 0x82606348
 extern uint32_t g_grmMemExportFrame;                // @ 0x8260634C
+
+// Only NextFrame touches these three; nothing in the game reads the results. Named by what is counted.
+uint32_t g_unusedFrameCount = 0;                    // @ 0x826065E0  frames since the start
+int32_t  g_unusedPreviousFrameIndex = 0;            // @ 0x826066E8
+int32_t  g_unusedFrameIndex = 0;                    // @ 0x826066EC  0 or 1, like g_phFrameIndex
 extern void rage_DebugLog(const void* format, ...) __asm__("_rage_DebugLog");  // @ 0x8240E6D0 (was nop_8240E6D0), prints in a debug build
 void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)  sends its matrices to the device
 
@@ -312,8 +317,6 @@ void pongShell::onAfterDraw() {
 
 /**
  * pongShell::NextFrame @ 0x822C08D8 | size: 0x240 (was rage_render_default)
- *
- * The original also counts at 0x826065E0, 0x826066E8 and 0x826066EC, which nothing reads.
  */
 void pongShell::NextFrame() {
     const pongShell& shell = *g_pShell;
@@ -329,6 +332,10 @@ void pongShell::NextFrame() {
     }
     GetDrawBuckets()->m_postEffects[g_phFrameIndex] = effects;
 
+    g_unusedPreviousFrameIndex = g_unusedFrameIndex;
+    if (++g_unusedFrameIndex >= 2) {
+        g_unusedFrameIndex = 0;
+    }
     g_phFrameIndex = (static_cast<int32_t>(g_phFrameIndex) + 1) % 2;
     g_phFrameCounter = (static_cast<int32_t>(g_phFrameCounter) + 1) % 2;
     g_grmMemExportFrame = g_grmWriteFrame;
@@ -354,4 +361,5 @@ void pongShell::NextFrame() {
             timing.DropFrame();
         }
     }
+    ++g_unusedFrameCount;
 }

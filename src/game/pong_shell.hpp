@@ -51,7 +51,6 @@ public:
 private:
     void UpdateNotifications();                         // inlined in the original
     void CheckControllers();                            // inlined in the original
-    void StopScreenMovie(void* stopEvent, void* stoppedEvent, const char* name);    // inlined in the original
     void ShowIntroMovie();                              // inlined in the original
 
     void CreateGraphics();                              // @ 0x822BDC80
