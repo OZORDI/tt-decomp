@@ -131,7 +131,7 @@ struct WaveBuffer {
         uint32_t m_length;  // +0x04  XMA: the end
         uint8_t  m_subframeEnd;  // +0x08  XMA only
         uint8_t  m_subframeSkip;  // +0x09  XMA only, 1 to 4
-        uint8_t  m_unk0A[2];
+        uint8_t  m_pad0A[2];
     };
 
     uint32_t        m_pData;           // +0x00
