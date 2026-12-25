@@ -133,20 +133,20 @@ constexpr uint8_t kEventScheduled = 0x20;  // in ScheduledEvent::m_flags
 struct PlayEvent : ScheduledEvent {
     uint32_t m_notifyOnLoop;  // +0x30
     uint8_t  m_loopCount;  // +0x34  from the data
-    uint32_t m_unk38;     // +0x38
+    uint32_t m_reservedAfterLoopCount;  // +0x38  always 0, purpose unknown
     GuestPtr<WaveInstance> m_pWaveInstance;  // +0x3C  what plays
     int32_t  m_startTick;    // +0x40
     int32_t  m_releaseTick;  // +0x44
 
     PlayEvent* Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
-                         uint32_t unk38);    // @ 0x8245D3E8
+                         uint32_t reservedAfterLoopCount);    // @ 0x8245D3E8
 };
 static_assert(sizeof(PlayEvent) == 0x48, "PlayEvent is overlaid on guest memory");
 
 // The event that makes Track::ReleasePendingEvent load another wave.
 struct NextWaveEvent : ScheduledEvent {
     int32_t  m_isUnconditional;  // +0x30
-    int32_t  m_unk34;            // +0x34  0: the data has no offset of events at +0x29
+    int32_t  m_hasEventOffset;   // +0x34  the data has an offset of events at +0x29
 
     bool IsConditionMet();   // @ 0x8245A758
 };
@@ -154,10 +154,10 @@ struct NextWaveEvent : ScheduledEvent {
 // Marker events are larger. A TransitionCue waits for them.
 struct ScheduledMarker : ScheduledEvent {
     uint16_t m_repeatIndex;   // +0x30
-    uint8_t  m_pad32[2];
+    uint8_t  m_padding[2];
     uint32_t m_pRepeatData;   // +0x34  uint16_t count, uint16_t interval
     uint16_t m_repeatsLeft;   // +0x38
-    uint8_t  m_unk3A[6];
+    uint8_t  m_reservedAfterRepeats[6];  // +0x3A  not used here, purpose unknown
     int32_t  m_isWaitedFor;   // +0x40  set while TransitionCue::m_pLeaveMarker points here
 };
 static_assert(sizeof(ScheduledMarker) == 0x44,
@@ -226,7 +226,7 @@ struct Sound {
     void SetChannelVolumes(ChannelVolumes* volumes);     // @ 0x82453F28
     bool UsesWaveBank(const WaveBank* bank);             // @ 0x82453D70
     bool IsAnyWaveBusy();                               // @ 0x82453F68
-    void SetNotifyOnLoop(int32_t argument);                  // @ 0x824542D0 (was FirstPlayEventSlot24)
+    void SetNotifyOnLoop(int32_t argument);                  // @ 0x824542D0
     int32_t GetEndTimeTracked();                         // @ 0x82454B78
     int32_t GetEndTimeSimple();                          // @ 0x82455A60
 
@@ -246,8 +246,8 @@ struct Sound {
     void CancelEvent(ScheduledEvent* event);             // @ 0x82453C80
     bool     LoopsForever();                             // @ 0x82454158
     bool     IsLooping();                                // @ 0x824541C0
-    int32_t  GetTimeToLoopEnd();                         // @ 0x82454228 (was GetLoopEndTime)
-    bool     PlaysEventType3();                  // @ 0x82454B38
+    int32_t  GetTimeToLoopEnd();                         // @ 0x82454228
+    bool     PlaysWaveVariation();                  // @ 0x82454B38
     ScheduledMarker* FindUpcomingMarker(bool takeFirst, uint32_t minMarker,
                                         uint32_t maxMarker);  // @ 0x82454BE0
     TrackData* GetTrackData(uint8_t index);              // @ 0x82455708
@@ -268,7 +268,7 @@ struct SimpleEventData {
 
 struct SimpleSound : Sound {
     SimpleEventData m_event;  // +0x80
-    uint8_t         m_unk8B;
+    uint8_t         m_padding;
 };
 static_assert(sizeof(SimpleSound) == 0x8C, "SimpleSound is overlaid on guest memory");
 
@@ -306,7 +306,7 @@ struct Cue {
     GuestPtr<Engine>    m_pEngine;         // +0x38
     int32_t             m_stopMode;        // +0x3C
     ObserverList        m_observers;       // +0x40
-    uint32_t            m_unk118;          // +0x118
+    uint32_t            m_reservedAfterObservers;  // +0x118  only cleared, purpose unknown
     GuestPtr<SoundBank> m_pBank;           // +0x11C
     GuestPtr<struct VariationSelector> m_pVariation;  // +0x120
     uint16_t            m_index;           // +0x124
@@ -482,7 +482,7 @@ enum LeaveMode : uint32_t {
     kLeaveAtMarker     = 1,  // the first one in range
     kLeaveAtRandomMarker = 2,
     kLeaveAtSoundEnd   = 3,
-    kLeaveAtSoundEnd4  = 4,  // like 3, but a sound that loops forever is left at once
+    kLeaveAtSoundEndIfFinite = 4,  // like 3, but a sound that loops forever is left at once
 };
 
 struct TransitionCue : Cue {

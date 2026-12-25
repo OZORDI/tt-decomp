@@ -60,7 +60,7 @@ void StopSessionLibrary() {
 /** Tells the game that something about a user has been read. */
 void PostUserEvent(int event, int controller) {
     int32_t argument = controller;
-    PostGameMessage(event, pongnet::kEvent80, 1, &argument);
+    PostGameMessage(event, pongnet::kEventToEveryone, 1, &argument);
 }
 
 }  // namespace
@@ -153,7 +153,7 @@ void pongLiveManager::Init() {
 
     for (int i = 0; i < rage::snSessionManager::kSessionCount; ++i) {
         m_sessionHandlers[i].Bind<pongLiveManager, &pongLiveManager::OnSessionEvent>(this);
-        m_sessionHandlers[i].Register(GetNetSession(i)->GetNotifier());
+        GetNetSession(i)->AddHandler(&m_sessionHandlers[i]);
     }
     m_finderHandler.Bind<pongLiveManager, &pongLiveManager::OnFinderEvent>(this);
     m_finderHandler.Register(m_finder.GetNotifier());
@@ -205,22 +205,22 @@ void pongLiveManager::Init() {
 /** pongLiveManager::Shutdown @ 0x823ABFC0 | size: 0x428. The manager stays in the list of message sinks. */
 void pongLiveManager::Shutdown() {
     for (int i = 0; i < kMaxGamers; ++i) {
-        m_gamerHandlers[i].Unregister();
-        m_profileHandlers[i].Unregister();
-        m_achievementHandlers[i].Unregister();
-        m_awardHandlers[i].Unregister();
-        m_friendsHandlers[i].Unregister();
+        m_gamers[i].GetNotifier().Remove(&m_gamerHandlers[i]);
+        m_profileReaders[i].GetNotifier().Remove(&m_profileHandlers[i]);
+        m_achievementReaders[i].GetNotifier().Remove(&m_achievementHandlers[i]);
+        m_achievementWriters[i].GetNotifier().Remove(&m_awardHandlers[i]);
+        m_friendsReaders[i].GetNotifier().Remove(&m_friendsHandlers[i]);
         delete[] m_pAchievementBuffers[i];
         m_pAchievementBuffers[i] = nullptr;
         m_gamers[i].Shutdown();
     }
-    m_statsHandler.Unregister();
-    m_finderHandler.Unregister();
-    for (auto& handler : m_sessionHandlers) {
-        handler.Unregister();
+    m_statsReader.m_notifier.Remove(&m_statsHandler);
+    m_finder.GetNotifier().Remove(&m_finderHandler);
+    for (int i = 0; i < rage::snSessionManager::kSessionCount; ++i) {
+        GetNetSession(i)->GetNotifier().Remove(&m_sessionHandlers[i]);
     }
-    for (auto& handler : m_pingHandlers) {
-        handler.Unregister();
+    for (int i = 0; i < kMaxFound; ++i) {
+        m_pingQueries[i].GetNotifier().Remove(&m_pingHandlers[i]);
     }
     m_sessionManager.Shutdown();
     delete m_pOnlineCheck;

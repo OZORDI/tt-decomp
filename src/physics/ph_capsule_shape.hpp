@@ -64,17 +64,17 @@ inline void Swap(T* a, T* b) {
 
 /** Replaces the crossings with the infinite cylinder that lie beyond one end by those with the cap there. */
 template <class Capsule>
-inline void ClipToCap(const Capsule* capsule, const phVec4* start, const phVec4& delta, float capCenterY, int part,
-                      bool replaceNear, bool replaceFar, float* outNear, float* outFar, int* outPartNear,
-                      int* outPartFar) {
+inline void ClipToCap(const Capsule* capsule, const phVec4* start, const phVec4& delta, float lengthSq,
+                      float capCenterY, int part, bool replaceNear, bool replaceFar, float* outNear, float* outFar,
+                      int* outPartNear, int* outPartFar) {
     if (!replaceNear && !replaceFar) {
         return;
     }
     const phVec4 offset = {start->x, start->y - capCenterY, start->z, 0.0f};
     const float along = phDot3(offset, delta);
-    const float lengthSq = phDot3(delta, delta);
-    const float discriminant =
-        along * along - (phDot3(offset, offset) - phCapsuleTraits<Capsule>::Radius(capsule) * phCapsuleTraits<Capsule>::Radius(capsule)) * lengthSq;
+    const float radius = phCapsuleTraits<Capsule>::Radius(capsule);
+    const float outsideSq = -fmaf(radius, radius, -phDot3(offset, offset));
+    const float discriminant = fmaf(along, along, -(outsideSq * lengthSq));
     if (!(discriminant > 0.0f)) {
         return;
     }
@@ -100,31 +100,32 @@ template <class Capsule>
 inline int phCapsule_ClipSegment(const Capsule* capsule, const phVec4* start, const phVec4* end,
                                  float* outNear, float* outFar, float* outAlongNear, float* outAlongFar,
                                  int* outPartNear, int* outPartFar) {
+    const phVec4 delta = *end - *start;
     *outNear = -1.0f;
     *outFar = -1.0f;
     *outPartNear = -1;
     *outPartFar = -1;
 
-    const phVec4 delta = *end - *start;
-    const float horizontalSq = delta.x * delta.x + delta.z * delta.z;
-    const float radiusSq = phCapsuleTraits<Capsule>::Radius(capsule) * phCapsuleTraits<Capsule>::Radius(capsule);
-    const float startSq = start->z * start->z + start->x * start->x;
+    const float horizontalSq = fmaf(delta.x, delta.x, delta.z * delta.z);
+    const float radius = phCapsuleTraits<Capsule>::Radius(capsule);
+    const float startSq = fmaf(start->z, start->z, start->x * start->x);
     const float halfLength = capsule->m_length.x * 0.5f;
     float nearY;
     float farY;
     if (horizontalSq > 1e-6f) {
-        const float cross = start->z * delta.x - start->x * delta.z;
+        const float radiusSq = radius * radius;
+        const float cross = fmaf(start->z, delta.x, -(start->x * delta.z));
         if (cross * cross > radiusSq * horizontalSq) {
             return 0;
         }
-        const float along = start->z * delta.z + start->x * delta.x;
-        const float discriminant = along * along - (startSq - radiusSq) * horizontalSq;
+        const float along = fmaf(start->z, delta.z, start->x * delta.x);
+        const float discriminant = fmaf(along, along, -((startSq - radiusSq) * horizontalSq));
         const float root = discriminant > 0.0f ? sqrtf(discriminant) : 0.0f;
         const float inverse = 1.0f / horizontalSq;
         *outFar = (root - along) * inverse;
         *outNear = (-along - root) * inverse;
-        nearY = *outNear * delta.y + start->y;
-        farY = *outFar * delta.y + start->y;
+        nearY = fmaf(*outNear, delta.y, start->y);
+        farY = fmaf(*outFar, delta.y, start->y);
         if (nearY >= -halfLength && nearY <= halfLength) {
             *outPartNear = 2;
         }
@@ -132,14 +133,15 @@ inline int phCapsule_ClipSegment(const Capsule* capsule, const phVec4* start, co
             *outPartFar = 2;
         }
         if (*outPartNear != 2 || *outPartFar != 2) {
-            ClipToCap(capsule, start, delta, -halfLength, 0, nearY < -halfLength, farY < -halfLength, outNear, outFar,
-                      outPartNear, outPartFar);
-            ClipToCap(capsule, start, delta, halfLength, 1, nearY > halfLength, farY > halfLength, outNear, outFar,
-                      outPartNear, outPartFar);
+            const float lengthSq = fmaf(delta.y, delta.y, horizontalSq);
+            ClipToCap(capsule, start, delta, lengthSq, -halfLength, 0, nearY < -halfLength, farY < -halfLength,
+                      outNear, outFar, outPartNear, outPartFar);
+            ClipToCap(capsule, start, delta, lengthSq, halfLength, 1, nearY > halfLength, farY > halfLength, outNear,
+                      outFar, outPartNear, outPartFar);
         }
     } else {
         // Along the axis, through both caps.
-        const float heightSq = radiusSq - startSq;
+        const float heightSq = fmaf(radius, radius, -startSq);
         if (!(fabsf(delta.y) > 1e-6f) || heightSq <= 0.0f) {
             return 0;
         }
@@ -215,12 +217,12 @@ inline bool phCapsule_ContainsPoint(Capsule* capsule, const phVec4* point, phSeg
         depth = phCapsuleTraits<Capsule>::Radius(capsule) - distance;
     }
 
-    hit->m_position = *point + normal * depth;
+    hit->m_position = phAddScaled(*point, normal, depth);
     hit->m_normal = normal;
     hit->m_t = 0.0f;
     hit->m_depth = depth;
     hit->m_materialId = phCapsuleTraits<Capsule>::HitMaterial(capsule);
-    hit->m_unk3C = -1;
+    hit->m_reservedAfterMaterial = -1;
     hit->m_part = part;
     hit->m_feature = 2;
     hit->m_startsOutside = 0;
@@ -248,7 +250,8 @@ inline bool phCapsule_TestSphere(const Capsule* capsule, const phVec4* center, f
         relative.y = 0.0f;  // the original loses the height for a capsule without length
     }
 
-    const float distanceSq = phDot3(relative, relative);
+    const float distanceSq =
+        fmaf(relative.y, relative.y, fmaf(relative.x, relative.x, relative.z * relative.z));
     const float reach = phCapsuleTraits<Capsule>::Radius(capsule) + radius;
     if (distanceSq > reach * reach) {
         return false;
@@ -258,11 +261,11 @@ inline bool phCapsule_TestSphere(const Capsule* capsule, const phVec4* center, f
         float distance = 0.0f;
         if (distanceSq > 1e-12f) {
             distance = sqrtf(distanceSq);
-            normal = phScale3(relative, 1.0f / distance);
+            normal = phDivide3(relative, distance);
         }
         const float depth = reach - distance;
         phSegmentHit_SetCommon(hit, 0.0f, depth, part, phCapsuleTraits<Capsule>::HitMaterial(capsule), depth < radius);
-        hit->m_position = *center - normal * (radius - depth);
+        hit->m_position = phSubtractScaled(*center, normal, radius - depth);
         hit->m_normal = normal;
     }
     return true;
@@ -285,9 +288,9 @@ inline bool phCapsule_TestMovingSphere(Capsule* capsule, const phVec4* start, co
         phSegment_NearestToYAxis(&from, travel, -halfLength, halfLength, &t, &onAxis);
         t = phSelect(t, t, 0.0f);
         t = phSelect(t - 1.0f, 1.0f, t);
-        const phVec4 nearest = *travel * t + from;
+        const phVec4 nearest = phAddScaled(from, *travel, t);
         const float reach = phCapsuleTraits<Capsule>::Radius(capsule) + radius;
-        float distanceSq = nearest.x * nearest.x + nearest.z * nearest.z;
+        float distanceSq = fmaf(nearest.x, nearest.x, nearest.z * nearest.z);
         if (distanceSq > reach * reach) {
             return false;
         }
@@ -297,14 +300,15 @@ inline bool phCapsule_TestMovingSphere(Capsule* capsule, const phVec4* start, co
         if (along >= capsule->m_length.x) {
             part = 1;
             relative.y = nearest.y - halfLength;
+            distanceSq = fmaf(relative.y, relative.y, distanceSq);
         } else if (along <= 0.0f) {
             part = 0;
             relative.y = along;
+            distanceSq = fmaf(relative.y, relative.y, distanceSq);
         } else {
             part = 2;
-            relative.y = 0.0f;
+            relative.y = nearest.y - (along - halfLength);  // zero but for rounding
         }
-        distanceSq = relative.y * relative.y + distanceSq;
         if (distanceSq > reach * reach) {
             return false;
         }
@@ -314,18 +318,18 @@ inline bool phCapsule_TestMovingSphere(Capsule* capsule, const phVec4* start, co
         if (distanceSq > 1e-12f) {
             const float distance = sqrtf(distanceSq);
             depth = reach - distance;
-            normal = phScale3(relative, 1.0f / distance);
-            position = nearest - normal * (radius - depth);
+            normal = phDivide3(relative, distance);
+            position = phSubtractScaled(nearest, normal, radius - depth);
         } else {
             // The path crosses the axis: push sideways, at a right angle to it.
             normal = {1.0f, 0.0f, 0.0f, 0.0f};
-            const float horizontalSq = travel->x * travel->x + travel->z * travel->z;
+            const float horizontalSq = fmaf(travel->x, travel->x, travel->z * travel->z);
             if (horizontalSq > 1e-12f) {
                 const float inverse = 1.0f / sqrtf(horizontalSq);
                 normal = {travel->z * inverse, 0.0f, -travel->x * inverse, 0.0f};  // w is not set in the original
             }
             depth = reach;
-            position = nearest - normal * phCapsuleTraits<Capsule>::Radius(capsule);
+            position = phSubtractScaled(nearest, normal, phCapsuleTraits<Capsule>::Radius(capsule));
         }
     } else {
         // The path of the center against a capsule that is larger by `radius`.
@@ -344,7 +348,7 @@ inline bool phCapsule_TestMovingSphere(Capsule* capsule, const phVec4* start, co
         if (crossings == 0) {
             return false;
         }
-        const phVec4 contact = *travel * t + from;
+        const phVec4 contact = phAddScaled(from, *travel, t);
         normal = capsule->GetNormalAt(&contact, crossedPart);
         if (!(phDot3(normal, *travel) <= 0.0f)) {
             return false;
@@ -354,7 +358,7 @@ inline bool phCapsule_TestMovingSphere(Capsule* capsule, const phVec4* start, co
         }
         part = along >= 1.0f ? 1 : along <= 0.0f ? 0 : 2;
         depth = (1.0f - t) * travelLength;
-        position = contact - normal * radius;
+        position = phSubtractScaled(contact, normal, radius);
     }
 
     if (capsule->m_hasCentroidOffset) {

@@ -255,10 +255,10 @@ void pongShadowMap::GetViewPlanes(float nearClip, float farClip, float fieldOfVi
     const float sinVertical = std::sin(vertical);
     pPlanes[0] = {0.0f, 0.0f, 1.0f, nearClip};
     pPlanes[1] = {0.0f, 0.0f, -1.0f, -farClip};
-    pPlanes[2] = {-sinHorizontal, 0.0f, cosHorizontal, -offset};
-    pPlanes[3] = {sinHorizontal, 0.0f, cosHorizontal, -offset};
-    pPlanes[4] = {0.0f, -sinVertical, cosVertical, -offset};
-    pPlanes[5] = {0.0f, sinVertical, cosVertical, -offset};
+    pPlanes[2] = {-cosHorizontal, 0.0f, sinHorizontal, -offset};
+    pPlanes[3] = {cosHorizontal, 0.0f, sinHorizontal, -offset};
+    pPlanes[4] = {0.0f, -cosVertical, sinVertical, -offset};
+    pPlanes[5] = {0.0f, cosVertical, sinVertical, -offset};
 }
 
 /** pongShadowMap::ClipBounds @ 0x821481D8 | size: 0x42C */
@@ -449,7 +449,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
 
     PointRange range(FLT_MAX);
     bool isEmpty = true;
-    if (const auto* const pPlayer = reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(player))) {
+    if (const auto* const pPlayer = plrPlayerMgr::GetPlayer(player)) {
         const AnimSkeleton* const pSkeleton = pPlayer->m_creature->m_skeleton;
         const cmMatrix34* const pMatrices = reinterpret_cast<const cmMatrix34*>(pSkeleton->m_boneMatrices);
         const int32_t* const bones = g_shadowBones[player];

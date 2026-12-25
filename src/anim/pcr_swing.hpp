@@ -17,6 +17,7 @@
 #include "rage/const_string.hpp"
 #include "rage/data/dat_base.hpp"
 
+#include <cstddef>
 #include <cstdint>
 
 struct EmotePath;
@@ -50,7 +51,7 @@ enum HitZone : int32_t {
 struct pcrSwingBlend : xmlDataNode {
     AnimClip* m_clips[3];           // +0x10  XML Anim0..Anim2
     float     m_weights[3];         // +0x1C  XML W0..W2
-    uint8_t   m_pad28[8];           // +0x28
+    uint8_t   m_paddingAfterWeights[8];  // +0x28
     vec3      m_contactPoint;           // +0x30  XML ContactPoint, relative to the creature
     vec3      m_contactNormal;          // +0x40  XML ContactNormal
     vec3      m_postHitPaddleVelocity;  // +0x50  XML PostHitPaddleVel
@@ -94,7 +95,7 @@ inline vec3* ClipStack_GetMotion(vec3* outMotion, const ClipStack* clips, float 
 /** One clip of a swing set (vtable @ 0x8202E9AC). */
 struct pcrSwingData : xmlDataNode {
     AnimClip* m_clip;               // +0x10  XML AnimName
-    uint8_t   m_pad14[0x0C];        // +0x14
+    uint8_t   m_paddingAfterClip[0x0C];  // +0x14
     float     m_reachX;             // +0x20  X that the clip reaches, see pcrSwingSolver::IsSetUsable
 
     pcrSwingData() = default;
@@ -107,7 +108,7 @@ struct pcrSwingData : xmlDataNode {
 
 /** The swing without a ball (vtable @ 0x8202EAF4). */
 struct pcrJunkSwingData : pcrSwingData {
-    uint8_t m_pad24[0x0C];          // +0x24
+    uint8_t m_reservedAfterReach[0x0C];  // +0x24  purpose unknown
     int32_t m_anticipationFrame;    // +0x30  XML AnticipationFrame
     int32_t m_contactFrame;         // +0x34  XML ContactFrame
     int32_t m_blendOutFrame;        // +0x38  XML BlendOutFrame
@@ -127,7 +128,7 @@ struct pcrJunkSwingData : pcrSwingData {
 
 /** All blends that the clips of a swing set allow (vtable @ 0x8202E514). */
 struct pcrSwingSpace : xmlDataNode {
-    atArray<void*>*           m_unk10;       // +0x10
+    atArray<void*>*           m_reservedList;  // +0x10  purpose unknown
     atArray<AnimClip*>        m_clips;       // +0x14  XML AnimList
     atArray<pcrSwingBlend*>   m_blends;      // +0x1C
     int32_t  m_mixedCount;                   // +0x24  blends of fewer than three clips
@@ -156,7 +157,7 @@ struct pcrSwingSpace : xmlDataNode {
 /** Swings of one kind and when they may be used (vtable @ 0x8202E914). */
 struct pcrSwingSet : xmlDataNode {
     ConstString m_name;                // +0x10  XML Name
-    uint8_t  m_pad14[4];               // +0x14
+    uint8_t  m_reservedAfterName[4];   // +0x14  purpose unknown
     int32_t  m_anticipationFrame;      // +0x18  XML AnticipationFrame
     int32_t  m_contactFrame;           // +0x1C  XML ContactFrame
     float    m_contactFrameTolPct;     // +0x20  XML ContactFrameTolPct, at most 0.99
@@ -164,7 +165,7 @@ struct pcrSwingSet : xmlDataNode {
     int32_t  m_blendEndFrameDelta;     // +0x28  XML BlendEndFrameDelta
     float    m_maxStartToContactTime;  // +0x2C  XML MaxStartToContactTime
     float    m_farMaxStartToContactTime;  // +0x30  XML FarMaxStartToContactTime
-    uint8_t  m_pad34[0x0C];            // +0x34
+    uint8_t  m_paddingAfterStartTimes[0x0C];  // +0x34
     vec3     m_devColor;               // +0x40  XML DevColor
     uint8_t  m_bReverseNormal;         // +0x50  XML ReverseNormal
     uint8_t  m_bOrderTriStrip;         // +0x51  XML OrderTriStrip
@@ -174,7 +175,7 @@ struct pcrSwingSet : xmlDataNode {
     uint8_t  m_bDisableIfSpecialtyFails;  // +0x58  XML DisableIfSpecialtyCheckFails
     uint8_t  m_bAllowFallbackFromITZ;  // +0x59  XML AllowFallbackFromITZ
     uint8_t  m_bAllowFallbackFromSoft;  // +0x5A  XML AllowFallbackFromSoft
-    uint8_t  m_pad5B;                  // +0x5B
+    uint8_t  m_paddingAfterFallbacks;  // +0x5B
     atArray<pcrSwingData*> m_swings;  // +0x5C
     int32_t  m_hitZone;                // +0x64  XML HitZone
     int32_t  m_activationCategory;     // +0x68  XML ActivationCategory
@@ -212,7 +213,7 @@ struct pcrSwingMissRangeHeading : pcrSwingMissRange {
     float m_maxAngle;                // +0x18  XML MaxAngle
     float m_minDistance;             // +0x1C  XML MinDist
     float m_maxDistance;             // +0x20  XML MaxDist
-    uint8_t m_pad24[0x0C];           // +0x24
+    uint8_t m_paddingAfterMaxDistance[0x0C];  // +0x24
     vec3  m_creatureMatrix[4];       // +0x30  set by Prepare, as are the next two
     float m_minDistanceSquared;      // +0x70
     float m_maxDistanceSquared;      // +0x74
@@ -226,10 +227,10 @@ struct pcrSwingMissRangeHeading : pcrSwingMissRange {
 
 /** The ball lies in a sphere (vtable @ 0x8202EFC4). */
 struct pcrSwingMissRangeSphere : pcrSwingMissRange {
-    uint8_t m_pad14[0x0C];           // +0x14
+    uint8_t m_paddingBeforeCenter[0x0C];  // +0x14
     vec3    m_center;                // +0x20  XML Center
     float   m_radius;                // +0x30  XML Radius
-    uint8_t m_pad34[0x0C];           // +0x34
+    uint8_t m_paddingAfterRadius[0x0C];  // +0x34
     vec3    m_worldCenter;           // +0x40  set by Prepare, as is the next one
     float   m_radiusSquared;         // +0x50
 
@@ -328,7 +329,7 @@ struct SwingPlan {
     };
 
     pcrSwingBlend m_clips;           // +0x000
-    uint8_t       m_pad070[0x10];    // +0x070
+    uint8_t       m_reservedAfterClips[0x10];  // +0x070  purpose unknown
     gdBallPredictSample m_snapshot;  // +0x080  the ball at contact; time 0 when there is none
     vec3          m_contactPosition;  // +0x0D0
     vec3          m_matrix[4];       // +0x0E0  place of the creature, written by pcrSwingSolver::Select
@@ -343,7 +344,7 @@ struct SwingPlan {
     uint8_t       m_flags;           // +0x138
     uint8_t       m_hitZone;         // +0x139
     uint8_t       m_entryPose;       // +0x13A
-    uint8_t       m_pad13B[5];       // +0x13B
+    uint8_t       m_paddingAfterEntryPose[5];  // +0x13B
 
     SwingPlan();                                  // @ 0x820D69F8
     void Clear();                                 // @ 0x820D6D48
@@ -360,8 +361,8 @@ struct SwingPlan {
 
 /** Chooses among the swings of one kind (vtable @ 0x82028964). */
 struct pcrSwingSolver : rage::datBase {
-    ConstString m_unk004;            // +0x004
-    ConstString m_unk008;            // +0x008
+    ConstString m_reservedTextAtStart;  // +0x004  purpose unknown
+    ConstString m_reservedTextBeforeTree;  // +0x008  purpose unknown
     XmlTree   m_tree;                // +0x00C  empty after loading from a resource
     xmlNode*  m_root;                // +0x01C  the parent of all sets
     SwingPlan m_plan;                // +0x020
@@ -370,16 +371,16 @@ struct pcrSwingSolver : rage::datBase {
     atArray<pcrSwingAbortSet*>   m_abortSets;  // +0x170  used instead while the ball flags 0 and 1 are set
     uint8_t   m_isItz;               // +0x178  accept every set whose activation category fits
     uint8_t   m_isSoftShot;          // +0x179
-    uint8_t   m_pad17A[6];           // +0x17A
-    vec3      m_targetPosition;      // +0x180  the creature, written by pongBlender_SetSwingTarget
+    uint8_t   m_paddingAfterSoftShot[6];  // +0x17A
+    vec3      m_targetPosition;      // +0x180  the creature, written by pongBlender::SetSwingTarget
     int32_t   m_playerIndex;         // +0x190
-    uint8_t   m_unk194;              // +0x194
-    uint8_t   m_pad195[15];          // +0x195
-    uint8_t   m_unk1A4;              // +0x1A4
-    uint8_t   m_pad1A5[3];           // +0x1A5
+    uint8_t   m_reservedAfterPlayerIndex;  // +0x194  has to be set for m_startPhase; purpose unknown
+    uint8_t   m_reservedBeforeStartPhaseFlag[15];  // +0x195  purpose unknown
+    uint8_t   m_reservedStartPhaseFlag;  // +0x1A4  has to be set for m_startPhase; purpose unknown
+    uint8_t   m_paddingAfterStartPhaseFlag[3];  // +0x1A5
     float     m_startPhase;          // +0x1A8  contact frame as a fraction of the clip
-    uint8_t   m_pad1AC[0x14];        // +0x1AC
-    SwingPlan m_unk1C0[2];           // +0x1C0
+    uint8_t   m_reservedAfterStartPhase[0x14];  // +0x1AC  purpose unknown
+    SwingPlan m_reservedPlans[2];    // +0x1C0  purpose unknown
 
     explicit pcrSwingSolver(const rage::ResourceMap& map);  // @ 0x820D9E70
     ~pcrSwingSolver() override;                              // [0] @ 0x820D7E68
@@ -413,17 +414,19 @@ struct SwingBallPath {
     int32_t  m_first = -1;           // +0x008  index of the first sample in the ball queue, -1 for none
     uint32_t m_frame = 0;            // +0x00C  frame of the last Refresh
     vec3     m_positions[120];       // +0x010
-    uint8_t  m_unk790 = 0;           // +0x790
-    float    m_unk794 = 0.0f;        // +0x794
-    float    m_unk798 = 2.0f;        // +0x798
-    float    m_unk79C[4] = {};       // +0x79C
-    gdBallPredictSample m_unk7B0[3];  // +0x7B0  cleared once; nothing that uses them has been found
+    uint8_t  m_reservedFlag = 0;     // +0x790  purpose unknown
+    float    m_reservedAfterFlag = 0.0f;  // +0x794  purpose unknown
+    float    m_reservedBeforeValues = 2.0f;  // +0x798  purpose unknown
+    float    m_reservedValues[4] = {};  // +0x79C  purpose unknown
+    uint8_t  m_paddingAfterValues[4];  // +0x7AC  the samples are aligned to 16 bytes
+    gdBallPredictSample m_reservedSamples[3];  // +0x7B0  cleared once; nothing that uses them has been found
 
     SwingBallPath();                                                       // @ 0x820E8830
     void Refresh(const vec3* toCreature, int32_t playerIndex);             // @ 0x820E88F8
     /** Finds the samples in a box, or the nearest one; returns their number. @ 0x820E8B50 */
     int FindInBox(const vec3* lower, const vec3* upper, int32_t* outFirst, int32_t* outLast) const;
 };
+static_assert(offsetof(SwingBallPath, m_reservedSamples) == 0x7B0, "SwingBallPath layout");
 
 /** Conditions of XML "ActivationCategory". @ 0x820D45A0 */
 bool pcrActivationCategory_IsActive(int32_t playerIndex, int32_t category);

@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/player/pong_blender.hpp"
 #include "replay_director.hpp"
 
 #include <cmath>
@@ -115,7 +116,7 @@ bool pongCSReplayDirector::IsType(uint32_t typeId) const {
 /** pongCSReplayDirector::Process @ 0x82422498 | size: 0x18F4 */
 void pongCSReplayDirector::Process(const pongMessage* pMessage) {
     const uint16_t id = pMessage->m_id;
-    if (id == msgGame::kEnterReplay && !GetReplay()->m_unk68CFB) {
+    if (id == msgGame::kEnterReplay && !GetReplay()->m_isWholeReplayRequested) {
         GetCineCamMgr()->SetRequest(pongCineCamMgr::kPlayReplay);
     }
     if (id == msgGame::kExitReplay) {
@@ -128,7 +129,7 @@ void pongCSReplayDirector::Process(const pongMessage* pMessage) {
     }
 
     const gdReplayMgr* const pReplay = GetReplay();
-    if (pReplay->m_state == gdReplayMgr::kRecording && !pReplay->m_unk68CFB) {
+    if (pReplay->m_state == gdReplayMgr::kRecording && !pReplay->m_isWholeReplayRequested) {
         RecordEvent(*pMessage);
     }
 }
@@ -295,7 +296,7 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 void pongCSReplayDirector::RecordSwing(int32_t playerId) {
     const int32_t player = GetSideOfPlayer(playerId);
     const pongBallHitData& hit = g_playerShots[playerId].m_hit;
-    pcrSwingSolver* const pSwing = GetPlayer(playerId)->m_creature->m_blender->m_pSelectedSolver;
+    pcrSwingSolver* const pSwing = GetPlayer(playerId)->m_creature->m_blender->m_selectedSolver;
     if (!pSwing || !SwingPlan_CanHitBall(&pSwing->m_plan)) {
         AddEvent()->SetMiss(player);
     }

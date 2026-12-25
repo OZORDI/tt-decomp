@@ -15,6 +15,7 @@
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/resource_pointer.hpp"
 
 #include <cstdint>
 
@@ -22,9 +23,9 @@ namespace rage {
 
 /** Array of bones (atArray). */
 struct crIKBoneList {
-    AnimBone** m_bones = nullptr;  // +0x00
-    uint16_t   m_count = 0;        // +0x04
-    uint16_t   m_capacity = 0;     // +0x06
+    ResourcePointer<AnimBone>* m_bones = nullptr;  // +0x00
+    uint16_t                   m_count = 0;        // +0x04
+    uint16_t                   m_capacity = 0;     // +0x06
 
     crIKBoneList() = default;
     explicit crIKBoneList(const ResourceMap& map);
@@ -122,14 +123,14 @@ public:
     AnimBone* GetBone(int index) const override;                                         // [4] @ 0x82136878
     AnimBone* GetEndBone() const override;                                               // [5] @ 0x821359F0
 
-    AnimBone*    m_rootBone;    // +0x04
-    crIKBoneList m_spineBones;  // +0x08
-    AnimBone*    m_pelvisBone;  // +0x10
-    uint32_t     m_unk14;       // +0x14
-    float        m_maxSpeed;    // +0x18  radians per second, 0 for no limit
-    uint32_t     m_unk1C;       // +0x1C
-    phVec4       m_forward;     // +0x20  direction that is turned to the target
-    phVec4       m_up;          // +0x30  axis of the first turn
+    ResourcePointer<AnimBone> m_rootBone;    // +0x04
+    crIKBoneList              m_spineBones;  // +0x08
+    ResourcePointer<AnimBone> m_pelvisBone;  // +0x10
+    float                     m_unk14;       // +0x14  written by pongSkelLookAtDriver, but no solver reads it
+    float                     m_maxSpeed;    // +0x18  radians per second, 0 for no limit
+    uint32_t                  m_unk1C;       // +0x1C
+    phVec4                    m_forward;     // +0x20  direction that is turned to the target
+    phVec4                    m_up;          // +0x30  axis of the first turn
 };
 
 /** The spine below, a series of neck bones, the head. [vtable @ 0x820336D4] */
@@ -144,14 +145,14 @@ public:
     AnimBone* GetBone(int index) const override;                                         // [4] @ 0x82136AD8
     AnimBone* GetEndBone() const override { return m_headBone; }                         // [5]
 
-    AnimBone*    m_spineBone;  // +0x04
-    crIKBoneList m_neckBones;  // +0x08
-    AnimBone*    m_headBone;   // +0x10
-    uint32_t     m_unk14;      // +0x14
-    float        m_maxSpeed;   // +0x18  radians per second, 0 for no limit
-    uint32_t     m_unk1C;      // +0x1C
-    phVec4       m_forward;    // +0x20  direction that is turned to the target
-    phVec4       m_up;         // +0x30  axis of the first turn
+    ResourcePointer<AnimBone> m_spineBone;  // +0x04
+    crIKBoneList              m_neckBones;  // +0x08
+    ResourcePointer<AnimBone> m_headBone;   // +0x10
+    float                     m_unk14;      // +0x14  see crIKSpine
+    float                     m_maxSpeed;   // +0x18  radians per second, 0 for no limit
+    uint32_t                  m_unk1C;      // +0x1C
+    phVec4                    m_forward;    // +0x20  direction that is turned to the target
+    phVec4                    m_up;         // +0x30  axis of the first turn
 };
 
 /** [vtable @ 0x820336F8] */
@@ -179,13 +180,13 @@ public:
     virtual bool IsArm() const { return false; }                                         // [7]
     virtual bool IsLeg() const { return false; }                                         // [8]
 
-    float     m_upperRollShare;     // +0x04  how much of the twist of the upper bone its roll bone takes
-    float     m_lowerRollShare;     // +0x08
-    float     m_appendageShare;     // +0x0C  how much of the new twist of the appendage the lower bone takes
-    AnimBone* m_bones[kBoneCount];  // +0x10
-    phVec4    m_rollAxis;           // +0x30  along the bones
-    phVec4    m_bendAxis;           // +0x40  of the elbow or the knee
-    char      m_side;               // +0x50  'l' or 'r'
+    float                     m_upperRollShare;     // +0x04  how much of the twist of the upper bone its roll bone takes
+    float                     m_lowerRollShare;     // +0x08
+    float                     m_appendageShare;     // +0x0C  how much of the new twist of the appendage the lower bone takes
+    ResourcePointer<AnimBone> m_bones[kBoneCount];  // +0x10
+    phVec4                    m_rollAxis;           // +0x30  along the bones
+    phVec4                    m_bendAxis;           // +0x40  of the elbow or the knee
+    char                      m_side;               // +0x50  'l' or 'r'
 
 private:
     void FindRollAxis();
@@ -235,7 +236,7 @@ public:
     virtual int GetPartCount() const = 0;                                                // [2]
     virtual crIKPart* GetPart(int index) = 0;                                            // [3]
 
-    const AnimSkeletonData* m_skeleton;  // +0x04
+    ResourcePointer<const AnimSkeletonData> m_skeleton;  // +0x04
 };
 
 /** [vtable @ 0x82033794] */

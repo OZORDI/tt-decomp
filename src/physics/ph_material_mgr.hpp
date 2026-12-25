@@ -69,7 +69,7 @@ public:
     virtual phMaterial& AddMaterial(const char* name) = 0;              // [10]
     virtual const phMaterial& GetMaterialImpl(int32_t id) const = 0;    // [11]
     virtual int32_t FindMaterialIdImpl(const char* name) const = 0;     // [12]
-    virtual void UnkSlot13() {}                                         // [13] @ 0x8240E6D0, the shared empty function
+    virtual void OnReservedAfterFindMaterialId() {}                     // [13] shared; no caller found, purpose unknown
     virtual void LoadMaterial(phMaterial& material, fiAsciiTokenizer& tokenizer) const;         // [14] @ 0x824109A0
     virtual void SaveMaterial(const phMaterial& material, fiAsciiTokenizer& tokenizer) const;   // [15] @ 0x82410AF0
 
@@ -91,7 +91,7 @@ public:
 
     int16_t m_effect = -1;          // +0x34  -1: none
     int16_t m_soundEffect = -1;     // +0x36  -1: none
-    int16_t m_unk38 = 0;            // +0x38
+    int16_t m_reservedAfterSoundEffect = 0;  // +0x38  purpose unknown
 };
 
 namespace rage {

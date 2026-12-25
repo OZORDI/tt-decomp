@@ -10,10 +10,10 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage_cm_runner.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 /** Whether the next token is this one. Another one stays in the stream. @ 0x822E5908 */
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);
 

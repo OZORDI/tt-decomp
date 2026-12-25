@@ -54,6 +54,7 @@
 #include "player/plyr_intensity_mgr.hpp"
 #include "pong_graphics_manager.hpp"
 #include "pong_shadow_map.hpp"
+#include "rage/at_singleton.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/network/rl_voice.hpp"
 #include "rage/string_table.hpp"
@@ -236,6 +237,11 @@ static pongnet::State* AsState(pongStateBase* state) {
     return reinterpret_cast<pongnet::State*>(state);
 }
 
+/** CreateMemcardControl @ 0x822BF6C8 | size: 0xD8 */
+static void CreateMemcardControl() {
+    g_pMemcardControl = new atSingleton<mcMemcardControl>;
+}
+
 /** pongShell::CreateStatesAndData @ 0x822BE268 | size: 0x838 (was xe_E268) */
 void pongShell::CreateStatesAndData(const shShellParams& params) {
     m_stateCount = GAME_STATE_COUNT;
@@ -276,7 +282,7 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     ResetLastCharacterAnimation();
     g_pCutScenePlayer = new cutScenePlayer;
     RegisterMessageSink(g_pCutScenePlayer, 0x824);
-    g_pCutSceneManager = new pongCutSceneManager;
+    g_pCutSceneManager = new atSingleton<pongCutSceneManager>;
     g_pCutSceneManager->Unload();
     RegisterMessageSink(g_pCutSceneManager, 0x20);
     g_pCutSceneManager->Load();
@@ -286,9 +292,9 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     audio->Init(reinterpret_cast<rage::audHeap*>(params.m_heap));
     g_pMovieMgr = new pongMovieMgr;
     g_pMovieMgr->Load();
-    g_pMemcardControl = new mcMemcardControl;       // 0x822BF6C8 | size: 0xD8
+    CreateMemcardControl();
     g_pMemcardControl->Start(nullptr);
-    g_pSaveFile = new pongSaveFile;
+    g_pSaveFile = new atSingleton<pongSaveFile>;
     g_pSaveFile->AddGameData();
 }
 
@@ -325,8 +331,7 @@ static void CreateFragmentManager() {
 /**
  * pongShell::CreateManagers @ 0x822BEAA0 | size: 0xB50 (was xe_EAA0)
  *
- * The managers are objects of classes atSingleton<Manager> in the original. The compiler has made these destructors
- * for them: pongSaveFile 0x822BFF90 (from its sink 0x822C0368), mcMemcardControl 0x822BFFF8, gmSceneGraph 0x822C0060,
+ * The destructors that the compiler has made for atSingleton<Manager>: pongSaveFile 0x822BFF90 (from its sink 0x822C0368), mcMemcardControl 0x822BFFF8, gmSceneGraph 0x822C0060,
  * pongCutSceneManager 0x822C00C0, fxBallSpinDataMgr 0x822C0120, fxTrailDataMgr 0x822C0180, PongNet 0x822C01E0; and for
  * the sinks of helpTipsManager 0x822C0358 and pongUnlockContext 0x822C0360. 0x822DEF88 is that of std::exception.
  */
@@ -335,7 +340,7 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
     g_pVoice->Init(0x20, 0x3E9, true);
     CreateFragmentManager();
     // The original lists the names of all levels here, but does not use the list.
-    pongnet::PongNet* const net = new pongnet::PongNet;
+    pongnet::PongNet* const net = new atSingleton<pongnet::PongNet>;
     g_pPongNet = net;
     net->Init();
     for (int32_t i = 0; i < m_stateCount; ++i) {
@@ -347,8 +352,8 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
     g_lastPointWinner = -1;
     g_tieCount = 0;
     RegisterMessageSink(g_pCharEmotionManager, 6);
-    g_pTrailDataMgr = new fxTrailDataMgr;
-    g_ballSpinLooks = new fxBallSpinDataMgr;
+    g_pTrailDataMgr = new atSingleton<fxTrailDataMgr>;
+    g_ballSpinLooks = new atSingleton<fxBallSpinDataMgr>;
     g_pDialogManager = new dialogManager;
     RegisterMessageSink(g_pDialogManager);
     LoadDialogData(g_pDialogManager);
@@ -384,24 +389,12 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
         g_pConsoleBanner->Load();
     }
 
-    g_pSceneGraph = new gmSceneGraph;
+    g_pSceneGraph = new atSingleton<gmSceneGraph>;
     if (!g_pSceneGraph->Load()) {
         rage_DebugLog("Could not initialize scene graph");
         return;
     }
     g_pSceneGraph->Visit(*g_pSceneGraph->m_pReset);
-}
-
-/** Written out for both screens in the original. The event was made by the screen. */
-void pongShell::StopScreenMovie(void* stopEvent, void* stoppedEvent, const char* name) {
-    rage_DebugLog("[%s] Setting StopMovieEvent...", name);
-    sysIpcSetEvent(stopEvent);
-    rage_DebugLog("[%s] Waiting for StoppedMovieEvent...", name);
-    sysThread_WaitTimeout(stoppedEvent, static_cast<uint32_t>(-1));
-    rage_DebugLog("[%s] StoppedMovieEvent received, deleting events...", name);
-    sysIpcHandle_Close(stopEvent);
-    sysIpcHandle_Close(stoppedEvent);
-    m_pRenderThread->Stop();
 }
 
 /** Part of CreateStates: plays the first movie to its end. */
@@ -432,7 +425,14 @@ void pongShell::CreateStates(void* argument) {
     CreateStatesAndData(params);
     if (m_pRenderThread != nullptr && m_pRenderThread->m_bRunning) {
         hudBoot* const screen = static_cast<hudBoot*>(m_pBootScreen);
-        StopScreenMovie(screen->m_hStopMovieEvent, screen->m_hStoppedMovieEvent, "Boot Movie");
+        rage_DebugLog("[Boot Movie] Setting StopMovieEvent...");
+        sysIpcSetEvent(screen->m_hStopMovieEvent);
+        rage_DebugLog("[Boot Movie] Waiting for StoppedMovieEvent...");
+        sysThread_WaitTimeout(screen->m_hStoppedMovieEvent, static_cast<uint32_t>(-1));
+        rage_DebugLog("[Boot Movie] StoppedMovieEvent received, deleting events...");
+        sysIpcHandle_Close(screen->m_hStopMovieEvent);
+        sysIpcHandle_Close(screen->m_hStoppedMovieEvent);
+        m_pRenderThread->Stop();
     }
 
     g_pSaveFile->SetSilent(true);
@@ -457,7 +457,14 @@ void pongShell::CreateStates(void* argument) {
 void pongShell::StopLegalsScreen() {
     if (m_pRenderThread != nullptr && m_pRenderThread->m_bRunning) {
         hudLegals* const screen = static_cast<hudLegals*>(m_pLegalsScreen);
-        StopScreenMovie(screen->m_hStopMovieEvent, screen->m_hStoppedMovieEvent, "Rockstar Presents Movie");
+        rage_DebugLog("[Rockstar Presents Movie] Setting StopMovieEvent...");
+        sysIpcSetEvent(screen->m_hStopMovieEvent);
+        rage_DebugLog("[Rockstar Presents Movie] Waiting for StoppedMovieEvent...");
+        sysThread_WaitTimeout(screen->m_hStoppedMovieEvent, static_cast<uint32_t>(-1));
+        rage_DebugLog("[Rockstar Presents Movie] StoppedMovieEvent received, deleting events...");
+        sysIpcHandle_Close(screen->m_hStopMovieEvent);
+        sysIpcHandle_Close(screen->m_hStoppedMovieEvent);
+        m_pRenderThread->Stop();
     }
     if (m_bThreadStopped) {
         StartRenderThread();

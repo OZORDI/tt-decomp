@@ -27,13 +27,14 @@ class pongDrawable;
 struct pcrAnimObserver;
 struct pongLookAtController;
 struct pongLookAtDriver;
-struct ClothSimulation;
+struct netCallback;
 struct pongBlender;
 
 namespace rage {
 struct cmMatrix34;
 class crIKBodyHumanoid;
 struct crIKSolverSet;
+struct phVerletCloth;
 }
 
 // ---------------------------------------------------------------------------
@@ -150,7 +151,7 @@ struct pongCreature : rage::datBase, phUpdateObject {
     /** Fills the depth buffer before the creature is drawn. @ 0x820C6180 */
     void DrawDepth() const;
     /** Lets the cloths collide with the ball. @ 0x820C58B8 */
-    void AddBallToCloth(ClothSimulation* simulation, int unused);
+    void AddBallToCloth(rage::phVerletCloth* simulation, int unused);
     /** Puts the creature where a replay begins. @ 0x820C5780 */
     void ReplayStarting(bool skipInstance);
     /** Plays the clip of g_creatureAnimationRequests. @ 0x820C7530 */
@@ -164,7 +165,7 @@ struct pongCreature : rage::datBase, phUpdateObject {
     /** Starts a swing that does not aim at the ball. @ 0x820C73E8 */
     bool StartJunkSwing(float startTime);
     // pong_player_recovery.cpp
-    void StartServe(const vec3* pSlotA, const vec3* pSlotB);            // @ 0x820C7248 (was SetupRecoverySlots)
+    void StartServe(const netCallback* onRelease, const netCallback* isLocked);            // @ 0x820C7248 (was SetupRecoverySlots)
     bool IsHoldingBall() const;                   // @ 0x820C7890 (was IsActionComplete)
 
     void LookupHashValue(AnimClip** outClip, const int32_t* index) const;    // @ 0x820C79F0

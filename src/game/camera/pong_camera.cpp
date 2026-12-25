@@ -19,21 +19,18 @@
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/pong_shell.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
 #include "pong_camera_graph.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 using pongnet::State;
 using pongnet::StateMachine;
-
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
-extern uint32_t g_phFrameIndex;              // @ 0x826065DC  the frame that is being filled
-extern uint32_t g_phFrameCounter;            // @ 0x825C4898  the frame that is being drawn
-char* rage_strDuplicate(const char* pText);  // @ 0x820C29E0
-void rage_free(void* pMemory);               // @ 0x820C00C0
-}
 
 void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)  sends its matrices to the device
 void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
@@ -51,8 +48,8 @@ extern void* g_renderContext;                // @ 0x826063D4
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam PARAM_nodof;  // @ 0x825CA360
 sysParam g_optionCamPrintDebug("camprintdebug");  // @ 0x825CA98C
-extern uint8_t  g_cameraSideFlag0;           // @ 0x826064CD
-extern uint8_t  g_cameraSideFlag1;           // @ 0x826064CE
+extern uint8_t  g_isPreviousCameraRequested;           // @ 0x826064CD
+extern uint8_t  g_isNextCameraRequested;           // @ 0x826064CE
 extern uint8_t  g_isFinishedShotLeft;                // @ 0x82606419  set when a transition follows a finished shot
 extern const char* g_lastCameraCondition;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
 
@@ -166,7 +163,7 @@ void pongCameraMgr::Initialize() {
     m_pCameras[kCharacterCamera] = new charViewCS;
 
     m_currentCamera = kMatchCamera;
-    m_pView->SetCamera(m_pCameras[kMatchCamera], camViewCS::Callback{});
+    m_pView->SetCamera(m_pCameras[kMatchCamera], camViewCS::kRequested, 0.8f, camViewCS::Callback{});
     m_pCameras[kMatchCamera]->m_matrix = g_identityMatrix;
     m_pCameras[kCharacterCamera]->m_matrix = g_identityMatrix;
     GetActiveCamera()->m_pMatrix = &m_pView->m_pCamera->m_matrix;
@@ -227,8 +224,8 @@ void pongCameraMgr::Update() {
     m_pCinematics->UpdateState();
     m_pCinematics->UpdateShot();
 
-    g_cameraSideFlag1 = 0;
-    g_cameraSideFlag0 = 0;
+    g_isNextCameraRequested = 0;
+    g_isPreviousCameraRequested = 0;
     if (pShots->HasShotChanged()) {
         const rage::cmReporter* const pHasSides = m_pCMCamera->m_pMachine->m_data.m_pReporters->Find("CameraHasSides");
         pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_value.m_bool;
@@ -298,7 +295,7 @@ float pongCameraMgr::GetFocusDistance() const {
     const float x = camera.x - pPoint[0];
     const float y = camera.y - pPoint[1];
     const float z = camera.z - pPoint[2];
-    return std::sqrt(x * x + y * y + z * z);
+    return rage::RefinedLength(x * x + y * y + z * z);
 }
 
 /** pongCameraMgr::ApplyShot @ 0x82166470 | size: 0x148 */
@@ -379,7 +376,7 @@ void ActiveCamera::SwitchShotSet() const {
 /** camBaseCS::camBaseCS @ 0x8216D9B8 | size: 0xE8 */
 camBaseCS::camBaseCS() {
     m_matrix.Identity();
-    m_matrix50.Identity();
+    m_reservedMatrix.Identity();
 }
 
 /** camBaseCS::RegisterFields @ 0x8216DBB8 | size: 0xF4 */
@@ -412,7 +409,7 @@ const char* camBaseCS::GetDirectory() const {
 /** camBaseCS::Translate @ 0x8216DB88 | size: 0x2C */
 void camBaseCS::Translate(const rage::cmVec4* pOffset) {
     m_matrix.m_aRows[3] = m_matrix.m_aRows[3] + *pOffset;
-    m_matrix50.m_aRows[3] = m_matrix50.m_aRows[3] + *pOffset;
+    m_reservedMatrix.m_aRows[3] = m_reservedMatrix.m_aRows[3] + *pOffset;
 }
 
 void camBaseCS::SetView(camViewCS* pView) {
@@ -478,11 +475,13 @@ void camViewCS::ApplyToViewport() {
  * With a blend camera the view moves to the new camera, unless it shows none yet or
  * shows that camera already. During a move the new camera has to wait for the end of
  * it, or the move turns round if it goes back to where it came from.
+ *
+ * The only caller asks for kRequested and 0.8 s; the original has both as constants in here.
  */
-bool camViewCS::SetCamera(camBaseCS* pCamera, const Callback& callback) {
+bool camViewCS::SetCamera(camBaseCS* pCamera, Transition transition, float transitionTime, Callback callback) {
     m_callback = callback;
-    m_transitionTime = 0.8f;
-    m_transition = kRequested;
+    m_transitionTime = transitionTime;
+    m_transition = transition;
 
     camBlendCamera* const pBlend = m_pBlendCamera;
     if (pCamera == m_pCamera || pBlend == nullptr) {

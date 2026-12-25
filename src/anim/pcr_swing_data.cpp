@@ -14,6 +14,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 
 #include <cmath>
 #include <cstring>
@@ -22,7 +23,6 @@ using namespace pongGuest;
 
 extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
 
-extern "C" void rage_DebugLog(const char* format, ...);       // @ 0x8240E6D0  debug output, empty in this build
 namespace rage {
 struct cmVec4;
 float cmAngleBetween(const cmVec4& a, const cmVec4& b);        // @ 0x8223ABE0  unsigned
@@ -173,7 +173,7 @@ vec3 pcrSwingBlend::GetMotion(float fromPhase, float toPhase) const {
 
     if (fromPhase > toPhase) {
         const vec3 forward = GetMotion(toPhase, fromPhase);
-        result = { 0.0f - forward.x, 0.0f - forward.y, 0.0f - forward.z, 0.0f - forward._pad };
+        result = { 0.0f - forward.x, 0.0f - forward.y, 0.0f - forward.z, 0.0f - forward.w };
         return result;
     }
 
@@ -289,7 +289,7 @@ const char* pcrSwingData::GetTypeName() const {
     return "pcrSwingData";
 }
 
-/** pcrJunkSwingData::pcrJunkSwingData @ 0x820EB888 | size: 0x60 (was pcrSwingData_ctor_B888) */
+/** pcrJunkSwingData::pcrJunkSwingData @ 0x820EB888 | size: 0x60 */
 pcrJunkSwingData::pcrJunkSwingData(const rage::ResourceMap& map) : pcrSwingData(map) {}
 
 /** pcrJunkSwingData::IsType @ 0x820EB788 | size: 0x58 */
@@ -555,7 +555,7 @@ bool pcrSwingMissRangeHeading::Contains(const gdBallPredictSample* ball, float* 
         return false;
 
     const vec3& back = m_creatureMatrix[2];
-    alignas(16) const vec3 forward = { 0.0f - back.x, 0.0f - back.y, 0.0f - back.z, 0.0f - back._pad };
+    alignas(16) const vec3 forward = { 0.0f - back.x, 0.0f - back.y, 0.0f - back.z, 0.0f - back.w };
     float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(toBall),
                                      reinterpret_cast<const rage::cmVec4&>(forward));
     if (toBall.z * forward.x - toBall.x * forward.z < 0.0f)
@@ -628,7 +628,7 @@ const char* pcrSwingMissData::GetTypeName() const {
 }
 
 /**
- * pcrSwingMissData::TryPlan @ 0x820E7D30 | size: 0x2B0 (was pcrPostPointBlender_7D30_h)
+ * pcrSwingMissData::TryPlan @ 0x820E7D30 | size: 0x2B0
  *
  * Goes back from the last ball sample. The ball must have bounced once, reach
  * a range near the contact frame and be among the last MaxSamplesFromEnd.
@@ -672,7 +672,7 @@ bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int3
 }
 
 /**
- * pcrSwingMissData::IsStartBlocked @ 0x820E7FE0 | size: 0xE0 (was pcrPostPointBlender_7FE0_fw)
+ * pcrSwingMissData::IsStartBlocked @ 0x820E7FE0 | size: 0xE0
  *
  * The limits for X are only looked at when at least one is inside -4..4.
  */
@@ -774,7 +774,7 @@ const char* pcrSwingAbortSet::GetTypeName() const {
     return "pcrSwingAbortSet";
 }
 
-/** pcrSwingAbortSet::TryPlan @ 0x820E8FE8 | size: 0xE0 (was pongLerpQueue_8FE8) */
+/** pcrSwingAbortSet::TryPlan @ 0x820E8FE8 | size: 0xE0 */
 bool pcrSwingAbortSet::TryPlan(const vec3* creatureMatrix, SwingPlan* plan) const {
     if (!g_pGameLogic->AllowsAbortSwings())
         return false;
@@ -792,7 +792,7 @@ bool pcrSwingAbortSet::TryPlan(const vec3* creatureMatrix, SwingPlan* plan) cons
     return false;
 }
 
-/** pcrSwingAbortSet::FindZone @ 0x820E90C8 | size: 0x118 (was pongLerpQueue_90C8) */
+/** pcrSwingAbortSet::FindZone @ 0x820E90C8 | size: 0x118 */
 bool pcrSwingAbortSet::FindZone(const vec3* creatureMatrix, int32_t* outZone, float* outTime) const {
     gdBallPredictData* path = g_pBallPredictManager->GetCorrectedPath();
     const uint32_t flags = path->Outcome();
@@ -808,7 +808,7 @@ bool pcrSwingAbortSet::FindZone(const vec3* creatureMatrix, int32_t* outZone, fl
 }
 
 /**
- * pcrSwingAbortSet::ClassifyBall @ 0x820E91E0 | size: 0x150 (was pongLerpQueue_91E0_wrh)
+ * pcrSwingAbortSet::ClassifyBall @ 0x820E91E0 | size: 0x150
  *
  * 1, 0 and 2 are the zones close to, further from and far from the creature on
  * one side, 4, 3 and 5 those on the other. A far zone without a clip becomes
@@ -836,7 +836,7 @@ int32_t pcrSwingAbortSet::ClassifyBall(const vec3* creatureMatrix, const vec3* b
 }
 
 /**
- * pcrSwingAbortSet::FillPlan @ 0x820E9330 | size: 0x1B8 (was pongLerpQueue_9330_h)
+ * pcrSwingAbortSet::FillPlan @ 0x820E9330 | size: 0x1B8
  *
  * The snapshot has a time only.
  */

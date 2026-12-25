@@ -6,6 +6,7 @@
 #include "pong_ball_audio.hpp"
 #include "pong_ball_internal.hpp"
 
+#include "game/player/pong_player.hpp"
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/camera/inline_cinematics.hpp"
@@ -313,7 +314,7 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
 }
 
 /**
- * pongBallAudio::PlayPaddle @ 0x8228B6D0 | size: 0x5B4 (was pg_B6D0_g)
+ * pongBallAudio::PlayPaddle @ 0x8228B6D0 | size: 0x5B4
  *
  * The sound of a hit by the player of `slot`. It is louder in a deep rally.
  */
@@ -383,8 +384,8 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
             SendVoiceParameter(effect, 6, isTimeWarp ? tuning.m_ballDelayFeedbackSlowmo : tuning.m_ballDelayFeedback);
         }
         float focusMeter = 0.0f;
-        if (void* const object = plrPlayerMgr::GetPlayer(slot))
-            focusMeter = FieldAt<float>(object, 0x1864) * 0.001f;
+        if (const pongPlayer* const player = plrPlayerMgr::GetPlayer(slot))
+            focusMeter = player->m_swingLogic.m_focusMeter.m_value * 0.001f;
         focus->m_effectVolume = focusMeter;
         focus->m_changes |= rage::kAudChangeEffectVolume;
         focus->SetReverbVolume(1.0f);
@@ -398,7 +399,7 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
     PlaceSpin(slot, position, false);
 }
 
-/** pongBallAudio::PlayRobotLaunch @ 0x8228BC88 | size: 0xD0 (was pg_BC88_g) */
+/** pongBallAudio::PlayRobotLaunch @ 0x8228BC88 | size: 0xD0 */
 void pongBallAudio::PlayRobotLaunch(const vec3* position) {
     m_isRolling     = false;
     m_tableContacts = 0;
@@ -415,7 +416,7 @@ void pongBallAudio::PlayRobotLaunch(const vec3* position) {
 }
 
 /**
- * pongBallAudio::PlaceSpin @ 0x8228BD58 | size: 0x444 (was pg_BD58_g_BD58_1)
+ * pongBallAudio::PlaceSpin @ 0x8228BD58 | size: 0x444
  *
  * Chooses the sound for the strongest spin of the shot, but does not start it.
  * With an offset topspin and backspin come first, and sidespin always uses the

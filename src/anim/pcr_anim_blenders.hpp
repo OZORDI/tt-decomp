@@ -26,7 +26,7 @@ struct pcrEmoteBlender : rage::datBase {
     pongCreature*      m_creature;     // +0x04
     rage::crAnimPlayer m_player;       // +0x10
     int32_t            m_playerIndex;  // +0x180
-    uint8_t            m_pad184[0x0C];  // +0x184  alignment; members of subclasses start after it
+    uint8_t            m_paddingAfterPlayerIndex[0x0C];  // +0x184  alignment; members of subclasses start after it
 
     explicit pcrEmoteBlender(const rage::ResourceMap& map);   // @ 0x820DB7E0
     ~pcrEmoteBlender() override;                              // [0]  @ 0x820CB878
@@ -77,7 +77,7 @@ struct pcrPostPointBlender : pcrEmoteBlender {
     atArray<int32_t>         m_playCounts;   // +0x1A0  one per emote
     bool                     m_startFailed;  // +0x1A8  the last Start did not start a clip
     int32_t                  m_activeEmote;  // +0x1AC
-    ConstString              m_unk1B0;       // +0x1B0
+    ConstString              m_reservedText;  // +0x1B0  purpose unknown
     XmlTree                  m_tree;         // +0x1B4
     xmlNode*                 m_root;         // +0x1C4  parent of the emotes
 
@@ -107,7 +107,7 @@ struct pcrJunkSwingBlender {
     int32_t            m_swingIndex;  // +0x194  the next one
     int32_t            m_playerIndex; // +0x198
     float              m_waitTime;    // +0x19C  seconds until the next clip, zero or less while one runs
-    void*              m_unk1A0;      // +0x1A0
+    void*              m_reservedAfterWaitTime;  // +0x1A0  restored after loading, purpose unknown
     XmlTree            m_tree;        // +0x1A4
     xmlNode*           m_root;        // +0x1B4  parent of the swings
 
@@ -133,5 +133,3 @@ struct pcrJunkSwingBlender {
     float GetPreviousPhase() const { return HasWaited() ? m_player.m_previousPhase : 0.0f; }
 };
 
-/** Starts the face that goes with the post-point animation of a blender. @ 0x820CC490 */
-bool pcrFaceAnimBlender_StartPostPoint(void* playerState);

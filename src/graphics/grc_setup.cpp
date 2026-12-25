@@ -14,12 +14,12 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/grc_texture_xenon.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_base.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/rage_string.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0  debug log, empty in this build
 extern "C" void*    GetCurrentThreadId(void);                 // @ 0x82566B78 (was _crt_tls_fiber_setup)  in fact GetCurrentThreadId
 
 
@@ -40,8 +40,8 @@ grcSetup::grcSetup()
       m_bShowsTimes(PARAM_frametime.IsSet()) {
     // The original leaves the rest of the three texts as it was.
     memcpy(m_screenshotName, "c:/Screenshot", 14);
-    memcpy(m_unk14C, "Unknown", 8);
-    memcpy(m_unk18C, "Unknown", 8);
+    memcpy(m_reservedText, "Unknown", 8);
+    memcpy(m_secondReservedText, "Unknown", 8);
 }
 
 /** grcSetup::Init @ 0x8215CE30 | size: 0xC0 */

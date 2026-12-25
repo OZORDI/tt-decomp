@@ -11,14 +11,13 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_load.hpp"
 #include "ph_heap.hpp"
+#include "rage/rage_string.h"
 
 #include <cfloat>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 
-extern "C" void rage_free(void* block);                      // operator delete @ 0x820C00C0
-extern "C" int _stricmp(const char* a, const char* b);       // @ 0x82433A40
 extern "C" uint32_t g_pCurveManager;       // object that owns all curves, may be null  @ 0x8260666C
 
 namespace {
@@ -129,8 +128,8 @@ void phBoundRibbon::SetMaterial(uint32_t materialId) {
 
 // ── Curves ──────────────────────────────────────────────────────────────────
 
-void phBoundRibbon::EvaluateCurve(int curve, phVec4* outPoint, int unk, float t, phVec4* outTangent) const {
-    GetCurve(curve)->EvaluateDerivative(reinterpret_cast<Vector3*>(outPoint), unk, t,
+void phBoundRibbon::EvaluateCurve(int curve, phVec4* outPoint, int unused, float t, phVec4* outTangent) const {
+    GetCurve(curve)->EvaluateDerivative(reinterpret_cast<Vector3*>(outPoint), unused, t,
                                         reinterpret_cast<Vector3*>(outTangent), nullptr);
 }
 
@@ -185,7 +184,7 @@ void cvCurve_Load(cvCurve<Vector3>* curve, void* tokenizer) {
         curve->m_points = nullptr;
     }
     curve->m_pointCount = 0;
-    curve->vfn_6();
+    curve->BeforeLoadPoints();
     if (curve->m_pointCapacity == 0) {
         AllocatePoints(curve, count);
     }
@@ -361,7 +360,7 @@ void phBoundRibbon::CalculateExtents() {
                     &m_boxMax);
     SetCentroidOffset(&center);
     m_radiusAboutOrigin =
-        sqrtf(phDot3(m_centroidOffset, m_centroidOffset)) + m_radiusAboutCentroid;
+        phLengthFromSquare(phDot3(m_centroidOffset, m_centroidOffset)) + m_radiusAboutCentroid;
 
     m_levelCount = 0;
     while ((1 << m_levelCount) < m_pointsPerCurve * 4 - 4) {

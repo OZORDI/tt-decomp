@@ -44,12 +44,12 @@ public:
     bool     m_isStopRequested = false;      // +0x05
     bool     m_isStopped = false;            // +0x06
     int32_t  m_stackSize = 0x20000;          // +0x08
-    void*    m_unk0C = nullptr;              // +0x0C  freed at the end, but never set
+    void*    m_pReservedMemory = nullptr;    // +0x0C  freed at the end, but never set
     void*    m_hLock;                        // +0x10  semaphore for the three flags
     void*    m_hStart;                       // +0x14  semaphore, taken for each round of the loop
 
 private:
-    static int ThreadMain(void* thread);     // @ 0x823D1320
+    static void ThreadMain(void* thread);    // @ 0x823D1320
     void Run();                              // @ 0x823D1448
     bool ReadFlag(const bool& flag) const;   // inlined in the original
     void WriteFlag(bool& flag);              // inlined in the original
@@ -113,10 +113,10 @@ public:
     int32_t                     m_clientIndex = kNoClient;  // +0x24
     NetLoadingThread            m_loadingThread;            // +0x28
     int32_t                     m_loadingState = 0;         // +0x40
-    float                       m_unk44;                    // +0x44
-    float                       m_unk48 = 200.0f;           // +0x48
+    float                       m_reservedAfterLoadingState;  // +0x44  width of the screen - 200, purpose unknown
+    float                       m_reservedBeforeSpectatorFlag = 200.0f;  // +0x48  purpose unknown
     bool                        m_isSpectatorLoading = false;   // +0x4C
-    void*                       m_pUnk50 = nullptr;         // +0x50  one byte, allocated by Init
+    void*                       m_pReservedByte = nullptr;  // +0x50  one byte, allocated by Init
 
 private:
     static void OnClientActive(PongNet* net, LogicNetworkClient* client);   // @ 0x823919F8

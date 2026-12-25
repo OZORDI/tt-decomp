@@ -31,7 +31,7 @@ extern "C" {
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
 extern void* g_pIntensityMgr;                   // @ 0x8271A308
 extern void* g_pPlayerMgr;                      // @ 0x82606430
-bool Float_Approach(float* pValue, float target, float rate, float timeStep);       // @ 0x820C99B0 (was pongPlayer_99B0_g)  approaches
+bool Float_Approach(float* pValue, float target, float rate, float timeStep);       // @ 0x820C99B0  approaches
 
 static bool HasPostEffect(uint32_t effect) {
     return (static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_postEffects[g_phFrameCounter] & effect) != 0;
@@ -119,7 +119,6 @@ void pongPostEffects_EndCallback() {
 
     if (hasEffects) {
         // What is drawn on the finished picture has a camera that fits the size of the screen.
-        // 0x82226AE8 is the copy constructor of the compiler.
         cameraViewport viewport(*pongCameraMgr_GetViewport(g_pCameraMgr));
         const float scale = static_cast<float>(g_screenHeight) / static_cast<float>(pEffects->m_height);
         const float aspectRatio = viewport.GetAspectRatio();
@@ -133,7 +132,7 @@ void pongPostEffects_EndCallback() {
         g_pLightShaftMgr->Render(0);
         static constexpr int kPlayerCount = 2;
         for (int i = 0; i < kPlayerCount; ++i) {
-            const pongPlayer* const pPlayer = plrPlayerMgr::GetSlotPlayer(i);
+            const pongPlayer* const pPlayer = plrPlayerMgr::GetPlayer(i);
             if (pPlayer != nullptr && pPlayer->m_pTrails[0] != nullptr) {
                 pPlayer->m_pTrails[0]->Render(0);
             }

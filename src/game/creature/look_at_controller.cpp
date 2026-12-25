@@ -6,6 +6,7 @@
  * opponent, or, with a LookAtWanderer, at changing points around it.
  */
 
+#include "game/player/pong_blender.hpp"
 #include "creature_internal.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -14,14 +15,13 @@
 
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/player/pong_player.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
 
 #include <cmath>
 #include <new>
 
-struct pongBlender;
-int pongBlender_IsPlayingAlternative(pongBlender* blender);      // @ 0x820CD738  whether the creature walks
 
 extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
@@ -57,7 +57,7 @@ float NextRandomFraction() {
     return static_cast<float>(NextRandom() & 0x7FFFFF) * 1.1920929e-07f;  // @ 0x82079E68
 }
 
-const MatchPlayer* GetPlayer(uint32_t playerIndex) {
+const pongPlayer* GetPlayer(uint32_t playerIndex) {
     return GetMatchPlayer(playerIndex);
 }
 
@@ -65,9 +65,19 @@ const phMat44& GetBallMatrix() {
     return (*g_gameBallStatePtr)->m_matrix;
 }
 
-const phMat44& GetHeadMatrix(const MatchPlayer* player) {
+const phMat44& GetHeadMatrix(const pongPlayer* player) {
     const pongCreature* const creature = player->m_creature;
     return reinterpret_cast<const phMat44*>(creature->m_skeleton->m_boneMatrices)[creature->m_headBone->m_index];
+}
+
+/** Upright at a position. The fourth lanes of the axes stay as they are. */
+void SetPosition(phMat44* matrix, const phVec4& position) {
+    for (int32_t row = 0; row < 3; ++row) {
+        matrix->row[row].x = row == 0 ? 1.0f : 0.0f;
+        matrix->row[row].y = row == 1 ? 1.0f : 0.0f;
+        matrix->row[row].z = row == 2 ? 1.0f : 0.0f;
+    }
+    matrix->row[3] = position;
 }
 
 bool IsForPlayer(const pongMessage* message, int32_t playerIndex) {
@@ -79,7 +89,7 @@ bool IsForPlayer(const pongMessage* message, int32_t playerIndex) {
  * @ 0x820D23A8 | size: 0x264
  */
 void GetMainTarget(phMat44* out, int32_t mode, bool isBallTarget, int32_t playerIndex, bool isAllowed) {
-    const MatchPlayer* const opponent = GetPlayer(playerIndex ^ 1);
+    const pongPlayer* const opponent = GetPlayer(playerIndex ^ 1);
     if (!isAllowed) {
         if (isBallTarget) {
             *out = GetBallMatrix();
@@ -92,13 +102,13 @@ void GetMainTarget(phMat44* out, int32_t mode, bool isBallTarget, int32_t player
     }
 
     if (mode == LookAtWanderer::MODE_POINT) {
-        *out = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, g_lookAtPoint}};
+        SetPosition(out, g_lookAtPoint);
     } else if (mode == LookAtWanderer::MODE_MAIN_TARGET && isBallTarget) {
         *out = GetBallMatrix();
     } else if (opponent != nullptr) {
         *out = GetHeadMatrix(opponent);
     } else {
-        *out = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {0.0f, 1.5f, 0.0f}}};
+        SetPosition(out, {0.0f, 1.5f, 0.0f, 0.0f});
     }
 }
 
@@ -226,15 +236,15 @@ void LookAtReactions::Update(pongLookAtController* controller) {
         g_lookAtPointPlayer = static_cast<int32_t>(NextRandom() & 0x7FFFFFFF) % 2;
     }
 
-    const MatchPlayer* const player = GetPlayer(m_playerIndex);
+    const pongPlayer* const player = GetPlayer(m_playerIndex);
     const bool isWalking =
         player != nullptr && player->m_creature != nullptr &&
-        (pongBlender_IsPlayingAlternative(static_cast<pongBlender*>(player->m_creature->m_blender)) & 0xFF) != 0;
+        player->m_creature->m_blender->IsPlayingAlternative();
 
     switch (m_mode) {
     case MODE_OPPONENT:
         if (controller->m_wanderer == nullptr) {
-            if (const MatchPlayer* const opponent = GetPlayer(m_playerIndex ^ 1)) {
+            if (const pongPlayer* const opponent = GetPlayer(m_playerIndex ^ 1)) {
                 controller->m_target.m_position = GetHeadMatrix(opponent).row[3];
                 controller->m_target.m_isNew = true;
             }
@@ -291,7 +301,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
 
     case msgGame::kEnterPreServe:
         m_isServing =
-            reinterpret_cast<const uint8_t*>(GetPlayer(m_playerIndex)->m_creature->m_blender)[0x13] != 0;    // see pongBlender_PrepareServe
+            GetPlayer(m_playerIndex)->m_creature->m_blender->m_isInServeMode != 0;
         if (!driver->IsActive()) {
             driver->Start(true);
             m_mode = MODE_OPPONENT;

@@ -26,10 +26,10 @@ public:
     virtual ~phInstBehavior() = default;                                                   // [0] @ 0x82382560
 
     virtual void Reset() = 0;                                                              // [1]
-    virtual bool vfn_2() = 0;                                                              // [2]
+    virtual bool GetReservedAfterReset() = 0;                                              // [2] true in all four classes, purpose unknown
     /** Whether an instance without a collider that is awake stays where it is. */
     virtual bool IsAtRest() const { return false; }                                        // [3] shared
-    virtual void vfn_4() {}                                                                // [4] shared
+    virtual void OnReservedBeforeUpdate() {}                                               // [4] shared; no caller found, purpose unknown
     virtual void Update(float timeStep) = 0;                                               // [5]
     /** Whether the simulator shall handle the impacts of the instance. The other instance can have a behavior too. */
     virtual bool AcceptsImpacts(phImpactList* impacts, phInstBehavior* other) = 0;         // [6]

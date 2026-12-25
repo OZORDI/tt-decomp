@@ -89,7 +89,7 @@ pongDrawable::pongDrawable(const rage::ResourceMap& map)
         RestoreCrowdSlots(map, list);
         if (list != nullptr) {
             for (CrowdSlot* slot = list->m_pFirst; slot != nullptr; slot = slot->m_pNext) {
-                slot->m_unk04 = static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale;
+                slot->m_randomValue = static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale;
             }
         }
     }

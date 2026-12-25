@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/fiDevice.hpp"
 #include "rage/endian.hpp"
 
@@ -10,8 +11,6 @@
 #include <cstring>
 
 #include "../memory/alternate_allocator.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // empty in this build @ 0x8240E6D0
 
 fiDeviceLocal  g_deviceLocal;       // @ 0x825D0070
 fiDeviceMemory g_deviceMemory;      // @ 0x825D0074

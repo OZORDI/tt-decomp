@@ -94,10 +94,10 @@ public:
     bool                 m_isBeforeGame = false;      // +0x56
     bool                 m_isPostMatchUi = false;     // +0x57
     bool                 m_isTimeWarp = false;        // +0x58  slow motion
-    bool                 m_unk59 = false;             // +0x59
-    int32_t              m_unk5C = 0;                 // +0x5C
-    float                m_unk60 = 0.0f;              // +0x60
-    uint32_t             m_unk64 = 0x21;              // +0x64  sent to the driver with command 0x1014
+    bool                 m_isTimeWarpWithoutCinematic = false;  // +0x59  set with m_isTimeWarp; no reader found
+    int32_t              m_reservedAfterTimeWarp = 0;  // +0x5C  purpose unknown
+    float                m_reservedBeforeDriverValue = 0.0f;  // +0x60  purpose unknown
+    uint32_t             m_reservedDriverValue = 0x21;  // +0x64  sent to the driver with command 0x1014
     audMsgSink*          m_pMessageSink = nullptr;    // +0x68
     int32_t              m_numStaticBanks = 0;        // +0x6C
     int32_t              m_numDynamicBanks = 0;       // +0x70

@@ -171,29 +171,28 @@ void ph_BuildRotationMatrixZ(void* outMatrix, float angle) {
     m[10] = 1.0f;
 }
 
-// Writes `row` expressed in the axes held by the first three rows of `basis`.
-// The fourth lane receives what outRow[0] held before the write.
-static void WriteRowInBasis(float* outRow, const float* row, const float* basis) {
-    const float previousX = outRow[0];
-    const float x = row[0];
-    const float y = row[1];
-    const float z = row[2];
-
-    outRow[0] = x * basis[0] + y * basis[1] + z * basis[2];
-    outRow[1] = x * basis[4] + y * basis[5] + z * basis[6];
-    outRow[2] = x * basis[8] + y * basis[9] + z * basis[10];
-    outRow[3] = previousX;
+/** `row` in the axes that the first three rows of `basis` hold. The vector code leaves the old x of the result in w. */
+static phVec4 InBasis(const phVec4& row, const phVec4* basis, const phVec4& result) {
+    return {phSumProducts(row, basis[0].x, basis[0].y, basis[0].z),
+            phSumProducts(row, basis[1].x, basis[1].y, basis[1].z),
+            phSumProducts(row, basis[2].x, basis[2].y, basis[2].z), result.x};
 }
 
 /**
  * phMatrix33TransposeMultiply @ 0x82296D20 | size: 0x94
  *
- * out = a * transpose(b) for the 3x3 parts of two matrices.
+ * out = a * transpose(b) for the 3x3 parts of two matrices. `out` may be one of them.
  */
 void phMatrix33TransposeMultiply(float* out, const float* a, const float* b) {
-    for (int row = 0; row < 3; row++) {
-        WriteRowInBasis(out + row * 4, a + row * 4, b);
-    }
+    const phVec4* row = reinterpret_cast<const phVec4*>(a);
+    const phVec4* basis = reinterpret_cast<const phVec4*>(b);
+    phVec4* result = reinterpret_cast<phVec4*>(out);
+    const phVec4 x = InBasis(row[0], basis, result[0]);
+    const phVec4 y = InBasis(row[1], basis, result[1]);
+    const phVec4 z = InBasis(row[2], basis, result[2]);
+    result[0] = x;
+    result[1] = y;
+    result[2] = z;
 }
 
 /**
@@ -204,16 +203,16 @@ void phMatrix33TransposeMultiply(float* out, const float* a, const float* b) {
  * position.
  */
 void phMatrix34TransposeMultiply(float* matrix, const float* parent) {
-    const float offset[3] = {
-        matrix[12] - parent[12],
-        matrix[13] - parent[13],
-        matrix[14] - parent[14],
-    };
-
-    for (int row = 0; row < 3; row++) {
-        WriteRowInBasis(matrix + row * 4, matrix + row * 4, parent);
-    }
-    WriteRowInBasis(matrix + 12, offset, parent);
+    phVec4* row = reinterpret_cast<phVec4*>(matrix);
+    const phVec4* basis = reinterpret_cast<const phVec4*>(parent);
+    const phVec4 x = InBasis(row[0], basis, row[0]);
+    const phVec4 y = InBasis(row[1], basis, row[1]);
+    const phVec4 z = InBasis(row[2], basis, row[2]);
+    const phVec4 position = InBasis(row[3] - basis[3], basis, row[3]);
+    row[0] = x;
+    row[1] = y;
+    row[2] = z;
+    row[3] = position;
 }
 
 /**
@@ -222,16 +221,17 @@ void phMatrix34TransposeMultiply(float* matrix, const float* parent) {
  * Out-of-place version of phMatrix34TransposeMultiply.
  */
 void phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent) {
-    const float offset[3] = {
-        matrix[12] - parent[12],
-        matrix[13] - parent[13],
-        matrix[14] - parent[14],
-    };
-
-    for (int row = 0; row < 3; row++) {
-        WriteRowInBasis(out + row * 4, matrix + row * 4, parent);
-    }
-    WriteRowInBasis(out + 12, offset, parent);
+    const phVec4* row = reinterpret_cast<const phVec4*>(matrix);
+    const phVec4* basis = reinterpret_cast<const phVec4*>(parent);
+    phVec4* result = reinterpret_cast<phVec4*>(out);
+    const phVec4 x = InBasis(row[0], basis, result[0]);
+    const phVec4 y = InBasis(row[1], basis, result[1]);
+    const phVec4 z = InBasis(row[2], basis, result[2]);
+    const phVec4 position = InBasis(row[3] - basis[3], basis, result[3]);
+    result[0] = x;
+    result[1] = y;
+    result[2] = z;
+    result[3] = position;
 }
 
 /**
@@ -240,20 +240,15 @@ void phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* 
  * out = a * b for the 3x3 parts. `out` may be one of the operands.
  */
 void phMatrix33_Multiply(float* out, const float* a, const float* b) {
-    float product[3][3];
-    for (int row = 0; row < 3; row++) {
-        for (int column = 0; column < 3; column++) {
-            product[row][column] = a[row * 4] * b[column] + a[row * 4 + 1] * b[4 + column] +
-                                   a[row * 4 + 2] * b[8 + column];
-        }
-    }
-    for (int row = 0; row < 3; row++) {
-        float* outRow = out + row * 4;
-        outRow[3] = outRow[0];
-        outRow[0] = product[row][0];
-        outRow[1] = product[row][1];
-        outRow[2] = product[row][2];
-    }
+    const phVec4* row = reinterpret_cast<const phVec4*>(a);
+    phVec4* result = reinterpret_cast<phVec4*>(out);
+    const phVec4 columns[3] = {{b[0], b[4], b[8], 0.0f}, {b[1], b[5], b[9], 0.0f}, {b[2], b[6], b[10], 0.0f}};
+    const phVec4 x = InBasis(row[0], columns, result[0]);
+    const phVec4 y = InBasis(row[1], columns, result[1]);
+    const phVec4 z = InBasis(row[2], columns, result[2]);
+    result[0] = x;
+    result[1] = y;
+    result[2] = z;
 }
 
 /**

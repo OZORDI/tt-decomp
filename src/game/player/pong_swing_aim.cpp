@@ -64,7 +64,7 @@ float DistanceOutside(float value, float low, float high, bool isMirrored) {
 }  // namespace
 
 /**
- * pongSwingTracker::UpdateAim @ 0x8219EF38 | size: 0x364 (was pongPlayer_EF38_g)
+ * pongSwingTracker::UpdateAim @ 0x8219EF38 | size: 0x364
  *
  * Lets the two values at +4 and +8 run after the direction of the stick. The
  * weaker axis is scaled by the slope of the stick, and near the edge that the
@@ -148,7 +148,7 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
 }
 
 /**
- * pongSwingTracker::UpdateGridAim @ 0x8219E830 | size: 0x654 (was phBoundCapsule_E830_g)
+ * pongSwingTracker::UpdateGridAim @ 0x8219E830 | size: 0x654
  *
  * The aim with a target grid: the direction of the stick chooses the cell and
  * moves the grid. A target close to the edge of the table, or outside of it,
@@ -240,7 +240,7 @@ void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
 }
 
 /**
- * pongSwingTracker::ApplyAim @ 0x8219F2A0 | size: 0x50C (was pongPlayer_F2A0_g)
+ * pongSwingTracker::ApplyAim @ 0x8219F2A0 | size: 0x50C
  *
  * Sets the target of the shot from the aim. The first call for a shot takes
  * the place of the player into account. A serve from beside the table cannot
@@ -314,7 +314,7 @@ void pongSwingTracker::ApplyAim(const float* playerPosition) {
 }
 
 /**
- * pongSwingTracker::AddAimError @ 0x8219F7B0 | size: 0x20C (was pongPlayer_F7B0_g)
+ * pongSwingTracker::AddAimError @ 0x8219F7B0 | size: 0x20C
  *
  * Puts the target of a computer player off by a random distance; the less
  * accurate the player, the further. The distance is the same on both axes.
@@ -339,14 +339,14 @@ void pongSwingTracker::AddAimError() {
         shot->UpdateWorldTarget(0);
 }
 
-/** pongSwingTracker::MoveBySpin @ 0x8219EE88 | size: 0xB0 (was game_EE88) */
+/** pongSwingTracker::MoveBySpin @ 0x8219EE88 | size: 0xB0 */
 void pongSwingTracker::MoveBySpin(int /*unused*/, float left, float right, float up, float down) {
     const bool isComputer = IsComputerControlled(m_pOwner);
     m_gridB.MoveTargetOffset(left, right, up, down, isComputer, IsInServeMode(m_pOwner));
 }
 
 /**
- * pongSwingGrid::MoveTargetOffset @ 0x8219D0F0 | size: 0x1B8 (was game_D0F0)
+ * pongSwingGrid::MoveTargetOffset @ 0x8219D0F0 | size: 0x1B8
  *
  * Moves the target within its cell while spin buttons are pressed. The offset
  * may get larger the longer that goes on.
@@ -379,7 +379,7 @@ void pongSwingGrid::MoveTargetOffset(float left, float right, float up, float do
 }
 
 /**
- * pongSwingGrid::LimitTargetOffset @ 0x8219D2A8 | size: 0x2AC (was pongPlayer_D2A8_fw)
+ * pongSwingGrid::LimitTargetOffset @ 0x8219D2A8 | size: 0x2AC
  *
  * Shortens the offset of the target so that it stays in the selected cell.
  */
@@ -396,7 +396,7 @@ void pongSwingGrid::LimitTargetOffset() {
 }
 
 /**
- * pongSwingGrid::MoveByStick @ 0x8219D8E8 | size: 0x530 (was pongPlayer_D8E8_g)
+ * pongSwingGrid::MoveByStick @ 0x8219D8E8 | size: 0x530
  *
  * Moves the grid in the direction of the stick. The step grows while the stick
  * is held; `resistance` is taken off it once the target is outside of the table.
@@ -422,13 +422,13 @@ void pongSwingGrid::MoveByStick(const vec3* kick, int32_t direction, const vec3*
             m_stickOffset.x = m_lastStickOffset.x + way.x * m_stickStep;
             m_stickOffset.y = m_lastStickOffset.y + way.y * m_stickStep;
             m_stickOffset.z = m_lastStickOffset.z + way.z * m_stickStep;
-            m_stickOffset._pad = m_lastStickOffset._pad + way._pad * m_stickStep;
+            m_stickOffset.w = m_lastStickOffset.w + way.w * m_stickStep;
         }
     }
 
     InitializeEdges(3, 3, m_mode, 0);
     InitializeCells(3, 3, m_mode);
-    m_offset = { kick->x + m_stickOffset.x, kick->y + m_stickOffset.y, kick->z + m_stickOffset.z, kick->_pad + m_stickOffset._pad };
+    m_offset = { kick->x + m_stickOffset.x, kick->y + m_stickOffset.y, kick->z + m_stickOffset.z, kick->w + m_stickOffset.w };
     // abs() is taken of the comparison in the original, so only the positive side is checked.
     if (m_offset.x > 1.0f || m_offset.z > 1.25f)
         m_stickOffset = m_lastStickOffset;
@@ -440,7 +440,7 @@ void pongSwingGrid::MoveByStick(const vec3* kick, int32_t direction, const vec3*
 }
 
 /**
- * pongSwingGrid::IsDirectionOutward @ 0x8219D630 | size: 0x2B8 (was pongPlayer_D630_w)
+ * pongSwingGrid::IsDirectionOutward @ 0x8219D630 | size: 0x2B8
  *
  * Whether a direction leads away from the middle of the table at the target,
  * seen from the side that the grid is for.
@@ -456,7 +456,7 @@ bool pongSwingGrid::IsDirectionOutward(int32_t direction) {
 }
 
 /**
- * pongSwingGrid::UpdatePitchOffset @ 0x8219DE18 | size: 0x120 (was pongPlayer_DE18_wrh)
+ * pongSwingGrid::UpdatePitchOffset @ 0x8219DE18 | size: 0x120
  *
  * A kick to the end of the table makes the shot flatter; the grid offset is
  * added to it.
@@ -482,7 +482,7 @@ void pongSwingGrid::UpdatePitchOffset(const vec3* kick, const vec3* offset, uint
 }
 
 /**
- * pongPlayer_GetAimDirection @ 0x82191F28 | size: 0x1CC (was phBoundCapsule_1F28_g)
+ * pongPlayer_GetAimDirection @ 0x82191F28 | size: 0x1CC
  *
  * Which of eight directions the left stick of a person points at: 1 up, then
  * clockwise to 8, 0 while it is not pressed far enough. The computer answers
@@ -513,7 +513,7 @@ int32_t pongPlayer_GetAimDirection(pongPlayer* player) {
     return static_cast<const aiPlayer*>(player->m_pActionState)->m_aimDirection;
 }
 
-/** pongPlayer_GetAimStrength @ 0x821920F8 | size: 0xD4 (was phBoundCapsule_20F8_g). How far the stick is pressed. */
+/** pongPlayer_GetAimStrength @ 0x821920F8 | size: 0xD4. How far the stick is pressed. */
 float pongPlayer_GetAimStrength(pongPlayer* player) {
     const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
     if (controlMode == gdGameData::CONTROL_HUMAN && !pongPlayer_IsInAIBattle(player)) {

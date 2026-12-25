@@ -3,9 +3,8 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "aud_voice.hpp"
+#include "rage/debug_log.h"
 #include "rage/rage_string.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0, empty in this build
 
 namespace rage {
 

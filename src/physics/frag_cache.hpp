@@ -45,7 +45,7 @@ struct fragCollision {
 /** A group that would break off, 0xFF for the whole object, and scratch memory. */
 struct fragBreak {
     uint8_t m_group;            // +0x00
-    uint8_t m_pad01[3];         // +0x01
+    uint8_t m_paddingAfterGroup[3];         // +0x01
     float   m_groupForces[63];  // +0x04  the callers have 0x200 bytes, twice of this
 };
 
@@ -61,19 +61,19 @@ struct fragInst : phInstBreakable {
     uint32_t m_pCacheEntry;   // +0x54
     fragListLinks m_links;    // +0x58  in the list of the type's holder
     float    m_damageHealth;  // +0x60  without a cache entry; not above 0 when damaged
-    uint8_t  m_pad64[0x0C];   // +0x64
+    uint8_t  m_paddingAfterDamageHealth[0x0C];   // +0x64
     phVec4   m_viewCenter;    // +0x70  sphere that is compared with the view
     float    m_viewRadius;    // +0x80
-    uint8_t  m_unk84[0x0C];   // +0x84
+    uint8_t  m_paddingAfterViewRadius[0x0C];   // +0x84
     uint32_t m_pType;         // +0x90  fragType
     uint32_t m_pTypeStub;     // +0x94  if set, the type at its +0x18 counts instead
     uint32_t m_cacheKey;      // +0x98  of the instance in fragCache::m_pMap
-    uint8_t  m_unk9C[4];      // +0x9C
+    uint8_t  m_paddingAfterCacheKey[4];      // +0x9C
     uint32_t m_packedEulers;  // +0xA0  at the start, see fragPackEulers
-    uint8_t  m_padA4[0x0C];   // +0xA4
+    uint8_t  m_paddingAfterPackedEulers[0x0C];   // +0xA4
     phVec4   m_startPosition; // +0xB0
     uint32_t m_userData;       // +0xC0  what the manager returned for the instance
-    uint8_t  m_padC4[0x0C];   // +0xC4
+    uint8_t  m_paddingAfterUserData[0x0C];   // +0xC4
 
     fragListLinks* GetLinks() { return &m_links; }
 
@@ -85,7 +85,7 @@ struct fragInst : phInstBreakable {
     void Reset();                                                                    // @ 0x8211F060
     void SetLinksFromPose();                                                         // @ 0x8211FCD0
     int32_t GetType() const override { return 3; }                                   // [1]  shared
-    bool vfn_7() const override { return true; }                                     // [7]  shared
+    bool IsFragInst() const override { return true; }                                // [7]  shared
     bool CanBreak(bool isHit) const override;                                        // [8]  @ 0x8211EC48
     void ApplyForce(const phVec4* force, const phVec4* position, int32_t part) override;  // [11] @ 0x821210A8
     /** Marks the cache entry as used in this frame. */
@@ -94,7 +94,7 @@ struct fragInst : phInstBreakable {
     // frag_inst_activate.cpp
     phInst* PrepareForActivation(uint32_t* outCollider, const phImpactList* impacts, const phImpact* impact,
                                  const phContact* contacts) override;                // [30] @ 0x82120120
-    virtual bool vfn_39() const { return false; }                                    // [39] shared
+    virtual bool GetReservedBeforeActivate() const { return false; }                 // [39] shared; no caller found, purpose unknown
     virtual void Activate(phSimulator* simulator);                                   // [40] @ 0x82121088
     /** Puts the instance into the world. */
     virtual bool Add(bool checkMap);                                                 // [41] @ 0x8211D0E0
@@ -102,19 +102,19 @@ struct fragInst : phInstBreakable {
     virtual fragCacheEntry* PutIntoCache();                                          // [43] @ 0x8211EFC0
     /** The cache does not take the entry away from such an instance. */
     virtual bool NeedsCacheEntry() const;                                            // [44] @ 0x821212B0
-    /** Unknown; there is only an articulated body if it returns -1. */
-    virtual int32_t vfn_45() const { return -1; }                                    // [45] shared
+    /** Always -1 in the game. For any other value CreateArticulatedBody, its only known caller, makes no body. */
+    virtual int32_t GetArticulationBlocker() const { return -1; }                    // [45] shared; named by its use
     virtual void HasMoved();                                                         // [46] @ 0x82121530
     /** Sets the matrices of the parts in the cache from the skeleton. */
     virtual void PlaceParts();                                                       // [47] @ 0x8211FAC8
     virtual void AddToLevel();                                                       // [48] @ 0x82121138
-    virtual void vfn_49() {}                                                         // [49] shared
-    virtual void vfn_50() {}                                                         // [50] shared
+    virtual void OnReservedAfterAddToLevel() {}                                      // [49] shared; no caller found, purpose unknown
+    virtual void OnReservedBeforeReset() {}                                          // [50] shared; no caller found, purpose unknown
     /** When it loses its cache entry, before it gets the archetype of its type back. */
     virtual void BeforeReset() {}                                                    // [51] shared
     virtual void AfterReset();                                                       // [52] @ 0x82121488
     virtual fragSkeletonLayout* GetSkeleton() const;                                 // [53] @ 0x821214E0
-    virtual void vfn_54() {}                                                         // [54] shared
+    virtual void OnReservedBeforeBreak() {}                                          // [54] shared; no caller found, purpose unknown
     /** Parts broke off; they belong to the other instance now. */
     virtual void OnBreak(const uint32_t* /*childBits*/, fragInst* /*parts*/) {}      // [55] shared
     virtual void OnCollision(const fragCollision* collision);                        // [56] @ 0x8211E3F0
@@ -144,9 +144,9 @@ static_assert(sizeof(void*) != 4 || sizeof(fragInst) == 0xD0, "fragInst");
 
 /** rage::fragTypeStub, which stands for a type that may not be loaded; only what is used here. */
 struct fragTypeStubLayout {
-    uint8_t  m_unk00[0x18];              // +0x00
+    uint8_t  m_skippedBeforeType[0x18];              // +0x00  not described here
     uint32_t m_pType;                    // +0x18  fragType
-    uint8_t  m_unk1C[0x20];              // +0x1C
+    uint8_t  m_skippedBeforeInstances[0x20];              // +0x1C  not described here
     fragList<fragInst> m_instances;  // +0x3C
 };
 
@@ -157,7 +157,7 @@ struct fragState {
     uint32_t m_pMissingChildren;      // +0x08  BitSetLayout
     uint32_t m_pMatrices;             // +0x0C  phMat44 per child, in the object
     uint32_t m_pLastMatrices;         // +0x10  one step before
-    uint32_t m_pUnkMatrices[2];       // +0x14  phMat44 per child, for some types
+    uint32_t m_pReservedMatrices[2];  // +0x14  phMat44 per child, for some types, purpose unknown
     uint32_t m_pSkeleton;             // +0x1C  AnimSkeleton
     uint32_t m_pBody;                 // +0x20  phArticulatedBody
     uint32_t m_pCollider;             // +0x24  phArticulatedCollider
@@ -185,11 +185,11 @@ struct fragBoneLayout {
         kLimitsZ     = 1 << 6,
     };
 
-    uint32_t m_unk00;        // +0x00
+    uint32_t m_pName;        // +0x00
     uint32_t m_flags;        // +0x04
-    uint8_t m_unk08[0x48];   // +0x08
+    uint8_t m_skippedBeforeRestPosition[0x48];   // +0x08  not described here
     phVec4  m_restPosition;  // +0x50
-    uint8_t m_unk60[0x40];   // +0x60
+    uint8_t m_skippedBeforeLowEulers[0x40];   // +0x60  not described here
     phVec4  m_lowEulers;     // +0xA0
     phVec4  m_highEulers;    // +0xB0
 };
@@ -200,11 +200,11 @@ struct fragSkeletonLayout {
     static constexpr uint32_t kSize = 0x28;
     static constexpr uint32_t kLocalBoneSize = 0x50;
 
-    uint32_t m_unk00;           // +0x00
+    uint32_t m_reservedAtStart;           // +0x00  purpose unknown
     uint32_t m_pData;           // +0x04  AnimSkeletonData
     uint32_t m_pRootTransform;  // +0x08  phMat44
     uint32_t m_pLocalBones;     // +0x0C  each starts with its matrix
-    uint32_t m_unk10;           // +0x10
+    uint32_t m_skippedBeforeBoneMatrices;           // +0x10  not described here
     uint32_t m_pBoneMatrices;   // +0x14  phMat44[]
 
     // Of the data
@@ -228,17 +228,17 @@ struct fragCacheEntry {
     fragList<fragPage> m_pages;            // +0x000
     uint32_t        m_lastFrame;           // +0x00C  in which it was given out
     uint32_t        m_flags;               // +0x010
-    uint8_t         m_pad014[0x0C];        // +0x014
+    uint8_t         m_paddingAfterFlags[0x0C];        // +0x014
     phArchetypeDamp m_archetype;           // +0x020
     fragInst  m_ownInst;             // +0x0E0  for parts that have broken off
     uint32_t        m_pBound;              // +0x1B0  phBoundComposite
     uint32_t        m_pInst;               // +0x1B4  the user, fragInst; can be m_ownInst
     uint32_t        m_pPose;               // +0x1B8  arguments of Create, kept if there is no type yet
     uint16_t        m_group;               // +0x1BC
-    uint8_t         m_pad1BE[2];           // +0x1BE
+    uint8_t         m_paddingAfterGroup[2];           // +0x1BE
     fragListLinks   m_links;               // +0x1C0  in the cache
     fragState       m_state;               // +0x1C8
-    uint8_t         m_pad204[0x0C];        // +0x204
+    uint8_t         m_paddingAfterState[0x0C];        // +0x204
 
     fragCacheEntry();  // @ 0x82126F60
 

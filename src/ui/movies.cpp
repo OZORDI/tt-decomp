@@ -10,15 +10,14 @@
 #include "game/data/xml_node_types.hpp"
 #include "game/match/render_thread.hpp"
 #include "game/screen_capture.hpp"
-#include "graphics/host_window.hpp"
+#include "graphics/draw_frames.h"
+#include "platform/host_window.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
-extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 extern void* g_movieTypeFieldType;              // @ 0x825D1C38
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 pongMovieMgr* g_pMovieMgr = nullptr;            // @ 0x8271A81C
 float g_movieBlur = 0.0f;                   // @ 0x82606620  for the frame that is being drawn

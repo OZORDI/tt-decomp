@@ -24,6 +24,7 @@
 #include "physics/ph_world.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/rage_allocator.h"
 #include "rage/rmcore/rmc_drawable.hpp"
 
 extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
@@ -34,7 +35,6 @@ bool g_wasNetHit = false;                           // @ 0x8271A7F4  a hit was r
 extern vec3 g_lastNetHitVelocity;                   // @ 0x82619D00  velocity of the last hit on the net; only written
 extern float g_blendCurveOffset;                    // @ 0x825C8078  0.01
 
-extern "C" void rage_free(void* memory);            // @ 0x820C00C0
 extern void clothController_MoveFixedPoints(void* controller);                  // @ 0x823D8A20
 extern void clothController_UpdateVertices(void* controller);                   // @ 0x823D8910
 
@@ -73,7 +73,7 @@ const phMat44& GetMatrix(const pongBallInstance& ball) {
 }
 
 phVec4 ToVector(const vec3& v) {
-    return {v.x, v.y, v.z, v._pad};
+    return {v.x, v.y, v.z, v.w};
 }
 
 FXLConstant ToConstant(const phVec4& v) {
@@ -143,11 +143,11 @@ void PlaceCloth(uint32_t& cloth, const rage::ResourceMap& map) {
 /** lvlTable::lvlTable @ 0x82243A68 | size: 0x2E0 (was ke_3A68) */
 lvlTable::lvlTable(const rage::ResourceMap& map)
     : sgPhysicalObject(map), m_hitPosition(m_hitPosition), m_hitVelocity(m_hitVelocity), m_strength(m_strength),
-      m_timeSinceHit(m_timeSinceHit), m_unkA8(m_unkA8), m_penetrationVar(m_penetrationVar), m_centerVar(m_centerVar),
-      m_impactVectorVar(m_impactVectorVar), m_impactPointVar(m_impactPointVar), m_upperLeftVar(m_upperLeftVar),
+      m_timeSinceHit(m_timeSinceHit), m_reserved(m_reserved), m_penetrationVar(m_penetrationVar),
+      m_centerVar(m_centerVar), m_impactVectorVar(m_impactVectorVar), m_impactPointVar(m_impactPointVar), m_upperLeftVar(m_upperLeftVar),
       m_lowerRightVar(m_lowerRightVar), m_positiveRangeVar(m_positiveRangeVar),
       m_negativeRangeVar(m_negativeRangeVar), m_sizeVar(m_sizeVar), m_constraintsVar(m_constraintsVar),
-      m_penetration(m_penetration), m_unkD8(m_unkD8), m_pCloths{m_pCloths[0], m_pCloths[1], m_pCloths[2]},
+      m_penetration(m_penetration), m_wasHit(m_wasHit), m_pCloths{m_pCloths[0], m_pCloths[1], m_pCloths[2]},
       m_usesClothNet(m_usesClothNet), m_instances(m_instances), m_colliders(m_colliders),
       m_pSphereCollider(m_pSphereCollider), m_pSphereInstance(m_pSphereInstance), m_pSphereBound(m_pSphereBound),
       m_pSphereArchetype(m_pSphereArchetype) {
@@ -272,7 +272,7 @@ void lvlTable::HitNet(float timeUntilHit, const vec3& position, const vec3& velo
         Replay().RecordNetSample(&secondSample);
     }
     m_penetration = 0.0f;
-    m_unkD8       = 1;
+    m_wasHit      = 1;
 }
 
 /** lvlTable::Update @ 0x822421A0 | size: 0x1100 */

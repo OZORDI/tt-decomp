@@ -28,7 +28,7 @@ struct fxLightProjection {
     rage::cmVec4   m_target;            // +0x10
     rage::cmVec4   m_up;                // +0x20  not used: up is always the z axis
     float          m_fieldOfView;       // +0x30  vertical, radians
-    float          m_unk34[15];         // +0x34
+    float          m_reservedAfterFieldOfView[15];  // +0x34  not used, purpose unknown
     cameraMatrix44 m_lightToWorld;      // +0x70
     cameraMatrix44 m_projection;        // +0xB0
 };
@@ -45,17 +45,17 @@ public:
 
     enum { kCornerCount = 4, kSideCount = 6 };
 
-    uint32_t          m_unk04[3];           // +0x004
+    uint32_t          m_reservedAtStart[3]; // +0x004  not used, purpose unknown
     rmcDrawable*      m_pPlanes;            // +0x010  "props/light_shaft"
     rmcDrawable*      m_pSinglePlane;       // +0x014  "props/light_shaft_single"
     fxLightProjection m_projection;         // +0x020
-    float             m_unk110[4];          // +0x110
-    float             m_unk120[4];          // +0x120  a colour? not read
+    float             m_reservedAfterProjection[4];  // +0x110  not used, purpose unknown
+    float             m_reservedBeforeWorld[4];  // +0x120  0.75, 0.75, 1, 0.3; not read, purpose unknown
     rage::cmMatrix34  m_world;              // +0x130  of the lamp; it shines along the third axis
     rage::cmVec4      m_boundsMin;          // +0x170  of the beam, in the space of the camera
     rage::cmVec4      m_boundsMax;          // +0x180
     rage::cmVec4      m_sides[kSideCount];  // +0x190  planes: normal and distance
-    float             m_unk1F0[24];         // +0x1F0
+    float             m_reservedAfterSides[24];  // +0x1F0  not used, purpose unknown
     rage::cmVec4      m_corners[2][kCornerCount];   // +0x250  the ends of the beam: at the lamp and far away
     rage::cmVec4*     m_pNearCorners;       // +0x2D0  m_corners[0]
     rage::cmVec4*     m_pFarCorners;        // +0x2D4  m_corners[1]
@@ -66,7 +66,7 @@ public:
     bool              m_drawsEdges;         // +0x332
     bool              m_isClipped;          // +0x333  only what is in the beam is drawn
     bool              m_isMono;             // +0x334  one colour channel after the other, each a bit further away
-    bool              m_unk335;             // +0x335
+    bool              m_reservedFlag;       // +0x335  only set to true, purpose unknown
     fxLightShaftTune* m_pTune;              // +0x338  of the level, see fxLightShaftMgr::SetLevel
     grcTexture*       m_pDustSpeck;         // +0x33C  "fx/tex/fx_dustspeck"
     grcTexture*       m_pCookies[2];        // +0x340  "fx/tex/fx_dot", "fx/tex/fx_square"

@@ -48,7 +48,7 @@ void MoveFreely(fragInst* inst) {
 // ── Forces ──────────────────────────────────────────────────────────────────
 
 /**
- * fragInst::SpreadForce @ 0x8211D4C8 (was pongCreatureInst_D4C8_v12) | size: 0x1B0
+ * fragInst::SpreadForce @ 0x8211D4C8 | size: 0x1B0
  *
  * Adds a force on a group to that of the groups in it and around it. `levels` is
  * 0 for the group that was hit, below 0 on the way in and above 0 on the way out.
@@ -87,7 +87,7 @@ void fragInst::SpreadForce(float force, float* groupForces, const fragState* sta
 }
 
 /**
- * fragInst::GetForceOnObject @ 0x8211D678 (was pongCreatureInst_D678_wrh) | size: 0xE4
+ * fragInst::GetForceOnObject @ 0x8211D678 | size: 0xE4
  *
  * What is left of a force on a group outside of all groups; 0 if one is missing.
  */
@@ -113,7 +113,7 @@ float fragInst::GetForceOnObject(float force, uint8_t group, const fragState* st
 // ── Breaking ────────────────────────────────────────────────────────────────
 
 /**
- * fragInst::BreakOff @ 0x82120A98 (was xe_0A98) | size: 0x5F0
+ * fragInst::BreakOff @ 0x82120A98 | size: 0x5F0
  *
  * Gives a group and all groups in it to a new instance. outEntries gets the new
  * entry and that of this instance; it is not set if no part would stay behind.
@@ -216,7 +216,7 @@ void fragInst::PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLa
 }
 
 /**
- * fragInst::BreakPart @ 0x82120880 (was pongCreatureInst_vfn_35) | size: 0x218 | slot 35
+ * fragInst::BreakPart @ 0x82120880 | size: 0x218 | slot 35
  *
  * Its contacts go to the instance that has the part now.
  */
@@ -253,7 +253,7 @@ void fragInst::BreakPart(const uint8_t* group) {
 }
 
 /**
- * fragInst::BreakAtImpact @ 0x82120408 (was pongCreatureInst_vfn_36) | size: 0x474 | slot 36
+ * fragInst::BreakAtImpact @ 0x82120408 | size: 0x474 | slot 36
  *
  * Takes the instance out of the list of those that can break and puts those that
  * still can back in. The impacts, one or all of the list, go to the instances

@@ -8,12 +8,11 @@
 
 #include "../memory/alternate_allocator.hpp"
 #include "rage/critical_section.hpp"
+#include "rage/debug_log.h"
 #include "rage/endian.hpp"
 #include "rage/fiDevice.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/sys_param.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // empty in this build @ 0x8240E6D0
 
 fiStreamOpenCallback g_fiStreamOpenCallback;        // @ 0x825F5CF0
 fiStreamCreateCallback g_fiStreamCreateCallback;    // @ 0x825F5CF4

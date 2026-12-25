@@ -65,10 +65,10 @@ static void VideoSampleDoneCallback(void* player) {
 // Stream outputs
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** CCalStreamOutput::GetUnk38 @ 0x82483AD8 | size: 0x48 — the caller owns the added reference. */
-int32_t CCalStreamOutput::GetUnk38(void** outObject) {
-    rage::xaudAddRefVoice(static_cast<rage::xaudVoice*>(m_pUnk38));
-    *outObject = m_pUnk38;
+/** CCalStreamOutput::GetVoice @ 0x82483AD8 | size: 0x48 — the caller owns the added reference. */
+int32_t CCalStreamOutput::GetVoice(void** outVoice) {
+    rage::xaudAddRefVoice(static_cast<rage::xaudVoice*>(m_pVoice));
+    *outVoice = m_pVoice;
     return 0;
 }
 
@@ -176,26 +176,26 @@ int32_t CCalMoviePlayer::Shutdown() {
         Stop();
         if (m_hFillAudioThread != nullptr) {
             ResumeThread(m_hFillAudioThread);
-            WaitForEvent4();
+            WaitForAudioFillParked();
         }
         if (m_hFillVideoThread != nullptr) {
             ResumeThread(m_hFillVideoThread);
-            WaitForEvent5();
+            WaitForVideoFillParked();
         }
         if (m_hRenderAudioThread != nullptr) {
             ResumeThread(m_hRenderAudioThread);
-            WaitForEvent6();
+            WaitForAudioRenderParked();
         }
         if (m_hRenderVideoThread != nullptr) {
             ResumeThread(m_hRenderVideoThread);
-            WaitForEvent7();
+            WaitForVideoRenderParked();
         }
     }
 
     if (m_hFillAudioThread != nullptr) {
         do {
             ResumeThread(m_hFillAudioThread);
-            SignalEvent0();
+            SignalAudioRoom();
         } while (sysThread_WaitTimeout(m_hFillAudioThread, 1) == kWaitTimedOut);
         sysIpcHandle_Close(m_hFillAudioThread);
         m_hFillAudioThread = nullptr;
@@ -203,7 +203,7 @@ int32_t CCalMoviePlayer::Shutdown() {
     if (m_hFillVideoThread != nullptr) {
         do {
             ResumeThread(m_hFillVideoThread);
-            SignalEvent1();
+            SignalVideoRoom();
         } while (sysThread_WaitTimeout(m_hFillVideoThread, 1) == kWaitTimedOut);
         sysIpcHandle_Close(m_hFillVideoThread);
         m_hFillVideoThread = nullptr;
@@ -211,7 +211,7 @@ int32_t CCalMoviePlayer::Shutdown() {
     if (m_hRenderAudioThread != nullptr) {
         do {
             ResumeThread(m_hRenderAudioThread);
-            SignalEvent2();
+            SignalAudioSamples();
         } while (sysThread_WaitTimeout(m_hRenderAudioThread, 1) == kWaitTimedOut);
         sysIpcHandle_Close(m_hRenderAudioThread);
         m_hRenderAudioThread = nullptr;
@@ -219,7 +219,7 @@ int32_t CCalMoviePlayer::Shutdown() {
     if (m_hRenderVideoThread != nullptr) {
         do {
             ResumeThread(m_hRenderVideoThread);
-            SignalEvent3();
+            SignalVideoSamples();
         } while (sysThread_WaitTimeout(m_hRenderVideoThread, 1) == kWaitTimedOut);
         sysIpcHandle_Close(m_hRenderVideoThread);
         m_hRenderVideoThread = nullptr;
@@ -258,7 +258,7 @@ void CCalMoviePlayer::FillAudioThread() {
 
             while ((GetAudioRequests() & (kCalRequestStop | kCalRequestTerminate)) == 0) {
                 if (queue->GetFreeCount() <= static_cast<uint32_t>(m_audioInFlight)) {
-                    WaitForEvent0();
+                    WaitForAudioRoom();
                     continue;
                 }
 
@@ -271,7 +271,7 @@ void CCalMoviePlayer::FillAudioThread() {
                 }
                 sample->Release();
                 queue->AdvanceWrite();
-                SignalEvent2();
+                SignalAudioSamples();
                 if (bytesRead == 0) {
                     break;
                 }
@@ -287,10 +287,10 @@ void CCalMoviePlayer::FillAudioThread() {
         if ((GetAudioRequests() & kCalRequestTerminate) != 0) {
             break;
         }
-        SignalEvent4();
+        SignalAudioFillParked();
         SuspendThread(m_hFillAudioThread);
     }
-    SignalEvent4();
+    SignalAudioFillParked();
 }
 
 /**
@@ -308,7 +308,7 @@ void CCalMoviePlayer::FillVideoThread() {
 
             while ((GetVideoRequests() & (kCalRequestStop | kCalRequestTerminate)) == 0) {
                 if (queue->GetFreeCount() <= static_cast<uint32_t>(m_videoInFlight)) {
-                    WaitForEvent1();
+                    WaitForVideoRoom();
                     continue;
                 }
 
@@ -321,7 +321,7 @@ void CCalMoviePlayer::FillVideoThread() {
                 }
                 sample->Release();
                 queue->AdvanceWrite();
-                SignalEvent3();
+                SignalVideoSamples();
                 if (bytesRead == 0) {
                     break;
                 }
@@ -337,10 +337,10 @@ void CCalMoviePlayer::FillVideoThread() {
         if ((GetVideoRequests() & kCalRequestTerminate) != 0) {
             break;
         }
-        SignalEvent5();
+        SignalVideoFillParked();
         SuspendThread(m_hFillVideoThread);
     }
-    SignalEvent5();
+    SignalVideoFillParked();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -372,8 +372,8 @@ void CCalMoviePlayer::OnAudioSampleDone() {
     }
 
     m_pChannel->OnAudioTimestamp(timestamp);
-    SignalEvent0();
-    SignalEvent2();
+    SignalAudioRoom();
+    SignalAudioSamples();
 }
 
 /**
@@ -394,13 +394,13 @@ static void RenderAudioSamples(CCalMoviePlayer* player, CCalStreamOutput* output
                 output->Stop(kCalStopForPause);
                 player->SetAudioState(kCalStreamPaused);
             }
-            player->WaitForEvent2();
+            player->WaitForAudioSamples();
             continue;
         }
 
         player->SetAudioState(kCalStreamPlaying);
         if (queue->GetFilledCount() == 0) {
-            player->WaitForEvent2();
+            player->WaitForAudioSamples();
             continue;
         }
 
@@ -422,7 +422,7 @@ static void RenderAudioSamples(CCalMoviePlayer* player, CCalStreamOutput* output
         } else if (result == kResultPending) {
             sample->Skip(payload);
             AtomicAdd(player->m_audioInFlight, -1);
-            player->WaitForEvent2();
+            player->WaitForAudioSamples();
         }
         sample->Release();
     }
@@ -451,16 +451,16 @@ void CCalMoviePlayer::RenderAudioThread() {
             }
         }
 
-        WaitForEvent4();
+        WaitForAudioFillParked();
         if ((GetAudioRequests() & kCalRequestTerminate) != 0) {
             break;
         }
         SetAudioState(kCalStreamStopped);
-        SignalEvent6();
+        SignalAudioRenderParked();
         SuspendThread(m_hRenderAudioThread);
     }
     SetAudioState(kCalStreamTerminated);
-    SignalEvent6();
+    SignalAudioRenderParked();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -475,8 +475,8 @@ void CCalMoviePlayer::RenderAudioThread() {
 void CCalMoviePlayer::OnVideoSampleDone() {
     AtomicAdd(m_videoInFlight, -1);
     m_pChannel->CountVideoSampleDone();
-    SignalEvent1();
-    SignalEvent3();
+    SignalVideoRoom();
+    SignalVideoSamples();
 }
 
 // Reports rendered samples to the drain callback until no more than `remaining`
@@ -510,7 +510,7 @@ static void RenderVideoSamples(CCalMoviePlayer* player, CCalStreamOutput* output
         player->SetVideoState((requests & kCalRequestPause) != 0 ? kCalStreamPaused : kCalStreamPlaying);
 
         if (queue->GetFilledCount() == 0) {
-            player->WaitForEvent3();
+            player->WaitForVideoSamples();
             continue;
         }
 
@@ -542,7 +542,7 @@ static void RenderVideoSamples(CCalMoviePlayer* player, CCalStreamOutput* output
         } else if (result == kResultPending) {
             sample->Skip(payload);
             AtomicAdd(player->m_videoInFlight, -1);
-            player->WaitForEvent3();
+            player->WaitForVideoSamples();
         }
         sample->Release();
     }
@@ -565,11 +565,11 @@ void CCalMoviePlayer::RenderVideoThread() {
             CCalSampleQueue* queue = nullptr;
             m_pChannel->GetQueues(nullptr, &queue, nullptr);
             output->SetCallback(1, reinterpret_cast<void*>(VideoSampleDoneCallback), this);
-            if (m_pOutput3Callback != nullptr) {
-                output->SetCallback(3, m_pOutput3Callback, m_pOutput3Context);
+            if (m_pBeforeDrawCallback != nullptr) {
+                output->SetCallback(3, m_pBeforeDrawCallback, m_pBeforeDrawContext);
             }
-            if (m_pOutput4Callback != nullptr) {
-                output->SetCallback(4, m_pOutput4Callback, m_pOutput4Context);
+            if (m_pAfterDrawCallback != nullptr) {
+                output->SetCallback(4, m_pAfterDrawCallback, m_pAfterDrawContext);
             }
             grcDevice_AcquireThreadOwnership(m_pDevice);
 
@@ -592,14 +592,14 @@ void CCalMoviePlayer::RenderVideoThread() {
             }
         }
 
-        WaitForEvent5();
+        WaitForVideoFillParked();
         if ((GetVideoRequests() & kCalRequestTerminate) != 0) {
             break;
         }
         SetVideoState(kCalStreamStopped);
-        SignalEvent7();
+        SignalVideoRenderParked();
         SuspendThread(m_hRenderVideoThread);
     }
     SetVideoState(kCalStreamTerminated);
-    SignalEvent7();
+    SignalVideoRenderParked();
 }

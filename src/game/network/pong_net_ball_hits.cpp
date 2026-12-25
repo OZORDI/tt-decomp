@@ -2,6 +2,8 @@
  * pong_net_ball_hits.cpp — hits of the ball that the network code keeps track of
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/player/pong_blender.hpp"
+#include "anim/pcr_serve_blender.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 
@@ -56,7 +58,7 @@ void PongBallHitDataStack::Clear() {
     while (netBallHitRecord* record = Pop()) {
         record->m_time = -FLT_MAX;
         record->m_playerIndex = -1;
-        record->m_unk04 = 0;
+        record->m_reservedAfterPlayer = 0;
         m_onRemove.Invoke(record);
     }
 }
@@ -147,24 +149,13 @@ enum GameEvent : uint16_t {
 constexpr float kUnknownTime = -1.0f;             // @ 0x825C5938
 constexpr float kSecondsPerFrame = 1.0f / 30.0f;   // @ 0x82079BB8
 
-/** Part of the clip that a serve plays. */
-struct ServeClip {
-    uint8_t m_unk00[0x1C];
-    int32_t m_frame;              // +0x1C
-};
-
-/**
- * Time of a frame of the serve that a player plays (0x80 of
- * the blender). False if there is none. That the frame is the one of the
- * hit follows only from where the result is stored.
- */
+/** Match time at which the serve that a player plays meets the ball. False if there is none. */
 bool GetRecoveryHitTime(int playerIndex, float* time) {
-    const pcrServeBlenderLayout* recovery = GetPlayer(playerIndex)->m_creature->m_blender->m_pServeBlender;
-    const auto* clip = static_cast<const ServeClip*>(recovery->m_pServe);
-    if (clip == nullptr) {
+    const pcrServeBlender* const blender = GetPlayer(playerIndex)->m_creature->m_blender->m_serveBlender;
+    if (blender->m_serve == nullptr) {
         return false;
     }
-    *time = static_cast<float>(clip->m_frame) * kSecondsPerFrame + recovery->m_startTime;
+    *time = static_cast<float>(blender->m_serve->m_contactFrame) * kSecondsPerFrame + blender->m_startTime;
     return true;
 }
 
@@ -291,13 +282,13 @@ bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
         const bool hasSwing = m_swings.IsLastOf(playerIndex);
         if (m_hits.IsLastOf(playerIndex)) {
             if (hasSwing) {
-                PostEvent(msgNet::kMergeIncoming, EventPlayer(playerIndex) | kEvent40);
+                PostEvent(msgNet::kMergeIncoming, EventPlayer(playerIndex) | kEventSendNow);
             }
         } else if (!hasSwing) {
             AddSwing(playerIndex, true);
-            PostEvent(msgNet::kSwingStartMessageLost, EventPlayer(playerIndex) | kEvent40);
+            PostEvent(msgNet::kSwingStartMessageLost, EventPlayer(playerIndex) | kEventSendNow);
         }
-        PostEvent(msgBall::kDisableActivation, kEvent40);
+        PostEvent(msgBall::kDisableActivation, kEventSendNow);
         return true;
     }
 
@@ -306,7 +297,7 @@ bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
         m_receivedHits.Insert(CreateRecord(playerIndex));
         GetRecoveryHitTime(playerIndex, &m_hitTime);
         AddSwing(playerIndex, false);
-        PostEvent(msgBall::kDisableActivation, kEvent40);
+        PostEvent(msgBall::kDisableActivation, kEventSendNow);
         return true;
     }
 
@@ -318,11 +309,11 @@ bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
                     m_hits.m_pLast != nullptr ? m_hits.m_pLast->m_event.m_time : kUnknownTime;
                 m_hitTime = GetMatchSettings()->m_fastestBallTravelTime * 2.0f + lastHitTime;
             }
-            PostEvent(msgBall::kDisableActivation, kEvent40);
+            PostEvent(msgBall::kDisableActivation, kEventSendNow);
             AddSwing(playerIndex, false);
         } else {
             m_hitTime = kUnknownTime;
-            PostEvent(msgBall::kEnableActivation, kEvent40);
+            PostEvent(msgBall::kEnableActivation, kEventSendNow);
         }
         m_sampleTimer = 0.0f;
         return true;

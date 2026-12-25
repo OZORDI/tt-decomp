@@ -25,7 +25,7 @@ struct D3DRECT;         // src/graphics/grc_tiling.cpp
 struct D3DGAMMARAMP;    // src/graphics/gamma_control.cpp
 
 extern "C" {
-void* GetCurrentThreadId(void);                           // @ 0x82566B78 (was _crt_tls_fiber_setup), the id of the thread
+void* GetCurrentThreadId(void);                           // @ 0x82566B78, the id of the thread
 }
 
 namespace {

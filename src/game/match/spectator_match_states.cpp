@@ -22,13 +22,9 @@ using namespace matchLogic;
 
 namespace {
 
-/** The two values of m_gameType above GAME_TOURNAMENT that a match can have. What sets them apart is not known. */
-constexpr int32_t kGameType4 = 4;
-constexpr int32_t kGameType5 = 5;
-
 /** The table of the score changes when it is not behind a loading screen. */
 void SendUpdateScoreCard() {
-    Send(msgGame::kUpdateScoreCard, pongnet::EventTargetUnlessState8());
+    Send(msgGame::kUpdateScoreCard, pongnet::SendNowUnlessLoading());
 }
 
 /** `slots` are the control modes that go with the paddles A and B. They are swapped in the original after a serve. */
@@ -145,7 +141,7 @@ void gmLogicSpectator::statePreGame::OnEnter(int previousState) {
 void gmLogicSpectator::statePreGameSync::Request() {
     constexpr int kStatusAnimation = 2;
 
-    if (pongnet::IsLoopInState8(true)) {
+    if (pongnet::IsGameLoading(true)) {
         return;
     }
     m_isStatusShown = true;
@@ -176,7 +172,7 @@ void gmLogicSpectator::statePreGameSync::OnUpdate() {
     }
     const netMatchDataSync& sync = GetClient()->m_matchDataSync;
     if (sync.m_state == netMatchDataSync::kReceived) {
-        SetNextState(kPreGame);
+        m_pLogic->SetNextState(kPreGame);
     } else if (sync.m_state != netMatchDataSync::kRequested) {
         // The game was still loading before.
         if (!m_isStatusShown) {
@@ -185,7 +181,7 @@ void gmLogicSpectator::statePreGameSync::OnUpdate() {
     } else if (sync.m_state == netMatchDataSync::kResetting && sync.m_acknowledgeTime != FLT_MAX) {
         // Never happens, as the state cannot be both. It would ask again after a while.
         const float waited = pongnet::GetMainClock()->GetTime() - sync.m_acknowledgeTime;
-        if (waited >= pongnet::GetNetworkTuning()->m_loadingLockQueryResendTime && !pongnet::IsLoopInState8(true)) {
+        if (waited >= pongnet::GetNetworkTuning()->m_loadingLockQueryResendTime && !pongnet::IsGameLoading(true)) {
             GetClient()->RequestMatchData();
         }
     }
@@ -669,14 +665,14 @@ void gmLogicSpectator::stateMatchEnded::OnEnter(int previousState) {
     Send(msgGame::kEnterPostMatch, kSendNow);
     Send(msgNet::kLockMatchTimer, kSendNow);
     g_pGameData->m_quitReason = kQuitOnline;
-    if (g_pGameData->m_gameType != kGameType4) {
+    if (g_pGameData->m_gameType != gdGameData::GAME_ONLINE_EXHIBITION) {
         g_pGameData->m_bPauseAllowed = false;
     }
     g_pGameData->m_bShowRematchMenu = false;
     g_pGameData->m_bRematchChosen = false;
     g_pGameData->m_bCanResume = false;
     UnlockHits();
-    if (GetScore()->m_isForfeited && g_pGameData->m_gameType != kGameType5) {
+    if (GetScore()->m_isForfeited && g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT) {
         Send(msgGame::kMatchComplete, kSendNow, GetScore()->m_matchWinner);
     } else {
         Send(msgUI::kPostMatchUIBegin, kSendNow);
@@ -704,7 +700,7 @@ void gmLogicSpectator::stateQuit::OnEnter(int previousState) {
     m_time = 0.0f;
     m_isDone = false;
     Send(msgNet::kLockMatchTimer, kSendNow);
-    if (g_pGameData->m_gameType == kGameType5) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
         g_pGameData->m_bPauseAllowed = false;
         Send(msgUI::kJumpToPostNetTourney, kSendNow);
     }

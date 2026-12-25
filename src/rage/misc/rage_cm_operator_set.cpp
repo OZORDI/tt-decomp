@@ -6,8 +6,7 @@
 #include "rage_cm_operator_set.hpp"
 
 #include "rage_cm_block.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
+#include "rage/debug_log.h"
 
 namespace rage {
 
@@ -152,7 +151,7 @@ void cmOperatorSet::RegisterAll() {
     Add<cmSmoothRemap<5>>("SmoothRemap5");                                                      // @ 0x8226A400
     Add<cmSmoothRemap<6>>("SmoothRemap6");                                                      // @ 0x8226A4B8
     Add<cmGraph>("Graph");                                                                      // @ 0x8226A570
-    Add<cmSelectPointerFromArray>("SelectPointerFromArray");                                    // @ 0x8226A608
+    Add<cmSelectPointerFromArray>("SelectPointerFromArray");                                    // @ 0x8226A608, allocates 0x18 bytes, ours 0x20
     Add<cmIsValid>("IsValid");                                                                  // @ 0x8226A698
     Add<cmVector>("Vector");                                                                    // @ 0x8226A728
     Add<cmVectorToBearing>("VectorToBearing");                                                  // @ 0x8226A7C8

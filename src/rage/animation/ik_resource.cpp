@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The constructors leave the fields alone, apart from the pointers and the vtable.
+ * Those of the pointers, ResourcePointer, know by themselves what to do.
  * Only the iterative solver has no constructor for this and starts anew.
  */
 
@@ -19,32 +20,20 @@ namespace rage {
 crIKBoneList::crIKBoneList(const ResourceMap& map) : m_bones(m_bones), m_count(m_count), m_capacity(m_capacity) {
     Relocate(m_bones, map);
     for (int i = 0; i < m_count; ++i) {  // @ 0x82137940
-        RelocateOrClear(m_bones[i]);
+        new (&m_bones[i]) ResourcePointer<AnimBone>;
     }
 }
 
 /** crIKSpine::crIKSpine @ 0x82136668 | size: 0x68 */
-crIKSpine::crIKSpine(const ResourceMap& map) : m_spineBones(map) {
-    RelocateOrClear(m_rootBone);
-    RelocateOrClear(m_pelvisBone);
-}
+crIKSpine::crIKSpine(const ResourceMap& map) : m_spineBones(map) {}
 
 /** crIKHead::crIKHead @ 0x821368C8 | size: 0x68 */
-crIKHead::crIKHead(const ResourceMap& map) : m_neckBones(map) {
-    RelocateOrClear(m_spineBone);
-    RelocateOrClear(m_headBone);
-}
+crIKHead::crIKHead(const ResourceMap& map) : m_neckBones(map) {}
 
 /** crIKLimb::crIKLimb @ 0x82136B20 | size: 0x78 */
-crIKLimb::crIKLimb(const ResourceMap&) {
-    for (AnimBone*& bone : m_bones) {
-        RelocateOrClear(bone);
-    }
-}
+crIKLimb::crIKLimb(const ResourceMap&) {}
 
-crIKBodyBase::crIKBodyBase(const ResourceMap&) {
-    RelocateOrClear(m_skeleton);
-}
+crIKBodyBase::crIKBodyBase(const ResourceMap&) {}
 
 /** crIKBodyHumanoid::crIKBodyHumanoid @ 0x82135DA0 | size: 0x120 */
 crIKBodyHumanoid::crIKBodyHumanoid(const ResourceMap& map) : crIKBodyBase(map), m_spine(map), m_head(map) {
@@ -77,8 +66,8 @@ void crIKSolverBase::Place(crIKSolverBase*& solver) {
         solver = nullptr;
         return;
     }
+    ResourceMap::GetCurrent()->Fixup(solver);
     const ResourceMap& map = *ResourceMap::GetCurrent();
-    map.Fixup(solver);
     switch (solver->m_kind) {
         case kSimpleSpine:
             new (solver) crIKSolverSimpleSpine(map);

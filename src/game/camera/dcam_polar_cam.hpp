@@ -24,7 +24,7 @@ public:
     dcamPolarCam();                                                                   // @ 0x8227DFD8
     virtual ~dcamPolarCam() = default;                                                // [0]  @ 0x8227E148
     virtual void LookAt(const rage::cmVec4* pPosition, const rage::cmVec4* pTarget);  // [1]  @ 0x823F6FA0
-    virtual void vfn_2() {}                                                           // [2]
+    virtual void OnReservedBeforeUpdate() {}                                          // [2] no caller found, purpose unknown
     virtual bool Update(float deltaTime);                                             // [3]  @ 0x823F7700
     /** dcamPolarCam::Reset @ 0x823F7110 */
     virtual void Reset() { SetPolar(m_defaultTarget, m_defaultDistance, m_defaultAzimuth, m_defaultIncline); }  // [4]
@@ -37,10 +37,10 @@ public:
 
     void SetPolar(const rage::cmVec4& target, float distance, float azimuth, float incline);  // @ 0x823F6920
 
-    uint8_t             m_unk04[0x0C];     // +0x04
+    uint8_t             m_paddingAtStart[0x0C];  // +0x04
     bool                m_zUp;             // +0x10  z is up instead of y
-    uint8_t             m_pad11[0x0F];
-    rage::cmVec4        m_unk20;           // +0x20  (0, 1, 0, 0)
+    uint8_t             m_paddingAfterZUp[0x0F];
+    rage::cmVec4        m_reservedAxis;    // +0x20  (0, 1, 0, 0); nothing reads it, purpose unknown
     bool                m_acceptsInput;    // +0x30
     float               m_distance;        // +0x34  the camera looks along -z from here to the target
     float               m_azimuth;         // +0x38

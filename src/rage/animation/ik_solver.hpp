@@ -112,14 +112,17 @@ protected:
     /** The bones that share the turn. */
     struct Chain {
         const crIKPart*   m_part;
-        AnimBone* const*  m_bones;  // null to ask the part
+        const ResourcePointer<AnimBone>* m_bones;  // null to ask the part
         int               m_count;
         float             m_maxSpeed;
         phVec4            m_forward;
         phVec4            m_up;
 
         const AnimBone* GetBone(int index) const {
-            return m_bones != nullptr ? m_bones[index] : m_part->GetBone(index + 1);
+            if (m_bones != nullptr) {
+                return m_bones[index];
+            }
+            return m_part->GetBone(index + 1);
         }
     };
 
@@ -224,15 +227,15 @@ struct crIKSolverSet {
     struct alignas(16) Element {
         ~Element() { delete m_solver; }  // in the array delete, 0x820C8620
 
-        uint8_t         m_pad00[0x40];  // +0x00
+        crIKTarget      m_target;       // +0x00
         crIKSolverBase* m_solver;       // +0x40
         uint8_t         m_pad44[0x0C];  // +0x44
     };
 
     /** For an object in a resource file. In 0x820C8778, which also relocates the pointer to it. */
     explicit crIKSolverSet(const ResourceMap& map) : m_elements(map) {
-        RelocateOrClear(m_unk00);
-        RelocateOrClear(m_unk04);
+        RelocateOrClear(m_skeleton);
+        RelocateOrClear(m_body);
         for (int i = 0; i < m_elements.GetCount(); ++i) {
             crIKSolverBase::Place(m_elements[i].m_solver);
         }
@@ -240,9 +243,9 @@ struct crIKSolverSet {
 
     ~crIKSolverSet() { m_elements.Reset(); }
 
-    void*            m_unk00;     // +0x00
-    void*            m_unk04;     // +0x04
-    atArray<Element> m_elements;  // +0x08
+    AnimSkeleton*    m_skeleton;  // +0x00
+    crIKBodyBase*    m_body;      // +0x04
+    atArray<Element> m_elements;  // +0x08  in the order of crIKBodyBase::GetPart
 };
 
 }  // namespace rage

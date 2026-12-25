@@ -28,7 +28,7 @@ public:
     };
 
     virtual ~datSerialize() = default;                  // [0]  @ 0x822E7378
-    virtual void vfn_1() = 0;                           // [1]
+    virtual void OnReservedAtStart() = 0;               // [1] no caller found, purpose unknown
     virtual void Float(float& value) = 0;               // [2]
     virtual void Int(int32_t& value) = 0;               // [3]
     virtual void UnsignedInt(uint32_t& value) = 0;      // [4]
@@ -60,7 +60,7 @@ public:
     /** Finds out whether the file is binary and reads its version. The last two arguments are not read. @ 0x822E7280 */
     fiSerialize(::fiStreamBuf* stream, int, int);
 
-    void vfn_1() override {}                            // [1]
+    void OnReservedAtStart() override {}                // [1]
     void Float(float& value) override;                  // [2]  @ 0x822E7AE8
     void Int(int32_t& value) override;                  // [3]  @ 0x822E79D0
     void UnsignedInt(uint32_t& value) override;         // [4]  @ 0x822E79D0 (same body as slot 3)

@@ -7,6 +7,7 @@
 #pragma once
 
 #include "anim/pcr_swing.hpp"
+#include "game/match/pong_context.hpp"
 
 #include <cstdint>
 
@@ -15,17 +16,11 @@ struct pongCreature;
 extern uint8_t  g_swingInFlightFlag;  // @ 0x8260633C
 extern uint32_t g_swingCountFlag;     // @ 0x82606340
 
-/** Second base of the blenders (vtable @ 0x82027B34). The second slot is empty in pcrSwingBlender. */
-struct pcrBlenderBase2 {
-    virtual ~pcrBlenderBase2() = default;  // [0]
-    virtual void vfn_1() = 0;              // [1]
-};
-
 /**
  * Plays a SwingPlan so that the contact frame falls on the contact time
  * (vtables @ 0x820289DC and 0x820289E8). Phases are fractions of the clip.
  */
-struct pcrSwingBlender : rage::datBase, pcrBlenderBase2 {
+struct pcrSwingBlender : rage::datBase, pongMessageSink {
     pongCreature*     m_creature;           // +0x08
     float             m_contactTime;        // +0x0C  match clock
     float             m_anticipationTime;   // +0x10  match clock
@@ -37,18 +32,18 @@ struct pcrSwingBlender : rage::datBase, pcrBlenderBase2 {
     float             m_catchUpPhase;       // +0x28  the clip has its own speed again from here on
     int32_t           m_catchUpFrames;      // +0x2C  length of that stretch after the contact
     float             m_blendEndPhase;      // +0x30  the swing is over
-    uint8_t           m_pad34[12];          // +0x34
+    uint8_t           m_paddingAfterBlendEndPhase[12];  // +0x34
     vec3              m_targetPosition;     // +0x40  where the creature is to be at the contact
     vec3              m_motion;             // +0x50  movement of the creature in this step
     FilteredAnimFrame m_frame;              // +0x60
     FilteredAnimFrame m_blendFrame;         // +0x74  scratch space of pcrSwingBlend::Sample
     int32_t           m_playerIndex;        // +0x88
     uint8_t           m_hasAnticipation;    // +0x8C  there is time to wait at the anticipation frame
-    uint8_t           m_unk8D;              // +0x8D
+    uint8_t           m_reservedAfterAnticipation;  // +0x8D  only cleared, purpose unknown
 
     explicit pcrSwingBlender(const rage::ResourceMap& map);  // @ 0x820DB458
     ~pcrSwingBlender() override;  // [0] @ 0x820DA170, through the second base 0x820DB500
-    void vfn_1() override {}      // [1] of the second base, shared empty function 0x8240E6D0
+    void Process(const pongMessage*) override {}  // pongMessageSink [1], the shared empty function 0x8240E6D0
 
     // NaN counts as running.
     bool IsRunning() const { return !(m_phase >= m_blendEndPhase); }
@@ -85,23 +80,23 @@ inline void pcrSwingBlender::Stop() {
     // The fourth lanes are left alone.
     m_targetPosition.x = m_targetPosition.y = m_targetPosition.z = 0.0f;
     m_motion.x = m_motion.y = m_motion.z = 0.0f;
-    m_unk8D = 0;
+    m_reservedAfterAnticipation = 0;
 }
 
 /** What a player's running serve or swing will do. One per player at 0x82619990. */
 struct pcrPlayback {
     uint8_t m_isServe;            // +0x00
     uint8_t m_isKindOne;          // +0x01  serves only
-    uint8_t m_pad02[2];           // +0x02
+    uint8_t m_paddingAfterKind[2];  // +0x02
     int32_t m_hitZone;            // +0x04  HitZone
     float   m_endTime;            // +0x08  match clock when the clip ends
-    uint8_t m_pad0C[4];           // +0x0C
+    uint8_t m_paddingAfterEndTime[4];  // +0x0C
     vec3    m_endPosition;        // +0x10
     float   m_contactTime;        // +0x20  match clock
-    uint8_t m_pad24[12];          // +0x24
+    uint8_t m_paddingAfterContactTime[12];  // +0x24
     vec3    m_contactPosition;    // +0x30
     float   m_anticipationTime;   // +0x40  match clock; swings only
-    uint8_t m_pad44[12];          // +0x44
+    uint8_t m_paddingAfterAnticipationTime[12];  // +0x44
 };
 static_assert(sizeof(pcrPlayback) == 0x50, "pcrPlayback");
 

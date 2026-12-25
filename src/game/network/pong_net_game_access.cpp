@@ -33,7 +33,7 @@ extern int32_t g_gameLogicType;               // @ 0x825C9A2C
 }
 extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
 
-void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
+void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0
 
 namespace pongnet {
 
@@ -163,19 +163,19 @@ int GetMatchLogicState() {
     return g_gameLogicType == GAME_LOGIC_MATCH && g_pGameLogic != nullptr ? GetGameLogic()->m_currentState : -1;
 }
 
-/** IsLoopInState8 @ 0x823919A0 | size: 0x58 */
-bool IsLoopInState8(bool includePrevious) {
-    if (g_pShell->m_currentState == 8) {
+/** IsGameLoading @ 0x823919A0 | size: 0x58 */
+bool IsGameLoading(bool includeRequested) {
+    if (g_pShell->m_currentState == GAME_STATE_LOADING) {
         return true;
     }
-    return includePrevious && g_pShell->m_requestedState == 8;
+    return includeRequested && g_pShell->m_requestedState == GAME_STATE_LOADING;
 }
 
 // ── players ─────────────────────────────────────────────────────────────────
 
 /** The manager sees the players through a class of its own. */
 static pongPlayer* PlayerOfSlot(int slot) {
-    return reinterpret_cast<pongPlayer*>(GetPlayerManager()->m_pPlayers[slot]);
+    return GetPlayerManager()->m_pPlayers[slot];
 }
 
 /** The two players have the numbers 0 and 1 in m_networkIndex; 0 is the home player. */
@@ -213,7 +213,7 @@ netPlayerHitRecord& PlayerHitRecord(const pongPlayer* player) {
 }
 
 pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
-    return static_cast<pongRemotePlayer*>(player->m_pMessageHandler);
+    return player->m_pMessageHandler;
 }
 
 pongCreature* GetCreature(pongPlayer* player) {
@@ -274,17 +274,22 @@ rage::snSession* GetSession(int index) {
 
 // ── time formatting ─────────────────────────────────────────────────────────
 
+/** The low word of a 64 bit number, as the original converts it. */
+static uint32_t ToUnsigned(float value) {
+    return static_cast<uint32_t>(static_cast<int64_t>(value));
+}
+
 /** FormatTime @ 0x8239BE30 | size: 0xFC */
 void FormatTime(char* text, float seconds) {
     const bool isNegative = seconds < 0.0f;
     if (isNegative) {
         seconds = -seconds;
     }
-    const int minutes = static_cast<int>(seconds * 0.016666668f);
+    const uint32_t minutes = ToUnsigned(seconds * 0.016666668f);
     const float remainder = seconds - static_cast<float>(minutes) * 60.0f;
-    const int wholeSeconds = static_cast<int>(remainder);
-    const int milliseconds =
-        static_cast<int>((remainder - static_cast<float>(wholeSeconds)) * 1000.0f);
+    const uint32_t wholeSeconds = ToUnsigned(remainder);
+    const uint32_t milliseconds =
+        ToUnsigned((remainder - static_cast<float>(wholeSeconds)) * 1000.0f);
     std::snprintf(text, kTimeTextSize, "%s%d:%2.2d:%3.3d", isNegative ? "-" : "",
                   minutes, wholeSeconds, milliseconds);
 }
@@ -300,7 +305,7 @@ const char* FormatTime(float seconds) {
 const char* FormatClockTime(const netClockTime& time) {
     static char s_text[kTimeTextSize];   // @ 0x8271A978
     std::snprintf(s_text, kTimeTextSize, "%d:%2.2d:%3.3d", time.m_seconds / 60,
-                  time.m_seconds % 60, static_cast<int>(time.m_fraction * 1000.0f));
+                  time.m_seconds % 60, ToUnsigned(time.m_fraction * 1000.0f));
     return s_text;
 }
 

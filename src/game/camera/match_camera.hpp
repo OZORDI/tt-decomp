@@ -133,7 +133,7 @@ public:
     bool                m_isOneshot = false;              // +0xC5  the shot runs once, as its graph says
     bool                m_isInlineCameraAllowed = true;   // +0xC6
     bool                m_isCutSceneCameraAllowed = true;  // +0xC7
-    bool                m_unkC8 = false;                  // +0xC8
+    bool                m_reservedAfterCutScene = false;  // +0xC8  purpose unknown
     rage::cmVec4        m_animBaseVector;                 // +0xD0  cleared for each new shot, except within a sequence
     float               m_startTime = 0.0f;               // +0xE0  how far into its movement the shot starts
     // Of a player, that player's paddle and the ball, or of both players and the ball.
@@ -147,7 +147,7 @@ public:
     int32_t             m_trackingType = -1;              // +0x13C
     bool                m_isSideNegZ = false;             // +0x140  this one too
     bool                m_isLineParityNegX = false;       // +0x141  cleared at the end of a replay
-    bool                m_unk142 = false;                 // +0x142
+    bool                m_reservedAfterParity = false;    // +0x142  only cleared, purpose unknown
     // The two players, the one at the side of the server first.
     rage::cmVec4        m_endPositions[2];                // +0x150  in the replay when the animation of the camera ends
     float               m_rootHeights[2] = {1.0f, 1.0f};  // +0x170  when the shot started
@@ -159,7 +159,7 @@ public:
     rage::cmVec4        m_inlineLookAt = {};              // +0x1E0
     SideShift           m_sideShift;                      // +0x1F0
     int32_t             m_rallyCount = 0;                 // +0x1F4
-    uint32_t            m_unk1F8[2];                      // +0x1F8
+    uint32_t            m_paddingAfterRallyCount[2];      // +0x1F8
     bool                m_isTossing[2] = {};              // +0x200
     int32_t             m_moveModes[2] = {};              // +0x204  by side of the table
     bool                m_isMachineCamera;                // +0x20C  the machine moves the camera, not an animation

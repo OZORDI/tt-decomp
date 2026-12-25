@@ -229,8 +229,8 @@ void pongFrontendLive::UpdateJoining() {
     const bool hasMatch = !isWatching || coordinator->m_pRequester->m_status == SessionMessageRequester::kReceived;
 
     const int32_t state = coordinator->m_sessions[session].m_state;
-    if (state != SessionEntry::kNotified1Or7 && !mustFail && !isTournamentLate && !isMatchLate) {
-        const bool isOpen = state == SessionEntry::kNotified6;
+    if (state != SessionEntry::kFailed && !mustFail && !isTournamentLate && !isMatchLate) {
+        const bool isOpen = state == SessionEntry::kJoined;
         if (isProxy) {
             if (isOpen) {
                 // Now it is known what will be played.
@@ -374,8 +374,8 @@ void pongFrontendLive::ShowFailure() {
     }
     request.m_type = kErrorDialogType;
     request.m_callback.m_function = reinterpret_cast<void*>(&pongFrontendLive::OnFailureAnswered);
-    request.m_callback.m_object = this;
-    request.m_callback.m_kind = netCallback::kWithEvent;
+    request.m_callback.m_argument = this;
+    request.m_callback.m_kind = netCallback::kWithArgumentAndEvent;
     request.m_controller = g_pInputDataMgr->m_activeIndex;
     request.m_pausesGame = true;
     g_pDialogManager->Add(request, true, nullptr);

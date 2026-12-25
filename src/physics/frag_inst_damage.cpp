@@ -72,7 +72,7 @@ static void GetVelocityAt(uint32_t inst, const phVec4* point, phVec4* out, int p
 }
 
 /**
- * fragInst::OnImpulses @ 0x8211DDF8 (was pongCreatureInst_vfn_26) | size: 0x5F4 | slot 26
+ * fragInst::OnImpulses @ 0x8211DDF8 | size: 0x5F4 | slot 26
  *
  * Makes one collision of all contacts or impacts, with the damage from its speed.
  * It should be the deepest one, but the original takes the second whenever that
@@ -142,7 +142,7 @@ void fragInst::OnImpulses(phImpulseReport* report) {
 }
 
 /**
- * fragType_GetDamageRegion @ 0x821187D8 (was pongCreatureInst_87D8_wrh) | size: 0x1B8
+ * fragType_GetDamageRegion @ 0x821187D8 | size: 0x1B8
  *
  * Which of 16 regions of the first child a point of the object is in. The limits
  * are shares of the box of the bound: 4 x 2 regions along z and x below 0.8 of
@@ -257,7 +257,7 @@ static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const frag
 }
 
 /**
- * fragInst::OnCollision @ 0x8211E3F0 (was pongCreatureInst_vfn_56) | size: 0x858 | slot 56
+ * fragInst::OnCollision @ 0x8211E3F0 | size: 0x858 | slot 56
  *
  * Damages the child, or the object as a whole without a cache entry, and plays
  * the collision events of the child and of the object.
@@ -301,7 +301,7 @@ void fragInst::OnCollision(const fragCollision* collision) {
 // ── Breaking ────────────────────────────────────────────────────────────────
 
 /**
- * fragInst::WouldBreak @ 0x8211D760 (was pongCreatureInst_vfn_34) | size: 0x658 | slot 34
+ * fragInst::WouldBreak @ 0x8211D760 | size: 0x658 | slot 34
  *
  * First whether an object that is held in place gets loose, then which group has
  * the largest force relative to its strength.

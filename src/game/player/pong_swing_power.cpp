@@ -74,7 +74,7 @@ bool IsAnySpinButtonDown(const pongPlayer* player) {
 }  // namespace
 
 /**
- * pongPlayer_ChargeSwing @ 0x82193A68 | size: 0xBE0 (was pongPlayer_3A68_g)
+ * pongPlayer_ChargeSwing @ 0x82193A68 | size: 0xBE0
  *
  * Turns the strength of the four spin directions, each 0 to 1, into spin and
  * force of the shot and takes what they cost from the meter. A serve gets its
@@ -210,7 +210,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         float weakness = 1.0f;
         if (!pongPlayer_IsSpinTooEarly(player) || isSmashZone || player->m_isOTTZone || currentType == 3)
             CapStrengths(player, 0.1f);
-        if (player->m_focusMeter * kMeterScale <= 0.0f && shot->m_swingType >= 8) {
+        if (player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f && shot->m_swingType >= 8) {
             weakness = 0.1f;
             CapStrengths(player, 0.1f);
         }
@@ -228,11 +228,11 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         const float frames = ClampToRange(g_cm_frameTime / g_audRealFrameTime, 0.0f, 1.0f);
         if (pongPlayer_IsSpinTooEarly(player) && !player->m_isPointOver) {
             const int32_t ownSlot = player->m_inputSlotIdx;
-            plrSwingLogic* const record = SwingLogic(player);
+            plrSwingLogic* const record = &player->m_swingLogic;
             if (!ShotEntry(ownSlot)->m_isFocusShot && pongPlayer_IsSpinTooEarly(player)) {
                 const float cost = __builtin_fmaf(endurance, 0.75f, 0.25f);
                 const float intensityCost = (player->m_intensityGhost + 1.0f) * 0.5f;
-                const float levelCost = player->m_focusLevel == 0 ? 0.8f : player->m_focusLevel == 1 ? 0.7f : 0.6f;
+                const float levelCost = player->m_swingLogic.m_focusLevel.m_value == 0 ? 0.8f : player->m_swingLogic.m_focusLevel.m_value == 1 ? 0.7f : 0.6f;
                 if (!IsOnFire(ownSlot)) {
                     record->RaiseFocusMeterGhost(player->m_spinCost * levelCost * cost * intensityCost * frames, ownSlot);
                     if (!record->m_isMeterRising && !record->m_isGhostFalling)
@@ -253,16 +253,16 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     if (player->m_isSpinDefenseEnabled && player->m_playMode != PLAY_MODE_WAITING)
         pongPlayer_AimAgainstSpin(player);
 
-    float meterSpent = __builtin_fmaf(SwingLogic(player)->m_focusMeterGhost.m_value, kMeterScale,
-                                      -(player->m_focusMeter * kMeterScale));
+    float meterSpent = __builtin_fmaf(player->m_swingLogic.m_focusMeterGhost.m_value, kMeterScale,
+                                      -(player->m_swingLogic.m_focusMeter.m_value * kMeterScale));
     if (MatchSlots()->m_onFire[player->m_inputSlotIdx][2].m_isSet)
         meterSpent = 1.0f;
     pongShot_UpdateSpeed(&g_playerShots[player->m_inputSlotIdx],
-                         ClampToRange(meterSpent, 0.0f, 1.0f), player->m_focusLevel);
+                         ClampToRange(meterSpent, 0.0f, 1.0f), player->m_swingLogic.m_focusLevel.m_value);
 }
 
 /**
- * pongPlayer_IsSpinTooEarly @ 0x82194648 | size: 0xD4 (was game_4648)
+ * pongPlayer_IsSpinTooEarly @ 0x82194648 | size: 0xD4
  *
  * Whether a spin button is held while the swing is still running and the ball
  * is in none of the zones of IsZoneOfGroup.
@@ -271,12 +271,12 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
     const int32_t zone = ShotEntry(player->m_inputSlotIdx)->m_hitZone;
     if (!IsAnySpinButtonDown(player))
         return false;
-    const pcrSwingBlender* const swing = player->m_creature->m_blender->m_pSwingBlender;
+    const pcrSwingBlender* const swing = player->m_creature->m_blender->m_swingBlender;
     return swing && swing->IsRunning() && !IsZoneOfGroup(zone);
 }
 
 /**
- * pongPlayer_AimAgainstSpin @ 0x82194720 | size: 0x4E4 (was pongPlayer_4720_g)
+ * pongPlayer_AimAgainstSpin @ 0x82194720 | size: 0x4E4
  *
  * The spin of the ball that comes in pushes the return to the side and up or
  * down. A spin of the own shot that works against it reduces that. The push
@@ -320,7 +320,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
 
     float push = power * 2.0f;
     float remains = 1.0f;
-    if ((shot->m_isFocusShot && WholePart(player->m_focusMeter * 0.1f) > 0.0f)
+    if ((shot->m_isFocusShot && WholePart(player->m_swingLogic.m_focusMeter.m_value * 0.1f) > 0.0f)
         || MatchSlots()->m_onFire[player->m_inputSlotIdx][2].m_isSet) {
         push = 0.05f;
         remains = 0.1f;
@@ -371,7 +371,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
 }
 
 /**
- * pongSwingTracker::GetPressure @ 0x8219FDD0 | size: 0x280 (was pongPlayer_FDD0_g)
+ * pongSwingTracker::GetPressure @ 0x8219FDD0 | size: 0x280
  *
  * How much a fast ball troubles the player: 0 below a speed of 18, more the
  * faster it is and the further the player is from the end of the area to stand

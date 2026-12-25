@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/player/pong_blender.hpp"
 #include "inline_cinematics.hpp"
 
 #include <algorithm>
@@ -22,6 +23,7 @@
 #include "physics/ph_archetype.hpp"
 #include "replay_data.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
@@ -99,13 +101,13 @@ void EndSideShift() {
 
 /** Whether the player stands for a stroke on the right. */
 bool IsOnRightSide(int player) {
-    const pongLocomotionController* const pLocomotion = GetPlayer(player)->m_creature->m_blender->m_pLocomotion;
+    const pongLocomotionController* const pLocomotion = GetPlayer(player)->m_creature->m_blender->m_locomotion;
     return pLocomotion && pLocomotion->m_side == kLocomotionRight;
 }
 
 /** Whether the swing of the player will reach the ball. */
 bool IsSwingHitting(int player) {
-    pcrSwingSolver* const pSwing = GetPlayer(player)->m_creature->m_blender->m_pSelectedSolver;
+    pcrSwingSolver* const pSwing = GetPlayer(player)->m_creature->m_blender->m_selectedSolver;
     return pSwing && SwingPlan_CanHitBall(&pSwing->m_plan);
 }
 
@@ -559,7 +561,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     if (const pongBallInstance* const pBall = *g_gameBallStatePtr) {
         radius = rage::phInst_GetBound(pBall)->m_radiusAboutCentroid;
     }
-    if (std::sqrt(cmDot3(offset, offset)) - radius > m_outDistance) {
+    if (rage::RefinedLength(cmDot3(offset, offset)) - radius > m_outDistance) {
         return true;
     }
 

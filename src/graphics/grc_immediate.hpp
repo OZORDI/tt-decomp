@@ -8,6 +8,8 @@
 
 #include <cstdint>
 
+#include "graphics/d3d_device.hpp"
+
 enum grcDrawMode {
     grcdmPoints = 0,
     grcdmLines = 1,
@@ -41,7 +43,6 @@ struct grcImmediateState {
 
 extern grcImmediateState g_grcImmediate;                        // @ 0x825EBA6C
 extern uint32_t g_grcImmediateColor;                            // @ 0x825CA604
-struct D3DDevice;
 extern "C" D3DDevice* g_pD3DDevice;                             // @ 0x825EB988
 
 /** @ 0x82152A78 */
@@ -76,15 +77,8 @@ inline void grcVertex2(float x, float y) {
 
 inline void grcEnd() {
     if (g_grcImmediate.m_pNextVertex != nullptr) {
-        // The device goes on after the reserved vertices.
-        struct CommandBuffer {
-            uint32_t* m_pNext;          // +0x0000
-            uint8_t m_unk0004[0x3550];
-            uint32_t* m_pVerticesEnd;   // +0x3554
-        };
-        auto* const buffer = reinterpret_cast<CommandBuffer*>(g_pD3DDevice);
         g_grcImmediate.m_pNextVertex = nullptr;
-        buffer->m_pNext = buffer->m_pVerticesEnd;
+        g_pD3DDevice->EndVertices();
     }
     g_grcImmediate.m_wantedCount = 0;
 }

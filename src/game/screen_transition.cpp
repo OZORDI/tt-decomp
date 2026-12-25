@@ -16,7 +16,7 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
-#include "graphics/host_window.hpp"
+#include "platform/host_window.hpp"
 #include "game/pong_post_effects.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/time_manager.hpp"
@@ -117,9 +117,9 @@ void pongScrnTransFreezeAndFadeOut::Reset() {
     m_duration = 0.5f;
     m_time = 0.0f;
     m_fadeDuration = kFreezeSeconds;
-    m_unk40[0] = 0.0f;
-    m_unk40[1] = 0.0f;
-    m_unk40[2] = 0.0f;
+    m_unusedColor[0] = 0.0f;
+    m_unusedColor[1] = 0.0f;
+    m_unusedColor[2] = 0.0f;
     m_bFading = false;
     m_bCaptureFrame = false;
     m_brightness = 0.1f;
@@ -204,7 +204,7 @@ void pongScrnTransFreezeAndCrossFade::Reset() {
     m_bFinished = false;
     m_duration = 0.5f;
     m_time = 0.0f;
-    m_unk30 = 1.0f;
+    m_reservedBeforeAlpha = 1.0f;
     m_alpha = 0.0f;
 }
 

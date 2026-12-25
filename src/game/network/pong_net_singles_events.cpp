@@ -14,9 +14,9 @@
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_rally.hpp"
 #include "game/network/pong_net_singles_client.hpp"
+#include "rage/debug_log.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern float   g_postPointDelay;       // @ 0x825C9A18  seconds that the state after a point takes
 extern float   g_pointEndTimeLeft;     // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
 extern float   g_replayRequestTime;    // @ 0x825C9A20  match time of the last replay request
@@ -373,7 +373,7 @@ void SinglesNetworkClient::SendReplayScore(const ReplayEmoteMessage& emote) {
     const MatchScore* match = pongnet::GetMatch();
     const PooledMessage<ScoreMessage> message;
     netScoreEvent& score = message->m_event;
-    score.m_unk00 = -1;
+    score.m_reservedAtStart = -1;
     score.m_pointWinner = static_cast<uint8_t>(match->m_pointWinner);
     score.m_points[0] = static_cast<uint8_t>(match->m_points[0]);
     score.m_points[1] = static_cast<uint8_t>(match->m_points[1]);
@@ -542,7 +542,7 @@ template <class Block>
 void SinglesNetworkClient::AnswerDataRequest(const Block& block) {
     m_dataRequests.m_block.Clear();
     m_dataRequests.m_block.Append(block);
-    pongnet::PostEvent(msgNet::kSendQueryResponse, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kSendQueryResponse, pongnet::kEventSendNow);
 }
 
 /** SinglesNetworkClient::OnDataEvent @ 0x82393B58 | size: 0x2F0 */

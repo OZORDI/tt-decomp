@@ -66,7 +66,7 @@ void DeactivatePlayerIfRequested(PlayerManagerView* manager, int slot) {
 
     if (manager->m_pPlayers[player] != nullptr) {
         rage_DebugLog("[PLAYERMGR] Deactivating Player[%d]", slot);
-        pongPlayer_Deactivate(reinterpret_cast<pongPlayer*>(manager->m_pPlayers[player]));
+        pongPlayer_Deactivate(manager->m_pPlayers[player]);
         manager->m_pPlayers[player] = nullptr;
     } else {
         rage_DebugLog("[PLAYERMGR] no need to deactivate player[%d]", slot);
@@ -98,11 +98,11 @@ void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* manager, uint32_t slot) {
     const int player = manager->m_slotPlayers[slot];
     if (manager->m_pPlayers[player] != nullptr && manager->m_requests[player].m_character < 0 &&
         !manager->m_bDeactivateRequested[player]) {
-        pongPlayer_Draw(reinterpret_cast<pongPlayer*>(manager->m_pPlayers[player]), true);
+        pongPlayer_Draw(manager->m_pPlayers[player], true);
     }
 }
 
-/** plrPlayerMgr_GetCharData @ 0x821C9C00 | size: 0x60 (was pg_9C00_g). The first argument, the match data, is not used. */
+/** plrPlayerMgr_GetCharData @ 0x821C9C00 | size: 0x60. The first argument, the match data, is not used. */
 void* plrPlayerMgr_GetCharData(void* /*slots*/, uint32_t playerIndex) {
     int character = 0;
     if (g_pPlayerMgr == nullptr) {

@@ -1,0 +1,5 @@
+#pragma once
+#include <initializer_list>
+#include <stddef.h>
+namespace std{struct nothrow_t{};extern const nothrow_t nothrow;}
+inline void*operator new(size_t,void*p)noexcept{return p;}inline void*operator new[](size_t,void*p)noexcept{return p;}void*operator new(size_t,const std::nothrow_t&)noexcept;

@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "game/data/gd_input_seq.hpp"
+#include "rage/at_range_array.hpp"
 #include "rage/at_array.hpp"
 #include "rage/io_mapper.hpp"
 #include "rage/net_callback.hpp"
@@ -78,8 +79,13 @@ struct ButtonBinding {
     uint32_t m_code;
     int32_t  m_button;      // index into ControllerRecord::m_pButtons, -1 ends the list
 };
+/** Each layout starts at a multiple of 16 bytes. */
+struct alignas(16) ButtonLayout {
+    ButtonBinding m_bindings[65];    // +0x000
+};
+static_assert(sizeof(ButtonLayout) == 0x310, "size of ButtonLayout");
 enum { kButtonLayoutCount = 6 };
-extern const ButtonBinding g_buttonLayouts[kButtonLayoutCount][65];     // @ 0x825C6298, 0x310 bytes each
+extern const ButtonLayout g_buttonLayouts[kButtonLayoutCount];     // @ 0x825C6298
 
 /** gdInputData, the record of one controller  [vtable @ 0x82041468], 0x328 bytes in the original. */
 struct ControllerRecord {
@@ -99,13 +105,13 @@ struct ControllerRecord {
     uint8_t m_bMirrorStick2A = 0;       // +0x006  remaps codes 0x2A..0x31
     uint8_t m_bMirrorStick2B = 0;       // +0x007
     uint32_t m_layout = 0;          // +0x008  0 to 5, use of the buttons, see gdProfileOptionsValues
-    bool m_unk00C = false;          // +0x00C
+    bool m_reservedFlag = false;    // +0x00C  purpose unknown
     /** What this is for is not known: nothing that creates one has been found. */
-    struct Unknown010 {
-        atArray<atArray<uint32_t>> m_unk00;     // +0x00  freed @ 0x821E0C38
+    struct ReservedRecord {
+        atArray<atArray<uint32_t>> m_lists;     // +0x00  freed @ 0x821E0C38
         float m_time;                           // +0x08  set to that of the match when the training serves a ball
     };
-    Unknown010* m_pUnk010 = nullptr;    // +0x010  always null
+    ReservedRecord* m_pReservedRecord = nullptr;  // +0x010  always null
     rage::ioMapper m_mapper;            // +0x014
     ButtonState* m_pButtons = nullptr;  // +0x31C
     uint16_t m_buttonCount = 0;     // +0x320
@@ -121,14 +127,14 @@ struct ControllerRecord {
 
 inline void ControllerRecord::SetBindings(int layout) {
     m_mapper.m_count = 0;
-    for (const ButtonBinding* binding = g_buttonLayouts[layout]; binding->m_button != -1; ++binding) {
+    for (const ButtonBinding* binding = g_buttonLayouts[layout].m_bindings; binding->m_button != -1; ++binding) {
         m_mapper.Add(binding->m_source, binding->m_code, m_pButtons + binding->m_button);
     }
 }
 
 /** rage::atSingleton<gdInputDataMgr>, object at *0x8271A31C  [vtable @ 0x8203CE94], 0xCAC bytes */
 struct ControllerRecords {
-    virtual ~ControllerRecords() {}         // [0] @ 0x821E0A90 (deleting; the records: 0x821E0BA8)
+    virtual ~ControllerRecords() {}         // [0] @ 0x821E0A90 (deleting)
 
     /** Reads the controllers and looks for the sequences. @ 0x821E0B00 */
     void Update();
@@ -137,7 +143,7 @@ struct ControllerRecords {
         int32_t m_activeIndex;          // +0x04  controller the menus listen to
         int32_t m_playerControllers[2]; // +0x04  controller of each player of a match
     };
-    ControllerRecord m_records[4];  // +0x0C
+    atRangeArray<ControllerRecord, 4> m_records;    // +0x0C  destructor @ 0x821E0BA8
 };
 
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C

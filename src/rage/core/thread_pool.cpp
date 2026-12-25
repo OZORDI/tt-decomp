@@ -10,13 +10,10 @@
 
 #include <cstddef>
 
+#include "rage/debug_log.h"
 #include "rage/rage_string.h"
 #include "rage/sys_thread.h"
 #include "xam/xapi.h"
-
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);
-}
 
 namespace rage {
 namespace {

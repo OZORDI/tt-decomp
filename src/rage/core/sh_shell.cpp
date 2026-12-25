@@ -90,7 +90,6 @@ static float GetRefreshRate() {
     return mode.m_refreshRate;
 }
 
-shShell::shShell() = default;
 shShell::~shShell() = default;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -147,7 +146,7 @@ static void DrawDemoText(const char* text) {
     grcDevice_BeginFrame();
 }
 
-/** shShell::Start @ 0x82228F30 | size: 0x588 (was gameLoop_Init_8F30) */
+/** shShell::Start @ 0x82228F30 | size: 0x588 */
 void shShell::Start(void* argument) {
     const shShellParams& params = *static_cast<const shShellParams*>(argument);
     m_threadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));
@@ -191,7 +190,7 @@ void shShell::Start(void* argument) {
     }
 }
 
-/** shShell::Stop @ 0x822294B8 | size: 0x180 (was gameLoop_Shutdown_94B8) */
+/** shShell::Stop @ 0x822294B8 | size: 0x180 */
 void shShell::Stop() {
     g_pMaterialMgr->Destroy();
     grmShaderPreset::Release();
@@ -269,7 +268,7 @@ void shEnd::onEnterState(int /*previousState*/) {
 // Parts of a frame
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** shShell::BeginUpdate @ 0x82229768 | size: 0x70 (was gameLoop_Update_9768) */
+/** shShell::BeginUpdate @ 0x82229768 | size: 0x70 */
 void shShell::BeginUpdate() {
     m_bSkipRender = m_nPendingUpdates > 0;
     m_setup.BeginUpdate();
@@ -277,7 +276,7 @@ void shShell::BeginUpdate() {
     onBeginUpdate();
 }
 
-/** shShell::Update @ 0x822297D8 | size: 0x160 (was gameLoop_Tick_97D8) */
+/** shShell::Update @ 0x822297D8 | size: 0x160 */
 void shShell::Update() {
     ApplyTransition();
     OnBeforeUpdate();
@@ -294,12 +293,12 @@ void shShell::Update() {
     }
 }
 
-/** shShell::EndUpdate @ 0x82229938 | size: 0x14 (was gameLoop_PreRender_9938) */
+/** shShell::EndUpdate @ 0x82229938 | size: 0x14 */
 void shShell::EndUpdate() {
     m_setup.EndUpdate();
 }
 
-/** shShell::BeginRender @ 0x82229950 | size: 0x104 (was gameLoop_BeginRender_9950) */
+/** shShell::BeginRender @ 0x82229950 | size: 0x104 */
 void shShell::BeginRender() {
     s_renderStart = ReadTimeBase();
     onBeginRender();
@@ -308,7 +307,7 @@ void shShell::BeginRender() {
     s_renderTime = static_cast<float>(ReadTimeBase() - s_renderStart) * TIME_BASE_MILLISECONDS;
 }
 
-/** shShell::BeginDraw @ 0x82229A58 | size: 0xA0 (was gameLoop_Render_9A58) */
+/** shShell::BeginDraw @ 0x82229A58 | size: 0xA0 */
 void shShell::BeginDraw(bool mayClear) {
     m_setup.BeginDraw(mayClear && m_bFullscreenMode);
     const float guardBand = 1.5f;       // @ 0x825C9C8C
@@ -318,7 +317,7 @@ void shShell::BeginDraw(bool mayClear) {
     g_pD3DDevice->SetRenderState(D3DRS_GUARDBAND_Y, value);
 }
 
-/** shShell::Draw @ 0x82229AF8 | size: 0xA8 (was gameLoop_EndRender_9AF8) */
+/** shShell::Draw @ 0x82229AF8 | size: 0xA8 */
 void shShell::Draw() {
     const int32_t fillMode = m_bWidescreen ? 1 : 2;
     g_grcDefaultState[grcsFillMode] = fillMode;
@@ -376,7 +375,7 @@ void shShell::PrintStats() {
     font->m_color = 0xFFD2D2D2;
 }
 
-/** shShell::EndDraw @ 0x82229BA0 | size: 0x38C (was gameLoop_PostRender_9BA0) */
+/** shShell::EndDraw @ 0x82229BA0 | size: 0x38C */
 void shShell::EndDraw() {
     if (m_bPostRenderOn) {
         PrintStats();
@@ -384,7 +383,7 @@ void shShell::EndDraw() {
     m_setup.EndDraw();
 }
 
-/** shShell::EndFrame @ 0x82229F30 | size: 0xC (was gameLoop_Present_9F30) */
+/** shShell::EndFrame @ 0x82229F30 | size: 0xC */
 void shShell::EndFrame() {
     m_bFramePresented = false;
 }

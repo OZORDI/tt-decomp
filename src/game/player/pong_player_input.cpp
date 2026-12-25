@@ -22,11 +22,10 @@ static constexpr float kStickDeadZone = 0.26f;       // @ 0x825C80FC (its negati
 static constexpr float kStickScale    = 1.3513514f;  // @ 0x82079FB4  1 / (1 - 0.26)
 static constexpr float kNegativeScale = 3.0f;        // @ 0x825C2EA0
 
-extern void* g_pOptionsData;            // @ 0x8271A364  from +0x50 on 12 bytes for every controller
 extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
 
 /**
- * ControllerRecord_GetStickValue @ 0x821E0508 (was pongPlayer_0508_g) | size: 0xA0
+ * ControllerRecord_GetStickValue @ 0x821E0508 | size: 0xA0
  *
  * Reads one stick direction with a dead zone of 0.26; the rest of the range is
  * scaled back to [-1, 1]. The direction code goes through the record's mirror
@@ -43,7 +42,7 @@ float ControllerRecord_GetStickValue(const ControllerRecord* record, int button)
 }
 
 /**
- * pongPlayer_IsInAIBattle @ 0x82195B60 | size: 0x9C (was pongPlayer_5B60_gen)
+ * pongPlayer_IsInAIBattle @ 0x82195B60 | size: 0x9C
  *
  * True for a player in control mode 1 while the match byte at +0x159 is set,
  * the input poll returns zero and the match counter at +0x14 is not positive.
@@ -56,7 +55,7 @@ bool pongPlayer_IsInAIBattle(const pongPlayer* player) {
 }
 
 /**
- * pongPlayer::CheckButtonInput @ 0x8218EE10 | size: 0x1BC
+ * pongPlayer::ProcessReplayInput @ 0x8218EE10 | size: 0x1BC
  *
  * Vtable slot 7. Handles one frame of button input for a player in control
  * mode 1; skipped while the game loop is in state 10.
@@ -66,8 +65,8 @@ bool pongPlayer_IsInAIBattle(const pongPlayer* player) {
  * Otherwise, for slot 0 with m_showsReplayBar of the replay set, stick direction
  * 30 sets the speed of the replay: 1 + v, or 1 + 3v when v is negative.
  */
-void pongPlayer::CheckButtonInput() {
-    if (static_cast<const pongShell*>(g_pShell)->m_currentState == 10)
+void pongPlayer::ProcessReplayInput() {
+    if (GameShell()->m_currentState == 10)
         return;
 
     const int32_t slot = m_inputSlotIdx;
@@ -75,7 +74,7 @@ void pongPlayer::CheckButtonInput() {
         return;
 
     ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
-    const bool hasRecord = CallVirtual<bool>(this, 1);
+    const bool hasRecord = HasController();
 
     const gdGameData* slots = MatchSlots();
     gdReplayMgr* const replay = g_pReplayMgr;
@@ -96,18 +95,18 @@ void pongPlayer::CheckButtonInput() {
 }
 
 /**
- * pongPlayer::OnButtonReleased @ 0x821935B8 | size: 0x6C
+ * pongPlayer::PrepareAIShot @ 0x821935B8 | size: 0x6C
  *
  * Vtable slot 9. Lets the computer choose a shot, for a player in control mode
  * 0 or one that pongPlayer_IsInAIBattle accepts.
  */
-void pongPlayer::OnButtonReleased() {
+void pongPlayer::PrepareAIShot() {
     if (MatchSlots()->m_controlModes[m_inputSlotIdx] == gdGameData::CONTROL_CPU || pongPlayer_IsInAIBattle(this))
         m_pActionState->PrepareShot();
 }
 
 /**
- * pongPlayer_CanSwing @ 0x82195800 | size: 0x90 (was pongPlayer_5800_h)
+ * pongPlayer_CanSwing @ 0x82195800 | size: 0x90
  *
  * Whether the player may swing: never while both bytes at +0xD4 and +0xD5 of
  * its shot entry are set, always in play modes 2, 3 and 4, otherwise while
@@ -123,7 +122,7 @@ extern "C" bool pongPlayer_CanSwing(pongPlayer* self) {
         || self->m_creature->m_blender->IsAnticipating();
 }
 
-/** gdShotMultiSet_Cast @ 0x82101700 | size: 0x58 (was game_1700). Null for a shot set of another type. */
+/** gdShotMultiSet_Cast @ 0x82101700 | size: 0x58. Null for a shot set of another type. */
 void* gdShotMultiSet_Cast(void* shotSet) {
     return static_cast<const gdShotSet*>(shotSet)->IsType(gdShotMultiSet::kTypeId) ? shotSet : nullptr;
 }
@@ -140,20 +139,20 @@ static const gdShotMultiSet* CurrentShotMultiSet(const ActiveCamera* camera) {
     return shotSet ? static_cast<const gdShotMultiSet*>(gdShotMultiSet_Cast(shotSet)) : nullptr;
 }
 
-/** ActiveCamera_IsFirstShotSet @ 0x821E7CC0 | size: 0xCC (was pongPlayer_7CC0_g). Whether the first set is current; true without a shot set. */
+/** ActiveCamera_IsFirstShotSet @ 0x821E7CC0 | size: 0xCC. Whether the first set is current; true without a shot set. */
 int32_t ActiveCamera_IsFirstShotSet(void* activeCamera) {
     const gdShotMultiSet* const shotSet = CurrentShotMultiSet(static_cast<const ActiveCamera*>(activeCamera));
     return !shotSet || shotSet->m_currentSet == 0;
 }
 
-/** ActiveCamera_GetShot @ 0x821E7D90 | size: 0xC0 (was phBoundCapsule_7D90_g). The current shot of the shot set in use, or -1. */
+/** ActiveCamera_GetShot @ 0x821E7D90 | size: 0xC0. The current shot of the shot set in use, or -1. */
 int32_t ActiveCamera_GetShot(void* activeCamera) {
     const gdShotMultiSet* const shotSet = CurrentShotMultiSet(static_cast<const ActiveCamera*>(activeCamera));
     return shotSet ? shotSet->m_current : -1;
 }
 
 /**
- * pongPlayer_SetSide @ 0x82193628 (was pongPlayer_3628_g) | size: 0xAC
+ * pongPlayer_SetSide @ 0x82193628 | size: 0xAC
  *
  * Stores the court side of a player in the match slots and in its shot entry,
  * and passes it to the controller record of a player in control mode 1.
@@ -172,7 +171,7 @@ void pongPlayer_SetSide(pongPlayer* player, uint8_t flip) {
 }
 
 /**
- * pongPlayer_GetStickVector @ 0x821906A0 (was pongPlayer_06A0_g) | size: 0xDC
+ * pongPlayer_GetStickVector @ 0x821906A0 | size: 0xDC
  *
  * Reads the stick of a player as {-direction 30, -direction 31}, and turns it
  * by 180 degrees when the player's court side equals the match setting.
@@ -180,8 +179,10 @@ void pongPlayer_SetSide(pongPlayer* player, uint8_t flip) {
 void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
     const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(player->m_inputSlotIdx));
 
-    outVec[1] = -ControllerRecord_GetStickValue(record, 31);
-    outVec[0] = -ControllerRecord_GetStickValue(record, 30);
+    const float second = ControllerRecord_GetStickValue(record, 31);
+    const float first = ControllerRecord_GetStickValue(record, 30);
+    outVec[1] = -second;
+    outVec[0] = -first;
 
     const uint8_t setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera));
     if (MatchSlots()->m_bFarSide[player->m_inputSlotIdx] == setting) {
@@ -191,7 +192,7 @@ void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
 }
 
 /**
- * pongPlayer_GetSpinStickDirection @ 0x821921D0 | size: 0x2BC (was phBoundCapsule_21D0_g)
+ * pongPlayer_GetSpinStickDirection @ 0x821921D0 | size: 0x2BC
  *
  * Which of eight directions the right stick of a person points at: 1 up, then
  * clockwise to 8; 0 inside the dead zone, which m_isSpinStickCentered remembers. With the

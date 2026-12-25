@@ -8,6 +8,9 @@
 
 #include "pong_player_internal.hpp"
 
+#include "game/network/pong_net_tuning.hpp"
+#include "game/network/pong_net_clock.hpp"
+#include "game/network/pong_net.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/match/pong_message_ids.hpp"
@@ -20,12 +23,11 @@
 
 using namespace pongGuest;
 
-extern void* g_pPongNet;               // @ 0x8271A328
 extern float g_gameTime;               // @ 0x825CAECC  seconds
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  1/60
 extern const float g_onFireTimes[];   // @ 0x825C76DC  {5, 10, 15}
 
-extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
+extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
 namespace {
 
@@ -75,9 +77,8 @@ void pongSync_SetWord(pongSyncWord* target, const uint32_t* value) {
 
 // ── plrSwingLogic ────────────────────────────────────────────────────────
 
-/** plrSwingLogic::Construct @ 0x821991F8 | size: 0xA4. +0x2A is not set, as in the original. */
-plrSwingLogic* plrSwingLogic::Construct() {
-    m_vtable         = 0x8203A48C;
+/** plrSwingLogic::plrSwingLogic @ 0x821991F8 | size: 0xA4. +0x2A is not set, as in the original. */
+plrSwingLogic::plrSwingLogic() {
     m_isItzActivated = 0;
     m_unk05          = 0;
     m_isSoftShot     = 0;
@@ -90,18 +91,17 @@ plrSwingLogic* plrSwingLogic::Construct() {
     m_isGhostFalling = 0;
     m_focusLevel     = {0, nullptr, nullptr};
     m_unk38          = 0;
-    m_unk3C          = g_kFloatZero;
+    m_missingFocus          = g_kFloatZero;
     m_ghostOverflow  = g_kFloatZero;
     m_keepsAccumulated = 0;
     m_isOnFireWanted = 0;
     m_unk48          = 0;
     m_wasFullSent    = 0;
     m_isOnFire = 0;
-    return this;
 }
 
 /**
- * plrSwingLogic::Update @ 0x82199390 | size: 0x510 (was pongPlayer_9390_g)
+ * plrSwingLogic::Update @ 0x82199390 | size: 0x510
  *
  * One frame of the meter. When it is full the player can go on fire at the
  * level of m_focusLevel; while that lasts the meter runs down over
@@ -111,7 +111,7 @@ plrSwingLogic* plrSwingLogic::Construct() {
  * isRunning and targetIntensity are not read.
  */
 void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_t slot, bool isDraining) {
-    if (!FieldAt<uint8_t>(g_pShell, 0x242))
+    if (!GameShell()->m_bClearStencil)
         return;
 
     const auto isFull = [this] { return m_focusMeter.m_value * kMeterScale == 1.0f && m_focusMeterGhost.m_value * kMeterScale == 1.0f; };
@@ -187,7 +187,7 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_
 }
 
 /**
- * plrSwingLogic::CheckItzButtons @ 0x821998A0 | size: 0x1D0 (was pongPlayer_98A0_wrh)
+ * plrSwingLogic::CheckItzButtons @ 0x821998A0 | size: 0x1D0
  *
  * Notes whether any of the eight sequences for the zone was entered on a controller in this frame.
  */
@@ -201,7 +201,7 @@ plrSwingLogic* plrSwingLogic::CheckItzButtons(const ControllerRecord* record) {
 }
 
 /**
- * plrSwingLogic::TakeSwingType @ 0x82199A70 | size: 0x70 (was pg_9A70)
+ * plrSwingLogic::TakeSwingType @ 0x82199A70 | size: 0x70
  *
  * Swing type of a new swing: 3 for a soft shot, 9 in the zone, else 5.
  */
@@ -245,7 +245,7 @@ void plrSwingLogic::Reset() {
 }
 
 /**
- * plrSwingLogic::LowerFocusMeter @ 0x82199C08 | size: 0x88 (was LowerValueA)
+ * plrSwingLogic::LowerFocusMeter @ 0x82199C08 | size: 0x88
  *
  * Lowers the meter by |delta|, kept within [0, 1000]. A locked record is left
  * unchanged.
@@ -259,7 +259,7 @@ void plrSwingLogic::LowerFocusMeter(float delta) {
 }
 
 /**
- * plrSwingLogic::RaiseFocusMeterGhost @ 0x82199AE0 | size: 0x124 (was RaiseValueB)
+ * plrSwingLogic::RaiseFocusMeterGhost @ 0x82199AE0 | size: 0x124
  *
  * Raises the ghost by |delta|, kept within [0, 1000]. While the ghost is already
  * full it also adds delta to the running total at +0x40, and posts message
@@ -281,7 +281,7 @@ void plrSwingLogic::RaiseFocusMeterGhost(float delta, uint32_t playerBit) {
 }
 
 /**
- * plrSwingLogic::StepSettling @ 0x82199C90 | size: 0x1B4 (was StepCommit)
+ * plrSwingLogic::StepSettling @ 0x82199C90 | size: 0x1B4
  *
  * Advances the pending commit by one step of 30, in whole numbers:
  *   +0x28 set  the meter rises to the target at +0x20
@@ -309,13 +309,13 @@ void plrSwingLogic::StepSettling() {
         finished = stepped <= goal;
         const float value = static_cast<float>(finished ? goal : stepped);
         pongSync_SetFloat(&m_focusMeterGhost, &value);
-        if (finished && m_unk3C > g_kFloatZero) {
+        if (finished && m_missingFocus > g_kFloatZero) {
             m_unk38    = 1;
             m_isGhostFalling = 0;
             finished   = false;
         }
     } else if (m_unk38) {
-        m_unk3C  = g_kFloatZero;
+        m_missingFocus  = g_kFloatZero;
         m_unk38  = 0;
         finished = false;
     }
@@ -328,7 +328,7 @@ void plrSwingLogic::StepSettling() {
 }
 
 /**
- * plrSwingLogic::SettleGhost @ 0x82199E48 | size: 0x5C (was RequestCommit)
+ * plrSwingLogic::SettleGhost @ 0x82199E48 | size: 0x5C
  *
  * Asks for the step in which the ghost falls to the meter. Without `restart` one that is
  * already pending is left alone.
@@ -346,54 +346,54 @@ void plrSwingLogic::SettleGhost(bool restart) {
 // ── Network dirty flags ─────────────────────────────────────────────────
 // Each sets one bit of m_netDirtyFlags while dirty tracking is enabled.
 
-void pongPlayer::MarkFocusMeterChanged() {  // @ 0x82198AC0 (was MarkNetDirtyPosition)
+void pongPlayer::MarkFocusMeterChanged() {  // @ 0x82198AC0
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x1;
 }
-void pongPlayer::MarkFocusMeterGhostChanged() {  // @ 0x82198AE0 (was MarkNetDirtyRotation)
+void pongPlayer::MarkFocusMeterGhostChanged() {  // @ 0x82198AE0
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x2;
 }
-void pongPlayer::MarkFocusLevelChanged() {  // @ 0x82198B00 (was MarkNetDirtyVelocity)
+void pongPlayer::MarkFocusLevelChanged() {  // @ 0x82198B00
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x4;
 }
-void pongPlayer::MarkOnFire0Changed() {     // @ 0x82198B20 (was MarkNetDirtyAnimation)
+void pongPlayer::MarkOnFire0Changed() {     // @ 0x82198B20
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x8;
 }
-void pongPlayer::MarkOnFire1Changed() {     // @ 0x82198B40 (was MarkNetDirtyShotState)
+void pongPlayer::MarkOnFire1Changed() {     // @ 0x82198B40
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x10;
 }
-void pongPlayer::MarkOnFire2Changed() {   // @ 0x82198B60 (was MarkNetDirtyStamina)
+void pongPlayer::MarkOnFire2Changed() {   // @ 0x82198B60
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x20;
 }
-void pongPlayer::MarkServeStartedChanged() {  // @ 0x82198B80 (was MarkNetDirtyScore)
+void pongPlayer::MarkServeStartedChanged() {  // @ 0x82198B80
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x40;
 }
 
 // Thunks to the functions above.
-void pongPlayer::VtMarkFocusMeterChanged() { MarkFocusMeterChanged(); }  // @ 0x82199188 (was VtMarkNetDirtyPosition)
-void pongPlayer::VtMarkFocusMeterGhostChanged() { MarkFocusMeterGhostChanged(); }  // @ 0x82199198 (was VtMarkNetDirtyRotation)
-void pongPlayer::VtMarkFocusLevelChanged() { MarkFocusLevelChanged(); }  // @ 0x821991A8 (was VtMarkNetDirtyVelocity)
-void pongPlayer::VtMarkOnFire0Changed() { MarkOnFire0Changed(); }        // @ 0x821991B8 (was VtMarkNetDirtyAnimation)
-void pongPlayer::VtMarkOnFire1Changed() { MarkOnFire1Changed(); }        // @ 0x821991C8 (was VtMarkNetDirtyShotState)
-void pongPlayer::VtMarkOnFire2Changed() { MarkOnFire2Changed(); }    // @ 0x821991D8 (was VtMarkNetDirtyStamina)
-void pongPlayer::VtMarkServeStartedChanged() { MarkServeStartedChanged(); }  // @ 0x821991E8 (was VtMarkNetDirtyScore)
+void pongPlayer::VtMarkFocusMeterChanged() { MarkFocusMeterChanged(); }  // @ 0x82199188
+void pongPlayer::VtMarkFocusMeterGhostChanged() { MarkFocusMeterGhostChanged(); }  // @ 0x82199198
+void pongPlayer::VtMarkFocusLevelChanged() { MarkFocusLevelChanged(); }  // @ 0x821991A8
+void pongPlayer::VtMarkOnFire0Changed() { MarkOnFire0Changed(); }        // @ 0x821991B8
+void pongPlayer::VtMarkOnFire1Changed() { MarkOnFire1Changed(); }        // @ 0x821991C8
+void pongPlayer::VtMarkOnFire2Changed() { MarkOnFire2Changed(); }    // @ 0x821991D8
+void pongPlayer::VtMarkServeStartedChanged() { MarkServeStartedChanged(); }  // @ 0x821991E8
 
 // ── State that is sent ──────────────────────────────────────────────────────
 
 /**
- * pongPlayer_WriteSyncedValues @ 0x82195010 | size: 0x2AC (was SinglesNetworkClient_5010_wrh)
+ * pongPlayer_WriteSyncedValues @ 0x82195010 | size: 0x2AC
  *
  * The changed values for a PlayerUpdateMessage. The tag has one bit for each
  * value that follows; 0x821952C0 reads them.
  */
 void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block) {
-    const plrSwingLogic* const logic = SwingLogic(const_cast<pongPlayer*>(player));
+    const plrSwingLogic* const logic = &player->m_swingLogic;
     const uint32_t changed = player->m_netDirtyFlags;
     block->m_tag = static_cast<int16_t>(changed);
     block->m_byteCount = 0;
@@ -402,7 +402,7 @@ void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block)
     if (changed & 0x02)
         block->Append(logic->m_focusMeterGhost.m_value);
     if (changed & 0x04)
-        block->Append(static_cast<int8_t>(player->m_focusLevel));
+        block->Append(static_cast<int8_t>(player->m_swingLogic.m_focusLevel.m_value));
     const gdGameData::NotifiedFlag* const columns = MatchSlots()->m_onFire[player->m_inputSlotIdx];
     for (int column = 0; column < 3; ++column) {
         if (changed & (0x08u << column))
@@ -413,7 +413,7 @@ void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block)
 }
 
 /**
- * pongPlayer_SendMovement @ 0x82194DC0 | size: 0x24C (was phBoundOTGrid_4DC0_g)
+ * pongPlayer_SendMovement @ 0x82194DC0 | size: 0x24C
  *
  * Only for the player of this machine in a network match and outside of
  * swings: posts 0x384A again and again while the player walks, 0x384B once
@@ -441,9 +441,8 @@ void pongPlayer_SendMovement(pongPlayer* player) {
                 player->m_movedMessageAmount = 0.0f;
                 PostGameMessage(msgNet::kLocalPlayerMoved, LocalPlayerMessageFlags(slot), 0, nullptr);
             } else {
-                // +0x150 of the settings is a rate for each second.
-                const float rate = FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x04), 0x150);
-                player->m_movedMessageAmount = __builtin_fmaf(rate, FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x54),
+                const float rate = pongnet::PongNet::Get()->m_pTuning->m_playerMovementSamplesPerSecond;
+                player->m_movedMessageAmount = __builtin_fmaf(rate, pongnet::PongNet::Get()->m_pMainClock->m_frameLength,
                                                               player->m_movedMessageAmount);
                 if (player->m_movedMessageAmount >= 1.0f) {
                     player->m_movedMessageAmount -= static_cast<float>(std::floor(static_cast<double>(player->m_movedMessageAmount)));

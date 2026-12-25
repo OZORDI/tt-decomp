@@ -15,20 +15,22 @@
 #include <cstring>
 
 #include "anim/anim_library.hpp"
+#include "game/player/pong_player.hpp"
 #include "anim/pcr_anim_events.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/player/pong_player.hpp"
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/time_manager.hpp"
 
 extern void* g_pPlayerMgr;              // @ 0x82606430
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
-extern "C" float g_frameTimer[24];      // @ 0x825CAEB8  timer; [2] is the length of a frame
 
 /** Two corners of a player's half of the court. */
 extern float pongMover_GetMaxSpeed(const pongMover* mover);                                 // @ 0x820CB4D0  speed of a full input
@@ -323,7 +325,7 @@ AnimClip* pongLocomotionController::FindClip(const char* name) {
 
 /** pongLocomotionController::GetFrameTime @ 0x820D4040 | size: 0xC */
 float pongLocomotionController::GetFrameTime() const {
-    return g_frameTimer[2];
+    return g_timeManager.m_frameTime;
 }
 
 /** pongLocomotionController::GetMoverSpeeds @ 0x820D4050 | size: 0x1A8. The character's speeds replace those of the settings. */
@@ -362,16 +364,17 @@ int pongLocomotionController::GetSpeedIndex() {
     if (Slots().m_onFire[playerIndex][2].m_isSet) {
         return 3;
     }
-    const MatchPlayer* const player = GetMatchPlayer(playerIndex);
+    const pongPlayer* const player = GetMatchPlayer(playerIndex);
     if (player == nullptr) {
         return 0;
     }
-    const netBallHitData& hit = ((const netPlayerHitRecord*)g_ballHitData)[player->m_index].m_hit;
+    const netBallHitData& hit = ((const netPlayerHitRecord*)g_ballHitData)[player->m_inputSlotIdx].m_hit;
     const bool isSpecialShot = hit.m_swingType >= 6 && hit.m_swingType <= 11;
     if (hit.IsFinalized() && isSpecialShot) {
         return 2;
     }
-    return player->m_focusLevel == 1 || player->m_focusLevel == 2 ? player->m_focusLevel : 0;
+    const int level = player->m_swingLogic.m_focusLevel.m_value;
+    return level == 1 || level == 2 ? level : 0;
 }
 
 /** pongLocomotionController::OnClipAdvanced @ 0x820D4490 | size: 0x10 */

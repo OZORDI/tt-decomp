@@ -8,6 +8,12 @@
  */
 
 #include "ai_player.hpp"
+#include "game/network/pong_remote_player.hpp"
+#include "player_char_data.hpp"
+#include "game/network/pong_net_ball_hits.hpp"
+#include "game/network/pong_net_tuning.hpp"
+#include "game/network/pong_net.hpp"
+#include "game/match/match_timing.hpp"
 #include "../camera/match_camera.hpp"
 #include "game/camera/inline_cinematics.hpp"
 #include "game/camera/pong_camera.hpp"
@@ -41,14 +47,12 @@ extern void*       g_pMatchHud;              // @ 0x82606610
 extern void*       g_pTrainingHud;           // @ 0x82606614
 extern float       g_cm_frameTime;           // @ 0x825CAEC0
 extern float       g_swingStick[2][2];       // @ 0x82606960  stick of each player, X and Z
-extern void*       g_pPongNet;               // @ 0x8271A328
 
 extern int32_t ActiveCamera_GetShot(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
 extern bool Vector2_ApplyDeadZone(const float* in, float* out);                   // @ 0x82199048
 extern bool CheckButtonReleased(void* record);                                    // @ 0x821E0068  only on the frame a button comes up
 extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);                  // @ 0x821962C0 (was pongPlayer_SetOpponentUnk86)
 extern "C" bool pongPlayer_CanSwing(pongPlayer* self);                              // @ 0x82195800  whether the player may swing
-extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);          // @ 0x820CE000 (was pongPlayer_E000_g)  gdBallPredictSample of the hit
 
 /** Camera shots that the button goes through, by shot number: in a match, in training, for a spectator. */
 extern const uint8_t g_cameraShotUses[6][3];
@@ -147,7 +151,7 @@ bool pongPlayer_IsSwingPressed(pongPlayer* player) {
     const int32_t controlMode = slots->m_controlModes[player->m_inputSlotIdx];
     if ((controlMode == gdGameData::CONTROL_CPU || player->m_isAutoServing || pongPlayer_IsInAIBattle(player))
             && controlMode != gdGameData::CONTROL_REMOTE)
-        return static_cast<const aiPlayer*>(player->m_pActionState)->m_isSwingPressed;
+        return player->m_pActionState->m_isSwingPressed;
     if (controlMode == gdGameData::CONTROL_HUMAN && player->m_isButtonSwingEnabled && !isBlocked)
         return pongPlayer_IsSwingButtonPressed(player);
     return false;
@@ -223,7 +227,7 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
         static_cast<const ActiveCamera*>(g_pActiveCamera)->SelectShot(shot);
         static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_swingTilt.LoadValues();
         pongAudioManager* const audio = static_cast<pongAudioManager*>(g_pAudioManager);
-        audio->Play2dSound("HUD:CAMERA_CHANGE", ReadGuestPtr<rage::audControlGroup>(audio, 0x38), 0, 1.0f, 0.0f);
+        audio->Play2dSound("HUD:CAMERA_CHANGE", audio->m_pHudGroup, 0, 1.0f, 0.0f);
         isPlayerShot = IsPlayerShot(shot);
     }
 
@@ -252,9 +256,9 @@ void pongPlayer_SetupServe(pongPlayer* player) {
 
     static_cast<pongSwingTracker*>(player->m_pSwingTracker)->FinalizeServeSetup();
     player->m_pServeMeter->m_isWaitingForRelease = 0;
-    CallVirtual<void>(player, 9);
+    player->PrepareAIShot();
 
-    plrSwingLogic* const logic = SwingLogic(player);
+    plrSwingLogic* const logic = &player->m_swingLogic;
     logic->m_isItzActivated = 0;
     logic->m_isSoftShot = 0;
     shot->m_swingType = logic->TakeSwingType(player->m_inputSlotIdx);
@@ -337,8 +341,8 @@ void pongPlayer_InitSwing(pongPlayer* player) {
     player->m_isAimingSwing = 0;
     player->m_isOTTZone = 0;
     shot->m_isAimPushed = 0;
-    CallVirtual<void>(player, 9);
-    shot->m_swingType = SwingLogic(player)->TakeSwingType(player->m_inputSlotIdx);
+    player->PrepareAIShot();
+    shot->m_swingType = player->m_swingLogic.TakeSwingType(player->m_inputSlotIdx);
     shot->UpdateGravity(MatchSlots()->m_gamePace[player->m_inputSlotIdx]);
 
     // How far the ball flies: 0 up to a squared distance of 7, 1 at 22.
@@ -408,13 +412,13 @@ void pongPlayer_SetupSwing(pongPlayer* player) {
     if (shot->m_swingType != 3)
         shot->m_spinAxis = vec3{};
 
-    plrSwingLogic* const logic = SwingLogic(player);
-    const bool isTracked = MatchSlots()->m_onFire[player->m_inputSlotIdx][player->m_focusLevel].m_isSet
+    plrSwingLogic* const logic = &player->m_swingLogic;
+    const bool isTracked = MatchSlots()->m_onFire[player->m_inputSlotIdx][player->m_swingLogic.m_focusLevel.m_value].m_isSet
                         && shot->m_swingType != 3;
     if (isTracked) {
         shot->m_swingType = 9;
         logic->m_isItzActivated = 1;
-    } else if (shot->m_swingType >= 8 && player->m_focusMeter * 0.001f <= 0.0f) {
+    } else if (shot->m_swingType >= 8 && player->m_swingLogic.m_focusMeter.m_value * 0.001f <= 0.0f) {
         logic->m_isItzActivated = 0;
         shot->m_swingType = shot->m_swingType == 11 ? 6 : 5;
     }
@@ -445,7 +449,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
     if (controlMode == gdGameData::CONTROL_HUMAN && !pongPlayer_IsInAIBattle(player)) {
         const float strength = pongPlayer_GetSpinStickStrength(player);
         const ControllerRecord* const controller = Controller(player);
-        const float now = FieldAt<float>(g_pongMatchTiming, 0x30);
+        const float now = GetMatchTiming()->m_time;
         if (player->m_swingTypeStartTime <= 0.0f) {
             if (strength <= 0.0f && !controller->IsButtonDown(BUTTON_SOFT_SHOT) && !controller->IsButtonDown(BUTTON_PARTIAL_ITZ)) {
                 shot->m_swingType = 5;
@@ -459,7 +463,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
                 player->m_swingTypeStartTime = now;
                 shot->m_swingType = 9;
                 shot->m_isFocusShot = 1;
-                SwingLogic(player)->m_isItzActivated = 1;
+                player->m_swingLogic.m_isItzActivated = 1;
                 pongPlayer_SetupSwing(player);
                 return;
             } else if (strength > 0.0f) {
@@ -472,7 +476,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
 
         if (now - player->m_swingTypeStartTime > g_cm_frameTime * kWait) {
             player->m_swingTypeStartTime = 0.0f;
-            if (ShotHeader(player->m_inputSlotIdx)->m_unk25) {
+            if (ShotHeader(player->m_inputSlotIdx)->m_allowsSoftShot) {
                 if (!player->m_isSpinStickUsed) {
                     shot->m_swingType = 3;
                     shot->m_hitForce = ClampToRange(shot->m_hitForce + kForceUp, 0.0f, kMaxForce);
@@ -491,7 +495,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
     if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player))
         return;
     if (type == 3) {
-        const float now = FieldAt<float>(g_pongMatchTiming, 0x30);
+        const float now = GetMatchTiming()->m_time;
         if (player->m_swingTypeStartTime == 0.0f) {
             player->m_swingTypeStartTime = now;
             return;
@@ -499,7 +503,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
         if (!(now - player->m_swingTypeStartTime > g_cm_frameTime * kWait))
             return;
         player->m_swingTypeStartTime = 0.0f;
-        shot->m_hitForce = static_cast<const aiPlayer*>(player->m_pActionState)->m_softShotForce;
+        shot->m_hitForce = player->m_pActionState->m_softShotForce;
     }
     pongPlayer_SetupSwing(player);
 }
@@ -515,15 +519,13 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
  */
 void pongPlayer_AimSwing(pongPlayer* player) {
     const int32_t slot = player->m_inputSlotIdx;
-    const void* stats = ReadGuestPtr<void>(plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(slot)), 0x28);
+    const gdPlyrAttr& stats = *GetPlayerCharData(slot).m_pAttributes;
     pongBallHitData* const shot = ShotEntry(slot);
 
     if (!(shot->m_flags & 0x4000)) {
-        const gdBallPredictSample* const hit = static_cast<const gdBallPredictSample*>(
-            pongBlender_GetPlannedContact(player->m_creature->m_blender));
+        const gdBallPredictSample* const hit = player->m_creature->m_blender->GetPlannedContact();
         if (hit) {
-            const bool isValid = FieldAt<uint8_t>(hit, 0x0A) && !FieldAt<uint8_t>(hit, 0x08);
-            if (isValid && player->CanHitBall()) {
+            if (hit->IsHittable() && player->CanHitBall()) {
                 shot->m_hitElapsedTime = hit->m_time;
                 shot->m_ballPos = hit->m_position;
             }
@@ -539,14 +541,14 @@ void pongPlayer_AimSwing(pongPlayer* player) {
     pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
     const gdGameData* const slots = MatchSlots();
     tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
-                       FieldAt<float>(stats, 0x9C), player->m_playMode == PLAY_MODE_WAITING, slots->m_bFarSide[player->m_inputSlotIdx], isSoft);
+                       stats.m_approachRate, player->m_playMode == PLAY_MODE_WAITING, slots->m_bFarSide[player->m_inputSlotIdx], isSoft);
     tracker->ApplyAim(&FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30));
 
-    if (FieldAt<int32_t>(player->m_pMessageHandler, 0x60) == 1 || !player->CanHitBall()
+    if (player->m_pMessageHandler->m_isActive == 1 || !player->CanHitBall()
         || !(shot->m_hitElapsedTime > 0.0f))
         return;
-    const void* const client = ReadGuestPtr<void>(g_pPongNet, 0x18);
-    if (!client || !FieldAt<uint8_t>(client, 0xAA0))
+    const pongnet::NetBallHitManager* const hits = pongnet::PongNet::Get()->m_pBallHits;
+    if (!hits || !hits->m_isSampleDue)
         return;
 
     const uint16_t flags = shot->m_flags;
@@ -594,9 +596,9 @@ void pongPlayer_ReleaseStick(pongPlayer* player) {
     if (!IsInServeMode(player) && !isSwinging) {
         player->m_creature->m_mover->m_flags |= 1;
         if (player->m_standingStartTime == 0.0f)
-            player->m_standingStartTime = FieldAt<float>(g_pongMatchTiming, 0x30);
+            player->m_standingStartTime = GetMatchTiming()->m_time;
         else
-            standingTime = FieldAt<float>(g_pongMatchTiming, 0x30) - player->m_standingStartTime;
+            standingTime = GetMatchTiming()->m_time - player->m_standingStartTime;
     }
     const float x = direction(STICK_X);
     const float y = direction(STICK_Y);
@@ -616,8 +618,8 @@ void UpdateRemoteMover(pongPlayer* player) {
     const float topSpeed = pongPlayer_GetTopSpeed(player);
     mover->m_topSpeed = topSpeed;
     mover->m_topSpeedSquared = topSpeed * topSpeed;
-    const void* const settings = ReadGuestPtr<void>(g_pPongNet, 0x04);
-    const float limit = FieldAt<float>(settings, IsInServeMode(player) ? 0x15C : 0x158);
+    const NetTuningData* const tuning = pongnet::PongNet::Get()->m_pTuning;
+    const float limit = IsInServeMode(player) ? tuning->m_serverReadyRemoteGoalTolerance : tuning->m_remoteGoalTolerance;
     mover->m_arrivalRadius = limit;
     mover->m_arrivalRadiusSquared = limit * limit;
 }
@@ -625,9 +627,9 @@ void UpdateRemoteMover(pongPlayer* player) {
 /** The swing button was pressed. Returns true when the meter for a serve is to start. */
 bool HandleSwingButton(pongPlayer* player) {
     if (g_isSwingTimingLogged) {
-        player->m_buttonPressTime = FieldAt<float>(g_pongMatchTiming, 0x30);
+        player->m_buttonPressTime = GetMatchTiming()->m_time;
         rage_DebugLog("Player ID %d just pressed the swing button at time %f sec", player->m_inputSlotIdx,
-                      static_cast<double>(FieldAt<float>(g_pongMatchTiming, 0x30)));
+                      static_cast<double>(GetMatchTiming()->m_time));
     }
 
     switch (player->m_playMode) {
@@ -667,8 +669,8 @@ bool HandleSwingButton(pongPlayer* player) {
             if (controlMode != gdGameData::CONTROL_HUMAN)
                 return false;
             if (!player->m_ignoresItzButtons)
-                SwingLogic(player)->CheckItzButtons(PlayerRecord(PlayerRecordIndex(slot)));
-            if (SwingLogic(player)->m_isItzActivated)
+                player->m_swingLogic.CheckItzButtons(PlayerRecord(PlayerRecordIndex(slot)));
+            if (player->m_swingLogic.m_isItzActivated)
                 rage_DebugLog("player %d: activated ITZ", player->m_inputSlotIdx);
         }
         pongPlayer_InitSwing(player);
@@ -758,87 +760,87 @@ void UpdateStick(pongPlayer* player) {
 }  // namespace
 
 /**
- * pongPlayer_ProcessInput [2] @ 0x8218F958 | size: 0xD48 (was pongPlayer_vfn_2)
+ * pongPlayer::ProcessInput [2] @ 0x8218F958 | size: 0xD48 (was pongPlayer_vfn_2)
  *
  * One frame of input: moves the player, starts the serve meter, a serve or a
  * swing, and aims a running swing. A player of another machine only gets its
  * speed limits here. The play modes are 2 before a serve, 3 with the meter of
  * a serve, 4 in a serve, and 1, 5 and 6 in a rally.
  */
-void pongPlayer_ProcessInput(pongPlayer* player) {
+void pongPlayer::ProcessInput() {
     constexpr int32_t kStatePaused = 10;  // the name is a guess from what is skipped
     const gdGameData* const slots = MatchSlots();
     const bool isPolled = g_pGameData->IsOnlineMatch();
-    const int32_t shellState = FieldAt<int32_t>(g_pShell, 0x0C);
+    const int32_t shellState = GameShell()->m_currentState;
     if (shellState == kStatePaused
-        && !(isPolled && (slots->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_REMOTE
-                          || player->m_isAutoServing)))
+        && !(isPolled && (slots->m_controlModes[m_inputSlotIdx] == gdGameData::CONTROL_REMOTE
+                          || m_isAutoServing)))
         return;
 
-    const bool isReady = static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isValid && !(shellState == 9 ? player->m_isInSwPInit : 1);
-    const bool isActive = isReady || player->m_isAutoServing;
-    const bool canSwing = pongPlayer_CanSwing(player) || player->CanWalk();
-    pongPlayer_UpdateCameraShot(player);
+    const bool isReady = static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isValid && !(shellState == 9 ? m_isInSwPInit : 1);
+    const bool isActive = isReady || m_isAutoServing;
+    const bool canSwing = pongPlayer_CanSwing(this) || CanWalk();
+    pongPlayer_UpdateCameraShot(this);
 
-    if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_REMOTE) {
-        UpdateRemoteMover(player);
+    if (MatchSlots()->m_controlModes[m_inputSlotIdx] == gdGameData::CONTROL_REMOTE) {
+        UpdateRemoteMover(this);
         return;
     }
-    if (!canSwing && player->m_playMode != PLAY_MODE_WAITING)
-        player->SetMoveInput(0.0f, 0.0f);
+    if (!canSwing && m_playMode != PLAY_MODE_WAITING)
+        SetMoveInput(0.0f, 0.0f);
     if (!isActive)
         return;
 
     // The full meter is used by a button, or when the computer decides so.
-    const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
+    const int32_t controlMode = MatchSlots()->m_controlModes[m_inputSlotIdx];
     if (controlMode == gdGameData::CONTROL_HUMAN) {
-        if (Controller(player)->IsButtonDown(BUTTON_ITZ))
-            SwingLogic(player)->m_isOnFireWanted = 1;
-    } else if (controlMode == gdGameData::CONTROL_CPU || pongPlayer_IsInAIBattle(player)) {
-        aiPlayer* const ai = static_cast<aiPlayer*>(player->m_pActionState);
+        if (Controller(this)->IsButtonDown(BUTTON_ITZ))
+            m_swingLogic.m_isOnFireWanted = 1;
+    } else if (controlMode == gdGameData::CONTROL_CPU || pongPlayer_IsInAIBattle(this)) {
+        aiPlayer* const ai = m_pActionState;
         if (ai->m_wantsOnFire)
-            SwingLogic(player)->m_isOnFireWanted = 1;
+            m_swingLogic.m_isOnFireWanted = 1;
         ai->m_wantsOnFire = 0;
     }
 
-    if (player->m_isServeMeterWanted && !player->m_pServeMeter->m_isStarted)
-        player->m_pServeMeter->Start();
-    if (player->m_isServeCharging && player->m_isServeSpinReleased) {
+    if (m_isServeMeterWanted && !m_pServeMeter->m_isStarted)
+        m_pServeMeter->Start();
+    if (m_isServeCharging && m_isServeSpinReleased) {
         const uint8_t isPending = 0;
-        player->m_isServeCharging = 0;
-        pongSync_SetByte(reinterpret_cast<gdGameData::NotifiedFlag*>(&player->m_isServeStarted), &isPending);
-        player->m_pServeMeter->Stop();
-        player->m_pServeMeter->m_isWaitingForRelease = 1;
+        m_isServeCharging = 0;
+        pongSync_SetByte(reinterpret_cast<gdGameData::NotifiedFlag*>(&m_isServeStarted), &isPending);
+        m_pServeMeter->Stop();
+        m_pServeMeter->m_isWaitingForRelease = 1;
     }
 
-    const bool isPressed = pongPlayer_IsSwingPressed(player);
+    const bool isPressed = pongPlayer_IsSwingPressed(this);
     bool startsMeter = false;
     if (isPressed) {
-        startsMeter = HandleSwingButton(player);
-    } else if ((player->m_playMode == PLAY_MODE_RALLY || player->m_playMode == 6) && IsPerson(player)
-               && player->m_creature->m_isInRally && player->m_creature->m_blender->IsSwingSystemIdle()) {
-        ControllerRecord* const controller = Controller(player);
+        startsMeter = HandleSwingButton(this);
+    } else if ((m_playMode == PLAY_MODE_RALLY || m_playMode == 6) && IsPerson(this)
+               && m_creature->m_isInRally && m_creature->m_blender->IsSwingSystemIdle()) {
+        ControllerRecord* const controller = Controller(this);
         if (controller->IsButtonDown(BUTTON_SOFT_SHOT))
-            player->m_isSoftShotPressed = 1;
+            m_isSoftShotPressed = 1;
         else if (CheckButtonReleased(&controller->m_pButtons[BUTTON_SOFT_SHOT]))
-            player->m_isSoftShotReleased = 1;
+            m_isSoftShotReleased = 1;
     }
 
-    pongServeMeter* const meter = player->m_pServeMeter;
+    pongServeMeter* const meter = m_pServeMeter;
     if (meter->m_isUpdated && !meter->m_isStopped && !isPressed)
         meter->m_isWaitingForRelease = 0;
 
-    UpdateStick(player);
-    if (!player->m_pServeMeter->m_isStarted && !player->m_isServeCharging)
-        UpdateServeState(player, startsMeter);
+    UpdateStick(this);
+    if (!m_pServeMeter->m_isStarted && !m_isServeCharging)
+        UpdateServeState(this, startsMeter);
 
-    if (!pongPlayer_CanSwing(player))
+    if (!pongPlayer_CanSwing(this))
         return;
-    if (!IsInServeMode(player) && player->m_creature->m_blender->IsSwinging()) {
-        if (player->m_isAimingSwing)
-            pongPlayer_AimSwing(player);
+    if (!IsInServeMode(this) && m_creature->m_blender->IsSwinging()) {
+        if (m_isAimingSwing)
+            pongPlayer_AimSwing(this);
         return;
     }
-    if (player->m_playMode != PLAY_MODE_WAITING && !(ShotEntry(player->m_inputSlotIdx)->m_flags & 0x8000))
-        player->UpdateSwingTracker();
+    if (m_playMode != PLAY_MODE_WAITING && !(ShotEntry(m_inputSlotIdx)->m_flags & 0x8000))
+        UpdateSwingTracker();
 }

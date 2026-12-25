@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Every frame pongPlayer_Draw puts the player and what belongs to him into the
- * buckets; the render thread then calls the pongRenderable at +0x08 of the player.
+ * buckets; the render thread then calls pongPlayer::Render.
  */
 
 #include "pong_player_internal.hpp"
@@ -27,22 +27,13 @@ using namespace pongGuest;
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 extern void*    g_pDrawBucketManager;         // @ 0x826064F4
 extern uint32_t g_phFrameIndex;               // @ 0x826065DC  the frame that is being filled
-extern "C" void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8  selects a texture
 extern grcTexture* g_pNoneTexture;            // @ 0x825EBA20
 
 extern sysParam PARAM_nopaddledraw;
 sysParam PARAM_nopaddledraw("nopaddledraw");    // @ 0x825CAF40
 
 namespace {
-
-/** The pongRenderable of a player. */
-pongRenderable* RenderableOf(pongPlayer* player) {
-    return reinterpret_cast<pongRenderable*>(reinterpret_cast<uint8_t*>(player) + 0x08);
-}
-
-pongPlayer* PlayerOf(void* renderable) {
-    return reinterpret_cast<pongPlayer*>(static_cast<uint8_t*>(renderable) - 0x08);
-}
 
 pongDrawable* GetDrawable(const pongCreature* creature) {
     return creature->m_type->m_drawable;
@@ -68,8 +59,7 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
     }
     static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[player->m_inputSlotIdx][g_phFrameIndex] =
         player->m_creature->m_isVisible != 0;
-    pongRenderable* const renderable = RenderableOf(player);
-    renderable->m_lightGroup = 0;
+    player->m_lightGroup = 0;
     if (g_optionNoPlayerDraw.IsSet()) {
         return;
     }
@@ -86,17 +76,17 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
             isVisible = GetDrawable(creature)->IsVisible(*matrix, *camera->m_pViewport, lod, &distance) != 0;
         }
         if (isVisible) {
-            renderable->m_sortKey = distance;
-            renderable->m_lod     = lod;
-            pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), renderable,
+            player->m_sortKey = distance;
+            player->m_lod     = lod;
+            pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), player,
                                     GetDrawable(player->m_creature)->GetBucketMask(lod));
         } else {
-            CallVirtual(renderable, 1);
+            player->SaveDrawData();
         }
     }
 
     if (!PARAM_nopaddledraw.IsSet() && player->m_pPaddle != nullptr) {
-        auto* const paddle = static_cast<pongPaddle*>(player->m_pPaddle);
+        auto* const paddle = player->m_pPaddle;
         paddle->m_hasJumped[g_phFrameIndex] = player->m_isPoseNew[g_phFrameIndex];
         paddle->m_sortKey = distance;
         paddle->AddToBuckets(isFrontEnd);
@@ -108,11 +98,11 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
         }
     }
     if (player->m_pReticle != nullptr) {
-        CallVirtual(player->m_pReticle, 3);
+        player->m_pReticle->SaveDrawData();
     }
 }
 
-/** pongPlayer_DrawLights @ 0x8218E438 | size: 0x18C (was hudFlashBase_E438_g). A box where each of the lights is. */
+/** pongPlayer_DrawLights @ 0x8218E438 | size: 0x18C. A box where each of the lights is. */
 static void pongPlayer_DrawLights(const pongPlayer*, const grcLightGroup& lights) {
     constexpr int kLightCount = 3;
     grcSetLighting(0);
@@ -131,15 +121,15 @@ static void pongPlayer_DrawLights(const pongPlayer*, const grcLightGroup& lights
     grcSetLighting(2);
 }
 
-/** pongPlayer_GetLights @ 0x8218E640 | size: 0xA8 (was game_E640). The two sides of the table have their own lights. */
+/** pongPlayer_GetLights @ 0x8218E640 | size: 0xA8. The two sides of the table have their own lights. */
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player) {
     const int side = pongPlayer_IsOnFarSide(player) ? 1 : 0;
-    static_cast<pongPaddle*>(player->m_pPaddle)->m_lightGroup = side;
+    player->m_pPaddle->m_lightGroup = side;
     const int32_t level = pongGetCurrentLevelIndex();
     return g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->GetLights(side);
 }
 
-// Written out in pongPlayer_Render.
+// Written out in pongPlayer::Render.
 inline void pongPlayerShaderParams::Apply() const {
     if (m_player == nullptr) {
         return;
@@ -166,41 +156,34 @@ inline void pongPlayerShaderParams::Apply() const {
     }
 }
 
-/** pongPlayer_Render @ 0x8218E6E8 | size: 0x178. Slot 0 of the pongRenderable at +0x08. */
-void pongPlayer_Render(void* renderable, int bucket) {
-    pongPlayer* const player = PlayerOf(renderable);
-    if (!player->m_bActivated) {
-        rage_DebugLog("pongPlayer::Render() - player[%d] is not active", player->m_inputSlotIdx);
+/** pongPlayer::Render @ 0x8218E6E8 | size: 0x178. Called through the pongRenderable at +0x08. */
+void pongPlayer::Render(int bucket) {
+    if (!m_bActivated) {
+        rage_DebugLog("pongPlayer::Render() - player[%d] is not active", m_inputSlotIdx);
         return;
     }
-    const grcLightGroup& lights = pongPlayer_GetLights(player);
+    const grcLightGroup& lights = pongPlayer_GetLights(this);
     grcState_SetLightingGroup(lights);
-    static_cast<pongGraphicsManager*>(g_phShadowState)->m_pShadowMap->SetShaderVars(player->m_inputSlotIdx + 1);
+    static_cast<pongGraphicsManager*>(g_phShadowState)->m_pShadowMap->SetShaderVars(m_inputSlotIdx + 1);
     if (g_pLevelDataManager->GetLevel(pongGetCurrentLevelIndex())->m_drawsLights) {
-        pongPlayer_DrawLights(player, lights);
+        pongPlayer_DrawLights(this, lights);
     }
-    player->m_pShaderParams->Apply();
-    phUpdateObject& creature = *player->m_creature;
+    m_pShaderParams->Apply();
+    phUpdateObject& creature = *m_creature;
     creature.Render(bucket);
-    player->m_isPoseNew[g_phFrameCounter] = 0;
+    m_isPoseNew[g_phFrameCounter] = 0;
 }
 
 /**
- * pongPlayer_SaveDrawData @ 0x8218E860 | size: 0x30. Slot 1 of the pongRenderable at +0x08.
+ * pongPlayer::SaveDrawData @ 0x8218E860 | size: 0x30. Called through the pongRenderable at +0x08.
  *
  * Keeps the pose of the creature for the frame that is being filled.
  */
-void pongPlayer_SaveDrawData(void* renderable) {
-    pongPlayer* const player = PlayerOf(renderable);
-    if (!player->m_bActivated) {
+void pongPlayer::SaveDrawData() {
+    if (!m_bActivated) {
         rage_DebugLog("pongPlayer::SaveDrawData() - player is not active");
         return;
     }
-    phUpdateObject& creature = *player->m_creature;
+    phUpdateObject& creature = *m_creature;
     creature.SaveDrawData();
-}
-
-/** 0x82199100, slot 0 of the vtable of the message sink at +0x04. */
-void pongPlayer_ScalarDtorThunk(void* messageSink, int flags) {
-    reinterpret_cast<pongPlayer*>(static_cast<uint8_t*>(messageSink) - 0x04)->ScalarDtor(flags);
 }

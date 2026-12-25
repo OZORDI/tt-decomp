@@ -16,17 +16,17 @@ struct grcSpriteFrame {
 /** State of a particle from a point in time on. All values change at a constant rate. */
 struct grcSpriteKey {
     float m_time;                  // +0x00
-    float m_pad04[3];
+    float m_padding[3];
     float m_color[4];              // +0x10
     float m_colorRate[4];          // +0x20
     float m_halfWidth;             // +0x30
     float m_halfHeight;            // +0x34
     float m_angle;                 // +0x38
-    float m_unk3C;
+    float m_reservedAfterAngle;    // +0x3C  not drawn, purpose unknown
     float m_halfWidthRate;         // +0x40
     float m_halfHeightRate;        // +0x44
     float m_angleRate;             // +0x48
-    float m_unk4C;                 // +0x4C  1 in the keys of rmPtxBirth
+    float m_reservedAfterAngleRate;  // +0x4C  1 in the keys of rmPtxBirth; not drawn, purpose unknown
 };
 static_assert(sizeof(grcSpriteKey) == 0x50, "grcSpriteKey");
 

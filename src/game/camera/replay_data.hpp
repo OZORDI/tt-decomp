@@ -10,6 +10,7 @@
 #include "gd_timeline.hpp"
 #include "rage/at_array.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 class gdPatternBank;
@@ -61,7 +62,7 @@ struct replayBallTrack {
     replayBallSample* SampleWithBounces(float time);
 
     replayBallRing m_ring;          // +0x0000
-    uint8_t           m_padA8CC[4];
+    uint8_t           m_paddingAfterRing[4];
     replayBallSample     m_sample;  // +0xA8D0
 };
 static_assert(sizeof(replayBallTrack) == 0xA900, "replayBallTrack size");
@@ -100,12 +101,12 @@ struct replayJudgeTrack {
 struct replaySegment {
     float   m_start = 0.0f;         // +0x00
     float   m_end = 0.0f;           // +0x04
-    float   m_unk08 = 0.0f;         // +0x08  1
-    int32_t m_unk0C = 0;            // +0x0C
+    float   m_reservedFactor = 0.0f;  // +0x08  1, purpose unknown
+    int32_t m_reservedAfterFactor = 0;  // +0x0C  purpose unknown
 };
 
 /** gdReplayMgr — vtable @ 0x8203D238, the object at *0x8271A2EC. */
-class gdReplayMgr {
+class gdReplayMgr : public rage::datBase {
 public:
     enum State : int32_t {
         kRecording = 0,
@@ -120,7 +121,7 @@ public:
     static constexpr int kMaxSegments = 32;
 
     gdReplayMgr();
-    virtual ~gdReplayMgr();                     // [0] @ 0x821CB928, body 0x821CA720; of atSingleton @ 0x821CA6C0
+    ~gdReplayMgr() override;                    // [0] @ 0x821CB928, body 0x821CA720; of atSingleton @ 0x821CA6C0
     gdReplayMgr(const gdReplayMgr&) = delete;
 
     // ── Set-up, replay_manager.cpp ──
@@ -214,7 +215,7 @@ public:
     bool                m_isTrimRequested = false;  // +0x68CF8  the rest is not worth showing
     bool                m_isInitialized = false;    // +0x68CF9
     bool                m_showsReplayBar = false; // +0x68CFA
-    bool                m_unk68CFB = false; // +0x68CFB
+    bool                m_isWholeReplayRequested = false; // +0x68CFB  StartReplay then keeps the start; named by its use, nothing sets it
     bool                m_isReplayDue = false; // +0x68CFC
     bool                m_isReplayRequested = false; // +0x68CFD
     bool                m_isSpeedCurveSkipped = false;  // +0x68CFE  the segments are not used
@@ -246,3 +247,5 @@ private:
     void EnterState(State state);           // @ 0x821CE1B0
     float Clamp(float time) const;          // to the times of the recording
 };
+
+extern gdReplayMgr* g_pReplayMgr;     // @ 0x8271A2EC

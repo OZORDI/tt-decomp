@@ -15,9 +15,9 @@ phBoundOctree::phBoundOctree() {
     phOctree::ConstructTreePointer(&m_pTree);
     m_type = PH_BOUND_OCTREE;
     m_pTree = 0;
-    m_padB4[0] = 0;
-    m_padB4[1] = 0;
-    m_padB4[2] = 0;
+    m_reservedAfterTree[0] = 0;
+    m_reservedAfterTree[1] = 0;
+    m_reservedAfterTree[2] = 0;
 }
 
 /** @ 0x82298F50 | size: 0x58 */
@@ -31,7 +31,7 @@ void phBoundOctree::FreeRoot(phPolytreeCell* root) {
     phOctree::FreeChildren(root);
 }
 
-/** @ 0x82297220 | size: 0x78. The deleting destructor is @ 0x8229B6F8 | size: 0xA4, also for arrays. */
+/** phBoundOctree::~phBoundOctree @ 0x82297220, deleting destructor @ 0x8229B6F8 (also for arrays) | size: 0x78 */
 phBoundOctree::~phBoundOctree() {
     Code::FreeTree(this);
 }

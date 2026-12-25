@@ -15,11 +15,9 @@
 
 #include <cstring>
 
-struct atSingleton;
-
-extern "C" void* rage_Alloc(uint32_t byteCount);                     // @ 0x820DEC88 (was xe_EC88)  operator new
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
+extern "C" void* rage_Alloc(uint32_t byteCount);                     // @ 0x820DEC88  operator new
+extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480
+extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 /** Finds the id of a message by name, 0 if there is none. @ 0x8225EA68 */
 extern uint16_t GetMessageIdFromName(const char* messageName);

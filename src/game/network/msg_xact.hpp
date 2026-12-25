@@ -11,7 +11,7 @@
  *   - allocations go through XMemAlloc with 0x2084xxxx attributes.
  * There is no RTTI for this code, so every class, field and method name below
  * is descriptive, or inferred from the public XACT API. Fields whose purpose
- * was not established are called m_unkXX.
+ * was not established are called m_reserved...
  *
  * All structures use the guest layout: pointers are 32-bit addresses, and
  * virtual functions are reached through guest vtables with CallSlot().
@@ -23,19 +23,19 @@
 
 #include "xam/xapi.h"
 #include "platform/host_address.h"
+#include "rage/rage_allocator.h"
 
 // Implemented elsewhere (kernel shim and the game's XMem overrides).
 extern "C" void RtlInitializeCriticalSection(void* criticalSection);  // @ 0x82585ECC
 extern "C" void RtlEnterCriticalSection(void* criticalSection);  // @ 0x82585E0C
 extern "C" void RtlLeaveCriticalSection(void* criticalSection);  // @ 0x82585DFC
-extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @ 0x820C01B8 (was rage_01B8)
-extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0 (was _locale_register)
+extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @ 0x820C01B8
+extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0
 
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
-extern "C" void* GetCurrentThreadId();                                   // @ 0x82566B78 (was _crt_tls_fiber_setup)  GetCurrentThreadId
-extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88 (was xe_EC88)  operator new
-extern "C" void rage_free(void* memory);                      // @ 0x820C00C0, through the jump at 0x820C0120
-int32_t  XactWave_CreateEvents(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110 (was msgMsgSink_9110_w)  create the events
+extern "C" void* GetCurrentThreadId();                                   // @ 0x82566B78  GetCurrentThreadId
+extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88  operator new
+int32_t  XactWave_CreateEvents(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110  create the events
 
 namespace xact {
 
@@ -247,7 +247,7 @@ struct CategoryData {
     InstanceLimit m_limit;           // +0x00
     uint16_t      m_parentCategory;  // +0x06  kInvalidIndex for none
     uint8_t       m_volume;          // +0x08
-    uint8_t       m_flags;           // +0x09
+    uint8_t       m_flags;           // +0x09  bit 0: background music
 };
 
 // Start of the settings file. The offsets count from here.
@@ -274,7 +274,7 @@ struct SoundBankHeader {
     uint8_t  m_flags;              // +0x08  bit 0: has cue names
     uint16_t m_simpleCueCount;     // +0x09
     uint16_t m_complexCueCount;    // +0x0B
-    uint8_t  m_unk0D[2];
+    uint8_t  m_reservedAfterCueCounts[2];  // +0x0D  not read, purpose unknown
     uint16_t m_nameHashSize;       // +0x0F
     uint8_t  m_waveBankCount;      // +0x11
 };
@@ -340,7 +340,7 @@ constexpr uint8_t kNotificationPersists = 0x01;  // the request stays after its 
 
 struct NotificationRequest {
     ListNode                m_link;         // +0x00
-    uint32_t                m_unk0C;        // +0x0C
+    uint32_t                m_reservedAfterLink;  // +0x0C  purpose unknown
     NotificationDescription m_description;  // +0x10
 };
 
@@ -422,7 +422,7 @@ struct Engine {
     uint32_t                        m_vtable;          // +0x00
     uint32_t                        m_refCountVtable;  // +0x04
     int32_t                         m_refCount;        // +0x08
-    GuestPtr<void>                  m_unk0C;           // +0x0C  deleted at the end of ShutDown
+    GuestPtr<void>                  m_pRenderer;       // +0x0C  creates the voices and the effect; deleted at the end of ShutDown
     uint32_t                        m_pNotificationCallback;  // +0x10
     volatile int32_t                m_callbackThread;  // +0x14  -1 outside the callback
     int32_t                         m_time;            // +0x18  ms, set once per update
@@ -431,9 +431,9 @@ struct Engine {
     ListNode                        m_soundBanks;      // +0x2C  linked through SoundBank::m_link
     ListNode                        m_waveBanks;       // +0x38  linked through WaveBank::m_link
     int32_t                         m_isInitialized;   // +0x44
-    uint32_t                        m_unk48;           // +0x48
+    uint32_t                        m_reservedAfterInitialized;  // +0x48  only cleared, purpose unknown
     ListNode                        m_releasedWaves;   // +0x4C  waves that a track no longer uses
-    ListNode                        m_unk58;           // +0x58
+    ListNode                        m_reservedList;    // +0x58  always empty, purpose unknown
     ListNode                        m_notifications;   // +0x64  NotificationRequest
     ListNode                        m_endedNotifications;  // +0x70  to be deleted in the next update
     GuestPtr<struct GlobalSettings> m_pSettings;       // +0x7C
@@ -502,14 +502,16 @@ private:
 struct GlobalSettings {
     uint32_t                m_vtable;            // +0x00
     GuestPtr<Engine>        m_pEngine;           // +0x04
-    uint8_t                 m_unk08[0x60];
+    uint32_t                m_pEffect;           // +0x08  made by the renderer when the settings have effect parameters
+    uint32_t                m_effectParameters[22];  // +0x0C  the last nine are floats
+    uint16_t                m_effectRpcCount;    // +0x64  RPCs that set an effect parameter
     GuestPtr<int32_t>       m_pCategoryCounts;   // +0x68
     GuestPtr<int32_t>       m_pCategorySoloed;   // +0x6C
     GuestPtr<int32_t>       m_pCategoryMuted;    // +0x70
     int32_t                 m_hasSoloCategory;   // +0x74
     GuestPtr<float>         m_pCategoryVolumes;  // +0x78
     GuestPtr<struct Variable> m_pVariables;      // +0x7C  global variables
-    uint32_t                m_unk80;             // +0x80
+    uint32_t                m_pEffectRpcs;       // +0x80  m_effectRpcCount RpcInstance
     GuestPtr<GlobalSettingsHeader> m_pHeader;    // +0x84
 
     // Virtual functions that read the settings file, with their places in the table at 0x82003E58.
@@ -520,7 +522,7 @@ struct GlobalSettings {
     uint8_t             GetLimitBehavior(uint16_t category);         // [5]  @ 0x8244B5F0
     uint16_t            GetParentCategory(uint16_t category);        // [6]  @ 0x8244B628
     uint8_t             GetCategoryFileVolume(uint16_t category);    // [7]  @ 0x8244B658
-    bool                HasCategoryFlag0(uint16_t category);         // [8]  @ 0x8244B758
+    bool                IsBackgroundMusic(uint16_t category);        // [8]  @ 0x8244B758
     uint16_t            GetCategoryIndex(const NameEntry* entry);    // [9]  @ 0x8244B688
     uint16_t            GetVariableIndex(const NameEntry* entry);    // [10] @ 0x8244B6F0
     const GlobalSettingsHeader* GetHeader();                         // [11] @ 0x8244B380
@@ -567,13 +569,13 @@ struct Variable {
     GuestPtr<VariableData> m_pData;       // +0x10
     float                  m_value;       // +0x14
     ObserverList           m_observers;   // +0x18
-    uint32_t               m_unkF0;       // +0xF0
+    uint32_t               m_reservedAfterObservers;  // +0xF0  always 0, purpose unknown
     uint16_t               m_index;       // +0xF4
     GuestPtr<struct Cue>   m_pCue;        // +0xF8  null for global variables
 
     Variable* Construct();                                          // @ 0x8244B230
     void Init(Engine* engine, struct Cue* cue, uint16_t index, VariableData* data,
-              uint32_t unkF0);                                      // @ 0x8244B008
+              uint32_t reservedAfterObservers);                                      // @ 0x8244B008
     void Set(float value, bool force);                              // @ 0x8244B158
     void NotifyChanged();                                           // @ 0x8244B030
     void Destroy();                                                 // @ 0x8244B2A8

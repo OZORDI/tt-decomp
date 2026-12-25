@@ -155,10 +155,14 @@ void GetGroundCenter(const std::vector<mfPoint>& points, float* x, float* z) {
         return;
     }
     const float scale = 1.0f / static_cast<float>(points.size());
+    float centerX = 0.0f;
+    float centerZ = 0.0f;
     for (const mfPoint& point : points) {
-        *x += point.m_values[0] * scale;
-        *z += point.m_values[2] * scale;
+        centerX += point.m_values[0] * scale;
+        centerZ += point.m_values[2] * scale;
     }
+    *x = centerX;
+    *z = centerZ;
 }
 
 /**

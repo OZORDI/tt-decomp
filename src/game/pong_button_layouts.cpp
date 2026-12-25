@@ -18,31 +18,31 @@
         {9, 0xD, 46}, {9, 0xE, 48}, {9, 0xF, 44}, {9, 0x10, 43}, {9, 0x11, 49}, {9, 0x12, 45}, \
         {9, 0x13, 47}, {6, 0x40, 50}, {6, 0x10, 51}, {6, 0x80, 52},
 
-extern const ButtonBinding g_buttonLayouts[kButtonLayoutCount][65] = {  // @ 0x825C6298
-    { COMMON_BINDINGS
+extern const ButtonLayout g_buttonLayouts[kButtonLayoutCount] = {  // @ 0x825C6298
+    {{ COMMON_BINDINGS
         {6, 0x4, 54}, {6, 0x1, 57}, {6, 0x20, 53}, {6, 0x8, 55}, {6, 0x2, 57}, {6, 0x200, 56},
-        {0, 0, -1} },
-    { COMMON_BINDINGS
+        {0, 0, -1} }},
+    {{ COMMON_BINDINGS
         {6, 0x4, 57}, {6, 0x1, 54}, {6, 0x20, 53}, {6, 0x8, 57}, {6, 0x2, 55}, {6, 0x200, 56},
-        {0, 0, -1} },
-    { COMMON_BINDINGS
+        {0, 0, -1} }},
+    {{ COMMON_BINDINGS
         {6, 0x4, 57}, {6, 0x1, 57}, {6, 0x20, 53}, {6, 0x8, 55}, {6, 0x2, 54}, {6, 0x200, 56},
-        {0, 0, -1} },
-    { COMMON_BINDINGS
+        {0, 0, -1} }},
+    {{ COMMON_BINDINGS
         {6, 0x4, 57}, {6, 0x1, 57}, {6, 0x20, 53}, {6, 0x8, 54}, {6, 0x2, 55}, {6, 0x200, 56},
-        {0, 0, -1} },
-    { COMMON_BINDINGS
+        {0, 0, -1} }},
+    {{ COMMON_BINDINGS
         {6, 0x4, 55}, {6, 0x1, 54}, {6, 0x20, 53}, {6, 0x8, 57}, {6, 0x2, 57}, {6, 0x200, 56},
-        {0, 0, -1} },
-    { COMMON_BINDINGS
+        {0, 0, -1} }},
+    {{ COMMON_BINDINGS
         {6, 0x4, 54}, {6, 0x1, 55}, {6, 0x20, 53}, {6, 0x8, 57}, {6, 0x2, 57}, {6, 0x200, 56},
-        {0, 0, -1} },
+        {0, 0, -1} }},
 };
 
 #undef COMMON_BINDINGS
 
 /**
- * ControllerRecord::ApplyLayout @ 0x821E05A8 | size: 0x4E8 (was pongPlayer_05A8_g)
+ * ControllerRecord::ApplyLayout @ 0x821E05A8 | size: 0x4E8
  *
  * Fills the list of bindings from the layout of the record; an unknown layout
  * number gives layout 0. The second stick is mirrored when the two settings differ.

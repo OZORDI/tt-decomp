@@ -26,9 +26,10 @@ struct netChannelPolicies {
     int32_t m_maxRetries = 10;           // +0x08
     int32_t m_keepAliveInterval = 1000;  // +0x0C  0: never
     int32_t m_qosInterval = 1000;        // +0x10  of the pings, 0: never
-    uint8_t m_notifyAcks : 1;            // +0x14  there is a message for each acknowledgement
-    uint8_t m_isCompressed : 1;
-    uint8_t m_unk14Rest : 6;             //        never written
+    // +0x14, a whole word: the original copies all six words of the policies.
+    uint32_t m_notifyAcks : 1;           // there is a message for each acknowledgement
+    uint32_t m_isCompressed : 1;
+    uint32_t m_reservedFlags : 30;       // never written, purpose unknown
 
     netChannelPolicies() : m_notifyAcks(1), m_isCompressed(0) {}
 };
@@ -71,12 +72,12 @@ private:
 class netChannelListener {
 public:
     virtual ~netChannelListener() = default;                                  // [0]
-    virtual void vfn_1() = 0;                                                 // [1]
-    virtual void vfn_2() = 0;                                                 // [2]
-    virtual void vfn_3() = 0;                                                 // [3]
+    virtual void OnReservedAtStart() = 0;                                     // [1] no caller found, purpose unknown
+    virtual void OnSecondReservedAtStart() = 0;                               // [2] no caller found, purpose unknown
+    virtual void OnReservedBeforeListenerSet() = 0;                           // [3] no caller found, purpose unknown
     virtual void OnListenerSet(int channel, uint32_t time) = 0;               // [4]
     virtual void OnUpdate(uint32_t time) = 0;                                 // [5]
-    virtual void vfn_6() = 0;                                                 // [6]
+    virtual void OnReservedAfterUpdate() = 0;                                 // [6] no caller found, purpose unknown
     virtual void OnPacketReceived(int channel, const netPacket& packet) = 0;  // [7]
     virtual void OnPacketSent(int channel, const netPacket& packet) = 0;      // [8]
 };
