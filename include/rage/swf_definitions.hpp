@@ -290,7 +290,7 @@ public:
     int16_t m_ascent;                           // +0x9A
     int16_t m_descent;                          // +0x9C
     swfFONTSHEET* m_pSheets[8];                 // +0xA0
-    char m_name[1];                             // +0xC0  longer in the original
+    char m_name[1];                             // +0xC0  as long as the name is, the object goes on
 };
 
 /** Text that never changes. [vtable @ 0x820754B8] */
