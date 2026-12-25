@@ -29,7 +29,7 @@ void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIn
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);           // @ 0x821181C8
 
 extern const float g_phVectorOne[4];                    // @ 0x825CB7C0  { 1, 1, 1, 0 }
-extern void* rage_Alloc(uint32_t size);                 // @ 0x820DEC88
+extern "C" void* rage_Alloc(uint32_t size);                 // @ 0x820DEC88
 
 namespace rage {
 
