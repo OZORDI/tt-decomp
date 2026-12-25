@@ -88,7 +88,11 @@ template <class Tree> struct phPolytreeArray {
     phPolytreeArray() { Reset(); }
     ~phPolytreeArray() { Reset(); }
 
-    /** The pointer stays. @ 0x8229A088, 0x822BB3B0 */
+    /**
+     * phPolytreeArray<phOctree>::Reset @ 0x8229A088 | size: 0x54
+     * phPolytreeArray<phQuadtree>::Reset @ 0x822BB3B0 | size: 0x54
+     * The pointer stays.
+     */
     void Reset() {
         if (m_capacity > 0) {
             rage_free(m_pItems);
