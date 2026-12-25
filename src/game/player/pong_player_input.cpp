@@ -22,7 +22,6 @@ static constexpr float kStickDeadZone = 0.26f;       // @ 0x825C80FC (its negati
 static constexpr float kStickScale    = 1.3513514f;  // @ 0x82079FB4  1 / (1 - 0.26)
 static constexpr float kNegativeScale = 3.0f;        // @ 0x825C2EA0
 
-extern void* g_pOptionsData;            // @ 0x8271A364  from +0x50 on 12 bytes for every controller
 extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
 
 /**
@@ -56,7 +55,7 @@ bool pongPlayer_IsInAIBattle(const pongPlayer* player) {
 }
 
 /**
- * pongPlayer::CheckButtonInput @ 0x8218EE10 | size: 0x1BC
+ * pongPlayer::ProcessReplayInput @ 0x8218EE10 | size: 0x1BC
  *
  * Vtable slot 7. Handles one frame of button input for a player in control
  * mode 1; skipped while the game loop is in state 10.
@@ -66,8 +65,8 @@ bool pongPlayer_IsInAIBattle(const pongPlayer* player) {
  * Otherwise, for slot 0 with m_showsReplayBar of the replay set, stick direction
  * 30 sets the speed of the replay: 1 + v, or 1 + 3v when v is negative.
  */
-void pongPlayer::CheckButtonInput() {
-    if (static_cast<const pongShell*>(g_pShell)->m_currentState == 10)
+void pongPlayer::ProcessReplayInput() {
+    if (GameShell()->m_currentState == 10)
         return;
 
     const int32_t slot = m_inputSlotIdx;
@@ -75,7 +74,7 @@ void pongPlayer::CheckButtonInput() {
         return;
 
     ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
-    const bool hasRecord = CallVirtual<bool>(this, 1);
+    const bool hasRecord = HasController();
 
     const gdGameData* slots = MatchSlots();
     gdReplayMgr* const replay = g_pReplayMgr;
@@ -96,12 +95,12 @@ void pongPlayer::CheckButtonInput() {
 }
 
 /**
- * pongPlayer::OnButtonReleased @ 0x821935B8 | size: 0x6C
+ * pongPlayer::PrepareAIShot @ 0x821935B8 | size: 0x6C
  *
  * Vtable slot 9. Lets the computer choose a shot, for a player in control mode
  * 0 or one that pongPlayer_IsInAIBattle accepts.
  */
-void pongPlayer::OnButtonReleased() {
+void pongPlayer::PrepareAIShot() {
     if (MatchSlots()->m_controlModes[m_inputSlotIdx] == gdGameData::CONTROL_CPU || pongPlayer_IsInAIBattle(this))
         m_pActionState->PrepareShot();
 }
@@ -180,8 +179,10 @@ void pongPlayer_SetSide(pongPlayer* player, uint8_t flip) {
 void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
     const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(player->m_inputSlotIdx));
 
-    outVec[1] = -ControllerRecord_GetStickValue(record, 31);
-    outVec[0] = -ControllerRecord_GetStickValue(record, 30);
+    const float second = ControllerRecord_GetStickValue(record, 31);
+    const float first = ControllerRecord_GetStickValue(record, 30);
+    outVec[1] = -second;
+    outVec[0] = -first;
 
     const uint8_t setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera));
     if (MatchSlots()->m_bFarSide[player->m_inputSlotIdx] == setting) {

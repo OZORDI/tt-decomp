@@ -8,31 +8,26 @@
 
 #include "pong_player_internal.hpp"
 #include "anim/pcr_anim_blenders.hpp"
+#include "anim/pcr_serve_blender.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/player/player_char_data.hpp"
 #include "pong_blender.hpp"
-#include "platform/host_address.h"
 
 #include <initializer_list>
 
 using namespace pongGuest;
-
-extern bool pcrFaceAnimBlender_StartPostPoint(void* playerState);              // @ 0x820CC490
-struct AnimDof;
-extern void AnimSkeleton_ApplyDof(AnimDof* dof, float unused, void* skeleton);          // @ 0x8224C128
-extern void AnimSkeleton_ApplyDofRootOnly(AnimDof* dof, float unused, void* skeleton);  // @ 0x8224C288
 
 /**
  * pongBlender::IsSwinging @ 0x820CD550 | size: 0x48 (was IsSwingTimerActive)
  *
  * True until the phase of the current swing reaches the end of its blend.
  */
-bool pongPlayer::IsSwinging() const {
-    if (!m_pSwingBlender) {
+bool pongBlender::IsSwinging() const {
+    if (!m_swingBlender) {
         return false;
     }
-    return m_pSwingBlender->IsRunning();
+    return m_swingBlender->IsRunning();
 }
 
 /**
@@ -40,14 +35,14 @@ bool pongPlayer::IsSwinging() const {
  *
  * True while the serve waits for the ball or its phase is below 1.
  */
-bool pongPlayer::IsServing() const {
-    if (!m_pServeBlender) {
+bool pongBlender::IsServing() const {
+    if (!m_serveBlender) {
         return false;
     }
-    if (m_pServeBlender->m_isWaiting) {
+    if (m_serveBlender->m_isWaiting) {
         return true;
     }
-    return !(m_pServeBlender->m_phase >= 1.0f);           // NaN counts as serving
+    return !(m_serveBlender->m_phase >= 1.0f);           // NaN counts as serving
 }
 
 /**
@@ -56,8 +51,8 @@ bool pongPlayer::IsServing() const {
  * True while a junk swing waits for its start (a NaN counts as waiting) or its
  * player has a clip that runs.
  */
-bool pongPlayer::IsJunkSwinging() const {
-    return m_pJunkSwingBlender && !m_pJunkSwingBlender->IsStopped();
+bool pongBlender::IsJunkSwinging() const {
+    return m_junkSwingBlender && !m_junkSwingBlender->IsStopped();
 }
 
 /**
@@ -66,11 +61,11 @@ bool pongPlayer::IsJunkSwinging() const {
  * True in the play mode for emotes once the emote blender has a clip (its
  * virtual function 7).
  */
-bool pongPlayer::IsEmoting() const {
+bool pongBlender::IsEmoting() const {
     if (!m_isEmoteStarted) {
         return false;
     }
-    return m_pEmoteBlender->HasClip();
+    return m_emoteBlender->HasClip();
 }
 
 /**
@@ -79,14 +74,14 @@ bool pongPlayer::IsEmoting() const {
  * True while the post-point blender has a clip (its virtual function 7) that
  * is not over (6).
  */
-bool pongPlayer::IsReactingToPoint() const {
-    if (!m_pPostPointBlender) {
+bool pongBlender::IsReactingToPoint() const {
+    if (!m_postPointBlender) {
         return false;
     }
-    if (m_pPostPointBlender->IsStopped()) {
+    if (m_postPointBlender->IsStopped()) {
         return false;
     }
-    return m_pPostPointBlender->HasClip();
+    return m_postPointBlender->HasClip();
 }
 
 /**
@@ -94,37 +89,22 @@ bool pongPlayer::IsReactingToPoint() const {
  *
  * Starts the face for the clip after a point when the post-point blender could
  * not start one, updates the pose, then puts every DOF of the frame on the
- * skeleton: of the one at +0x50 while the blend weight lies in [0, 1], else of
- * the one at +0x20.
+ * skeleton: of the blended one while the blend weight lies in [0, 1], else of
+ * m_frame.
  */
-void pongPlayer::UpdateAnimationState() {
-    if (m_pPostPointBlender && m_pPostPointBlender->m_startFailed)
-        pcrFaceAnimBlender_StartPostPoint(this);
+void pongBlender::UpdateAnimationState() {
+    if (m_postPointBlender && m_postPointBlender->m_startFailed)
+        StartPostPoint();
 
-    pongBlender_UpdateFrame(this);
+    UpdateFrame();
 
-    uint8_t* const locomotionList = reinterpret_cast<uint8_t*>(&m_animFrame);
-    uint8_t* const timedList      = reinterpret_cast<uint8_t*>(&m_blendFrame);
-
-    // A NaN timer is outside the range.
-    const bool timerInRange = m_blendWeight >= g_kFloatZero
-                           && m_blendWeight <= g_kFloatOne;
-    if (timerInRange)
-        pongBlender_BlendFrame(static_cast<pongBlender*>(this), reinterpret_cast<AnimFrame*>(locomotionList));
-
-    const uint8_t* list = timerInRange ? timedList : locomotionList;
-    const bool useTransition =
-        (FieldAt<uint32_t>(ReadGuestPtr<void>(m_pSkeleton, 0x04), 0x14) & 1) != 0;
-
-    const uint32_t* entries = ReadGuestPtr<uint32_t>(list, 0x08);
-    const uint16_t  count   = FieldAt<uint16_t>(list, 0x0C);
-    for (uint16_t i = 0; i < count; ++i) {
-        AnimDof* dof = static_cast<AnimDof*>(HostPointer(entries[i]));
-        if (useTransition)
-            AnimSkeleton_ApplyDofRootOnly(dof, g_kFloatZero, m_pSkeleton);
-        else
-            AnimSkeleton_ApplyDof(dof, g_kFloatZero, m_pSkeleton);
+    const AnimFrame* frame = &m_frame;
+    if (m_blendWeight >= 0.0f && m_blendWeight <= 1.0f) {
+        BlendFrame(&m_frame);
+        frame = &m_blendFrame;
     }
+
+    AnimSkeleton_ApplyFrame(m_skeleton, frame);
 }
 
 /**
@@ -138,10 +118,10 @@ void pongPlayer::UpdateAnimationState() {
  *   - serving: m_motion of the serve blender
  * Otherwise x, y and z are zero; the original leaves the fourth lane unset.
  */
-vec3 pongPlayer::GetSwingTargetVector() const {
+vec3 pongBlender::GetSwingTargetVector() const {
     if (IsSwinging()) {
-        const uint32_t playerIndex = m_pSwingBlender->m_playerIndex;
-        vec3 target = m_pSwingBlender->m_motion;
+        const uint32_t playerIndex = m_swingBlender->m_playerIndex;
+        vec3 target = m_swingBlender->m_motion;
 
         const uint8_t facesNegZ = GetPlayerCharData(playerIndex).m_pCreature->m_bFacingDownNegZ;
         if (facesNegZ != MatchSlots()->m_bFarSide[playerIndex]) {
@@ -154,10 +134,10 @@ vec3 pongPlayer::GetSwingTargetVector() const {
     }
 
     if (IsJunkSwinging()) {
-        return m_pJunkSwingBlender->GetMotion();
+        return m_junkSwingBlender->GetMotion();
     }
     if (IsServing())
-        return m_pServeBlender->m_motion;
+        return m_serveBlender->m_motion;
     return {};
 }
 
@@ -168,7 +148,7 @@ vec3 pongPlayer::GetSwingTargetVector() const {
  * emote. Only pongCreature_StartJunkSwing asks. IsSwingSystemIdle is the same
  * test in another order.
  */
-bool pongPlayer::CanStartJunkSwing() const {
+bool pongBlender::CanStartJunkSwing() const {
     if (IsJunkSwinging())
         return false;
 
@@ -193,28 +173,28 @@ bool pongPlayer::CanStartJunkSwing() const {
  * Stops the swing, the serve and the junk swing, each if it runs. The debug
  * texts give the three blenders their names.
  */
-void pongPlayer::CancelSwing() {
-    if (m_pSwingBlender)
+void pongBlender::CancelSwing() {
+    if (m_swingBlender)
     {
-        if (m_pSwingBlender->IsRunning()) {
-            m_pSwingBlender->Stop();
+        if (m_swingBlender->IsRunning()) {
+            m_swingBlender->Stop();
             rage_DebugLog("Interrupting Player %d Swing Blender",
-                          static_cast<const pongBlender*>(this)->PlayerIndex());
+                          m_playerIndex);
         }
     }
 
     if (IsServing())
     {
-        pcrServeBlender_Reset(m_pServeBlender);
+        m_serveBlender->Reset();
         rage_DebugLog("Interrupting Player %d Serve Blender",
-                          static_cast<const pongBlender*>(this)->PlayerIndex());
+                          m_playerIndex);
     }
 
     if (IsJunkSwinging())
     {
-        m_pJunkSwingBlender->Reset();
+        m_junkSwingBlender->Reset();
         rage_DebugLog("Interrupting Player %d Junk Swing Blender",
-                          static_cast<const pongBlender*>(this)->PlayerIndex());
+                          m_playerIndex);
     }
 }
 
@@ -232,30 +212,30 @@ void pongPlayer::CancelSwing() {
  *     compared.
  *  5. Nothing plays: true.
  */
-bool pongPlayer::IsPastBlendOut() const {
+bool pongBlender::IsPastBlendOut() const {
     if (IsEmoting() || IsReactingToPoint())
         return false;
 
-    if (IsSwinging() && m_pSelectedSolver) {
-        if (!(m_pSelectedSolver->m_plan.m_snapshot.m_time > g_kZero))
+    if (IsSwinging() && m_selectedSolver) {
+        if (!(m_selectedSolver->m_plan.m_snapshot.m_time > g_kZero))
             return true;
 
-        const float speed = m_pSelectedSolver->m_plan.m_clips.m_clips[0]->m_duration;
+        const float speed = m_selectedSolver->m_plan.m_clips.m_clips[0]->m_duration;
         float clipEnd = g_kZero;
         if (speed > g_kZero)
-            clipEnd = (float)m_pSelectedSolver->m_plan.m_blendOutFrame * g_clipFrameTime / speed;
-        return m_pSwingBlender->m_phase > clipEnd;
+            clipEnd = (float)m_selectedSolver->m_plan.m_blendOutFrame * g_clipFrameTime / speed;
+        return m_swingBlender->m_phase > clipEnd;
     }
 
     if (IsJunkSwinging()) {
-        return m_pJunkSwingBlender->HasWaited() && m_pJunkSwingBlender->GetPhase() >= m_pJunkSwingBlender->GetBlendOutPhase();
+        return m_junkSwingBlender->HasWaited() && m_junkSwingBlender->GetPhase() >= m_junkSwingBlender->GetBlendOutPhase();
     }
 
     if (!IsServing())
         return true;
-    if (m_pServeBlender->m_isWaiting || !m_pServeBlender->m_pServe)
+    if (m_serveBlender->m_isWaiting || !m_serveBlender->m_serve)
         return false;
-    return m_pServeBlender->m_phase >= pcrServeBlender_GetBlendOutPhase(m_pServeBlender);
+    return m_serveBlender->m_phase >= m_serveBlender->GetBlendOutPhase();
 }
 
 /**
@@ -267,12 +247,12 @@ bool pongPlayer::IsPastBlendOut() const {
  * The original asks twice whether a swing runs; the second time cannot change
  * the result.
  */
-bool pongPlayer::IsAnticipating() const {
+bool pongBlender::IsAnticipating() const {
     if (IsSwinging())
-        return m_pSwingBlender->m_anticipationPhase > m_pSwingBlender->m_phase;
+        return m_swingBlender->m_anticipationPhase > m_swingBlender->m_phase;
 
     if (IsServing())
-        return pcrServeBlender_IsAnticipating(m_pServeBlender);
+        return m_serveBlender->IsAnticipating();
 
     return false;
 }
@@ -283,7 +263,7 @@ bool pongPlayer::IsAnticipating() const {
  * True when nothing plays: no junk swing, swing, emote, clip after a point or
  * serve. The same test as CanStartJunkSwing in another order.
  */
-bool pongPlayer::IsSwingSystemIdle() const {
+bool pongBlender::IsSwingSystemIdle() const {
     if (IsJunkSwinging())
         return false;
 
@@ -311,19 +291,19 @@ bool pongPlayer::IsSwingSystemIdle() const {
  * ball (0x820D6AA0); otherwise whether the swing has passed its BlendOutFrame.
  * Without a swing: true unless a junk swing or a serve plays.
  */
-bool pongPlayer::IsInReturnPosition() const {
+bool pongBlender::IsInReturnPosition() const {
     if (IsSwinging()) {
-        const uint8_t flags = m_pSelectedSolver->m_plan.m_flags;  // SwingPlan::Flags
+        const uint8_t flags = m_selectedSolver->m_plan.m_flags;  // SwingPlan::Flags
         if ((flags & 0x8) || (flags & 0x4))
             return false;
-        if (SwingPlan_CanHitBall(&m_pSelectedSolver->m_plan))
+        if (SwingPlan_CanHitBall(&m_selectedSolver->m_plan))
             return false;
 
-        const float speed = m_pSelectedSolver->m_plan.m_clips.m_clips[0]->m_duration;
+        const float speed = m_selectedSolver->m_plan.m_clips.m_clips[0]->m_duration;
         float clipEnd = g_kZero;
         if (speed > g_kZero)
-            clipEnd = (float)m_pSelectedSolver->m_plan.m_blendOutFrame * g_clipFrameTime / speed;
-        return m_pSwingBlender->m_phase >= clipEnd;
+            clipEnd = (float)m_selectedSolver->m_plan.m_blendOutFrame * g_clipFrameTime / speed;
+        return m_swingBlender->m_phase >= clipEnd;
     }
 
     return !IsJunkSwinging() && !IsServing();
@@ -350,58 +330,30 @@ bool pongPlayer::CanWalk() const {
  * swing is chosen.
  */
 bool pongPlayer::CanHitBall() const {
-    pcrSwingSolver* swing = m_creature->m_blender->m_pSelectedSolver;
+    pcrSwingSolver* swing = m_creature->m_blender->m_selectedSolver;
     return swing && SwingPlan_CanHitBall(&swing->m_plan);
 }
 
-/**
- * pongPlayer_IsInReturnPosition @ 0x820CDE98 (was pongPlayer_DE98_g)
- *
- * Free-function form of pongPlayer::IsInReturnPosition, for callers that hold
- * the blender as a plain pointer.
- */
-bool pongPlayer_IsInReturnPosition(void* playerState) {
-    return static_cast<const pongPlayer*>(playerState)->IsInReturnPosition();
-}
-
-/**
- * pongBlender_GetPlannedContact @ 0x820CE000 | size: 0x8C (was pongPlayerState_GetActiveSwing)
- *
- * The ball at the contact that the running swing plans, null without a swing
- * or a contact. The first word is the time.
- */
-extern "C" void* pongBlender_GetPlannedContact(pongPlayer* self) {
-    if (!self->IsSwinging() || !self->m_pSelectedSolver) {
+/** pongBlender::GetPlannedContact @ 0x820CE000 | size: 0x8C (was pongPlayerState_GetActiveSwing) */
+const gdBallPredictSample* pongBlender::GetPlannedContact() const {
+    if (!IsSwinging() || !m_selectedSolver)
         return nullptr;
-    }
-    float* progress = &self->m_pSelectedSolver->m_plan.m_snapshot.m_time;
-    return *progress > g_kZero ? progress : nullptr;
+    const gdBallPredictSample* const contact = &m_selectedSolver->m_plan.m_snapshot;
+    return contact->m_time > 0.0f ? contact : nullptr;
 }
 
-/**
- * pongBlender_GetSolver @ 0x820CE3F0 | size: 0x64 (was pongPlayerState_GetSwing)
- *
- * Swing solver `index` (0..4), null when the index is out of range.
- */
-extern "C" void* pongBlender_GetSolver(pongPlayer* self, uint32_t index) {
-    return index <= 4 ? self->m_pSwingSolvers[index] : nullptr;
+/** pongBlender::GetSolver @ 0x820CE3F0 | size: 0x64 (was pongPlayerState_GetSwing) */
+pcrSwingSolver* pongBlender::GetSolver(uint32_t index) const {
+    return index <= 4 ? m_swingSolvers[index] : nullptr;
 }
 
-/**
- * pongBlender_SetSwingTarget @ 0x820CD468 | size: 0x94 (was pongPlayerState_SetSwingTarget)
- *
- * Stores the target position in every solver. During a swing nothing changes:
- * there the original loads the position of the chosen solver and writes it
- * back.
- */
-void pongBlender_SetSwingTarget(void* playerState, vec3* targetPosition) {
-    pongPlayer* state = static_cast<pongPlayer*>(playerState);
+/** pongBlender::SetSwingTarget @ 0x820CD468 | size: 0x94 (was pongPlayerState_SetSwingTarget) */
+void pongBlender::SetSwingTarget(const vec3* targetPosition) {
+    if (IsSwinging() && m_selectedSolver)
+        return;  // the original writes the position of the chosen solver back unchanged
 
-    if (state->IsSwinging() && state->m_pSelectedSolver)
-        return;
-
-    for (pcrSwingSolver* swing : state->m_pSwingSolvers) {
-        if (swing)
-            swing->m_targetPosition = *targetPosition;
+    for (pcrSwingSolver* solver : m_swingSolvers) {
+        if (solver)
+            solver->m_targetPosition = *targetPosition;
     }
 }

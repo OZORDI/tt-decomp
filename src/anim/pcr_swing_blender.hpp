@@ -7,6 +7,7 @@
 #pragma once
 
 #include "anim/pcr_swing.hpp"
+#include "game/match/pong_context.hpp"
 
 #include <cstdint>
 
@@ -15,17 +16,11 @@ struct pongCreature;
 extern uint8_t  g_swingInFlightFlag;  // @ 0x8260633C
 extern uint32_t g_swingCountFlag;     // @ 0x82606340
 
-/** Second base of the blenders (vtable @ 0x82027B34). The second slot is empty in pcrSwingBlender. */
-struct pcrBlenderBase2 {
-    virtual ~pcrBlenderBase2() = default;  // [0]
-    virtual void vfn_1() = 0;              // [1]
-};
-
 /**
  * Plays a SwingPlan so that the contact frame falls on the contact time
  * (vtables @ 0x820289DC and 0x820289E8). Phases are fractions of the clip.
  */
-struct pcrSwingBlender : rage::datBase, pcrBlenderBase2 {
+struct pcrSwingBlender : rage::datBase, pongMessageSink {
     pongCreature*     m_creature;           // +0x08
     float             m_contactTime;        // +0x0C  match clock
     float             m_anticipationTime;   // +0x10  match clock
@@ -48,7 +43,7 @@ struct pcrSwingBlender : rage::datBase, pcrBlenderBase2 {
 
     explicit pcrSwingBlender(const rage::ResourceMap& map);  // @ 0x820DB458
     ~pcrSwingBlender() override;  // [0] @ 0x820DA170, through the second base 0x820DB500
-    void vfn_1() override {}      // [1] of the second base, shared empty function 0x8240E6D0
+    void Process(const pongMessage*) override {}  // pongMessageSink [1], the shared empty function 0x8240E6D0
 
     // NaN counts as running.
     bool IsRunning() const { return !(m_phase >= m_blendEndPhase); }

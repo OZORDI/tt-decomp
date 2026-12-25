@@ -18,9 +18,11 @@
 
 #include <stdint.h>
 
-#if defined(__powerpc__)
+#include "platform/platform.h"
+
+#if TT_PLATFORM_XBOX360
 #define HOST_ADDRESS_RANGE 0u
-#elif defined(__APPLE__)
+#elif TT_PLATFORM_APPLE
 #define HOST_ADDRESS_RANGE 0x100000000u
 #else
 #define HOST_ADDRESS_RANGE 0u
@@ -35,7 +37,7 @@ void hostAddress_Fail(const void* pointer);
 
 static inline uint32_t HostAddress(const void* pointer)
 {
-#if !defined(__powerpc__)
+#if !TT_PLATFORM_XBOX360
     if (pointer != 0 && ((uint64_t)(uintptr_t)pointer & 0xFFFFFFFF00000000u) != HOST_ADDRESS_RANGE) {
         hostAddress_Fail(pointer);
     }
@@ -45,7 +47,7 @@ static inline uint32_t HostAddress(const void* pointer)
 
 static inline void* HostPointer(uint32_t address)
 {
-#if defined(__powerpc__)
+#if TT_PLATFORM_XBOX360
     return (void*)(uintptr_t)address;
 #else
     return address != 0 ? (void*)(uintptr_t)(HOST_ADDRESS_RANGE | address) : (void*)0;
