@@ -19,6 +19,7 @@
 #include "anim/pcr_anim_events.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "pong_creature.hpp"
@@ -126,7 +127,7 @@ void pongLocomotionController::SteerToStopTarget(float timeStep) {
     } else {
         const float time = isLastStep ? timeStep : Max(m_stopTime * 0.5f, timeStep);
         rage::cmVec4 velocity =
-            (m_stopTarget - rage::cmVec4{position[0], position[1], position[2], position[3]}) * (1.0f / time);
+            (m_stopTarget - rage::cmVec4{position[0], position[1], position[2], position[3]}) * rage::RefinedReciprocal(time);
         if (position[2] < 0.0f) {
             Vector_RotateY(&velocity.x, kPi);
         }
@@ -174,7 +175,7 @@ bool pongLocomotionController::Update(float timeStep) {
         if (m_hasStopTarget) {
             SteerToStopTarget(timeStep);
         } else {
-            const float perSecond = 1.0f / timeStep;
+            const float perSecond = rage::RefinedReciprocal(timeStep);
             m_moverVelocity = {(m_animationRoot.x - lastRoot.x) * perSecond, 0.0f,
                                (m_animationRoot.z - lastRoot.z) * perSecond, m_moverVelocity.w};
             SetMoverVelocity(m_moverVelocity.x, m_moverVelocity.z);
