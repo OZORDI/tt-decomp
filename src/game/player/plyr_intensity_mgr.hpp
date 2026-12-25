@@ -73,6 +73,7 @@ struct plyrIntensityMgr : public pongMessageSink {
     float    m_rallyGameFactor;    // +0xB0
     float    m_rallyMatchFactor;   // +0xB4
 
+    plyrIntensityMgr();
     /** Makes g_pIntensityMgr. @ 0x822BF8E8 */
     static void Create();
     void Reset();                                   // @ 0x82199F28
