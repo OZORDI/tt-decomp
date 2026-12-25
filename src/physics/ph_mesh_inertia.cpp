@@ -6,6 +6,7 @@
  * are those of the mesh, because the parts outside it cancel out.
  */
 #include "ph_mesh_inertia.hpp"
+#include "rage/math/rounded_product.hpp"
 
 /** @ 0x824116B8 | size: 0x74. Whether the foot of the third corner lies between the first two. */
 static bool HasFootOnFirstSide(const phVec4* corners) {
@@ -40,9 +41,9 @@ void phTriangle_Inertia(phVec4* corners, float* xx, float* yy, float* zz, float*
     const phVec4 height = c - phAddScaled(a, side, along);
     const float scale = phLengthFromSquare(phDot3(height, height)) * sqrtf(sideSq) * (1.0f / 60.0f);
 
-    const float sumXX = (a.x * a.x + ((c.x + b.x + a.x) * c.x + (b.x + a.x) * b.x)) * scale;
-    const float sumYY = (a.y * a.y + ((c.y + b.y + a.y) * c.y + (b.y + a.y) * b.y)) * scale;
-    const float sumZZ = (a.z * a.z + ((c.z + b.z + a.z) * c.z + (b.z + a.z) * b.z)) * scale;
+    const float sumXX = rage::RoundedProduct(a.x * a.x + ((c.x + b.x + a.x) * c.x + (b.x + a.x) * b.x), scale);
+    const float sumYY = rage::RoundedProduct(a.y * a.y + ((c.y + b.y + a.y) * c.y + (b.y + a.y) * b.y), scale);
+    const float sumZZ = rage::RoundedProduct(a.z * a.z + ((c.z + b.z + a.z) * c.z + (b.z + a.z) * b.z), scale);
     *xx = sumZZ + sumYY;
     *yy = sumZZ + sumXX;
     *zz = sumYY + sumXX;

@@ -21,7 +21,9 @@ extern uint32_t g_netMessageHolderCount;  // @ 0x826066A4
 
 /**
  * Pool of `Count` messages. Free messages form a doubly linked list of slot
- * indices; the links of a message that is in use are kNoSlot.
+ * indices; the links of a message that is in use are kNoSlot. The original
+ * allocates a multiple of 16 bytes for each of the 73 pools, so the class is
+ * aligned like that (CreatePool of HitMessage, 0x823BFC68: 0xB0 for 0xA6 bytes).
  */
 template <class Message, int Count>
 struct NetMessagePool {
@@ -33,7 +35,7 @@ struct NetMessagePool {
         uint16_t m_next;
     };
 
-    Slot     m_slots[Count];
+    alignas(16) Slot m_slots[Count];
     uint16_t m_freeCount;
     uint16_t m_capacity;
     uint16_t m_firstFree;

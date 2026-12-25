@@ -8,6 +8,7 @@
 #include "ph_heap.hpp"
 #include "ph_level.hpp"
 #include "ph_world.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "xam/xe_buffers.h"
 
 struct vec3;
@@ -80,12 +81,12 @@ void PrepareSpring(const phRope& rope, const phRopeEdge& edge, const phRopeSprin
     const phVec4 difference = b.m_position - a.m_position;
     const float distance = sqrtf(phDot3(difference, difference));
     const float shortest = edge.m_length * 0.5f;
-    const float longest = edge.m_length * 1.5f;
+    const float longest = RoundedProduct(edge.m_length, 1.5f);
     float length = Larger(distance, shortest);
     length = phSelect(length - longest, longest, length);
 
     const float invLength = 1.0f / length;
-    const float ratio = invLength * edge.m_length;
+    const float ratio = RoundedProduct(invLength, edge.m_length);
     const float invLengthSq = invLength * invLength;
     const phVec4 direction = phDivide3(difference, distance);
     const phVec4 velocity = b.m_velocity - a.m_velocity;
@@ -96,8 +97,8 @@ void PrepareSpring(const phRope& rope, const phRopeEdge& edge, const phRopeSprin
     b.m_totalForce = b.m_totalForce - force;
 
     const float dampingPerLength = rope.m_damping * invLength;
-    const float forcePerLength = invLength * dampingForce;
-    const float stretchStiffness = (1.0f - ratio) * rope.m_stiffness;
+    const float forcePerLength = RoundedProduct(invLength, dampingForce);
+    const float stretchStiffness = RoundedProduct(1.0f - ratio, rope.m_stiffness);
     const phVec4 bend = difference * (rope.m_stiffness * ratio * invLengthSq);
 
     const float d[3] = {difference.x, difference.y, difference.z};
@@ -119,10 +120,14 @@ void PrepareSpring(const phRope& rope, const phRopeEdge& edge, const phRopeSprin
         for (int j = 0; j < 3; j++) {
             const float product = threeInvLengthSq * d[i] * d[j];
             phVec4 row = bend * (i == j ? 1.0f - product : -product);
-            (&row.x)[i] += s[j];
-            // The original leaves this out for the y form and z row; an oversight, as the x and z forms have it.
-            if (!(i == 1 && j == 2)) {
-                (&row.x)[j] += s[i];
+            if (i == j) {
+                (&row.x)[i] += s[i] * 2.0f;
+            } else {
+                (&row.x)[i] += s[j];
+                // The original leaves this out for the y form and z row; an oversight, as the x and z forms have it.
+                if (!(i == 1 && j == 2)) {
+                    (&row.x)[j] += s[i];
+                }
             }
             springs.m_byMoveSq[i][spring].row[j] = row;
         }

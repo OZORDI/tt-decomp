@@ -98,11 +98,11 @@ public:
     parMember& operator=(const parMember&) = delete;
     virtual ~parMember() = default;                                             // [0] @ 0x8234CA88
 
-    virtual const char* GetName() const { return m_data->m_name; }              // [1] @ 0x8234F690
-    virtual uintptr_t GetOffset() const { return m_data->m_offset; }            // [2] @ 0x8234F6A0
-    virtual void SetOffset(uintptr_t offset) { m_data->m_offset = offset; }     // [3] @ 0x8234F6B0
-    virtual uint16_t GetFlags() const { return m_data->m_flags; }               // [4] @ 0x8234F6C0
-    virtual parMemberType GetType() const { return m_data->m_type; }            // [5] @ 0x8234F6D0
+    virtual const char* GetName() const = 0;                                    // [1]
+    virtual uintptr_t GetOffset() const = 0;                                    // [2]
+    virtual void SetOffset(uintptr_t offset) = 0;                               // [3]
+    virtual uint16_t GetFlags() const = 0;                                      // [4]
+    virtual parMemberType GetType() const = 0;                                  // [5]
 
     /** A new node with the value that the instance has. */
     virtual parTreeNode* SaveToTree(void* instance) = 0;                        // [6]
@@ -111,7 +111,6 @@ public:
     virtual void Reset(void* instance) = 0;                                     // [8]
     /** The object that a node is loaded into. A pointer gets a new one. */
     virtual void* CreateInstance(const parTreeNode* /*node*/, void* /*instance*/) { return nullptr; }   // [9] @ 0x8210CAF8
-    virtual uint8_t GetSubType() const { return m_data->m_subType; }            // [10] @ 0x8234F6E0
 
     parMemberData& GetMemberData() { return *m_data; }
 
@@ -132,10 +131,26 @@ protected:
     parMemberData* m_data;      // +0x04
 };
 
-/** rage::parMemberSimple  [vtable @ 0x82065A68] — numbers and vectors */
-class parMemberSimple : public parMember {
+/**
+ * What all kinds of members have in common. In the original each of the four classes below has these
+ * functions itself and derives from parMember; their code is the same.
+ */
+class parDescribedMember : public parMember {
 public:
-    explicit parMemberSimple(parMemberSimpleData* data) : parMember(data) {}
+    using parMember::parMember;
+
+    const char* GetName() const override { return m_data->m_name; }             // [1] @ 0x8234F690
+    uintptr_t GetOffset() const override { return m_data->m_offset; }           // [2] @ 0x8234F6A0
+    void SetOffset(uintptr_t offset) override { m_data->m_offset = offset; }    // [3] @ 0x8234F6B0
+    uint16_t GetFlags() const override { return m_data->m_flags; }              // [4] @ 0x8234F6C0
+    parMemberType GetType() const override { return m_data->m_type; }           // [5] @ 0x8234F6D0
+    virtual uint8_t GetSubType() const { return m_data->m_subType; }            // [10] @ 0x8234F6E0
+};
+
+/** rage::parMemberSimple  [vtable @ 0x82065A68] — numbers and vectors */
+class parMemberSimple : public parDescribedMember {
+public:
+    explicit parMemberSimple(parMemberSimpleData* data) : parDescribedMember(data) {}
     ~parMemberSimple() override;                                                // [0] @ 0x8234CA38
 
     parTreeNode* SaveToTree(void* instance) override;                           // [6] @ 0x8234FA48
@@ -144,7 +159,7 @@ public:
 };
 
 /** rage::parMemberString  [vtable @ 0x82065AF0] */
-class parMemberString : public parMember {
+class parMemberString : public parDescribedMember {
 public:
     /** The sub types. */
     enum Storage : uint8_t {
@@ -153,7 +168,7 @@ public:
         CONST_STRING = 2,   // a pointer to characters that the instance owns
     };
 
-    explicit parMemberString(parMemberData* data) : parMember(data) {}
+    explicit parMemberString(parMemberData* data) : parDescribedMember(data) {}
 
     parTreeNode* SaveToTree(void* instance) override;                           // [6] @ 0x8234F408
     void Load(const parTreeNode* node, void* instance) override;                // [7] @ 0x8234F540
@@ -161,9 +176,9 @@ public:
 };
 
 /** rage::parMemberStruct  [vtable @ 0x82065AAC] */
-class parMemberStruct : public parMember {
+class parMemberStruct : public parDescribedMember {
 public:
-    explicit parMemberStruct(parMemberStructData* data) : parMember(data) {}
+    explicit parMemberStruct(parMemberStructData* data) : parDescribedMember(data) {}
 
     parTreeNode* SaveToTree(void* instance) override;                           // [6] @ 0x8234EBD0
     void Load(const parTreeNode* node, void* instance) override;                // [7] @ 0x8234EF10
@@ -178,9 +193,9 @@ private:
 };
 
 /** rage::parMemberArray  [vtable @ 0x82065BD0] */
-class parMemberArray : public parMember {
+class parMemberArray : public parDescribedMember {
 public:
-    parMemberArray(parMemberArrayData* data, parMember* element) : parMember(data), m_element(element) {}
+    parMemberArray(parMemberArrayData* data, parMember* element) : parDescribedMember(data), m_element(element) {}
     ~parMemberArray() override;                                                 // [0] @ 0x8234E088
 
     parTreeNode* SaveToTree(void* instance) override;                           // [6] @ 0x8234E370

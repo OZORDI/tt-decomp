@@ -313,7 +313,7 @@ TT_ASSERT_SIZE(phBoundCapsule, 0xD0);
  * Only the functions of slots 19, 23 and 24 treat it as tapered. The others use the code of the plain capsule with
  * the radius of end A.
  */
-struct phBoundTaperedCapsule : phBound {
+struct alignas(16) phBoundTaperedCapsule : phBound {
     phBoundTaperedCapsule() = default;
     explicit phBoundTaperedCapsule(const ResourceMap& map) : phBound(map) {}
 

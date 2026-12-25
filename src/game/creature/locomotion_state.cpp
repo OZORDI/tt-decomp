@@ -11,6 +11,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/math/random.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -361,7 +362,7 @@ void LocomotionStateAnim::Update(float timeStep) {
     LocomotionState::Update(timeStep);
 
     LocomotionController* source = m_owner->m_controller;
-    const float step = m_rateScale * m_speedup * timeStep;
+    const float step = rage::RoundedProduct(m_rateScale * m_speedup, timeStep);
     float root[16];
 
     if (m_looping && m_playingBase) {

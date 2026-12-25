@@ -8,6 +8,7 @@
 
 #include "cm_cam_actions.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 #include "rage/debug_log.h"
@@ -127,7 +128,7 @@ static void GetLookAtAngles(const cmVec4& from, const cmVec4& to, LookAtAngles& 
  */
 static bool Approach(float* pValue, float target, float rate, float time) {
     const float distance = std::fabs(*pValue - target);
-    const float step = static_cast<float>(std::pow(distance, 0.75)) * rate * time;
+    const float step = rage::RoundedProduct(static_cast<float>(std::pow(distance, 0.75)) * rate, time);
     if (step > distance) {
         *pValue = target;
         return true;

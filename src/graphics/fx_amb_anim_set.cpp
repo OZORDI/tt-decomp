@@ -17,6 +17,7 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/math/random.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/time_manager.hpp"
@@ -266,7 +267,7 @@ void fxAmbAnimSet::Start(rage::Matrix34& matrix) {
 
     const fxAmbAnimData& data = m_pCurrent->m_data;
     if (data.m_hasRandomPause) {
-        m_speed = (data.m_end.y - data.m_end.x) * g_random.GetFloat() + data.m_end.x;
+        m_speed = rage::RoundedProduct(data.m_end.y - data.m_end.x, g_random.GetFloat()) + data.m_end.x;
         m_timer = g_random.GetFloat() * data.m_pause;
     } else {
         m_timer = data.m_pause;

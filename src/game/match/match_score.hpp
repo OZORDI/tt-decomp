@@ -77,6 +77,8 @@ TT_ASSERT_OFFSET(MatchData, m_matchWinner, 0x68);
 TT_ASSERT_OFFSET(MatchData, m_bNoMessages, 0x120);
 TT_ASSERT_SIZE(MatchData, 0x130);
 
+extern MatchData* g_pMatchData;  // @ 0x825EAB2C  the score of the match
+
 /**
  * gmLogicSinglesMatch::MidGame @ 0x8238C9F0 | size: 0xFC
  *
@@ -85,5 +87,3 @@ TT_ASSERT_SIZE(MatchData, 0x130);
  * match logic as a first argument and does not use it.
  */
 bool MidGame(void* matchLogic, int player);
-
-extern MatchData* g_pMatchData;  // @ 0x825EAB2C  the score of the match

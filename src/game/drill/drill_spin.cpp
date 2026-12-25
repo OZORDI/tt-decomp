@@ -121,7 +121,8 @@ void pongDrillFocusShot::Reset() {
  */
 void pongDrillFocusShot::Process(const uint16_t* pEvent) {
     const uint32_t kind = LastShotKind();
-    const bool isFocusShot = LastHit(0).m_isFocusShot && kind >= pongBallHitData::SWING_ITZ_PARTIAL && kind <= pongBallHitData::SWING_ITZ_SLAM;
+    const bool isFocusShot = LastHit(0).m_isFocusShot && kind >= pongBallHitData::SWING_ITZ_PARTIAL
+                             && kind <= pongBallHitData::SWING_ITZ_SLAM;
     ProcessShotEvent(pEvent, m_tryState, isFocusShot, true);
 }
 

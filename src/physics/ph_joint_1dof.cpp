@@ -9,6 +9,7 @@
 
 #include "ph_physics.hpp"
 #include "physics/ph_joint.hpp"
+#include "rage/math/rounded_product.hpp"
 
 
 namespace rage {
@@ -272,7 +273,7 @@ bool phJoint1Dof::ApplyLimits(float timeStep) {
         speed *= kRebound;
     }
 
-    const float change = speed * timeStep;
+    const float change = rage::RoundedProduct(speed, timeStep);
     pastSoftLimit += change;
     pastLimit += change;
     if (side == 1 ? pastSoftLimit > 0.0f : pastSoftLimit < 0.0f) {

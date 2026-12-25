@@ -12,6 +12,7 @@
 #include "physics/ph_bound.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_bound_tree.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <new>
 #include <string.h>
@@ -331,9 +332,9 @@ void phArchetypePhys::LoadData(void* tokenizer, phBound* bound) {
     } else if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "inertiaBox:", 1)) {
         float size[3];
         phTokenizer_GetVector3(tokenizer, size);
-        const float xx = size[0] * size[0];
-        const float yy = size[1] * size[1];
-        const float zz = size[2] * size[2];
+        const float xx = rage::RoundedProduct(size[0], size[0]);
+        const float yy = rage::RoundedProduct(size[1], size[1]);
+        const float zz = rage::RoundedProduct(size[2], size[2]);
         const float scale = m_mass * (1.0f / 12.0f);
         m_angInertia[0] = (zz + yy) * scale;
         m_angInertia[1] = (xx + zz) * scale;

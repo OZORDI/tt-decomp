@@ -14,6 +14,7 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/match/gm_logic.hpp"
 #include "ui/hud_match.hpp"
+#include "ui/hud_match_internal.hpp"
 #include "rage/time_manager.hpp"
 #include "ui/hud_match_internal.hpp"
 #include "ui/hud_training.hpp"
@@ -36,6 +37,10 @@ constexpr float kPrepareTime   = 0.5f;          // seconds before a serve may be
 double Clamp(double value, double lower, double upper) {
     const double raised = value - lower >= 0.0 ? value : lower;
     return raised - upper >= 0.0 ? upper : raised;
+}
+
+void ShowPerfectServe(hudFlashBase* hud) {
+    hud->GetFlashContext()->SetInt("perfectServe", 1);
 }
 
 /** Characteristics of the player's character. */
@@ -130,14 +135,17 @@ void pongServeMeter::Stop() {
     m_isStopped = 1;
     if (m_stoppedValue != 1.0f)
         return;
-    const bool isTraining = g_gameLogicType == GAME_LOGIC_TRAINING;
-    hudFlashBase* const hud = isTraining ? static_cast<hudFlashBase*>(g_pTrainingHud) : g_pMatchHud;
-    const bool isLocked = hud->LockFlash();
-    hud->GetFlashContext()->SetInt("perfectServe", 1);
-    if (isLocked)
-        hud->UnlockFlash();
-    if (!isTraining)
-        --g_flashLockCount;
+    if (g_gameLogicType == GAME_LOGIC_TRAINING) {
+        auto* const hud = static_cast<hudFlashBase*>(g_pTrainingHud);
+        const bool isLocked = hud->LockFlash();
+        ShowPerfectServe(hud);
+        if (isLocked)
+            hud->UnlockFlash();
+    } else {
+        auto* const hud = static_cast<hudHUD*>(g_pMatchHud);
+        const hudMatch::MatchFlashLock lock(hud);
+        ShowPerfectServe(hud);
+    }
 }
 
 /**

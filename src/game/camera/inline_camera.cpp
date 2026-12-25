@@ -324,6 +324,24 @@ void positionAverager::Clear() {
     }
 }
 
+/** inlineCinematicClock::operator= @ 0x82168E80 | size: 0xB8 */
+inlineCinematicClock& inlineCinematicClock::operator=(const inlineCinematicClock& other) {
+    m_time = other.m_time;
+    m_isActive = other.m_isActive;
+    m_isFinished = other.m_isFinished;
+    m_eventShift = other.m_eventShift;
+    m_timewarp = other.m_timewarp;
+    m_lookAtTargets = other.m_lookAtTargets;
+    m_hasTransitionIn = other.m_hasTransitionIn;
+    m_hasTransitionOut = other.m_hasTransitionOut;
+    m_lookAtPosition = other.m_lookAtPosition;
+    m_lookAtOffset = other.m_lookAtOffset;
+    m_isTVShotOfNearPlayer = other.m_isTVShotOfNearPlayer;
+    m_isTVShotOfFarPlayer = other.m_isTVShotOfFarPlayer;
+    m_hasBegun = other.m_hasBegun;
+    return *this;
+}
+
 // ── inlineCameraMgr ─────────────────────────────────────────────────────────
 
 /** inlineCameraMgr::Reset @ 0x821690B0 | size: 0x16C */

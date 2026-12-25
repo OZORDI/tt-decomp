@@ -9,6 +9,7 @@
 #include "ph_collider_math.hpp"
 #include "ph_physics.hpp"
 #include "physics/ph_rotation.hpp"
+#include "rage/math/rounded_product.hpp"
 
 
 namespace rage {
@@ -96,7 +97,9 @@ void phArticulatedLink::UpdateInertia() {
 
     phMat44& lower = m_inertia.m_lower;
     phInertia_RotateDiagonal(&m_matrix, &m_angInertia, &lower);
-    const float xx = p.x * momentX, yy = p.y * momentY, zz = p.z * momentZ;
+    const float xx = rage::RoundedProduct(p.x, momentX);
+    const float yy = rage::RoundedProduct(p.y, momentY);
+    const float zz = rage::RoundedProduct(p.z, momentZ);
     lower.row[0].x = lower.row[0].x + zz + yy;
     lower.row[1].y = zz + xx + lower.row[1].y;
     lower.row[2].z = lower.row[2].z + yy + xx;
