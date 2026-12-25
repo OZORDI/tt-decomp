@@ -13,6 +13,7 @@
 #include "bink_player.hpp"
 #include "game/camera/camera_viewport.hpp"
 #include "game/match/render_thread.hpp"
+#include "game/misc/cal_movie_player.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_state.hpp"
@@ -34,47 +35,22 @@ extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-
 
 // ── Libraries ────────────────────────────────────────────────────────────────
 
-/** The decoder; the original calls its virtual functions through the shared bodies 0x822C1B10 and 0x822C1B20. */
-struct XMVPlayer {
-    virtual void Unk0();
-    virtual void Unk1();
-    virtual void Unk2();
-    virtual void Unk3();
-    virtual void Unk4();
-    virtual void Unk5();
-    virtual void Unk6();
-    virtual void Unk7();
-    virtual void Unk8();
-    virtual void Unk9();
-    virtual void Unk10();
-    virtual void Unk11();
-    virtual void Unk12();
-    virtual void Unk13();
-    virtual void Unk14();
-    virtual void Unk15();
-    virtual void Unk16();
-    virtual void Unk17();
-    virtual void Unk18();
-    virtual void Unk19();
-    virtual int32_t DrawNextFrame(uint32_t flags, void* reserved);  // [20]
-    virtual void Unk21();
-    virtual void Unk22();
-    virtual void Unk23();
-    virtual void Stop(uint32_t flags);  // [24]
-};
-
+/** What XMVPlayer_GetVideoDescriptor copies from the video format of the decoder. */
 struct XMVVideoDescriptor {
     int32_t m_width;                    // +0x00
     int32_t m_height;                   // +0x04
-    uint8_t m_reserved[0x18];  // purpose unknown
+    float m_reservedAfterHeight;        // +0x08  +0x48 of the format, purpose unknown
+    int32_t m_reservedAtEnd;            // +0x0C  +0x40 of the format, purpose unknown
 };
 
 extern "C" {
-int32_t XMVPlayer_CreateFromFile(D3DDevice* device, const char* fileName, XMVPlayer** player)
+int32_t XMVPlayer_CreateFromFile(D3DDevice* device, const char* fileName, CCalMoviePlayer** player)
     __asm__("_XMVPlayer_CreateFromFile");                                                   // @ 0x824828B8
-int32_t XMVPlayer_GetVideoDescriptor(XMVPlayer* player, XMVVideoDescriptor* descriptor) __asm__("_XMVPlayer_GetVideoDescriptor");  // @ 0x82481E38
-void XMVPlayer_Delete(XMVPlayer* player) __asm__("_XMVPlayer_Delete");                      // @ 0x82481D50
-void XMVPlayer_SetRectangle(XMVPlayer* player, const int32_t (*rectangle)[4]) __asm__("_XMVPlayer_SetRectangle");  // @ 0x82481D60
+int32_t XMVPlayer_GetVideoDescriptor(CCalMoviePlayer* player, XMVVideoDescriptor* descriptor)
+    __asm__("_XMVPlayer_GetVideoDescriptor");                                               // @ 0x82481E38
+void XMVPlayer_Delete(CCalMoviePlayer* player) __asm__("_XMVPlayer_Delete");                // @ 0x82481D50
+void XMVPlayer_SetRectangle(CCalMoviePlayer* player, const int32_t (*rectangle)[4])
+    __asm__("_XMVPlayer_SetRectangle");                                                     // @ 0x82481D60
 
 /** Between these two calls the player cannot listen to his own music. */
 uint32_t XamOverrideUserMusic() __asm__("_XamOverrideUserMusic");                           // @ 0x82566710
@@ -89,7 +65,7 @@ namespace {
 const uint32_t kSkipButtons[] = {rage::ioPad::BUTTON_A, rage::ioPad::BUTTON_B, rage::ioPad::BUTTON_START};
 
 const float kMostPalFrames = 50.0f;     // pictures per second
-const int32_t kEndOfMovie = 0x16660026;     // a result of XMVPlayer::DrawNextFrame
+const int32_t kEndOfMovie = 0x16660026;     // a result of CCalMoviePlayer::StepIntoOutput
 const uint32_t kBinkOpenFlags = 0x8200000;
 const int32_t kBinkBufferSize = 0x8000;
 const float kBinkVolumeScale = 32768.0f;
@@ -257,7 +233,7 @@ void pongXMVMovie::Play() {
 /** pongXMVMovie::Stop @ 0x823172A8 | size: 0x50 */
 void pongXMVMovie::Stop() {
     if (m_pPlayer != nullptr && m_isPlaying) {
-        m_pPlayer->Stop(0);
+        m_pPlayer->Stop();
         m_isPlaying = false;
     }
 }
@@ -359,7 +335,7 @@ void pongXMVMovie::DrawFrame() {
         grcState_Reset();
         int32_t result;
         do {
-            result = m_pPlayer->DrawNextFrame(0, nullptr);
+            result = m_pPlayer->StepIntoOutput(0, nullptr);
         } while (result < 0);
         if (result == kEndOfMovie) {
             if (m_isLooping) {

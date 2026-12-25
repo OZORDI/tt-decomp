@@ -89,7 +89,7 @@ public:
     char m_fileName[0x100];                 // +0x010
 };
 
-struct XMVPlayer;
+struct CCalMoviePlayer;
 
 /** A movie that the console's library plays, only with the option "xmv".  [vtable @ 0x82060AF4] 0x140 bytes */
 class pongXMVMovie : public pongMovie {
@@ -129,7 +129,7 @@ private:
     int32_t m_videoHeight;                  // +0x130
     int32_t m_reservedAfterVideoSize = 0;   // +0x134  purpose unknown
     int32_t m_reservedBeforePlayer = 0;     // +0x138  purpose unknown
-    XMVPlayer* m_pPlayer = nullptr;         // +0x13C
+    CCalMoviePlayer* m_pPlayer = nullptr;   // +0x13C
 };
 
 /** A movie in the format of the Bink library.  [vtable @ 0x82060B94] 0x140 bytes */
