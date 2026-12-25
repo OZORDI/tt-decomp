@@ -119,10 +119,10 @@ NetLoadingThread::~NetLoadingThread() {
     sysMemAllocator_Free(m_unk0C);
 }
 
-/** NetLoadingThread::ThreadMain @ 0x823D1320 | size: 0x18 — the original calls ExitThread at the end */
-int NetLoadingThread::ThreadMain(void* thread) {
+/** NetLoadingThread::ThreadMain @ 0x823D1320 | size: 0x18 */
+void NetLoadingThread::ThreadMain(void* thread) {
     static_cast<NetLoadingThread*>(thread)->Run();
-    return 0;
+    ExitThread(0);
 }
 
 /** NetLoadingThread::Run @ 0x823D1448 | size: 0xE8 */

@@ -4,9 +4,8 @@
  */
 
 #include "game/data/gd_game_data.hpp"
-#include "game/player/pong_player.hpp"
+#include "game/player/pong_blender.hpp"
 #include "pcr_anim_blenders.hpp"
-#include "platform/host_address.h"
 #include "rage/animation/anim_math.hpp"
 #include "rage/sys_param.hpp"
 
@@ -18,14 +17,13 @@ extern sysParam g_optionNoFace;  // @ 0x825C9EB0
 extern uint8_t g_faceAnimDirty;  // @ 0x82606324
 
 /**
- * pcrFaceAnimBlender_StartPostPoint @ 0x820CC490 | size: 0x114
+ * pongBlender::StartPostPoint @ 0x820CC490 | size: 0x114
  *
- * The name comes from the debug text; the argument is the player state that
- * owns both blenders. The face clip is looked up by the name of the body clip.
+ * The name comes from the debug text. The face clip is looked up by the name of
+ * the body clip.
  */
-bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
-    pongPlayer* playerState = static_cast<pongPlayer*>(playerStatePtr);
-    pcrPostPointBlender* const bodyBlender = playerState->m_pPostPointBlender;
+bool pongBlender::StartPostPoint() {
+    pcrPostPointBlender* const bodyBlender = m_postPointBlender;
 
     float motion[4];
     const bool started = bodyBlender->Start(nullptr, motion, 0.0f);
@@ -33,8 +31,7 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
         return false;
     }
 
-    pcrFaceAnimBlender* faceBlender =
-        static_cast<pcrFaceAnimBlender*>(HostPointer(playerState->m_faceBlender));
+    pcrFaceAnimBlender* const faceBlender = m_faceBlender;
     if (faceBlender == nullptr) {
         return started;
     }

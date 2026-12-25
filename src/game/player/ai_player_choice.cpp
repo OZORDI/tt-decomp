@@ -121,7 +121,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
     if (IsZoneOfGroup(ownShot->m_hitZone) && std::fabs(ballX) >= 0.25f) {
         *aimY = 0.0f;
         *aimX = 0.0f;
-        m_pPlayer->m_isSoftShot = 0;
+        m_pPlayer->m_swingLogic.m_isSoftShot = 0;
         m_pSpin->Clear();
         keepAim();
         if ((isOpponentAside && shotSpeed >= 8.5f) || isOpponentFarAside) {
@@ -300,7 +300,7 @@ void aiPlayer::PrepareShot() {
     m_aimsNearEdge = Happens(m_aimNearEdgeChance * m_aimNearEdgeFactor);
 
     // The focus meter and the strength.
-    const float meter = m_pPlayer->m_focusMeter * 0.001f;
+    const float meter = m_pPlayer->m_swingLogic.m_focusMeter.m_value * 0.001f;
     const bool isAwareOfMeter = Happens(data->GetMeterLogicAwareness());
     if (!IsInServeMode(m_pPlayer))
         m_serveLetCount = 0;
@@ -325,7 +325,7 @@ void aiPlayer::PrepareShot() {
             isCharging = true;
         const float minimumMeter = __builtin_fmaf(m_avoidShortShotChance, 0.5f, 0.25f);
         const pongPlayer* opponent = GetOpponent(m_pPlayer);
-        const bool isOpponentAhead = opponent && opponent->m_focusLevel > m_pPlayer->m_focusLevel;
+        const bool isOpponentAhead = opponent && opponent->m_swingLogic.m_focusLevel.m_value > m_pPlayer->m_swingLogic.m_focusLevel.m_value;
         const float secondX = PlayerPosition(1).x;      // of slot 1, whichever player this is
         const bool isSecondAside = secondX < -0.25f || secondX > 0.25f;
         if (isFocusShot && (meter < minimumMeter || isOpponentAhead || isKicked || !isSecondAside

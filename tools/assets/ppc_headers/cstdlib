@@ -1,0 +1,5 @@
+#pragma once
+#include <stdlib.h>
+namespace std{using ::malloc;using ::free;using ::calloc;using ::realloc;using ::abort;using ::exit;using ::atof;using ::atoi;using ::strtol;using ::strtoul;using ::strtod;using ::strtof;}
+namespace std{using ::abs;}
+namespace std{using ::atexit;using ::rand;using ::srand;using ::qsort;using ::bsearch;}
