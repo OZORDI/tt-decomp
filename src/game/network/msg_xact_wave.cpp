@@ -152,7 +152,7 @@ Result WaveEntry::GetLoops(WaveBuffer* buffer) const {
     if (count > sizeof(buffer->m_loops) / sizeof(buffer->m_loops[0])) {
         return kInvalidArg;
     }
-    const uint32_t* source = &m_loopStart;
+    const auto* source = &m_loopStart;
     for (uint32_t i = 0; i < count; ++i, source += 2) {
         WaveBuffer::Loop& loop = buffer->m_loops[i];
         loop.m_start = source[0];
@@ -191,7 +191,7 @@ Result WaveBank::GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loop
 /** WaveBank::GetWaveFormat @ 0x82455C10 | size: 0x5C */
 void WaveBank::GetWaveFormat(uint16_t index, uint32_t* format) {
     const auto* entry = CallSlot<const WaveEntry*>(this, kSlotGetWaveEntry, index);
-    std::memcpy(format, &entry->m_format, sizeof(*format));
+    *format = entry->m_format;
 }
 
 /** WaveBank::PostNotification @ 0x82455CD0 | size: 0x7C */

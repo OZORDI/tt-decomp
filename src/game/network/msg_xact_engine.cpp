@@ -411,7 +411,7 @@ uint16_t GlobalSettings::FindVariable(const char* name) {
     if ((getHeader()->m_flags & 2) == 0 || getHeader()->m_variableCount == 0) {
         return kInvalidIndex;
     }
-    const auto* hashTable = CallSlot<const uint16_t*>(this, kSlotGetHashTable);
+    const auto* hashTable = CallSlot<const BigEndian<uint16_t>*>(this, kSlotGetHashTable);
     uint16_t entryIndex = hashTable[m_pEngine->HashName(name, getHeader()->m_nameHashSize)];
     while (entryIndex != kInvalidIndex) {
         auto* entry = CallSlot<NameEntry*>(this, kSlotGetNameEntry, entryIndex);

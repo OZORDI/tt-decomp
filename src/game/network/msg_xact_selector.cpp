@@ -67,7 +67,7 @@ void SwapEntries(uint8_t* entries, uint32_t size, uint32_t a, uint32_t b) {
 VariationSelector* VariationSelector::Construct(Engine* engine, void* table) {
     // The table starts with a word: entry count in the low half, selection
     // mode in bits 16..18 and entry layout in bits 19..21.
-    const uint32_t header = *static_cast<const uint32_t*>(table);
+    const uint32_t header = ReadBigEndian<uint32_t>(table);
     m_pEngine = engine;
     m_pTable = table;
     m_totalWeight = 0;
@@ -94,7 +94,7 @@ VariationSelector* VariationSelector::Construct(Engine* engine, void* table) {
 Result VariationSelector::Select(uint32_t* soundOffset) {
     const auto index = ChooseEntry();
     const auto* entry = static_cast<const uint8_t*>(m_pTable.Get()) + 8 + index * 6;
-    *soundOffset = *reinterpret_cast<const uint32_t*>(entry);
+    *soundOffset = ReadBigEndian<uint32_t>(entry);
     return kOk;
 }
 
@@ -116,7 +116,7 @@ bool VariationSelector::EntryMatches(uint16_t index, float value) {
 Result VariationSelector::SelectByValue(float value, uint16_t* index, uint32_t* soundOffset) {
     *soundOffset = 0xFFFFFFFF;
     *index = kInvalidIndex;
-    const auto count = static_cast<uint16_t>(*static_cast<const uint32_t*>(m_pTable.Get()));
+    const auto count = static_cast<uint16_t>(ReadBigEndian<uint32_t>(m_pTable.Get()));
     auto* matches = static_cast<uint16_t*>(rage_Alloc(count * sizeof(uint16_t)));
     if (matches == nullptr) {
         return kOutOfMemory;
@@ -142,7 +142,7 @@ Result VariationSelector::SelectByValue(float value, uint16_t* index, uint32_t* 
  * The number of the last entry is kept in the table itself, 0xFFFF before the first choice.
  */
 uint16_t VariationSelector::ChooseEntry() {
-    uint16_t& last = static_cast<VariationTableHeader*>(m_pTable.Get())->m_lastEntry;
+    BigEndian<uint16_t>& last = static_cast<VariationTableHeader*>(m_pTable.Get())->m_lastEntry;
     const uint32_t count = GetCount();
     const auto next = static_cast<uint16_t>(last < static_cast<int32_t>(count) - 1 ? last + 1 : 0);
     uint16_t chosen = kInvalidIndex;
@@ -240,8 +240,7 @@ bool VariationSelector::WavesUseWaveBank(SoundBank* soundBank, const WaveBank* b
 /** VariationSelector::SoundsUseWaveBank @ 0x8245AD10 | size: 0xA0 */
 bool VariationSelector::SoundsUseWaveBank(SoundBank* soundBank, const WaveBank* bank) {
     for (uint16_t i = 0; i < GetCount(); ++i) {
-        uint32_t soundOffset;
-        std::memcpy(&soundOffset, GetEntries() + i * 6, sizeof(soundOffset));
+        const auto soundOffset = ReadBigEndian<uint32_t>(GetEntries() + i * 6);
         if (SoundUsesWaveBank(soundBank, bank, soundOffset)) {
             return true;
         }
