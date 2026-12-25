@@ -68,8 +68,8 @@ bool gdUnlockGroupData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_UNLOCK_GROUP_DATA);
 }
 
-/** gdUnlockGroupData::RegisterFields @ 0x8221C718 | size: 0xA4 */
-void gdUnlockGroupData::RegisterFields() {
+/** gdUnlockGroupData::AddValues @ 0x8221C718 | size: 0xA4 */
+void gdUnlockGroupData::AddValues() {
     RegisterSerializedField(this, "Type", &m_type, &g_unlockGroupFieldType, 0);
     RegisterSerializedField(this, "PerUpdateLimit", &m_perUpdateLimit, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Prefix", &m_pPrefix, &g_stringFieldType, 0);

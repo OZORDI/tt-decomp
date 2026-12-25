@@ -75,13 +75,13 @@ struct mfPointCloud {
 
     void Add(const mfPoint& point);  // @ 0x82237F60
     /** The joints from one bone up to and with another, or everything below the first. @ 0x82237FE8 */
-    void AddBones(const AnimSkeleton* skeleton, AnimBone* first, AnimBone* last);
+    void AddBones(const AnimSkeleton* skeleton, crBoneData* first, crBoneData* last);
     /** The 13 joints of hips and legs. @ 0x822380C8 */
     void AddLowerBody(const AnimSkeleton* skeleton);
     /** The 31 joints of the whole body, without hands and face. @ 0x822381B8 */
     void AddBody(const AnimSkeleton* skeleton);
     /** The body in the pose of a frame, on the skeleton of the clip factory. @ 0x822383B0 */
-    void AddFrame(const AnimFrame* frame);
+    void AddFrame(const crAnimFrame* frame);
 };
 
 /** Mean x and z. @ 0x82237CF8 */
@@ -95,7 +95,7 @@ float GetPointDistance(const std::vector<mfPoint>& a, const std::vector<mfPoint>
                        const mfRootSample& fit);
 
 /** How much the bodies of two frames differ, wherever they stand. @ 0x82234518 */
-float GetPoseDistance(const AnimFrame* a, const AnimFrame* b);
+float GetPoseDistance(const crAnimFrame* a, const crAnimFrame* b);
 
 /** The angle from a to b, positive in the direction from +z to +x. @ 0x82234628 */
 float GetSignedAngle(const float* a, const float* b);

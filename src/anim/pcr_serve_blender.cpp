@@ -60,8 +60,8 @@ bool pcrServeData::IsType(uint32_t typeId) const {
     return typeId == TYPE_SERVE_DATA;
 }
 
-/** pcrServeData::RegisterFields @ 0x820DDA68 | size: 0x110 */
-void pcrServeData::RegisterFields() {
+/** pcrServeData::AddValues @ 0x820DDA68 | size: 0x110 */
+void pcrServeData::AddValues() {
     RegisterSerializedField(this, "ServeType", &m_serveType, &g_serveTypeFieldType, 0);
     RegisterSerializedField(this, "ReleaseFrame", &m_releaseFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);

@@ -27,7 +27,7 @@ public:
     virtual ~snSessionManager() { Shutdown(); }     // [0] @ 0x823EC0D8, inlined in the destructors of derived classes
 
     /** The sessions get their memory from the allocator. @ 0x823EC148 */
-    void Init(rageAllocator* allocator, uint16_t port);
+    void Init(sysMemAllocator* allocator, uint16_t port);
     void Shutdown();                                // @ 0x823EC378
 
     /** For every frame. Inlined in pongLiveManager::Update. */
@@ -66,7 +66,7 @@ private:
     snConnectionManager m_connections;              // +0x00C
     atPoolBase* m_pRecordPool = nullptr;            // +0x2CC
     GamerMap m_gamers;                              // +0x2D0
-    rageAllocator* m_pAllocator = nullptr;          // +0x2DC
+    sysMemAllocator* m_pAllocator = nullptr;          // +0x2DC
     uint8_t m_isInitialized : 1 = 0;                // +0x2E0  bit 7
 };
 

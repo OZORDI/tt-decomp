@@ -85,7 +85,7 @@ int mcSegmentContainer::Save(rage::parStructure& structure, int slot, void* buff
 
     char fileName[0x80];
     rage_snprintf(fileName, sizeof(fileName), "memory:$%p,%d,%d:%s", buffer, bufferSize, 0, kFileLabel);
-    fiStreamBuf* const stream = fiAssetManager_Create(&g_assetManager, fileName, "");
+    fiStream* const stream = fiAssetManager_Create(&g_assetManager, fileName, "");
 
     rage::parTree* const tree = new rage::parTree;
     tree->m_root = structure.BuildTree();
@@ -94,7 +94,7 @@ int mcSegmentContainer::Save(rage::parStructure& structure, int slot, void* buff
 
     const int size = isSaved ? static_cast<int>(stream->m_basePosition) + stream->m_cursor : -1;
     if (stream != nullptr) {
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
     }
     return size;
 }

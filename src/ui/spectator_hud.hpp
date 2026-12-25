@@ -13,9 +13,9 @@
 #include "rage/data/dat_base.hpp"
 
 namespace rage {
-class fiAsciiTokenizer;
+class fiBaseTokenizer;
 }
-struct fiStreamBuf;
+struct fiStream;
 
 /** Something on the screen that can be shown or hidden. */
 struct SpectatorHudElement {
@@ -50,12 +50,12 @@ public:
     /** Shows or hides the element. */
     virtual void Apply() const;                         // [2] @ 0x82311460
     /** Reads what follows a name. False if the name is unknown, which is logged unless `isQuiet`. */
-    virtual bool Parse(const char* token, int tokenSize, rage::fiAsciiTokenizer* tokenizer, int isQuiet);   // [3] @ 0x823114F8
-    virtual void Save(rage::fiAsciiTokenizer* tokenizer) const;     // [4] @ 0x82311610
+    virtual bool Parse(const char* token, int tokenSize, rage::fiBaseTokenizer* tokenizer, int isQuiet);   // [3] @ 0x823114F8
+    virtual void Save(rage::fiBaseTokenizer* tokenizer) const;     // [4] @ 0x82311610
     virtual int GetType() const { return 0; }           // [5] @ 0x8210CAF8, shared code
 
     /** Reads the block in braces. @ 0x823116A8 */
-    void Load(rage::fiAsciiTokenizer* tokenizer);
+    void Load(rage::fiBaseTokenizer* tokenizer);
 
     /** Position in g_spectatorHudElements, -1 if there is none with this name. @ 0x823113E0 */
     static int FindElement(const char* name);
@@ -74,8 +74,8 @@ public:
 
     void Reset() override;                              // [1] @ 0x823117E8
     void Apply() const override;                        // [2] @ 0x82311800
-    bool Parse(const char* token, int tokenSize, rage::fiAsciiTokenizer* tokenizer, int isQuiet) override;  // [3] @ 0x82311898
-    void Save(rage::fiAsciiTokenizer* tokenizer) const override;    // [4] @ 0x82311938
+    bool Parse(const char* token, int tokenSize, rage::fiBaseTokenizer* tokenizer, int isQuiet) override;  // [3] @ 0x82311898
+    void Save(rage::fiBaseTokenizer* tokenizer) const override;    // [4] @ 0x82311938
     int GetType() const override { return 1; }          // [5] @ 0x8210CBD0, shared code
 
     char m_stringId[kTextSize];                         // +0x0C
@@ -89,7 +89,7 @@ public:
     ~SpectatorHudItemPage() override;                   // [0] @ 0x82311988 (body 0x823119D8)
 
     /** Reads the items in braces. @ 0x82311A48 */
-    void Load(rage::fiAsciiTokenizer* tokenizer);
+    void Load(rage::fiBaseTokenizer* tokenizer);
     /** Elements without an item are hidden. @ 0x82311D28 */
     void Apply() const;
 
@@ -135,5 +135,5 @@ public:
 
 private:
     /** Opens the file for reading, or makes it if there is none. @ 0x82312120 */
-    static fiStreamBuf* OpenFile();
+    static fiStream* OpenFile();
 };

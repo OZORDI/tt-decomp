@@ -61,16 +61,16 @@ public:
 protected:
     // The original has these inline.
     void CheckSkeleton(const AnimSkeleton* skeleton);
-    phMat44 GetLocal(const AnimSkeleton* skeleton, const AnimBone* bone) const;
-    void SetLocal(AnimSkeleton* skeleton, const AnimBone* bone, const phMat44& matrix) const;
-    phMat44 GetWorld(const AnimSkeleton* skeleton, const AnimBone* bone) const;
+    phMat44 GetLocal(const AnimSkeleton* skeleton, const crBoneData* bone) const;
+    void SetLocal(AnimSkeleton* skeleton, const crBoneData* bone, const phMat44& matrix) const;
+    phMat44 GetWorld(const AnimSkeleton* skeleton, const crBoneData* bone) const;
 };
 
 inline void crIKSolverBase::CheckSkeleton(const AnimSkeleton* skeleton) {
-    m_hasPlainMatrices = (skeleton->m_data->m_flags & AnimSkeletonData::kPlainLocalMatrices) != 0;
+    m_hasPlainMatrices = (skeleton->m_data->m_flags & crSkeletonData::kPlainLocalMatrices) != 0;
 }
 
-inline phMat44 crIKSolverBase::GetLocal(const AnimSkeleton* skeleton, const AnimBone* bone) const {
+inline phMat44 crIKSolverBase::GetLocal(const AnimSkeleton* skeleton, const crBoneData* bone) const {
     if (m_hasPlainMatrices) {
         return *reinterpret_cast<const phMat44*>(skeleton->m_localBones[bone->m_index].m_matrix);
     }
@@ -79,7 +79,7 @@ inline phMat44 crIKSolverBase::GetLocal(const AnimSkeleton* skeleton, const Anim
     return matrix;
 }
 
-inline void crIKSolverBase::SetLocal(AnimSkeleton* skeleton, const AnimBone* bone, const phMat44& matrix) const {
+inline void crIKSolverBase::SetLocal(AnimSkeleton* skeleton, const crBoneData* bone, const phMat44& matrix) const {
     if (m_hasPlainMatrices) {
         *reinterpret_cast<phMat44*>(skeleton->m_localBones[bone->m_index].m_matrix) = matrix;
     } else {
@@ -87,7 +87,7 @@ inline void crIKSolverBase::SetLocal(AnimSkeleton* skeleton, const AnimBone* bon
     }
 }
 
-inline phMat44 crIKSolverBase::GetWorld(const AnimSkeleton* skeleton, const AnimBone* bone) const {
+inline phMat44 crIKSolverBase::GetWorld(const AnimSkeleton* skeleton, const crBoneData* bone) const {
     if (m_hasPlainMatrices) {
         return *reinterpret_cast<const phMat44*>(skeleton->m_boneMatrices[bone->m_index]);
     }
@@ -112,13 +112,13 @@ protected:
     /** The bones that share the turn. */
     struct Chain {
         const crIKPart*   m_part;
-        const ResourcePointer<AnimBone>* m_bones;  // null to ask the part
+        const ResourcePointer<crBoneData>* m_bones;  // null to ask the part
         int               m_count;
         float             m_maxSpeed;
         phVec4            m_forward;
         phVec4            m_up;
 
-        const AnimBone* GetBone(int index) const {
+        const crBoneData* GetBone(int index) const {
             if (m_bones != nullptr) {
                 return m_bones[index];
             }
@@ -128,7 +128,7 @@ protected:
 
     void SaveMatrices(const AnimSkeleton* skeleton, const Chain& chain, phMat44* saved);
     phVec4 FindTurn(const AnimSkeleton* skeleton, const Chain& chain, const crIKTarget* target, bool withTilt) const;
-    float TurnBone(AnimSkeleton* skeleton, const AnimBone* bone, const phVec4& turn, const phMat44& last) const;
+    float TurnBone(AnimSkeleton* skeleton, const crBoneData* bone, const phVec4& turn, const phMat44& last) const;
     void Finish(AnimSkeleton* skeleton, const Chain& chain, const phMat44* saved, float speedScale, float weight);
 };
 

@@ -136,17 +136,17 @@ bool txtFontTex::Load(const char* name) {
     delete[] m_name;
     m_name = rage_strDuplicate(name);
 
-    fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, "fonttex", 0, true);
+    fiStream* const stream = fiStream_OpenAll(&g_assetManager, name, "fonttex", 0, true);
     if (stream == nullptr) {
         rage_DebugLog("Failed to load font %s", name);
         return false;
     }
     const auto readInt = [stream](int32_t& value) {
-        fiStreamBuf_ReadInts(stream, reinterpret_cast<uint32_t*>(&value), 1);
+        fiStream_ReadInts(stream, reinterpret_cast<uint32_t*>(&value), 1);
     };
 
     float version = 0.0f;
-    fiStreamBuf_ReadInts(stream, reinterpret_cast<uint32_t*>(&version), 1);
+    fiStream_ReadInts(stream, reinterpret_cast<uint32_t*>(&version), 1);
     if (version != kVersion1 && version != kVersion101 && version != kVersion102) {
         rage_DebugLog("Version number on file '%s' is %0.2f; expected %0.2f", name, version, kVersion102);
     }
@@ -170,13 +170,13 @@ bool txtFontTex::Load(const char* name) {
     m_glyphs = new txtFontTexGlyph[static_cast<uint32_t>(m_glyphCount)];
     for (int i = 0; i < m_glyphCount; ++i) {
         txtFontTexGlyph& glyph = m_glyphs[i];
-        fiStreamBuf_ReadInts(stream, &glyph.m_character, 1);
-        fiStreamBuf_Read(stream, &glyph.m_reservedAfterCharacter, 1);
-        fiStreamBuf_Read(stream, &glyph.m_reservedBeforeExtent, 1);
-        fiStreamBuf_Read(stream, &glyph.m_extent, 1);
-        fiStreamBuf_Read(stream, &glyph.m_reservedAfterExtent, 1);
-        fiStreamBuf_Read(stream, &glyph.m_reservedBeforeOffset, 1);
-        fiStreamBuf_Read(stream, &glyph.m_extentOffset, 1);
+        fiStream_ReadInts(stream, &glyph.m_character, 1);
+        fiStream_Read(stream, &glyph.m_reservedAfterCharacter, 1);
+        fiStream_Read(stream, &glyph.m_reservedBeforeExtent, 1);
+        fiStream_Read(stream, &glyph.m_extent, 1);
+        fiStream_Read(stream, &glyph.m_reservedAfterExtent, 1);
+        fiStream_Read(stream, &glyph.m_reservedBeforeOffset, 1);
+        fiStream_Read(stream, &glyph.m_extentOffset, 1);
     }
 
     int32_t textureCount;
@@ -185,9 +185,9 @@ bool txtFontTex::Load(const char* name) {
     m_shadowTextures.Resize(static_cast<uint16_t>(textureCount));
     m_glyphCounts.Resize(static_cast<uint16_t>(textureCount));
     for (int i = 0; i < textureCount; ++i) {
-        fiStreamBuf_ReadInts(stream, &m_glyphCounts[i], 1);
+        fiStream_ReadInts(stream, &m_glyphCounts[i], 1);
     }
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
 
     for (int i = 0; i < m_textures.GetCount(); ++i) {
         char textureName[kNameLength];

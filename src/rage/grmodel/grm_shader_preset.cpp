@@ -77,7 +77,7 @@ bool grmShaderPreset::Load(const char* pName) {
     } else {
         rage_snprintf(path, sizeof(path), "%s", m_pName);
     }
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, path, "sps", 0, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, path, "sps", 0, true);
     if (pStream == nullptr) {
         if (pName != nullptr) {
             rage_DebugLog("Couldn't open preset %s", pName);
@@ -96,7 +96,7 @@ bool grmShaderPreset::Load(const char* pName) {
                 if (!m_pShader->Load(word, 0, nullptr, nullptr)) {
                     delete m_pShader;
                     m_pShader = nullptr;
-                    fiStreamBuf_Close(pStream);
+                    fiStream_Close(pStream);
                     rage_free(m_pComment);
                     return false;
                 }
@@ -127,7 +127,7 @@ bool grmShaderPreset::Load(const char* pName) {
             tokenizer.GetToken(brace, sizeof(brace));
         }
     }
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     AddMissingVars();
     return true;
 }

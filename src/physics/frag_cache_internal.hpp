@@ -53,8 +53,8 @@ inline const fragTypeLayout* GetType(const fragInst* inst) {
     return phGuestPtr<const fragTypeLayout>(type);
 }
 
-inline const fragTypeChildLayout* GetChild(const fragTypeLayout* type, int index) {
-    return phGuestPtr<const fragTypeChildLayout>(phGuestPtr<const uint32_t>(type->m_pChildren)[index]);
+inline const fragTypeChild* GetChild(const fragTypeLayout* type, int index) {
+    return phGuestPtr<const fragTypeChild>(phGuestPtr<const uint32_t>(type->m_pChildren)[index]);
 }
 
 inline const fragTypeGroupLayout* GetGroup(const fragTypeLayout* type, int index) {

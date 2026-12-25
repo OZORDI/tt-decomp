@@ -28,8 +28,8 @@ bool gdShotName::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdShotName::RegisterFields @ 0x821DCE60 | size: 0x1C */
-void gdShotName::RegisterFields() {
+/** gdShotName::AddValues @ 0x821DCE60 | size: 0x1C */
+void gdShotName::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
 }
 
@@ -67,8 +67,8 @@ bool gdShotSet::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdShotSet::RegisterFields @ 0x821DD038 | size: 0x64 */
-void gdShotSet::RegisterFields() {
+/** gdShotSet::AddValues @ 0x821DD038 | size: 0x64 */
+void gdShotSet::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "CanUserCycle", &m_canUserCycle, &g_boolFieldType, 0);
 }

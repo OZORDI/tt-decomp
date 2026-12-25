@@ -191,7 +191,7 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_
  *
  * Notes whether any of the eight sequences for the zone was entered on a controller in this frame.
  */
-plrSwingLogic* plrSwingLogic::CheckItzButtons(const ControllerRecord* record) {
+plrSwingLogic* plrSwingLogic::CheckItzButtons(const gdInputData* record) {
     const ControllerSequences* const buttons = record->m_pSequences;
     bool isAny = false;
     for (int i = 0; buttons && i < 8 && !isAny; ++i)

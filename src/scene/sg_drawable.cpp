@@ -48,8 +48,8 @@ bool sgRMDrawable::IsType(uint32_t typeId) const {
     return typeId == TYPE_SG_RM_DRAWABLE || sgNode::IsType(typeId);
 }
 
-/** sgRMDrawable::RegisterFields @ 0x823D8F18 | size: 0x64 */
-void sgRMDrawable::RegisterFields() {
+/** sgRMDrawable::AddValues @ 0x823D8F18 | size: 0x64 */
+void sgRMDrawable::AddValues() {
     RegisterSerializedField(this, "name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "matrix", &m_matrix, &g_matrixFieldType, 0);
 }

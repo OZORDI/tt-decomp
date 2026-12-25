@@ -11,7 +11,10 @@
 
 #include "xml_node_types.hpp"
 
+namespace rage {
 class crAnimation;
+}
+using rage::crAnimation;
 
 /** In which levels something may be shown. Only the name of 0 is in the image. */
 enum unlockablePlayType : int32_t {
@@ -48,7 +51,7 @@ struct gdCamData final : public xmlDataNode {
     ~gdCamData() override;                          // [0]  @ 0x82217858
     void PostLoadProperties() override;             // [2]  @ 0x82217BA0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x822178D0
-    void RegisterFields() override;                 // [21] @ 0x822179F8
+    void AddValues() override;                 // [21] @ 0x822179F8
     const char* GetTypeName() const override;       // [22] @ 0x82217918
 
     char*        m_pName = nullptr;                 // +0x10  "CamName"
@@ -74,7 +77,7 @@ struct gdViewData final : public xmlDataNode {
     ~gdViewData() override;                         // [0]  @ 0x82217D60
     void PostLoadProperties() override;             // [2]  @ 0x82217F68
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82217DC8
-    void RegisterFields() override;                 // [21] @ 0x82217EB8
+    void AddValues() override;                 // [21] @ 0x82217EB8
     const char* GetTypeName() const override;       // [22] @ 0x82217E10
 
     char* m_pName = nullptr;                        // +0x10  "ViewName"
@@ -90,7 +93,7 @@ struct gdShotData final : public xmlDataNode {
     ~gdShotData() override;                         // [0]  @ 0x821DCAC8
     void PostLoadProperties() override;             // [2]  @ 0x821DCCB0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DCB40
-    void RegisterFields() override;                 // [21] @ 0x821DCC28
+    void AddValues() override;                 // [21] @ 0x821DCC28
     const char* GetTypeName() const override;       // [22] @ 0x821DCB88
 
     char*       m_pName = nullptr;                  // +0x10  "Name"
@@ -108,7 +111,7 @@ struct gdShotName final : public xmlDataNode {
 
     ~gdShotName() override;                         // [0]  @ 0x821DCD20
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DCD88
-    void RegisterFields() override;                 // [21] @ 0x821DCE60
+    void AddValues() override;                 // [21] @ 0x821DCE60
     const char* GetTypeName() const override;       // [22] @ 0x821DCDD0
 
     char* m_pName = nullptr;                        // +0x10  "Name"
@@ -121,7 +124,7 @@ struct gdShotSet : public xmlDataNode {
     ~gdShotSet() override;                          // [0]  @ 0x821DCE80 (body 0x821DCED0)
     void PostLoadChildren() override;               // [3]  @ 0x821DD0A0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DCF40
-    void RegisterFields() override;                 // [21] @ 0x821DD038
+    void AddValues() override;                 // [21] @ 0x821DD038
     const char* GetTypeName() const override;       // [22] @ 0x821DCF88
     virtual int32_t GetShotCount() const;           // [23] @ 0x821DD1D8
     virtual gdShotData* GetShot(int32_t position) const;            // [24] @ 0x821DD1E0

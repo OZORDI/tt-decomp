@@ -28,27 +28,27 @@ bool HasExtension(const char* fileName) {
     return dot != nullptr && _stricmp(dot + 1, kExtension) == 0;
 }
 
-void SaveFloat(rage::fiAsciiTokenizer& tokenizer, const char* label, float value) {
+void SaveFloat(rage::fiBaseTokenizer& tokenizer, const char* label, float value) {
     tokenizer.WriteString(label);
     tokenizer.WriteFloat(value);
     tokenizer.WriteString("\n");
 }
 
-void SaveInt(rage::fiAsciiTokenizer& tokenizer, const char* label, int value) {
+void SaveInt(rage::fiBaseTokenizer& tokenizer, const char* label, int value) {
     tokenizer.WriteString(label);
     tokenizer.WriteInt(value);
     tokenizer.WriteString("\n");
 }
 
 /** The value may be missing. */
-void LoadFloat(rage::fiAsciiTokenizer& tokenizer, const char* label, float& value) {
+void LoadFloat(rage::fiBaseTokenizer& tokenizer, const char* label, float& value) {
     if (fiAsciiTokenizer_CheckTokenNoCase(&tokenizer, label, 1)) {
         value = tokenizer.GetFloat();
     }
 }
 
 /** The number of an effect, or "none". It may be missing. */
-void LoadEffect(rage::fiAsciiTokenizer& tokenizer, const char* label, int16_t& effect) {
+void LoadEffect(rage::fiBaseTokenizer& tokenizer, const char* label, int16_t& effect) {
     if (fiAsciiTokenizer_CheckTokenNoCase(&tokenizer, label, 1) &&
         !fiAsciiTokenizer_CheckToken(&tokenizer, "none", true)) {
         effect = static_cast<int16_t>(tokenizer.GetInt());
@@ -60,14 +60,14 @@ void LoadEffect(rage::fiAsciiTokenizer& tokenizer, const char* label, int16_t& e
 // ── pongSurface ──────────────────────────────────────────────────────────────────────────────────
 
 /** pongSurface::Load @ 0x82243EA8 | size: 0xD0 */
-void pongSurface::Load(rage::fiAsciiTokenizer& tokenizer) {
+void pongSurface::Load(rage::fiBaseTokenizer& tokenizer) {
     rage::phSurface::Load(tokenizer);
     LoadEffect(tokenizer, "effect:", m_effect);
     LoadEffect(tokenizer, "SndFx:", m_soundEffect);
 }
 
 /** pongSurface::Save @ 0x82243F78 | size: 0xC8 */
-void pongSurface::Save(rage::fiAsciiTokenizer& tokenizer) const {
+void pongSurface::Save(rage::fiBaseTokenizer& tokenizer) const {
     rage::phSurface::Save(tokenizer);
     SaveInt(tokenizer, "\teffect: ", m_effect);
     SaveInt(tokenizer, "\tSndFx: ", m_soundEffect);
@@ -78,7 +78,7 @@ namespace rage {
 // ── phMaterial ───────────────────────────────────────────────────────────────────────────────────
 
 /** phMaterial::Load @ 0x82410B68 | size: 0x90. The two labels are not checked. */
-void phMaterial::Load(fiAsciiTokenizer& tokenizer) {
+void phMaterial::Load(fiBaseTokenizer& tokenizer) {
     char label[0x40];
     label[0] = '\0';
     tokenizer.GetToken(label, sizeof(label));
@@ -89,7 +89,7 @@ void phMaterial::Load(fiAsciiTokenizer& tokenizer) {
 }
 
 /** phMaterial::Save @ 0x82410BF8 | size: 0xC0 */
-void phMaterial::Save(fiAsciiTokenizer& tokenizer) const {
+void phMaterial::Save(fiBaseTokenizer& tokenizer) const {
     SaveFloat(tokenizer, "\telasticity: ", m_elasticity);
     SaveFloat(tokenizer, "\tfriction: ", m_friction);
 }
@@ -97,7 +97,7 @@ void phMaterial::Save(fiAsciiTokenizer& tokenizer) const {
 // ── phSurface ────────────────────────────────────────────────────────────────────────────────────
 
 /** phSurface::Load @ 0x82410CB8 | size: 0x1F8. The values have a fixed order. */
-void phSurface::Load(fiAsciiTokenizer& tokenizer) {
+void phSurface::Load(fiBaseTokenizer& tokenizer) {
     phMaterial::Load(tokenizer);
     LoadFloat(tokenizer, "grip:", m_grip);
     LoadFloat(tokenizer, "drag:", m_drag);
@@ -115,7 +115,7 @@ void phSurface::Load(fiAsciiTokenizer& tokenizer) {
 }
 
 /** phSurface::Save @ 0x82410EB0 | size: 0x2B8 */
-void phSurface::Save(fiAsciiTokenizer& tokenizer) const {
+void phSurface::Save(fiBaseTokenizer& tokenizer) const {
     phMaterial::Save(tokenizer);
     SaveFloat(tokenizer, "\tgrip: ", m_grip);
     SaveFloat(tokenizer, "\tdrag: ", m_drag);
@@ -158,7 +158,7 @@ void phMaterialMgr::GetMaterialName(int32_t id, char* out, int size) const {
  * Reads "[type: T] [mtl NAME] { [version: V] ... }". The name and the version
  * are not used; the rest of the block is skipped.
  */
-void phMaterialMgr::LoadMaterial(phMaterial& material, fiAsciiTokenizer& tokenizer) const {
+void phMaterialMgr::LoadMaterial(phMaterial& material, fiBaseTokenizer& tokenizer) const {
     char type[16];
     char token[kNameSize];
     char name[0x40];
@@ -181,7 +181,7 @@ void phMaterialMgr::LoadMaterial(phMaterial& material, fiAsciiTokenizer& tokeniz
 }
 
 /** phMaterialMgr::SaveMaterial @ 0x82410AF0 | size: 0x78. A block without the name. */
-void phMaterialMgr::SaveMaterial(const phMaterial& material, fiAsciiTokenizer& tokenizer) const {
+void phMaterialMgr::SaveMaterial(const phMaterial& material, fiBaseTokenizer& tokenizer) const {
     tokenizer.WriteBlockOpen();
     material.Save(tokenizer);
     tokenizer.WriteBlockClose();
@@ -210,7 +210,7 @@ bool phMaterialMgrImpl::IsDefaultName(const char* name) const {
 }
 
 /** Fills the default material or a new one. @ 0x8222AA18 | size: 0xE0 */
-void phMaterialMgrImpl::LoadFile(fiStreamBuf* pStream, const char* name) {
+void phMaterialMgrImpl::LoadFile(fiStream* pStream, const char* name) {
     fiAsciiTokenizer tokenizer;
     tokenizer.Start(name, pStream);
     LoadMaterial(_stricmp(name, "default") == 0 ? m_default : AddMaterial(name), tokenizer);
@@ -234,7 +234,7 @@ void phMaterialMgrImpl::Load(int extraCount) {
     m_pFolder = folderCopy;
 
     int count = extraCount;
-    if (fiStreamBuf* const pList = fiStreamBuf_OpenAll(&g_assetManager, "materials", "list", 1, true)) {
+    if (fiStream* const pList = fiStream_OpenAll(&g_assetManager, "materials", "list", 1, true)) {
         fiAsciiTokenizer tokenizer;
         char name[kNameSize];
         tokenizer.Start("materials", pList);
@@ -243,17 +243,17 @@ void phMaterialMgrImpl::Load(int extraCount) {
         }
         Reserve(count);
 
-        fiStreamBuf_Reset(pList, 0);
+        fiStream_Reset(pList, 0);
         tokenizer.Start("materials", pList);
         while (tokenizer.GetToken(name, sizeof(name)) != 0) {
-            if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, name, kExtension, 0, true)) {
+            if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, name, kExtension, 0, true)) {
                 LoadFile(pStream, name);
-                fiStreamBuf_Close(pStream);
+                fiStream_Close(pStream);
             } else {
                 rage_DebugLog("Material file %s.mtl in materials.list but not found in the directory.", name);
             }
         }
-        fiStreamBuf_Close(pList);
+        fiStream_Close(pList);
         return;
     }
 
@@ -278,13 +278,13 @@ void phMaterialMgrImpl::Load(int extraCount) {
     // Files of other kinds are tried here too, although they were not counted.
     search = pDevice->FindFileBegin(folder, &file);
     do {
-        if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, file.m_name, kExtension, 1, true)) {
+        if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, file.m_name, kExtension, 1, true)) {
             char name[0x100];
             const int length = static_cast<int>(strlen(file.m_name)) - 4;   // without ".mtl"
             strncpy(name, file.m_name, length);
             name[length] = '\0';
             LoadFile(pStream, name);
-            fiStreamBuf_Close(pStream);
+            fiStream_Close(pStream);
         }
     } while (pDevice->FindFileNext(search, &file));
     pDevice->FindFileEnd(search);

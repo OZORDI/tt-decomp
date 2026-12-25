@@ -50,7 +50,7 @@ void rmcTypeFileParser::RegisterLoader(const char* pSection, const char* pEntity
 }
 
 /** rmcTypeFileParser::Parse @ 0x8225DF50 | size: 0x49C */
-bool rmcTypeFileParser::Parse(rage::fiAsciiTokenizer& tokenizer, bool isInBraces) {
+bool rmcTypeFileParser::Parse(rage::fiBaseTokenizer& tokenizer, bool isInBraces) {
     if (m_sectionCount == 0) {
         return true;
     }
