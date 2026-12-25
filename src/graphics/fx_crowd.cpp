@@ -392,7 +392,7 @@ void fxCrowdManager::ChooseSize() {
     const gdLevelData& level = *g_pLevelDataManager->GetLevel(g_pGameData->m_level);
 
     const int32_t gameType = g_pGameData->m_gameType;
-    if (gameType == gdGameData::GAME_TOURNAMENT) {
+    if (gameType == gdGameData::GAME_TOURNAMENT_1P) {
         const pongLadder& ladder = *g_pTournamentData;
         m_size = ladder.GetLadder()->m_matches[ladder.m_currentMatch]->m_crowdSize == 1;
         m_isRowdy = ladder.GetLadder()->m_matches[ladder.m_currentMatch]->m_crowdRowdiness == 1;
@@ -401,9 +401,9 @@ void fxCrowdManager::ChooseSize() {
 
     m_isRowdy = false;
     m_size = 0;
-    const bool isExhibition = gameType == gdGameData::GAME_EXHIBITION_ONE_PLAYER ||
-                              gameType == gdGameData::GAME_EXHIBITION_TWO_PLAYERS ||
-                              gameType == gdGameData::GAME_ONLINE_EXHIBITION;
+    const bool isExhibition = gameType == gdGameData::GAME_EXHIBITION_1P ||
+                              gameType == gdGameData::GAME_EXHIBITION_2P ||
+                              gameType == gdGameData::GAME_NET_EXHIBITION;
     if (IsHomeLevelOfAPlayer() || (!isExhibition && pongAmbiencePlayer::IsTournamentFinal())) {
         m_size = 1;
     }
@@ -432,10 +432,10 @@ void fxCrowdManager::ChooseSpectators() {
         biases += static_cast<float>(bias < 0 ? -bias : bias);
     }
     float progress = 0.0f;
-    if (g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P) {
         progress = static_cast<float>(g_pTournamentData->m_currentMatch) /
                    static_cast<float>(g_pTournamentData->m_matchCount);
-    } else if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
+    } else if (g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT) {
         progress = 1.0f;
     }
     const float part = std::fmaf(progress, kMoreAtEnd, biases * kMorePerBias) + kLeast;

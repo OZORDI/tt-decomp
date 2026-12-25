@@ -144,7 +144,7 @@ bool phBoundQuadtree::FindTreeCuts(phImpactListLayout* impacts, phMeshCut* ownCu
 }
 
 /** Slot 31 @ 0x822AD8D8 | size: 0xA4 */
-bool phBoundQuadtree::FindImpactsToGeometry(phImpactListLayout* impacts) {
+bool phBoundQuadtree::FindImpactsToPoly(phImpactListLayout* impacts) {
     int32_t ownCount = 0;
     int32_t otherCount = 0;
     return FindTreeCuts(impacts, g_phMeshCutsA, &ownCount, g_phMeshCutsB, &otherCount) &&

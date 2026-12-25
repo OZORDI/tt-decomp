@@ -418,7 +418,7 @@ void pcrFaceAnimBlender::StartSwing(uint8_t swingFlags, uint32_t hitZone) {
     static constexpr Choice kPlainHit = { FACE_LIST_HIT, msgFace::kHit };
     static constexpr Choice kHitZones[] = {
         { FACE_LIST_PUSH, msgFace::kPush },  // HIT_ZONE_PUSH
-        kPlainHit,                           // HIT_ZONE_FOREHAND
+        kPlainHit,                           // HIT_ZONE_FH
         { FACE_LIST_LUNGE, msgFace::kLunge },
         { FACE_LIST_LUNGE_FAR, msgFace::kLungeFar },
         { FACE_LIST_SLAM, msgFace::kSlam },
@@ -426,7 +426,7 @@ void pcrFaceAnimBlender::StartSwing(uint8_t swingFlags, uint32_t hitZone) {
         { FACE_LIST_OVER_TABLE, msgFace::kOtt },
         { FACE_LIST_SIDE_OF_TABLE, msgFace::kSot },
         { FACE_LIST_JUST_IN_TIME, msgFace::kJit },
-        kPlainHit,                           // HIT_ZONE_BACKHAND
+        kPlainHit,                           // HIT_ZONE_BH
         { FACE_LIST_LUNGE, msgFace::kLunge },
         { FACE_LIST_LUNGE_FAR, msgFace::kLungeFar },
         { FACE_LIST_SLAM, msgFace::kSlam },

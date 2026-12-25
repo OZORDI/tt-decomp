@@ -41,12 +41,12 @@ audBank::~audBank() {
 }
 
 /**
- * audBank::LoadDescription @ 0x82164DC8 | size: 0x374
+ * audBank::LoadBank @ 0x82164DC8 | size: 0x374; name from its debug text
  *
  * Reads $/audio/TDFiles/<name>.td, creates the entries under "<key>:<entry name>" and, unless onlyDescription is set,
  * loads the bank. Versions before 5 have no buffer size.
  */
-bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDescription) {
+bool audBank::LoadBank(const char* pKey, const char* pName, bool onlyDescription) {
     static constexpr float kOldestVersion = 4.0f;
     static constexpr float kVersionWithBufferSize = 5.0f;
 
@@ -248,7 +248,7 @@ audBank* audBankMgr::AddBank(const char* pKey, const char* pName, bool onlyDescr
     }
 
     audBank* const pBank = CreateBank(pName);
-    if (!pBank->LoadDescription(pKey, pName, onlyDescription)) {
+    if (!pBank->LoadBank(pKey, pName, onlyDescription)) {
         --pBank->m_numOwners;
         delete pBank;
         return nullptr;

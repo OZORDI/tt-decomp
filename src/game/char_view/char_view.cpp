@@ -138,11 +138,13 @@ void ClearSilhouette(pongPlayer* player) {
     }
 }
 
-xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {     // @ 0x8230A598
+/** CreateSettings @ 0x8230A598 | size: 0x68 */
+xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {
     return new charViewData;
 }
 
-xmlNode* CreateCharSettings(xmlNode*, XmlTree*, const char*) { // @ 0x8230A508
+/** CreateCharSettings @ 0x8230A508 | size: 0x90 */
+xmlNode* CreateCharSettings(xmlNode*, XmlTree*, const char*) {
     return new charViewCharData;
 }
 
@@ -373,7 +375,7 @@ int pongCharViewContext::FindCharacter(int step) const {
     do {
         character = StepIndex(character, step, g_pCharDataMgr->m_count);
         name = g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_modelNames[0][0];
-    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_CHARACTERS, name) && character != m_character);
+    } while (g_pUnlockMgr->IsLockedForAll(GROUP_CHARACTERS, name) && character != m_character);
     return character;
 }
 
@@ -383,7 +385,7 @@ int pongCharViewContext::FindCostume(int step) const {
     int costume = m_costume;
     do {
         costume = StepIndex(costume, step, creature->m_variationCount);
-    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_OUTFITS, creature->m_modelNames[0][costume]) &&
+    } while (g_pUnlockMgr->IsLockedForAll(GROUP_OUTFITS, creature->m_modelNames[0][costume]) &&
              costume != m_costume);
     return costume;
 }

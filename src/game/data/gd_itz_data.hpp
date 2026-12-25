@@ -12,9 +12,9 @@
 struct gdITZData : public xmlDataNode {
     float m_baseHitDelta = 0.0f;                    // +0x10  "BaseHitDelta"
     float m_baseLosePointDelta = 0.0f;              // +0x14  "BaseLosePointDelta"
-    float m_baseSwingCost = 0.0f;                   // +0x18  "BaseITZSwingCost"
-    float m_partialMultiplier = 1.0f;               // +0x1C  "PartialITZMultiplier"
-    float m_baseMaxSwingCost = -1000.0f;            // +0x20  "BaseMaxITZSwingCost"
+    float m_baseITZSwingCost = 0.0f;                   // +0x18  "BaseITZSwingCost"
+    float m_partialITZMultiplier = 1.0f;               // +0x1C  "PartialITZMultiplier"
+    float m_baseMaxITZSwingCost = -1000.0f;            // +0x20  "BaseMaxITZSwingCost"
 
     static constexpr uint32_t kTypeId = 0x825C5C60;
 

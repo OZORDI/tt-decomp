@@ -546,7 +546,7 @@ void pongFrontendContext::UpdateMovie() {
     }
     if (m_pHud->m_page != FE_LEVEL) {
         const int32_t movie = m_pHud->m_movie;
-        g_pMovieMgr->Play(movie < 0 ? MOVIE_NONE : MOVIE_FRONT_END + movie, true, false, 0.0f);
+        g_pMovieMgr->Play(movie < 0 ? MOVIE_NONE : MOVIE_FE_A + movie, true, false, 0.0f);
         return;
     }
     const int32_t level = m_pHud->m_levels[m_pHud->m_levelEntry].m_index;
@@ -556,7 +556,7 @@ void pongFrontendContext::UpdateMovie() {
         g_pMovieMgr->Play(MOVIE_RANDOM_LEVEL, true, false, 0.0f);
     } else {
         const char* const name = g_pLevelDataManager->GetLevel(level)->m_pName;
-        const bool isLocked = g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_LEVELS, name);
+        const bool isLocked = g_pUnlockMgr->IsLockedForAll(GROUP_LEVELS, name);
         g_pMovieMgr->Play(name, true, isLocked ? m_pSettings->m_lockedLevelBlur : 0.0f);
     }
 }
@@ -650,7 +650,7 @@ void pongFrontendContext::StartMatch() {
     g_pGameData->m_tournamentTime = 0.0f;
     g_pGameData->m_trainingType = isTraining ? 1 : 0;
     if (!g_pGameData->IsOnlineMatch()) {
-        g_pGameData->m_gameType = isTraining ? gdGameData::GAME_EXHIBITION_ONE_PLAYER : gameType;
+        g_pGameData->m_gameType = isTraining ? gdGameData::GAME_EXHIBITION_1P : gameType;
         int32_t argument = isTraining ? 1 : 0;
         PostGameMessage(msgGame::kSetGameLogicType, kEventSendNow, 1, &argument);
     }
@@ -674,14 +674,14 @@ void pongFrontendContext::SetUpOfflineMatch(int32_t& character, int32_t& opponen
     const bool isTraining = g_pGameData->IsTraining();
     const int32_t gameType = g_pGameData->m_gameType;
     g_pGameData->m_controlModes[0] = gdGameData::CONTROL_HUMAN;
-    g_pGameData->m_controlModes[1] = gameType == gdGameData::GAME_EXHIBITION_TWO_PLAYERS ? gdGameData::CONTROL_HUMAN
+    g_pGameData->m_controlModes[1] = gameType == gdGameData::GAME_EXHIBITION_2P ? gdGameData::CONTROL_HUMAN
                                                                                          : gdGameData::CONTROL_CPU;
     g_pInputDataMgr->m_playerControllers[0] = m_pHud->m_controllers[0];
     g_pInputDataMgr->m_playerControllers[1] = m_pHud->m_controllers[1];
 
     const bool canContinue = m_continuedController >= 0 && m_continuedController < kControllerCount &&
                              g_pTourneySaveData->CanContinue(m_continuedController);
-    if (gameType == gdGameData::GAME_TOURNAMENT) {
+    if (gameType == gdGameData::GAME_TOURNAMENT_1P) {
         if (!canContinue) {
             m_pHud->ResolveRandomCharacter(0);
             character = g_pGameData->m_players[0].m_character;
@@ -701,7 +701,7 @@ void pongFrontendContext::SetUpOfflineMatch(int32_t& character, int32_t& opponen
             m_pHud->ResolveRandomCharacter(1);
             opponent = g_pGameData->m_players[1].m_character;
         }
-        if (gameType == gdGameData::GAME_EXHIBITION_ONE_PLAYER) {
+        if (gameType == gdGameData::GAME_EXHIBITION_1P) {
             g_pAIDataMgr->SetDifficulty(gameType, g_pOptionsData->m_values.m_difficulty, 0);
         }
     }
@@ -742,7 +742,7 @@ void pongFrontendContext::SetUpTournament(bool isContinued) {
     } else {
         g_pOptionsData->m_values.m_difficulty = m_pHud->GetDifficulty(false);
         ladder->ComputeLadder(g_pGameData->m_players[0].m_character);
-        for (int group = 0; group < UNLOCK_GROUP_COUNT; ++group) {
+        for (int group = 0; group < GROUP_COUNT; ++group) {
             const gdUnlockGroupData* const items = g_pUnlockMgr->GetGroup(group);
             for (int item = 0; item < items->m_itemCount; ++item) {
                 items->m_ppItems[item]->m_states[g_pInputDataMgr->m_activeIndex].m_bInTournament = false;
@@ -755,7 +755,7 @@ void pongFrontendContext::SetUpTournament(bool isContinued) {
     rage_DebugLog("setting first tourney opponent: %s (%d)",
                   g_pCharDataMgr->m_ppCharacters[opponent]->m_pCreature->m_modelNames[0][0], opponent);
     g_pGameData->CalculateVariation(1, opponent, 1, gdGameData::VARIATION_RANDOM);
-    g_pAIDataMgr->SetDifficulty(gdGameData::GAME_TOURNAMENT, g_pOptionsData->m_values.m_difficulty,
+    g_pAIDataMgr->SetDifficulty(gdGameData::GAME_TOURNAMENT_1P, g_pOptionsData->m_values.m_difficulty,
                                 ladder->m_currentMatch);
 
     const int32_t level = ladder->m_matches[ladder->m_currentMatch].m_level;
@@ -859,7 +859,7 @@ void pongFrontendContext::SetJoiningPlayer(int32_t controller) {
     const rage::swfVALUE value(controller);
     m_pHud->GetFlashContext()->SetArrayElement("GLOBAL_CONTROLLER", 1, value);
     m_pHud->GetFlashContext()->SetInt("newPlayerJoins", 1);
-    m_pHud->GetFlashContext()->SetInt("GLOBAL_GAME_TYPE", gdGameData::GAME_EXHIBITION_TWO_PLAYERS);
+    m_pHud->GetFlashContext()->SetInt("GLOBAL_GAME_TYPE", gdGameData::GAME_EXHIBITION_2P);
     m_pHud->m_controllers[1] = controller;
 }
 
@@ -933,8 +933,8 @@ void pongFrontendContext::PlayCharacterClip(int slot, bool isRepeat) {
     const int controller = g_pInputDataMgr->m_activeIndex;
     const bool isForAll = m_playersShown == 2 || static_cast<uint32_t>(controller) >= static_cast<uint32_t>(kControllerCount);
     const char* const character = creature->m_modelNames[0][0];
-    const bool isLocked = isForAll ? g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_CHARACTERS, character)
-                                   : g_pUnlockMgr->IsLocked(controller, UNLOCK_GROUP_CHARACTERS, character);
+    const bool isLocked = isForAll ? g_pUnlockMgr->IsLockedForAll(GROUP_CHARACTERS, character)
+                                   : g_pUnlockMgr->IsLocked(controller, GROUP_CHARACTERS, character);
     pongPlayer* const player = plrPlayerMgr::GetPlayer(slot);
     if (player->m_creature != nullptr) {
         player->m_creature->m_drawsSilhouette = isLocked;

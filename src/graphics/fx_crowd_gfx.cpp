@@ -114,8 +114,8 @@ void fxCrowdGfx::AddToBuckets() {
     m_sortKey = 0.0f;
     m_lod = 0;
     m_lightGroup = kLightGroup;
-    pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager),
-                            static_cast<pongRenderable*>(this), m_pDrawable->GetBucketMask(0));
+    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+            static_cast<pongRenderable*>(this), m_pDrawable->GetBucketMask(0));
 }
 
 /** fxCrowdGfx::SaveDrawData @ 0x82385A40 | size: 0x70 */

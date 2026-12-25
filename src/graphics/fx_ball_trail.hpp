@@ -33,8 +33,8 @@ struct fxTrailData {
     float   m_fadeOutTime = 0.5f;                            // +0x18  "FadeOutTime"  seconds
     alignas(16) float m_startColor[4] = {1, 1, 1, 1};        // +0x20  "StartColor"
     float   m_endColor[4] = {1, 1, 1, 0};                    // +0x30  "EndColor"
-    uint8_t m_isRefracting = 0;                              // +0x40  "refractTrail"  shows what is behind it, distorted
-    uint8_t m_isVolume = 0;                                  // +0x41  "drawAsVolume"  made of pictures that face the camera
+    uint8_t m_refractTrail = 0;                              // +0x40  "refractTrail"  shows what is behind it, distorted
+    uint8_t m_drawAsVolume = 0;                                  // +0x41  "drawAsVolume"  made of pictures that face the camera
 };
 TT_ASSERT_SIZE(fxTrailData, 0x50);
 

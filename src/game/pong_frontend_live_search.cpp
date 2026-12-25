@@ -321,7 +321,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
 
     switch (properties.m_gameMode.m_value) {
     case Properties::GAME_MODE_TOURNAMENT: {
-        g_pGameData->m_gameType = gdGameData::GAME_ONLINE_TOURNAMENT;
+        g_pGameData->m_gameType = gdGameData::GAME_NET_TOURNAMENT;
         if (!g_halfMaxPlayers.IsSet()) {
             const bool isSmall = static_cast<uint32_t>(properties.m_maxPlayers.m_value) <= kFewPlayers;
             properties.Set(properties.m_maxPlayers, Properties::FIELD_MAX_PLAYERS, isSmall ? kFewPlayers : kManyPlayers);
@@ -344,7 +344,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         break;
     }
     case Properties::GAME_MODE_EXHIBITION:
-        g_pGameData->m_gameType = gdGameData::GAME_ONLINE_EXHIBITION;
+        g_pGameData->m_gameType = gdGameData::GAME_NET_EXHIBITION;
         g_pGameData->m_bTimedPoints = false;
         if (isJoined) {
             GetModes()->TakeOverFromProxy(kExhibition);

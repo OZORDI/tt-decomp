@@ -147,8 +147,8 @@ bool IsFiniteVector(const vec3* vector) {
 
 // ── One step ────────────────────────────────────────────────────────────────
 
-/** ballPredict_Step @ 0x82288368 | size: 0x8FC */
-void ballPredict_Step(gdBallPredictSample* sample, int32_t queue) {
+/** ballPredict::Step @ 0x82288368 | size: 0x8FC */
+void ballPredict::Step(gdBallPredictSample* sample, int32_t queue) {
     const pongShot* const shot = CurrentShot();
     alignas(16) vec3 velocity = sample->m_velocity;
     alignas(16) vec3 spin     = sample->m_angularVelocity;
@@ -216,8 +216,8 @@ void ballPredict_Step(gdBallPredictSample* sample, int32_t queue) {
                 } else if (hit.m_compositePart == 1) {  // the net
                     isNet = true;
                     const gdNetData* const net = TableDims()->m_pNet;
-                    friction    = net->m_ballFriction;
-                    restitution = net->m_ballElasticity;
+                    friction    = net->m_netBallFriction;
+                    restitution = net->m_netBallElasticity;
                     LogNetContact(sample->m_position, start, way, radius, length);
                 }
                 if (isTable || isNet) {
@@ -272,12 +272,12 @@ void gdBallPredictManager_MarkHittable(gdBallPredictManager* state, int32_t /*un
 }
 
 /**
- * ballPredict_SlowStart @ 0x82289738 | size: 0x2D0
+ * ballPredict::SlowStart @ 0x82289738 | size: 0x2D0
  *
  * When the paddle is faster than the ball, the ball leaves it with the speed
  * of the paddle; in 15 samples the times go back to those of the flight.
  */
-void ballPredict_SlowStart(const vec3* paddleVelocity, int32_t /*unused*/) {
+void ballPredict::SlowStart(const vec3* paddleVelocity, int32_t /*unused*/) {
     gdBallPredictData* const path = CorrectedPath();
     auto& ring = path->m_queue.m_ring;
     const float paddleSquared = Dot(*paddleVelocity, *paddleVelocity);
@@ -301,13 +301,13 @@ void ballPredict_SlowStart(const vec3* paddleVelocity, int32_t /*unused*/) {
 }
 
 /**
- * ballPredict_ProcessHit @ 0x82287B50 | size: 0x818
+ * ballPredict::ProcessHit @ 0x82287B50 | size: 0x818
  *
  * Builds the whole path. A negative `time` is a hit by the player of this
  * machine: the sample that is just played stays the first one. `updatesBall`
  * moves the ball at once.
  */
-void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const vec3* spin, float time,
+void ballPredict::ProcessHit(pongBallHitData* hit, const vec3* velocity, const vec3* spin, float time,
                             bool /*unused*/, bool updatesBall) {
     const bool usesGivenTime = g_pGameData->IsOnlineMatch()
                             || g_networkedShotTester.IsSet();
@@ -375,7 +375,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     int32_t bounces     = 0;
     int32_t lowSamples  = 0;
     while (CorrectedPath()->m_queue.m_ring.m_count < kMaxSamples) {
-        ballPredict_Step(&sample, 1);
+        ballPredict::Step(&sample, 1);
         gdBallPredictData* const path = CorrectedPath();
         auto& ring = path->m_queue.m_ring;
         if (sample.m_isTableBounce) {
@@ -400,8 +400,8 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     }
 
     if (!usesGivenTime)
-        ballPredict_SlowStart(&hit->m_paddleVelocity, 1);
-    ballPredict_FindOutcome(1);
+        ballPredict::SlowStart(&hit->m_paddleVelocity, 1);
+    ballPredict::FindOutcome(1);
     CorrectedPath()->CollectBounces();
     {
         gdBallPredictData* const path = CorrectedPath();
@@ -417,7 +417,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
         }
     }
     if (updatesBall)
-        ballPredict_UpdateBall();
+        ballPredict::UpdateBall();
 
     alignas(16) vec3 startVelocity, startSpin;
     CorrectedPath()->GetNextVelocity(&startVelocity, &startSpin);
@@ -432,13 +432,13 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
 
 // ── Outcome ─────────────────────────────────────────────────────────────────
 
-/** ballPredict_FindOutcome @ 0x82289A08 | size: 0x104 */
-void ballPredict_FindOutcome(int32_t /*unused*/) {
+/** ballPredict::FindOutcome @ 0x82289A08 | size: 0x104 */
+void ballPredict::FindOutcome(int32_t /*unused*/) {
     gdBallPredictData* const path = CorrectedPath();
     path->m_outcome.Reset();
-    ballPredict_FindFault(1);
+    ballPredict::FindFault(1);
     if (!(path->Outcome() & gdBallPredictData::kOutcomeKnown))
-        ballPredict_FindSecondBounce(1);
+        ballPredict::FindSecondBounce(1);
     if (!(path->Outcome() & gdBallPredictData::kOutcomeKnown)) {
         rage_DebugLog("Ball prediction outcome unknown!");
         path->Outcome() |= gdBallPredictData::kOutcomeKnown;
@@ -448,12 +448,12 @@ void ballPredict_FindOutcome(int32_t /*unused*/) {
 }
 
 /**
- * ballPredict_FindFault @ 0x82289B10 | size: 0x37C
+ * ballPredict::FindFault @ 0x82289B10 | size: 0x37C
  *
  * A serve must bounce on the server's side first, then every ball on the other
  * side. If it does, the samples after that bounce can be hit.
  */
-void ballPredict_FindFault(int32_t /*unused*/) {
+void ballPredict::FindFault(int32_t /*unused*/) {
     gdBallPredictData* const path = CorrectedPath();
     auto& ring = path->m_queue.m_ring;
     const int32_t count = ring.m_count;
@@ -484,12 +484,12 @@ void ballPredict_FindFault(int32_t /*unused*/) {
 }
 
 /**
- * ballPredict_FindSecondBounce @ 0x82289E90 | size: 0x654
+ * ballPredict::FindSecondBounce @ 0x82289E90 | size: 0x654
  *
  * For a ball without a fault so far: finds a second bounce, if need be by
  * flying further than the path goes.
  */
-void ballPredict_FindSecondBounce(int32_t /*unused*/) {
+void ballPredict::FindSecondBounce(int32_t /*unused*/) {
     gdBallPredictData* const path = CorrectedPath();
     auto& ring = path->m_queue.m_ring;
     const int32_t first = gdBallPredictData_FindFirstBounced(path);
@@ -503,21 +503,21 @@ void ballPredict_FindSecondBounce(int32_t /*unused*/) {
                 path->m_outcome.m_time = ring.At(second).m_time;
             } else {
                 path->m_outcome.m_time = MatchTime();
-                ballPredict_FindShortBall(1, &path->m_outcome, first);
+                ballPredict::FindShortBall(1, &path->m_outcome, first);
             }
             return;
         }
         if (!path->MayStillReachSide(ring.At(first).m_position.z < 0.0f)) {
             path->Outcome() |= gdBallPredictData::kOutcomeKnown;
             path->m_outcome.m_time = MatchTime();
-            ballPredict_FindShortBall(1, &path->m_outcome, first);
+            ballPredict::FindShortBall(1, &path->m_outcome, first);
             return;
         }
         rage_DebugLog("This used to be an \"outcome unknown)\" situation.");
         int32_t event = 0;
         alignas(16) gdBallPredictSample sample;
         sample.CopyFrom(ring.At(ring.m_count - 1));
-        ballPredict_Extrapolate(&sample, &event);
+        ballPredict::Extrapolate(&sample, &event);
         path->Outcome() |= gdBallPredictData::kOutcomeKnown;
         path->Outcome() &= ~gdBallPredictData::kOutcomeFault;
         path->m_outcome.m_time = ring.At(first).m_time;
@@ -549,7 +549,7 @@ void ballPredict_FindSecondBounce(int32_t /*unused*/) {
     int32_t event = 0;
     alignas(16) gdBallPredictSample sample;
     sample.CopyFrom(ring.At(ring.m_count - 1));
-    ballPredict_Extrapolate(&sample, &event);
+    ballPredict::Extrapolate(&sample, &event);
     if (event == 0)
         return;
     // Side 1 is the positive half of the table, side 2 the negative one.
@@ -563,12 +563,12 @@ void ballPredict_FindSecondBounce(int32_t /*unused*/) {
 }
 
 /**
- * ballPredict_FindShortBall @ 0x8228A4E8 | size: 0x1A0
+ * ballPredict::FindShortBall @ 0x8228A4E8 | size: 0x1A0
  *
  * Marks a ball that comes down to the table's height close to the table and
  * can still be hit there.
  */
-void ballPredict_FindShortBall(int32_t /*unused*/, pongnet_misc::TimedBitSet* outcome, int32_t first) {
+void ballPredict::FindShortBall(int32_t /*unused*/, TimedBitSet* outcome, int32_t first) {
     const auto& ring   = CorrectedPath()->m_queue.m_ring;
     const float height = TableDims()->m_surfaceY + BallRadius();
     int32_t i = first;
@@ -582,8 +582,8 @@ void ballPredict_FindShortBall(int32_t /*unused*/, pongnet_misc::TimedBitSet* ou
         outcome->m_pWords[0] |= gdBallPredictData::kOutcomeShort;
 }
 
-/** ballPredict_Extrapolate @ 0x8228A688 | size: 0x14C */
-void ballPredict_Extrapolate(gdBallPredictSample* sample, int32_t* outEvent) {
+/** ballPredict::Extrapolate @ 0x8228A688 | size: 0x14C */
+void ballPredict::Extrapolate(gdBallPredictSample* sample, int32_t* outEvent) {
     *outEvent = 0;
     const float floor = TableDims()->m_surfaceY - BallRadius();
     int32_t steps = 0;
@@ -600,7 +600,7 @@ void ballPredict_Extrapolate(gdBallPredictSample* sample, int32_t* outEvent) {
         }
         if (*outEvent != 0)
             break;
-        ballPredict_Step(sample, 1);
+        ballPredict::Step(sample, 1);
         ++steps;
         if (*outEvent != 0 || steps >= kMaxSamples)
             break;
@@ -625,11 +625,11 @@ void gdBallPredictManager_Sample(gdBallPredictManager* state, float time, gdBall
 }
 
 /**
- * ballPredict_Advance @ 0x82287930 | size: 0x220
+ * ballPredict::Advance @ 0x82287930 | size: 0x220
  *
  * When the path is used up the ball is given to the physics.
  */
-void ballPredict_Advance(int32_t queue, bool record) {
+void ballPredict::Advance(int32_t queue, bool record) {
     gdBallPredictData* path = Path(queue);
     const int32_t removed = path->RemoveExpiredSamples(record);
     if (removed > 0) {
@@ -644,7 +644,7 @@ void ballPredict_Advance(int32_t queue, bool record) {
             alignas(16) gdBallPredictSample sample;
             sample.CopyFrom(last);
             for (int32_t i = removed; i > 0; --i) {
-                ballPredict_Step(&sample, queue);
+                ballPredict::Step(&sample, queue);
                 Path(queue)->PushSample(sample);
             }
         }
@@ -660,12 +660,12 @@ void ballPredict_Advance(int32_t queue, bool record) {
 }
 
 /**
- * ballPredict_UpdateBall @ 0x822870C8 | size: 0x868
+ * ballPredict::UpdateBall @ 0x822870C8 | size: 0x868
  *
  * Moves the ball along its path and tells the game what it passes: bounces,
  * the net, the highest point, the edges of the table, the players, the floor.
  */
-void ballPredict_UpdateBall() {
+void ballPredict::UpdateBall() {
     gdBallPredictManager* const state = State();
     gdBallPredictData* const path = CorrectedPath();
     auto& ring = path->m_queue.m_ring;
@@ -701,10 +701,10 @@ void ballPredict_UpdateBall() {
 
     if (ring.m_count > 1) {
         if (gdBallPredictManager_IsCorrecting(State())) {
-            ballPredict_Advance(1, true);
-            ballPredict_Advance(0, false);
+            ballPredict::Advance(1, true);
+            ballPredict::Advance(0, false);
         } else {
-            ballPredict_Advance(1, true);
+            ballPredict::Advance(1, true);
         }
     }
 

@@ -44,10 +44,10 @@ class LightFields {
 public:
     LightFields(gdLevelData* level, int group) : m_pLevel(level) {
         switch (group) {
-        case gdLevelData::LIGHTS_NEAR_CHARACTER:
+        case gdLevelData::LIGHTS_NEAR_CHAR:
             rage_snprintf(m_group, sizeof(m_group), "LightsNearChar");
             break;
-        case gdLevelData::LIGHTS_FAR_CHARACTER:
+        case gdLevelData::LIGHTS_FAR_CHAR:
             rage_snprintf(m_group, sizeof(m_group), "LightsFarChar");
             break;
         case gdLevelData::LIGHTS_LEVEL:
@@ -373,8 +373,8 @@ void gdLevelData::AddValues() {
 /** gdLevelData::PostLoadProperties @ 0x821DB9D0 | size: 0x64 */
 void gdLevelData::PostLoadProperties() {
     SetUpLights();
-    SetOnFireAmount(LIGHTS_NEAR_CHARACTER, 0.0f);
-    SetOnFireAmount(LIGHTS_FAR_CHARACTER, 0.0f);
+    SetOnFireAmount(LIGHTS_NEAR_CHAR, 0.0f);
+    SetOnFireAmount(LIGHTS_FAR_CHAR, 0.0f);
     xmlDataNode::PostLoadProperties();
 }
 

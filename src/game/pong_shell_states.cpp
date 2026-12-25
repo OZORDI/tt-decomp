@@ -171,7 +171,7 @@ void pongBootState::LoadForTest() {
     }
     if (isAskedFor(gdGameData::LOAD_ALL_PADDLES)) {
         for (int32_t i = 0; i < g_pCharDataMgr->m_count; ++i) {
-            g_pPlrPropMgr->LoadPaddle(0, i);
+            g_pPlrPropMgr->StartLoadPaddle(0, i);
         }
     }
     if (isAskedFor(gdGameData::LOAD_ALL_PORTRAITS)) {

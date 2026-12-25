@@ -121,7 +121,7 @@ struct pcrAnimEventFootStomp : pcrAnimEventFootAud {
 
 /** Posts a game message (vtable @ 0x8202EE3C). */
 struct pcrAnimEventMsg : pcrAnimEvent {
-    char*    m_messageName = nullptr;  // +0x28  XML "MsgName"
+    char*    m_msgName = nullptr;  // +0x28  XML "MsgName"
     uint16_t m_messageId = 0;          // +0x2C  0 = the name is unknown
 
     pcrAnimEventMsg() = default;

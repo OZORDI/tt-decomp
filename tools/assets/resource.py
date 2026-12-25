@@ -2,7 +2,7 @@
 
     python3 -m tools.assets.resource ARCHIVE NAME ROOT       walks the objects of a file and says what is in it
 
-Format, big-endian (rage_LoadResource 0x820F9380, pgFileLoad_Finish 0x820F9178):
+Format, big-endian (rage_LoadBuild 0x820F9380, pgFileLoad_Finish 0x820F9178):
 
     +0x00  "csrr", version, address the file was made for, size with this header, four words that are not read
     +0x20  the first object

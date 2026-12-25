@@ -54,9 +54,10 @@ struct gdLevelPieceData : public xmlDataNode {
 
 /** A level.  [vtable @ 0x8203F124, 0x1730 bytes] */
 struct gdLevelData : public xmlDataNode {
+    /** The names are those of the groups in the file, "LightsNearChar". */
     enum LightGroup {
-        LIGHTS_NEAR_CHARACTER,
-        LIGHTS_FAR_CHARACTER,
+        LIGHTS_NEAR_CHAR,
+        LIGHTS_FAR_CHAR,
         LIGHTS_LEVEL,
         LIGHTS_CROWD,
         kLightGroupCount,

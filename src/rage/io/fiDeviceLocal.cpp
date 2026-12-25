@@ -221,15 +221,8 @@ bool fiDeviceLocal::UnmakeDirectory(const char* name, bool isRecursive) {
                     isDone = !FindFileNext(search, &s_data);
                     continue;
                 }
-#if defined(__powerpc__)
                 // For a subfolder `name` is s_path: this prints over the text that it reads from.
                 rage_snprintf(s_path, sizeof(s_path), "%s\\%s", name, s_data.m_name);
-#else
-                if (name != s_path) {
-                    snprintf(s_path, sizeof(s_path), "%s", name);
-                }
-                snprintf(s_path + nameLength, sizeof(s_path) - nameLength, "\\%s", s_data.m_name);
-#endif
                 if ((s_data.m_attributes & fiFindData::kDirectory) != 0) {
                     FindFileEnd(search);
                     isDone = !UnmakeDirectory(s_path, true);

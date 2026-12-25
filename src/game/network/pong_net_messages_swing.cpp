@@ -30,7 +30,7 @@ extern float g_lastBallHitTime;               // @ 0x82606574 — base of the ti
 // The swing plan. Its own code is in the player and animation areas.
 bool SwingPlan_CanHitBall(void* plan);                                    // @ 0x820D6AA0
 
-void TimedBitSet_Copy(pongnet_misc::TimedBitSet* to, const pongnet_misc::TimedBitSet* from);    // @ 0x821D6D90
+void TimedBitSet_Copy(TimedBitSet* to, const TimedBitSet* from);    // @ 0x821D6D90
 
 namespace {
 
@@ -39,7 +39,7 @@ pongBlender* GetPlayerState(pongPlayer* player) {
 }
 
 /** The flags of the predicted path of the ball and when they are decided. */
-pongnet_misc::TimedBitSet* PredictedFlags() {
+TimedBitSet* PredictedFlags() {
     return &GetBallPrediction()->m_outcome;
 }
 

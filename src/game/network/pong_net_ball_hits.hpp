@@ -18,7 +18,7 @@ struct pongGameEvent;
 /** Copy of the last hit of a player. */
 struct netBallHitRecord {
     static constexpr int kCount = 100;
-    using Pool = NetMessagePool<netBallHitRecord, kCount>;   // constructor @ 0x823D0918
+    using NetBallHitManagerFreeList = NetMessagePool<netBallHitRecord, kCount>;   // constructor @ 0x823D0918; name from a debug text
 
     void Free();                                 // @ 0x823D00C8
 
@@ -27,7 +27,7 @@ struct netBallHitRecord {
     float          m_time = -FLT_MAX;            // +0x08  match time of the copy
     netBallHitData m_hit;                        // +0x10
 
-    static Pool* s_pPool;                        // @ 0x826066B8  NetBallHitManagerFreeList
+    static NetBallHitManagerFreeList* s_pPool;   // @ 0x826066B8
 };
 
 /** Array of records with the number of its elements at the end. */

@@ -63,7 +63,7 @@ struct gdCamData final : public xmlDataNode {
     int32_t      m_animType = 0;                    // +0x24  "AnimType"
     int32_t      m_trackingType = 0;                // +0x28  "TrackingType"
     int32_t      m_dofTrackingType = DOF_TRACK_NONE;    // +0x2C  "DOFTrackingType"
-    float        m_dofFocalPlaneDistance = 9.0f;    // +0x30  "DOFFocalPlaneDist"
+    float        m_dofFocalPlaneDist = 9.0f;    // +0x30  "DOFFocalPlaneDist"
     float        m_dofFalloffRange = 10.0f;         // +0x34  "DOFFalloffRange", negative: no depth of field
     float        m_dofBlurMax = 0.7f;               // +0x38  "DOFBlurMax"
     int32_t      m_unlockablePlayType = UL_PLAY_ALWAYS; // +0x3C  "UnlockablePlayType"

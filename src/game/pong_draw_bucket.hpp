@@ -44,12 +44,13 @@ public:
 struct pongDrawBucket {
     static constexpr int kMaxEntries = 200;
 
+    /** The names are those that the file of the buckets uses, see s_sortNames. */
     enum Sort {
-        kUnsorted = 0,
+        kNone = 0,
         kBackToFront = 1,
         kFrontToBack = 2,
         kDrawOrder = 3,     // smallest sort key first, like kFrontToBack
-        kByState = 4,       // objects without a light group are drawn at the end, shader by shader
+        kState = 4,       // objects without a light group are drawn at the end, shader by shader
     };
 
     explicit pongDrawBucket(int size);    // @ 0x82224F40
@@ -84,6 +85,8 @@ struct pongDrawBucketManager : rage::datBase {
     void Load();                            // @ 0x82227430
     /** Forgets the entries of the frame that is being filled, or of both frames. @ 0x82227868 */
     void Clear(bool bothFrames);
+    /** Adds an object to every bucket whose bit is set. @ 0x822278D8 */
+    void AddEntry(void* renderable, uint32_t bucketMask);
     void Draw();                            // @ 0x822279C0
 
     grcLightGroup*           m_pLights;                // +0x04  for everything without a light group
@@ -104,9 +107,6 @@ struct pongDrawBucketManager : rage::datBase {
         kPostEffect4 = 4,
     };
 };
-
-/** Adds an object to every bucket whose bit is set. @ 0x822278D8 */
-void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);
 
 /** Sets the default states of the device for a bucket. @ 0x82225590 */
 void pongDrawBucket_SetDefaultStates(int bucket);

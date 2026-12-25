@@ -717,7 +717,7 @@ void pongCSActionCharAnim::Play() {
 
     const int32_t playerId = m_pData->m_playerId;
     const bool isOnPosZSide = g_pGameData->m_bFarSide[playerId];
-    if (m_pData->m_isCameraUsed) {
+    if (m_pData->m_useCamera) {
         gdCSCharCamShotName* shot = anim->FindRandShot(m_pData->m_isNoRepeatCam);
         if (shot->IsType(gdCSCharCamShotNameSeq::kTypeId)) {
             m_pSequence = static_cast<gdCSCharCamShotNameSeq*>(shot);
@@ -859,5 +859,5 @@ void pongCSActionCharAmbAnim::Play() {
 
 /** pongCSActionShowAllAmbients::Play @ 0x8234AE88 | size: 0x18 */
 void pongCSActionShowAllAmbients::Play() {
-    GetAmbientManager()->ShowAll(m_pData->m_isShown, false);
+    GetAmbientManager()->ShowAll(m_pData->m_show, false);
 }

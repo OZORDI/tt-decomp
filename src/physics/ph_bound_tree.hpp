@@ -100,7 +100,7 @@ template <class Bound> struct phBoundTreeCode {
                     const float along = phDot3(travel, otherMatrix->row[axis]);
                     if (fabsf(along) > halfSize[axis]) {
                         halfSize[axis] = fabsf(along * 0.5f) + halfSize[axis];
-                        boxCenter = boxCenter - box.row[axis] * (along * 0.5f);
+                        boxCenter = phSubtractScaled(boxCenter, box.row[axis], along * 0.5f);
                     }
                 }
                 radius = sqrtf(travelSq) + radius;

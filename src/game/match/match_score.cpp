@@ -245,8 +245,8 @@ void MatchData::SumPoints() {
     }
 }
 
-/** IsMidGame @ 0x8238C9F0 | size: 0xFC */
-bool IsMidGame(void*, int player) {
+/** MidGame @ 0x8238C9F0 | size: 0xFC; gmLogicSinglesMatch::MidGame in its debug text, the spectator's logic shares the code */
+bool MidGame(void*, int player) {
     static const int32_t kMiddlePoints[4] = {3, 4, 7, 16};
 
     int32_t middle = 7;

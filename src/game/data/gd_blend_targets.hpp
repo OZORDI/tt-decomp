@@ -34,8 +34,8 @@ struct gdBTgtBoneName : xmlDataNode {
     gdAngleRange m_degrees[3];            // +0x14  XML MinMaxAngX, MinMaxAngY, MinMaxAngZ
     int32_t      m_axisWeights[3] = { 1, 1, 1 };  // +0x2C  XML WeightX, WeightY, WeightZ
     int32_t      m_weight = 1;            // +0x38  XML Weight
-    int32_t      m_interpFunction = -1;   // +0x3C  XML InterpFcn, 0 = LINEAR
-    int32_t      m_averageFunction = -1;  // +0x40  XML AvgFcn, 0 = AVERAGE
+    int32_t      m_interpFcn = -1;   // +0x3C  XML InterpFcn, 0 = LINEAR
+    int32_t      m_avgFcn = -1;  // +0x40  XML AvgFcn, 0 = AVERAGE
     gdAngleRange m_radians[3];            // +0x44
     int32_t      m_boneIndex = -1;        // +0x5C
 
@@ -51,8 +51,8 @@ struct gdBTgtBoneName : xmlDataNode {
 /** A blend shape (vtable @ 0x8203D7EC, 0x30 bytes). */
 struct gdBlendTargetName : xmlDataNode {
     char*   m_name = nullptr;      // +0x10  XML Name
-    int32_t m_blendFunction = -1;  // +0x14  XML BlendFcn, 0 = AVERAGE
-    bool    m_isEnabled = true;    // +0x18  XML Enable
+    int32_t m_blendFcn = -1;  // +0x14  XML BlendFcn, 0 = AVERAGE
+    bool    m_enable = true;    // +0x18  XML Enable
     int32_t m_boneCount = 0;       // +0x1C
     int32_t m_totalWeight = 0;     // +0x20  sum of the weights of the bones
     // Place of the shape in the model.

@@ -49,7 +49,6 @@ struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
 extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 struct pongDrawBucketManager;
-extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
 extern void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);            // @ 0x820D2038
 extern void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);           // @ 0x820C3BC8
@@ -86,8 +85,8 @@ void SetSoundPosition(rage::audControl3d& control, const vec3& position) {
 }
 
 void AddToDrawBucket(pongRenderable* renderable) {
-    pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), renderable,
-                            static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_effectsBucketMask);
+    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+            renderable, static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_effectsBucketMask);
 }
 
 /** The last component of the rotation rows stays as it is. */
@@ -326,7 +325,7 @@ void gmBallNode::Update() {
     auto* const ball = dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(BallInstance()));
     if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count > 0) {
         const vec3 before = GuestPtr<pongBallInstance>(m_pInstance)->Position();
-        ballPredict_UpdateBall();
+        ballPredict::UpdateBall();
         const vec3 after = GuestPtr<pongBallInstance>(m_pInstance)->Position();
 
         // A matrix that looks along the way of this frame.

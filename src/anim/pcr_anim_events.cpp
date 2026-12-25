@@ -149,15 +149,15 @@ int pcrAnimEventFootStomp::GetMessageId() const {
 
 /** pcrAnimEventMsg::~pcrAnimEventMsg @ 0x820EBDC8 | size: 0x68 */
 pcrAnimEventMsg::~pcrAnimEventMsg() {
-    rage_free(m_messageName);
+    rage_free(m_msgName);
 }
 
 /** pcrAnimEventMsg::PostLoadProperties @ 0x820EBED8 | size: 0x54 */
 void pcrAnimEventMsg::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
-    m_messageId = GetMessageIdFromName(m_messageName);
+    m_messageId = GetMessageIdFromName(m_msgName);
     if (m_messageId == 0) {
-        rage_DebugLog("Could not find message %s", m_messageName);
+        rage_DebugLog("Could not find message %s", m_msgName);
     }
 }
 
@@ -169,7 +169,7 @@ bool pcrAnimEventMsg::IsType(uint32_t typeId) const {
 /** pcrAnimEventMsg::AddValues @ 0x820EBE88 | size: 0x4C */
 void pcrAnimEventMsg::AddValues() {
     pcrAnimEvent::AddValues();
-    RegisterSerializedField(this, "MsgName", &m_messageName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "MsgName", &m_msgName, &g_stringFieldType, 0);
 }
 
 /** pcrAnimEventMsg::GetTypeName @ 0x820DEB18 | size: 0xC */
