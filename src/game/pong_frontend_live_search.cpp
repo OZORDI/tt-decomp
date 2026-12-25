@@ -53,10 +53,10 @@ int32_t GetRoundTime(int setting) {
 /** pongFrontendLive::IsRanked @ 0x82300FF8 | size: 0xA0 — the match that the user wants counts for the ranking */
 bool pongFrontendLive::IsRanked() {
     const int mode = ReadInt("onlineMode");
-    if (mode == 1) {
+    if (mode == iONLINE_STANDARD) {
         return false;
     }
-    if (mode == 2) {
+    if (mode == iONLINE_RANKED) {
         return true;
     }
     rage_DebugLog("Unknown onlineMode = %d", mode);
@@ -73,10 +73,10 @@ void pongFrontendLive::FillQuery(pongMatchQuery& query, bool isSpectator) {
     // The original keeps the last number when the movie has no such variable.
     int choice = ReadInt("iCurrChooseModeSel");
     switch (choice) {
-    case 0:
+    case iEXHIBITION_MODE:
         query.Set(query.m_gameMode, Query::FIELD_GAME_MODE, Query::GAME_MODE_EXHIBITION);
         break;
-    case 1:
+    case iTOURNAMENT_MODE:
         query.Set(query.m_gameMode, Query::FIELD_GAME_MODE, Query::GAME_MODE_TOURNAMENT);
         break;
     default:
@@ -201,10 +201,10 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
     // The original keeps the last number when the movie has no such variable.
     int choice = ReadInt("iCurrChooseModeSel");
     switch (choice) {
-    case 0:
+    case iEXHIBITION_MODE:
         properties.Set(properties.m_gameMode, Properties::FIELD_GAME_MODE, Properties::GAME_MODE_EXHIBITION);
         break;
-    case 1:
+    case iTOURNAMENT_MODE:
         properties.Set(properties.m_gameMode, Properties::FIELD_GAME_MODE, Properties::GAME_MODE_TOURNAMENT);
         break;
     default:
@@ -340,7 +340,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
             g_pGameData->m_bTimedPoints = true;
             g_pGameData->m_timeLimit = static_cast<float>(static_cast<uint32_t>(properties.m_roundTime.m_value));
         }
-        m_pMovie->SetInt("iCurrChooseModeSel", 1);
+        m_pMovie->SetInt("iCurrChooseModeSel", iTOURNAMENT_MODE);
         break;
     }
     case Properties::GAME_MODE_EXHIBITION:
@@ -352,7 +352,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
             GetModes()->Start(kExhibition, NetworkClient::kHost);
         }
         g_pLiveManager->m_statsReadMode = pongLiveManager::kExhibitionStats;
-        m_pMovie->SetInt("iCurrChooseModeSel", 0);
+        m_pMovie->SetInt("iCurrChooseModeSel", iEXHIBITION_MODE);
         if (properties.m_roundTime.m_value != 0) {
             g_pGameData->m_bTimedPoints = true;
             g_pGameData->m_timeLimit = static_cast<float>(static_cast<uint32_t>(properties.m_roundTime.m_value));
@@ -436,7 +436,7 @@ void pongFrontendLive::StartQuickMatch() {
     pongMatchQuery query;
     query.Set(query.m_gameType, Query::FIELD_GAME_TYPE, IsRanked() ? Query::GAME_TYPE_RANKED : Query::GAME_TYPE_STANDARD);
     query.Set(query.m_gameMode, Query::FIELD_GAME_MODE,
-              ReadInt("iCurrChooseModeSel") == 1 ? Query::GAME_MODE_TOURNAMENT : Query::GAME_MODE_EXHIBITION);
+              ReadInt("iCurrChooseModeSel") == iTOURNAMENT_MODE ? Query::GAME_MODE_TOURNAMENT : Query::GAME_MODE_EXHIBITION);
     query.Set(query.m_version, Query::FIELD_VERSION, GetNetworkVersion());
     query.Set(query.m_isSpectator, Query::FIELD_IS_SPECTATOR, 0);
     SetGamerRole(GetMenuGamer(), kRolePlayer);
@@ -457,7 +457,7 @@ void pongFrontendLive::HostMatch() {
     g_pLiveManager->HostSession(g_pInputDataMgr->m_activeIndex, properties);
     ApplyProperties(properties, false);
     EnterLimbo(LOBBY_JOINING);
-    g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
+    g_pShellContext->ShowStatus(-1, hudShell::ANIM_CONNECT, "stxt_limbo_connecting");
     m_isQuickMatch = false;
 }
 
@@ -475,7 +475,7 @@ void pongFrontendLive::JoinResult(int number) {
     const bool isRanked = IsRanked();
     g_pLiveManager->JoinSession(found.m_info, controller, false, isRanked);
     EnterLimbo(LOBBY_JOINING);
-    g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
+    g_pShellContext->ShowStatus(-1, hudShell::ANIM_CONNECT, "stxt_limbo_connecting");
     ClearLobby();
     GetModes()->Start(kProxy, NetworkClient::kClient);
 }
@@ -490,7 +490,7 @@ void pongFrontendLive::WatchResult(int number) {
     const pongLiveManager::FoundSession& found = g_pLiveManager->m_found[m_results[number].m_index];
     g_pLiveManager->JoinSpectatorSession(found.m_info, g_pInputDataMgr->m_activeIndex, false);
     EnterLimbo(LOBBY_JOINING);
-    g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
+    g_pShellContext->ShowStatus(-1, hudShell::ANIM_CONNECT, "stxt_limbo_connecting");
     ClearLobby();
     GetModes()->Start(kProxy, NetworkClient::kSpectator);
 }
@@ -511,7 +511,7 @@ void pongFrontendLive::StartSearch(int32_t kind, const pongMatchQuery& query) {
     m_searchState = SEARCH_RUNNING;
     m_searchKind = kind;
     m_areResultsSorted = false;
-    g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_searching");
+    g_pShellContext->ShowStatus(-1, hudShell::ANIM_CONNECT, "stxt_searching");
     m_isQuickMatch = kind == SEARCH_QUICK;
     for (Result& result : m_results) {
         result = Result();
@@ -521,18 +521,14 @@ void pongFrontendLive::StartSearch(int32_t kind, const pongMatchQuery& query) {
 
 /** pongFrontendLive::UpdateSearch @ 0x822FD930 | size: 0x288 */
 void pongFrontendLive::UpdateSearch() {
-    constexpr int kSearchCanceled = 10;     // values of onlineSearchMode
-    constexpr int kBackToQuick = 11;
-    constexpr int kBackToCustom = 12;
-
     if (m_searchState == SEARCH_NONE) {
         return;
     }
     int mode = 0;
     m_pMovie->ReadInt("onlineSearchMode", &mode);
-    if (mode == kSearchCanceled) {
+    if (mode == iSEARCH_REQUEST_ABORT) {
         const bool hasOwnPage = m_searchKind == SEARCH_CUSTOM || m_searchKind == SEARCH_SPECTATE;
-        m_pMovie->SetInt("onlineSearchMode", hasOwnPage ? kBackToCustom : kBackToQuick);
+        m_pMovie->SetInt("onlineSearchMode", hasOwnPage ? iSEARCH_ABORT_CUSTOM : iSEARCH_ABORT_QUICK);
         m_searchState = SEARCH_NONE;
         m_searchKind = SEARCH_NO_KIND;
         HideStatus();
@@ -557,8 +553,6 @@ void pongFrontendLive::UpdateSearch() {
 
 /** pongFrontendLive::UpdatePings @ 0x822FDBB8 | size: 0x208 — shows the matches as soon as all delays are known */
 void pongFrontendLive::UpdatePings() {
-    constexpr int kSearchDone = 6;          // value of onlineSearchMode
-
     if (!HavePings()) {
         return;
     }
@@ -582,7 +576,7 @@ void pongFrontendLive::UpdatePings() {
     }
     const int count = g_pLiveManager->m_foundCount;
     m_pMovie->SetInt("maxOnlineResults", count > kMaxFound ? kMaxFound : count);
-    m_pMovie->SetInt("onlineSearchMode", kSearchDone);
+    m_pMovie->SetInt("onlineSearchMode", iSEARCH_CUSTOM_DONE);
     HideStatus();
     m_searchState = SEARCH_NONE;
     m_searchKind = SEARCH_NO_KIND;

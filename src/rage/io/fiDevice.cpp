@@ -91,7 +91,7 @@ int ComparePaths(const char* a, const char* b, uint32_t length) {
 
 /** The array of the mounted paths gets its memory. @ 0x822E2198 | size: 0xF8 */
 void CreateMounts() {
-    s_mounts.Create(static_cast<uint16_t>(g_maxMounts));
+    s_mounts.Create(g_maxMounts);
 }
 
 /** The index of the first mount whose path starts with `path`, or -1. */

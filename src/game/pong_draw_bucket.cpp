@@ -83,7 +83,7 @@ pongDrawBucket::pongDrawBucket(int size)
     : m_sort(kUnsorted), m_preDrawCallback(0), m_postDrawCallback(0), m_bEnabled(true) {
     for (int list = 0; list < 2; ++list) {
         m_entryCounts[list] = 0;
-        m_entries[list].Resize(static_cast<uint16_t>(size));
+        m_entries[list].Resize(size);
         for (int i = 0; i < size; ++i) {
             m_entries[list][i] = nullptr;
         }
@@ -447,7 +447,7 @@ void pongDrawBucketManager::Load() {
         rage_DebugLog("pongDrawBucketManager::Load() - invalid default bucket: %d", defaultBucket);
     }
 
-    m_buckets.Resize(static_cast<uint16_t>(bucketCount));
+    m_buckets.Resize(bucketCount);
     for (int i = 0; i < bucketCount; ++i) {
         char name[32];
         SkipLabel(tokenizer);    // "DrawBucket:"

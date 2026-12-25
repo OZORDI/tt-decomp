@@ -132,10 +132,10 @@ void ReadBallHitDataFromNetwork(void* ballHitData, void* client) {
     ReadFloatField(*buffer, value, &state->m_elasticity);
     ReadFloatField(*buffer, value, &state->m_extraCornerBounceAngle);
     ReadFloatField(*buffer, value, &state->m_gravity);
-    uint8_t byte88 = 0;
-    uint8_t byte8C = 0;
-    buffer->ReadU8(&byte88, 8);
-    buffer->ReadU8(&byte8C, 8);
+    uint8_t hitZone = 0;
+    uint8_t swingType = 0;
+    buffer->ReadU8(&hitZone, 8);
+    buffer->ReadU8(&swingType, 8);
     buffer->ReadU16(&state->m_rallyCount, 16);
     buffer->ReadS16(&state->m_servesThisGame);
     buffer->ReadU8(&state->m_gameCount, 8);
@@ -147,7 +147,7 @@ void ReadBallHitDataFromNetwork(void* ballHitData, void* client) {
         ReadVector3FromNetwork(client, state->m_serveHitAngularVelocity);
     }
 
-    state->m_hitZone = byte88;
-    state->m_swingType = byte8C;
+    state->m_hitZone = hitZone;
+    state->m_swingType = swingType;
     state->m_kickPitchOffset = signedByte;
 }

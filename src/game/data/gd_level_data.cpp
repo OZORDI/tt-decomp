@@ -5,13 +5,12 @@
 
 #include "gd_level_data.hpp"
 
-#include <cmath>
-
 #include "game/camera/inline_cinematics.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 
@@ -43,8 +42,24 @@ int32_t GetLevelOfMatch() {
 /** Registers fields whose names begin with that of a light group. */
 class LightFields {
 public:
-    LightFields(gdLevelData* level, const char* group) : m_pLevel(level) {
-        rage_snprintf(m_group, sizeof(m_group), group);
+    LightFields(gdLevelData* level, int group) : m_pLevel(level) {
+        switch (group) {
+        case gdLevelData::LIGHTS_NEAR_CHARACTER:
+            rage_snprintf(m_group, sizeof(m_group), "LightsNearChar");
+            break;
+        case gdLevelData::LIGHTS_FAR_CHARACTER:
+            rage_snprintf(m_group, sizeof(m_group), "LightsFarChar");
+            break;
+        case gdLevelData::LIGHTS_LEVEL:
+            rage_snprintf(m_group, sizeof(m_group), "LightsLevel");
+            break;
+        case gdLevelData::LIGHTS_CROWD:
+            rage_snprintf(m_group, sizeof(m_group), "LightsCrowd");
+            break;
+        default:
+            rage_DebugLog("gdLevelData::AddValues() - unhandled light group %d!", group);
+            break;
+        }
     }
 
     void Add(const char* format, void* field, const void* type) {
@@ -65,8 +80,7 @@ private:
 
 /** A vector without a length stays as it is. */
 FXLConstant Normalized(const vec3& v) {
-    const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
-    const float scale = lengthSquared != 0.0f ? 1.0f / std::sqrt(lengthSquared) : 0.0f;
+    const float scale = rage::RefinedInverseRoot(v.x * v.x + v.y * v.y + v.z * v.z);
     return {{v.x * scale, v.y * scale, v.z * scale, v.w * scale}};
 }
 
@@ -123,9 +137,7 @@ gdLevelPieceData::gdLevelPieceData() {
 }
 
 /** gdLevelPieceData::~gdLevelPieceData @ 0x821DA720 */
-gdLevelPieceData::~gdLevelPieceData() {
-    rage_free(m_pEntityName);
-}
+gdLevelPieceData::~gdLevelPieceData() {}
 
 /**
  * gdLevelPieceData::PostLoadProperties @ 0x821DA978 | size: 0xB0
@@ -135,7 +147,7 @@ gdLevelPieceData::~gdLevelPieceData() {
  */
 void gdLevelPieceData::PostLoadProperties() {
     if (m_visibleFromViews.m_count != kViewCount) {
-        rage_DebugLog("wrong number of views in gdLevelPieceData \"%s\", got %d, expected %d", m_pEntityName,
+        rage_DebugLog("wrong number of views in gdLevelPieceData \"%s\", got %d, expected %d", m_entityName.m_pText,
                       m_visibleFromViews.m_count, kViewCount);
         if (m_visibleFromViews.m_count < kViewCount) {
             m_visibleFromViews.Allocate(kViewCount);
@@ -154,7 +166,7 @@ bool gdLevelPieceData::IsType(uint32_t typeId) const {
 
 /** gdLevelPieceData::RegisterFields @ 0x821DA8B0 | size: 0xC4 */
 void gdLevelPieceData::RegisterFields() {
-    RegisterSerializedField(this, "EntityName", &m_pEntityName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "EntityName", &m_entityName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "EnableFog", &m_bEnableFog, &g_boolFieldType, 0);
     RegisterSerializedField(this, "VisibleFromViews", &m_visibleFromViews, &g_charArrayFieldType, 0);
 }
@@ -317,8 +329,7 @@ void gdLevelData::RegisterFields() {
     RegisterSerializedField(this, "CrowdScaleFactor", &m_crowdScaleFactor, &g_floatFieldType, 0);
 
     for (int group = 0; group < kLightGroupCount; ++group) {
-        static const char* const kGroupNames[] = {"LightsNearChar", "LightsFarChar", "LightsLevel", "LightsCrowd"};
-        LightFields fields(this, kGroupNames[group]);
+        LightFields fields(this, group);
         LightSettings& settings = m_lightSettings[group];
         for (int light = 0; light < kLightCount; ++light) {
             fields.Add("%sL%dDir", light, &settings.m_directions[light], &g_vectorFieldType);

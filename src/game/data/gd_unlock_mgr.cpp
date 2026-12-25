@@ -140,7 +140,7 @@ void gdUnlockMgr::StoreProfile(int controller) {
         const gdUnlockRuleData& rule = *m_data.m_rules[i];
         if (rule.m_globalLimit >= 0) {
             gdUnlockProfileRule& saved = *profile.m_rules[index++];
-            CopyName(saved.m_name, rule.m_pName);
+            CopyName(saved.m_name, rule.m_name);
             saved.m_useCount = rule.m_useCounts[controller].m_total;
         }
     }
@@ -155,7 +155,7 @@ void gdUnlockMgr::StoreProfile(int controller) {
             }
             gdUnlockProfileItem& saved = *profile.m_items[index++];
             const gdUnlockItemData::State& state = item.m_states[controller];
-            CopyName(saved.m_name, item.m_pName);
+            CopyName(saved.m_name, item.m_name);
             saved.m_group = groupIndex;
             saved.m_bLocked = state.m_bLocked;
             saved.m_bByRule = state.m_bByRule;
@@ -413,7 +413,7 @@ bool gdUnlockMgr::UpdateItem(int event, int controller, int player, gdUnlockItem
         if (item->m_rules[i]->m_required != 0) {
             ++rule->m_useCounts[controller].m_total;
             ++rule->m_useCounts[controller].m_thisUpdate;
-            rage_DebugLog("\tUsing Required Rule: %s", rule->m_pName);
+            rage_DebugLog("\tUsing Required Rule: %s", rule->m_name.m_pText);
             dialogId = rule->m_dialogId;
             ++usedCount;
         }
@@ -423,7 +423,7 @@ bool gdUnlockMgr::UpdateItem(int event, int controller, int player, gdUnlockItem
         if (item->m_rules[i]->m_required == 0 && IsRuleFulfilled(event, rule, controller, player)) {
             ++rule->m_useCounts[controller].m_total;
             ++rule->m_useCounts[controller].m_thisUpdate;
-            rage_DebugLog("\tUsing Non-Required Rule: %s", rule->m_pName);
+            rage_DebugLog("\tUsing Non-Required Rule: %s", rule->m_name.m_pText);
             dialogId = rule->m_dialogId;
             ++usedCount;
         }

@@ -46,11 +46,11 @@ void hudShell::Update() {
     FlashLock lock(this);
     // The original tests an uninitialised stack word when the movie has no such
     // variable; -1 ("no animation") is used here instead.
-    int currentAnimation = -1;
+    int currentAnimation = ANIM_NONE;
     if (const rage::swfVALUE* variable = GetFlashContext()->FindVariable("ANIM_CURRENT")) {
         currentAnimation = variable->ToInt();
     }
-    m_bAnimating = currentAnimation != -1;
+    m_bAnimating = currentAnimation != ANIM_NONE;
 }
 
 /** hudShell::SetStatus @ 0x82316AC8 | size: 0x12C */

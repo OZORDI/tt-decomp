@@ -154,10 +154,10 @@ void PlaceInCrowd(rage::audControl3d* pControl, const rage::audVector& position)
 }
 
 /** Prepares one of the two sounds of a cue. */
-void PrepareCue(rage::audControl* pControl, rage::audBankEntry* pEntry, uint32_t driverValue, int32_t effect) {
+void PrepareCue(rage::audControl* pControl, rage::audBankEntry* pEntry, uint32_t panTable, int32_t effect) {
     pControl->SetEntry(pEntry);
     audControl_SetGroup(pControl, GetManager()->m_pCrowdGroup);
-    pControl->m_panTable = driverValue;
+    pControl->m_panTable = panTable;
     pControl->SetEffect(effect);
 }
 

@@ -343,6 +343,14 @@ public:
 class hudShell : public hudFlashBase {
 public:
     enum { kStatusSize = 0x80 };
+    /** Clips of the movie, for its CMD_PLAY_ANIM. The names are from its script, but for the last one. */
+    enum Animation : int {
+        ANIM_NONE = -1,
+        ANIM_FILEIO = 0,        // savingClip
+        ANIM_SUCCESS = 1,       // saveCompleteClip
+        ANIM_SYNC = 2,          // saveSync
+        ANIM_CONNECT = 3,       // saveConnect; the script has no name for the number
+    };
 
     hudShell();                     //     @ 0x82316778
     ~hudShell() override;           // [0] @ 0x82316880 (body 0x823168D0)

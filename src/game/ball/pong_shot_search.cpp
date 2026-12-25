@@ -9,7 +9,6 @@
 #include "pong_ball_internal.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/math/dot_product.hpp"
-#include "rage/math/normalize.hpp"
 #include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
@@ -28,6 +27,9 @@ constexpr float kServeSpeed    = 5.0f;          // where the search for the spee
 
 float LengthSquared(const vec3& v) {
     return rage::DotProduct3(v, v);
+}
+vec3 Scaled(const vec3& v, float scale) {
+    return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
 }
 float InverseLength(const vec3& v) {
     return rage::RefinedInverseRoot(LengthSquared(v));
@@ -89,8 +91,7 @@ void pongShot::SweepPitch(const vec3* ball, const vec3* target, float speed, con
             const float most   = m_hit.m_postHitSpeed;
             if (length > 0.0f && length > most) {
                 const float scale = InverseLength(velocity);
-                velocity = { velocity.x * scale * most, velocity.y * scale * most, velocity.z * scale * most,
-                             velocity.w * scale * most };
+                velocity = Scaled(Scaled(velocity, scale), most);
             }
         }
     }
@@ -120,8 +121,9 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
         return true;
 
     const vec3  flat = { outVelocity->x, 0.0f, outVelocity->z, outVelocity->w };
-    const float pitch = static_cast<float>(acos(rage::DotProduct3(rage::NormalizeAsVectorUnit(flat),
-                                                                  rage::NormalizeAsVectorUnit(*outVelocity))));
+    const float cosine = rage::DotProduct3(Scaled(*outVelocity, InverseLength(*outVelocity)),
+                                           Scaled(flat, InverseLength(flat)));
+    const float pitch = static_cast<float>(acos(cosine));
     alignas(16) pongPitchSweep up;
     up.m_from = pitch;
     up.m_to   = m_hit.m_maxPitch;
@@ -144,12 +146,12 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
 
     const int32_t kick  = ShotEntry(g_currentInputSlot)->m_kickPitchOffset;
     const int32_t steps = kick < 0 ? -kick : kick;
+    if (up.m_count <= 0) {  // also asked before a candidate of the lower sweep is taken
+        m_hit.m_pitch = pitch;
+        return true;
+    }
     const pongShotCandidate* chosen;
     if (kick >= 0) {
-        if (up.m_count <= 0) {
-            m_hit.m_pitch = pitch;
-            return true;
-        }
         chosen = &up.m_candidates[steps];
         for (int32_t i = steps; i >= 0; --i) {
             chosen = &up.m_candidates[i];
@@ -157,10 +159,6 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
                 break;
         }
     } else {
-        if (down.m_count <= 0) {
-            m_hit.m_pitch = pitch;
-            return true;
-        }
         chosen = &down.m_candidates[steps];
     }
     m_hit.m_pitch = chosen->m_pitch;
