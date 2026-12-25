@@ -53,7 +53,7 @@ pcrEmoteBlender::~pcrEmoteBlender() = default;
 /** pcrEmoteBlender::Attach @ 0x820DB508 | size: 0x10 */
 void pcrEmoteBlender::Attach(pongCreature* creature, const void* source) {
     m_creature = creature;
-    m_player.m_unk4C = static_cast<void* const*>(source)[1];
+    m_player.m_reservedAfterFlags = static_cast<void* const*>(source)[1];
 }
 
 /** pcrEmoteBlender::SetPlayerIndex @ 0x820CB8D0 | size: 0x8 */

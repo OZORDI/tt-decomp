@@ -62,13 +62,13 @@ struct mfMotionClipFactory {
 
     void Clear();                    // @ 0x82232E18
 
-    std::vector<mfMotionClip*> m_clips;      // +0x04
-    bool                       m_unk10 = true;   // +0x10
-    int32_t                    m_nextClipId = 0;  // +0x14
-    mfHierarchy*               m_hierarchy = nullptr;  // +0x18  of the controller that was started or updated last
-    int32_t                    m_frameRate = 30;      // +0x1C  of new clips
-    bool                       m_unk20 = false;       // +0x20
-    mfWork*                    m_work = nullptr;      // +0x24
+    std::vector<mfMotionClip*> m_clips;                               // +0x04
+    bool                       m_reservedFlagAfterClips = true;       // +0x10  purpose unknown
+    int32_t                    m_nextClipId = 0;                      // +0x14
+    mfHierarchy*               m_hierarchy = nullptr;                 // +0x18  of the controller used last
+    int32_t                    m_frameRate = 30;                      // +0x1C  of new clips
+    bool                       m_reservedFlagAfterFrameRate = false;  // +0x20  purpose unknown
+    mfWork*                    m_work = nullptr;                      // +0x24
 };
 
 /** The only factory; created at the first call. @ 0x82232CB0 */
