@@ -29,8 +29,8 @@ The code of the game is written for the Xbox 360 and stays as the original has i
 |-|-|-|-|-|
 |`host_renderer.hpp`|drawing, used by `d3d_device.cpp`|Metal, being written|planned, same code|nothing is drawn|
 |`host_window.hpp`|window, events, end of a frame|SDL2 with a Metal layer|planned|SDL2 with OpenGL|
-|`host_audio.h`|sound output for the game's mixer|SDL2|planned|SDL2|
-|`host_input.h`|controllers|SDL2|planned|SDL2|
+|`host_audio.h`|sound output for the game's mixer|AVAudioEngine|same code, not tested|SDL2|
+|`host_input.h`|controllers, keyboard|GameController, CoreHaptics|same code, not tested; controls on the screen planned|SDL2|
 |`host_files.h`|folder that stands for the disc|yes|planned|yes|
 |`host_assets.h`|converted archives|yes|planned, same code|no|
 |`host_heap.h`, `host_thread.h`|memory in the 32-bit range, thread-local block|yes|not tested|yes|

@@ -22,18 +22,10 @@
 #include <unordered_map>
 #include <vector>
 
-// The library of host_shaders.metal, see CMakeLists.txt.
-__asm__(".section __DATA,__const\n"
-        ".balign 16\n"
-        ".globl _g_hostShaderLibrary\n"
-        "_g_hostShaderLibrary:\n"
-        ".incbin \"host_shaders.metallib\"\n"
-        ".globl _g_hostShaderLibraryEnd\n"
-        "_g_hostShaderLibraryEnd:\n"
-        ".byte 0\n"
-        ".text\n");
-extern "C" const char g_hostShaderLibrary[];
-extern "C" const char g_hostShaderLibraryEnd[];
+// The library of host_shaders.metal; the build makes this list of its bytes, see CMakeLists.txt.
+alignas(16) static const unsigned char kHostShaderLibrary[] = {
+#include "host_shaders.inc"
+};
 
 namespace metal {
 
@@ -93,8 +85,7 @@ void Load() {
     id<MTLDevice> const device = GetDevice();
     NSError* error = nil;
     dispatch_data_t const data = dispatch_data_create(
-        g_hostShaderLibrary, static_cast<size_t>(g_hostShaderLibraryEnd - g_hostShaderLibrary), nullptr,
-        ^{});    // the memory is a part of the program
+        kHostShaderLibrary, sizeof(kHostShaderLibrary), nullptr, ^{});    // the memory is a part of the program
     s_state.m_hostLibrary = [device newLibraryWithData:data error:&error];
     if (s_state.m_hostLibrary == nil) {
         std::fprintf(stderr, "[metal] the renderer's own shaders: %s\n", error.localizedDescription.UTF8String);

@@ -215,6 +215,17 @@ void* hostHeap_AllocateZeroed(size_t size, size_t alignment)
     return memory;
 }
 
+void hostHeap_GetRange(void** start, size_t* size)
+{
+    pthread_mutex_lock(&s_mutex);
+    if (s_arena == NULL) {
+        CreateArena();
+    }
+    pthread_mutex_unlock(&s_mutex);
+    *start = s_arena;
+    *size = (size_t)(s_arenaEnd - s_arena);
+}
+
 static int IsInArena(const void* memory)
 {
     return (const uint8_t*)memory >= s_arena && (const uint8_t*)memory < s_arenaEnd;

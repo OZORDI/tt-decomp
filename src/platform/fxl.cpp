@@ -356,6 +356,12 @@ bool ReadText(HostEffect* pEffect, std::istream& text) {
     return false;
 }
 
+/** Without what may follow it in the slot: the name of the host's version depends on the bytes. */
+uint32_t GetShaderSize(const HostShaderRecord& record) {
+    const uint32_t size = record.m_virtualSize + record.m_physicalSize;
+    return size <= record.m_containerSize ? size : record.m_containerSize;
+}
+
 D3DVertexShader* ExtractVertexShader(HostEffect* pEffect, const uint8_t* body, size_t bodySize,
                                      uint32_t slotOffset) {
     if (slotOffset == 0 || !InRange(slotOffset, 8, bodySize)) {
@@ -375,7 +381,7 @@ D3DVertexShader* ExtractVertexShader(HostEffect* pEffect, const uint8_t* body, s
     rec->m_physicalSize = ReadBE32(body + blobOff + 8);
     rec->m_pContainer = body + blobOff;
     rec->m_containerSize = blobSize;
-    rec->m_vs.m_unk00 = hostRenderer_AddShader(rec->m_pContainer, blobSize);
+    rec->m_vs.m_unk00 = hostRenderer_AddShader(rec->m_pContainer, GetShaderSize(*rec));
     rec->m_vs.m_refCount = 0x40000000;    // owned by HostEffect; prevents XMemFree in D3DVertexShader_Release
     D3DVertexShader* pOut = &rec->m_vs;
     pEffect->m_shaderRecords.push_back(std::move(rec));
@@ -401,7 +407,7 @@ D3DPixelShader* ExtractPixelShader(HostEffect* pEffect, const uint8_t* body, siz
     rec->m_physicalSize = ReadBE32(body + blobOff + 8);
     rec->m_pContainer = body + blobOff;
     rec->m_containerSize = blobSize;
-    rec->m_ps.m_unk00 = hostRenderer_AddShader(rec->m_pContainer, blobSize);
+    rec->m_ps.m_unk00 = hostRenderer_AddShader(rec->m_pContainer, GetShaderSize(*rec));
     rec->m_ps.m_refCount = 0x40000000;    // owned by HostEffect; prevents XMemFree in D3DPixelShader_Release
     D3DPixelShader* pOut = &rec->m_ps;
     pEffect->m_shaderRecords.push_back(std::move(rec));

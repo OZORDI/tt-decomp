@@ -27,9 +27,12 @@ TARGETS = {
     "ios": ("iphoneos", "air64-apple-ios17.0"),
     "simulator": ("iphonesimulator", "air64-apple-ios17.0-simulator"),
 }
+VERSION = 1    # the program refuses a library with another one: kLibraryVersion in src/platform/apple/metal_pipelines.mm
+MARK = f"kernel void shader_library_version_{VERSION}() {{}}\n"
 PIXEL, VERTEX = 0x102A0E00, 0x102A0E01
 TRANSLATOR = ROOT / "build_xenos/XenosRecomp/XenosRecomp"
-COMMON = ROOT / "tools/XenosRecomp/XenosRecomp/shader_common.h"
+SOURCES = ROOT / "tools/XenosRecomp/XenosRecomp"
+COMMON = SOURCES / "shader_common.h"
 
 
 def containers(data):
@@ -105,7 +108,9 @@ def main():
     if any(t not in TARGETS for t in targets):
         parser.error(f"targets: {', '.join(TARGETS)}")
     if not TRANSLATOR.exists():
-        raise SystemExit(f"{TRANSLATOR} is missing, see tools/assets/README.md")
+        raise SystemExit(f"{TRANSLATOR} is missing, see docs/apple/SHADERS.md")
+    if any(s.stat().st_mtime > TRANSLATOR.stat().st_mtime for s in SOURCES.iterdir() if s.suffix in (".cpp", ".h")):
+        raise SystemExit("XenosRecomp is older than its sources, build it first: cmake --build build_xenos")
     work = options.output / "work"
     for target in targets:
         (work / target).mkdir(parents=True, exist_ok=True)
@@ -128,10 +133,13 @@ def main():
     print(f"{len(found)} shaders, {len(failed)} failed")
     if failed or options.only:
         raise SystemExit(bool(failed))
+    mark = work / "version.metal"
+    mark.write_text(MARK)
     for target in targets:
+        version = compile_one(target, "version", mark, work)
         library = options.output / f"shaders-{target}.metallib"
         temporary = library.with_suffix(".new")
-        run("xcrun", "-sdk", TARGETS[target][0], "metallib", "-o", temporary, *[m[target] for m in made])
+        run("xcrun", "-sdk", TARGETS[target][0], "metallib", "-o", temporary, version, *[m[target] for m in made])
         temporary.replace(library)
         print(f"{library.name}: {library.stat().st_size} bytes")
 
