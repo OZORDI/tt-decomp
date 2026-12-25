@@ -155,7 +155,7 @@ void cameraViewport::SetOrtho(float left, float right, float bottom, float top, 
 }
 
 /** Adds the column (0, 0, 0, 1). */
-static void SetMatrix(cameraMatrix44& matrix, const rage::cmMatrix34& source) {
+static void SetMatrix(cameraMatrix44& matrix, const rage::Matrix34& source) {
     for (int row = 0; row < 4; ++row) {
         matrix.m[row][0] = source.m_aRows[row].x;
         matrix.m[row][1] = source.m_aRows[row].y;
@@ -165,7 +165,7 @@ static void SetMatrix(cameraMatrix44& matrix, const rage::cmMatrix34& source) {
 }
 
 /** cameraViewport::SetWorldMatrix @ 0x821538C0 | size: 0x130 */
-void cameraViewport::SetWorldMatrix(const rage::cmMatrix34& world, const rage::cmMatrix34& worldInverseTranspose) {
+void cameraViewport::SetWorldMatrix(const rage::Matrix34& world, const rage::Matrix34& worldInverseTranspose) {
     m_world34 = world;
     SetMatrix(m_world, m_world34);
     SetMatrix(m_worldInverseTranspose, worldInverseTranspose);

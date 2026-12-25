@@ -56,8 +56,8 @@ public:
     void Reset() override;                                     // [3] @ 0x823CA5E8
     uint32_t GetEventGroups() const override { return 0x80; }  // [4] @ 0x823CA628
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x823CA630
-    int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x823CAA48
-    void OnMatchTimeSync(rage::netBitBuffer& buffer, int connection) override;        // [7] @ 0x823CC3C8
+    int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x823CAA48
+    void OnMatchTimeSync(rage::datBitBuffer& buffer, int connection) override;        // [7] @ 0x823CC3C8
     bool Start(gmLogic* logic, int state) override;       // [22] @ 0x823CA4C8
 
     /** Starts to watch over a connection. @ 0x823CC2C8 */
@@ -115,23 +115,23 @@ private:
 
     // Messages. All parts of OnMessage, some are functions in the original.
     template <class Message>
-    Message* ReceiveDelayed(rage::netBitBuffer& buffer);
+    Message* ReceiveDelayed(rage::datBitBuffer& buffer);
     template <class Message>
-    void RelayDelayed(rage::netBitBuffer& buffer, int flags);
+    void RelayDelayed(rage::datBitBuffer& buffer, int flags);
     template <class Message>
-    void RelayAndKeep(rage::netBitBuffer& buffer);
-    bool OnPlayMessage(int32_t type, int connection, rage::netBitBuffer& buffer);
-    bool OnReplayMessage(int32_t type, int connection, rage::netBitBuffer& buffer);
-    bool OnDataMessage(int32_t type, int connection, rage::netBitBuffer& buffer);
-    bool OnConnectionMessage(int32_t type, int connection, rage::netBitBuffer& buffer);
-    void OnPlayerUpdate(rage::netBitBuffer& buffer);
-    void OnServeUnlock(rage::netBitBuffer& buffer);
-    void OnSwingStarted(rage::netBitBuffer& buffer);
-    void OnJunkSwingStarted(rage::netBitBuffer& buffer);
-    void OnScore(rage::netBitBuffer& buffer);
-    void OnDataRequest(int connection, rage::netBitBuffer& buffer);
-    void OnMatchData(rage::netBitBuffer& buffer);              // @ 0x823CC710
-    void OnSpectatorQuit(int connection, rage::netBitBuffer& buffer);
+    void RelayAndKeep(rage::datBitBuffer& buffer);
+    bool OnPlayMessage(int32_t type, int connection, rage::datBitBuffer& buffer);
+    bool OnReplayMessage(int32_t type, int connection, rage::datBitBuffer& buffer);
+    bool OnDataMessage(int32_t type, int connection, rage::datBitBuffer& buffer);
+    bool OnConnectionMessage(int32_t type, int connection, rage::datBitBuffer& buffer);
+    void OnPlayerUpdate(rage::datBitBuffer& buffer);
+    void OnServeUnlock(rage::datBitBuffer& buffer);
+    void OnSwingStarted(rage::datBitBuffer& buffer);
+    void OnJunkSwingStarted(rage::datBitBuffer& buffer);
+    void OnScore(rage::datBitBuffer& buffer);
+    void OnDataRequest(int connection, rage::datBitBuffer& buffer);
+    void OnMatchData(rage::datBitBuffer& buffer);              // @ 0x823CC710
+    void OnSpectatorQuit(int connection, rage::datBitBuffer& buffer);
     void OnConnectionClosed(int connection);
     void LogReceived(const char* format) const;
 

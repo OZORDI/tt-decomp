@@ -35,9 +35,9 @@ public:
     void AddToBuckets(bool isFrontEnd);
 
     pongDrawable*    m_pDrawable;                       // +0x10
-    alignas(16) rage::cmMatrix34 m_matrix;              // +0x20
-    rage::cmMatrix34 m_previousMatrix;                  // +0x60  where it was last drawn
-    std::array<rage::cmMatrix34, kFrameCount> m_frameMatrices;   // +0xA0
+    alignas(16) rage::Matrix34 m_matrix;              // +0x20
+    rage::Matrix34 m_previousMatrix;                  // +0x60  where it was last drawn
+    std::array<rage::Matrix34, kFrameCount> m_frameMatrices;   // +0xA0
     uint8_t          m_isVisible;                       // +0x120
     uint8_t          m_isSilhouette;                    // +0x121
     uint8_t          m_hasJumped[kFrameCount];          // +0x122  no motion blur in this frame

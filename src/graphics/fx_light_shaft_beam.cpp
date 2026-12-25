@@ -25,7 +25,7 @@
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 using rage::cmVec4;
 
 extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
@@ -76,7 +76,7 @@ cameraMatrix44 MakeIdentity44() {
     return {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
 }
 
-cameraMatrix44 ToMatrix44(const cmMatrix34& matrix) {
+cameraMatrix44 ToMatrix44(const Matrix34& matrix) {
     cameraMatrix44 result;
     for (int row = 0; row < 4; ++row) {
         const cmVec4& source = matrix.m_aRows[row];
@@ -95,7 +95,7 @@ cameraMatrix44 Inverse(const cameraMatrix44& matrix) {
 }
 
 /** Turns the axes of a matrix, but not its translation. */
-void RotateAxes(cmMatrix34& matrix, const cmMatrix34& rotation) {
+void RotateAxes(Matrix34& matrix, const Matrix34& rotation) {
     for (int row = 0; row < 3; ++row) {
         cmVec4& axis = matrix.m_aRows[row];
         const cmVec4 old = axis;
@@ -109,7 +109,7 @@ float TransformLane(const cmVec4& point, float x, float y, float z, float offset
                               static_cast<double>(point.z) * z + offset);
 }
 
-cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
+cmVec4 TransformPoint(const cmVec4& point, const Matrix34& matrix) {
     const cmVec4* const rows = matrix.m_aRows;
     return {TransformLane(point, rows[0].x, rows[1].x, rows[2].x, rows[3].x),
             TransformLane(point, rows[0].y, rows[1].y, rows[2].y, rows[3].y),
@@ -117,8 +117,8 @@ cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
 }
 
 /** Matrix of something at `position` whose -z axis points along `direction`. */
-cmMatrix34 LookAlong(const cmVec4& position, const cmVec4& direction, const cmVec4& up) {
-    cmMatrix34 result;
+Matrix34 LookAlong(const cmVec4& position, const cmVec4& direction, const cmVec4& up) {
+    Matrix34 result;
     Matrix_LookAlong(&result.m_aRows[0].x, &direction.x, &up.x);
     result.m_aRows[3] = position;
     return result;
@@ -195,7 +195,7 @@ fxLightShaft::fxLightShaft() {
     }
 
     m_world.Identity();
-    cmMatrix34 rotation;
+    Matrix34 rotation;
     ph_BuildRotationMatrixX(&rotation, kPi / 2.0f);
     RotateAxes(m_world, rotation);
     m_world.m_aRows[3].x = 0.0f;
@@ -345,7 +345,7 @@ void fxLightShaft::UpdateBounds() {
 }
 
 /** fxLightShaft::SetMatrices @ 0x8237B7E0 | size: 0x698 */
-void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
+void fxLightShaft::SetMatrices(const Matrix34& plane) {
     const cmVec4& position = m_world.m_aRows[3];
     m_projection.Set(position, position + m_world.m_aRows[2] * 3.0f, cmVec4{}, m_pTune->m_spotlightWidth,
                      m_pTune->m_spotlightHeight, kNearClip, kFarClip, m_pTune->m_ortho);
@@ -372,7 +372,7 @@ void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
     setMatrix(manager.m_worldMtxVar, world);
 
     for (int i = 0; i < kNoiseLayerCount; ++i) {
-        cmMatrix34 noise;
+        Matrix34 noise;
         noise.Identity();
         for (int row = 0; row < 3; ++row) {
             noise.m_aRows[row] = noise.m_aRows[row] * kNoiseSizes[i];
@@ -380,13 +380,13 @@ void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
         const float angle = std::fmod(static_cast<double>(kNoiseTurnSpeeds[i] * g_gameTime * kNoiseSpeed),
                                       static_cast<double>(kPi));
         const float offset = std::fmod(static_cast<double>(kNoiseMoveSpeeds[i] * g_gameTime * kNoiseSpeed), 1.0);
-        cmMatrix34 rotation;
+        Matrix34 rotation;
         ph_BuildRotationMatrixY(&rotation, angle);
         RotateAxes(noise, rotation);
         noise.m_aRows[3] = {0.5f, offset, 0.5f, 1.0f};
 
         const cmVec4& cameraPosition = GetViewport().m_camera.m_aRows[3];
-        const cmMatrix34 toPlane = LookAlong(cameraPosition, plane.m_aRows[3] - cameraPosition, kUpY);
+        const Matrix34 toPlane = LookAlong(cameraPosition, plane.m_aRows[3] - cameraPosition, kUpY);
         cameraMatrix44 toNoise = MakeIdentity44();
         const cameraMatrix44 worldToPlane = Inverse(ToMatrix44(toPlane));
         grcMultiply(toNoise, world);
@@ -440,7 +440,7 @@ void fxLightShaft::Draw() {
         axisZ = NormalizedCross(axisX, axisY);
     }
     const cmVec4 size = m_boundsMax - m_boundsMin;
-    cmMatrix34 plane = {{axisX * size.x, axisY * size.y, axisZ * size.z, m_center}};
+    Matrix34 plane = {{axisX * size.x, axisY * size.y, axisZ * size.z, m_center}};
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     const fxLightShaftMgr& manager = *static_cast<const fxLightShaftMgr*>(g_pLightShaftMgr);

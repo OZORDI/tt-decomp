@@ -7,6 +7,7 @@
 #include <cstddef>
 #include "game/random_order.hpp"
 #include "rage/audio/aud_control.hpp"
+#include "rage/data/dat_base.hpp"
 
 /**
  * Reactions of the crowd. The names are those of the sounds. LG, MD and SM are for the size of the reaction.
@@ -70,7 +71,7 @@ enum pongCrowdReaction : int32_t {
  * The name comes from debug messages. A crowd reacts with one cue at a time, which consists of a sound in front of the
  * listener and one around him. A reaction with a lower priority than that of the current cue is dropped.
  */
-class pongAmbiencePlayer {
+class pongAmbiencePlayer : public rage::datBase {
 public:
     struct CrowdCue {
         char        m_name[0x20];         // +0x00
@@ -82,7 +83,7 @@ public:
     };
 
     pongAmbiencePlayer();                       // @ 0x821B8918
-    virtual ~pongAmbiencePlayer();              // [0] @ 0x821B8C90
+    ~pongAmbiencePlayer() override;             // [0] @ 0x821B8C90
     pongAmbiencePlayer(const pongAmbiencePlayer&) = delete;
     pongAmbiencePlayer& operator=(const pongAmbiencePlayer&) = delete;
 

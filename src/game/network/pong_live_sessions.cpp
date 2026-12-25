@@ -115,7 +115,7 @@ void pongLiveManager::JoinSession(const rage::rlSessionInfo& info, int controlle
     const int32_t character = GetGamerValue(gamer, kGamerCharacter);
     rage_DebugLog("Local gamer %s (index = %d) joining %s game session with characterId = %d,%d", gamer->GetName(),
                   controller, isRanked ? "RANKED" : "STANDARD", character, variation);
-    const rage::netBitBuffer* const data = gamer->GetData();
+    const rage::datBitBuffer* const data = gamer->GetData();
     GetNetSession(kMatchSession)
         ->Join(gamer, isPrivate ? rage::rlSession::kPrivateSlot : rage::rlSession::kPublicSlot, isPrivate,
                data);
@@ -136,7 +136,7 @@ void pongLiveManager::JoinSpectatorSession(const rage::rlSessionInfo& info, int 
     // The variation is passed, but has no place in the text.
     rage_DebugLog("Local gamer %s (index = %d) joining spectator session with characterId = %d", gamer->GetName(),
                   controller, character, variation);
-    const rage::netBitBuffer* const data = gamer->GetData();
+    const rage::datBitBuffer* const data = gamer->GetData();
     GetNetSession(kSpectatorSession)
         ->Join(gamer, isPrivate ? rage::rlSession::kPrivateSlot : rage::rlSession::kPublicSlot, isPrivate,
                data);

@@ -591,7 +591,7 @@ bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool
         return true;
     }
     const pongCreature* const pCreature = GetPlayer(player)->m_creature;
-    const auto& matrix = reinterpret_cast<const rage::cmMatrix34&>(pCreature->m_instance->m_matrix);
+    const auto& matrix = reinterpret_cast<const rage::Matrix34&>(pCreature->m_instance->m_matrix);
     cmVec4 toTable = matrix.m_aRows[2];
     toTable.x = 0.0f;
     toTable.y = 0.0f;

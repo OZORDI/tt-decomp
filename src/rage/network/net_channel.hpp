@@ -36,7 +36,7 @@ struct netChannelPolicies {
 
 /** A message in a queue, size 0x44 */
 struct netQueuedMessage {
-    explicit netQueuedMessage(const netBitBuffer& message);   // @ 0x82416DD0
+    explicit netQueuedMessage(const datBitBuffer& message);   // @ 0x82416DD0
     ~netQueuedMessage() { m_message.Clear(); }
     netQueuedMessage(const netQueuedMessage&) = delete;
     /** Also copies the links. Inlined in the original. */
@@ -47,7 +47,7 @@ struct netQueuedMessage {
     uint16_t m_sequence = 0;                 // +0x08
     netAddress m_address;                    // +0x0C
     ListLinks<netQueuedMessage> m_links;     // +0x14
-    netBitBuffer m_message;                  // +0x1C
+    datBitBuffer m_message;                  // +0x1C
 };
 
 /** The messages of all channels. */
@@ -61,7 +61,7 @@ public:
     void Create(int count);                      // @ 0x82416E58
     void Destroy();                              // @ 0x82416EC0
     /** Null if there is no room. Inlined in the original. */
-    netQueuedMessage* Allocate(const netBitBuffer& message);
+    netQueuedMessage* Allocate(const datBitBuffer& message);
     void Free(netQueuedMessage* message);        // @ 0x82416F20
 
 private:
@@ -165,18 +165,18 @@ public:
     bool OwesAcknowledgement() const { return static_cast<int16_t>(m_nextReceived - m_lastReceived) > 1; }
 
     /** Writes the number of the message to `sequence` unless that is null. @ 0x82417328 */
-    bool Queue(netBitBuffer& message, uint32_t flags, uint16_t* sequence);
+    bool Queue(datBitBuffer& message, uint32_t flags, uint16_t* sequence);
     /** Sends the queues of these kinds. False if the channel is closed and after an error. @ 0x82417628 */
     bool Send(netSocket& socket, uint32_t kinds);
 
     /** What to do with a message that was received; false if it has to be dropped. */
-    bool ReceiveReliable(netBitBuffer& message);                 // @ 0x82417ED8
-    bool ReceiveUnreliable(netBitBuffer& message);               // @ 0x82418020
+    bool ReceiveReliable(datBitBuffer& message);                 // @ 0x82417ED8
+    bool ReceiveUnreliable(datBitBuffer& message);               // @ 0x82418020
     /** Forgets the messages that the other console has got. True. @ 0x82418260 */
     bool ReceiveAcknowledgement(const netPacket& packet);
 
 private:
-    using MessageQueue = IntrusiveList<netQueuedMessage, &netQueuedMessage::m_links>;
+    using MessageQueue = DLListSimple<netQueuedMessage, &netQueuedMessage::m_links>;
 
     static void SetAddresses(MessageQueue& queue, const netAddress& address);   // inlined in the original
     void RestartKeepAlive();
@@ -191,7 +191,7 @@ private:
     void FreeAll(MessageQueue& queue);
     bool SendPacket(netPacket& packet, netSocket& socket, const netAddress& address);   // @ 0x82417DE8
     void AddToPacket(netPacket& packet, netQueuedMessage& message, bool isReliable);    // @ 0x824186A0
-    void OnPong(netBitBuffer& message);                                                 // @ 0x824185C8
+    void OnPong(datBitBuffer& message);                                                 // @ 0x824185C8
 
     MessageQueue m_reliable;                       // +0x00
     MessageQueue m_unreliable;                     // +0x0C

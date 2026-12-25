@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "platform/layout.h"
+#include "rage/data/dat_base.hpp"
 
 /** One button of a series. */
 struct gdInputSeqStep {
@@ -26,11 +27,11 @@ struct gdInputSeqDef {
 };
 
 /** A series of buttons [vtable @ 0x82049890]. 0x1C bytes in the original. */
-class gdInputSeq {
+class gdInputSeq : public rage::datBase {
 public:
     enum { kSequenceCount = 20 };
 
-    virtual ~gdInputSeq() {}            // [0]  @ 0x8220D260, for arrays too
+    ~gdInputSeq() override {}           // [0]  @ 0x8220D260, for arrays too
 
     /** The first `count` sequences of the game. @ 0x8220D158 */
     static gdInputSeq* CreateArray(int32_t count);

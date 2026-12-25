@@ -8,6 +8,7 @@
 #include "game/pong_draw_bucket.hpp"
 #include "graphics/fx_ball_trail_shader.hpp"
 #include "platform/layout.h"
+#include "rage/data/dat_base.hpp"
 
 #include <cstdint>
 
@@ -56,12 +57,12 @@ struct fxBallTrailData : fxTrailData {
 TT_ASSERT_SIZE(fxBallTrailData, 0x110);
 
 /** [vtable @ 0x8206ACD0] The object at *0x8271A394 is of a derived class [vtable @ 0x82059228]. */
-class fxTrailDataMgr {
+class fxTrailDataMgr : public rage::datBase {
 public:
     enum Kind { kBallNormal, kCreaturePower, kBallComet, kKindCount };
 
     fxTrailDataMgr();              // @ 0x82380D38
-    virtual ~fxTrailDataMgr();     // [0] @ 0x82380E80, body @ 0x82380ED0
+    ~fxTrailDataMgr() override;    // [0] @ 0x82380E80, body @ 0x82380ED0
 
     void LoadTuning();             // @ 0x82380F38
 

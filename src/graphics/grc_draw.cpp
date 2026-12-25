@@ -55,7 +55,7 @@ void grcDrawCircle(float radius, const rage::cmVec4& center, const rage::cmVec4&
 }
 
 /** grcDrawBox @ 0x821525F8 | size: 0x190 */
-void grcDrawBox(const rage::cmVec4& size, const rage::cmMatrix34& matrix, uint32_t color) {
+void grcDrawBox(const rage::cmVec4& size, const rage::Matrix34& matrix, uint32_t color) {
     const float x = size.x * 0.5f;
     const float y = size.y * 0.5f;
     const float z = size.z * 0.5f;

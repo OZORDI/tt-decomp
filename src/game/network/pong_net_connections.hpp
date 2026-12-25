@@ -34,7 +34,7 @@ rage::snConnectionManager* GetConnections();
 int FindGamerConnection(Gamer* gamer);
 
 /** Puts a message into the queue of a connection. False without a session manager. Inlined in the original. */
-bool QueueMessage(int connection, rage::netBitBuffer& buffer, int flags, uint16_t* sequence);
+bool QueueMessage(int connection, rage::datBitBuffer& buffer, int flags, uint16_t* sequence);
 
 /**
  * WriteMessage<LeaveSpectatorSessionMessage> @ 0x823A9720 | size: 0xA8

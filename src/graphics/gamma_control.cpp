@@ -104,7 +104,7 @@ static void DrawCurve(const uint16_t (&curve)[256], uint32_t color, float z) {
 
 /** pongGammaControl::DrawCurves @ 0x8214B028 | size: 0x344 */
 void pongGammaControl::DrawCurves() const {
-    rage::cmMatrix34 identity;
+    rage::Matrix34 identity;
     identity.Identity();
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
 

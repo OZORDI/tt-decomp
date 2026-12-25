@@ -120,7 +120,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     float sortKey = 0.0f;
     if (!skipVisibilityTest) {
         const cameraViewport* const viewport = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
-        if (drawable->IsVisible(reinterpret_cast<const rage::cmMatrix34&>(*matrix), *viewport, lodLevel, &sortKey) == 0) {
+        if (drawable->IsVisible(reinterpret_cast<const rage::Matrix34&>(*matrix), *viewport, lodLevel, &sortKey) == 0) {
             SaveDrawData();
             return;
         }
@@ -142,7 +142,7 @@ void phDemoObject::DrawShadow(bool useThirdLod, float scale) {
         matrix.row[i] = matrix.row[i] * scale;
     }
     pongGetGraphicsManager()->DrawWithOverrideShader(*phGuestPtr<rmcDrawable>(m_pDrawable),
-                                                     reinterpret_cast<const rage::cmMatrix34&>(matrix),
+                                                     reinterpret_cast<const rage::Matrix34&>(matrix),
                                                      useThirdLod);
 }
 
@@ -165,7 +165,7 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
         const void* matrices = PointerAt(PointerAt(cloth, 0x18), FieldAt<uint16_t>(cloth, 0x22) * 8u);
         void* copy = __builtin_alloca_with_align(size, 128);
         memcpy(copy, matrices, size);
-        drawable->Draw(*static_cast<const rage::cmMatrix34*>(copy), bucket, m_lod, nullptr);
+        drawable->Draw(*static_cast<const rage::Matrix34*>(copy), bucket, m_lod, nullptr);
         return;
     }
 
@@ -174,5 +174,5 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
     if (reflections->m_bIsDrawing) {
         Matrix_PostMultiply(&drawMatrix, &reflections->m_mirror);
     }
-    drawable->Draw(reinterpret_cast<const rage::cmMatrix34&>(drawMatrix), bucket, m_lod, nullptr);
+    drawable->Draw(reinterpret_cast<const rage::Matrix34&>(drawMatrix), bucket, m_lod, nullptr);
 }

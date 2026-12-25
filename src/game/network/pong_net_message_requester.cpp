@@ -13,7 +13,7 @@
 #include "xam/xapi.h"
 #include "rage/debug_log.h"
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 namespace {
 
@@ -191,7 +191,7 @@ void SessionMessageRequester::Finish() {
     Reset();
 }
 
-void SessionMessageRequester::Complete(Status status, int connection, netBitBuffer* buffer) {
+void SessionMessageRequester::Complete(Status status, int connection, datBitBuffer* buffer) {
     m_status = status;
     if (m_callback.m_function != nullptr) {
         m_callback.m_function(m_callback.m_object, status == kReceived, connection, buffer);
@@ -201,7 +201,7 @@ void SessionMessageRequester::Complete(Status status, int connection, netBitBuff
 
 /** SessionMessageRequester::DispatchMessage @ 0x823C9B18 | size: 0x88 */
 uint32_t SessionMessageRequester::DispatchMessage(void* object, const rage::rlPeerDescriptor* /*from*/,
-                                                  int connection, netBitBuffer* buffer) {
+                                                  int connection, datBitBuffer* buffer) {
     auto* requester = static_cast<SessionMessageRequester*>(object);
     if (buffer->GetMessageType() != static_cast<uint32_t>(requester->m_messageType)) {
         return rage::kMessageIgnored;

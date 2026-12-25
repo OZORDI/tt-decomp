@@ -17,12 +17,14 @@ namespace xact {
 enum PlayEventSlot : uint32_t {
     kPlayEventIsPrepared     = 0x14,
     kPlayEventHasStarted     = 0x18,
+    kPlayEventForgetWaveInstance = 0x1C,
+    kPlayEventOnWaveLooped   = 0x20,
     kPlayEventSetNotifyOnLoop = 0x24,
     kPlayEventGetTimeToLoopEnd = 0x28,
     kPlayEventIsBusy         = 0x2C,
     kPlayEventGetLoopCount   = 0x30,
     kPlayEventGetWaveBank    = 0x34,
-    kPlayEventGetWaveEntry   = 0x38,
+    kPlayEventGetWaveInstance = 0x38,
     kPlayEventStop           = 0x3C,
     kPlayEventSetVolume      = 0x40,
     kPlayEventSetReverbSend  = 0x44,
@@ -30,10 +32,16 @@ enum PlayEventSlot : uint32_t {
     kPlayEventSetChannelMap  = 0x4C,
     kPlayEventSetChannelVolumes = 0x50,
     kPlayEventPause          = 0x54,
+    kPlayEventGetVariation   = 0x58,
+    kPlayEventVary           = 0x5C,
+    kPlayEventBeforeNextWave = 0x60,
+    kPlayEventSetWaveInstance = 0x64,
+    kPlayEventChooseNextWave = 0x68,
     kPlayEventGetStartTick   = 0x6C,
     kPlayEventGetReleaseTick = 0x70,
     kPlayEventSetChannelMatrix = 0x74,
     kPlayEventUpdateChannelMatrix = 0x78,
+    kPlayEventContinueWith   = 0x7C,  // only for events that choose among several waves
 };
 
 struct WaveEventLink {
@@ -159,6 +167,7 @@ struct WaveBuffer {
     Result      Allocate(uint32_t size, bool isLoop);     // @ 0x8245BFC0
 };
 static_assert(sizeof(WaveBuffer) == 0x8C, "WaveBuffer is overlaid on guest memory");
+constexpr uint32_t kWavePacketSize = 0x58;  // the part for the voice
 
 // First piece of a streamed wave, shared by all instances of it.
 struct LoopBuffer {
@@ -183,24 +192,65 @@ enum WaveBankSlot : uint32_t {
     kSlotOnFileRead    = 0x4C,
 };
 
+// Where a wave that is being played stands.
+enum WaveState : int32_t {
+    kWavePreparing = 1,
+    kWavePrepared  = 2,
+    kWavePlaying   = 3,
+    kWaveStopping  = 4,
+    kWaveStopped   = 5,
+};
+
 // One wave being played from a bank: list node of WaveBank::m_preparedWaves.
-// The base part is 0x44 bytes; the rest belongs to streaming banks.
-struct WaveInstance {
+struct WaveInstanceBase {
     ListNode                 m_link;             // +0x00
     uint32_t                 m_observer;         // +0x0C  told when the wave bank is destroyed
     int32_t                  m_isStoppingImmediately;  // +0x10
     GuestPtr<Engine>         m_pEngine;          // +0x14
-    uint8_t                  m_flags;            // +0x18
+    uint8_t                  m_flags;            // +0x18  see kWave*
     GuestPtr<WaveBank>       m_pBank;            // +0x1C
-    int32_t                  m_state;            // +0x20
+    int32_t                  m_state;            // +0x20  WaveState
     GuestPtr<struct Voice>   m_pVoice;           // +0x24  see xdk/xact/xact_voice.hpp
     GuestPtr<ScheduledEvent> m_pPlayEvent;       // +0x28
     uint16_t                 m_waveIndex;        // +0x2C
     int32_t                  m_hasEnded;         // +0x30  set by interrupt code after the last packet
     int32_t                  m_hasLooped;        // +0x34  set by interrupt code at the end of a loop
     uint8_t                  m_loopCount;        // +0x38
-    GuestPtr<void>           m_pNextWave;        // +0x3C
-    int32_t                  m_hasStartedReading;  // +0x40  streaming only
+    GuestPtr<ListNode>       m_pNextWave;        // +0x3C  the wave instance that follows without a gap
+    int32_t                  m_hasData;          // +0x40  the voice has a packet, or the reading has begun
+
+    struct WaveInstance* ConstructBase(Engine* engine, WaveBank* bank, uint16_t waveIndex,
+                                       ScheduledEvent* playEvent);  // @ 0x8244A970
+    void ReleasePlayEvent();                                       // @ 0x8244A670
+    void Detach();                                                 // @ 0x8244AE38
+    void DestroyBase();                                            // @ 0x8244AF18
+    WaveInstance* DeleteBase(uint32_t flags);                      // @ 0x8244AF78
+    void UpdateBase();                                             // @ 0x8244ACD8
+    Result Pause(int32_t isPaused);                                // @ 0x8244A578
+    void CheckEnd();                                               // @ 0x8244AAE8
+    void SetState(int32_t state);                                  // @ 0x8244AA58
+    void PostNotification(NotificationType type);                  // @ 0x8244A6C8
+    void SetVoice(struct Voice* voice);                            // @ 0x8244A4F8
+    void CountLoop();                                              // @ 0x8244A380
+    void SetVolume(float volume);                                  // @ 0x8244A3F0
+    void SetReverbSend(float volume);                              // @ 0x8244A410
+    void SetPitch(float pitch);                                    // @ 0x8244A458
+    void SetChannelMatrix(ChannelMatrix* matrix);                  // @ 0x8244A478
+    void UpdateChannelMatrix(ChannelMatrix* matrix);               // @ 0x8244A498
+    void SetChannelMap(ChannelVolumes* map);                       // @ 0x8244A4B8
+    void SetChannelVolumes(ChannelVolumes* volumes);               // @ 0x8244A4D8
+};
+static_assert(sizeof(WaveInstanceBase) == 0x44, "WaveInstanceBase is overlaid on guest memory");
+constexpr uint8_t kWaveStarted         = 0x02;  // in WaveInstanceBase::m_flags
+constexpr uint8_t kWaveDetached        = 0x04;
+constexpr uint8_t kWaveNeedsNextWave   = 0x08;
+constexpr uint8_t kWaveReleased        = 0x10;
+constexpr uint8_t kWaveChoosesNextWave = 0x20;  // each loop is a wave of its own
+constexpr uint8_t kWaveStreamEnded     = 0x40;  // the voice knows its last packet
+constexpr uint8_t kWavePaused          = 0x80;
+
+// One wave that is read while it plays.
+struct WaveInstance : WaveInstanceBase {
     GuestPtr<WaveBuffer>     m_pBuffers[2];      // +0x44
     GuestPtr<WaveBuffer>     m_pLoopBuffer;      // +0x4C
     GuestPtr<WaveBuffer>     m_pLastBuffer;      // +0x50  handed to the voice last
@@ -208,20 +258,41 @@ struct WaveInstance {
     GuestPtr<WaveBuffer>     m_pReadBuffer;      // +0x58  the next one to fill
     GuestPtr<WaveBuffer>     m_pPlayBuffer;      // +0x5C  the next one to play
     int32_t                  m_loopPacketState;  // +0x60  0 free, 2 handed to the voice
-    uint32_t                 m_loopPacketContext[3];  // +0x64  the voice gives it back; [1] is the address of m_loopPacketState
+    uint32_t                 m_loopPacketContext[3];  // +0x64  PacketContext with the address of m_loopPacketState
     uint32_t                 m_loopPacket[22];   // +0x70
     uint32_t                 m_endOffset;        // +0xC8
     uint32_t                 m_loopStart;        // +0xCC
     uint32_t                 m_readEnd;          // +0xD0
     uint8_t                  m_streamFlags;      // +0xD4  the low five bits are not initialised
 
-    WaveInstance* ConstructBase(Engine* engine, WaveBank* bank, uint16_t waveIndex,
-                                ScheduledEvent* playEvent);        // @ 0x8244A970
     WaveInstance* ConstructStreaming(Engine* engine, WaveBank* bank, uint16_t waveIndex,
                                      ScheduledEvent* playEvent);   // @ 0x8245C078
-    void ReleasePlayEvent();                                       // @ 0x8244A670
 };
 static_assert(sizeof(WaveInstance) == 0xD8, "WaveInstance is overlaid on guest memory");
+
+// Handed to the voice with a packet and given back when it has been played.
+struct PacketContext {
+    GuestPtr<WaveInstanceBase> m_pWaveInstance;  // +0x00
+    GuestPtr<int32_t>          m_pState;         // +0x04  set to 0 at the end of the packet; can be null
+    int32_t                    m_isLast;         // +0x08
+};
+
+// One wave that lies in memory as a whole.
+struct MemoryWaveInstance : WaveInstanceBase {
+    PacketContext m_contexts[2];  // +0x44  the second one for the loop when the wave starts in the middle of it
+
+    MemoryWaveInstance* Construct(Engine* engine, WaveBank* bank, uint16_t waveIndex, ScheduledEvent* playEvent);  // @ 0x8245B570
+
+    // Virtual functions, with their places in the table at 0x820054C0.
+    MemoryWaveInstance* Delete(uint32_t flags);                                    // [0] @ 0x8245B5E0
+    Result  Prepare(uint8_t loopCount, int32_t choosesNextWave, uint32_t startMs);  // [1] @ 0x8245BA50
+    Result  Play();                                                                // [2] @ 0x8245B6F8
+    Result  Stop(uint32_t atLoopEnd);                                              // [3] @ 0x8245B7D0
+    void    Update();                                                              // [6] @ 0x8245B650
+    int32_t GetLoopEndMs();                                                        // [7] @ 0x8245B8B8
+    int32_t GetDurationMs();                                                       // [8] @ 0x8245B998
+};
+static_assert(sizeof(MemoryWaveInstance) == 0x5C, "MemoryWaveInstance is overlaid on guest memory");
 
 struct WaveBank {
     uint32_t         m_vtable;          // +0x00
@@ -253,12 +324,18 @@ struct WaveBank {
     Result GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loopMs);  // @ 0x82455F40
     void   GetWaveFormat(uint16_t index, uint32_t* format);            // @ 0x82455C10
     void   DestroyBase();                                              // @ 0x82456138
+    WaveBank* ConstructBase(Engine* engine);                           // @ 0x82456090
+    Result Destroy();                                                  // @ 0x82455DC0
+    Result GetState(uint32_t* state);                                  // @ 0x82455D50
+    void   CheckWaveEnds();                                            // @ 0x82456030
+    Result PrepareMemoryWave(uint16_t index, ScheduledEvent* playEvent, GuestPtr<MemoryWaveInstance>* result);  // @ 0x82457E58
 
 private:
     uint32_t GetStreamBufferSize(const WaveEntry& entry);
 };
 static_assert(offsetof(WaveBank, m_loopBuffers) == 0x124, "WaveBank is overlaid on guest memory");
 
+void      WaveInstanceObserver_OnBankDestroyed(void* observer, void* source);  // @ 0x8244AA30
 void      WaveBankObservable_Attach(void* observable, void* observer);     // @ 0x824514E8
 void      WaveBankObservable_Detach(void* observable, void* observer);     // @ 0x824513D0
 void      DestroyMemoryWaveBank(WaveBank* bank);                           // @ 0x82457DA8

@@ -6,13 +6,13 @@
 
 #include "rage/animation/anim_math.hpp"
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 
-void grcInvert(cmMatrix34& result, const cmMatrix34& matrix) {
+void grcInvert(Matrix34& result, const Matrix34& matrix) {
     Matrix_Invert(&result.m_aRows[0].x, &matrix.m_aRows[0].x);
 }
 
-void grcInvert(cmMatrix34& matrix) {
+void grcInvert(Matrix34& matrix) {
     Matrix_InvertInPlace(&matrix.m_aRows[0].x);
 }
 
