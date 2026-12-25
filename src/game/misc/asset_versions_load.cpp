@@ -8,9 +8,9 @@
 #include <cstring>
 
 #include "game/data/xml_tree.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
 extern "C" int snprintf(char* text, size_t size, const char* format, ...);
 
 int32_t g_ambientCharVersion = 0;       // @ 0x82606500  "CharAmbient"
@@ -72,7 +72,7 @@ void UseCharacterVersions(const assetVersionsChar& versions) {
 }  // namespace
 
 /**
- * LoadAssetVersions @ 0x822284A8 | size: 0x420 (was rage_84A8)
+ * LoadAssetVersions @ 0x822284A8 | size: 0x420
  *
  * The functions that create the nodes are 0x822280A0, 0x82228250 and 0x82228420, copies of CreateXmlNode.
  */

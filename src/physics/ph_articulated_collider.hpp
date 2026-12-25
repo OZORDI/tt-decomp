@@ -34,7 +34,7 @@ template <class T> struct phGuestArray {
 struct phArticulatedCollider : phCollider {
     uint32_t             m_pBody;             // +0x1D0  phArticulatedBody
     uint8_t              m_dofsAreValid;      // +0x1D4  set by UpdateDofs, for one step
-    uint8_t              _pad1D5[3];          // +0x1D5
+    uint8_t              m_paddingAfterDofsAreValid[3];  // +0x1D5
     int32_t              m_dofCount;          // +0x1D8
     phGuestArray<int32_t> m_dofJoint;         // +0x1DC  for each degree of freedom
     phGuestArray<int32_t> m_dofIndex;         // +0x1E4  within the joint
@@ -45,7 +45,7 @@ struct phArticulatedCollider : phCollider {
     phGuestArray<int32_t> m_selfCollisionA;   // +0x304  pairs of components that can hit each other, ended by -1
     phGuestArray<int32_t> m_selfCollisionB;   // +0x30C
     uint8_t              m_hasSelfCollision;  // +0x314
-    uint8_t              _pad315[3];          // +0x315
+    uint8_t              m_paddingAfterHasSelfCollision[3];  // +0x315
 
     phArticulatedBody* Body() const { return phGuestPtr<phArticulatedBody>(m_pBody); }
 

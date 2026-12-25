@@ -30,10 +30,10 @@ public:
         AnimClip* m_pClip;                      // +0x00
         int32_t   m_boneCount = 0;              // +0x04
         int32_t*  m_pBones = nullptr;           // +0x08
-        bool      m_unk0C = false;              // +0x0C
+        bool      m_reservedFlag = false;       // +0x0C  purpose unknown
         bool      m_bIsForRootsOnly = false;    // +0x0D  "rootsonly"
         char*     m_pName = nullptr;            // +0x10
-        float     m_unk14 = 0.0f;               // +0x14
+        float     m_reservedAfterName = 0.0f;   // +0x14  purpose unknown
         float     m_time = 0.0f;                // +0x18  where the clip is shown
     };
 
@@ -41,10 +41,10 @@ public:
     struct CrowdSlot {
         CrowdSlot();                               // inlined
 
-        bool             m_unk00 = false;          // +0x00
+        bool             m_reservedAtStart = false;  // +0x00  purpose unknown
         bool             m_isVisible = false;      // +0x01  in the frame that is being drawn
         bool             m_isTaken = true;         // +0x02  by a spectator
-        float            m_unk04;                  // +0x04  random, from 0 to 3
+        float            m_randomValue;            // +0x04  random, from 0 to 3
         rage::cmMatrix34 m_matrix;                 // +0x10  the w of the first row is random, see LoadLocator
         CrowdSlot*       m_pNext = nullptr;        // +0x50
     };

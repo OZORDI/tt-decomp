@@ -7,23 +7,17 @@
 
 #include "physics/ph_heap.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 
 #include <math.h>
-
-extern "C" void rage_DebugLog(const char* format, ...);  // debug print, empty in this build @ 0x8240E6D0
 
 namespace rage {
 
 // ── Bone lists ──────────────────────────────────────────────────────────────
 
-/**
- * crIKBoneList::Allocate @ 0x821379C8 | size: 0x94
- *
- * The original constructs each pointer with 0x82121B00, which sets it to null
- * unless the object is part of a resource that is being loaded.
- */
+/** crIKBoneList::Allocate @ 0x821379C8 | size: 0x94. The constructor of the pointers sets them to null. */
 void crIKBoneList::Allocate(uint16_t capacity) {
-    m_bones = capacity != 0 ? new AnimBone*[capacity]() : nullptr;
+    m_bones = capacity != 0 ? new ResourcePointer<AnimBone>[capacity] : nullptr;
     m_capacity = capacity;
 }
 

@@ -8,9 +8,9 @@
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0  debug log, empty in this build
 extern sysParam PARAM_hdr;                                // @ 0x825CA554
 
 struct D3DRECT {

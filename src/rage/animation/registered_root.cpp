@@ -8,11 +8,11 @@
 #include "anim_frame.hpp"
 #include "anim_math.hpp"
 #include "motion_clip.hpp"
+#include "rage/debug_log.h"
 
 #include <cmath>
 #include <cstring>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 extern void ph_BuildRotationMatrixY(void* matrix, float angle);  // @ 0x820C3F98
 
 namespace rage {

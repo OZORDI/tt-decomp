@@ -30,7 +30,7 @@ int32_t GetLastError(void)
 }
 
 /**
- * Crt_SetLastNtError @ 0x8242BF10 | size: 0x4 (was game_CrtFatalExit_thunk) (body at 0x8242C330)
+ * Crt_SetLastNtError @ 0x8242BF10 | size: 0x4 (body at 0x8242C330)
  *
  * Records a kernel status as the thread's last error. Callers go on to return
  * an error themselves.
@@ -68,7 +68,7 @@ void* XPhysicalAlloc(uint32_t size, int32_t physicalAddress,
     return memory;
 }
 
-/** XPhysicalFree @ 0x82566B58 | size: 0x10 (was rage_FreePhysicalMemory) */
+/** XPhysicalFree @ 0x82566B58 | size: 0x10 */
 void XPhysicalFree(void* memory)
 {
     MmFreePhysicalMemory(0, memory);

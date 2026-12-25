@@ -3,14 +3,13 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/string_table.hpp"
 
 #include <cstring>
 
 #include "rage/fiAssetManager.hpp"
 #include "rage/font_tex.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 rage::txtStringTable g_stringTable;                     // @ 0x82715FA0
 

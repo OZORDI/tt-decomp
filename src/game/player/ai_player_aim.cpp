@@ -10,7 +10,7 @@
 
 using namespace pongGuest;
 
-/** aiPlayer::SetMeterUse @ 0x821A0CA8 | size: 0x268 (was pongPlayer_0CA8_g). Whether the next shot uses the focus meter. */
+/** aiPlayer::SetMeterUse @ 0x821A0CA8 | size: 0x268. Whether the next shot uses the focus meter. */
 void aiPlayer::SetMeterUse(bool isWanted) {
     uint8_t& isFocusShot = ShotEntry(m_pPlayer->m_inputSlotIdx)->m_isFocusShot;
     if (!isWanted) {
@@ -33,7 +33,7 @@ void aiPlayer::SetMeterUse(bool isWanted) {
 }
 
 /**
- * aiPlayer::GetSideAwayFromOpponent @ 0x821A0F10 | size: 0xB8 (was pongPlayer_0F10_g)
+ * aiPlayer::GetSideAwayFromOpponent @ 0x821A0F10 | size: 0xB8
  *
  * -1 when the opponent is at or above X = 0, else 1. Leaves the output alone
  * while the opponent is inside the dead zone.
@@ -46,7 +46,7 @@ void aiPlayer::GetSideAwayFromOpponent(float* outX, float deadZone) const {
 }
 
 /**
- * aiPlayer::SetSideSpin @ 0x821A0FC8 | size: 0xF8 (was pongPlayer_0FC8_g)
+ * aiPlayer::SetSideSpin @ 0x821A0FC8 | size: 0xF8
  *
  * Spin to the side that the shot is aimed at. The sides are swapped at the far
  * end and with pongMatchConfig +5.
@@ -65,7 +65,7 @@ void aiPlayer::SetSideSpin(float aimX) {
         m_pSpin->m_useNegativeX = 1;
 }
 
-/** aiPlayer::PlanSpinShot @ 0x821A10C0 | size: 0x148 (was pongPlayer_10C0_g). Aims away from the opponent, with side spin. */
+/** aiPlayer::PlanSpinShot @ 0x821A10C0 | size: 0x148. Aims away from the opponent, with side spin. */
 void aiPlayer::PlanSpinShot(float* aimX) {
     GetSideAwayFromOpponent(aimX, 0.0f);
     SetSideSpin(*aimX);
@@ -81,7 +81,7 @@ void aiPlayer::PlanSpinShot(float* aimX) {
 }
 
 /**
- * aiPlayer::PlanShortShot @ 0x821A1208 | size: 0x120 (was pongPlayer_1208_g)
+ * aiPlayer::PlanShortShot @ 0x821A1208 | size: 0x120
  *
  * Aims at the net after a slow ball that came near the player, or a high one.
  */
@@ -99,7 +99,7 @@ void aiPlayer::PlanShortShot(float* aimY) {
     *aimY = -1.0f;
 }
 
-/** aiPlayer::PlanShot @ 0x821A1328 | size: 0x138 (was pongPlayer_1328_g) */
+/** aiPlayer::PlanShot @ 0x821A1328 | size: 0x138 */
 void aiPlayer::PlanShot() {
     if (m_isShotChosen && !IsBehindOrLevel())
         return;
@@ -113,7 +113,7 @@ void aiPlayer::PlanShot() {
     m_isShotPlanned = 1;
 }
 
-/** aiPlayer::PlanKillShot @ 0x821A2858 | size: 0x110 (was pongPlayer_2858_g) */
+/** aiPlayer::PlanKillShot @ 0x821A2858 | size: 0x110 */
 void aiPlayer::PlanKillShot(float* aimX) {
     const float random = NextRandomFraction();
     const bool isWide = random <= m_wideFactor * AiData()->GetAttackWide();
@@ -131,7 +131,7 @@ void aiPlayer::PlanKillShot(float* aimX) {
 }
 
 /**
- * aiPlayer::SetAim @ 0x821A3BC0 | size: 0x110 (was pongPlayer_3BC0_g)
+ * aiPlayer::SetAim @ 0x821A3BC0 | size: 0x110
  *
  * The directions are numbered clockwise: 1 far, 3 right, 5 near, 7 left; 0 is
  * none. X counts from the near end of the table.
@@ -164,7 +164,7 @@ void aiPlayer::SetAim(float x, float y) {
 }
 
 /**
- * aiPlayer::GetRandomAim @ 0x821A3CD0 | size: 0x150 (was pongPlayer_3CD0_g)
+ * aiPlayer::GetRandomAim @ 0x821A3CD0 | size: 0x150
  *
  * 0, 1 or -1 on both axes with the same chances; the first two random numbers
  * are not used.
@@ -183,7 +183,7 @@ void aiPlayer::GetRandomAim(float* outX, float* outY) const {
     *outY = choose(randomY);
 }
 
-/** aiPlayer::MixUpAim @ 0x821A4870 | size: 0x178 (was pongPlayer_4870_g) */
+/** aiPlayer::MixUpAim @ 0x821A4870 | size: 0x178 */
 void aiPlayer::MixUpAim() {
     float x = m_aimX;
     float y = m_aimY;
@@ -203,7 +203,7 @@ void aiPlayer::MixUpAim() {
 }
 
 /**
- * aiPlayer::CorrectAim @ 0x821A5078 | size: 0x2B0 (was pongPlayer_5078_g)
+ * aiPlayer::CorrectAim @ 0x821A5078 | size: 0x2B0
  *
  * During the swing the target moves with the stick. The computer lets go near
  * the edge of the table, and pushes back when the target is beyond it.
@@ -261,7 +261,7 @@ void aiPlayer::CorrectAim() {
 }
 
 /**
- * aiSpin::Choose @ 0x821A66A8 | size: 0x218 (was pongPlayer_66A8_g)
+ * aiSpin::Choose @ 0x821A66A8 | size: 0x218
  *
  * Without a wish, one direction by chance. At most one of the two directions of
  * each axis is used.

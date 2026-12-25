@@ -110,7 +110,7 @@ char    g_characterVersionNames[kMaxCharacterVersions][kCharacterVersionNameSize
 int32_t g_characterVersions[kMaxCharacterVersions][2];
 int32_t g_characterVersionCount = 0;
 
-/** assetVersions_GetCharacterVersion @ 0x822288C8 | size: 0xC4 (was game_88C8) */
+/** assetVersions_GetCharacterVersion @ 0x822288C8 | size: 0xC4 */
 int32_t assetVersions_GetCharacterVersion(const char* modelName, int32_t levelOfDetail) {
     for (int i = 0; i < g_characterVersionCount; ++i) {
         if (std::strcmp(g_characterVersionNames[i], modelName) == 0) {

@@ -7,13 +7,14 @@
  */
 
 #include "cm_cam_actions.hpp"
+#include "rage/math/refined_estimate.hpp"
+
+#include "rage/debug_log.h"
 
 #include <cmath>
 
 using rage::cmMatrix34;
 using rage::cmVec4;
-
-extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 
 static constexpr float kPi     = 3.1415927f;
 static constexpr float kHalfPi = 1.5707964f;
@@ -65,11 +66,10 @@ void ph_BuildRotationMatrixY(void* outMatrix, float angle);                     
 
 static phMat44* AsPhysicsMatrix(cmMatrix34& matrix) { return reinterpret_cast<phMat44*>(&matrix); }
 
-static float Length(const cmVec4& v) { return std::sqrt(cmDot3(v, v)); }
+static float Length(const cmVec4& v) { return rage::RefinedLength(cmDot3(v, v)); }
 
 static cmVec4 Normalize(const cmVec4& v) {
-    const float length = Length(v);
-    return length != 0.0f ? v * (1.0f / length) : cmVec4{};
+    return v * rage::RefinedInverseRoot(cmDot3(v, v));
 }
 
 static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
@@ -107,8 +107,8 @@ struct LookAtAngles {
  * Angles that face from one point to another. The up vector is only used for the
  * roll, which is zero without it.
  */
-static void GetLookAtAngles(const cmVec4& from, const cmVec4& to, LookAtAngles& angles, bool hasRoll = false,
-                            const cmVec4& worldUp = kWorldUp) {
+static void GetLookAtAngles(const cmVec4& from, const cmVec4& to, LookAtAngles& angles, bool hasRoll,
+                            const cmVec4& worldUp) {
     angles.m_yaw = GetYawTo(from, to);  // inlined in the original
 
     cmVec4 flat = to - from;
@@ -382,7 +382,7 @@ static LookAtAngles GetAnglesFromCamera(const cmBlockUpdateData* pSample, const 
         target.z += 0.2f;
     }
     LookAtAngles angles;
-    GetLookAtAngles(position, target, angles);
+    GetLookAtAngles(position, target, angles, false, kWorldUp);
     angles.m_yaw -= ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
     return angles;
 }
@@ -475,7 +475,7 @@ void All_StartBehindPlayer(cmBlockUpdateData* pSample, cmSimpleAction* pAction) 
     pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT));
 
     LookAtAngles angles;
-    GetLookAtAngles(position, target, angles);
+    GetLookAtAngles(position, target, angles, false, kWorldUp);
     WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_TILT, angles.m_pitch);
     WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, 0.0f);
     WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, angles.m_roll);
@@ -509,7 +509,7 @@ void All_TwoPointAlignment(cmBlockUpdateData* pSample, cmSimpleAction* pAction) 
     const cmVec4 line = RotateAboutAxis(toFar, side, -pitch);
     const cmVec4 position = nearPoint + Normalize(line) * distance;
     LookAtAngles angles;
-    GetLookAtAngles(position, nearPoint + line, angles);
+    GetLookAtAngles(position, nearPoint + line, angles, false, kWorldUp);
 
     pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_FOCUS_DISTANCE) | CamSlotBit(CAM_SLOT_FOCUS_EDGE) |
                                     CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT));

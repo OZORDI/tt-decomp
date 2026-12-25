@@ -4,13 +4,11 @@
  */
 
 #include "gd_hit_tuning.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
 #include <cmath>
 #include <cstring>
-
-
-extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 /** Of the hit zones, in the order of xmlNodeStructHitZone. */
 static const char* const kHitZoneNames[gdBallFudgeMgr::kHitZoneCount] = {    // @ 0x825C7620
@@ -31,7 +29,7 @@ void gdBallFudgeData::RegisterFields() {
 }
 
 /**
- * gdBallFudgeMgr::Load @ 0x821D9D90 | size: 0x278 (was atSingleton_9D90_g)
+ * gdBallFudgeMgr::Load @ 0x821D9D90 | size: 0x278
  *
  * The children of an element are the hit zones it is for; only their names count.
  */

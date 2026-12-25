@@ -30,7 +30,7 @@ enum {
 };
 
 /**
- * sysMemAllocator_DestroyMainHeap @ 0x825836E8 (was xe_get_thread_ctx_36E8) | size: 0x0C
+ * sysMemAllocator_DestroyMainHeap @ 0x825836E8 | size: 0x0C
  *
  * atexit handler that destroys the main heap.
  */

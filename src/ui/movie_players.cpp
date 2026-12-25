@@ -19,6 +19,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/debug_log.h"
 #include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -31,7 +32,6 @@ extern float g_movieBlur;                   // @ 0x82606620
 extern uint8_t g_isMovieOpen;                   // @ 0x8260660F
 extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);      // @ 0x822E3B38
 extern void grcViewport_Apply();                // @ 0x82152E30
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 // ── Libraries ────────────────────────────────────────────────────────────────
 

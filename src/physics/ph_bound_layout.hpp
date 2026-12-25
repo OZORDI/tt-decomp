@@ -72,7 +72,7 @@ inline phVec4 phScale(const phVec4& a, const phVec4& b) {
     return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
 }
 
-/** Scales x, y and z and clears w, as the vector reciprocal code does. */
+/** Scales x, y and z and clears w. */
 inline phVec4 phScale3(const phVec4& v, float s) {
     return {v.x * s, v.y * s, v.z * s, 0.0f};
 }
@@ -81,27 +81,75 @@ inline phVec4 phSplat(float s) {
     return {s, s, s, s};
 }
 
-inline float phDot3(const phVec4& a, const phVec4& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
+/** base + v * s, rounded once, as the vector unit does it. */
+inline phVec4 phAddScaled(const phVec4& base, const phVec4& v, float s) {
+    return {fmaf(v.x, s, base.x), fmaf(v.y, s, base.y), fmaf(v.z, s, base.z), fmaf(v.w, s, base.w)};
 }
 
-/** The vector unit computes w with the others, which leaves 0 unless w is out of range. */
+/** base - v * s, rounded once. */
+inline phVec4 phSubtractScaled(const phVec4& base, const phVec4& v, float s) {
+    return {-fmaf(v.x, s, -base.x), -fmaf(v.y, s, -base.y), -fmaf(v.z, s, -base.z), -fmaf(v.w, s, -base.w)};
+}
+
+/** The vector unit rounds the sum of the three products only once. */
+inline float phDot3(const phVec4& a, const phVec4& b) {
+    return static_cast<float>(static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y +
+                              static_cast<double>(a.z) * b.z);
+}
+
+/** a * b - c * d as the vector unit computes it: only the first product is rounded. */
+inline float phSubtractProducts(float a, float b, float c, float d) {
+    return -fmaf(c, d, -(a * b));
+}
+
+/** The vector unit computes w with the others, which leaves the rounding error of a.w * b.w there. */
 inline phVec4 phCross3(const phVec4& a, const phVec4& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a.w * b.w - a.w * b.w};
+    return {phSubtractProducts(a.y, b.z, a.z, b.y), phSubtractProducts(a.z, b.x, a.x, b.z),
+            phSubtractProducts(a.x, b.y, a.y, b.x), phSubtractProducts(a.w, b.w, a.w, b.w)};
+}
+
+/** The cross product where the original uses scalar code, which rounds the second product instead. w is 0. */
+inline phVec4 phCross3Scalar(const phVec4& a, const phVec4& b) {
+    return {fmaf(a.y, b.z, -(a.z * b.y)), fmaf(a.z, b.x, -(a.x * b.z)), fmaf(a.x, b.y, -(a.y * b.x)), 0.0f};
 }
 
 /**
- * v / |v|, all four lanes scaled by the 3D length. A zero vector stays zero.
- * As in the original, an estimate of 1 / |v| gets one Newton step in x, y and z:
- * if the squared length is out of range, the result is not a number.
+ * v / divisor as the vector code computes it: the estimate of the reciprocal gets one step of Newton's method. By that
+ * a divisor of 0 gives not-a-number. In w the constant 1 is missing, which leaves a rounding error times v.w.
  */
+inline phVec4 phDivide3(const phVec4& v, float divisor) {
+    const float estimate = 1.0f / divisor;
+    const float reciprocal = fmaf(estimate, -fmaf(estimate, divisor, -1.0f), estimate);
+    return phScale(v, {reciprocal, reciprocal, reciprocal, fmaf(estimate, -(estimate * divisor), estimate)});
+}
+
+/** 1 / sqrt(value) rounded once, for the estimate of the vector unit. The console's own has fewer correct bits. */
+inline float phEstimateReciprocalRoot(float value) {
+    return static_cast<float>(1.0 / sqrt(static_cast<double>(value)));
+}
+
+/**
+ * 1 / sqrt(lengthSq) as the vector code computes it, or 0 for 0: an estimate gets one step of Newton's method, whose
+ * products are not rounded before they are added. If lengthSq is out of range, the result is not a number.
+ */
+inline float phReciprocalLength(float lengthSq) {
+    const float estimate = lengthSq == 0.0f ? 0.0f : phEstimateReciprocalRoot(lengthSq);
+    const float error = -fmaf(lengthSq, estimate * estimate, -1.0f);
+    return fmaf(error, 0.5f * estimate, estimate);
+}
+
+/** The length for its square, as the vector code computes it. */
+inline float phLengthFromSquare(float lengthSq) {
+    return lengthSq * phReciprocalLength(lengthSq);
+}
+
+/** v / |v|, all four lanes scaled by the 3D length. A zero vector stays zero. */
 inline phVec4 phNormalize3(const phVec4& v) {
-    const phVec4 one = {1.0f, 1.0f, 1.0f, 0.0f};   // @ 0x825CB7C0
-    const phVec4 half = {0.5f, 0.5f, 0.5f, 0.0f};  // @ 0x825CB7D0
     const float lengthSq = phDot3(v, v);
-    const float estimate = lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq);
-    const phVec4 error = one - phSplat(lengthSq * (estimate * estimate));
-    return phScale(v, phScale(error, half * estimate) + phSplat(estimate));
+    const float scale = phReciprocalLength(lengthSq);
+    // The constants 0x825CB7C0 and 0x825CB7D0 have 0 as w, so the estimate stays as it is there.
+    const float estimate = lengthSq == 0.0f ? 0.0f : phEstimateReciprocalRoot(lengthSq);
+    return phScale(v, {scale, scale, scale, fmaf(-(lengthSq * (estimate * estimate)), 0.0f, estimate)});
 }
 
 /** v . (x, y, z) + w. The vector unit rounds such a sum only once, at the end. */
@@ -175,19 +223,19 @@ struct phSegment {
 /** One hit written by the segment tests (virtual slot 19). */
 struct phSegmentHit {
     uint32_t m_pInstance;      // +0x00  phInst, set by the tests of the level; else 0
-    uint8_t  m_pad04[12];      // +0x04
+    uint8_t  m_paddingAfterInstance[12];      // +0x04
     phVec4   m_position;       // +0x10
     phVec4   m_normal;         // +0x20
     float    m_t;              // +0x30  0 at the segment start, 1 at its end
     float    m_depth;          // +0x34  how far the segment end lies behind the surface
     uint32_t m_materialId;     // +0x38
-    int32_t  m_unk3C;          // +0x3C  set to -1
+    int32_t  m_reservedAfterMaterial;  // +0x3C  set to -1, purpose unknown
     uint16_t m_part;           // +0x40  polygon, edge or vertex; for a capsule 0 = -y cap, 1 = +y cap, 2 = side
     uint16_t m_feature;        // +0x42  phPolygonFeature; 2 for a sphere or capsule
     uint8_t  m_startsOutside;  // +0x44  1 if the probe started outside the surface
-    uint8_t  m_unk45;          // +0x45
+    uint8_t  m_paddingAfterStartsOutside;          // +0x45
     uint16_t m_compositePart;  // +0x46  component of a composite, else 0
-    uint8_t  m_pad48[8];       // +0x48
+    uint8_t  m_paddingAfterCompositePart[8];       // +0x48
 };
 PH_CHECK_OFFSET(phSegmentHit, m_t, 0x30);
 PH_CHECK_OFFSET(phSegmentHit, m_compositePart, 0x46);
@@ -200,7 +248,7 @@ inline void phSegmentHit_Reset(phSegmentHit* hit) {
     hit->m_t = 0.0f;
     hit->m_depth = 0.0f;
     hit->m_materialId = 0;
-    hit->m_unk3C = -1;
+    hit->m_reservedAfterMaterial = -1;
     hit->m_part = 0xFFFF;
     hit->m_feature = 0;
     hit->m_startsOutside = 0;
@@ -213,7 +261,7 @@ inline void phSegmentHit_SetCommon(phSegmentHit* hit, float t, float depth, uint
     hit->m_t = t;
     hit->m_depth = depth;
     hit->m_materialId = materialId;
-    hit->m_unk3C = -1;
+    hit->m_reservedAfterMaterial = -1;
     hit->m_part = part;
     hit->m_feature = 2;
     hit->m_startsOutside = startsOutside;
@@ -224,7 +272,7 @@ inline void phSegmentHit_SetCommon(phSegmentHit* hit, float t, float depth, uint
 struct phBoundSegmentQuery {
     int32_t  m_segmentCount;   // +0x00
     uint32_t m_pSegments;      // +0x04  phSegment* []
-    uint8_t  m_pad08[8];       // +0x08
+    uint8_t  m_paddingAfterSegments[8];       // +0x08
     phVec4   m_boundCenter;    // +0x10  world space
     phVec4   m_boxCenter;      // +0x20  of a box around all segments, world space
     phMat44  m_box;            // +0x30  its axes, and half the size of its box in row 3

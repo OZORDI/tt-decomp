@@ -7,9 +7,8 @@
 
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in this build
 
 pongConfig* g_pConfig = nullptr;                            // @ 0x8271A7C4
 

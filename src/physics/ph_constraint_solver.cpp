@@ -53,15 +53,15 @@ bool IsFollowedByOwnRow(int32_t row, const int32_t* rowKind) {
 void phConstraint_SolveFrictionPair(int32_t row, float velocity0, int32_t count, const float* matrixRow, float limit,
                                     const float* solution, const float* residual, float* out0, float* out1) {
     const float* nextRow = matrixRow + count;
-    const float a00 = matrixRow[row];
-    const float a01 = matrixRow[row + 1];
-    const float a10 = nextRow[row];
-    const float a11 = nextRow[row + 1];
+    const float first = matrixRow[row];
+    const float firstToSecond = matrixRow[row + 1];
+    const float secondToFirst = nextRow[row];
+    const float second = nextRow[row + 1];
 
     const float velocity1 = residual[row + 1] + phVec_Dot(row, nextRow, solution);
-    const float invDeterminant = 1.0f / (a11 * a00 - a10 * a01);
-    *out0 = (velocity1 * a01 - a11 * velocity0) * invDeterminant;
-    *out1 = (a10 * velocity0 - velocity1 * a00) * invDeterminant;
+    const float invDeterminant = 1.0f / (second * first - secondToFirst * firstToSecond);
+    *out0 = (velocity1 * firstToSecond - second * velocity0) * invDeterminant;
+    *out1 = (secondToFirst * velocity0 - velocity1 * first) * invDeterminant;
     if (g_phOverRelax != 0) {
         *out0 = OverRelax(*out0, solution[row]);
         *out1 = OverRelax(*out1, solution[row + 1]);

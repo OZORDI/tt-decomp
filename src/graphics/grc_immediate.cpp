@@ -50,7 +50,7 @@ void grcVertex(float x, float y, float z, float normalX, float normalY, float no
     ++state.m_vertexCount;
 }
 
-/** grcSetImmediateColor @ 0x823796B0 | size: 0x98 (was hudFlashBase_96B0_2hr) */
+/** grcSetImmediateColor @ 0x823796B0 | size: 0x98 */
 void grcSetImmediateColor(const float* rgba) {
     const auto toByte = [](float value) { return static_cast<uint32_t>(static_cast<int32_t>(value * 255.0f)) & 0xFF; };
     g_grcImmediateColor = toByte(rgba[3]) << 24 | toByte(rgba[0]) << 16 | toByte(rgba[1]) << 8 | toByte(rgba[2]);

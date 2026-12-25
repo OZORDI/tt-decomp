@@ -11,7 +11,7 @@ extern "C" void sysMemAllocator_InitMainThread();  // makes sure the thread has 
 
 /** Start of the thread-local block. */
 struct phHeapSelection {
-    uint32_t m_unk00;      // +0x00
+    uint32_t m_reservedAtStart;  // +0x00  purpose unknown
     uint32_t m_pCurrent;   // +0x04
     uint32_t m_pBase;      // +0x08
     int32_t  m_depth;      // +0x0C

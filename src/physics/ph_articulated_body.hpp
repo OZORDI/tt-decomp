@@ -20,10 +20,10 @@ namespace rage {
 /** One rigid part. Only the fields that are used here are named. */
 struct phArticulatedLink {
     int32_t         m_responseAxis;      // +0x000  row of m_axisResponse in use
-    uint8_t         _pad004[0x0C];       // +0x004
+    uint8_t         m_paddingAfterResponseAxis[0x0C];  // +0x004
     phSpatialVector m_axisResponse[3];   // +0x010
     float           m_mass;              // +0x070
-    uint8_t         _pad074[0x0C];       // +0x074
+    uint8_t         m_paddingAfterMass[0x0C];  // +0x074
     phVec4          m_angInertia;        // +0x080  about the link's own axes
     phMat44         m_matrix;            // +0x090  axes in columns, row 3 is the position
     phMat44         m_startMatrix;       // +0x0D0  restored by ResetPose
@@ -73,7 +73,7 @@ struct phArticulatedBody {
     uint32_t m_pLinks[32];        // +0x028  phArticulatedLink
     uint32_t m_pJoints[31];       // +0x0A8  phJoint
     int32_t  m_parentLink[31];    // +0x124
-    uint32_t m_unk1A0;            // +0x1A0
+    uint32_t m_reservedAfterParentLinks;  // +0x1A0  purpose unknown
     uint32_t m_responseFlags[32]; // +0x1A4  phResponseFlags, one word for each link
     int32_t  m_impulseLink;       // +0x224  link of the last test impulse, -1: none
     int32_t  m_impulseRoot;       // +0x228  uppermost link reached so far

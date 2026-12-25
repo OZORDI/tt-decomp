@@ -580,7 +580,8 @@ float Quat_GetTwist(const float* quat, const float* axis) {
     twist[2] = back[3] * quat[2] + back[2] * quat[3] + back[0] * quat[1] - back[1] * quat[0];
     twist[3] = back[3] * quat[3] - back[0] * quat[0] - back[1] * quat[1] - back[2] * quat[2];
 
-    const float angle = (float)atan2((double)phDot3(AsVector(twist), AsVector(axis)), (double)twist[3]) * 2.0f;
+    const float sine = fmaf(twist[0], axis[0], fmaf(twist[1], axis[1], twist[2] * axis[2]));
+    const float angle = (float)atan2((double)sine, (double)twist[3]) * 2.0f;
     if (angle > kPi) {
         return angle - kTwoPi;
     }

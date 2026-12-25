@@ -7,7 +7,6 @@
 
 #include "anim_math.hpp"
 
-#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <new>
@@ -30,7 +29,8 @@ void LerpLanes(float* value, const float* target, float weight) {
 }
 
 float ClampWeight(float weight) {
-    return std::min(std::max(weight, 0.0f), 1.0f);
+    weight = weight >= 0.0f ? weight : 0.0f;  // also for a weight that is no number
+    return weight >= 1.0f ? 1.0f : weight;
 }
 
 /** crAnimDofVector3_43D0_wrh @ 0x820C43D0 | size: 0xD0 */
@@ -390,7 +390,7 @@ void AnimDofFloat::AddScaled(const AnimDof* other, float scale) {
 void AnimDofFloat::ReplaceIfLarger(const AnimDof* other, float limit) {
     const float value = other->GetFloat();
     if (value * value > limit * limit) {
-        m_value = value;
+        m_value = other->GetFloat();
     }
 }
 

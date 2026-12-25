@@ -29,22 +29,22 @@ union audEffectParam {
 
 /** Description of a block, filled by xaudGetEffectBlock. */
 struct audEffectBlock {
-    uint8_t  m_unk00;
+    uint8_t  m_reservedAtStart;
     uint8_t  m_channelCount;  // +0x1
-    uint16_t m_unk02;
-    uint32_t m_unk04;
+    uint16_t m_reservedAfterChannelCount;
+    uint32_t m_reservedBeforeSamples;
     float*   m_samples;       // +0x8
 };
 
 struct audEffectInfo {
-    uint8_t  m_unk00;
-    uint16_t m_unk02;         // +0x2
-    uint8_t  m_unk04;         // +0x4
+    uint8_t  m_reservedAtStart;  // purpose unknown
+    uint16_t m_reservedInMiddle;  // +0x2  purpose unknown
+    uint8_t  m_reservedAtEnd;  // +0x4  purpose unknown
 };
 
 /** Creation data; the last two words are used by CPeakMeterEffect only. */
 struct audEffectFormat {
-    uint32_t m_unk00;
+    uint32_t m_reservedAtStart;
     uint32_t m_context;       // +0x4  returned by GetContext
     uint32_t m_channelCount;  // +0x8
     uint32_t m_historyLength; // +0xC  blocks remembered
@@ -92,7 +92,7 @@ struct CPeakMeterEffect : IXAudioEffect {
     float*              m_clipCounts;    // +0x1C  [history][channels]
     float*              m_peaks;         // +0x20
     float*              m_rmsLevels;     // +0x24
-    uint32_t            m_unk28;         // +0x28
+    uint32_t            m_reservedAfterRmsLevels;  // +0x28  purpose unknown
     uint32_t            m_historyFull;   // +0x2C
     audEffectAllocator* m_allocator;     // +0x30
 

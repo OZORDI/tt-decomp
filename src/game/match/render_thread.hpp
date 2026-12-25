@@ -36,11 +36,11 @@ public:
 
     // vtable                                       // +0x00
     bool m_bRunning = false;                        // +0x04
-    bool m_unk05 = false;                           // +0x05
-    bool m_unk06 = true;                            // +0x06
-    bool m_bFree = false;                           // +0x07  see Start (was m_unk07)
+    bool m_reservedAfterRunning = false;            // +0x05  purpose unknown; never read
+    bool m_reservedBeforeFree = true;               // +0x06  purpose unknown; never read
+    bool m_bFree = false;                           // +0x07  see Start
     uint32_t m_stackSize;                           // +0x08  the original always sets 0x50000
-    uint32_t m_unk0C = 0;                           // +0x0C
+    uint32_t m_reservedAfterStackSize = 0;          // +0x0C  purpose unknown; never read
     uint32_t m_threadId = 0;                        // +0x10
     // Events. Each wait for one resets it.
     void* m_hDraw;                                  // +0x14  start with the next frame

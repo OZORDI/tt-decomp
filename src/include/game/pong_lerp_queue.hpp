@@ -64,8 +64,14 @@ struct replayBallSample {
     float   m_time = 0.0f;     // +0x00
     float   m_simulationTime = 0.0f;  // +0x04
     uint8_t m_padding[8];      // +0x08
-    vec3    m_position = {};   // +0x10
-    vec3    m_angularVelocity = {};  // +0x20  taken from the end, not blended
+    vec3    m_position;        // +0x10
+    vec3    m_angularVelocity; // +0x20  taken from the end, not blended
+
+    /** Expanded inline in the original. The fourth lanes of the vectors keep what the memory had. */
+    replayBallSample() {
+        m_position.x = m_position.y = m_position.z = 0.0f;
+        m_angularVelocity.x = m_angularVelocity.y = m_angularVelocity.z = 0.0f;
+    }
 
     /** Copies everything except padding. */
     void CopyFrom(const replayBallSample& source) {

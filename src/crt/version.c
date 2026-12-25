@@ -8,7 +8,7 @@
 
 typedef uint16_t WideChar;   /* UTF-16, two bytes on every host */
 
-int      XexCheckExecutablePrivilege(uint32_t privilege);        /* @ 0x82585DBC (was xe_XexCheckEcutablePrivilege_5DBC) */
+int      XexCheckExecutablePrivilege(uint32_t privilege);        /* @ 0x82585DBC */
 int32_t  ExGetXConfigSetting(uint32_t category, uint32_t setting, void* value,
                              uint32_t valueSize, uint32_t* requiredSize); /* @ 0x82585DAC */
 uint32_t XGetLanguage(void);                                     /* @ 0x82585CFC */
@@ -67,7 +67,7 @@ static const WideChar* const kMessages[] = {
 };
 
 /**
- * CopyMessage @ 0x8242BAC8 | size: 0xA8 (was _locale_lookup)
+ * CopyMessage @ 0x8242BAC8 | size: 0xA8
  *
  * Returns a copy of a message in newly allocated memory, or NULL.
  */
@@ -90,7 +90,7 @@ static WideChar* CopyMessage(uint32_t index)
 }
 
 /**
- * ShowMessage @ 0x8242B9F0 | size: 0xD8 (was _locale_merge)
+ * ShowMessage @ 0x8242B9F0 | size: 0xD8
  *
  * Shows a message box with one button. The original creates an event and waits
  * for the box to close; the host function is called without an overlapped
@@ -103,7 +103,7 @@ static void ShowMessage(const WideChar* text, const WideChar* button, uint32_t f
 }
 
 /**
- * _check_pal50_display @ 0x8242BB70 | size: 0x1A4 (was _check_xdk_version)
+ * _check_pal50_display @ 0x8242BB70 | size: 0x1A4
  *
  * A title may be marked as unable to run at 50 Hz. If this one is, and the
  * console is a PAL one set to 50 Hz, the player is told to change the setting.

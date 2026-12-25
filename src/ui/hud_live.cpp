@@ -28,7 +28,7 @@ enum { kSendNow = 0x40 };
 
 WatchList g_watchList;                      // @ 0x8262F5F8
 
-/** WatchList::Update @ 0x82312320 | size: 0x2F8 (was PongNetExhibitionCoordinator_2320_g) */
+/** WatchList::Update @ 0x82312320 | size: 0x2F8 */
 void WatchList::Update(rage::swfCONTEXT* movie) {
     constexpr uint32_t kMaxSessionGamers = 32;
 
@@ -69,7 +69,7 @@ void WatchList::Update(rage::swfCONTEXT* movie) {
 }
 
 /**
- * WatchList::FindLocalMatch @ 0x82312618 | size: 0xE4 (was SinglesNetworkClient_2618_g)
+ * WatchList::FindLocalMatch @ 0x82312618 | size: 0xE4
  * Position of the local gamer's match in the round, -1 without one.
  */
 int WatchList::FindLocalMatch() const {
@@ -83,7 +83,7 @@ int WatchList::FindLocalMatch() const {
     return -1;
 }
 
-/** pongHUDLive::Update @ 0x82421330 | size: 0x13C (was SinglesNetworkClient_1330_g) */
+/** pongHUDLive::Update @ 0x82421330 | size: 0x13C */
 void pongHUDLive::Update(hudHUD* hud) {
     FlashLock lock(hud);
     m_pMovie = hud->GetFlashContext();
@@ -106,7 +106,7 @@ void pongHUDLive::Update(hudHUD* hud) {
     m_pMovie = nullptr;
 }
 
-/** pongHUDLive::SendResults @ 0x82421470 | size: 0x4E4 (was SinglesNetworkClient_1470_gen) */
+/** pongHUDLive::SendResults @ 0x82421470 | size: 0x4E4 */
 void pongHUDLive::SendResults(int round) {
     const netRoundRobinData* const tournament = GetRoundRobin();
     int mostGames = 1;
@@ -153,7 +153,7 @@ void pongHUDLive::SendResults(int round) {
     m_pMovie->SetInt("maxGame", mostGames - 1);
 }
 
-/** pongHUDLive::UpdateTournament @ 0x82421958 | size: 0x23C (was SinglesNetworkClient_1958_g) */
+/** pongHUDLive::UpdateTournament @ 0x82421958 | size: 0x23C */
 void pongHUDLive::UpdateTournament() {
     const rage::swfVALUE* const areResultsShown = m_pMovie->FindVariable("showOnlineTourneyResults");
     const int32_t page = areResultsShown != nullptr ? areResultsShown->ToInt() : 0;

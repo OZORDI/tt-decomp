@@ -6,6 +6,7 @@
 #include "miniheap.hpp"
 
 #include "platform/host_address.h"
+#include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
 
 rage::miniheapState g_miniheap = {};           // @ 0x82602808
@@ -20,8 +21,6 @@ static void Free(rageAllocator*, void*) {}
 static const rageAllocatorVtable s_functions = {nullptr, Allocate, Free};
 rageAllocator g_miniheapAllocator[1] = {{&s_functions}};
 #endif
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, no-op in the shipped game
 
 namespace rage {
 

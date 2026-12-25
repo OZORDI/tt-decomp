@@ -27,7 +27,7 @@
 
 #include <cstdint>
 
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
+#include "rage/debug_log.h"
 
 namespace rage {
 
@@ -61,6 +61,7 @@ template <class Element, class Key, MapLink<Element, Key> Element::*Link, class 
 class IntrusiveMap {
 public:
     IntrusiveMap() : m_isBalanced(true), m_allowsDuplicates(false) {}
+    ~IntrusiveMap() { Clear(); }                    // the code of Clear(), e.g. 0x823ECE28
 
     /** Leaves the elements linked to each other. */
     void Forget() {

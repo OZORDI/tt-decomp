@@ -5,8 +5,7 @@
 
 #include "ph_bound_layout.hpp"
 #include "ph_segment_tests.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);
+#include "rage/debug_log.h"
 
 /**
  * phPolygon_ComputeNormalAndArea @ 0x8221FE48 | size: 0x278
@@ -43,7 +42,7 @@ void phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vert
     if (polygon->m_vertex[3] != 0) {
         const phVec4& v3 = vertices[polygon->m_vertex[3]];
         const phVec4 cross = phCross3(v0 - v3, v2 - v3);
-        area += 0.5f * sqrtf(phDot3(cross, cross));
+        area = fmaf(phLengthFromSquare(phDot3(cross, cross)), 0.5f, area);
     }
     polygon->m_area = area;
     phPolygon_SetMaterialIndex(polygon, material);
@@ -81,8 +80,9 @@ void phSphere_Through3(phVec4* outCenter, float* outRadius, const phVec4* p0, co
     }
 
     const phVec4 offset =
-        (phCross3(normal, a) * phDot3(b, b) + phCross3(b, normal) * phDot3(a, a)) * (1.0f / denominator);
-    *outRadius = sqrtf(phDot3(offset, offset)) * kSphereRadiusScale;
+        phDivide3(phCross3(normal, a) * phDot3(b, b) + phCross3(b, normal) * phDot3(a, a), denominator);
+    const float radiusSq = phDot3(offset, offset);
+    *outRadius = radiusSq * phReciprocalLength(radiusSq) * kSphereRadiusScale;
     *outCenter = offset + *p0;
 }
 
@@ -98,15 +98,23 @@ void phSphere_Through4(phVec4* outCenter, float* outRadius, const phVec4* p0, co
     const phVec4 b = *p2 - *p0;
     phVec4 c = *p3 - *p0;
     const phVec4 aCrossB = phCross3(a, b);
-    float denominator = 2.0f * phDot3(aCrossB, c);
+    // The determinant a . (b x c), in the order in which the original multiplies it out.
+    const auto tripleProduct = [&] {
+        const float x = fmaf(c.z, b.y, -(c.y * b.z));
+        const float y = fmaf(a.y, c.z, -(a.z * c.y));
+        const float z = fmaf(a.y, b.z, -(a.z * b.y));
+        return fmaf(z, c.x, fmaf(x, a.x, -(y * b.x)));
+    };
+    float denominator = 2.0f * tripleProduct();
     if (fabsf(denominator) <= kDegenerate) {
         c = c + aCrossB * 0.1f;  // @ 0x8202CFE8
-        denominator = 2.0f * phDot3(aCrossB, c);
+        denominator = 2.0f * tripleProduct();
     }
 
     const phVec4 offset =
-        (aCrossB * phDot3(c, c) + phCross3(c, a) * phDot3(b, b) + phCross3(b, c) * phDot3(a, a)) * (1.0f / denominator);
-    *outRadius = sqrtf(phDot3(offset, offset)) * kSphereRadiusScale;
+        phDivide3(aCrossB * phDot3(c, c) + phCross3(c, a) * phDot3(b, b) + phCross3(b, c) * phDot3(a, a), denominator);
+    const float radiusSq = phDot3(offset, offset);
+    *outRadius = radiusSq * phReciprocalLength(radiusSq) * kSphereRadiusScale;
     *outCenter = offset + *p0;
 }
 
@@ -131,7 +139,8 @@ void phSphere_EncloseRecursive(phVec4* center, float* radius, const phVec4** poi
             const phVec4 difference = *points[-1] - *points[-2];
             *center = (*points[-2] + *points[-1]) * 0.5f;
             center->w = 0.0f;
-            *radius = sqrtf(phDot3(difference, difference)) * kPairRadiusScale;
+            const float lengthSq = phDot3(difference, difference);
+            *radius = lengthSq * phReciprocalLength(lengthSq) * kPairRadiusScale;
             break;
         }
         case 3:

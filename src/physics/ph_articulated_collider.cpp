@@ -338,7 +338,7 @@ void phArticulatedCollider::MoveToRoot() {
     for (int i = 0; i < body->m_linkCount; i++) {
         phArticulatedLink* link = body->Link(i);
         link->m_matrix.row[3] = link->m_matrix.row[3] + back;
-        phAdd3(&link->m_motion.m_linear, phCross3(back, link->m_motion.m_angular));
+        phAdd3(&link->m_motion.m_linear, phCross3Scalar(back, link->m_motion.m_angular));
     }
 }
 
@@ -405,7 +405,7 @@ void phArticulatedCollider::GetPointResponse(int component, const phVec4* point,
     const phArticulatedLink* link = ComponentLink(component);
     const phSpatialVector& response = link->m_axisResponse[link->m_responseAxis];
     *out = response.m_linear;
-    phAdd3(out, phCross3(response.m_angular, offset));
+    phAdd3(out, phCross3Scalar(response.m_angular, offset));
 }
 
 /** phArticulatedCollider::GetAngResponse @ 0x82250710 | size: 0x5C | slot 49 */
@@ -434,7 +434,7 @@ void phArticulatedCollider::GetPointVelocity(const phVec4* point, phVec4* out, i
     alignas(16) const phVec4 offset = *point - m_matrix.row[3];
     const phSpatialVector& velocity = ComponentLink(component)->m_motion;
     *out = velocity.m_linear;
-    phAdd3(out, phCross3(velocity.m_angular, offset));
+    phAdd3(out, phCross3Scalar(velocity.m_angular, offset));
 }
 
 /** phArticulatedCollider::GetPointForceVelocity @ 0x82250370 | size: 0xD0 | slot 19 — `timeStep` is not used */
@@ -442,7 +442,7 @@ phVec4 phArticulatedCollider::GetPointForceVelocity(const phVec4* point, float, 
     alignas(16) const phVec4 offset = *point - m_matrix.row[3];
     const phSpatialVector& change = ComponentLink(component)->m_expectedChange;
     alignas(16) phVec4 velocity = change.m_linear;
-    phAdd3(&velocity, phCross3(change.m_angular, offset));
+    phAdd3(&velocity, phCross3Scalar(change.m_angular, offset));
     return velocity;
 }
 
@@ -472,7 +472,7 @@ void phArticulatedCollider::ApplyDamping(float timeStep) {
         const phVec4 slowing = phDampingAcceleration(damping, 0, phToLocal(matrix, link->m_velocity), timeStep);
         alignas(16) const phVec4 force = phToWorld(matrix, slowing * -link->m_mass);
         link->m_force.m_linear = link->m_force.m_linear + force;
-        phAdd3(&link->m_force.m_angular, phCross3(matrix.row[3], force));
+        phAdd3(&link->m_force.m_angular, phCross3Scalar(matrix.row[3], force));
 
         alignas(16) const phVec4 angSlowing = phDampingAcceleration(damping, 3, phToLocal(matrix, link->m_angVelocity), timeStep);
         link->m_force.m_angular =
@@ -511,7 +511,7 @@ void phArticulatedCollider::ApplyForce(const phVec4* force, const phVec4* point,
     phGuestPtr<phInst>(m_pInstance)->OnForce(force, point, component);
     alignas(16) const phVec4 offset = *point - m_matrix.row[3];
     phLinkForce* total = &ComponentLink(component)->m_force;
-    phAdd3(&total->m_angular, phCross3(offset, *force));
+    phAdd3(&total->m_angular, phCross3Scalar(offset, *force));
     total->m_linear = total->m_linear + *force;
 }
 
@@ -519,7 +519,7 @@ void phArticulatedCollider::ApplyForce(const phVec4* force, const phVec4* point,
 void phArticulatedCollider::ApplyForceAtCenter(const phVec4* force) {
     phGuestPtr<phInst>(m_pInstance)->OnForce(force, &kZero, 0);
     phLinkForce* total = &Body()->Link(0)->m_force;
-    phAdd3(&total->m_angular, phCross3(kZero, *force));
+    phAdd3(&total->m_angular, phCross3Scalar(kZero, *force));
     total->m_linear = total->m_linear + *force;
 }
 
@@ -534,7 +534,7 @@ void phArticulatedCollider::ApplyImpulse(const phVec4* impulse, const phVec4* po
                                          const phVec4* push, const phCollider* /*other*/) {
     alignas(16) const phVec4 offset = *point - m_matrix.row[3];
     phLinkForce* total = &ComponentLink(component)->m_impulse;
-    phAdd3(&total->m_angular, phCross3(offset, *impulse));
+    phAdd3(&total->m_angular, phCross3Scalar(offset, *impulse));
     total->m_linear = total->m_linear + *impulse;
     if (push != nullptr) {
         AccumulatePush(push, &kZero, 0);
@@ -545,7 +545,7 @@ void phArticulatedCollider::ApplyImpulse(const phVec4* impulse, const phVec4* po
 void phArticulatedCollider::ApplyImpulseAtCenter(const phVec4* impulse) {
     phGuestPtr<phInst>(m_pInstance)->OnImpulse(impulse, &kZero, 0);
     phLinkForce* total = &Body()->Link(0)->m_impulse;
-    phAdd3(&total->m_angular, phCross3(kZero, *impulse));
+    phAdd3(&total->m_angular, phCross3Scalar(kZero, *impulse));
     total->m_linear = total->m_linear + *impulse;
 }
 

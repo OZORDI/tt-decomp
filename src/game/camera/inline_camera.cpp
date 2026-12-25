@@ -15,12 +15,13 @@
 #include "game/pong_motion_blur.hpp"
 #include "inline_camera_internal.hpp"
 #include "inline_cinematics.hpp"
+#include "rage/math/refined_estimate.hpp"
+#include "graphics/draw_frames.h"
 
 using namespace inlineCinematicParts;
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
-extern "C" uint32_t g_phFrameIndex;          // @ 0x826065DC
 
 void         PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
 float        pongCameraMgr_GetTuningFloat(const char* pName);   // @ 0x821734D0
@@ -173,7 +174,7 @@ bool inlineCinematicClock::Advance(float timeStep, bool isHeld) {
     return newTime < end;
 }
 
-/** inlineCinematicClock::Load @ 0x82172F00 | size: 0x52C (was pongCameraMgr_2F00) */
+/** inlineCinematicClock::Load @ 0x82172F00 | size: 0x52C */
 bool inlineCinematicClock::Load(const inlineCinematicRequest* pRequest) {
     const int32_t shot = ActiveCamera_GetShot(g_pActiveCamera);
     GetMatchCamera()->SelectTuning(
@@ -267,7 +268,7 @@ float inlineCinematicClock::GetLookAt(float time, int32_t* pFrom, int32_t* pTo) 
     return 0.0f;
 }
 
-/** inlineCinematicClock::RemoveStep @ 0x82173430 | size: 0xA0 (was pongCameraMgr_3430_2h) */
+/** inlineCinematicClock::RemoveStep @ 0x82173430 | size: 0xA0 */
 void inlineCinematicClock::RemoveStep(int step) {
     float eventTime = -m_eventShift;
     float end = 0.0f;
@@ -308,7 +309,7 @@ cmVec4 positionAverager::Get() const {
     if (m_count <= 0) {
         return {};
     }
-    const float scale = 1.0f / static_cast<float>(m_count);
+    const float scale = rage::RefinedReciprocal(static_cast<float>(m_count));
     return {m_sum.x * scale, m_sum.y * scale, m_sum.z * scale, 0.0f};
 }
 
@@ -470,7 +471,7 @@ bool inlineCameraMgr::Update(float beginTime) {
     return isActive;
 }
 
-/** inlineCameraMgr::CheckBegin @ 0x82173EF0 | size: 0x3A4 (was pongInlineCinematics_3EF0_2h) */
+/** inlineCameraMgr::CheckBegin @ 0x82173EF0 | size: 0x3A4 */
 float inlineCameraMgr::CheckBegin(float pointEndTime) {
     constexpr float kCalledOff = -1.0f;
     constexpr float kMinTimeAfterPoint = 0.45f;               // @ 0x82079CD8
@@ -501,7 +502,7 @@ float inlineCameraMgr::CheckBegin(float pointEndTime) {
 
     const bool isInRally = m_request.m_type != 10 && m_request.m_type != 11 && m_request.m_type != -1;
     const cmVec4& velocity = reinterpret_cast<const cmVec4&>(g_activeBallNodePtr->m_velocity);
-    const float ballSpeed = std::sqrt(cmDot3(velocity, velocity));
+    const float ballSpeed = rage::RefinedLength(cmDot3(velocity, velocity));
     const bool isNearPlayerMissing = m_request.m_needsNearPlayer && !IsPlayerAtTable(GetPlayerByDistance(true));
     const bool isFarPlayerMissing = m_request.m_needsFarPlayer && !IsPlayerAtTable(GetPlayerByDistance(false));
     const bool isHidden = m_request.m_needsClearView && IsHiddenByPlayer(GetPosition());
@@ -513,7 +514,7 @@ float inlineCameraMgr::CheckBegin(float pointEndTime) {
     return m_request.m_isCalledOff ? kCalledOff : beginTime;
 }
 
-/** inlineCameraMgr::Request @ 0x82174298 | size: 0x280 (was phBoundCapsule_4298) */
+/** inlineCameraMgr::Request @ 0x82174298 | size: 0x280 */
 bool inlineCameraMgr::Request(inlineCinematicRequest* pRequest) {
     inlineCinematicClock clock;
     if (!clock.Load(pRequest)) {
@@ -565,7 +566,7 @@ bool inlineCameraMgr::Request(inlineCinematicRequest* pRequest) {
     return true;
 }
 
-/** inlineCameraMgr::SendStartMessage @ 0x82174518 | size: 0x1A0 (was pongInlineCinematics_4518_wrh) */
+/** inlineCameraMgr::SendStartMessage @ 0x82174518 | size: 0x1A0 */
 void inlineCameraMgr::SendStartMessage() {
     if (HasScene()) {
         Post(kStartMessages[m_request.m_type]);

@@ -12,6 +12,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +23,7 @@ void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);            
 void  Matrix_RotateLocalX(phMat44* matrix, float angle);                           // @ 0x820D05A0
 void  Matrix_GetEulers(const phMat44* matrix, float* outAngles);                   // @ 0x820D0658
 void  ph_MoveTowardTarget2D(void* position, const float* target, float speed, float timeStep);  // @ 0x820C9CF8
-bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0 (was pongPlayer_99B0_g)  moves a value towards a target
+bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0  moves a value towards a target
 
 extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
 
@@ -86,7 +87,7 @@ bool CalcTriangleWeights(float* weightA, float* weightB, float* weightC, const L
         const phVec4 area = phCross3(corners[i] - center, corners[(i + 1) % 3] - center);
         float& weight = weights[(i + 2) % 3];
         if (phDot3(area, normal) > 0.0f) {
-            weight = std::sqrt(phDot3(area, area));
+            weight = rage::RefinedLength(phDot3(area, area));
             sum += weight;
         } else {
             weight = 0.0f;
@@ -120,7 +121,7 @@ void BlendPoses(const float (&weights)[3], const float (&poses)[3], AnimFrame* f
 // ---------------------------------------------------------------------------
 
 /**
- * pongBlendLookAtDriver(map) @ 0x820D0790 | size: 0x2F8 (was game_0790)
+ * pongBlendLookAtDriver(map) @ 0x820D0790 | size: 0x2F8
  *
  * The frames and filters are restored by 0x820C2C50 and 0x820C2CA0. A driver
  * without a skeleton is left as it is.
@@ -214,7 +215,7 @@ void pongBlendLookAtDriver::Interrupt() {
     m_unkC8 = false;
 }
 
-/** pongBlendLookAtDriver::GetWeight @ 0x820D0CA0 | size: 0x2C [vtable slot 18] (was CalculateBlendFactor) */
+/** pongBlendLookAtDriver::GetWeight @ 0x820D0CA0 | size: 0x2C [vtable slot 18] */
 float pongBlendLookAtDriver::GetWeight() {
     return std::fabs(m_upright - kPosesExchanged) * 2.0f * m_weight;
 }
