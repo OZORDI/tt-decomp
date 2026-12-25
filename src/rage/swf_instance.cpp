@@ -4,6 +4,7 @@
  */
 
 #include "graphics/grc_texture.hpp"
+#include "platform/host_display.hpp"
 #include "rage/swf_internal.hpp"
 
 #include <cfloat>
@@ -370,7 +371,9 @@ void swfINSTANCE::Draw(const swfDRAWSTATE& parent) {
             if (g_pSwfFocus == this) {
                 state = swfINPUT::IsKeyDown(swfINPUT::kKeyEnter) ? SWF_BUTTON_DOWN : SWF_BUTTON_OVER;
             }
+            hostDisplay_BeginFlashObject(*m_pObject, m_drawState);
             m_pObject->Draw(m_drawState, state);
+            hostDisplay_EndFlashObject();
         }
         const bool moved = m_drawState.m_worldMatrix.m_x != oldX || m_drawState.m_worldMatrix.m_y != oldY;
         m_bCanFocus = m_drawState.m_worldColor.m_multiply[3] == 0x40 && !moved;

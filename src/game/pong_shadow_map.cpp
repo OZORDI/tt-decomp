@@ -28,6 +28,7 @@
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
+#include "platform/host_shadows.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_internal.hpp"
@@ -537,11 +538,13 @@ void pongShadowMap::GenerateShadowMaps() {
         grcSetState(grcsColorWrite, 15);
         pongGetGraphicsManager()->SetPixelRegisters(g_bUsesFewPixelRegisters ? kDepthPixelRegisters : -1);
         s_resolveFlags.m_color = 0;
+        hostShadows_BeginPlanes(*pongCameraMgr_GetViewport(g_pCameraMgr));
         DrawPlaneShadows(true);
         s_resolveFlags.m_color = 0xFFFFFFFF;
         DrawPlaneShadows(false);
         BlurTable();
         BlurFloor();
+        hostShadows_EndPlanes();
         g_grmForcedVariant = oldVariant;
         g_pGrmOverrideShader = nullptr;
     } else {
@@ -769,6 +772,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
         if (!caster.m_bEnabled) {
             continue;
         }
+        hostShadows_SetCaster(isTable, i, caster.m_camera.m_aRows[3], -plane.w);
         cameraMatrix44 projection;
         GetProjectionOnPlane(projection, plane, caster.m_camera.m_aRows[3]);
         cameraMatrix44 composite;
@@ -812,6 +816,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
         }
         DrawCasters(0, isDrawn[0], isDrawn[1], isDrawn[2]);
     }
+    hostShadows_EndCasters();
 
     g_pGrmOverrideShader = nullptr;
     grcSetState(grcsColorWrite, 15);
@@ -836,6 +841,7 @@ void pongShadowMap::BlurTable() {
     if (m_shadowTextureVar != 0) {
         grcEffect::SetGlobalVar(m_shadowTextureVar, m_pTable);
     }
+    hostShadows_SetBlur(true);
     for (int i = 0; i < 3; ++i) {
         DrawBounds(m_accumulated[kTable + i], false);
     }
@@ -869,6 +875,7 @@ void pongShadowMap::BlurFloor() {
     if (m_shadowTextureVar != 0) {
         grcEffect::SetGlobalVar(m_shadowTextureVar, m_pFloor);
     }
+    hostShadows_SetBlur(false);
     for (int i = 0; i < 3; ++i) {
         DrawBounds(m_accumulated[kFloor + i], false);
     }
@@ -920,6 +927,9 @@ void pongShadowMap::SetShaderVars(int set) {
     }
     if (m_shadowmapLightCompositMatrixVar != 0) {
         SetMatrices(m_shadowmapLightCompositMatrixVar, composites, set > 0 ? 2 : 1);
+    }
+    if (set > 0) {
+        hostShadows_SetPlayerLamps(composites, count);
     }
 
     // The samples of the blur, in texture coordinates. Not set if a parameter is missing, as in the original.
@@ -989,6 +999,7 @@ void pongShadowMap::DrawBounds(pongShadowBounds& bounds, bool) {
         bounds.m_center.y = kFloorHeight;
         half = half + s_margin;
     }
+    hostShadows_Widen(half);
     BeginRectangle();
     const cmVec4& center = bounds.m_center;
     grcVertex3f(center.x + half.x, center.y, center.z - half.z);

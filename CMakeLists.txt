@@ -838,16 +838,22 @@ endif()
 # One implementation of each interface in include/platform; see include/platform/platform.h
 if(APPLE)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
-        set(TT_WINDOW src/platform/apple/host_window_ios.mm)
+        set(TT_WINDOW src/platform/apple/host_window_ios.mm src/platform/apple/touch_controls.mm)
         # There UIKit has the first thread and starts the game on another one.
         set_property(SOURCE src/rage/core/rage_core_utils.cpp APPEND PROPERTY COMPILE_DEFINITIONS main=hostApp_RunGame)
     else()
         set(TT_WINDOW src/platform/apple/host_window_macos.mm)
     endif()
     list(APPEND SOURCES
+        src/platform/apple/block_pictures.cpp
+        src/platform/apple/graphics_page.cpp
+        src/platform/apple/graphics_settings.mm
         src/platform/apple/host_assets.cpp
         src/platform/apple/host_files.mm
+        src/platform/apple/host_scene.cpp
+        src/platform/apple/host_shadows.cpp
         ${TT_WINDOW}
+        src/platform/apple/metal_effects.mm
         src/platform/apple/metal_pipelines.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
@@ -858,11 +864,13 @@ if(APPLE)
     )
     set_source_files_properties(
         ${TT_WINDOW}
+        src/platform/apple/graphics_settings.mm
         src/platform/apple/host_audio.mm
         src/platform/apple/host_files.mm
         src/platform/apple/host_input.mm
         src/platform/apple/host_movies.mm
         src/platform/apple/host_player.mm
+        src/platform/apple/metal_effects.mm
         src/platform/apple/metal_pipelines.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
@@ -880,11 +888,15 @@ if(APPLE)
         set(TT_METAL_TARGET air64-apple-macos14.0)
     endif()
     set(TT_HOST_SHADERS ${CMAKE_BINARY_DIR}/generated/host_shaders)
+    set(TT_HOST_SHADER_SOURCES
+        ${CMAKE_SOURCE_DIR}/src/platform/apple/host_shaders.metal
+        ${CMAKE_SOURCE_DIR}/src/platform/apple/liberty_effects.metal
+        ${CMAKE_SOURCE_DIR}/src/platform/apple/scene_shaders.metal)
     add_custom_command(OUTPUT ${TT_HOST_SHADERS}.inc
         COMMAND xcrun -sdk ${TT_METAL_SDK} metal -target ${TT_METAL_TARGET}
-                -o ${TT_HOST_SHADERS}.metallib ${CMAKE_SOURCE_DIR}/src/platform/apple/host_shaders.metal
+                -o ${TT_HOST_SHADERS}.metallib ${TT_HOST_SHADER_SOURCES}
         COMMAND xxd -i < ${TT_HOST_SHADERS}.metallib > ${TT_HOST_SHADERS}.inc
-        DEPENDS src/platform/apple/host_shaders.metal src/platform/apple/host_shader_types.h)
+        DEPENDS ${TT_HOST_SHADER_SOURCES} src/platform/apple/host_shader_types.h)
     set_source_files_properties(src/platform/apple/metal_pipelines.mm PROPERTIES
         INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_HOST_SHADERS}.inc)
 
@@ -953,7 +965,9 @@ elseif(APPLE)
         find_library(UIKIT_LIBRARY UIKit REQUIRED)
         find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
         find_library(COREFOUNDATION_LIBRARY CoreFoundation REQUIRED)
-        set(TT_SYSTEM_LIBRARIES ${UIKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${COREFOUNDATION_LIBRARY})
+        find_library(COREGRAPHICS_LIBRARY CoreGraphics REQUIRED)
+        set(TT_SYSTEM_LIBRARIES ${UIKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${COREFOUNDATION_LIBRARY}
+            ${COREGRAPHICS_LIBRARY})
     else()
         find_library(COCOA_LIBRARY Cocoa REQUIRED)
         find_library(IOKIT_LIBRARY IOKit REQUIRED)
@@ -980,6 +994,11 @@ elseif(APPLE)
         ${GAMEKIT_LIBRARY}
         ${SECURITY_LIBRARY}
     )
+    # The simulator has none, and older systems lack a part of it; see metal_effects.mm.
+    find_library(METALFX_LIBRARY MetalFX)
+    if(METALFX_LIBRARY AND NOT CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+        target_link_libraries(${PROJECT_NAME} "-weak_framework MetalFX")
+    endif()
 elseif(UNIX)
     # Linux-specific libraries
     target_link_libraries(${PROJECT_NAME}
