@@ -188,9 +188,9 @@ void phVerletCloth::UpdateAttached(float timeStep, const netCallback* callback) 
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     const phVerletEdge* edges = phGuestPtr<const phVerletEdge>(m_pEdges);
     phVerletEdges_Solve(m_edgeCount, positions, phGuestPtr<phVec4>(m_pLastPositions), edges, 0, m_edgeDamping, kOnes);
-    int untilCollision = m_iterationsPerCollision;
+    int untilCollision = m_nIterationsPerCollision;
     int sinceSecondEdges = 0;
-    for (int i = 1; i < m_iterations; i++) {
+    for (int i = 1; i < m_nIterations; i++) {
         phVerletEdges_Relax(m_edgeCount, positions, edges, m_edgeStiffness);
         sinceSecondEdges++;
         if (sinceSecondEdges == m_iterationsPerSecondEdges && m_usesSecondEdges == 1) {
@@ -204,7 +204,7 @@ void phVerletCloth::UpdateAttached(float timeStep, const netCallback* callback) 
             if (m_pInst != 0) {
                 CollideWithParts(1);
             }
-            untilCollision = m_iterationsPerCollision;
+            untilCollision = m_nIterationsPerCollision;
         }
     }
     PushEdgesOutOfParts();
@@ -236,8 +236,8 @@ void phVerletCloth::Update(float timeStep, const phClothArray* instances, const 
         phVerletEdges_Solve(m_secondEdgeCount, positions, phGuestPtr<phVec4>(m_pLastPositions),
                             phGuestPtr<const phVerletEdge>(m_pSecondEdges), 0, m_edgeDamping, kZero);
     }
-    for (int done = 1; done < m_iterations; done += m_iterationsPerCollision) {
-        for (int i = 0; i < m_iterationsPerCollision && done + i < m_iterations; i++) {
+    for (int done = 1; done < m_nIterations; done += m_nIterationsPerCollision) {
+        for (int i = 0; i < m_nIterationsPerCollision && done + i < m_nIterations; i++) {
             phVerletEdges_Relax(m_edgeCount, positions, edges, m_edgeStiffness);
         }
         CollideWithInstances(instances);

@@ -108,11 +108,11 @@ fxCloth::fxCloth(const rage::ResourceMap& map)
     m_simulation->m_pInst = 0;
     if (PARAM_fastcloth.IsSet()) {
         rage_DebugLog("fxCloth::CreateClothSim() originally:  m_nIterations = %d, m_nIterationsPerCollision = %d",
-                      m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
-        m_simulation->m_iterations = 12;
-        m_simulation->m_iterationsPerCollision = 3;
+                      m_simulation->m_nIterations, m_simulation->m_nIterationsPerCollision);
+        m_simulation->m_nIterations = 12;
+        m_simulation->m_nIterationsPerCollision = 3;
         rage_DebugLog("fxCloth::CreateClothSim() changed to: m_nIterations = %d, m_nIterationsPerCollision = %d",
-                      m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
+                      m_simulation->m_nIterations, m_simulation->m_nIterationsPerCollision);
     }
 }
 
