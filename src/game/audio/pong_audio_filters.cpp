@@ -62,9 +62,9 @@ uint32_t CShelvingFilterEffect::Release() {
 
 /** @ 0x821AE198 | size: 0x1C — shared with the biquad filter */
 int32_t CShelvingFilterEffect::GetInfo(audEffectInfo* info) {
-    info->m_unk00 = 1;
-    info->m_unk02 = 0;
-    info->m_unk04 = 0;
+    info->m_reservedAtStart = 1;
+    info->m_reservedInMiddle = 0;
+    info->m_reservedAtEnd = 0;
     return kEffectOk;
 }
 
@@ -277,9 +277,9 @@ uint32_t CBiquadFilterEffect::Release() {
 
 /** Shared code @ 0x821AE198 */
 int32_t CBiquadFilterEffect::GetInfo(audEffectInfo* info) {
-    info->m_unk00 = 1;
-    info->m_unk02 = 0;
-    info->m_unk04 = 0;
+    info->m_reservedAtStart = 1;
+    info->m_reservedInMiddle = 0;
+    info->m_reservedAtEnd = 0;
     return kEffectOk;
 }
 

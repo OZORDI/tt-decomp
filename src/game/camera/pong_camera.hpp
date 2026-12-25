@@ -45,9 +45,9 @@ public:
     /** Attaches the camera to a view and to its viewport. Inlined in the original. */
     void SetView(camViewCS* pView);
 
-    uint32_t         m_unk08 = 0;                    // +0x08
+    uint32_t         m_reservedAtStart = 0;          // +0x08  only cleared, purpose unknown
     rage::cmMatrix34 m_matrix;                       // +0x10
-    rage::cmMatrix34 m_matrix50;                     // +0x50
+    rage::cmMatrix34 m_reservedMatrix;               // +0x50  moved together with m_matrix, nothing reads it
     const rage::cmMatrix34* m_pTarget = nullptr;     // +0x90  charViewCS adds its translation to the position
     camViewCS*       m_pView = nullptr;              // +0x94
     cameraViewport*  m_pViewport = nullptr;          // +0x98
@@ -58,7 +58,7 @@ public:
     float            m_farClip = 150.0f;             // +0xAC
     float            m_aspectRatio = 0.0f;           // +0xB0
     bool             m_isTimeWarpIgnored = false;    // +0xB4  "IgnoreTimeWarp"
-    uint8_t          m_padB5[0x0B];                  // +0xB5  derived classes start at +0xC0
+    uint8_t          m_paddingAtEnd[0x0B];           // +0xB5  derived classes start at +0xC0
 };
 
 /** A camera that moves from one camera to another. Its original class name is not known. */
@@ -98,13 +98,12 @@ public:
     virtual void ApplyToViewport();                       // [10] @ 0x8216CD88
 
     /** Changes the camera. Returns true if the view moves to it instead of cutting. @ 0x8216CB58 */
-    bool SetCamera(camBaseCS* pCamera, const Callback& callback);
+    bool SetCamera(camBaseCS* pCamera, Transition transition, float transitionTime, Callback callback);
 
     /** Shows a camera at once. Expanded inline in the original. */
     void CutTo(camBaseCS* pCamera);
 
-    int32_t         m_unk08 = 0;                          // +0x08
-    int32_t         m_unk0C = 0;                          // +0x0C
+    int32_t         m_reservedAtStart[2] = {};            // +0x08  only cleared, purpose unknown
     uint16_t        m_transition = kNone;                 // +0x10
     float           m_transitionTime = 0.0f;              // +0x14
     Callback        m_callback = {};                      // +0x18
@@ -115,7 +114,7 @@ public:
     bool            m_useGlobalClip = false;              // +0x38
     float           m_farClip = 300.0f;                   // +0x3C
     float           m_nearClip = 0.25f;                   // +0x40
-    bool            m_unk44 = false;                      // +0x44
+    bool            m_reservedFlag = false;               // +0x44  only cleared, purpose unknown
 };
 
 /** camShot — vtable @ 0x82035CFC, a state of camShotMgr that does nothing itself. */
@@ -203,14 +202,15 @@ public:
     /** How far what m_focusTarget tells is from the camera. @ 0x82166370 */
     float GetFocusDistance() const;
 
-    cameraViewport*   m_pViewport = nullptr;              // +0x14
-    cameraViewport*   m_pFrameViewports = nullptr;        // +0x18  one for each buffered frame
-    int32_t           m_currentCamera = 0;                // +0x1C
-    camBaseCS*        m_pCameras[kCameraCount] = {};      // +0x20  see Camera
-    camViewCS*        m_pView = nullptr;                  // +0x28
-    pongCineCamMgr*   m_pCinematics = nullptr;            // +0x2C
-    CMtoCSAdapter*    m_pMatchCamera = nullptr;           // +0x30  same as m_pCameras[0]
-    pongCMCamera*     m_pCMCamera = nullptr;              // +0x34
+    // Set by Initialize; the constructor of the original leaves them as they are.
+    cameraViewport*   m_pViewport;                        // +0x14
+    cameraViewport*   m_pFrameViewports;                  // +0x18  one for each buffered frame
+    int32_t           m_currentCamera;                    // +0x1C
+    camBaseCS*        m_pCameras[kCameraCount];           // +0x20  see Camera
+    camViewCS*        m_pView;                            // +0x28
+    pongCineCamMgr*   m_pCinematics;                      // +0x2C
+    CMtoCSAdapter*    m_pMatchCamera;                     // +0x30  same as m_pCameras[0]
+    pongCMCamera*     m_pCMCamera;                        // +0x34
     int32_t           m_focusTarget = 0;                  // +0x38  a dofTrackingType
 
 private:

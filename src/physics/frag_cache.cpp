@@ -200,21 +200,21 @@ int fragCache::CountAvailable() const {
 }
 
 /**
- * How much an instance counts for a camera: less the farther away it is, nothing from 1 / distanceScale on, and up to
- * twice as much in front of the camera as behind it. A larger instance counts less.
- * The original takes the length of the vector from an estimate that it refines, so its last bits differ.
+ * How much an instance counts for a camera: less the farther away it is, nothing from 300 on, and up to twice as much
+ * in front of the camera as behind it. A larger instance counts less. The scale of the caller, which is the same
+ * number, is not used.
  * fragInst_GetWeight @ 0x82121328 | size: 0x15C
  */
-static float fragInst_GetWeight(const fragInst* inst, float distanceScale, bool /*unused*/,
+static float fragInst_GetWeight(const fragInst* inst, float /*distanceScale*/, bool /*unused*/,
                                 const phMat44* const* camera, bool /*unused2*/) {
     const phVec4 position = phTransformPoint(**camera, inst->m_viewCenter);
-    const float distance = sqrtf(phDot3(position, position));
-    float share = distance * distanceScale;
+    const float distance = phLengthFromSquare(phDot3(position, position));
+    float share = distance * 0.00333333341f;  // @ 0x8207A054
     if (share > 1.0f) {
         share = 1.0f;
     }
     const float ahead = 1.0f - position.z / distance;    // 0 behind the camera to 2 in front of it
-    const float weight = (ahead * 0.25f + 0.5f) * (1.0f - share);
+    const float weight = fmaf(ahead, 0.25f, 0.5f) * (1.0f - share);
     return (weight > 0.0f ? weight : 0.0f) / inst->m_viewRadius;
 }
 

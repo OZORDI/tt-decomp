@@ -17,10 +17,10 @@ struct AnimBone;
 struct AnimFrame;
 struct AnimLocalBone;
 struct AnimSkeleton;
-struct ClothSimulation;
 struct pongCreature;
 namespace rage {
 struct phClothTopology;
+struct phVerletCloth;
 }
 
 /**
@@ -34,7 +34,7 @@ public:
         phMat44*       m_boneMatrix;  // +0x00  in the pose of the skeleton
         AnimLocalBone* m_localBone;   // +0x04
         float          m_stiffness;   // +0x08  how far the ring returns to its rest position in one step, 0 to 1
-        uint8_t        m_pad0C[4];    // +0x0C
+        uint8_t        m_paddingAfterStiffness[4];  // +0x0C
         char           m_boneName[4]; // +0x10  as long as it needs to be
     };
 
@@ -53,17 +53,16 @@ public:
 
     atArray<Segment*>  m_segments;            // +0x04
     atArray<phVec4>    m_restPoints;          // +0x0C  relative to the first bone
-    atArray<uint32_t>  m_unk14;               // +0x14
-    atArray<uint32_t>  m_unk1C;               // +0x1C
+    atArray<uint32_t>  m_reservedLists[2];    // +0x14  only restored and freed, purpose unknown
     AnimBone*          m_parentBone;          // +0x24  above the first one
     phMat44*           m_parentMatrix;        // +0x28  of that bone, in the pose of the skeleton
     AnimLocalBone*     m_parentLocalBone;     // +0x2C
     const phMat44*     m_pTurnMatrices[2];    // +0x30  the head is turned by how these differ from m_restTurnMatrices
-    uint8_t            m_pad38[8];            // +0x38
+    uint8_t            m_paddingAfterTurnMatrices[8];  // +0x38
     phMat44            m_restTurnMatrices[2];  // +0x40
     phMat44            m_turnedRootMatrix;    // +0xC0  of the first bone, as Update leaves it
     phMat44            m_turnedParentMatrix;  // +0x100
-    ClothSimulation*   m_simulation;          // +0x140
+    rage::phVerletCloth* m_simulation;          // +0x140
     rage::phClothTopology* m_topology;        // +0x144  of the simulation
     float              m_turnScale;           // +0x148
     float              m_turnAbsoluteScale;   // +0x14C
@@ -84,6 +83,6 @@ public:
      */
     void UpdatePose(AnimFrame* frame, AnimSkeleton* skeleton);
 
-    uint8_t           m_pad04[0x20];  // +0x04
+    uint8_t           m_paddingAtStart[0x20];  // +0x04
     atArray<fxHair*>  m_hairs;        // +0x24
 };

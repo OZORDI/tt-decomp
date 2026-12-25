@@ -185,6 +185,9 @@ struct LookAtHead {
 };
 
 struct LookAtMotion {
+    /** For one that was loaded as a resource; part of 0x820D66E8. */
+    explicit LookAtMotion(const rage::ResourceMap& map);
+
     enum State : int32_t {
         STATE_START      = 0,
         STATE_FOLLOW     = 1,
@@ -207,6 +210,16 @@ struct LookAtMotion {
 /** Vtable @ 0x820287FC. */
 struct pongSkelLookAtDriver : pongLookAtDriver {
     enum Bone { BONE_1 = 1, BONE_NECK = 2, BONE_HEAD = 3, BONE_EYE_A = 8, BONE_EYE_B = 9, BONE_COUNT = 10 };
+
+    /** The skeleton of the creature and the bones that take part. */
+    struct Body {
+        /** For one that was loaded as a resource. @ 0x820D5280 */
+        explicit Body(const rage::ResourceMap& map);
+
+        AnimSkeleton* m_skeleton;           // +0x00
+        AnimBone*     m_bones[BONE_COUNT];  // +0x04  Bone
+    };
+
 
     /** For a driver that was loaded as a resource; part of 0x820C9D98. */
     explicit pongSkelLookAtDriver(const rage::ResourceMap& map);
@@ -244,8 +257,7 @@ struct pongSkelLookAtDriver : pongLookAtDriver {
     bool            m_isStartRequested;  // +0x48
     bool            m_isStopRequested;   // +0x49
     LookAtMotion*   m_motion;          // +0x4C
-    AnimSkeleton*   m_skeleton;        // +0x50
-    AnimBone*       m_bones[BONE_COUNT];  // +0x54  Bone
+    Body            m_body;            // +0x50
     uint32_t        m_unk7C;           // +0x7C
     phMat44         m_localMatrices[BONE_COUNT];  // +0x80
     phMat44         m_worldMatrices[BONE_COUNT];  // +0x300

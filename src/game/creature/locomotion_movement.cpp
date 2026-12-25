@@ -12,6 +12,7 @@
 #include <cmath>
 
 #include "locomotion_controller.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 namespace {
 
@@ -36,7 +37,7 @@ float Sign(float value) {
 }
 
 float Length(const rage::cmVec4& v) {
-    return std::sqrt(rage::cmDot3(v, v));
+    return rage::RefinedLength(rage::cmDot3(v, v));
 }
 
 /** Moves a value towards a target by at most `rate` * `timeStep`. */
@@ -71,7 +72,7 @@ void LocomotionController::UpdateVelocity(float timeStep, const LocomotionInput*
         float heading = input->m_heading;
         float x = input->m_direction.x;
         float z = input->m_direction.z;
-        const float length = Min(std::sqrt(squaredLength), 1.0f);
+        const float length = Min(rage::RefinedLength(squaredLength), 1.0f);
 
         // At an edge that is straight ahead only the movement along the closest axis is left.
         if (LimitWeightNearEdge(1.0f, heading) <= 0.001f) {

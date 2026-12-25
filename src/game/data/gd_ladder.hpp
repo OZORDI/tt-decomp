@@ -102,6 +102,7 @@ struct gdLadderMatch : public xmlDataNode {
     int32_t m_crowdRowdiness = -1;          // +0x44  1 = rowdy
     int32_t m_difficulty;                   // +0x48  "Difficulty", which every match in the files has: no value before
 
+    gdLadderMatch() {}                              // leaves m_difficulty unset, as the original does
     ~gdLadderMatch() override;                      // [0]  @ 0x821F14A0 (body 0x82115028)
     void PostLoadProperties() override;             // [2]  @ 0x821F15F0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1390
