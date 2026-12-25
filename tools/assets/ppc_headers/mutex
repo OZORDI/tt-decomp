@@ -1,0 +1,2 @@
+#pragma once
+namespace std{struct mutex{void lock();void unlock();bool try_lock();};struct recursive_mutex{void lock();void unlock();};template<class M>struct lock_guard{M&m;explicit lock_guard(M&x):m(x){m.lock();}~lock_guard(){m.unlock();}};template<class M>struct unique_lock{M&m;explicit unique_lock(M&x):m(x){m.lock();}~unique_lock(){m.unlock();}};}

@@ -7,6 +7,9 @@
 #pragma once
 
 #include <cstdint>
+#if !defined(__PPC__)
+#include <chrono>
+#endif
 
 #include "game/network/pong_net_averager.hpp"
 #include "game/network/pong_net_message_data.hpp"
@@ -71,6 +74,22 @@ struct NetPeerTiming {
     void*   m_hEvent = nullptr;           // +0x38  kernel event, manual reset, guards the values
 };
 
+constexpr int64_t kTicksPerSecond = 49875000;
+constexpr float kSecondsPerTick = 1.0f / static_cast<float>(kTicksPerSecond);   // @ 0x8202D998
+
+/** Time base register of the processor. */
+inline uint64_t ReadTicks() {
+#if defined(__PPC__)
+    uint64_t ticks = 0;
+    __asm__ volatile("mftb %L0" : "+r"(ticks));   // one instruction reads all 64 bits on this processor
+    return ticks;
+#else
+    using Ticks = std::chrono::duration<int64_t, std::ratio<1, kTicksPerSecond>>;
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
+    return static_cast<uint64_t>(std::chrono::duration_cast<Ticks>(now).count());
+#endif
+}
+
 /**
  * NetTimer — vtable @ 0x8206C49C
  * Real time since the start. Both machines have their own.
@@ -85,7 +104,10 @@ struct NetTimer : NetTimerBase {
 
     void AddReference() { ++m_referenceCount; }   // inlined in the original
     void Release();                               // inlined in the original
-    float SecondsSinceFrameStart() const;         // inlined in the original
+    // Inlined in the original.
+    float SecondsSinceFrameStart() const {
+        return static_cast<float>(static_cast<int64_t>(ReadTicks() - m_frameStart)) * kSecondsPerTick;
+    }
 
     uint64_t           m_frameStart;           // +0x48  in ticks of the processor clock
     FrameTimeEstimate* m_pFrameTime;           // +0x50

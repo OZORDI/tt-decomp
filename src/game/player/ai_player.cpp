@@ -7,10 +7,12 @@
 
 #include "ai_player.hpp"
 
+#include "game/match/match_timing.hpp"
 #include "anim/pcr_swing.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/pong_lerp_queue.hpp"
 
+#include <new>
 #include <cmath>
 
 using namespace pongGuest;
@@ -31,40 +33,28 @@ gdBallPredictData* BallPath() {
 }
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 }  // namespace
 
 // ── Life cycle ──────────────────────────────────────────────────────────────
 
-/** aiPlayer::PlaceResource @ 0x821A5FC8 | size: 0xB4. Relocates an aiPlayer that was loaded with its resource. */
-aiPlayer* aiPlayer::PlaceResource(const rage::ResourceMap& map) {
-    constexpr uint32_t kVtable = 0x8203A83C;
-    constexpr uint32_t kSpinVtable = 0x8203A904;
-    m_pVtable = kVtable;
+/** aiPlayer::aiPlayer @ 0x821A5FC8 | size: 0xB4 */
+aiPlayer::aiPlayer(const rage::ResourceMap& map) {
     m_memory.Reset();
-    rage::Relocate(FieldAt<uint32_t>(this, 0x34), map);     // m_pServePlan
-    uint32_t& spin = FieldAt<uint32_t>(this, 0x38);
-    rage::Relocate(spin, map);
-    if (spin) {
-        GuestPtr<aiSpin>(spin)->m_pVtable = kSpinVtable;
+    rage::Relocate(m_pServePlan, map);
+    rage::Relocate(m_pSpin, map);
+    if (m_pSpin) {
+        new (m_pSpin) aiSpin;
     }
-    return this;
 }
 
-/** aiPlayer::Destroy @ 0x821A02F0 | size: 0x94 */
-void aiPlayer::Destroy(uint32_t flags) {
-    constexpr uint32_t kVtable = 0x8203A83C;
-    constexpr uint32_t kDatBaseVtable = 0x820276C4;
-    m_pVtable = kVtable;
+/** aiPlayer::~aiPlayer @ 0x821A02F0 | size: 0x94 */
+aiPlayer::~aiPlayer() {
     if (m_pServePlan)
         rage_free(m_pServePlan);
-    if (m_pSpin)
-        CallVirtual(m_pSpin, 0, 1);
-    m_pVtable = kDatBaseVtable;
-    if (flags & 1)
-        rage_free(this);
+    delete m_pSpin;
 }
 
 /** aiPlayer::Reset @ 0x821A0A10 | size: 0x244 (was pongPlayer_0A10_g) */
@@ -94,8 +84,8 @@ bool aiPlayer::Reset() {
     m_softShotForce = 0.0f;
     m_wanderDistance = 0.05f;
     if (m_pPlayer) {
-        m_pPlayer->m_isItzActivated = 0;
-        m_pPlayer->m_isSoftShot = 0;
+        m_pPlayer->m_swingLogic.m_isItzActivated = 0;
+        m_pPlayer->m_swingLogic.m_isSoftShot = 0;
     }
     m_sideOffset = 0.0f;
     m_hasSeenShot = 0;
@@ -149,7 +139,7 @@ void aiPlayer::Update() {
         const pongBlender* state = m_pPlayer->m_creature->m_blender;
         const bool isSwinging = state->IsSwinging() || state->IsServing();
         m_pServePlan->Restart();
-        if (m_pPlayer->m_focusMeter * 0.001f > 0.9999f)
+        if (m_pPlayer->m_swingLogic.m_focusMeter.m_value * 0.001f > 0.9999f)
             m_wantsOnFire = 1;
         UpdateRally();
         if (isSwinging && !m_isShotPlanned)
@@ -384,7 +374,7 @@ bool aiPlayer::MustSwingNow() {
     const float limit = ClampToRange(__builtin_fmaf(farness, slope, 0.275f) - worstError, 0.15f, 1.5f);
     if (!(timeLeft < limit))
         return false;
-    m_pPlayer->m_isSoftShot = 0;
+    m_pPlayer->m_swingLogic.m_isSoftShot = 0;
     return true;
 }
 

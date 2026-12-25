@@ -67,7 +67,7 @@ Screen* CreateScreen(const char* movie) {
     return screen;
 }
 
-void BindTextures(const rmcDrawable* drawable) {
+void BindTextures(const pongDrawable* drawable) {
     drawable->m_pShaders->BindNamedTextures();
 }
 
@@ -251,16 +251,15 @@ void pongLoadingContext::LoadPlayers() {
 /** pongLoadingContext::LoadLevel @ 0x82308008 | size: 0xC8 */
 void pongLoadingContext::LoadLevel() {
     static_cast<lvlLevelMgr*>(g_pLevelMgr)->LoadLevel(g_pGameData->m_level);
-    for (PlayerView* const view : static_cast<PlayerManagerView*>(g_pPlayerMgr)->m_pPlayers) {
-        if (view != nullptr) {
-            const pongPlayer* const player = reinterpret_cast<const pongPlayer*>(view);
+    for (const pongPlayer* const player : static_cast<PlayerManagerView*>(g_pPlayerMgr)->m_pPlayers) {
+        if (player != nullptr) {
             const pongCreatureType* const type = player->m_creature->m_type;
             BindTextures(type != nullptr ? type->m_drawable : nullptr);
-            BindTextures(static_cast<const pongPaddle*>(player->m_pPaddle)->m_pDrawable);
+            BindTextures(player->m_pPaddle->m_pDrawable);
         }
     }
     const phDemoObject* const ball = phGuestPtr<phDemoObject>(g_activeBallNodePtr->m_pObject);
-    BindTextures(phGuestPtr<rmcDrawable>(ball->m_pDrawable));
+    BindTextures(phGuestPtr<pongDrawable>(ball->m_pDrawable));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

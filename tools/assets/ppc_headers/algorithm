@@ -1,0 +1,14 @@
+#pragma once
+#include <initializer_list>
+#include <utility>
+namespace std{template<class T>constexpr const T&min(const T&a,const T&b){return b<a?b:a;}template<class T>constexpr const T&max(const T&a,const T&b){return a<b?b:a;}}
+namespace std{template<class T>constexpr const T&clamp(const T&v,const T&l,const T&h){return v<l?l:h<v?h:v;}
+template<class I,class N,class T>I fill_n(I f,N n,const T&v){for(;n>0;--n,++f)*f=v;return f;}template<class I,class T>void fill(I f,I l,const T&v){for(;f!=l;++f)*f=v;}
+template<class I,class O>O copy(I f,I l,O o){for(;f!=l;++f,++o)*o=*f;return o;}template<class I,class N,class O>O copy_n(I f,N n,O o){for(;n>0;--n,++f,++o)*o=*f;return o;}
+template<class I,class T>I find(I f,I l,const T&v){for(;f!=l;++f)if(*f==v)break;return f;}template<class I,class P>I find_if(I f,I l,P p){for(;f!=l;++f)if(p(*f))break;return f;}
+template<class I,class P>bool any_of(I f,I l,P p){for(;f!=l;++f)if(p(*f))return true;return false;}template<class I,class P>bool all_of(I f,I l,P p){for(;f!=l;++f)if(!p(*f))return false;return true;}
+template<class I,class P>bool none_of(I f,I l,P p){return !any_of(f,l,p);}
+template<class I,class T,class C>I lower_bound(I f,I l,const T&v,C c){auto n=l-f;while(n>0){auto h=n/2;I m=f+h;if(c(*m,v)){f=m+1;n-=h+1;}else n=h;}return f;}template<class I,class T>I lower_bound(I f,I l,const T&v){auto n=l-f;while(n>0){auto h=n/2;I m=f+h;if(*m<v){f=m+1;n-=h+1;}else n=h;}return f;}
+template<class I,class C>void sort(I f,I l,C c){for(I i=f;i!=l;++i)for(I j=i;j!=f&&c(*j,*(j-1));--j)swap(*j,*(j-1));}template<class I>void sort(I f,I l){for(I i=f;i!=l;++i)for(I j=i;j!=f&&*j<*(j-1);--j)swap(*j,*(j-1));}
+template<class I>void reverse(I f,I l){while(f!=l&&f!=--l)swap(*f++,*l);}}
+#include <iterator>

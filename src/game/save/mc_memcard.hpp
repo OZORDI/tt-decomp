@@ -49,7 +49,7 @@ struct mcOperation {
 };
 
 /** mcMemcardControl  [vtable @ 0x8204D684] */
-class mcMemcardControl final : public pongnet::StateMachine {
+class mcMemcardControl : public pongnet::StateMachine {
 public:
     enum StateIndex : int {
         STATE_IDLE,
