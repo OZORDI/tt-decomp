@@ -75,7 +75,7 @@ public:
     int32_t m_forfeit = kNoForfeit;     // +0x38  only compared with 0
 
     /** Null unless the current state is one of kStateCount. Expanded inline in OnMessage and onIsStateChangeOK. */
-    gmLogicState* FindState() const {
+    gmLogic::stateBase* FindState() const {
         return static_cast<uint32_t>(m_currentState) < kStateCount ? GetState() : nullptr;
     }
 

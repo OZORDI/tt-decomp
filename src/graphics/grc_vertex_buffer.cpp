@@ -810,7 +810,7 @@ void grcVertexAdjacency::Build(grcVertexBuffer& buffer, float tolerance) {
             }
         }
         atArray<int32_t>& neighbors = (*this)[i];
-        neighbors.Resize(static_cast<uint16_t>(neighborCount));
+        neighbors.Resize(neighborCount);
         neighborCount = 0;
         for (int j = 0; j < count; ++j) {
             if (j != i && IsNear(position, buffer.GetPosition(j), tolerance)) {
