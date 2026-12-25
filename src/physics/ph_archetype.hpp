@@ -101,7 +101,7 @@ struct phArchetypePhys : phArchetype {
     float    m_mass;              // +0x1C
     float    m_invMass;           // +0x20
     float    m_gravityFactor;     // +0x24
-    uint32_t m_pad28[2];          // +0x28
+    uint32_t m_reservedAfterGravityFactor[2];  // +0x28  purpose unknown
     float    m_angInertia[4];     // +0x30
     float    m_invAngInertia[4];  // +0x40
 };
@@ -126,7 +126,7 @@ struct phArchetypeDamp : phArchetypePhys {
 
     float    m_damping[kDampingTypeCount][4];       // +0x50
     uint8_t  m_dampingEnabled[kDampingTypeCount];   // +0xB0
-    uint16_t m_padB6[5];                            // +0xB6
+    uint16_t m_reservedAfterDampingEnabled[5];      // +0xB6  purpose unknown
 };
 PH_CHECK_OFFSET32(phArchetypeDamp, m_dampingEnabled, 0xB0);
 static_assert(sizeof(void*) != 4 || sizeof(phArchetypeDamp) == 0xC0, "phArchetypeDamp");

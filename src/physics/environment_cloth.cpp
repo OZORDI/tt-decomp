@@ -72,7 +72,7 @@ void clothControllerPointer_Place(uint32_t* pointer) {
 }
 
 phClothVerletInst::phClothVerletInst(const rage::ResourceMap& /*map*/) {
-    FixupResourcePointer(&m_pUnk50);
+    FixupResourcePointer(&m_pReserved);
 }
 
 /** @ 0x823D8358 | size: 0x140 (was ke_8358) */

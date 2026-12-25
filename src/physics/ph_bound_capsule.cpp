@@ -39,7 +39,8 @@ void phBoundCapsule::CalculateExtents() {
 
 /** @ 0x822A2E08 | size: 0x94 */
 phBoundCapsule::phBoundCapsule()
-    : m_radius({1.0f, 1.0f, 1.0f, 0.0f}), m_length({1.0f, 1.0f, 1.0f, 0.0f}), m_materialId(0), m_padC4() {
+    : m_radius({1.0f, 1.0f, 1.0f, 0.0f}), m_length({1.0f, 1.0f, 1.0f, 0.0f}), m_materialId(0),
+      m_reservedAfterMaterial() {
     m_type = PH_BOUND_CAPSULE;
     m_centroidOffset = {0.0f, 0.0f, 0.0f, 0.0f};
     phBoundCapsule::CalculateExtents();
@@ -116,7 +117,7 @@ bool phBoundCapsule::TestSegment(const phSegment* segment, phSegmentHit* hit, fl
     return true;
 }
 
-/** One crossing of a segment, for slot 20. `from` is the end of the segment that `unk44` is about. */
+/** One crossing of a segment, for slot 20. `from` is the end of the segment that m_startsOutside is about. */
 static void WriteCrossing(const phBoundCapsule* capsule, const phSegment* segment, const phVec4& start,
                           const phVec4& from, float t, int part, phSegmentHit* hit) {
     const phVec4 travelled = (segment->end - segment->start) * t;

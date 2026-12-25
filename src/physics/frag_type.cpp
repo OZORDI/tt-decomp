@@ -101,7 +101,7 @@ fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
     type->m_rootGroupCount = 0;
     type->m_placedChildCount = 0;
     type->m_flags = 0;
-    type->m_unk1B0 = 0;
+    type->m_reservedAfterFlags = 0;
     type->m_pSkeletons[0] = 0;
     type->m_pSkeletons[1] = 0;
     type->m_entityClass = 0;
@@ -122,7 +122,7 @@ fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
     SetDamping(&type->m_damping[5], 0.01f);
     fragType_CopyDamping(type, phGuestPtr<phArchetypeDamp>(type->m_pArchetype));
     fragType_CopyDamping(type, phGuestPtr<phArchetypeDamp>(type->m_pDamagedArchetype));
-    memset(type->m_unk1C0, 0, sizeof(type->m_unk1C0));
+    memset(type->m_reservedAtEnd, 0, sizeof(type->m_reservedAtEnd));
     return type;
 }
 

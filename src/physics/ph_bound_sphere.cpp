@@ -74,7 +74,7 @@ void phBoundSphere::CalculateExtents() {
 }
 
 /** @ 0x822954C8 | size: 0x7C. The factory passes 1.0 in f1, which is not read. */
-phBoundSphere::phBoundSphere() : m_radius(phSplat(1.0f)), m_materialId(0), m_pad84() {
+phBoundSphere::phBoundSphere() : m_radius(phSplat(1.0f)), m_materialId(0), m_reservedAfterMaterial() {
     m_type = PH_BOUND_SPHERE;
     m_radiusAboutCentroid = 1.0f;
     m_centroidOffset = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -127,7 +127,7 @@ bool phBoundSphere::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
     hit->m_t = 0.0f;
     hit->m_depth = depth;
     hit->m_materialId = m_materialId;
-    hit->m_unk3C = -1;
+    hit->m_reservedAfterMaterial = -1;
     hit->m_part = 0;
     hit->m_feature = 2;
     hit->m_startsOutside = 0;
@@ -165,7 +165,7 @@ bool phBoundSphere::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
         hit->m_startsOutside = 1;
         hit->m_compositePart = 0;
         hit->m_materialId = m_materialId;
-        hit->m_unk3C = -1;
+        hit->m_reservedAfterMaterial = -1;
         hit->m_position = segment->start + travelled;
         hit->m_normal = phNormalize3(start + travelled);
         const float behind = -phDot3(segment->end - hit->m_position, hit->m_normal);

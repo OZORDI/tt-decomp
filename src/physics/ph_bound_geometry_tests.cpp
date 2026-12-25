@@ -222,7 +222,7 @@ int phBoundPolyhedron::TestSegmentBothWays(const phSegment* segment, phSegmentHi
             if (first != nullptr) {
                 SetHit(first, crossing.m_t, crossing.m_depth, index, crossing.m_feature, crossing.m_startsOutside,
                        crossing.m_position, crossing.m_normal);
-                first->m_unk3C = crossing.m_unk3C;
+                first->m_reservedAfterMaterial = crossing.m_reservedAfterMaterial;
                 first->m_compositePart = crossing.m_compositePart;
                 first->m_materialId = GetMaterialId(crossing.m_materialId);
                 firstT = crossing.m_t;
@@ -233,7 +233,7 @@ int phBoundPolyhedron::TestSegmentBothWays(const phSegment* segment, phSegmentHi
             if (last != nullptr) {
                 SetHit(last, crossing.m_t, crossing.m_depth, index, crossing.m_feature, crossing.m_startsOutside,
                        crossing.m_position, crossing.m_normal);
-                last->m_unk3C = crossing.m_unk3C;
+                last->m_reservedAfterMaterial = crossing.m_reservedAfterMaterial;
                 last->m_compositePart = crossing.m_compositePart;
                 last->m_materialId = GetMaterialId(crossing.m_materialId);
                 lastT = crossing.m_t;
@@ -365,7 +365,7 @@ static bool FindDeepestContact(const MovingSphere& sphere, const phBoundPolyhedr
                        crossing.m_startsOutside, crossing.m_position, crossing.m_normal);
                 hit->m_compositePart = crossing.m_compositePart;
                 hit->m_materialId = crossing.m_materialId;
-                hit->m_unk3C = crossing.m_unk3C;
+                hit->m_reservedAfterMaterial = crossing.m_reservedAfterMaterial;
                 found = true;
             }
         }

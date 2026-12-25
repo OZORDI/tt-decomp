@@ -35,7 +35,7 @@ phInst::phInst() {
     FixupResourcePointer(&m_pArchetype);
     m_pArchetype = 0;
     m_levelIndex = kInvalidLevelIndex;
-    m_unk0A = 0;
+    m_reservedAfterLevelIndex = 0;
 }
 
 phInst::phInst(const ResourceMap& /*map*/) {

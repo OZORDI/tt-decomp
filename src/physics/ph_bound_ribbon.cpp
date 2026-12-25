@@ -129,8 +129,8 @@ void phBoundRibbon::SetMaterial(uint32_t materialId) {
 
 // ── Curves ──────────────────────────────────────────────────────────────────
 
-void phBoundRibbon::EvaluateCurve(int curve, phVec4* outPoint, int unk, float t, phVec4* outTangent) const {
-    GetCurve(curve)->EvaluateDerivative(reinterpret_cast<Vector3*>(outPoint), unk, t,
+void phBoundRibbon::EvaluateCurve(int curve, phVec4* outPoint, int unused, float t, phVec4* outTangent) const {
+    GetCurve(curve)->EvaluateDerivative(reinterpret_cast<Vector3*>(outPoint), unused, t,
                                         reinterpret_cast<Vector3*>(outTangent), nullptr);
 }
 

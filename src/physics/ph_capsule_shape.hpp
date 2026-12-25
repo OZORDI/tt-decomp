@@ -222,7 +222,7 @@ inline bool phCapsule_ContainsPoint(Capsule* capsule, const phVec4* point, phSeg
     hit->m_t = 0.0f;
     hit->m_depth = depth;
     hit->m_materialId = phCapsuleTraits<Capsule>::HitMaterial(capsule);
-    hit->m_unk3C = -1;
+    hit->m_reservedAfterMaterial = -1;
     hit->m_part = part;
     hit->m_feature = 2;
     hit->m_startsOutside = 0;

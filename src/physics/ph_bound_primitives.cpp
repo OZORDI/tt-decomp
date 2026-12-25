@@ -16,7 +16,7 @@ extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1, bounds are only released 
 phBound::phBound()
     : m_type(PH_BOUND_UNSET), m_hasCentroidOffset(false), m_hasCGOffset(false), m_updatesWorldSpace(false),
       m_radiusAboutCentroid(0.0f), m_radiusAboutOrigin(0.0f), m_boxMax(), m_boxMin(), m_centroidOffset(),
-      m_cgOffset(), m_refCount(1), m_pad62() {}
+      m_cgOffset(), m_refCount(1), m_reservedAfterRefCount() {}
 
 /** @ 0x8228CEE0 | size: 0x94 */
 int phBound::Release(bool destroy) {
@@ -144,7 +144,7 @@ static phVec4 phUntransformPoint(const phMat44& m, const phVec4& point) {
 bool phBound::TestSegments(phBoundSegmentQuery* query) {
     phSegmentHit hit;
     memset(&hit, 0, sizeof hit);
-    hit.m_unk3C = -1;
+    hit.m_reservedAfterMaterial = -1;
     hit.m_part = 0xFFFF;
 
     query->m_hitCount = 0;
@@ -171,7 +171,7 @@ bool phBound::TestSegments(phBoundSegmentQuery* query) {
             callerHit->m_t = hit.m_t;
             callerHit->m_depth = hit.m_depth;
             callerHit->m_materialId = hit.m_materialId;
-            callerHit->m_unk3C = hit.m_unk3C;
+            callerHit->m_reservedAfterMaterial = hit.m_reservedAfterMaterial;
             callerHit->m_part = hit.m_part;
             callerHit->m_feature = hit.m_feature;
             callerHit->m_startsOutside = hit.m_startsOutside;

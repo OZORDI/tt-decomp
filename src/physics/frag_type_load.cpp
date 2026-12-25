@@ -176,9 +176,9 @@ const float kMinInertiaShare = 0.001f;
 /** AnimSkeletonData */
 struct SkeletonDataLayout {
     uint32_t m_pBones;     // +0x00  fragBoneLayout[]
-    uint32_t m_unk04[2];   // +0x04
+    uint32_t m_skippedBeforeBoneCount[2];   // +0x04  not described here
     uint16_t m_boneCount;  // +0x0C
-    uint32_t m_unk10;      // +0x10
+    uint32_t m_skippedBeforeFlags;      // +0x10  not described here
     uint32_t m_flags;      // +0x14
 };
 
@@ -430,9 +430,9 @@ void TurnBone(fragSkeletonLayout* skeleton, SkeletonDataLayout* data, const char
 /** Creates both skeletons. Gets the bone matrices of the rest pose, in the object. */
 void CreateSkeletons(fragTypeLayout* type, SkeletonDataLayout* data, phMat44* boneMatrices) {
     const float kQuarterPi = 0.785398185f;
-    const uint32_t kUnkDataFlag = 1 << 2;
-    if (ManagerUnkFlag() && (data->m_flags & kUnkDataFlag) != 0) {
-        type->m_flags |= fragTypeLayout::kUnkBit2;
+    const uint32_t kDataHasJointFrames = 1 << 2;
+    if (UsesJointFrames() && (data->m_flags & kDataHasJointFrames) != 0) {
+        type->m_flags |= fragTypeLayout::kHasJointFrames;
     }
     int32_t axisCount = 0;
     alignas(16) phVec4 axis, low, high;
@@ -443,11 +443,11 @@ void CreateSkeletons(fragTypeLayout* type, SkeletonDataLayout* data, phMat44* bo
 
     fragSkeletonLayout* rest = CreateSkeleton(data);
     type->m_pSkeletons[1] = AddressOf(rest);
-    if (ManagerUnkFlag()) {
+    if (UsesJointFrames()) {
         ClearRotations(rest, data);
         AnimSkeleton_CalcBoneMatrices(rest);
     }
-    if (ManagerUnkFlag() && (type->m_flags & fragTypeLayout::kUnkBit2) != 0) {
+    if (UsesJointFrames() && (type->m_flags & fragTypeLayout::kHasJointFrames) != 0) {
         for (int i = 0; i < data->m_boneCount; i++) {
             AnimSkeleton_GetBoneMatrixByIndex(reinterpret_cast<const AnimSkeleton*>(rest), i, &boneMatrices[i].row[0].x);
         }
@@ -519,8 +519,8 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
         SetIdentityAxes(&child->m_matrix);
         const phBound* const bound = DrawableOf(child)->m_pBound;
         if (bound != nullptr) {
-            const phMat44& unkMatrix = child->m_inverseBoneMatrix;
-            phVec4 center = phUnrotate(unkMatrix, bound->m_cgOffset - unkMatrix.row[3]);
+            const phMat44& toAxesOfBone = child->m_inverseBoneMatrix;
+            phVec4 center = phUnrotate(toAxesOfBone, bound->m_cgOffset - toAxesOfBone.row[3]);
             center.w = center.y;  // as the vector code leaves it
             child->m_matrix.row[3] = center;
         }

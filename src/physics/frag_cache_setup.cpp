@@ -89,8 +89,8 @@ void fragCacheEntry::CreateBound(const fragState* from) {
     m_state.m_pMatrices = phHeap_Allocate(matricesSize);
     m_state.m_pLastMatrices = phHeap_Allocate(matricesSize);
     if (type->m_artAssetId != fragTypeLayout::kNoArtAsset) {
-        m_state.m_pUnkMatrices[0] = AddressOf(rage_Alloc(matricesSize));
-        m_state.m_pUnkMatrices[1] = AddressOf(rage_Alloc(matricesSize));
+        m_state.m_pReservedMatrices[0] = AddressOf(rage_Alloc(matricesSize));
+        m_state.m_pReservedMatrices[1] = AddressOf(rage_Alloc(matricesSize));
     }
 
     phMat44* matrices = phGuestPtr<phMat44>(m_state.m_pMatrices);
@@ -137,7 +137,7 @@ void fragCacheEntry::SetPose(const fragState* from, const fragSkeletonLayout* po
         memcpy(phGuestPtr(skeleton->m_pBoneMatrices), phGuestPtr(pose->m_pBoneMatrices), matricesSize);
         Inst()->PlaceParts();
     } else {
-        if (ManagerUnkFlag()) {
+        if (UsesJointFrames()) {
             for (int i = 0; i < skeleton->BoneCount(); i++) {
                 SetIdentityAxes(phGuestPtr<phMat44>(skeleton->m_pLocalBones + i * fragSkeletonLayout::kLocalBoneSize));
             }

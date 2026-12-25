@@ -65,9 +65,9 @@ phBoundBox::phBoundBox(const phVec4& size) : m_size(size), m_materialId(0) {
     }
 
     phBoundBox::CalculateExtents();
-    m_pad1F4[0] = 0;
-    m_pad1F4[1] = 0;
-    m_pad1F4[2] = 0;
+    m_reservedAfterMaterial[0] = 0;
+    m_reservedAfterMaterial[1] = 0;
+    m_reservedAfterMaterial[2] = 0;
 }
 
 /** For a box in a resource. The polygons keep their values. */

@@ -39,7 +39,7 @@ struct phContact {
     float    m_depth;             // +0x7C
     int32_t  m_type;              // +0x80 — argument of phContactGroups::Add
     uint8_t  m_isCurrent;         // +0x84 — made or found again in this step
-    uint8_t  _pad85[0x0B];
+    uint8_t  m_paddingAfterIsCurrent[0x0B];
 
     void Init(void* instanceA, void* instanceB, const phImpact* impact, int32_t type);         // @ 0x822DE868
     bool UpdateIfSame(const phImpact* impact, const void* instanceA, const void* instanceB);  // @ 0x822DEDC0
@@ -65,7 +65,7 @@ struct phPointConstraint {
     };
 
     uint32_t m_pInst[2];          // +0x00 — the first is null while it is in the pool, where this is the next one
-    uint8_t  m_unk08[8];
+    uint8_t  m_paddingAfterInst[8];
     phVec4   m_rotation;          // +0x10 — quaternion: rotation of the first object relative to the second
     phVec4   m_lastRotation;      // +0x20 — if m_rotation is another one, the objects do not count as idle
     phVec4   m_localPoint;        // +0x30 — in the part of the first object
@@ -85,7 +85,7 @@ struct phPointConstraint {
     uint8_t  m_allowsSlack;       // +0x9C — a contact leaves the penetration that all contacts leave
     uint8_t  m_isDisabled;        // +0x9D
     uint8_t  m_isIdle;            // +0x9E — did nothing in this step, as both objects sleep
-    uint8_t  _pad9F;
+    uint8_t  m_paddingAfterIsIdle;
     int32_t  m_ropeVertex;        // +0xA0 — that a rope chose to hold, or -1
 
     int32_t GetImpact(float invTimeStep, phImpact* impact);                                             // @ 0x822D7C90
@@ -99,9 +99,9 @@ PH_CHECK_OFFSET(phPointConstraint, m_ropeVertex, 0xA0);
 
 /** Header of the memory for the point constraints; free ones form a list. */
 struct phConstraintPool {
-    uint8_t  m_unk00[6];
+    uint8_t  m_skippedBeforeFreeCount[6];  // not described here
     uint16_t m_freeCount;         // +0x06
-    uint8_t  m_unk08[4];
+    uint8_t  m_skippedBeforeFree[4];  // not described here
     uint32_t m_pFree;             // +0x0C
 };
 
@@ -129,7 +129,7 @@ struct phContactGroups {
     uint32_t m_pWorkMemory;       // +0x28
     uint32_t m_workMemorySize;    // +0x2C
     int32_t  m_addedCount;        // +0x30 — contacts added in this step
-    uint8_t  m_unk34[4];
+    uint8_t  m_reservedAfterAddedCount[4];  // purpose unknown
     uint32_t m_pConstraintPool;   // +0x38 — phConstraintPool, may be null
     uint32_t m_pConstraints;      // +0x3C — the active phPointConstraint*
     int32_t  m_constraintCount;   // +0x40

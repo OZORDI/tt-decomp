@@ -218,19 +218,19 @@ struct phSegment {
 /** One hit written by the segment tests (virtual slot 19). */
 struct phSegmentHit {
     uint32_t m_pInstance;      // +0x00  phInst, set by the tests of the level; else 0
-    uint8_t  m_pad04[12];      // +0x04
+    uint8_t  m_paddingAfterInstance[12];      // +0x04
     phVec4   m_position;       // +0x10
     phVec4   m_normal;         // +0x20
     float    m_t;              // +0x30  0 at the segment start, 1 at its end
     float    m_depth;          // +0x34  how far the segment end lies behind the surface
     uint32_t m_materialId;     // +0x38
-    int32_t  m_unk3C;          // +0x3C  set to -1
+    int32_t  m_reservedAfterMaterial;  // +0x3C  set to -1, purpose unknown
     uint16_t m_part;           // +0x40  polygon, edge or vertex; for a capsule 0 = -y cap, 1 = +y cap, 2 = side
     uint16_t m_feature;        // +0x42  phPolygonFeature; 2 for a sphere or capsule
     uint8_t  m_startsOutside;  // +0x44  1 if the probe started outside the surface
-    uint8_t  m_unk45;          // +0x45
+    uint8_t  m_paddingAfterStartsOutside;          // +0x45
     uint16_t m_compositePart;  // +0x46  component of a composite, else 0
-    uint8_t  m_pad48[8];       // +0x48
+    uint8_t  m_paddingAfterCompositePart[8];       // +0x48
 };
 PH_CHECK_OFFSET(phSegmentHit, m_t, 0x30);
 PH_CHECK_OFFSET(phSegmentHit, m_compositePart, 0x46);
@@ -243,7 +243,7 @@ inline void phSegmentHit_Reset(phSegmentHit* hit) {
     hit->m_t = 0.0f;
     hit->m_depth = 0.0f;
     hit->m_materialId = 0;
-    hit->m_unk3C = -1;
+    hit->m_reservedAfterMaterial = -1;
     hit->m_part = 0xFFFF;
     hit->m_feature = 0;
     hit->m_startsOutside = 0;
@@ -256,7 +256,7 @@ inline void phSegmentHit_SetCommon(phSegmentHit* hit, float t, float depth, uint
     hit->m_t = t;
     hit->m_depth = depth;
     hit->m_materialId = materialId;
-    hit->m_unk3C = -1;
+    hit->m_reservedAfterMaterial = -1;
     hit->m_part = part;
     hit->m_feature = 2;
     hit->m_startsOutside = startsOutside;
@@ -267,7 +267,7 @@ inline void phSegmentHit_SetCommon(phSegmentHit* hit, float t, float depth, uint
 struct phBoundSegmentQuery {
     int32_t  m_segmentCount;   // +0x00
     uint32_t m_pSegments;      // +0x04  phSegment* []
-    uint8_t  m_pad08[8];       // +0x08
+    uint8_t  m_paddingAfterSegments[8];       // +0x08
     phVec4   m_boundCenter;    // +0x10  world space
     phVec4   m_boxCenter;      // +0x20  of a box around all segments, world space
     phMat44  m_box;            // +0x30  its axes, and half the size of its box in row 3
