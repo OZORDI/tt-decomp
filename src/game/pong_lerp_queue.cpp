@@ -12,6 +12,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/math/rounded_product.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
@@ -26,6 +27,10 @@ namespace {
 
 float Mix(float a, float b, float t) {
     return __builtin_fmaf(b - a, t, a);
+}
+
+vec3 MixVectors(const vec3& a, const vec3& b, float t) {
+    return rage::AddScaled(a, vec3{b.x - a.x, b.y - a.y, b.z - a.z, b.w - a.w}, t);
 }
 
 // Blends along the shorter arc.
@@ -111,10 +116,7 @@ void gdBallPredictSample::WriteTo(rage::netBitBuffer* buffer) const {
 void gdBallPredictSample::Blend(float t, const gdBallPredictSample& first, const gdBallPredictSample& second) {
     m_time          = Mix(first.m_time, second.m_time, t);
     m_simulationTime = Mix(first.m_simulationTime, second.m_simulationTime, t);
-    m_position.x    = Mix(first.m_position.x, second.m_position.x, t);
-    m_position.y    = Mix(first.m_position.y, second.m_position.y, t);
-    m_position.z    = Mix(first.m_position.z, second.m_position.z, t);
-    m_position.w = Mix(first.m_position.w, second.m_position.w, t);
+    m_position = MixVectors(first.m_position, second.m_position, t);
     m_velocity = first.m_velocity;
     m_angularVelocity = first.m_angularVelocity;
     m_isTableBounce = first.m_isTableBounce;
@@ -401,7 +403,6 @@ void replayBallSample_InterpolateWithBounce(replayBallSample* result, float t, c
         const float scale = 1.0f / seconds;
         return combine(from->m_position, to->m_position, [=](float a, float b) { return (b - a) * scale; });
     };
-    const auto mix = [=](float a, float b) { return std::fma(b - a, t, a); };
     const vec3 before = getSpeed(previous, start, secondsBefore);
     const vec3 after = getSpeed(start, end, secondsAfter);
     vec3 speed;
@@ -410,8 +411,8 @@ void replayBallSample_InterpolateWithBounce(replayBallSample* result, float t, c
         speed = after;
         result->m_angularVelocity = end->m_angularVelocity;
     } else {
-        speed = combine(before, after, mix);
-        result->m_angularVelocity = combine(start->m_angularVelocity, end->m_angularVelocity, mix);
+        speed = MixVectors(before, after, t);
+        result->m_angularVelocity = MixVectors(start->m_angularVelocity, end->m_angularVelocity, t);
     }
     result->m_position = combine(start->m_position, speed, [=](float position, float v) {
         return rage::RoundedProduct(v, elapsed) + position;
