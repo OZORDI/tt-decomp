@@ -34,10 +34,9 @@ void* datBitBufferDefaultAllocator::Allocate(std::uint32_t sizeBytes) {
     return heap->vtable->Allocate(heap, sizeBytes, kBitBufferAlignment);
 }
 
+/** datBitBufferDefaultAllocator::Free @ 0x823F6400 | size: 0x8 */
 void datBitBufferDefaultAllocator::Free(void* memory) {
-    if (memory != nullptr) {
-        rage_free(memory);
-    }
+    rage_free(memory);
 }
 
 
