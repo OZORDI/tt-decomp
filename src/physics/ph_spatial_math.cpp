@@ -7,6 +7,7 @@
 #include <cmath>
 
 #include "ph_spatial_math.hpp"
+#include "rage/math/rounded_product.hpp"
 
 namespace {
 
@@ -215,7 +216,7 @@ void phMatrix33_InvertPositive(float* matrix, int stride) {
     row1[2] = row2[1] = -(inv2 * low21);
     row1[1] = inv1 - row2[1] * low21;
     row0[2] = row2[0] = back20 * inv2;
-    row0[1] = row1[0] = -(row2[0] * low21) - scaled10;
+    row0[1] = row1[0] = -rage::RoundedProduct(row2[0], low21) - scaled10;
     row0[0] = row2[0] * back20 + scaled10 * low10 + inv0;
 }
 
@@ -280,6 +281,11 @@ inline phVec4 Column(const phMat44& m, int index) {
     return {Lane(m.row[0], index), Lane(m.row[1], index), Lane(m.row[2], index), 0.0f};
 }
 
+/** Of the matrix {{a, b}, {c, d}}. */
+inline float Determinant2(float a, float b, float c, float d) {
+    return a * d - rage::RoundedProduct(b, c);
+}
+
 inline bool WithinTolerance(float value, float tolerance) {
     return value <= tolerance && value >= -tolerance;
 }
@@ -316,10 +322,11 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
 
     const float tolerance = largest * kRelativeTolerance;
     const float toleranceSq = tolerance * tolerance;
+    const phVec4 &rowX = m.row[0], &rowY = m.row[1], &rowZ = m.row[2];
     const phVec4 cofactors[3] = {
-        phCross3(m.row[1], m.row[2]),
-        phCross3(m.row[2], m.row[0]),
-        phCross3(m.row[0], m.row[1]),
+        {Determinant2(rowY.y, rowY.z, rowZ.y, rowZ.z), -Determinant2(rowY.x, rowY.z, rowZ.x, rowZ.z), Determinant2(rowY.x, rowY.y, rowZ.x, rowZ.y), 0.0f},
+        {-Determinant2(rowX.y, rowX.z, rowZ.y, rowZ.z), Determinant2(rowX.x, rowX.z, rowZ.x, rowZ.z), -Determinant2(rowX.x, rowX.y, rowZ.x, rowZ.y), 0.0f},
+        {Determinant2(rowX.y, rowX.z, rowY.y, rowY.z), -Determinant2(rowX.x, rowX.z, rowY.x, rowY.z), Determinant2(rowX.x, rowX.y, rowY.x, rowY.y), 0.0f},
     };
     float cofactorSize[3];
     int cofactorColumn[3];
@@ -357,7 +364,7 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
         const phVec4& b = m.row[row2];
 
         Lane(*out, cofactorRow) = 0.0f;
-        const float invDeterminant = 1.0f / (Lane(b, column2) * Lane(a, column1) - Lane(b, column1) * Lane(a, column2));
+        const float invDeterminant = 1.0f / Determinant2(Lane(a, column1), Lane(a, column2), Lane(b, column1), Lane(b, column2));
         Lane(*out, row1) =
             (Lane(b, column2) * Lane(inPlane, column1) - Lane(b, column1) * Lane(inPlane, column2)) * invDeterminant;
         Lane(*out, row2) =
@@ -386,8 +393,8 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
         } else if (size1 > size2) {
             row = 1;
         }
-        const float left = Lane(*target, checked) * Lane(m.row[row], dropped);
-        const float right = Lane(*target, dropped) * Lane(m.row[row], checked);
+        const float left = rage::RoundedProduct(Lane(*target, checked), Lane(m.row[row], dropped));
+        const float right = rage::RoundedProduct(Lane(*target, dropped), Lane(m.row[row], checked));
         const float size = phSelect(fabsf(left) - fabsf(right), fabsf(left), fabsf(right));
         return fabsf(left - right) <= phSelect(1.0f - size, 1.0f, size) * tolerance;
     }
