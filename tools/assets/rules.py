@@ -153,6 +153,16 @@ POINTERS = {
     "AnimWeightSet": {"m_weights": "f32[m_unk0C]"},
     "AnimBoneSlotWeightFilter": {"m_slotOfBone": "i32[of(m_skeleton, 'AnimSkeletonData')['m_boneCount']]",      # 0x820CEB78
                                  "m_slotWeights": "f32[3]"},
+    # Paddles 0x823D4A88 and portraits 0x82316C70 need no entry: their members lead to one object each
+    # Bystanders: fxAmbient 0x823875C0, fxAmbAnimSet 0x8237F878, which empties the queue
+    "fxAmbient": {"m_pFrameMatrices": "f32[16 * (of(m_pSkeleton, 'AnimSkeleton')['m_boneCount'] if m_pSkeleton else 1)]"},
+    "atQueue<>": {"m_values": "none"},
+    # Spectators: fxCrowdManager 0x8238AB28, fxCrowdArchetype 0x823864D0, fxCrowdGfx 0x82385730, fxCrowdPlayer 0x82386918
+    "xmlNode": {"m_pParent": "none", "m_pNextSibling": "none", "m_pFirstChild": "none"},
+    "fxCrowdManager": {"m_unk38": "none"},
+    "randomOrder": {"m_pItems": "i32[m_capacity]"},
+    "fxCrowdGfx": {"m_pFrameMatrices": "f32[16 * m_boneCount]", "m_pShaders": "none", "m_pGeometries": "none", "m_pVisibleSlots": "none"},
+    "fxCrowdPlayer": {"m_pCurrent": "none", "m_pNext": "none"},
     # Flash movies: swfFILE 0x823F9EA0, swfOBJECT::Construct 0x824037F8, swfFRAME 0x82405E90
     "rage::swfFILE": {"m_ppObjects": "rage::swfOBJECT*[m_objectCount]"},
     "rage::swfEXPORTMAP": {"m_ppBuckets": "rage::swfEXPORTMAP::Entry*[m_bucketCount]"},                # 0x823FA0B0

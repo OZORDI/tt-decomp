@@ -37,6 +37,11 @@ ROOTS = [
     (r"resource/level/", "lvlLevel"),
     (r"resource/table/", "lvlTable"),
     (r"resource/flash/", "rage::swfFILE"),
+    (r"resource/portraits/", "PortraitResource"),
+    (r"resource/(characters|charlowres)/", "pongPlayer"),
+    (r"resource/props/", "pongPaddle"),
+    (r"resource/ambients/", "fxAmbient"),
+    (r"resource/crowd/", "fxCrowdManager"),
 ]
 RULES = hashlib.sha256(json.dumps([rules.POINTERS, rules.CLASSES, rules.SIZES, rules.TAILS], sort_keys=True, default=str).encode()).hexdigest()[:16]
 

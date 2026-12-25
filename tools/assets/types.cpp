@@ -11,6 +11,7 @@
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "anim/pong_blender_resource.hpp"
+#include "game/ball/pong_paddle.hpp"
 #include "game/creature/locomotion_state_internal.hpp"
 #include "game/creature/look_at_driver.hpp"
 #include "game/level/lvl_level.hpp"
@@ -24,8 +25,10 @@
 #include "game/player/pong_player_internal.hpp"
 #include "game/pong_drawable.hpp"
 #include "graphics/d3d_device.hpp"
+#include "graphics/fx_ambient.hpp"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_body_springs.hpp"
+#include "graphics/fx_crowd.hpp"
 #include "graphics/fx_lvl_anim.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "graphics/fx_strings.hpp"
@@ -65,6 +68,9 @@ struct ResourceClasses {
     lvlTable* m_02;
     pongPlayer* m_03;
     PortraitResource* m_04;
+    pongPaddle* m_05;
+    fxAmbient* m_06;
+    fxCrowdManager* m_07;
 
     grmModelGeom* m_10;
     grmShaderBasic* m_11;
