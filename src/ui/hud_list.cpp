@@ -29,7 +29,7 @@ hudList::hudList() {
     m_bCanScrollUp = false;
     m_bCanScrollDown = false;
     SetMovie("list", 400, 400, 400, 1000, 0x1400);
-    m_unk50 = 200.0f;
+    m_reservedBeforeControllers = 200.0f;
     m_sortKey = 1.0f;
 }
 

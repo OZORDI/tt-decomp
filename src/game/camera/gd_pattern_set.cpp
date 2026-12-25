@@ -67,7 +67,7 @@ static void InvokeCallback(gdPatternCallback* pCallback) { pCallback->m_pfnFunct
 gdPatternCondition MakePatternCondition(CameraConditionFn* pCondition) {
     gdPatternCondition condition;
     condition.m_pCondition = pCondition;
-    condition.m_pUnk04 = DoNothing;
+    condition.m_pReservedFunction = DoNothing;
     condition.m_callback.m_pfnFunction = DoNothing;
     condition.m_callback.m_pfnInvoke = InvokeCallback;
     return condition;

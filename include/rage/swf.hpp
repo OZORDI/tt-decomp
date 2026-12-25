@@ -354,7 +354,7 @@ public:
     swfINSTANCE* m_pFirstChild = nullptr;       // +0xB4  sorted by depth
     swfINSTANCE* m_pNextSibling = nullptr;      // +0xB8
     const char* m_name = nullptr;               // +0xBC
-    uint8_t m_unkC0 = 0;                        // +0xC0  only cleared
+    uint8_t m_reservedAfterName = 0;            // +0xC0  purpose unknown, only cleared
     uint32_t m_eventFlags = 0;                  // +0xC4  of all handlers, from the PlaceObject tag; not read
     struct EventNode;
     EventNode* m_pEvents = nullptr;             // +0xC8

@@ -159,7 +159,7 @@ void hudLoadingScreen::OnEnter() {
 
         m_hUpdateAudio = CreateManualResetEvent();
         m_hPortraitsLoaded = CreateManualResetEvent();
-        m_unk70 = false;
+        m_reservedFlag = false;
 
         const int character1 = g_pGameData->m_players[0].m_character;
         const int character2 = g_pGameData->m_players[1].m_character;
@@ -556,7 +556,7 @@ void hudTrainingLoadScreen::OnEnter() {
     FlashLock lock(this);
     // The first event is lost.
     m_hUpdateAudio = CreateManualResetEvent();
-    m_unk70 = false;
+    m_reservedFlag = false;
     m_bReadyPosted = false;
 
     rage::swfCONTEXT* const movie = GetFlashContext();

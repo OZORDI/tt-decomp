@@ -70,19 +70,15 @@ phVec4 ReadPosition(grcVertexBuffer& vertices, int index) {
     return position;
 }
 
-phVec4& AsVector(float (&values)[4]) {
-    return reinterpret_cast<phVec4&>(values);
-}
-
 float LengthSquared(const phVec4& v) {
     return phDot3(v, v);
 }
 
 }  // namespace
 
-void ClothSimulation::SetMatrix(const float* matrix) {
-    std::memcpy(m_lastMatrix, matrix, sizeof(m_lastMatrix));
-    std::memcpy(m_lastPosition, m_lastMatrix + 12, sizeof(m_lastPosition));
+void SnapToMatrix(rage::phVerletCloth& simulation, const phMat44& matrix) {
+    simulation.m_lastInstMatrix = matrix;
+    simulation.m_lastInstPosition = simulation.m_lastInstMatrix.row[3];
 }
 
 // ---------------------------------------------------------------------------
@@ -91,14 +87,14 @@ void ClothSimulation::SetMatrix(const float* matrix) {
 
 /** fxCloth::fxCloth(map) @ 0x820F9DC0 | size: 0x5C8 (was fxCloth_CreateClothSim) */
 fxCloth::fxCloth(const rage::ResourceMap& map)
-    : m_unk04(map), m_unk0C(map), m_outwardPoints{atArray<int32_t>(map), atArray<int32_t>(map)}, m_unkA8(map),
-      m_unkB0(map),
-      m_unk128{atArray<uint32_t>(map), atArray<uint32_t>(map), atArray<uint32_t>(map), atArray<uint32_t>(map),
+    : m_reservedLists{atArray<uint32_t>(map), atArray<uint32_t>(map)}, m_outwardPoints{atArray<int32_t>(map), atArray<int32_t>(map)},
+      m_reservedListsAfterSkeleton{atArray<uint32_t>(map), atArray<uint32_t>(map)},
+      m_reservedListsAtEnd{atArray<uint32_t>(map), atArray<uint32_t>(map), atArray<uint32_t>(map), atArray<uint32_t>(map),
                atArray<uint32_t>(map), atArray<uint32_t>(map), atArray<uint32_t>(map), atArray<uint32_t>(map),
                atArray<uint32_t>(map)} {
     Relocate(m_simulation, map);
     if (m_simulation != nullptr) {
-        rage::phVerletCloth_Place(m_simulation->AsVerletCloth(), &map);
+        rage::phVerletCloth_Place(m_simulation, &map);
     }
     Relocate(m_pointOfVertex, map);
     Relocate(m_vertexOfPoint, map);
@@ -107,9 +103,9 @@ fxCloth::fxCloth(const rage::ResourceMap& map)
     Relocate(m_pullFactors, map);
     Relocate(m_drawable, map);
     rage::RelocateObject(m_restVertices, map);
-    Relocate(m_unkC0, map);
+    Relocate(m_reservedText, map);
 
-    m_simulation->m_instance = nullptr;
+    m_simulation->m_pInst = 0;
     if (PARAM_fastcloth.IsSet()) {
         rage_DebugLog("fxCloth::CreateClothSim() originally:  m_nIterations = %d, m_nIterationsPerCollision = %d",
                       m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
@@ -120,7 +116,7 @@ fxCloth::fxCloth(const rage::ResourceMap& map)
     }
 }
 
-/** fxCloth::~fxCloth @ 0x820FA388 | size: 0x1D8 */
+/** fxCloth::~fxCloth @ 0x820FA388, deleting destructor @ 0x820F9D70 | size: 0x1D8 */
 fxCloth::~fxCloth() {
     if (m_thread != -1) {
         StopThread();
@@ -134,14 +130,14 @@ fxCloth::~fxCloth() {
     rage_free(m_vertexOfPoint);
     delete m_restVertices;
     m_restVertices = nullptr;
-    rage_free(m_unkC0);
+    rage_free(m_reservedText);
 }
 
 /** fxCloth::Start @ 0x820FA560 | size: 0xC8 */
 void fxCloth::Start(rage::phInst* instance, const AnimSkeleton* skeleton, int player, bool isSecond) {
-    m_simulation->m_instance = instance;
+    m_simulation->m_pInst = phGuestAddress(instance);
     if (instance != nullptr) {
-        m_simulation->SetMatrix(&instance->m_matrix.row[0].x);
+        SnapToMatrix(*m_simulation, instance->m_matrix);
     }
     Reset(skeleton);
     if (!PARAM_nocloth.IsSet()) {
@@ -208,9 +204,9 @@ void fxCloth::RunThread(void* parameter) {
             callback.m_object = cloth;
             callback.m_function = reinterpret_cast<void*>(&fxCloth::MoveFixedPoints);
             callback.m_kind = netCallback::kPlain;
-            cloth->m_simulation->AsVerletCloth()->UpdateAttached(cloth->m_timeStep, &callback);
+            cloth->m_simulation->UpdateAttached(cloth->m_timeStep, &callback);
         } else {
-            cloth->m_simulation->AsVerletCloth()->UpdateAttached(cloth->m_timeStep, nullptr);
+            cloth->m_simulation->UpdateAttached(cloth->m_timeStep, nullptr);
         }
         cloth->UpdateVertices();
         sysIpcSetEvent(cloth->m_doneEvent);
@@ -273,22 +269,22 @@ void fxCloth::Reset(const AnimSkeleton* skeleton) {
     for (int i = 0; i < vertices.m_count; ++i) {
         const phVec4 position = ReadPosition(vertices, i);
         const int point = m_pointOfVertex[i];
-        AsVector(m_simulation->m_points.m_previousPositions[point]) = position;
-        AsVector(m_simulation->m_points.m_positions[point]) = position;
+        GetLastPositions(*m_simulation)[point] = position;
+        GetPositions(*m_simulation)[point] = position;
     }
     m_restVertices->Unlock();
     vertices.Unlock();
 
     // Tell the bound of the instance and its parts that they have moved.
-    const rage::phInst* const instance = m_simulation->m_instance;
+    const auto* const instance = phGuestPtr<const rage::phInst>(m_simulation->m_pInst);
     if (instance == nullptr || instance->m_pArchetype == 0 || instance->Archetype()->m_pBound == 0) {
         return;
     }
     auto* const bound = static_cast<phBoundComposite*>(instance->Bound());
     if (bound->m_type == PH_BOUND_COMPOSITE) {
         bound->SetUpdatesWorldSpace(true);
-        for (int i = 0; i < m_simulation->m_collisionPartCount; ++i) {
-            bound->GetChild(m_simulation->m_collisionParts[i])->SetUpdatesWorldSpace(true);
+        for (int i = 0; i < m_simulation->m_collisionParts.m_count; ++i) {
+            bound->GetChild(phGuestPtr<const int32_t>(m_simulation->m_collisionParts.m_pElements)[i])->SetUpdatesWorldSpace(true);
         }
     }
 }
@@ -305,7 +301,7 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
         return;
     }
     if (GetFirstCharacter() == 7) {
-        AsVector(m_simulation->m_slowFriction) = phSplat(0.0f);
+        m_simulation->m_slowFriction = phSplat(0.0f);
     }
     if (m_movesFixedPointsFirst != 0) {
         Reset(m_skeleton);
@@ -322,7 +318,7 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
     }
 
     grcVertexBuffer& vertices = SkinVertices(m_skeleton);
-    const phMat44& instanceMatrix = m_simulation->m_instance->m_matrix;
+    const phMat44& instanceMatrix = phGuestPtr<const rage::phInst>(m_simulation->m_pInst)->m_matrix;
     const float distance = character == 5 ? 0.06f : character == 4 ? 0.45f : 0.5f;  // @ 0x8202D194, 82079CD8, 8202D10C
     const float axisOffset = character == 4 ? 0.1f : 0.015f;                        // @ 0x8202CFE8, 825C807C
     const phVec4& forward = instanceMatrix.row[2];
@@ -339,7 +335,7 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
         const phVec4 outward = phNormalize3({direction.x, 0.0f, direction.z, 0.0f});
         const float cosine = phDot3(normal, direction);
         const float facing = cosine < 0.0f ? cosine : 0.0f;
-        phVec4& result = AsVector(m_simulation->m_points.m_positions[point]);
+        phVec4& result = GetPositions(*m_simulation)[point];
         const float shift = facing * distance * facing;
         result.x = outward.x * shift + result.x;
         result.z = outward.z * shift + result.z;
@@ -356,18 +352,18 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
  */
 void fxCloth::MoveFixedPoints(fxCloth* cloth) {
     grcVertexBuffer& vertices = cloth->SkinVertices(cloth->m_skeleton);
-    ClothPoints& points = cloth->m_simulation->m_points;
+    const rage::phVerletCloth& simulation = *cloth->m_simulation;
     for (int i = 0; i < cloth->m_fixedVertexCount; ++i) {
         const phVec4 position = ReadPosition(vertices, i);
         const int point = cloth->m_pointOfVertex[i];
-        AsVector(points.m_previousPositions[point]) = position;
-        AsVector(points.m_positions[point]) = position;
+        GetLastPositions(simulation)[point] = position;
+        GetPositions(simulation)[point] = position;
     }
 
     if (cloth->m_limitsDistance) {
         for (int i = cloth->m_fixedVertexCount; i < vertices.m_count; ++i) {
             const phVec4 target = ReadPosition(vertices, i);
-            phVec4& position = AsVector(points.m_positions[cloth->m_pointOfVertex[i]]);
+            phVec4& position = GetPositions(simulation)[cloth->m_pointOfVertex[i]];
             const float maxDistance = cloth->m_maxDistances[i][0];
             const phVec4 offset = position - target;
             if (!(LengthSquared(offset) - maxDistance * maxDistance > 0.0f)) {
@@ -399,7 +395,7 @@ void fxCloth::UpdateVertices() {
         const int point = m_pointOfVertex[i];
         if (point != -1) {
             alignas(16) const phVec4 position =
-                phUnrotate(root, AsVector(m_simulation->m_points.m_positions[point]) - root.row[3]);
+                phUnrotate(root, GetPositions(*m_simulation)[point] - root.row[3]);
             vertices.SetPosition(i, &position.x);
         }
     }

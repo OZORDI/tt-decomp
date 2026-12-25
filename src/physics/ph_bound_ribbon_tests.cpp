@@ -63,7 +63,7 @@ float phBoundRibbon::FindCurveT(const phVec4* point, int segment) const {
     const float fromStart = phDot3(*point - points[0], normals[0]);
     const float fromEnd = phDot3(*point - points[1], normals[1]);
     const float share = fromStart / (fromStart - fromEnd);
-    return (1.0f - share) * sectionT[0] + sectionT[1] * share;
+    return fmaf(1.0f - share, sectionT[0], sectionT[1] * share);
 }
 
 /** @ 0x822A2370 | size: 0xAC. Depth below the plane of `left`, `right` and the tangent. `outNormal` may be null. */

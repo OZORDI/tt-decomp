@@ -131,10 +131,9 @@ void pongCreature_MoveTo(pongCreature* creature, const vec3* position) {
     const vec3 move = {position->x - oldPosition.x, position->y - oldPosition.y,
                        position->z - oldPosition.z, position->w - oldPosition.w};
 
-    const auto moveCloth = [&move](ClothSimulation* cloth) {
-        ClothPoints& points = cloth->m_points;
-        for (int index = 0; index < points.m_count; ++index) {
-            for (float (*const array)[4] : {points.m_positions, points.m_previousPositions}) {
+    const auto moveCloth = [&move](const rage::phVerletCloth* cloth) {
+        for (int index = 0; index < cloth->m_vertexCount; ++index) {
+            for (phVec4* const array : {GetPositions(*cloth), GetLastPositions(*cloth)}) {
                 vec3& point = reinterpret_cast<vec3&>(array[index]);
                 point = {point.x + move.x, point.y + move.y, point.z + move.z,
                          point.w + move.w};

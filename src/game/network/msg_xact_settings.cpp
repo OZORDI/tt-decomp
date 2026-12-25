@@ -80,7 +80,11 @@ uint8_t GlobalSettings::GetCategoryFileVolume(uint16_t category) {
     return Category(this, category)->m_volume;
 }
 
-/** GlobalSettings::IsBackgroundMusic @ 0x8244B758 | size: 0x48 */
+/**
+ * GlobalSettings::IsBackgroundMusic @ 0x8244B758 | size: 0x48
+ * Named by its use: the voices of such a category get the second voice category of the sound
+ * library (0x8244C4D0), and in the game's settings file only the music categories have the flag.
+ */
 bool GlobalSettings::IsBackgroundMusic(uint16_t category) {
     return (Category(this, category)->m_flags & 1) != 0;
 }

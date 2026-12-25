@@ -70,26 +70,26 @@ bool IsStickMoved(float x, float y, int direction) {
     }
 }
 
-uint8_t ReadPadAxis(const ioPad& pad, uint32_t axis) {
+uint8_t ReadPadAxis(const ioPad& controller, uint32_t axis) {
     switch (axis) {
-    case ioMapper::LEFT_X: return pad.m_leftX;
-    case ioMapper::LEFT_Y: return pad.m_leftY;
-    case ioMapper::RIGHT_X: return pad.m_rightX;
-    case ioMapper::RIGHT_Y: return pad.m_rightY;
+    case ioMapper::LEFT_X: return controller.m_leftX;
+    case ioMapper::LEFT_Y: return controller.m_leftY;
+    case ioMapper::RIGHT_X: return controller.m_rightX;
+    case ioMapper::RIGHT_Y: return controller.m_rightY;
     case ioMapper::DPAD_X:
-        return MakeAxis((pad.m_buttons & (ioPad::DPAD_LEFT | ioPad::DPAD_RIGHT)) == ioPad::DPAD_LEFT,
-                        (pad.m_buttons & (ioPad::DPAD_LEFT | ioPad::DPAD_RIGHT)) == ioPad::DPAD_RIGHT);
+        return MakeAxis((controller.m_buttons & (ioPad::DPAD_LEFT | ioPad::DPAD_RIGHT)) == ioPad::DPAD_LEFT,
+                        (controller.m_buttons & (ioPad::DPAD_LEFT | ioPad::DPAD_RIGHT)) == ioPad::DPAD_RIGHT);
     case ioMapper::DPAD_Y:
-        return MakeAxis((pad.m_buttons & (ioPad::DPAD_UP | ioPad::DPAD_DOWN)) == ioPad::DPAD_UP,
-                        (pad.m_buttons & (ioPad::DPAD_UP | ioPad::DPAD_DOWN)) == ioPad::DPAD_DOWN);
+        return MakeAxis((controller.m_buttons & (ioPad::DPAD_UP | ioPad::DPAD_DOWN)) == ioPad::DPAD_UP,
+                        (controller.m_buttons & (ioPad::DPAD_UP | ioPad::DPAD_DOWN)) == ioPad::DPAD_DOWN);
     default:
         break;
     }
     if (axis >= ioMapper::LEFT_UP && axis < ioMapper::RIGHT_UP) {
-        return IsStickMoved(pad.GetLeftX(), pad.GetLeftY(), axis - ioMapper::LEFT_UP) ? kPressed : 0;
+        return IsStickMoved(controller.GetLeftX(), controller.GetLeftY(), axis - ioMapper::LEFT_UP) ? kPressed : 0;
     }
     if (axis >= ioMapper::RIGHT_UP && axis < ioMapper::DPAD_X) {
-        return IsStickMoved(pad.GetRightX(), pad.GetRightY(), axis - ioMapper::RIGHT_UP) ? kPressed : 0;
+        return IsStickMoved(controller.GetRightX(), controller.GetRightY(), axis - ioMapper::RIGHT_UP) ? kPressed : 0;
     }
     return 0;
 }
@@ -116,7 +116,7 @@ bool IsWheelTurned(uint32_t direction) {
     return direction == 0 ? g_mouseWheel > 0 : direction == 1 && g_mouseWheel < 0;
 }
 
-uint8_t ReadSource(int32_t source, uint32_t parameter, const ioPad& pad) {
+uint8_t ReadSource(int32_t source, uint32_t parameter, const ioPad& controller) {
     const uint8_t* const keys = g_keyStates[g_keyStateIndex];
     const uint32_t first = parameter & 0xFF;
     const uint32_t second = (parameter >> 8) & 0xFF;
@@ -134,17 +134,17 @@ uint8_t ReadSource(int32_t source, uint32_t parameter, const ioPad& pad) {
     case ioMapper::MOUSE_WHEEL:
         return IsWheelTurned(parameter) ? kPressed : 0;
     case ioMapper::PAD_ALL_BUTTONS:
-        return (pad.m_buttons & parameter) == parameter ? kPressed : 0;
+        return (controller.m_buttons & parameter) == parameter ? kPressed : 0;
     case ioMapper::PAD_ANY_BUTTON:
-        return (pad.m_buttons & parameter) != 0 ? kPressed : 0;
+        return (controller.m_buttons & parameter) != 0 ? kPressed : 0;
     case ioMapper::PAD_ANALOG_BUTTON:
-        return pad.m_analogButtons[parameter];
+        return controller.m_analogButtons[parameter];
     case ioMapper::PAD_AXIS:
-        return ReadPadAxis(pad, parameter);
+        return ReadPadAxis(controller, parameter);
     case ioMapper::KEY_AXIS:
         return MakeAxis(keys[first] != 0, keys[second] != 0);
     case ioMapper::PAD_BUTTON_AXIS:
-        return MakeAxis((pad.m_buttons & (1u << first)) != 0, (pad.m_buttons & (1u << second)) != 0);
+        return MakeAxis((controller.m_buttons & (1u << first)) != 0, (controller.m_buttons & (1u << second)) != 0);
     default:
         return 0;
     }

@@ -275,12 +275,12 @@ void ScheduledEvent::ConstructBase(Engine* engine, Wave* wave, EventData* data, 
 
 /** PlayEvent::Construct @ 0x8245D3E8 | size: 0x70 */
 PlayEvent* PlayEvent::Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
-                                uint32_t unk38) {
+                                uint32_t reservedAfterLoopCount) {
     ConstructBase(engine, wave, data, reference, false);
     m_link.m_vtable = kVtablePlayEvent;
     m_notifyOnLoop = 0;
     m_loopCount = ReadUnaligned<uint8_t>(reinterpret_cast<const uint8_t*>(m_pData.Get()) + 0x0A);
-    m_unk38 = unk38;
+    m_reservedAfterLoopCount = reservedAfterLoopCount;
     m_pWaveInstance = nullptr;
     m_startTick = 0;
     m_releaseTick = 0;
@@ -481,7 +481,7 @@ Result Track::CreateWave(uint32_t eventOffset, GuestPtr<Wave>* result, int32_t s
 /** Track::LoadNextWave @ 0x8245A318 | size: 0x64 */
 void Track::LoadNextWave(const NextWaveEvent* event) {
     uint32_t eventOffset = 0xFFFFFFFF;
-    if (event->m_unk34 != 0) {
+    if (event->m_hasEventOffset != 0) {
         eventOffset = ReadUnaligned<uint32_t>(reinterpret_cast<const uint8_t*>(event->m_pData.Get()) + 0x29);
     }
     GuestPtr<Wave> wave = {};

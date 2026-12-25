@@ -26,9 +26,9 @@ phBoundComposite::phBoundComposite() {
     m_pChildMatrices = 0;
     m_pLastChildMatrices = 0;
     m_centroidOffset = phSplat(0.0f);
-    m_pad84[0] = 0;
-    m_pad84[1] = 0;
-    m_pad84[2] = 0;
+    m_reservedAtEnd[0] = 0;
+    m_reservedAtEnd[1] = 0;
+    m_reservedAtEnd[2] = 0;
 }
 
 /** @ 0x82290E50 | size: 0xE0 */
@@ -116,7 +116,7 @@ void phBoundComposite::CalculateCenterOfGravity() {
         total = volume + total;
     }
     if (total > 1e-6f) {
-        sum = phScale3(sum, 1.0f / total);
+        sum = phDivide3(sum, total);
     }
     m_cgOffset = sum;
     m_hasCGOffset = true;
@@ -138,7 +138,7 @@ void phBoundComposite::CalculateCentroid() {
         count++;
     }
     if (count > 0) {
-        sum = phScale3(sum, 1.0f / static_cast<float>(count));
+        sum = phDivide3(sum, static_cast<float>(count));
     }
     SetCentroidOffset(&sum);
 }
@@ -427,7 +427,7 @@ void phBoundComposite::Copy(const phBound* sourceBound) {
     phBound::operator=(*source);
     m_childCount = source->m_childCount;
     for (int i = 0; i < 3; i++) {
-        m_pad84[i] = source->m_pad84[i];
+        m_reservedAtEnd[i] = source->m_reservedAtEnd[i];
     }
     if (g_phBoundRefCounting) {
         m_refCount = 1;

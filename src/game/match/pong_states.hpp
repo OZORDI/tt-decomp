@@ -166,7 +166,7 @@ public:
 
     pongLogosState* m_pState;                       // +0x14
     hudLogosScreen* m_pHud = nullptr;               // +0x18
-    uint8_t m_unk1C = 1;                            // +0x1C
+    uint8_t m_reservedFlag = 1;                     // +0x1C  purpose unknown; only ever set
 };
 
 // ── pongLogosState  [vtable @ 0x8205E51C] ──────────────────────────
