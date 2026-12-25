@@ -42,7 +42,7 @@ private:
 /** cmSampleCamMotorPlant — values of cmCamSlot. vtable @ 0x82037DE4, 0x14 bytes */
 class cmSampleCamMotorPlant : public cmMotorPlant {
 public:
-    static constexpr uint32_t kAllSlots = 0xFFFF;
+    enum : uint32_t { kAllSlots = 0xFFFF };
 
     /** The position of the camera is also written to a value of the game, if one is given. */
     explicit cmSampleCamMotorPlant(cmValue* pPosition);     // expanded inline in pongCMCamera::Init
