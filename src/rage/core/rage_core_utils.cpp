@@ -46,9 +46,9 @@ extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
         }
         va_list arguments;
         va_start(arguments, format);
-        std::vprintf(hostFormat.c_str(), arguments);
+        std::vfprintf(stderr, hostFormat.c_str(), arguments);
         va_end(arguments);
-        std::printf("\n");
+        std::fputc(0x0A, stderr);
     }
 #endif
 }
