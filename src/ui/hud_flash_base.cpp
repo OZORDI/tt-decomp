@@ -201,7 +201,7 @@ void hudFlashBase::Draw() {
     pongDrawBucketManager* buckets = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
     if (buckets != nullptr && buckets->m_isHudImmediate == 0) {
         PrepareQueuedDraw();
-        buckets->AddEntry(static_cast<pongRenderable*>(this), buckets->m_uiBucketMask);
+        buckets->AddEntry(this, buckets->m_uiBucketMask);
     } else {
         static_cast<pongRenderable*>(this)->Render(0);
     }

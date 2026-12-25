@@ -205,7 +205,7 @@ void fxSpecialFx::Update() {
 void fxSpecialFx::Draw() {
     m_sortKey = kSortKey;
     static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
-            static_cast<pongRenderable*>(this), kBucketMask);
+            this, kBucketMask);
 }
 
 /** fxSpecialFx::Render @ 0x82427B28 | size: 0x118 */
