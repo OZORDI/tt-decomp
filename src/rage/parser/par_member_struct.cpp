@@ -16,6 +16,9 @@ bool IsNull(const parAttribute& name) {
     return strcmp(name.GetString(), "NULL") == 0;
 }
 
+/** What the release build kept of the checks: the condition is worked out, and nobody looks at it. */
+void Check(bool /*condition*/) {}
+
 } // namespace
 
 bool parMemberStruct::IsReference() const {
@@ -35,7 +38,12 @@ parStructure* parMemberStruct::GetInstanceStructure(void* instance) const {
         return structure;
     }
     const void* const object = *static_cast<void**>(GetField(instance));
-    return object != nullptr ? structure->m_getStructure(object) : nullptr;
+    if (object == nullptr) {
+        return nullptr;
+    }
+    parStructure* const instanceStructure = structure->m_getStructure(object);
+    Check(HasFlag(PAR_MEMBER_IS_POINTER));
+    return instanceStructure;
 }
 
 /**
@@ -48,10 +56,9 @@ parTreeNode* parMemberStruct::SaveToTree(void* instance) {
     parTreeNode* const node = new parTreeNode;
     node->SetName(GetName(), false);
 
-    const bool isPointer = HasFlag(PAR_MEMBER_IS_POINTER);
-    void* object = GetField(instance);
-    if (isPointer) {
-        object = *static_cast<void**>(object);
+    void* const object =
+        HasFlag(PAR_MEMBER_IS_POINTER) ? *static_cast<void**>(GetField(instance)) : GetField(instance);
+    if (HasFlag(PAR_MEMBER_IS_POINTER)) {
         if (IsReference()) {
             if (object == nullptr && !HasFlag(PAR_MEMBER_NAMES_NULL)) {
                 node->AddAttribute("ref", "NULL", false, false);
@@ -68,9 +75,10 @@ parTreeNode* parMemberStruct::SaveToTree(void* instance) {
 
     parStructure* const structure = GetInstanceStructure(instance);
     node->m_version = structure->m_version;
-    if (isPointer) {
+    if (HasFlag(PAR_MEMBER_IS_POINTER) && !IsReference() && object != nullptr) {
         node->AddAttribute("type", structure->m_name, true, true);
     }
+    Check(HasFlag(PAR_MEMBER_IS_POINTER) || GetFlags() != 0);   // which flag the second one was is lost
     structure->SaveMembers(object, node);
     return node;
 }
@@ -125,17 +133,18 @@ void* parMemberStruct::CreateInstance(const parTreeNode* node, void* instance) {
         return nullptr;
     }
 
-    parStructure* structure = GetStructure();       // only the search is left of what the original did with it
-    structure = g_parManager->FindStructure(type->GetString());
+    GetStructure();     // only the search is left of what the original did with it
+    Check(HasFlag(PAR_MEMBER_IS_POINTER));
+    parStructure* const structure = g_parManager->FindStructure(type->GetString());
     void* object;
-    if (structure == nullptr && HasFlag(PAR_MEMBER_CAN_CREATE) && GetData().m_createFromNode != nullptr) {
+    if ((GetData().m_flags & PAR_MEMBER_CAN_CREATE) != 0 && structure == nullptr && GetData().m_createFromNode != nullptr) {
         object = GetData().m_createFromNode(node);
     } else {
         object = structure->m_create();
         structure->ResetMembers(object);
     }
     *static_cast<void**>(GetField(instance)) = object;
-    return object;
+    return *static_cast<void**>(GetField(instance));
 }
 
 } // namespace rage
