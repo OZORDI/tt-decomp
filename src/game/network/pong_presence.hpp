@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/match/pong_context.hpp"
+#include "platform/layout.h"
 
 namespace rage {
 class rlGamer;
@@ -66,6 +67,4 @@ private:
     int32_t m_shown[kUserCount] = {};   // +0x04  an Activity, the last one that the console was told
     int32_t m_wanted[kUserCount] = {};  // +0x14
 };
-#if defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 4
-static_assert(sizeof(pongPresence) == 0x24, "pongPresence layout");
-#endif
+TT_ASSERT_SIZE(pongPresence, 0x24);

@@ -280,10 +280,10 @@ void fxBallSpin::SaveDrawData() {
     m_frameVelocities[frame]        = BallPrediction()->m_initialVelocity;
 }
 
-// ── fxBallSpinTex ───────────────────────────────────────────────────────────
+// ── fxBallSpinLines, fxBallSpinTex ──────────────────────────────────────────
 
-/** fxBallSpinTex::Reset @ 0x82388C58 | size: 0x118 */
-void fxBallSpinTex::Reset() {
+/** fxBallSpinLines::Reset @ 0x82388C58 | size: 0x118 */
+void fxBallSpinLines::Reset() {
     fxBallSpin::Reset();
     SetIdentity(m_orbitMatrices[0]);
     SetIdentity(m_orbitMatrices[1]);
@@ -293,12 +293,11 @@ void fxBallSpinTex::Reset() {
 }
 
 /**
- * fxBallSpinTex::Update @ 0x82388D70 | size: 0x4D8
+ * fxBallSpinLines::Update @ 0x82388D70 | size: 0x4D8
  *
- * Finds the axis of the arcs and turns them. The messages call the class
- * fxBallSpinLines.
+ * Finds the axis of the arcs and turns them.
  */
-void fxBallSpinTex::Update() {
+void fxBallSpinLines::Update() {
     const pongBallInstance* const ball = Ball();
     if (ball == nullptr)
         return;
@@ -418,8 +417,8 @@ void fxBallSpinTex::Render(int bucket) {
     pongDrawBucket_SetDefaultSamplerStates();
 }
 
-/** fxBallSpinTex::DrawArc @ 0x82389740 | size: 0x210. What is below the ball is not drawn. */
-void fxBallSpinTex::DrawArc(const phMat44* matrix, const vec3* axis, const float* color, float radius) const {
+/** fxBallSpinLines::DrawArc @ 0x82389740 | size: 0x210. What is below the ball is not drawn. */
+void fxBallSpinLines::DrawArc(const phMat44* matrix, const vec3* axis, const float* color, float radius) const {
     const vec3* const rows = reinterpret_cast<const vec3*>(matrix);
     grcBegin(grcdmQuads, 4 * kArcPoints);
     for (int i = 0; i < kArcPoints; ++i) {

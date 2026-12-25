@@ -52,24 +52,24 @@ public:
 /** [vtable @ 0x8204D714] */
 class mcMemcardControl::Find : public mcControlState {
 public:
-    void OnUpdate() override;                                           // @ 0x8221D400
-    void OnEnter(int previousState) override;                           // @ 0x8221D360
+    void onUpdate() override;                                           // @ 0x8221D400
+    void onEnterState(int previousState) override;                      // @ 0x8221D360
     const char* GetName() const override { return "Find"; }             // @ 0x8221D3F0
 };
 
 /** [vtable @ 0x8204D754] */
 class mcMemcardControl::Select : public mcControlState {
 public:
-    void OnUpdate() override;                                           // @ 0x8221D640
-    void OnEnter(int previousState) override;                           // @ 0x8221D5A8
+    void onUpdate() override;                                           // @ 0x8221D640
+    void onEnterState(int previousState) override;                      // @ 0x8221D5A8
     const char* GetName() const override { return "Select"; }           // @ 0x8221D630
 };
 
 /** [vtable @ 0x8204D794] Makes sure that the device has the file, then loads it. */
 class mcMemcardControl::Load : public mcControlState {
 public:
-    void OnUpdate() override;                                           // @ 0x8221D940
-    void OnEnter(int /*previousState*/) override {                      // @ 0x8221D7B0
+    void onUpdate() override;                                           // @ 0x8221D940
+    void onEnterState(int /*previousState*/) override {                 // @ 0x8221D7B0
         m_step = STEP_ENUMERATE;
         StartStep();
     }
@@ -86,8 +86,8 @@ private:
 /** [vtable @ 0x8204D7D4] */
 class mcMemcardControl::Save : public mcControlState {
 public:
-    void OnUpdate() override;                                           // @ 0x8221DCA8
-    void OnEnter(int previousState) override;                           // @ 0x8221DB98
+    void onUpdate() override;                                           // @ 0x8221DCA8
+    void onEnterState(int previousState) override;                      // @ 0x8221DB98
     const char* GetName() const override { return "Save"; }             // @ 0x8221DC98
 
 private:
@@ -97,16 +97,16 @@ private:
 /** [vtable @ 0x8204D814] */
 class mcMemcardControl::SaveIcon : public mcControlState {
 public:
-    void OnUpdate() override;                                           // @ 0x8221DF28
-    void OnEnter(int previousState) override;                           // @ 0x8221DE30
+    void onUpdate() override;                                           // @ 0x8221DF28
+    void onEnterState(int previousState) override;                      // @ 0x8221DE30
     const char* GetName() const override { return "SaveIcon"; }         // @ 0x8221DF18
 };
 
 /** [vtable @ 0x8204D854] Compares the dates of the files with the right name on all devices. */
 class mcMemcardControl::Search : public mcControlState {
 public:
-    void OnUpdate() override;                                           // @ 0x8221E0E8
-    void OnEnter(int previousState) override;                           // @ 0x8221E040
+    void onUpdate() override;                                           // @ 0x8221E0E8
+    void onEnterState(int previousState) override;                      // @ 0x8221E040
     const char* GetName() const override { return "Search"; }           // @ 0x8221E0D8
 
 private:
@@ -120,8 +120,8 @@ private:
 /** [vtable @ 0x8204D894] */
 class mcMemcardControl::Remove : public mcControlState {
 public:
-    void OnUpdate() override;                                           // @ 0x8221E498
-    void OnEnter(int previousState) override;                           // @ 0x8221E3A0
+    void onUpdate() override;                                           // @ 0x8221E498
+    void onEnterState(int previousState) override;                      // @ 0x8221E3A0
     const char* GetName() const override { return "Remove"; }           // @ 0x8221E488
 
 private:
@@ -131,7 +131,7 @@ private:
 /** [vtable @ 0x8204D8D4] */
 class mcMemcardControl::GetFreeSpace : public mcControlState {
 public:
-    void OnEnter(int /*previousState*/) override { m_reservedValue = 0; }       // @ 0x8221E5A8
+    void onEnterState(int /*previousState*/) override { m_reservedValue = 0; }  // @ 0x8221E5A8
     const char* GetName() const override { return "GetFreeSpace"; }     // @ 0x8221E5B8
 
 private:
@@ -147,14 +147,14 @@ public:
 /** [vtable @ 0x8204D954] */
 class mcMemcardControl::Unformat : public mcControlState {
 public:
-    void OnEnter(int previousState) override;                           // @ 0x8221E5D8
+    void onEnterState(int previousState) override;                      // @ 0x8221E5D8
     const char* GetName() const override { return "Unformat"; }         // @ 0x8221E618
 };
 
 // ── Find ────────────────────────────────────────────────────────────────────
 
-/** mcMemcardControl::Find::OnEnter @ 0x8221D360 | size: 0x90 */
-void mcMemcardControl::Find::OnEnter(int /*previousState*/) {
+/** mcMemcardControl::Find::onEnterState @ 0x8221D360 | size: 0x90 */
+void mcMemcardControl::Find::onEnterState(int /*previousState*/) {
     mcMemcardStatus& operation = GetOperation();
     rage_DebugLog("Looking for saved games, userIndex[%d], content[%d]...", operation.m_user,
                   operation.m_contentType);
@@ -165,8 +165,8 @@ void mcMemcardControl::Find::OnEnter(int /*previousState*/) {
     }
 }
 
-/** mcMemcardControl::Find::OnUpdate @ 0x8221D400 | size: 0x1A8 */
-void mcMemcardControl::Find::OnUpdate() {
+/** mcMemcardControl::Find::onUpdate @ 0x8221D400 | size: 0x1A8 */
+void mcMemcardControl::Find::onUpdate() {
     saveGameUser& user = GetUser();
     int32_t count;
     if (!g_saveGameManager.CheckEnumeration(GetOperation().m_user, count)) {
@@ -197,8 +197,8 @@ void mcMemcardControl::Find::OnUpdate() {
 
 // ── Select ──────────────────────────────────────────────────────────────────
 
-/** mcMemcardControl::Select::OnEnter @ 0x8221D5A8 | size: 0x88 — gives the size of the file as the type of content */
-void mcMemcardControl::Select::OnEnter(int /*previousState*/) {
+/** mcMemcardControl::Select::onEnterState @ 0x8221D5A8 | size: 0x88 — gives the size of the file as the type of content */
+void mcMemcardControl::Select::onEnterState(int /*previousState*/) {
     const mcMemcardStatus& operation = GetOperation();
     rage_DebugLog("Selecting storage device, userIndex[%d], fileSize[%d]...", operation.m_user, operation.m_size);
     if (!GetUser().BeginSelectDevice(operation.m_size, 0, 0)) {
@@ -207,8 +207,8 @@ void mcMemcardControl::Select::OnEnter(int /*previousState*/) {
     }
 }
 
-/** mcMemcardControl::Select::OnUpdate @ 0x8221D640 | size: 0x170 */
-void mcMemcardControl::Select::OnUpdate() {
+/** mcMemcardControl::Select::onUpdate @ 0x8221D640 | size: 0x170 */
+void mcMemcardControl::Select::onUpdate() {
     saveGameUser& user = GetUser();
     if (!user.CheckSelectDevice()) {
         return;
@@ -258,8 +258,8 @@ void mcMemcardControl::Load::StartStep() {
     }
 }
 
-/** mcMemcardControl::Load::OnUpdate @ 0x8221D940 | size: 0x258 */
-void mcMemcardControl::Load::OnUpdate() {
+/** mcMemcardControl::Load::onUpdate @ 0x8221D940 | size: 0x258 */
+void mcMemcardControl::Load::onUpdate() {
     mcMemcardStatus& operation = GetOperation();
     saveGameUser& user = GetUser();
     if (m_step == STEP_ENUMERATE) {
@@ -306,8 +306,8 @@ void mcMemcardControl::Load::OnUpdate() {
 
 // ── Save ────────────────────────────────────────────────────────────────────
 
-/** mcMemcardControl::Save::OnEnter @ 0x8221DB98 | size: 0x100 */
-void mcMemcardControl::Save::OnEnter(int previousState) {
+/** mcMemcardControl::Save::onEnterState @ 0x8221DB98 | size: 0x100 */
+void mcMemcardControl::Save::onEnterState(int previousState) {
     m_isFirstTry = previousState == mcMemcardControl::STATE_IDLE;
     const mcMemcardStatus& operation = GetOperation();
     saveGameUser& user = GetUser();
@@ -326,11 +326,11 @@ void mcMemcardControl::Save::OnEnter(int previousState) {
 }
 
 /**
- * mcMemcardControl::Save::OnUpdate @ 0x8221DCA8 | size: 0x188
+ * mcMemcardControl::Save::onUpdate @ 0x8221DCA8 | size: 0x188
  *
  * If saving fails in a bad way, the file is removed and saved once more.
  */
-void mcMemcardControl::Save::OnUpdate() {
+void mcMemcardControl::Save::onUpdate() {
     saveGameUser& user = GetUser();
     bool isSaved = false;
     bool didExist = false;
@@ -366,8 +366,8 @@ void mcMemcardControl::Save::OnUpdate() {
 
 // ── SaveIcon ────────────────────────────────────────────────────────────────
 
-/** mcMemcardControl::SaveIcon::OnEnter @ 0x8221DE30 | size: 0xE8 */
-void mcMemcardControl::SaveIcon::OnEnter(int /*previousState*/) {
+/** mcMemcardControl::SaveIcon::onEnterState @ 0x8221DE30 | size: 0xE8 */
+void mcMemcardControl::SaveIcon::onEnterState(int /*previousState*/) {
     const mcMemcardStatus& operation = GetOperation();
     saveGameUser& user = GetUser();
     rage_DebugLog("Saving icon, userIndex[%d], content[%d]...", operation.m_user, operation.m_contentType);
@@ -383,8 +383,8 @@ void mcMemcardControl::SaveIcon::OnEnter(int /*previousState*/) {
     }
 }
 
-/** mcMemcardControl::SaveIcon::OnUpdate @ 0x8221DF28 | size: 0x118 */
-void mcMemcardControl::SaveIcon::OnUpdate() {
+/** mcMemcardControl::SaveIcon::onUpdate @ 0x8221DF28 | size: 0x118 */
+void mcMemcardControl::SaveIcon::onUpdate() {
     saveGameUser& user = GetUser();
     if (!user.CheckSetIcon()) {
         return;
@@ -401,8 +401,8 @@ void mcMemcardControl::SaveIcon::OnUpdate() {
 
 // ── Search ──────────────────────────────────────────────────────────────────
 
-/** mcMemcardControl::Search::OnEnter @ 0x8221E040 | size: 0x98 */
-void mcMemcardControl::Search::OnEnter(int /*previousState*/) {
+/** mcMemcardControl::Search::onEnterState @ 0x8221E040 | size: 0x98 */
+void mcMemcardControl::Search::onEnterState(int /*previousState*/) {
     mcMemcardStatus& operation = GetOperation();
     rage_DebugLog("Searching for current saved games, userIndex[%d], content[%d]...", operation.m_user,
                   operation.m_contentType);
@@ -415,8 +415,8 @@ void mcMemcardControl::Search::OnEnter(int /*previousState*/) {
     }
 }
 
-/** mcMemcardControl::Search::OnUpdate @ 0x8221E0E8 | size: 0x2B8 */
-void mcMemcardControl::Search::OnUpdate() {
+/** mcMemcardControl::Search::onUpdate @ 0x8221E0E8 | size: 0x2B8 */
+void mcMemcardControl::Search::onUpdate() {
     const mcMemcardStatus& operation = GetOperation();
     saveGameUser& user = GetUser();
     switch (m_step) {
@@ -477,8 +477,8 @@ void mcMemcardControl::Search::OnUpdate() {
 
 // ── Remove, Unformat ────────────────────────────────────────────────────────
 
-/** mcMemcardControl::Remove::OnEnter @ 0x8221E3A0 | size: 0xE8 */
-void mcMemcardControl::Remove::OnEnter(int previousState) {
+/** mcMemcardControl::Remove::onEnterState @ 0x8221E3A0 | size: 0xE8 */
+void mcMemcardControl::Remove::onEnterState(int previousState) {
     m_previousState = previousState;
     const mcMemcardStatus& operation = GetOperation();
     saveGameUser& user = GetUser();
@@ -494,8 +494,8 @@ void mcMemcardControl::Remove::OnEnter(int previousState) {
     }
 }
 
-/** mcMemcardControl::Remove::OnUpdate @ 0x8221E498 | size: 0x110 */
-void mcMemcardControl::Remove::OnUpdate() {
+/** mcMemcardControl::Remove::onUpdate @ 0x8221E498 | size: 0x110 */
+void mcMemcardControl::Remove::onUpdate() {
     saveGameUser& user = GetUser();
     if (!user.CheckDelete()) {
         return;
@@ -510,8 +510,8 @@ void mcMemcardControl::Remove::OnUpdate() {
     }
 }
 
-/** mcMemcardControl::Unformat::OnEnter @ 0x8221E5D8 | size: 0x40 */
-void mcMemcardControl::Unformat::OnEnter(int /*previousState*/) {
+/** mcMemcardControl::Unformat::onEnterState @ 0x8221E5D8 | size: 0x40 */
+void mcMemcardControl::Unformat::onEnterState(int /*previousState*/) {
     rage_DebugLog("mcMemcardControl: cannot unformat memory cards in non-dev builds!  returning to idle state.");
     m_pMachine->SetNextState(mcMemcardControl::STATE_IDLE);
 }

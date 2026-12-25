@@ -73,7 +73,7 @@ void pcrServeData::RegisterFields() {
     RegisterSerializedField(this, "AnimName", &m_lowClip, &g_clipFieldType, 0);
 }
 
-/** pcrServeData::GetBallContactPosition @ 0x820DD978 | size: 0x78 (was game_D978) */
+/** pcrServeData::GetBallContactPosition @ 0x820DD978 | size: 0x78 */
 vec3 pcrServeData::GetBallContactPosition(int32_t blend) const {
     const pcrSwingBlend* mixture = m_blends[blend];
     const float distance = BallRadius() + kRacketThickness;
@@ -82,7 +82,7 @@ vec3 pcrServeData::GetBallContactPosition(int32_t blend) const {
 
 // ── pcrServeBlender ─────────────────────────────────────────────────────────
 
-/** pcrServeBlender::GetBallContactPosition @ 0x820DD1C0 | size: 0x78 (was game_D1C0) */
+/** pcrServeBlender::GetBallContactPosition @ 0x820DD1C0 | size: 0x78 */
 vec3 pcrServeBlender::GetBallContactPosition() const {
     alignas(16) vec3 position = m_serve->GetBallContactPosition(m_blend);
     if (m_position.z < 0.0f)

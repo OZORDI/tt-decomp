@@ -16,6 +16,7 @@
 
 fiStreamOpenCallback g_fiStreamOpenCallback;        // @ 0x825F5CF0
 fiStreamCreateCallback g_fiStreamCreateCallback;    // @ 0x825F5CF4
+fiStreamBuf* g_fiStreamLog;                         // @ 0x825F5CF8  nothing sets it
 
 namespace {
 
@@ -61,6 +62,14 @@ fiStreamBuf* ReportMissingFile(const char* name) {
     return nullptr;
 }
 
+/** Notes an opened file in the log. The original calls the empty function also without a log. */
+void LogOpen(const char* name, bool isReadOnly, int32_t handle) {
+    if (g_fiStreamLog != nullptr) {
+        rage_DebugLog("fiStream::Open(%s,%d) %s", name, isReadOnly,
+                      handle != fiDevice::kInvalidHandle ? "ok" : "failed");
+    }
+}
+
 /** True if the callback does not want an opened file, which is closed then. */
 bool IsRefused(const char* name, bool isReadOnly, fiDevice* device, int32_t handle) {
     if (handle == fiDevice::kInvalidHandle || g_fiStreamOpenCallback == nullptr
@@ -80,6 +89,7 @@ extern "C" fiStreamBuf* fiStream_Open(const char* name, bool isReadOnly) {
         return ReportMissingFile(name);
     }
     const int32_t handle = device->Open(name, isReadOnly);
+    LogOpen(name, isReadOnly, handle);
     if (IsRefused(name, isReadOnly, device, handle) || handle == fiDevice::kInvalidHandle) {
         return ReportMissingFile(name);
     }
@@ -102,6 +112,7 @@ extern "C" fiStreamBuf* fiStream_Create(const char* name) {
 /** fiStream_OpenOnDevice @ 0x822E36F0 | size: 0x138 */
 extern "C" fiStreamBuf* fiStream_OpenOnDevice(const char* name, fiDevice* device) {
     const int32_t handle = device->Open(name, true);
+    LogOpen(name, true, handle);
     if (IsRefused(name, true, device, handle)) {
         return ReportMissingFile(name);
     }

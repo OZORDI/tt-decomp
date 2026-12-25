@@ -13,6 +13,7 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "graphics/fxl_effect.hpp"
+#include "platform/layout.h"
 #include "rage/misc/rage_cm_types.hpp"
 
 struct gmBallNode;
@@ -211,10 +212,8 @@ private:
     void ClipLine(int count, const rage::cmVec4* pPoints, int* pResultCount, rage::cmVec4* pResult,
                   const rage::cmVec4* pPlanes, const rage::cmVec4* pDirection);
 };
-#if defined(__powerpc__)
-static_assert(offsetof(pongShadowMap, m_pTable) == 0x3D0, "wrong pongShadowMap layout");
-static_assert(offsetof(pongShadowMap, m_pBall) == 0x460, "wrong pongShadowMap layout");
-#endif
+TT_ASSERT_OFFSET(pongShadowMap, m_pTable, 0x3D0);
+TT_ASSERT_OFFSET(pongShadowMap, m_pBall, 0x460);
 
 static constexpr int kShadowBoneCount = 50;
 /** Bone numbers of the ends of the 25 lines that a player consists of here; first element -1 = not known.

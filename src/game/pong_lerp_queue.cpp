@@ -68,7 +68,7 @@ void AppendVector(rage::netBitBuffer* buffer, const vec3& vector) {
 
 }  // namespace
 
-/** gdBallPredictSample::ReadFrom @ 0x821D6F40 | size: 0xD0 (was SinglesNetworkClient_6F40) */
+/** gdBallPredictSample::ReadFrom @ 0x821D6F40 | size: 0xD0 */
 void gdBallPredictSample::ReadFrom(rage::netBitBuffer* buffer) {
     buffer->ReadFloat(&m_time);
     buffer->ReadFloat(&m_simulationTime);
@@ -83,7 +83,7 @@ void gdBallPredictSample::ReadFrom(rage::netBitBuffer* buffer) {
     m_isInReach = (bits & kSnapshotIsInReach) != 0;
 }
 
-/** gdBallPredictSample::WriteTo @ 0x821D7010 | size: 0xE8 (was SinglesNetworkClient_7010_g) */
+/** gdBallPredictSample::WriteTo @ 0x821D7010 | size: 0xE8 */
 void gdBallPredictSample::WriteTo(rage::netBitBuffer* buffer) const {
     uint8_t bits = 0;
     if (m_isNetHit != 0) {
@@ -201,25 +201,25 @@ bool pongLerpQueue::FindNeighborIndices(float time, int32_t* outFirst, int32_t* 
     return FindNeighbors(m_ring, time, outFirst, outSecond, outT);
 }
 
-/** replayBallRing_FindNeighborIndices @ 0x821CFB60 | size: 0x304 (was pongLerpQueue_FindNeighborIndices_FB60) */
+/** replayBallRing_FindNeighborIndices @ 0x821CFB60 | size: 0x304 */
 bool replayBallRing_FindNeighborIndices(replayBallRing* ring, float time, int32_t* outFirst,
                                         int32_t* outSecond, float* outT) {
     return FindNeighbors(*ring, time, outFirst, outSecond, outT);
 }
 
-/** replayNetRing_FindNeighborIndices @ 0x821CF698 | size: 0x2FC (was pongLerpQueue_FindNeighborIndices) */
+/** replayNetRing_FindNeighborIndices @ 0x821CF698 | size: 0x2FC */
 bool replayNetRing_FindNeighborIndices(replayNetRing* ring, float time, int32_t* outFirst,
                                        int32_t* outSecond, float* outT) {
     return FindNeighbors(*ring, time, outFirst, outSecond, outT);
 }
 
-/** replayCrowd_FindNeighborIndices @ 0x821CFE68 | size: 0x2FC (was pongLerpQueue_FindNeighborIndices_FE68) */
+/** replayCrowd_FindNeighborIndices @ 0x821CFE68 | size: 0x2FC */
 bool replayCrowd_FindNeighborIndices(replayCrowdRing* ring, float time, int32_t* outFirst,
                                      int32_t* outSecond, float* outT) {
     return FindNeighbors(*ring, time, outFirst, outSecond, outT);
 }
 
-/** pongLerpQueue::pongLerpQueue @ 0x821D7668 | size: 0xE8 (was pongNetMessageHolder_7668_2hr) */
+/** pongLerpQueue::pongLerpQueue @ 0x821D7668 | size: 0xE8 */
 pongLerpQueue::pongLerpQueue() {
     for (gdBallPredictSample& entry : m_ring.m_entries)
         entry.Clear();
@@ -229,7 +229,7 @@ pongLerpQueue::pongLerpQueue() {
     m_sample.Clear();
 }
 
-/** pongLerpQueue::SampleTo @ 0x821D95A8 | size: 0xF8 (was pongLerpQueue_95A8) */
+/** pongLerpQueue::SampleTo @ 0x821D95A8 | size: 0xF8 */
 void pongLerpQueue::SampleTo(float time, gdBallPredictSample* outSample) {
     int32_t first = -1;
     int32_t second = -1;
@@ -239,7 +239,7 @@ void pongLerpQueue::SampleTo(float time, gdBallPredictSample* outSample) {
     outSample->Blend(fraction, m_ring.At(first), m_ring.At(second));
 }
 
-/** pongLerpQueue::RemoveAt @ 0x821D99A0 | size: 0x134 (was gdBallPredictData_99A0_2hr). Closes the gap that the entry leaves. */
+/** pongLerpQueue::RemoveAt @ 0x821D99A0 | size: 0x134. Closes the gap that the entry leaves. */
 void pongLerpQueue::RemoveAt(int32_t index) {
     for (int32_t i = index + 1; i < m_ring.m_count; ++i)
         m_ring.At(i - 1).CopyFrom(m_ring.At(i));
@@ -261,7 +261,7 @@ gdBallPredictSample* pongLerpQueue::Sample(float time) {
 }
 
 /**
- * SwingPlan_UpdateInTime @ 0x820D6EE0 | size: 0x68 (was pongLerpQueue_UpdateFlags)
+ * SwingPlan_UpdateInTime @ 0x820D6EE0 | size: 0x68
  *
  * Sets flag bit 1 while the snapshot lies more than minimumTime ahead of the
  * match clock and more than one frame is left until the start; else clears it.
@@ -275,7 +275,7 @@ void SwingPlan_UpdateInTime(SwingPlan* state, float minimumTime) {
 }
 
 /**
- * gdBallPredictManager_IsCorrecting @ 0x821D3390 | size: 0x7C (was pongLerpQueue_CheckTimeWindow)
+ * gdBallPredictManager_IsCorrecting @ 0x821D3390 | size: 0x7C
  *
  * Whether the second oldest snapshot to correct is still within the duration.
  */
@@ -287,7 +287,7 @@ bool gdBallPredictManager_IsCorrecting(const gdBallPredictManager* correction) {
 }
 
 /**
- * gdBallPredictManager_BlendToTarget @ 0x821D3410 (was pongLerpQueue_3410_g) | size: 0x2E4
+ * gdBallPredictManager_BlendToTarget @ 0x821D3410 | size: 0x2E4
  *
  * Blends the snapshots of the corrected queue, from the second on, with those
  * of the target queue. The weight of the target starts at 1 and falls with
@@ -327,7 +327,7 @@ void gdBallPredictManager_BlendToTarget(gdBallPredictManager* correction) {
 }
 
 /**
- * replayBallSample_CopyNearer @ 0x821CB3A0 | size: 0x78 (was pongLerpQueue_InterpolateLinear)
+ * replayBallSample_CopyNearer @ 0x821CB3A0 | size: 0x78
  *
  * Picks one end: start for t below 0.5, otherwise end.
  */
@@ -337,7 +337,7 @@ void replayBallSample_CopyNearer(replayBallSample* result, float t, const replay
 }
 
 /**
- * replayBallSample_Interpolate @ 0x821CB048 | size: 0xD8 (was pongLerpQueue_InterpolateSmooth)
+ * replayBallSample_Interpolate @ 0x821CB048 | size: 0xD8
  *
  * Blends the time and the first vector and takes the second from the end. The
  * float at +0x04 is 0 unless it is positive at both ends. A global byte
@@ -367,7 +367,7 @@ void replayBallSample_Interpolate(replayBallSample* result, float t, const repla
 }
 
 /**
- * replayBallSample_InterpolateWithBounce @ 0x821CB120 | size: 0x280 (was pongLerpQueue_B120_h)
+ * replayBallSample_InterpolateWithBounce @ 0x821CB120 | size: 0x280
  *
  * As replayBallSample_Interpolate, but the ball leaves the start with a speed. When it bounces there, off the
  * table or a paddle, that is the speed after it. Otherwise it changes from the speed before it to that after it.
@@ -419,7 +419,7 @@ void replayBallSample_InterpolateWithBounce(replayBallSample* result, float t, c
 }
 
 /**
- * pcrSwingSet_GetContactToleranceFrames @ 0x820EAE60 | size: 0x74 (was pongLerpQueue_CalculateFrameOffset)
+ * pcrSwingSet_GetContactToleranceFrames @ 0x820EAE60 | size: 0x74
  *
  * Frames of the clip that the fraction at +0x20 stands for, from 0 to one
  * less than their number.
@@ -436,7 +436,7 @@ int pcrSwingSet_GetContactToleranceFrames(const pcrSwingSet* clip) {
     return offset > frames - 1 ? frames - 1 : offset;
 }
 
-/** replayNetRing_Push @ 0x821CF998 | size: 0x74 (was pongLerpQueue_PushEntry) */
+/** replayNetRing_Push @ 0x821CF998 | size: 0x74 */
 bool replayNetRing_Push(replayNetRing* ring, const replayNetSample* entry) {
     replayNetSample* slot = ring->PushSlot();
     if (!slot)
@@ -445,7 +445,7 @@ bool replayNetRing_Push(replayNetRing* ring, const replayNetSample* entry) {
     return true;
 }
 
-/** replayBallRing_Push @ 0x821CF1F8 | size: 0x9C (was pongLerpQueue_PushFullEntry) */
+/** replayBallRing_Push @ 0x821CF1F8 | size: 0x9C */
 bool replayBallRing_Push(replayBallRing* ring, const replayBallSample* entry) {
     replayBallSample* slot = ring->PushSlot();
     if (!slot)
@@ -517,22 +517,22 @@ void InsertByTime(pongRing<Entry, Capacity>* ring, const Entry* entry) {
 
 }  // namespace
 
-/** replayBallRing_InsertAt @ 0x821CF298 | size: 0x400 (was pongLerpQueue_F298_2h) */
+/** replayBallRing_InsertAt @ 0x821CF298 | size: 0x400 */
 void replayBallRing_InsertAt(replayBallRing* ring, int32_t index, const replayBallSample* point) {
     MakeRoomAndInsert(ring, index, point);
 }
 
-/** replayBallRing_InsertByTime @ 0x821CE780 | size: 0x18C (was pongLerpQueue_E780) */
+/** replayBallRing_InsertByTime @ 0x821CE780 | size: 0x18C */
 void replayBallRing_InsertByTime(replayBallRing* ring, const replayBallSample* point) {
     InsertByTime(ring, point);
 }
 
-/** replayNetRing_InsertAt @ 0x821CFA10 | size: 0x14C (was pongLerpQueue_FA10_2h) */
+/** replayNetRing_InsertAt @ 0x821CFA10 | size: 0x14C */
 void replayNetRing_InsertAt(replayNetRing* ring, int32_t index, const replayNetSample* entry) {
     MakeRoomAndInsert(ring, index, entry);
 }
 
-/** replayNetRing_InsertByTime @ 0x821CEBA0 | size: 0x17C (was pongLerpQueue_EBA0) */
+/** replayNetRing_InsertByTime @ 0x821CEBA0 | size: 0x17C */
 void replayNetRing_InsertByTime(replayNetRing* ring, const replayNetSample* entry) {
     InsertByTime(ring, entry);
 }
