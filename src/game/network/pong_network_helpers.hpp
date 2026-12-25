@@ -40,36 +40,6 @@ struct TimedBitSet : rage::BitSet {
     void SetFromByte(uint8_t bits); // @ 0x821D6E90
 };
 
-// ── other classes ───────────────────────────────────────────────────────────
-
-/**
- * History of 120 samples, 2 seconds at 60 frames per second.
- * Belongs to an object 0x821D30A8 constructs; what is sampled is not known.
- */
-struct SampleHistory {
-    struct alignas(16) Sample {
-        float m_unk00[2] = {};
-        bool  m_unk08[3] = {};
-        alignas(16) float m_unk10[4] = {};
-        alignas(16) float m_unk20[4] = {};
-        alignas(16) float m_unk30[4] = {};
-        float m_unk40[3] = {};
-        float m_unk4C = 1.0f;
-    };
-    static_assert(sizeof(Sample) == 0x50, "SampleHistory::Sample");
-
-    static constexpr int kSampleCount = 120;
-
-    Sample  m_samples[kSampleCount];   // +0x0000
-    int32_t m_unk2580 = 0;             // +0x2580
-    int32_t m_unk2584 = 0;             // +0x2584
-    int32_t m_unk2588 = 0;             // +0x2588
-    Sample  m_unk2590;                 // +0x2590
-
-    SampleHistory();                   // @ 0x821D7668
-};
-static_assert(sizeof(SampleHistory) == 0x25E0, "SampleHistory");
-
 // ── menu and Flash code ─────────────────────────────────────────────────────
 
 /** Table of up to 8 named entries. What an entry describes is not known. */

@@ -54,7 +54,7 @@ public:
 
     template <class Object>
     cmFunctor(Object* pObject, Result (*pFunction)(Object*, Args...))
-        : m_pFunction(reinterpret_cast<AnyFunction>(pFunction)), m_unk04(0), m_pObject(pObject),
+        : m_pFunction(reinterpret_cast<AnyFunction>(pFunction)), m_functionRest(0), m_pObject(pObject),
           m_pInvoke(InvokeWithObject<Object>) {}
 
     Result operator()(Args... args) const { return m_pInvoke(*this, args...); }
@@ -75,7 +75,7 @@ private:
     }
 
     AnyFunction m_pFunction;                                // +0x00
-    uint32_t    m_unk04;                                    // +0x04  not set without an object
+    uint32_t    m_functionRest;                             // +0x04  room for a pointer to a member function; not set without an object
     void*       m_pObject;                                  // +0x08
     Result    (*m_pInvoke)(const cmFunctor& functor, Args... args);  // +0x0C
 };

@@ -543,7 +543,7 @@ enum : uint16_t {
     kFaceDone = 0x580E,
     kFaceAlmostDone = 0x580F,
     kSwingAnimStart = 0x5810,               // s  name of the clip
-    kEmoteAnimStart = 0x5811,               // is  m_unk00 of the emote and the name of the clip
+    kEmoteAnimStart = 0x5811,               // is  the flags of the emote (1 = speech without reverb) and the name of the clip
     kServeAnimStart = 0x5812,               // s  name of the clip
     kEndOfPointStart = 0x5813,              // is
 };
