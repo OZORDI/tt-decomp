@@ -81,7 +81,7 @@ inline float RandomFraction() {
 inline float RandomInRange(float lower, float upper) {
     return std::fma((upper - lower) * RandomSteps(), kRandomScale, lower);
 }
-/** One of 0 to count - 1 except `excluded`; one of all when `excluded` is outside. */
+/** One of 0 to count - 1 except `excluded`. The original picks from three when `excluded` is outside. */
 inline int RandomIndexExcept(int count, int excluded) {
     int candidates[4];
     int candidateCount = 0;
@@ -90,7 +90,7 @@ inline int RandomIndexExcept(int count, int excluded) {
             candidates[candidateCount++] = i;
         }
     }
-    return candidates[RandomIndex(candidateCount)];
+    return candidates[RandomIndex(count - 1)];
 }
 
 /** Nearest integer, halves away from zero. @ 0x8210CB88 */
