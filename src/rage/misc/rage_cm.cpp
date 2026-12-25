@@ -265,8 +265,11 @@ float cmLength(const cmVec4& v) {
     return RefinedLength(cmDot3(v, v));
 }
 
+// The constants of the step are 0 in the fourth lane, so w is scaled with the estimate itself.
 cmVec4 cmNormalize(const cmVec4& v) {
-    return v * RefinedInverseRoot(cmDot3(v, v));
+    const float squared = cmDot3(v, v);
+    const float scale = RefinedInverseRoot(squared);
+    return {v.x * scale, v.y * scale, v.z * scale, v.w * EstimatedInverseRoot(squared)};
 }
 
 }  // namespace rage
