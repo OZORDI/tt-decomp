@@ -269,7 +269,8 @@ void BallFudge_MoveTimes(gdBallPredictSample* contact, int32_t index, bool whole
 /** Gives the path `to` the contact of the path `from`. @ 0x822895C0 */
 void BallFudge_Copy(int32_t from, int32_t to);
 
-/** Owns the paths of the ball and fades the snapshots of one over to those of another. */
+/** Owns the paths of the ball and fades the snapshots of one over to those of another. The object is an
+    atSingleton<gdBallPredictManager> [vtable @ 0x8203CE7C] in the original; that of this class is 0x8203DF30. */
 class gdBallPredictManager : public rage::datBase {
 public:
     /** The `queue` of the functions below. */
@@ -281,6 +282,7 @@ public:
 
     gdBallPredictManager();                // @ 0x821D30A8
     ~gdBallPredictManager() override;      // [0] @ 0x821D3218, deleting form 0x821D31C8
+                                           // and, for atSingleton<gdBallPredictManager>, 0x821CA530
 
     gdBallPredictData* GetTargetPath() const { return m_pPaths[kTargetPath]; }
     gdBallPredictData* GetCorrectedPath() const { return m_pPaths[kCorrectedPath]; }

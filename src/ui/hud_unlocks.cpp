@@ -64,9 +64,6 @@ hudUnlocks::hudUnlocks() {
     m_controller = 0;
     m_character = 0;
     m_selection = 0;
-    m_pNames = nullptr;
-    m_nameCount = 0;
-    m_nameCapacity = 0;
     SetMovie("unlockable", 2000, 2000, 2000, 2000, 0x1400);
     m_unk50 = 200.0f;
     m_sortKey = 3.0f;
@@ -78,11 +75,8 @@ hudUnlocks::~hudUnlocks() {
 }
 
 void hudUnlocks::AllocateNames(int count) {
-    m_pNames = count != 0 ? new NameText[count] : nullptr;
-    m_nameCapacity = static_cast<uint16_t>(count);
-    for (int i = 0; i < count; ++i) {
-        ++m_nameCount;
-    }
+    m_names.Create(static_cast<uint16_t>(count));
+    m_names.Resize(static_cast<uint16_t>(count));
 }
 
 /** hudUnlocks::OnEnter @ 0x82315250 | size: 0x1F0 */
@@ -279,7 +273,7 @@ void hudUnlocks::UpdateList() {
                                                   rage::swfVALUE(static_cast<int32_t>(hasMedal)));
         }
 
-        char* const nameText = m_pNames[i].m_text;
+        char* const nameText = m_names[i].m_text;
         if (characterState == ITEM_LOCKED) {
             CopyLocalizedText("stxt_label_locked", nameText, kTextSize);
         } else {
