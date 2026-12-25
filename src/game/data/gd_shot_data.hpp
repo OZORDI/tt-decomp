@@ -109,7 +109,7 @@ struct gdShotName final : public xmlDataNode {
     ~gdShotName() override;                         // [0]  @ 0x821DCD20
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DCD88
     void RegisterFields() override;                 // [21] @ 0x821DCE60
-    const char* GetTypeName() const override;       // [22] @ 0x821DCDD0 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DCDD0
 
     char* m_pName = nullptr;                        // +0x10  "Name"
 };
@@ -119,10 +119,10 @@ struct gdShotSet : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C751C;
 
     ~gdShotSet() override;                          // [0]  @ 0x821DCE80 (body 0x821DCED0)
-    void PostLoadChildren() override;               // [3]  @ 0x821DD0A0 (was OnChildrenLoaded)
+    void PostLoadChildren() override;               // [3]  @ 0x821DD0A0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DCF40
     void RegisterFields() override;                 // [21] @ 0x821DD038
-    const char* GetTypeName() const override;       // [22] @ 0x821DCF88 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DCF88
     virtual int32_t GetShotCount() const;           // [23] @ 0x821DD1D8
     virtual gdShotData* GetShot(int32_t position) const;            // [24] @ 0x821DD1E0
     virtual int32_t GetShotIndex(int32_t position) const;           // [25] @ 0x821DD218

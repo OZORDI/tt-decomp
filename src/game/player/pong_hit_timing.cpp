@@ -13,7 +13,7 @@ void pongHitTiming::Estimates::Reset() {
     m_minimum = FLT_MAX;
 }
 
-/** pongHitTiming::pongHitTiming @ 0x821A6D70 | size: 0xCC (was game_6D70) */
+/** pongHitTiming::pongHitTiming @ 0x821A6D70 | size: 0xCC */
 pongHitTiming::pongHitTiming() {
     m_estimates.m_maximum = -FLT_MAX;
     m_estimates.m_minimum = FLT_MAX;
@@ -28,14 +28,14 @@ pongHitTiming::pongHitTiming() {
     m_expectedHitTime = -1.0f;
 }
 
-/** pongHitTiming::ResetReceived @ 0x821A7038 | size: 0x54 (was pongPlayer_7038) */
+/** pongHitTiming::ResetReceived @ 0x821A7038 | size: 0x54 */
 void pongHitTiming::ResetReceived() {
     m_receivedEstimates.Reset();
     m_expectedHitTime = -1.0f;
 }
 
 /**
- * pongHitTiming::OnHit @ 0x821A6F40 | size: 0xF4 (was pongPlayer_6F40_g)
+ * pongHitTiming::OnHit @ 0x821A6F40 | size: 0xF4
  *
  * Compares the estimates for a hit with the time at which it came. As in the
  * original, m_correctedErrors.m_minimum is never set: the code writes it to

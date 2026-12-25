@@ -92,7 +92,7 @@ int GetLinkedListCount(const void* list)
 }
 
 /**
- * PacketQueue_FinishPacket @ 0x8256C608 (was xam_C608_2h) | size: 0x80
+ * PacketQueue_FinishPacket @ 0x8256C608 | size: 0x80
  *
  * Finishes the packet of a node and moves the node to the free list. A packet
  * that is still pending is marked as done. The node must be the first one in
@@ -117,7 +117,7 @@ GuestAddress PacketQueue_FinishPacket(void* queue, GuestAddress nodeAddress)
 }
 
 /**
- * PacketQueue_Add @ 0x8256C688 (was xam_C688_w) | size: 0xA0
+ * PacketQueue_Add @ 0x8256C688 | size: 0xA0
  *
  * Puts a packet, which is pending from now on, at the end of a queue. Fails
  * with the HRESULT of ERROR_INSUFFICIENT_BUFFER if no node is free.
@@ -155,7 +155,7 @@ typedef struct PacketStream {
     GuestAddress m_pFormat;         /* +0x18  StreamFormat */
 } PacketStream;
 
-/** PacketStream_AddPacket @ 0x8256C1D8 (was xam_C1D8_w) | size: 0x24 - queue 2 is the input. */
+/** PacketStream_AddPacket @ 0x8256C1D8 | size: 0x24 - queue 2 is the input. */
 int32_t PacketStream_AddPacket(void* stream, uint32_t queueIndex, VoicePacket* packet)
 {
     PacketStream* const self = (PacketStream*)stream;
@@ -182,7 +182,7 @@ static void CancelAll(PacketQueue* queue)
 }
 
 /**
- * PacketStream_CancelPackets @ 0x8256C328 (was xam_C328_fw) | size: 0x130
+ * PacketStream_CancelPackets @ 0x8256C328 | size: 0x130
  *
  * Cancels packets. With ppInput null, all packets of the input queue are
  * cancelled; otherwise the first one, which is returned there. ppOutput does
@@ -260,7 +260,7 @@ _Static_assert(offsetof(VoiceMixer, m_talkTime) == 0x9C, "mixer layout");
 _Static_assert(offsetof(VoiceMixer, m_streamCount) == 0x88, "stream count offset");
 
 /**
- * VoiceMixer_CancelAll @ 0x82574780 (was xam_4780) | size: 0xBC - cancels everything and empties the lists.
+ * VoiceMixer_CancelAll @ 0x82574780 | size: 0xBC - cancels everything and empties the lists.
  */
 void VoiceMixer_CancelAll(void* mixer)
 {
@@ -291,7 +291,7 @@ typedef struct LiveRequestBuffer {
     uint32_t m_unk10;       /* +0x10  1 */
 } LiveRequestBuffer;
 
-/** LiveRequestBuffer_Init @ 0x8256AB18 (was xam_AB18_2hr) | size: 0x1C */
+/** LiveRequestBuffer_Init @ 0x8256AB18 | size: 0x1C */
 void LiveRequestBuffer_Init(void* buffer, GuestAddress pData, uint32_t size, uint32_t unk08, uint32_t unk10)
 {
     *(LiveRequestBuffer*)buffer = (LiveRequestBuffer){ pData, size, unk08, 0, unk10 };
@@ -303,7 +303,7 @@ void LiveRequestBuffer_Init(void* buffer, GuestAddress pData, uint32_t size, uin
 int VoiceStream_ProcessOutput(void* object);
 int VoiceEndpoint_Send(void* endpoint);
 
-/** VoiceStream_Process @ 0x8256AFA0 | size: 0x14 (was xam_AFA0_sp) */
+/** VoiceStream_Process @ 0x8256AFA0 | size: 0x14 */
 int VoiceStream_Process(void* object)
 {
     const int32_t mode = *(const int32_t*)((const uint8_t*)object + 0x24);
@@ -313,7 +313,7 @@ int VoiceStream_Process(void* object)
 /* ── Small getters of three unknown classes ──────────────────────────────── */
 
 /**
- * VoiceDecoder_IsFrameFinished @ 0x8256F948 (was xam_F948_2hr) | size: 0x14
+ * VoiceDecoder_IsFrameFinished @ 0x8256F948 | size: 0x14
  *
  * A frame has two halves of 80 samples. The decoder (0x82572888) sets the word at
  * +0x5C to 0 after the first and to 1 after the second; the mixer (0x8256BF38) goes
@@ -326,7 +326,7 @@ int VoiceDecoder_IsFrameFinished(const void* decoder, uint8_t* pIsFinished)
     return 0;
 }
 
-/** VoiceChatEffect_GetObjectSize @ 0x8256D760 | size: 0x18 (was xam_D760_sp) */
+/** VoiceChatEffect_GetObjectSize @ 0x8256D760 | size: 0x18 */
 int VoiceChatEffect_GetObjectSize(const void* object, uint32_t* pSize)
 {
     (void)object;
@@ -336,7 +336,7 @@ int VoiceChatEffect_GetObjectSize(const void* object, uint32_t* pSize)
     return 0;
 }
 
-/** VoiceChatEffect_GetContext @ 0x8256D818 | size: 0x18 (was xam_D818_sp) — slot 5, as in IXAudioEffect */
+/** VoiceChatEffect_GetContext @ 0x8256D818 | size: 0x18 — slot 5, as in IXAudioEffect */
 int VoiceChatEffect_GetContext(const void* object, uint32_t* pValue)
 {
     if (pValue != NULL) {
@@ -392,7 +392,7 @@ typedef struct VoiceTalker {
 _Static_assert(offsetof(VoiceTalker, m_overlapped) == 0x94, "request offset");
 _Static_assert(offsetof(VoiceTalker, m_voiceSettings) == 0xC4, "talker layout");
 
-/** VoiceTalker_Stop @ 0x82570258 (was xam_0258) | size: 0x118 - stops a talker and frees it. */
+/** VoiceTalker_Stop @ 0x82570258 | size: 0x118 - stops a talker and frees it. */
 void VoiceTalker_Stop(void* talker)
 {
     VoiceTalker* const self = (VoiceTalker*)talker;
@@ -441,7 +441,7 @@ _Static_assert(sizeof(MixerPacket) == 0x1C, "mixer packet layout");
 #define MIXER_NODE_ATTRIBUTES    0x618A0003u
 
 /**
- * VoiceMixer_CreatePackets @ 0x825742A8 (was msgMsgSink_42A8_w) | size: 0x1F0
+ * VoiceMixer_CreatePackets @ 0x825742A8 | size: 0x1F0
  *
  * Allocates the packets, unless it has them already, and gives each its part of
  * the memory. Returns E_OUTOFMEMORY if there is not enough.
@@ -503,7 +503,7 @@ int32_t VoiceMixer_CreatePackets(void* mixer)
 }
 
 /**
- * VoiceMixer_SubmitPacket @ 0x82574630 (was xam_4630) | size: 0xD0
+ * VoiceMixer_SubmitPacket @ 0x82574630 | size: 0xD0
  *
  * Gives a packet to the voice of the talker and puts it in the list. If that is
  * not possible the packet is cancelled.
@@ -532,7 +532,7 @@ void VoiceMixer_SubmitPacket(void* mixer, void* packetNode)
     PushBack(&self->m_list, ToGuest(node));
 }
 
-/** VoiceMixer_Start @ 0x82574E80 (was xam_4E80_w) | size: 0x98 - submits all packets. Returns 0. */
+/** VoiceMixer_Start @ 0x82574E80 | size: 0x98 - submits all packets. Returns 0. */
 int32_t VoiceMixer_Start(void* mixer)
 {
     VoiceMixer* const self = (VoiceMixer*)mixer;
@@ -558,7 +558,7 @@ static const VoiceAdpcmState kInitialAdpcmState = {{
     [43] = 0x20, [45] = 0x20, [50] = 0x02, [51] = 0x20, [52] = 0x02, [53] = 0x20,
 }};
 
-/** VoiceTalker_Start @ 0x82570968 (was xam_0968) | size: 0xB4 - gives a talker to a user. */
+/** VoiceTalker_Start @ 0x82570968 | size: 0xB4 - gives a talker to a user. */
 int32_t VoiceTalker_Start(void* talker, uint32_t userIndex)
 {
     VoiceTalker* const self = (VoiceTalker*)talker;
@@ -606,7 +606,7 @@ _Static_assert(offsetof(VoiceEngine, m_lock) == 0x4F8, "lock offset");
 _Static_assert(offsetof(VoiceEngine, m_isSettingsUpdateNeeded) == 0x524, "engine layout");
 
 /**
- * VoiceEngine_AddTalker @ 0x8256DFF8 (was xam_DFF8_w) | size: 0xB8
+ * VoiceEngine_AddTalker @ 0x8256DFF8 | size: 0xB8
  *
  * Takes the first free talker and gives it to a user. Returns E_FAIL if all
  * are taken. If it cannot be started the user keeps it all the same.
@@ -634,7 +634,7 @@ int32_t VoiceEngine_AddTalker(void* engine, uint32_t userIndex)
 }
 
 /**
- * VoiceEngine_OnTickPlayed @ 0x8256DA10 | size: 0x10 (was msgMsgSink_DA10_p46)
+ * VoiceEngine_OnTickPlayed @ 0x8256DA10 | size: 0x10
  *
  * Callback of XAudio for the packet of m_pTickVoice (registered at 0x8256DCA0). The first
  * word of what it gets is the context, the engine.
@@ -664,7 +664,7 @@ _Static_assert(offsetof(VoiceEndpoint, m_pEngine) == 0x20, "engine offset");
 _Static_assert(offsetof(VoiceEndpoint, m_sequence) == 0x3E, "endpoint layout");
 
 /**
- * VoiceEndpoint_Refill @ 0x8256AB80 (was util_AB80) | size: 0x9C
+ * VoiceEndpoint_Refill @ 0x8256AB80 | size: 0x9C
  *
  * Clears a packet and gives it to the stream again. If the stream does not take
  * it, it counts as filled with silence.
@@ -695,7 +695,7 @@ static VoicePacket* FirstFinished(const PacketList* list)
 }
 
 /**
- * VoiceEndpoint_Send @ 0x8256AC20 (was phInst_AC20_p39) | size: 0x190
+ * VoiceEndpoint_Send @ 0x8256AC20 | size: 0x190
  *
  * Refills the packets that were sent, then numbers the packets that the stream
  * has filled and passes them on.

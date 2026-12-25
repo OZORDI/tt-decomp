@@ -22,6 +22,7 @@
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_update_object.hpp"
 #include "rage/data/xml_field_types.hpp"
+#include "rage/debug_log.h"
 #include "rage/endian.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
@@ -33,7 +34,6 @@ extern gameLoop* g_pShell;                              // @ 0x825EAB30
 extern void* g_animState;                               // @ 0x826063C4  pongReflections
 extern int32_t g_levelVersion;                          // @ 0x826064F8
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
 
@@ -135,7 +135,7 @@ void AddEdgeModels(const atArray<grmEdgeModel*>& models) {
 
 // ── Creation ────────────────────────────────────────────────────────────────
 
-/** lvlLevelMgr::lvlLevelMgr @ 0x8223FB70 | size: 0x180 (was ph_ctor_FB70) */
+/** lvlLevelMgr::lvlLevelMgr @ 0x8223FB70 | size: 0x180 */
 lvlLevelMgr::lvlLevelMgr() :
     m_drawsLevel(!g_noLevelDrawOption.IsSet()), m_drawsTable(!g_noTableDrawOption.IsSet()),
     m_usesClothNet(g_clothNetOption.IsSet()) {
@@ -261,7 +261,7 @@ void lvlLevelMgr::Process(const pongMessage* message) {
     }
 }
 
-/** lvlLevelMgr::UpdateVisiblePieces @ 0x822404B8 | size: 0x80 (was lvlLevelMgr_04B8_h) */
+/** lvlLevelMgr::UpdateVisiblePieces @ 0x822404B8 | size: 0x80 */
 void lvlLevelMgr::UpdateVisiblePieces(bool checksCinematic) {
     const bool isFrontEnd = g_pShell->m_bClearColor;
     const int32_t index = isFrontEnd ? g_pLevelDataManager->m_frontEndLevel : m_currentLevel;
@@ -275,7 +275,7 @@ void lvlLevelMgr::UpdateVisiblePieces(bool checksCinematic) {
 
 // ── Textures and edges ──────────────────────────────────────────────────────
 
-/** lvlLevelMgr::ClearTextures @ 0x82240538 | size: 0x64 (was rage_0538) */
+/** lvlLevelMgr::ClearTextures @ 0x82240538 | size: 0x64 */
 void lvlLevelMgr::ClearTextures() {
     m_pEnvironmentMap->SetReference(g_pNoneTexture);
     m_pEnvironmentMap2->SetReference(g_pNoneTexture);
@@ -283,7 +283,7 @@ void lvlLevelMgr::ClearTextures() {
     m_pRefractionMap->SetReference(g_pNoneTexture);
 }
 
-/** lvlLevelMgr::SetTextures @ 0x822405A0 | size: 0x80 (was rage_05A0) */
+/** lvlLevelMgr::SetTextures @ 0x822405A0 | size: 0x80 */
 void lvlLevelMgr::SetTextures(const lvlLevel& level) {
     const pongReflections& reflections = *static_cast<const pongReflections*>(g_animState);
     m_pRefractionMap->SetReference(reflections.m_floorBlurCount > 0 ? reflections.m_pRefraction : reflections.m_pFloor);
@@ -292,7 +292,7 @@ void lvlLevelMgr::SetTextures(const lvlLevel& level) {
     m_pGroundMap->SetReference(level.m_pGroundMap);
 }
 
-/** lvlLevelMgr::CollectEdgeModels @ 0x82241110 | size: 0x170 (was game_1110) */
+/** lvlLevelMgr::CollectEdgeModels @ 0x82241110 | size: 0x170 */
 void lvlLevelMgr::CollectEdgeModels() {
     for (grmEdgeModel*& entry : g_levelEdgeModels) {
         entry = nullptr;
@@ -311,7 +311,7 @@ void lvlLevelMgr::CollectEdgeModels() {
 
 // ── The level behind the menus ──────────────────────────────────────────────
 
-/** lvlLevelMgr::LoadFrontEndLevel @ 0x82240620 | size: 0x1E0 (was ke_0620) */
+/** lvlLevelMgr::LoadFrontEndLevel @ 0x82240620 | size: 0x1E0 */
 void lvlLevelMgr::LoadFrontEndLevel() {
     gdLevelData* const data = g_pLevelDataManager->GetLevel(g_pLevelDataManager->m_levelCount - 1);
     rage_DebugLog("loading level: %s", data->m_pFriendlyName);
@@ -342,7 +342,7 @@ void lvlLevelMgr::LoadFrontEndLevel() {
 
 // ── The level of a match ────────────────────────────────────────────────────
 
-/** lvlLevelMgr::LoadLevel @ 0x82240800 | size: 0x60 (was pg_0800_g) */
+/** lvlLevelMgr::LoadLevel @ 0x82240800 | size: 0x60 */
 void lvlLevelMgr::LoadLevel(int32_t level) {
     const gdLevelData* const data = BeginLoad(level);
     if (data == nullptr) {
@@ -356,7 +356,7 @@ void lvlLevelMgr::LoadLevel(int32_t level) {
     } while (!isRequested);
 }
 
-/** lvlLevelMgr::BeginLoad @ 0x82240860 | size: 0xD0 (was rage_0860) */
+/** lvlLevelMgr::BeginLoad @ 0x82240860 | size: 0xD0 */
 const gdLevelData* lvlLevelMgr::BeginLoad(int32_t level) {
     const gdLevelData* const data = g_pLevelDataManager->GetLevel(level);
     if (level == m_currentLevel) {
@@ -382,7 +382,7 @@ const gdLevelData* lvlLevelMgr::BeginLoad(int32_t level) {
     return data;
 }
 
-/** lvlLevelMgr::UpdateRequests @ 0x82240930 | size: 0x160 (was ref_net_0930) */
+/** lvlLevelMgr::UpdateRequests @ 0x82240930 | size: 0x160 */
 bool lvlLevelMgr::UpdateRequests(const gdLevelData& level) {
     fiAssetManager_PushFolder(&g_assetManager, "$/level");
     bool isDone = false;
@@ -404,7 +404,7 @@ bool lvlLevelMgr::UpdateRequests(const gdLevelData& level) {
     return isDone;
 }
 
-/** lvlLevelMgr::RequestTable @ 0x82240A90 | size: 0x118 (was ref_net_0A90) */
+/** lvlLevelMgr::RequestTable @ 0x82240A90 | size: 0x118 */
 void lvlLevelMgr::RequestTable(const gdLevelData& level) {
     m_isTableRequested = true;
     const char* const name = level.m_pTableName;
@@ -420,7 +420,7 @@ void lvlLevelMgr::RequestTable(const gdLevelData& level) {
     pgFileLoad_Start(path, m_pTableLoad, m_pTableBuffer);
 }
 
-/** lvlLevelMgr::UpdateStreaming @ 0x82240BA8 | size: 0x1A0 (was pg_0BA8) */
+/** lvlLevelMgr::UpdateStreaming @ 0x82240BA8 | size: 0x1A0 */
 bool lvlLevelMgr::UpdateStreaming() {
     const int32_t version = g_levelVersion + kFirstVersion;
     const bool wasLoaded = IsLoaded();
@@ -444,7 +444,7 @@ bool lvlLevelMgr::UpdateStreaming() {
     return isDone;
 }
 
-/** lvlLevelMgr::FinishLevel @ 0x82240D48 | size: 0x110 (was ke_0D48) */
+/** lvlLevelMgr::FinishLevel @ 0x82240D48 | size: 0x110 */
 void lvlLevelMgr::FinishLevel() {
     if (!FinishLoad(m_pLevel, m_isLevelLoaded, m_pLevelLoad)) {
         return;
@@ -456,7 +456,7 @@ void lvlLevelMgr::FinishLevel() {
     m_isLevelLoaded = true;
 }
 
-/** lvlLevelMgr::FinishTable @ 0x82240E58 | size: 0xE8 (was ke_0E58) */
+/** lvlLevelMgr::FinishTable @ 0x82240E58 | size: 0xE8 */
 void lvlLevelMgr::FinishTable() {
     if (!FinishLoad(m_pTable, m_isTableLoaded, m_pTableLoad)) {
         return;
@@ -467,7 +467,7 @@ void lvlLevelMgr::FinishTable() {
     m_isTableLoaded = true;
 }
 
-/** lvlLevelMgr::AddLevel @ 0x82240F40 | size: 0xF0 (was game_0F40) */
+/** lvlLevelMgr::AddLevel @ 0x82240F40 | size: 0xF0 */
 void lvlLevelMgr::AddLevel() {
     m_pLevel->AppendTo(this);
     m_drawsLevel = !g_noLevelDrawOption.IsSet();
@@ -476,7 +476,7 @@ void lvlLevelMgr::AddLevel() {
     }
 }
 
-/** lvlLevelMgr::AddTable @ 0x82241030 | size: 0xE0 (was game_1030) */
+/** lvlLevelMgr::AddTable @ 0x82241030 | size: 0xE0 */
 void lvlLevelMgr::AddTable() {
     m_pTable->FindShaderVars();
     m_pTable->AppendTo(this);

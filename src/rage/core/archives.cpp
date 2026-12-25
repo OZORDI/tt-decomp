@@ -8,13 +8,12 @@
 #include <cstdio>
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/disk_cache.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiPackfile.hpp"
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);                     // @ 0x8240E6D0
 
 atArray<Archive> g_archives;        // @ 0x82619BA8
 const char* g_archiveRoot;          // @ 0x826064EC

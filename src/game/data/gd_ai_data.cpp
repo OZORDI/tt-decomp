@@ -10,10 +10,9 @@
 
 #include "game/match/pong_ladder.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "rage/debug_log.h"
 
 using namespace pongGuest;
-
-extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 // ─────────────────────────────────────────────────────────────────────────────
 // gdaiData

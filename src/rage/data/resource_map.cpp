@@ -29,6 +29,13 @@ ResourceMap::~ResourceMap() {
     --g_resourceMapCount;
 }
 
+/** SavedVector::Relocate @ 0x8222CCF8 | size: 0xA0 */
+void SavedVector::Relocate(const ResourceMap& map) {
+    map.Fixup(m_storageEnd);
+    map.Fixup(m_begin);
+    map.Fixup(m_end);
+}
+
 }  // namespace rage
 
 /** FixupResourcePointer @ 0x82121B00 | size: 0xF4 (was snListNode_Init) */

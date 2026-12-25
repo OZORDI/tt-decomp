@@ -23,10 +23,10 @@
 #include "pong_audio_manager.hpp"
 #include "pong_audio_tuning.hpp"
 #include "rage/audio/aud_driver.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "game/data/gd_game_data.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
 extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C

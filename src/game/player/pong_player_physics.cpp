@@ -56,7 +56,7 @@ float DistanceIntoRange(float value, float lower, float upper) {
 }  // namespace
 
 /**
- * Float_Approach @ 0x820C99B0 (was pongPlayer_99B0_g) | size: 0x60
+ * Float_Approach @ 0x820C99B0 | size: 0x60
  *
  * Moves a value towards a target by rate * timeStep without passing it.
  * Returns true once the target is reached.
@@ -75,7 +75,7 @@ bool Float_Approach(float* value, float target, float rate, float timeStep) {
 }
 
 /**
- * pongMover_SetStick @ 0x820CB088 | size: 0xA4 (was pongMover_SetVelocity)
+ * pongMover_SetStick @ 0x820CB088 | size: 0xA4
  *
  * Position of the stick that pongMover_UpdateVelocity makes a velocity from.
  * The last one, where it is not zero, is kept at +0x28/+0x2C. The new one is
@@ -106,7 +106,7 @@ void pongMover_SetStick(void* physicsBound, float velocityX, float velocityZ) {
 }
 
 /**
- * pongMover_Move @ 0x820CB208 | size: 0x15C (was pongPlayer_B208_g)
+ * pongMover_Move @ 0x820CB208 | size: 0x15C
  *
  * Moves the player that owns a bound. With clampToCourt set, an X or Z step
  * that leads out of the player's court area is dropped. The height always
@@ -183,7 +183,7 @@ void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* out
 }
 
 /**
- * SwingPlan_GetContactMatrix @ 0x820DC070 | size: 0x128 (was pongPlayer_C070_wrh)
+ * SwingPlan_GetContactMatrix @ 0x820DC070 | size: 0x128
  *
  * Builds a 4x4 matrix from a position (+0x30) and a direction (+0x40) of the
  * source: the direction becomes row 2, the position row 3, and rows 0 and 1
@@ -200,7 +200,7 @@ extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix) {
 }
 
 /**
- * GetWayIntoBox @ 0x820E8740 | size: 0xEC (was pongPlayer_8740_wrh)
+ * GetWayIntoBox @ 0x820E8740 | size: 0xEC
  *
  * Writes how far a point must move on each axis to enter a box, 0 where it
  * already lies inside. Returns true when it is inside on all three axes. The
@@ -215,7 +215,7 @@ extern "C" bool GetWayIntoBox(const vec3* pos, const vec3* boundMin,
 }
 
 /**
- * IsInsideCourtBox @ 0x820E8E28 | size: 0x144 (was pongPlayer_8E28_2h)
+ * IsInsideCourtBox @ 0x820E8E28 | size: 0x144
  *
  * True for a point inside the inner box, or inside the outer box and below the
  * plane that falls from the top of the box at its minimum Z to zero at its
@@ -237,7 +237,7 @@ extern "C" bool IsInsideCourtBox(const vec3* pos) {
 }
 
 /**
- * pongPlayer_ForgetStick @ 0x821962C0 | size: 0x88 (was pongPlayer_62C0_g)
+ * pongPlayer_ForgetStick @ 0x821962C0 | size: 0x88
  *
  * Finishes the reset that m_isStickRemembered marks as pending, then sets the byte at
  * +0x86 of the creature's mover to `enable`. Enabling also clears the vector

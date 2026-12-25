@@ -17,6 +17,7 @@
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/fx_ball_trail_shader.hpp"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_effect.hpp"
@@ -25,9 +26,11 @@
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/gm_logic.hpp"
+#include "rage/rage_allocator.h"
 
 #include <algorithm>
 #include <cmath>
@@ -37,18 +40,15 @@ using namespace pongGuest;
 extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570
 extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its folder stack is at +0x600
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
-extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
 
-extern uint8_t  g_cheatStates[];               // @ 0x825C5EC8  options; [0x30] big ball, [0x48] other look of the trails
 
 uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second sound of the ball along X
 
-extern "C" void rage_free(void* memory);           // @ 0x820C00C0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
 struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
-extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the ball prediction
+extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
 extern void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);            // @ 0x820D2038
@@ -103,7 +103,7 @@ void SetIdentity(vec3 (&matrix)[4]) {
 
 }  // namespace
 
-/** IsOfflineMatch @ 0x822823E0 | size: 0x50 (was io_23E0). Not in training either. */
+/** IsOfflineMatch @ 0x822823E0 | size: 0x50. Not in training either. */
 bool IsOfflineMatch() {
     return !g_pGameData->IsOnlineMatch() && g_gameLogicType == GAME_LOGIC_MATCH;
 }
@@ -292,7 +292,7 @@ void gmBallNode::Reset() {
     const gdLevelData* const level = g_pLevelDataManager->GetLevel(g_pGameData->m_level);
     grcEffect::SetGlobalVar(m_ballColorVar, level->m_ballColor);
 
-    const bool isBigBall = IsOfflineMatch() && g_cheatStates[0x30];
+    const bool isBigBall = IsOfflineMatch() && g_cheatStates[CHEAT_BIG_BALL].m_bEntered;
     g_activeBallNodePtr->SetScale(isBigBall ? 5.0f : 1.0f);  // @ 0x8202C504
 }
 
@@ -463,12 +463,12 @@ void gmBallNode::Process(const pongMessage* message) {
     }
 }
 
-/** gmBallNode::gmBallNode @ 0x822809B8 | size: 0x160 (was ph_09B8) */
+/** gmBallNode::gmBallNode @ 0x822809B8 | size: 0x160 */
 gmBallNode::gmBallNode() {
     SetIdentity(m_lastMatrix);
 }
 
-/** pongBallInstance::pongBallInstance @ 0x8227F870 | size: 0x120 (was cmOperatorCtor_F870_w) */
+/** pongBallInstance::pongBallInstance @ 0x8227F870 | size: 0x120 */
 pongBallInstance::pongBallInstance() {
     m_bLogCollisions = 0;
     SetIdentity(reinterpret_cast<vec3 (&)[4]>(m_lastMatrix));
@@ -484,7 +484,8 @@ void* gmBallNode::NewInstance() {
 
 /** gmBallNode::SetTrails @ 0x82282010 | size: 0x100 */
 void gmBallNode::SetTrails(int32_t power) {
-    const int32_t look = IsOfflineMatch() && g_cheatStates[0x48] ? fxTrailDataMgr::kBallComet : fxTrailDataMgr::kBallNormal;
+    const bool isComet = IsOfflineMatch() && g_cheatStates[CHEAT_COMET].m_bEntered;
+    const int32_t look = isComet ? fxTrailDataMgr::kBallComet : fxTrailDataMgr::kBallNormal;
     for (const uint32_t& trail : m_pTrails) {
         if (trail == 0)
             continue;

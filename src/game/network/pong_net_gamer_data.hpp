@@ -63,7 +63,7 @@ int32_t GetGamerCharacter(Gamer* gamer);         // @ 0x823B47B8
 int32_t GetGamerVariation(Gamer* gamer);     // @ 0x823B4810
 int32_t GetJoinRole(Gamer* gamer);           // @ 0x823B4868, a netGamerJoinRole
 int32_t GetGamerRole(Gamer* gamer);          // @ 0x823B4B48
-int32_t GetGamerStep(Gamer* gamer);          // @ 0x823B4D28 (was GetGamerUnk41)
+int32_t GetGamerStep(Gamer* gamer);          // @ 0x823B4D28
 bool    IsPlaying(Gamer* gamer);           // @ 0x823B4E18
 /** The number of a gamer in the first or the second session, -1 without one. Inlined in the original. */
 int32_t GetSessionNumber(Gamer* gamer, int session);
@@ -72,7 +72,7 @@ int  GetSpectatorCount(Gamer* gamer);        // @ 0x823B4C30
 /** Also chooses the connection settings that fit the role. @ 0x823B4A18 */
 void SetGamerRole(Gamer* gamer, int32_t role);
 void SetGamerCharacter(Gamer* gamer, int32_t character, int32_t variation);   // @ 0x823B4690
-void SetGamerStep(Gamer* gamer, int32_t value);    // @ 0x823B4C88 (was SetGamerUnk41)
+void SetGamerStep(Gamer* gamer, int32_t value);    // @ 0x823B4C88
 void SetPlaying(Gamer* gamer, bool isPlaying);   // @ 0x823B4D80
 void SetTournamentMatch(Gamer* gamer, int32_t match);   // @ 0x823B4E80
 int32_t GetTournamentMatch(Gamer* gamer);    // @ 0x823B4F20

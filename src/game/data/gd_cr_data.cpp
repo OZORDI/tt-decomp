@@ -50,7 +50,7 @@ char g_hasFaceRigNames[kVariationNames][kNameSize];           // @ 0x825F27D8
 char g_modelNameNames[kVariationNames][kNameSize];            // @ 0x825F2A58
 char g_modelColorNames[gdCrData::kMaxVariations][kNameSize];  // @ 0x825F2CD8
 
-/** gdCrData_InitFieldNames @ 0x821D16E8 | size: 0xFC (was game_16E8) */
+/** gdCrData_InitFieldNames @ 0x821D16E8 | size: 0xFC */
 void gdCrData_InitFieldNames() {
     for (int lod = 0; lod < gdCrData::kLodCount; ++lod) {
         for (int i = 0; i < gdCrData::kMaxVariations; ++i) {
@@ -73,7 +73,7 @@ gdCrAttachmentData::gdCrAttachmentData() {
     m_offset.x = m_offset.y = m_offset.z = 0.0f;
 }
 
-/** gdCrAttachmentData::Create @ 0x821D0648 | size: 0xAC (was xe_0648) */
+/** gdCrAttachmentData::Create @ 0x821D0648 | size: 0xAC */
 xmlDataNode* gdCrAttachmentData::Create() {
     return new gdCrAttachmentData();
 }
@@ -113,7 +113,7 @@ void gdCrAttachmentData::PostLoadCreature(const AnimSkeleton* skeleton) {
         rage_DebugLog("gdCrAttachmentData::PostLoadCreature() - bone '%s' does not exist", m_boneName);
 }
 
-/** gdCrAttachmentData::GetBoneMatrix @ 0x821D0A30 | size: 0xB0 (was game_0A30). The matrix is left alone if there is no such bone. */
+/** gdCrAttachmentData::GetBoneMatrix @ 0x821D0A30 | size: 0xB0. The matrix is left alone if there is no such bone. */
 void gdCrAttachmentData::GetBoneMatrix(phMat44* outMatrix, const AnimSkeleton* skeleton) const {
     uint16_t index = 0;
     if (AnimSkeletonData_FindBoneIndex(skeleton->m_data, m_boneId, &index))
@@ -123,7 +123,7 @@ void gdCrAttachmentData::GetBoneMatrix(phMat44* outMatrix, const AnimSkeleton* s
 }
 
 /**
- * gdCrAttachmentData::GetPropMatrix @ 0x821D0880 | size: 0x1AC (was phBoundCapsule_0880_g)
+ * gdCrAttachmentData::GetPropMatrix @ 0x821D0880 | size: 0x1AC
  *
  * With m_isLocalToBone the rotation and offset are applied before the bone's
  * matrix as one transform. Otherwise the prop turns and moves along the axes
@@ -160,7 +160,7 @@ void gdCrAttachmentData::GetPropMatrix(phMat44* outMatrix, const AnimSkeleton* s
     }
 }
 
-/** Destructor of an array of five strings. @ 0x821D17E8 | size: 0x6C (was atSingleton_17E8_fw) */
+/** Destructor of an array of five strings. @ 0x821D17E8 | size: 0x6C */
 static void FreeStrings(char* (&strings)[5]) {
     for (int i = 4; i >= 0; --i)
         rage_free(strings[i]);
@@ -168,7 +168,7 @@ static void FreeStrings(char* (&strings)[5]) {
 
 // ── gdCrData ────────────────────────────────────────────────────────────────
 
-/** gdCrData::gdCrData @ 0x821D01D0 | size: 0x1EC (was ph_ctor_01D0) */
+/** gdCrData::gdCrData @ 0x821D01D0 | size: 0x1EC */
 gdCrData::gdCrData() {
     for (auto& names : m_modelNames) {
         for (char*& name : names)
@@ -206,7 +206,7 @@ gdCrData::gdCrData() {
         attachment = nullptr;
 }
 
-/** gdCrData::~gdCrData @ 0x821D0410 | size: 0xE0 (was rage_0410). Slot 0 is the deleting destructor @ 0x821D03C0. The
+/** gdCrData::~gdCrData @ 0x821D0410 | size: 0xE0. Slot 0 is the deleting destructor @ 0x821D03C0. The
     trees of m_blendTargets are destroyed after this body. */
 gdCrData::~gdCrData() {
     rage_free(m_readyFaceLookAtPoses);
@@ -322,7 +322,7 @@ void gdCrData::PostLoadChildren() {
 }
 
 /**
- * gdCrData::LoadBlendTargets @ 0x821D0BA0 | size: 0x2D8 (was atSingleton_0BA0_g)
+ * gdCrData::LoadBlendTargets @ 0x821D0BA0 | size: 0x2D8
  *
  * Reads the file of each variation that has one.
  */
@@ -343,7 +343,7 @@ void gdCrData::LoadBlendTargets() {
     --g_assetManager.m_folderDepth;
 }
 
-/** gdCrData::ConnectToModel @ 0x821D0F48 | size: 0xEC (was game_0F48) */
+/** gdCrData::ConnectToModel @ 0x821D0F48 | size: 0xEC */
 void gdCrData::ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkeleton* skeleton, int variation) {
     const xmlNode* const targets = m_blendTargets[variation].m_pRoot;
     if (targets && targets->IsType(TYPE_BLEND_TARGETS) && drawable->m_modelCount != 0) {
@@ -357,7 +357,7 @@ void gdCrData::ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkel
     PostLoadAttachments(skeleton);
 }
 
-/** gdCrData::PostLoadAttachments @ 0x821D0E78 | size: 0xD0 (was gdCrAttachmentData_0E78) */
+/** gdCrData::PostLoadAttachments @ 0x821D0E78 | size: 0xD0 */
 void gdCrData::PostLoadAttachments(const AnimSkeleton* skeleton) {
     for (gdCrAttachmentData* attachment : m_attachments) {
         if (attachment)

@@ -403,6 +403,15 @@ public:
     Gamer* GetSessionGamer(int session, int number) const {
         return static_cast<uint32_t>(number) < 32 ? m_sessions[session].m_pGamers[number] : nullptr;
     }
+    /** The player with a number in m_gamerCache, which also has those who have left. Inlined in the original. */
+    const netCachedPlayer* FindCachedPlayer(int number) const {
+        for (int i = 0; i < m_gamerCache.m_playerCount; ++i) {
+            if (m_gamerCache.m_players[i].m_sessionPlayer == number) {
+                return &m_gamerCache.m_players[i];
+            }
+        }
+        return nullptr;
+    }
 };
 #if defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 4
 static_assert(offsetof(pongLiveManager, m_pOnlineCheck) == 0x1808, "pongLiveManager layout");

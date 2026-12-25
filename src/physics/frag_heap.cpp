@@ -8,11 +8,11 @@
 #include "frag_manager.hpp"
 #include "ph_heap.hpp"
 #include "rage/at_pool.hpp"
+#include "rage/debug_log.h"
 
 #include <new>
 
 extern "C" void FillNewMemory(uint8_t* memory, uint32_t size);  // @ 0x821862A0
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  prints in debug builds
 
 extern "C" uint32_t g_fragHeapEntry = 0;                           // @ 0x825EB2E8
 extern "C" rage::fragHeapAllocator g_fragHeapAllocator = {0x82033324};  // @ 0x825CA2B4
@@ -28,7 +28,7 @@ fragList<fragPage>* Pages() {
 
 }  // namespace
 
-/** fragPageHeap::AddPool @ 0x8212AD70 (was cmOperatorCtor_AD70_w) | size: 0xE8 */
+/** fragPageHeap::AddPool @ 0x8212AD70 | size: 0xE8 */
 void fragPageHeap::AddPool(uint32_t /*pageSize*/, uint32_t /*pageCount*/) {
     uint32_t* pools = phGuestPtr<uint32_t>(m_pPools);
     int index = 0;
@@ -47,7 +47,7 @@ void fragPageHeap::AddPool(uint32_t /*pageSize*/, uint32_t /*pageCount*/) {
     pools[index] = AddressOf(pool);
 }
 
-/** fragPageHeap::AllocatePage @ 0x8212AE58 (was SinglesNetworkClient_AE58_w) | size: 0xF0 */
+/** fragPageHeap::AllocatePage @ 0x8212AE58 | size: 0xF0 */
 fragPage* fragPageHeap::AllocatePage(uint32_t minSize) {
     for (int i = 0; i < m_count; i++) {
         fragPagePool* pool = phGuestPtr<fragPagePool>(phGuestPtr<const uint32_t>(m_pPools)[i]);

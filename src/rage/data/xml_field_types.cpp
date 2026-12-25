@@ -231,14 +231,23 @@ struct ArrayField {
     T* m_pElements;         // +0x00
     uint16_t m_count;       // +0x04
     uint16_t m_capacity;    // +0x06
+
+    /** Gets the memory. The count and the old elements are left alone. @ 0x821DC490 for signed char | size: 0x64 */
+    void Allocate(uint16_t capacity) {
+        m_pElements = static_cast<T*>(rage_Alloc(capacity * sizeof(T)));
+        m_capacity = capacity;
+    }
 };
 
-/** Frees the elements and makes room for `count` new ones. */
+/** Makes room for `count` new elements. */
 template <typename T>
 void ResetArray(ArrayField<T>* array, int count) {
-    array->m_pElements = count != 0 ? static_cast<T*>(rage_Alloc(count * sizeof(T))) : nullptr;
+    array->m_pElements = nullptr;
     array->m_count = 0;
-    array->m_capacity = static_cast<uint16_t>(count);
+    array->m_capacity = 0;
+    if (count != 0) {
+        array->Allocate(static_cast<uint16_t>(count));
+    }
 }
 
 /** The count, then every element, with a space between. */
@@ -283,7 +292,7 @@ void xmlNodeStructIntArray::Save(char* text, const void* field) const {
     WriteArray(text, static_cast<const ArrayField<int32_t>*>(field));
 }
 
-/** @ 0x821DC560 | size: 0xEC. Gets the memory in 0x821DC490. */
+/** @ 0x821DC560 | size: 0xEC. */
 bool xmlNodeStructCharArray::Load(void* field, const char* text) const {
     auto* const array = static_cast<ArrayField<signed char>*>(field);
     rage_free(array->m_pElements);
