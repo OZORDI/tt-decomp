@@ -96,7 +96,7 @@ datSerialize& SerializeText(datSerialize& stream, datSerializeText& field) {
 }
 
 /** fiSerialize::fiSerialize @ 0x822E7280 | size: 0xF8 */
-fiSerialize::fiSerialize(::fiStreamBuf* stream, int /*unusedFirst*/, int /*unusedSecond*/) {
+fiSerialize::fiSerialize(::fiStreamBuf* stream, int /*unused*/, int /*unused*/) {
     m_flags = kLoading;
     m_stream = stream;
     m_tokenizer.m_indentDepth = 0;
