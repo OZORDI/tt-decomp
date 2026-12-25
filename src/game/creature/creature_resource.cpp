@@ -102,7 +102,7 @@ pongCreature::pongCreature(const rage::ResourceMap& map) : phUpdateObject(map) {
     RelocateWith(m_lookAtDriver, map, [](pongLookAtDriver* driver) { new (driver) pongLookAtDriver; });
     pongLookAtDriver::VirtualConstructFromPtr(map, m_lookAtDriver);
     RestoreLookAtController(map, m_lookAtController);
-    Relocate(m_unkFC, map);
+    Relocate(m_pReservedMemory, map);
     RelocateObject(m_type, map);
     RelocateObject(m_instance, map);
     RelocateObject(m_mover, map);

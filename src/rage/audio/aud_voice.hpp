@@ -6,6 +6,7 @@
 
 #include "aud_control_mgr.hpp"
 #include "aud_driver.hpp"
+#include "rage/debug_log.h"
 
 #include <cmath>
 
@@ -105,7 +106,7 @@ public:
     int32_t GetType() override { return 1; }
 
     static void CreateVoices(int32_t count);  // @ 0x821633D0
-    static audVoice* GetSfxRef();             // inlined in the original
+    static audVoice* GetSfxRef();             // null when there is none; inlined in the original
 
 private:
     void Send(uint16_t commandId);
@@ -153,6 +154,14 @@ void audVoice_DeleteAll();  // @ 0x82163210
 
 extern audVoiceList g_audVoicesInUse;           // @ 0x825CA920
 extern audVoiceList g_audFreeSfxVoices;         // @ 0x825CA92C
+
+inline audVoice* audVoiceSfx::GetSfxRef() {
+    audVoice* const pVoice = g_audFreeSfxVoices.Take();
+    if (!pVoice && audIsEnabled()) {
+        rage_DebugLog("audVoiceSfx::GetSfxRef out of free sounds");
+    }
+    return pVoice;
+}
 extern audVoiceList g_audFreeStreamVoices;      // @ 0x825CA938
 extern audVoiceList g_audStoppingStreamVoices;  // @ 0x825CA944
 extern char*        g_audStreamPath;            // @ 0x825EBCB8  copy of the path given to CreateVoices

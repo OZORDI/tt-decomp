@@ -25,6 +25,7 @@
 #include "pong_mover.hpp"
 
 #include "game/player/pong_player_internal.hpp"
+#include "game/match/match_score.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/data/gd_char_emotion.hpp"
 #include "game/pong_graphics_manager.hpp"
@@ -44,6 +45,7 @@
 #include "rage/time_manager.hpp"
 #include "game/camera/replay_data.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "xam/xapi.h"
 
 #include <cmath>
 #include <cstring>
@@ -56,10 +58,6 @@ extern void* g_pPlayerMgr;           // @ 0x82606430
 extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
 extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-
-
-
-void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
 
 namespace {
 
@@ -77,11 +75,6 @@ constexpr int kReflectionLod = 2;
 
 /** The byte +0x240 of g_pShell selects one, as in pongGetCurrentLevelIndex. @ 0x825C9F80 */
 const FXLConstant kSilhouetteColors[2] = {{1.0f, 1.0f, 1.0f, 1.0f}, {0.1f, 0.1f, 0.1f, 1.0f}};
-
-struct RenderObject {
-    uint8_t m_pad000[0x128];  // +0x000
-    int32_t m_playerIndex;    // +0x128
-};
 
 template <typename T>
 void DeleteAndClear(T*& object) {
@@ -133,7 +126,7 @@ pongCreature::~pongCreature() {
     for (float (*matrices)[16] : m_skinMatrices) {
         rage_free(matrices);
     }
-    FreeAndClear(m_unkFC);
+    FreeAndClear(m_pReservedMemory);
     DeleteAndClear(m_lookAtController);
     DeleteAndClear(m_lookAtDriver);
     FreeAndClear(m_blendShapeController);
@@ -304,7 +297,7 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
     m_blender->Reset();
 
-    m_mover->Reset(m_playerIndex == ((const RenderObject*)g_pMatchData)->m_playerIndex);
+    m_mover->Reset(m_playerIndex == static_cast<const MatchScore*>(g_pMatchData)->m_server);
 
     g_pGameData->m_pPlayerMatrices[m_playerIndex] =
         reinterpret_cast<const rage::cmMatrix34*>(&m_instance->m_matrix);
