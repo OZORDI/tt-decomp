@@ -72,8 +72,8 @@ bool txtStringData::Load(fiStreamBuf* stream) {
     fiStreamBuf_ReadShorts(stream, text, static_cast<int32_t>(textLength));
 
     fiStreamBuf_ReadInts(stream, reinterpret_cast<uint32_t*>(&m_scaleX), 2);
-    fiStreamBuf_Read(stream, &m_unk14, 1);
-    fiStreamBuf_Read(stream, &m_unk15, 1);
+    fiStreamBuf_Read(stream, &m_reservedAfterScale, 1);
+    fiStreamBuf_Read(stream, &m_reservedBeforeFlags, 1);
     if (m_flags == 0) {
         return false;
     }

@@ -151,7 +151,7 @@ AnimFrame::AnimFrame(const AnimFrame& other) {
  * The other members keep the values that were loaded.
  */
 AnimFrame::AnimFrame(const rage::ResourceMap& map)
-    : m_unk04(m_unk04), m_dofs(m_dofs) {
+    : m_reservedBeforeDofs(m_reservedBeforeDofs), m_dofs(m_dofs) {
     rage::Relocate(m_dofs.m_elements, map);
     for (int i = 0; i < m_dofs.m_count; ++i) {
         rage::Relocate(m_dofs[i], map);

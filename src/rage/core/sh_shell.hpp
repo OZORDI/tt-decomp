@@ -15,18 +15,18 @@
 
 /** What a program tells its shell. 0x30 bytes */
 struct shShellParams {
-    uint32_t m_maxContexts;             // +0x00  screens on the stack at once
-    const char* m_iopModuleFolder;      // +0x04  not used on this console
-    const char* m_assetFolder;          // +0x08
-    const char* m_name;                 // +0x0C  of the program
-    float m_framelock;                  // +0x10  see shShell::m_fTargetFPS
-    int32_t m_firstState;               // +0x14  after shInit
-    void (*m_callback)();               // +0x18
-    const char* m_demoText;             // +0x1C  what a demo shows when it was not paid for; null in this program
-    int32_t m_maxShaderPresets;         // +0x20
-    struct sysMemSimpleAllocator* m_heap;    // +0x24  a second heap, for the sounds
-    int32_t m_unk28;                    // +0x28
-    int32_t m_unk2C;                    // +0x2C
+    uint32_t m_maxContexts;                // +0x00  screens on the stack at once
+    const char* m_iopModuleFolder;         // +0x04  not used on this console
+    const char* m_assetFolder;             // +0x08
+    const char* m_name;                    // +0x0C  of the program
+    float m_framelock;                     // +0x10  see shShell::m_fTargetFPS
+    int32_t m_firstState;                  // +0x14  after shInit
+    void (*m_callback)();                  // +0x18
+    const char* m_demoText;                // +0x1C  what a demo shows when it was not paid for; null in this program
+    int32_t m_maxShaderPresets;            // +0x20
+    struct sysMemSimpleAllocator* m_heap;  // +0x24  a second heap, for the sounds
+    int32_t m_reservedAfterHeap;           // +0x28  purpose unknown
+    int32_t m_reservedAtEnd;               // +0x2C  purpose unknown
 };
 
 /** [vtable @ 0x8204E9AC] : fsmMachine */
