@@ -74,8 +74,9 @@ cmVec4 NormalizedCross(const cmVec4& a, const cmVec4& b) {
 
 /** start + direction * distance, rounded once. */
 cmVec4 PointAlong(const cmVec4& start, const cmVec4& direction, float distance) {
-    return {fmaf(direction.x, distance, start.x), fmaf(direction.y, distance, start.y),
-            fmaf(direction.z, distance, start.z), fmaf(direction.w, distance, start.w)};
+    const phVec4 point = phAddScaled({start.x, start.y, start.z, start.w},
+                                     {direction.x, direction.y, direction.z, direction.w}, distance);
+    return {point.x, point.y, point.z, point.w};
 }
 
 cameraMatrix44 MakeIdentity44() {
