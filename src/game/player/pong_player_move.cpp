@@ -110,7 +110,7 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
                 const vec3 b = NormalizeOrZero(way);
                 if (!player->m_hasReachedBall && distanceSquared < 0.05f)
                     player->m_hasReachedBall = 1;
-                if (Dot(a, b) < 0.0f)
+                if (DotRoundedOnce(a, b) < 0.0f)
                     factor = 0.2f;
             }
         }
