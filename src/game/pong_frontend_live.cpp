@@ -312,7 +312,7 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
         m_lobbyState = LOBBY_AFTER_MATCH;
         PrepareScreens();
         m_screen = 0;
-        ShowScreen(0);
+        PopulatePostLobbyScreen(0);
         break;
 
     default:

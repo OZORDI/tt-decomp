@@ -354,7 +354,7 @@ struct SwingPlan {
     /** Appends everything but the clips. @ 0x820D7688 */
     void WriteTo(rage::netBitBuffer* buffer) const;
     bool HasSnapshot() const;                     // @ 0x820D6D20
-    void FudgeBall();                             // @ 0x820D6B90, pong_ball_predict.cpp
+    void DoBallFudge();                           // @ 0x820D6B90, pong_ball_predict.cpp; name from its debug text
     /** True if this plan is to replace another. @ 0x820D6F48 */
     bool IsBetterThan(const SwingPlan* other) const;
 };

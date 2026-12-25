@@ -324,7 +324,7 @@ void lvlLevelMgr::LoadFrontEndLevel() {
     const int32_t version = g_levelVersion + kFirstVersion;
     uint32_t fileBase;
     uint32_t size;
-    void* const memory = rage_ReloadResource(m_pFrontEndBuffer, ToBytes(m_frontEndBufferSize), path, version,
+    void* const memory = rage_ReloadBuild(m_pFrontEndBuffer, ToBytes(m_frontEndBufferSize), path, version,
                                              &fileBase, &size);
     if (memory != nullptr) {
         const rage::ResourceMap map(memory, fileBase, size);

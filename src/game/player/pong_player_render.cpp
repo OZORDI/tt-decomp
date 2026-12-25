@@ -2,7 +2,7 @@
  * pong_player_render.cpp — drawing a player
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Every frame pongPlayer_Draw puts the player and what belongs to him into the
+ * Every frame pongPlayer::Draw puts the player and what belongs to him into the
  * buckets; the render thread then calls pongPlayer::Render.
  */
 
@@ -51,54 +51,54 @@ uint32_t PackColor(const FXLConstant& color) {
 
 }  // namespace
 
-/** pongPlayer_Draw @ 0x8218E1E0 | size: 0x258. In the menus he is drawn even if the camera does not see him. */
-void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
-    if (!player->m_bActivated) {
+/** pongPlayer::Draw @ 0x8218E1E0 | size: 0x258. In the menus he is drawn even if the camera does not see him. */
+void pongPlayer::Draw(bool isFrontEnd) {
+    if (!m_bActivated) {
         rage_DebugLog("pongPlayer::Draw() - player is not active");
         return;
     }
-    static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[player->m_inputSlotIdx][g_phFrameIndex] =
-        player->m_creature->m_isVisible != 0;
-    player->m_lightGroup = 0;
+    static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[m_inputSlotIdx][g_phFrameIndex] =
+        m_creature->m_isVisible != 0;
+    m_lightGroup = 0;
     if (g_optionNoPlayerDraw.IsSet()) {
         return;
     }
 
     float distance = 0.0f;
-    const pongCreature* const creature = player->m_creature;
+    const pongCreature* const creature = m_creature;
     if (creature != nullptr && creature->m_isVisible != 0 && GetDrawable(creature) != nullptr) {
         uint8_t lod = 0;
         bool isVisible = true;
         if (!isFrontEnd) {
             const camBaseCS* const camera = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera;
             const auto* const matrix =
-                MatchSlots()->m_pPlayerMatrices[player->m_inputSlotIdx];
+                MatchSlots()->m_pPlayerMatrices[m_inputSlotIdx];
             isVisible = GetDrawable(creature)->IsVisible(*matrix, *camera->m_pViewport, lod, &distance) != 0;
         }
         if (isVisible) {
-            player->m_sortKey = distance;
-            player->m_lod     = lod;
-            pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), player,
-                                    GetDrawable(player->m_creature)->GetBucketMask(lod));
+            m_sortKey = distance;
+            m_lod     = lod;
+            pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), this,
+                                    GetDrawable(m_creature)->GetBucketMask(lod));
         } else {
-            player->SaveDrawData();
+            SaveDrawData();
         }
     }
 
-    if (!PARAM_nopaddledraw.IsSet() && player->m_pPaddle != nullptr) {
-        auto* const paddle = player->m_pPaddle;
-        paddle->m_hasJumped[g_phFrameIndex] = player->m_isPoseNew[g_phFrameIndex];
+    if (!PARAM_nopaddledraw.IsSet() && m_pPaddle != nullptr) {
+        auto* const paddle = m_pPaddle;
+        paddle->m_hasJumped[g_phFrameIndex] = m_isPoseNew[g_phFrameIndex];
         paddle->m_sortKey = distance;
         paddle->AddToBuckets(isFrontEnd);
     }
-    for (fxTrail* const trail : player->m_pTrails) {
+    for (fxTrail* const trail : m_pTrails) {
         if (trail != nullptr) {
             trail->m_sortKey = 200.0f;
             trail->SaveDrawData();
         }
     }
-    if (player->m_pReticle != nullptr) {
-        player->m_pReticle->SaveDrawData();
+    if (m_pReticle != nullptr) {
+        m_pReticle->SaveDrawData();
     }
 }
 

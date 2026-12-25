@@ -159,7 +159,7 @@ void fxCloth::StartThread(int player, bool isSecond) {
     m_startEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
     m_doneEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
     m_thread = static_cast<int32_t>(
-        rage_RegisterThread(&fxCloth::RunThread, this, 0x50000, 9, "ClothThreadFunc", 1, processor));
+        rage_RegisterThread(&fxCloth::ClothThreadFunc, this, 0x50000, 9, "ClothThreadFunc", 1, processor));
 }
 
 /** fxCloth::StopThread @ 0x820FB320 | size: 0xA8. Waits until the thread has ended. */
@@ -179,11 +179,11 @@ void fxCloth::StopThread() {
 }
 
 /**
- * fxCloth::RunThread @ 0x820FAE38 | size: 0xF0
+ * fxCloth::ClothThreadFunc @ 0x820FAE38 | size: 0xF0; name from its thread
  *
  * One step each time m_startEvent is set, until m_stopEvent is set as well.
  */
-void fxCloth::RunThread(void* parameter) {
+void fxCloth::ClothThreadFunc(void* parameter) {
     fxCloth* const cloth = static_cast<fxCloth*>(parameter);
     for (;;) {
         while (sysThread_WaitTimeout(cloth->m_startEvent, kWaitForever) != 0) {

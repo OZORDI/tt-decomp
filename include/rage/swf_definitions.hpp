@@ -181,7 +181,7 @@ public:
     virtual const swfRECT* GetBounds() { return nullptr; }          // [9]
 
     /** Turns the image of any character except a file into an object. @ 0x824037F8 */
-    static void Construct(const datResourceMap& map, swfOBJECT* image);
+    static void Fixup(const datResourceMap& map, swfOBJECT* image);
 
     bool IsTimeline() const { return m_type == kSprite || m_type == kFile; }
 

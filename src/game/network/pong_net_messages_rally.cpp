@@ -183,7 +183,7 @@ void HitDataMessage::Use() {
         PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEventSendNow);
     }
 
-    if (pongnet::HasPendingHit(playerIndex) || !(m_estimatedHitTime >= 0.0f)) {
+    if (pongnet::BallAlreadyHit(playerIndex) || !(m_estimatedHitTime >= 0.0f)) {
         return;
     }
     pongHitTiming::Estimates& received = pongnet::HitTimingOf(player).m_receivedEstimates;
@@ -207,7 +207,7 @@ void HitDataMessage::Use() {
 void HitMessage::Use() {
     pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const int playerIndex = pongnet::PlayerIndex(player);
-    if (pongnet::HasPendingHit(playerIndex)) {
+    if (pongnet::BallAlreadyHit(playerIndex)) {
         rage_DebugLog("PONGNET.GetNetBallHitManager().BallAlreadyHit() %s %d", ".\\message.cpp", 683);
         return;
     }
@@ -426,7 +426,7 @@ void SignalReadyToServeMessage::Use() {
     default:
         break;
     }
-    pongPlayer_EnterServeMode(pongnet::FindPlayer(m_playerIndex));
+    pongnet::FindPlayer(m_playerIndex)->EnterServeMode();
 }
 
 // ── ServeReadyMessage ───────────────────────────────────────────────────────

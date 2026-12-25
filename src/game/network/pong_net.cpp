@@ -195,7 +195,7 @@ void PongNet::Init() {
         s_hasMessagePools = true;
     }
     if (netBallHitRecord::s_pPool == nullptr) {
-        netBallHitRecord::s_pPool = new netBallHitRecord::Pool;
+        netBallHitRecord::s_pPool = new netBallHitRecord::NetBallHitManagerFreeList;
     }
     if (g_pLiveManager != nullptr) {
         g_pLiveManager->SetMemberPolicies();

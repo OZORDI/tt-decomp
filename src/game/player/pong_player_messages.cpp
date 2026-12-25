@@ -45,7 +45,6 @@ static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);              // @ 0x821962C0 (was pongPlayer_SetOpponentUnk86)
-extern void  pongPlayer_EnterServeMode(pongPlayer* player);                  // @ 0x82192668
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                           bool immediate, bool skipInstance);         // @ 0x820C7CE8
 
@@ -95,7 +94,7 @@ void PlaceAtInstance(pongPlayer* player) {
 void HandleNewPoint(pongPlayer* player, int32_t server) {
     pongPlayer_Reset(player, false);
     if (player->m_inputSlotIdx == server)
-        pongPlayer_EnterServeMode(player);
+        player->EnterServeMode();
     else
         player->WalkToRestPosition();
     if (IsRemote(player)) {
@@ -188,7 +187,7 @@ void HandleReplayStart(pongPlayer* player) {
 // ── A rally ─────────────────────────────────────────────────────────────────
 
 void HandleOwnHit(pongPlayer* player) {
-    pongPlayer_HitBall(player);
+    player->HitBall();
     pongPlayer_SetPlayMode(player, PLAY_MODE_AFTER_HIT);
     player->m_pShotTarget->StopVibration();
     player->m_isPointOver = 0;
@@ -454,7 +453,7 @@ void pongPlayer::Process(const pongMessage* message) {
     case msgPlyr::kSwingAnimSwing:
     case msgPlyr::kSwingMiss:
         if (IsAbout(message, this) && !IsRemote(this) && !m_isPointOver) {
-            pongPlayer_FinalizeSwing(this);
+            FinalizeSwing();
             if (message->m_id == msgPlyr::kSwingMiss)
                 pongPlayer_ShowAccessories(this, 0);
         }
@@ -484,7 +483,7 @@ void pongPlayer::Process(const pongMessage* message) {
         if (IsAbout(message, this))
             EndTrails(0);
         break;
-    case msgNet::kStartCharging:  // see pongPlayer_StartSwing
+    case msgNet::kStartCharging:  // see pongPlayer::StartSwing
         ShotEntry(slot)->m_swingState = IsAbout(message, this) ? 1 : 0;
         break;
     case msgPlyr::kEnterServeReady: HandleServeMeterSide(this, message); break;

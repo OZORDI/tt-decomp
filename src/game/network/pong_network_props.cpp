@@ -89,8 +89,8 @@ void plrPropMgr::GetPaddleName(int character, const char** outName) const {
     *outName = dynamic_cast<const gdPropData*>(asset)->m_pEntityName;
 }
 
-/** plrPropMgr::LoadPaddle @ 0x823D4930 | size: 0x158 */
-void plrPropMgr::LoadPaddle(int slot, int character) {
+/** plrPropMgr::StartLoadPaddle @ 0x823D4930 | size: 0x158; name from the text in front of its call in the load thread */
+void plrPropMgr::StartLoadPaddle(int slot, int character) {
     constexpr int32_t kPaddleVersion = 0x76;
     const char* name = nullptr;
     GetPaddleName(character, &name);

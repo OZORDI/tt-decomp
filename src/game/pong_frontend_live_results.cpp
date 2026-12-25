@@ -85,10 +85,10 @@ void pongFrontendLive::UpdateAfterMatch() {
     if (isInSpectatorList == 0) {
         if (ReadInt("GLOBAL_POST_LOBBY_ROUND") == 0) {
             m_screen = WrapInclusive(m_screen + 1, 0, m_screenCount - 1);
-            ShowScreen(m_screen);
+            PopulatePostLobbyScreen(m_screen);
         } else if (ReadInt("GLOBAL_POST_LOBBY_ROUND") == 1) {
             m_screen = WrapInclusive(m_screen - 1, 0, m_screenCount - 1);
-            ShowScreen(m_screen);
+            PopulatePostLobbyScreen(m_screen);
         }
     }
     m_pMovie->SetInt("GLOBAL_POST_LOBBY_ROUND", -1);
@@ -132,8 +132,8 @@ void pongFrontendLive::PrepareScreens() {
     }
 }
 
-/** pongFrontendLive::ShowScreen @ 0x82303480 | size: 0x1E0 */
-void pongFrontendLive::ShowScreen(int screen) {
+/** pongFrontendLive::PopulatePostLobbyScreen @ 0x82303480 | size: 0x1E0; name from its debug text */
+void pongFrontendLive::PopulatePostLobbyScreen(int screen) {
     rage_DebugLog("PopulatePostLobbyScreen %d", screen);
     const ResultScreen& shown = m_screens[screen];
     switch (shown.m_type) {

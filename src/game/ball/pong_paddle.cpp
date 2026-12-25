@@ -60,7 +60,7 @@ inline pongPaddle::pongPaddle(const rage::ResourceMap& map) :
 pongPaddle* pongPaddle::Load(void* buffer, int32_t bufferSize, const char* name, int32_t version) {
     uint32_t base;
     uint32_t size;
-    void* const memory = rage_ReloadResource(buffer, bufferSize, name, version, &base, &size);
+    void* const memory = rage_ReloadBuild(buffer, bufferSize, name, version, &base, &size);
     if (memory == nullptr) {
         return nullptr;
     }

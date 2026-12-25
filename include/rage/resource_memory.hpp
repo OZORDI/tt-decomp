@@ -38,9 +38,9 @@ bool rage_FreeResourceMemory(void* pointer);
  * address that the pointers in the data were made for, `size` the size with
  * the header, which is in front of the returned data. @ 0x820F9380
  */
-void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint32_t* size);
+void* rage_LoadBuild(const char* name, int32_t version, uint32_t* base, uint32_t* size);
 /** The same into a buffer, at whose start the header goes. @ 0x820F9208 */
-void* rage_ReloadResource(void* buffer, int32_t bufferSize, const char* name, int32_t version,
+void* rage_ReloadBuild(void* buffer, int32_t bufferSize, const char* name, int32_t version,
                           uint32_t* base, uint32_t* size);
 
 /** Extension of the resource files for this console. */

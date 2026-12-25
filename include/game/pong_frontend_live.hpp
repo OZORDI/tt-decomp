@@ -170,7 +170,7 @@ private:
     void UpdateAfterMatch();                        // @ 0x82300308
     void ShowSpectators();                          // @ 0x823006E0
     void PrepareScreens();                          // @ 0x823033A0
-    void ShowScreen(int screen);                    // @ 0x82303480
+    void PopulatePostLobbyScreen(int screen);                    // @ 0x82303480
     void ShowExhibitionResult(RowList& rows);       // @ 0x82303660
     void ShowTournamentResult(RowList& rows);       // @ 0x82303A68
     void ShowExhibitionScore(RowList& rows);        // @ 0x82303F60

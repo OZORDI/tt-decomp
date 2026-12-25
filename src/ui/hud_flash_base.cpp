@@ -131,7 +131,7 @@ void hudFlashBase::Load(int resourceVersion) {
         snprintf(resourcePath, sizeof(resourcePath), "%s/%s", "$/resource/flash", movieName);
         uint32_t fileBase;
         uint32_t fileSize;
-        void* const image = rage_LoadResource(resourcePath, resourceVersion, &fileBase, &fileSize);
+        void* const image = rage_LoadBuild(resourcePath, resourceVersion, &fileBase, &fileSize);
         if (image != nullptr) {
             const rage::datResourceMap map(image, fileBase, fileSize);
             new (image) rage::swfFILE(map);

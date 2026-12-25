@@ -286,8 +286,8 @@ void fxBallSpin::SaveDrawData() {
 /** fxBallSpinTex::Reset @ 0x82388C58 | size: 0x118 */
 void fxBallSpinTex::Reset() {
     fxBallSpin::Reset();
-    SetIdentity(m_orbitMatrices[0]);
-    SetIdentity(m_orbitMatrices[1]);
+    SetIdentity(m_OrbitMtx[0]);
+    SetIdentity(m_OrbitMtx[1]);
     m_orbitAngle = 0.0f;
     m_spinAmount = 0.0f;
     m_lineCount  = 0;
@@ -338,7 +338,7 @@ void fxBallSpinTex::Update() {
         if (!(Dot(position, position) < kTooLargeSq))
             rage_DebugLog("fxBallSpinLines::Update() - pos is bad");
 
-        vec3 (&orbit)[4] = m_orbitMatrices[g_phFrameIndex];
+        vec3 (&orbit)[4] = m_OrbitMtx[g_phFrameIndex];
         orbit[3] = ballPosition;
         alignas(16) const vec3 direction = {position.x - orbit[3].x, position.y - orbit[3].y, position.z - orbit[3].z,
                                             position.w - orbit[3].w};
@@ -377,7 +377,7 @@ void fxBallSpinTex::Render(int bucket) {
     const pongBallInstance* const ball = Ball();
     const float ballRadius =
         ball != nullptr ? rage::phInst_GetBound(ball)->m_radiusAboutCentroid : 0.0f;
-    m_orbitMatrices[frame][3] = m_frameMatrices[frame][3];
+    m_OrbitMtx[frame][3] = m_frameMatrices[frame][3];
     cameraViewport* const viewport = static_cast<cameraViewport*>(g_pHudOverlay);
     viewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
@@ -403,7 +403,7 @@ void fxBallSpinTex::Render(int bucket) {
     for (int arc = 0; arc < m_pData->m_arcCount; ++arc) {
         alignas(16) vec3 matrix[4];
         for (int row = 0; row < 4; ++row)
-            matrix[row] = m_orbitMatrices[frame][row];
+            matrix[row] = m_OrbitMtx[frame][row];
         Turn(matrix, matrix[2], static_cast<float>(arc) * arcAngle);
         grcBegin(grcdmQuads, 4 * kArcPoints);
         for (int i = 0; i < kArcPoints; ++i) {

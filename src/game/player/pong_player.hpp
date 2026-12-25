@@ -6,7 +6,7 @@
  *   - Offset-frequency clustering (279 methods, 52k symbols)
  *   - Debug string field hints (Activate/Draw/Render/Process/Teleport/StartSwing/Deactivate)
  *   - Lifted method bodies (D550 through 7C78, Destroy/Reset/Update)
- *   - Caller names: pongPlayer_Update1, pongPlayer_StartSwing, pongPlayer_StartServe,
+ *   - Caller names: pongPlayer_Update1, pongPlayer::StartSwing, pongPlayer::StartServe,
  *                   pongPlayerShaderParams_UpdateParams, ServeStartedMessage_5728
  *   - RAGE engine naming conventions (m_ prefix, PascalCase methods)
  *
@@ -358,6 +358,22 @@ struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderab
     uint32_t            m_netDirtyFlags;     // +0x19F4  network dirty bitfield
     int32_t             m_standingFrames;    // +0x19F8
     float               m_movedMessageAmount;  // +0x19FC
+
+    // ── Named by their own debug texts, "pongPlayer::X()" ───────────────
+    void Activate();                                      // @ 0x8218BCD8
+    void Deactivate();                                    // @ 0x8218BDC0
+    void Draw(bool isFrontEnd);                           // @ 0x8218E1E0
+    void StartSwing();                                    // @ 0x82190ED8
+    void FinalizeServe();                                 // @ 0x82191240
+    void FinalizeSwing();                                 // @ 0x82191608
+    void EnterServeMode();                                // @ 0x82192668
+    void SetupServe();                                    // @ 0x82192F00
+    void StartServe();                                    // @ 0x82193190
+    void HitBall();                                       // @ 0x821981D0
+    // Named by the texts in front of their calls in plrPlayerMgr and Deactivate.
+    void AddCreatureToLevel();                            // @ 0x8218E890
+    void RemoveCreatureFromLevel();                       // @ 0x8218E920
+    void InitCloth();                                     // @ 0x8218BAD0
 
     // ── State queries (pong_player_state.cpp) ──────────────────────────
     bool CanHitBall() const;                              // @ 0x82192578 (was IsLocomotionReady)

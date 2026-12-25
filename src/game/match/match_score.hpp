@@ -82,4 +82,4 @@ static_assert(sizeof(MatchScore) == 0x130 || sizeof(void*) != 4, "MatchScore lay
  * 3, 4, 7 or 16 points for games to 5, 7, 11 or 21. The original takes the
  * match logic as a first argument and does not use it.
  */
-bool IsMidGame(void* matchLogic, int player);
+bool MidGame(void* matchLogic, int player);

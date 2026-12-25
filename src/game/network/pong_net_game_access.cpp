@@ -143,7 +143,7 @@ void PongNet::SyncMatchTimer(ClockIndex index, bool force, const netClockTime& t
     }
 }
 
-bool HasPendingHit(int playerIndex) {
+bool BallAlreadyHit(int playerIndex) {
     return GetBallHitManager()->m_hits.IsLastOf(playerIndex);
 }
 

@@ -135,7 +135,7 @@ public:
     /** An arc around `axis` with the middle in the direction of row 1 of `matrix`. Not called. [6] @ 0x82389740 */
     virtual void DrawArc(const phMat44* matrix, const vec3* axis, const float* color, float radius) const;
 
-    vec3    m_orbitMatrices[2][4];     // +0x110  row 2 is the axis of the arcs, row 1 their beginning
+    vec3    m_OrbitMtx[2][4];     // +0x110  name from a debug text; row 2 is the axis of the arcs, row 1 their beginning
     float   m_orbitAngle;              // +0x190  radians
     float   m_spinAmount;              // +0x194  0 to 1, square of the part of the full spin
     int32_t m_lineCount;               // +0x198

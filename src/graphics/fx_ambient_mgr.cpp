@@ -64,7 +64,7 @@ template <typename T>
 T* LoadIntoBuffer(void* buffer, float bufferSize, const char* name, int32_t version) {
     uint32_t base;
     uint32_t size = ToBytes(bufferSize);
-    void* const object = rage_ReloadResource(buffer, size, name, version, &base, &size);
+    void* const object = rage_ReloadBuild(buffer, size, name, version, &base, &size);
     if (object == nullptr) {
         return nullptr;
     }

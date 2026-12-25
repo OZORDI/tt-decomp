@@ -691,12 +691,12 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
 }
 
 /**
- * SwingPlan::FudgeBall @ 0x820D6B90 | size: 0x18C
+ * SwingPlan::DoBallFudge @ 0x820D6B90 | size: 0x18C
  *
  * Moves the ball so that it touches the racket of this plan: its center comes
  * to lie one radius off the face that is turned to the net.
  */
-void SwingPlan::FudgeBall() {
+void SwingPlan::DoBallFudge() {
     if (!SwingPlan_CanHitBall(this)) {
         rage_DebugLog("DoBallFudge - skipping");
         return;
@@ -724,7 +724,7 @@ void SwingPlan::FudgeBall() {
 
 /** pcrSwingSolver::FudgeBall @ 0x820D95E0 | size: 0x150. Keeps the contact for the replay too. */
 void pcrSwingSolver::FudgeBall() {
-    m_plan.FudgeBall();
+    m_plan.DoBallFudge();
     if (!SwingPlan_CanHitBall(&m_plan))
         return;
     gdReplayMgr* const replay = g_pReplayMgr;

@@ -146,6 +146,8 @@ struct pongCreature : rage::datBase, phUpdateObject {
     static constexpr int kLastDrawnMatrices = 2;
 
     void UpdatePose();                            // @ 0x820C69A0
+    /** Puts the creature somewhere now; the name is from its debug text. @ 0x820C7A28 */
+    void Teleport(const float* matrix, bool resetSimulated, bool notify, bool skipInstance);
     /** Skins the models if the option "cpuskin" asks for it, and sets the blend shapes. @ 0x820C5E68 */
     void UpdateMesh();
     /** Fills the depth buffer before the creature is drawn. @ 0x820C6180 */

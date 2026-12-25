@@ -155,7 +155,7 @@ void pongPlayer::Update2() {
         return;
     }
     if (m_isSwingPending)
-        pongPlayer_StartSwing(this);
+        StartSwing();
     m_creature->UpdateMesh();
     pongPlayer_SendMovement(this);
     pongPlayer_UpdateAttachments(this);

@@ -109,7 +109,7 @@ struct plrPlayerMgr : sgNode, msgMsgSink {
     void StartLoader();                                     // @ 0x8218A490
     /** Called when a controller has begun one of the stick movements. @ 0x8218AED0 */
     static void OnSequenceEntered(const plrPlayerMgr* manager, int controller, const gdInputSeq* sequence);
-    static void RunLoader(void* manager);                   // @ 0x821883D8  a thread
+    static void CharLoadThreadFunc(void* manager);                   // @ 0x821883D8  a thread
 
 private:
     void EndLoad(int slot);

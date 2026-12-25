@@ -568,7 +568,7 @@ void gmLogicSinglesMatch::AwardPoint() {
             g_pGameData->ResetOnFire(player);
         }
     } else {
-        if (IsMidGame(this, pScore->m_pointWinner)) {
+        if (MidGame(this, pScore->m_pointWinner)) {
             Send(msgGame::kMidGame, kEventToEveryone);
         }
         if (GetScore()->IsDeuce()) {
