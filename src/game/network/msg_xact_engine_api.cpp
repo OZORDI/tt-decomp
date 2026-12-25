@@ -69,7 +69,7 @@ Engine* Engine::Construct() {
     m_refCountVtable = kVtableRefCountBase;
     m_refCount = 1;
     m_vtable = kVtableEngine;
-    m_unk0C = nullptr;
+    m_pRenderer = nullptr;
     m_refCountVtable = kVtableRefCount;
     m_pNotificationCallback = 0;
     m_callbackThread = kNoThread;
@@ -79,9 +79,9 @@ Engine* Engine::Construct() {
     InitListNode(m_soundBanks);
     InitListNode(m_waveBanks);
     m_isInitialized = 0;
-    m_unk48 = 0;
+    m_reservedAfterInitialized = 0;
     InitListNode(m_releasedWaves);
-    InitListNode(m_unk58);
+    InitListNode(m_reservedList);
     InitListNode(m_notifications);
     InitListNode(m_endedNotifications);
     m_pSettings = nullptr;
@@ -107,7 +107,7 @@ void Engine::Destroy() {
     m_queuedCues.m_vtable = kVtableListNode;
     m_endedNotifications.m_vtable = kVtableListNode;
     m_notifications.m_vtable = kVtableListNode;
-    m_unk58.m_vtable = kVtableListNode;
+    m_reservedList.m_vtable = kVtableListNode;
     m_releasedWaves.m_vtable = kVtableListNode;
     m_waveBanks.m_vtable = kVtableListNode;
     m_soundBanks.m_vtable = kVtableListNode;
@@ -193,7 +193,7 @@ Result Engine::ShutDown() {
 
     EngineLock lock(this);
     m_isShutDown = 1;
-    CallSlot(m_unk0C, 0, 1u);
+    CallSlot(m_pRenderer, 0, 1u);
     m_isInitialized = 0;
     return result;
 }
