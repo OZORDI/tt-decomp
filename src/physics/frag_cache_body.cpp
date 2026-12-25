@@ -285,7 +285,8 @@ void BodyBuilder::CreateRoot(const fragTypeChild* child, int index) {
         collider->ResetFromInstance();
     }
     const float mass = fragType_GetPristineMass(m_type);
-    collider->SetMass(mass, reinterpret_cast<const phVec4*>(m_entry->m_archetype.GetAngInertia()));
+    const phArchetype& archetype = m_entry->m_archetype;
+    collider->SetMass(mass, reinterpret_cast<const phVec4*>(archetype.GetAngInertia()));
 
     if (m_from != nullptr) {
         // The origin goes to the root child, which can have moved.
