@@ -72,7 +72,7 @@ fragTypeLayout* ConstructAt(uint32_t memory) {
 // Construction
 // =============================================================================
 
-/** @ 0x8211BB30 (was pongCreatureInst_BB30_p42) | size: 0x1DC. m_damageRegions stays as it is. */
+/** @ 0x8211BB30 | size: 0x1DC. m_damageRegions stays as it is. */
 fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
     type->m_pVtable = kVtableFragType;
     type->m_minMoveForce = 0.0f;
@@ -126,7 +126,7 @@ fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
     return type;
 }
 
-/** @ 0x8211C5A0 (was rage_C5A0) | size: 0x428 */
+/** @ 0x8211C5A0 | size: 0x428 */
 void fragType_Destructor(fragTypeLayout* type) {
     type->m_pVtable = kVtableFragType;
     rage_free(phGuestPtr(type->m_pSelfCollisionB));
@@ -167,7 +167,7 @@ void fragType_Destructor(fragTypeLayout* type) {
     type->m_pVtable = kVtableDatBase;
 }
 
-/** @ 0x8211BD10 (was fragType_vfn_0) | size: 0x50 */
+/** @ 0x8211BD10 | size: 0x50 */
 void* fragType_Delete(fragTypeLayout* type, uint32_t flags) {
     fragType_Destructor(type);
     if ((flags & 1) != 0) {
@@ -200,7 +200,7 @@ static bool TurnsAbout(const fragBoneLayout* bone, uint32_t turns, uint32_t limi
     return (bone->m_flags & limits) != 0 && (bone->m_flags & turns) != 0 && low != high;
 }
 
-/** fragBone_GetTurnAxes @ 0x821184E0 (was util_84E0) | size: 0xE0 */
+/** fragBone_GetTurnAxes @ 0x821184E0 | size: 0xE0 */
 bool fragBone_GetTurnAxes(const fragBoneLayout* bone, bool* x, bool* y, bool* z) {
     typedef fragBoneLayout Bone;
     const phVec4& low = bone->m_lowEulers;
@@ -211,7 +211,7 @@ bool fragBone_GetTurnAxes(const fragBoneLayout* bone, bool* x, bool* y, bool* z)
     return *x || *y || *z;
 }
 
-/** @ 0x8211C508 (was fragType_vfn_1) | size: 0x94 */
+/** @ 0x8211C508 | size: 0x94 */
 void fragType_WasLoaded(fragTypeLayout* type, void* holder) {
     const fragTypeStubLayout* typeStub =
         static_cast<const fragTypeStubLayout*>(rage_DynamicCast(holder, 0, g_pgAssetBaseTypeDescriptor, g_fragTypeStubTypeDescriptor, 0));
@@ -229,7 +229,7 @@ void fragType_WasLoaded(fragTypeLayout* type, void* holder) {
 // =============================================================================
 
 /**
- * @ 0x82118BB0 (was pongNetMessageHolder_8BB0_w) | size: 0xA8
+ * @ 0x82118BB0 | size: 0xA8
  * The capacity becomes the next power of two above the count, which is 0 for more than 127. The original does not
  * free the old arrays.
  */
@@ -252,7 +252,7 @@ void fragType_SetSelfCollisionCount(fragTypeLayout* type, uint8_t count) {
 }
 
 /**
- * @ 0x821191C0 (was LocomotionStateAnim_91C0_w) | size: 0x134
+ * @ 0x821191C0 | size: 0x134
  * Only the first child of a group gets the new index of the group.
  */
 void fragType_SortGroups(const uint32_t* groups, uint32_t* sorted, uint8_t groupCount, const uint32_t* children,
@@ -304,7 +304,7 @@ static const fragTypeGroupLayout* FindGroup(const fragTypeLayout* type, const ch
     return nullptr;
 }
 
-/** @ 0x8211B750 (was pongNetMessageHolder_B750_w) | size: 0x3E0 */
+/** @ 0x8211B750 | size: 0x3E0 */
 void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
     const char* name = phGuestPtr<const char>(type->m_pName);
     if (tuning->m_childCount != type->m_childCount || tuning->m_groupCount != type->m_groupCount) {
@@ -375,7 +375,7 @@ void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
     }
 }
 
-/** @ 0x8211B500 (was xe_B500) | size: 0x24C. The tuning data are a type of their own, which only lives here. */
+/** @ 0x8211B500 | size: 0x24C. The tuning data are a type of their own, which only lives here. */
 fragTypeLayout* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const char* name) {
     fragTypeLayout* tuning = nullptr;
     if (tuneTokenizer != nullptr) {
@@ -400,7 +400,7 @@ fragTypeLayout* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const c
 }
 
 /**
- * @ 0x82118990 (was rage_8990) | size: 0x220
+ * @ 0x82118990 | size: 0x220
  * The name must have a folder. The tuning data are in a file with the last part of the folder as its name.
  */
 fragTypeLayout* fragType_LoadByName(const char* name) {

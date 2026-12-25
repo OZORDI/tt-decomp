@@ -5,6 +5,7 @@
 #pragma once
 
 #include "ph_inst_behavior.hpp"
+#include "platform/layout.h"
 #include "ph_verlet_cloth.hpp"
 
 namespace rage {
@@ -32,6 +33,6 @@ public:
     phClothArray   m_colliders; // +0x18  of the same instances, or null
 };
 PH_CHECK_OFFSET32(phClothVerletBehavior, m_instances, 0x10);
-static_assert(sizeof(void*) != 4 || sizeof(phClothVerletBehavior) == 0x20, "phClothVerletBehavior");
+TT_ASSERT_SIZE(phClothVerletBehavior, 0x20);
 
 } // namespace rage

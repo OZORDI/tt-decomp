@@ -25,7 +25,7 @@ void  AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);
 void  AnimSkeleton_Init(AnimSkeleton* skeleton, AnimSkeletonData* data, const float* rootTransform);  // @ 0x8214C6D0
 void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused2,       // @ 0x8214B8D8
                                 unsigned int unused3);
-void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIndex, float* matrix);  // @ 0x821183B0 (was pongCreatureInst_83B0)  one bone matrix
+void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIndex, float* matrix);  // @ 0x821183B0  one bone matrix
 
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);           // @ 0x821181C8
 
@@ -112,7 +112,7 @@ void fragType_LoadArtAssetID(fragTypeLayout* type, const fragLoaderArguments* ar
     type->m_artAssetId = static_cast<uint8_t>(ReadInt(arguments));
 }
 
-/** Makes room for the pairs that follow. @ 0x821190A0 (was pongNetMessageHolder_90A0_w) | size: 0x58 */
+/** Makes room for the pairs that follow. @ 0x821190A0 | size: 0x58 */
 void fragType_LoadSelfCollisionCount(fragTypeLayout* type, const fragLoaderArguments* arguments) {
     fragType_SetSelfCollisionCount(type, static_cast<uint8_t>(ReadInt(arguments)));
     fragType_SetSelfCollisionCount(type, 0);
@@ -154,7 +154,7 @@ void fragType_SetSelfCollisionPair(fragTypeLayout* type, int index, const char* 
     phGuestPtr<uint8_t>(type->m_pSelfCollisionB)[index] = static_cast<uint8_t>(groupB);
 }
 
-/** @ 0x82118D30 (was atSingleton_8D30_p42) | size: 0x88 */
+/** @ 0x82118D30 | size: 0x88 */
 void fragType_LoadEntityClass(fragTypeLayout* type, const fragLoaderArguments* arguments) {
     char name[0x40] = {};
     phTokenizer_GetToken(phGuestPtr<void>(arguments->m_pTokenizer), name, sizeof(name));
@@ -685,7 +685,7 @@ void SetCenter(fragTypeLayout* type) {
 
 }  // namespace
 
-/** @ 0x82119398 (was ph_9398) | size: 0x2168 */
+/** @ 0x82119398 | size: 0x2168 */
 bool fragType_Load(fragTypeLayout* type, void* tokenizer, const char* name, bool isMainFile) {
     uint32_t groups[kMaxParts];
     uint32_t children[kMaxParts];
