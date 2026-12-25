@@ -92,7 +92,8 @@ bool SessionMessageRequester::stateRequestingMessage::AskNextMember() {
         rage_DebugLog("SessionMessageRequester: Sending request to %d", i);
         const PooledMessage<RequestDataMessage> message;
         message->m_messageType = m_messageType;
-        if (SendReliableMessage(FindGamerConnection(gamer), *message)) {
+        gamer = g_pLiveManager->GetSessionGamer(m_session, i);   // the original asks a second time
+        if (gamer != nullptr && SendReliableMessage(FindGamerConnection(gamer), *message)) {
             m_askedMembers |= 1u << i;
             return true;
         }
