@@ -567,7 +567,7 @@ void phArticulatedCollider::GetTotalImpulse(float timeStep, phVec4* out) const {
     const phArticulatedBody* body = Body();
     for (int i = 0; i < body->m_linkCount; i++) {
         const phArticulatedLink* link = body->Link(i);
-        *out = link->m_force.m_linear * timeStep + *out + link->m_impulse.m_linear;
+        *out = phAddScaled(*out, link->m_force.m_linear, timeStep) + link->m_impulse.m_linear;
     }
 }
 

@@ -131,8 +131,8 @@ void binkPlayer::CreateTextures() {
         }
     }
     const int count = m_frameBuffers.TotalFrames * BINK_PLANE_COUNT;
-    m_textures.Resize(static_cast<uint16_t>(count));
-    m_locks.Resize(static_cast<uint16_t>(count));
+    m_textures.Resize(count);
+    m_locks.Resize(count);
     for (int i = 0; i < count; ++i) {
         m_textures[i] = nullptr;
     }

@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET 17.0 CACHE STRING "Oldest iOS that can run the app")
+endif()
 project(RockstarTableTennis VERSION 1.0.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)
@@ -28,7 +31,9 @@ else()
 endif()
 
 # Find required packages
-find_package(SDL2 REQUIRED)
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    find_package(SDL2 REQUIRED)
+endif()
 if(NOT APPLE)
     find_package(OpenGL REQUIRED)
     find_package(GLEW REQUIRED)
@@ -92,6 +97,7 @@ set(SOURCES
     src/xam/audio.c
     src/xam/content.c
     src/xam/input.c
+    src/xam/user.c
     src/xam/kernel.c
     src/xam/kernel_shims.c
     src/xam/network.c
@@ -819,6 +825,12 @@ set(LIBRARY_SOURCES
     src/rage/audio/xact_api.cpp
     src/rage/audio/xaudio_api.cpp
     src/xam/voice_chat.c
+    src/xdk/xact/xact_effect_parameter.cpp
+    src/xdk/xact/xact_play_event.cpp
+    src/xdk/xact/xact_rpc_curve.cpp
+    src/xdk/xact/xact_streaming_bank.cpp
+    src/xdk/xact/xact_streaming_wave.cpp
+    src/xdk/xact/xact_wave_instance.cpp
 )
 add_library(tt_library_code STATIC ${LIBRARY_SOURCES})
 if(NOT MSVC)
@@ -827,23 +839,32 @@ endif()
 
 # One implementation of each interface in include/platform; see include/platform/platform.h
 if(APPLE)
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(TT_WINDOW src/platform/apple/host_window_ios.mm)
+        # There UIKit has the first thread and starts the game on another one.
+        set_property(SOURCE src/rage/core/rage_core_utils.cpp APPEND PROPERTY COMPILE_DEFINITIONS main=hostApp_RunGame)
+    else()
+        set(TT_WINDOW src/platform/apple/host_window_macos.mm)
+    endif()
     list(APPEND SOURCES
         src/platform/apple/host_assets.cpp
-        src/platform/apple/host_window.mm
+        src/platform/apple/host_files.mm
+        ${TT_WINDOW}
         src/platform/apple/metal_pipelines.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
         src/platform/apple/host_audio.mm
         src/platform/apple/host_input.mm
         src/platform/apple/host_movies.mm
-        # On macOS until src/platform/apple has its own:
-        src/platform/desktop/host_files.c
+        src/platform/apple/host_player.mm
     )
     set_source_files_properties(
+        ${TT_WINDOW}
         src/platform/apple/host_audio.mm
+        src/platform/apple/host_files.mm
         src/platform/apple/host_input.mm
         src/platform/apple/host_movies.mm
-        src/platform/apple/host_window.mm
+        src/platform/apple/host_player.mm
         src/platform/apple/metal_pipelines.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
@@ -897,6 +918,7 @@ else()
         src/platform/desktop/host_files.c
         src/platform/desktop/host_input_sdl.c
         src/platform/desktop/host_movies.cpp
+        src/platform/desktop/host_player.c
         src/platform/desktop/host_renderer.cpp
         src/platform/desktop/host_window.cpp
     )
@@ -929,25 +951,36 @@ elseif(APPLE)
     # Apple systems
     find_library(METAL_LIBRARY Metal REQUIRED)
     find_library(QUARTZCORE_LIBRARY QuartzCore REQUIRED)
-    find_library(COCOA_LIBRARY Cocoa REQUIRED)
-    find_library(IOKIT_LIBRARY IOKit REQUIRED)
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        find_library(UIKIT_LIBRARY UIKit REQUIRED)
+        find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
+        find_library(COREFOUNDATION_LIBRARY CoreFoundation REQUIRED)
+        set(TT_SYSTEM_LIBRARIES ${UIKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${COREFOUNDATION_LIBRARY})
+    else()
+        find_library(COCOA_LIBRARY Cocoa REQUIRED)
+        find_library(IOKIT_LIBRARY IOKit REQUIRED)
+        set(TT_SYSTEM_LIBRARIES ${COCOA_LIBRARY} ${IOKIT_LIBRARY})
+    endif()
     find_library(COREVIDEO_LIBRARY CoreVideo REQUIRED)
     find_library(AVFAUDIO_LIBRARY AVFAudio REQUIRED)
     find_library(AVFOUNDATION_LIBRARY AVFoundation REQUIRED)
     find_library(COREMEDIA_LIBRARY CoreMedia REQUIRED)
     find_library(COREHAPTICS_LIBRARY CoreHaptics REQUIRED)
     find_library(GAMECONTROLLER_LIBRARY GameController REQUIRED)
+    find_library(GAMEKIT_LIBRARY GameKit REQUIRED)
+    find_library(SECURITY_LIBRARY Security REQUIRED)
     target_link_libraries(${PROJECT_NAME}
         ${METAL_LIBRARY}
         ${QUARTZCORE_LIBRARY}
-        ${COCOA_LIBRARY}
-        ${IOKIT_LIBRARY}
+        ${TT_SYSTEM_LIBRARIES}
         ${COREVIDEO_LIBRARY}
         ${AVFAUDIO_LIBRARY}
         ${AVFOUNDATION_LIBRARY}
         ${COREMEDIA_LIBRARY}
         ${COREHAPTICS_LIBRARY}
         ${GAMECONTROLLER_LIBRARY}
+        ${GAMEKIT_LIBRARY}
+        ${SECURITY_LIBRARY}
     )
 elseif(UNIX)
     # Linux-specific libraries
@@ -956,6 +989,45 @@ elseif(UNIX)
         dl
         X11
     )
+endif()
+
+# An app for Apple's systems. Game Center needs one that is signed by a team of the Apple Developer Program: then give
+# TT_APPLE_TEAM_ID and TT_APPLE_BUNDLE_ID and use the generator Xcode, which gets the profile. Without a team the
+# entitlement is left out, because macOS does not start a program that claims it without a profile. See docs/PLATFORMS.md.
+if(APPLE)
+    set(TT_APPLE_TEAM_ID "" CACHE STRING "Team of the Apple Developer Program that signs the app")
+    set(TT_APPLE_BUNDLE_ID "local.table-tennis" CACHE STRING "Bundle identifier of the app")
+    set(TT_IS_APP OFF)
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR TT_APPLE_TEAM_ID)
+        set(TT_IS_APP ON)
+    endif()
+    option(TT_APPLE_BUNDLE "Make an app instead of a single program" ${TT_IS_APP})
+    if(TT_APPLE_BUNDLE)
+        if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+            set(TT_APP_KIND ios)
+        else()
+            set(TT_APP_KIND macos)
+        endif()
+        set_target_properties(${PROJECT_NAME} PROPERTIES
+            MACOSX_BUNDLE ON
+            MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/src/platform/apple/Info-${TT_APP_KIND}.plist.in
+            MACOSX_BUNDLE_GUI_IDENTIFIER "${TT_APPLE_BUNDLE_ID}"
+            MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+            MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+            XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${TT_APPLE_BUNDLE_ID}"
+        )
+        if(TT_APPLE_TEAM_ID)
+            if(NOT CMAKE_GENERATOR STREQUAL "Xcode")
+                message(FATAL_ERROR "TT_APPLE_TEAM_ID needs the generator Xcode: cmake -G Xcode ...")
+            endif()
+            set_target_properties(${PROJECT_NAME} PROPERTIES
+                XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${TT_APPLE_TEAM_ID}"
+                XCODE_ATTRIBUTE_CODE_SIGN_STYLE Automatic
+                XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS
+                    ${CMAKE_SOURCE_DIR}/src/platform/apple/game_center_${TT_APP_KIND}.entitlements
+            )
+        endif()
+    endif()
 endif()
 
 # Set output directory
@@ -975,6 +1047,7 @@ endif()
 # Install rules
 install(TARGETS ${PROJECT_NAME}
     RUNTIME DESTINATION bin
+    BUNDLE DESTINATION .
 )
 
 # Print configuration info
@@ -992,7 +1065,7 @@ endif()
 # The log of the original is an empty function. Only this file knows about the option.
 option(TT_DEBUG_LOG "Print what the game passes to rage_DebugLog" OFF)
 if(TT_DEBUG_LOG)
-    set_source_files_properties(src/rage/core/rage_core_utils.cpp PROPERTIES COMPILE_DEFINITIONS TT_DEBUG_LOG)
+    set_property(SOURCE src/rage/core/rage_core_utils.cpp APPEND PROPERTY COMPILE_DEFINITIONS TT_DEBUG_LOG)
 endif()
 
 # Optional focused regressions; also configurable directly from tools/tests.

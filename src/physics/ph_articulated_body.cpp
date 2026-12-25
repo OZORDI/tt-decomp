@@ -20,6 +20,11 @@ const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
 const float kMinSpinSq = 1e-6f;       // @ 0x82079B10
 const float kDampingPerSecond = 0.1f;  // @ 0x8202CFE8
 
+/** base + force * s, each lane rounded once. */
+inline phLinkForce AddScaled(const phLinkForce& base, const phLinkForce& force, float s) {
+    return {phAddScaled(base.m_linear, force.m_linear, s), phAddScaled(base.m_angular, force.m_angular, s)};
+}
+
 /** phArticulatedLink::UpdateMotion where the original has it inline. */
 inline void ComputeMotion(phArticulatedLink* link) {
     link->m_motion.m_angular = link->m_angVelocity;
@@ -197,7 +202,7 @@ void phArticulatedBody::UpdateExpectedChange(float timeStep, bool withImpulses) 
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
         const phLinkForce start = withImpulses ? link->m_impulse : phZeroForce();
-        alignas(16) const phLinkForce impulse = (link->m_force + link->m_velocityForce) * timeStep + start;
+        alignas(16) const phLinkForce impulse = AddScaled(start, link->m_force + link->m_velocityForce, timeStep);
         alignas(16) phSpatialVector change;
         link->m_invChainInertia.Transform(impulse, &change);
         link->m_expectedChange = change;
@@ -234,7 +239,7 @@ void phArticulatedBody::ApplyForces(float timeStep) {
         link->m_invChainInertia.Transform(link->m_velocityForce, &change);
         link->m_motionChange = change * -timeStep;
         link->m_motion = link->m_motion + link->m_motionChange;
-        link->m_impulse = link->m_force * timeStep + link->m_impulse;
+        link->m_impulse = AddScaled(link->m_impulse, link->m_force, timeStep);
         link->m_force = phZeroForce();
     }
     ApplyMotionChange();
@@ -331,7 +336,7 @@ void phArticulatedBody::UpdatePositions(float timeStep) {
         phArticulatedLink* link = Link(i);
         alignas(16) const phVec4 spin = link->m_angVelocity;
         const float speedSq = phDot3(spin, spin);
-        link->m_matrix.row[3] = link->m_matrix.row[3] + link->m_velocity * timeStep;
+        link->m_matrix.row[3] = phAddScaled(link->m_matrix.row[3], link->m_velocity, timeStep);
         if (speedSq <= kMinSpinSq) {
             continue;
         }

@@ -19,6 +19,7 @@
 #include "pong_mover.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/sys_param.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
@@ -90,6 +91,11 @@ float pongMover_GetMaxAcceleration(const pongMover* mover) {
     return Attributes(player).m_footwork * limit;
 }
 
+/** a^2 - b^2, with each square rounded. */
+static float SquareDifference(float a, float b) {
+    return rage::RoundedProduct(a, a) - rage::RoundedProduct(b, b);
+}
+
 /**
  * pongMover_GetSpeedChangeDistance @ 0x820CAF18 | size: 0x170
  *
@@ -102,17 +108,18 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
     const float signX = SignOf(fromVelocity->x + toVelocity->x);
     const float signZ = SignOf(fromVelocity->z + toVelocity->z);
     vec3 change;
-    change.x = std::fabs(toVelocity->x * toVelocity->x - fromVelocity->x * fromVelocity->x) * signX;
-    change.y = std::fabs(toVelocity->y * toVelocity->y - fromVelocity->y * fromVelocity->y) * 0.0f;
-    change.z = std::fabs(toVelocity->z * toVelocity->z - fromVelocity->z * fromVelocity->z) * signZ;
+    change.x = std::fabs(SquareDifference(toVelocity->x, fromVelocity->x)) * signX;
+    change.y = std::fabs(SquareDifference(toVelocity->y, fromVelocity->y)) * 0.0f;
+    change.z = std::fabs(SquareDifference(toVelocity->z, fromVelocity->z)) * signZ;
     // The callers add this one too. 0 for all finite velocities.
-    change.w = (toVelocity->w * toVelocity->w - fromVelocity->w * fromVelocity->w) * 0.0f;
+    change.w = SquareDifference(toVelocity->w, fromVelocity->w) * 0.0f;
     *out = change;
-    const float inverse = rage::RefinedReciprocal(pongMover_GetMaxAcceleration(mover));
+    const float maxAcceleration = pongMover_GetMaxAcceleration(mover);
+    const float inverse = rage::RefinedReciprocal(maxAcceleration);
     out->x = change.x * inverse * 0.5f;
     out->y = change.y * inverse * 0.5f;
     out->z = change.z * inverse * 0.5f;
-    out->w = change.w * inverse * 0.5f;
+    out->w = change.w * rage::RefinedReciprocalFourthLane(maxAcceleration) * rage::RefinedReciprocalFourthLane(2.0f);
     return out;
 }
 

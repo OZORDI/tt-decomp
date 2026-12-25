@@ -17,6 +17,7 @@
 #include "pong_ball.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "rage/math/dot_product.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -167,7 +168,7 @@ void pongBallHitData::Reset() {
 
 /** Vector_ClampLength @ 0x821D4EA0 | size: 0xE0 */
 void Vector_ClampLength(vec3* vector, float minimum, float maximum) {
-    const float lengthSquared = vector->x * vector->x + vector->y * vector->y + vector->z * vector->z;
+    const float lengthSquared = rage::DotProduct3(*vector, *vector);
     float limit;
     if (lengthSquared > maximum * maximum) {
         limit = maximum;
@@ -228,9 +229,10 @@ void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity
     Vector_RotateX(&outVelocity->x, g_spinTilt);
 
     if (!(shot->m_ballPos.z > 0.0f)) {
-        outVelocity->x = -outVelocity->x;
-        outVelocity->y = -outVelocity->y;
-        outVelocity->z = -outVelocity->z;
+        outVelocity->x = 0.0f - outVelocity->x;  // from the null vector @ 0x82606750
+        outVelocity->y = 0.0f - outVelocity->y;
+        outVelocity->z = 0.0f - outVelocity->z;
+        outVelocity->w = 0.0f - outVelocity->w;
     }
     if (!static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)))
         outVelocity->y = -outVelocity->y;

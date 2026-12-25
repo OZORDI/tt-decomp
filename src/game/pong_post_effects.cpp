@@ -674,7 +674,6 @@ void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget
 
     const int targetHeight = pTarget->GetHeight();
     const int border = (targetHeight - pSource->GetHeight()) / 2;    // above and below the picture
-    const float borderPart = static_cast<float>(border) / static_cast<float>(pSource->GetHeight());
     if (g_bDrawsOnTexture) {
         if (border > 0) {
             grcSetState(grcsDepthWrite, 1);
@@ -688,6 +687,7 @@ void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget
         DrawTexture(pTarget, pSource, technique, m_fullResMapVar, false, nullptr, m_pCourtNoResolveDepth, m_focusDepth,
                     true, nullptr, true);
     } else {
+        const float borderPart = static_cast<float>(border) / static_cast<float>(pSource->GetHeight());
         grcSetState(grcsDepthWrite, 1);
         grcSetState(grcsDepthTest, 0);
         SetVar(m_fullResMapVar, pSource);

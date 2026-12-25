@@ -9,6 +9,7 @@
 #include "game/player/player_char_data.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "rage/math/dot_product.hpp"
 
 #include <cmath>
 
@@ -76,7 +77,7 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
 
     if (shot->m_flags & pongBallHitData::kFlagServe) {
         const vec3 way = { ball.x - target.x, ball.y - target.y, ball.z - target.z, 0.0f };
-        const float squared = way.x * way.x + way.y * way.y + way.z * way.z;
+        const float squared = rage::DotProduct3(way, way);
         const float distance = ClampToRange(squared * 0.05f * (squared * 0.05f), 0.0f, 1.0f);
         const float height = __builtin_fmaf(ClampToRange(ball.y - 1.0f, 0.0f, 1.0f), 0.100000024f, 0.9f);
 
@@ -119,7 +120,7 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
     } else {
         const vec3& aim = shot->m_worldTargetPos;
         const vec3 way = { ball.x - aim.x, ball.y - aim.y, ball.z - aim.z, 0.0f };
-        const float squared = way.x * way.x + way.y * way.y + way.z * way.z;
+        const float squared = rage::DotProduct3(way, way);
         const int32_t type = shot->m_swingType;
         if (type == pongBallHitData::SWING_SOFT) {
             const float distance = ClampToRange(squared * 0.1f * (squared * 0.1f), 0.0f, 1.0f);

@@ -276,7 +276,14 @@ void pongTrainingDrill::ChooseRobotTarget(pongBallHitData* pShot) {
     } else if (RandomFraction() < m_pConfig->m_probSameShot) {
         UseRobotTarget(pShot, m_targetIndex);
     } else {
-        UseRobotTarget(pShot, RandomIndexExcept(kTargetCount, m_targetIndex));
+        int others[kTargetCount];
+        int otherCount = 0;
+        for (int i = 0; i < kTargetCount; i++) {
+            if (i != m_targetIndex) {
+                others[otherCount++] = i;
+            }
+        }
+        UseRobotTarget(pShot, others[RandomIndex(otherCount)]);
     }
 }
 

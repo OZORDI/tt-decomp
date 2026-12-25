@@ -227,15 +227,18 @@ void phImpactList::Apply(uint32_t, uint32_t, uint32_t, bool) {
     const int targets[2] = {GetTarget(m_pInst[0], m_pCollider[0]), GetTarget(m_pInst[1], m_pCollider[1])};
     for (int i = 0; i < m_count; i++) {
         const phImpact& impact = m_impacts[i];
-        alignas(16) const phVec4 impulses[2] = {impact.m_impulse, kZero - impact.m_impulse};
+        alignas(16) phVec4 impulse = impact.m_impulse;
         for (int side = 0; side < 2; side++) {
+            if (side == 1) {
+                impulse = kZero - impulse;
+            }
             if (impact.m_isContact) {
-                phImpactList_ApplyForce(this, &impulses[side], &impact.m_position[side], impact.m_part[side],
+                phImpactList_ApplyForce(this, &impulse, &impact.m_position[side], impact.m_part[side],
                                         &impact.m_push[side], 0, phGuestPtr<phInst>(m_pInst[side]),
                                         phGuestPtr<phInst>(impact.m_pInst[side]), phGuestPtr<phCollider>(m_pCollider[side]),
                                         targets[side], false);
             } else {
-                phImpactList_ApplyImpulse(this, &impulses[side], &impact.m_position[side], impact.m_part[side],
+                phImpactList_ApplyImpulse(this, &impulse, &impact.m_position[side], impact.m_part[side],
                                           &impact.m_push[side], 0, phGuestPtr<phInst>(m_pInst[side]),
                                           phGuestPtr<phInst>(impact.m_pInst[side]), phGuestPtr<phCollider>(m_pCollider[side]),
                                           phGuestPtr<phCollider>(m_pCollider[1 - side]), targets[side], false);
@@ -271,14 +274,16 @@ void phImpactList::ApplyScaledImpulses(const phInst* instance, float scale) {
         if ((impact.m_pInst[0] != address && impact.m_pInst[1] != address) || !phAnyNonZero3(impact.m_impulse)) {
             continue;
         }
-        phVec4 impulse = impact.m_impulse * scale;
+        alignas(16) phVec4 impulse = impact.m_impulse * scale;
         if (impact.m_isContact) {
             impulse = impulse * g_timeManager.m_frameTime;  // it is a force
         }
         for (int side = 0; side < 2; side++) {
             const bool usesCollider = impact.m_pInst[side] != m_pInst[side] || m_pCollider[side] != 0;
-            alignas(16) const phVec4 signedImpulse = side == 0 ? impulse : kZero - impulse;
-            phImpactList_ApplyImpulseNow(this, &signedImpulse, &impact.m_position[side], impact.m_part[side],
+            if (side == 1) {
+                impulse = kZero - impulse;
+            }
+            phImpactList_ApplyImpulseNow(this, &impulse, &impact.m_position[side], impact.m_part[side],
                                          phGuestPtr<phInst>(impact.m_pInst[side]), usesCollider);
         }
     }

@@ -101,7 +101,7 @@ struct pongBallHit {
 /** What a simulated flight met on its way. Filled by pongShot::Simulate, which sets only what happens. */
 struct pongShotFlight {
     vec3    m_bounce;              // +0x00  where a serve meets the table for the first time
-    vec3    m_edgeEntry;           // +0x10  where the ball came in under the table from beside it
+    vec3    m_edgeEntry;           // +0x10  the last place beside the table before the ball came in under it
     float   m_peakHeight;          // +0x20  greatest Y
     float   m_netHeight;           // +0x24  Y where it met the net
     uint8_t m_isBounceGood;        // +0x28  the first bounce is on the half of the server

@@ -148,7 +148,7 @@ pongBallAudio::~pongBallAudio() {
 }
 
 /**
- * pongBallAudio::PreImpact @ 0x8228AD58 | size: 0x974 (was pg_AD58_g; the name comes from its log text)
+ * pongBallAudio::PreImpact @ 0x8228AD58 | size: 0x974 (the name comes from its log text)
  *
  * After many contacts in a row it starts the sound of a rolling ball instead.
  * `material` counts for the level only.

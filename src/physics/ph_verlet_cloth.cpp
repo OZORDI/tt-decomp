@@ -98,7 +98,7 @@ void phVerletEdges_Relax(int count, phVec4* positions, const phVerletEdge* edges
             const float  lengthSq = phDot3(difference, difference);
             const float  weight = edge.m_restLengthSq > lengthSq ? edge.m_compressWeight : 1.0f;
             const float  excess =
-                1.0f - (edge.m_restLengthSq + edge.m_restLengthSq) * (1.0f / (edge.m_restLengthSq + lengthSq));
+                1.0f - phProduct(edge.m_restLengthSq + edge.m_restLengthSq, 1.0f / (edge.m_restLengthSq + lengthSq));
 
             // w moves by an undefined amount in the original, unless both are equal there.
             position[i][0] = a;

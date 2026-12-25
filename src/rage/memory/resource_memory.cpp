@@ -163,6 +163,13 @@ bool rage_FreeResourceMemory(void* pointer) {
     return true;
 }
 
+#if !TT_PLATFORM_XBOX360
+bool hostResource_Contains(const void* pointer) {
+    const uintptr_t address = reinterpret_cast<uintptr_t>(pointer);
+    return s_tracked.Find({ address, address }) != -1;
+}
+#endif
+
 /**
  * rage_free @ 0x820C00C0 | size: 0x60 — operator delete
  *
