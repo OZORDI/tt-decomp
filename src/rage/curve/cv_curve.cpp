@@ -58,9 +58,9 @@ rage::datSerialize& SerializeElements(rage::datSerialize& stream, rage::datSeria
     return rage::SerializeArray(stream, array, [](rage::datSerialize& s, T& element) { SerializeElement(s, element); });
 }
 
-/** cvCurveNurbs_SerializeTable @ 0x82237410 | size: 0x70. When loading there is always a new array. */
+/** The numbers for the knots. When loading there is always a new array. */
 template <class T>
-void SerializeTable(rage::datSerialize& stream, T** table, int count) {
+void SerializeNumbers(rage::datSerialize& stream, T** table, int count) {
     int32_t storedCount = stream.IsLoading() ? 0 : count;
     rage::datSerializeArray<T, int32_t> array = {*table, table, &storedCount, storedCount};
     SerializeElements(stream, array);
@@ -228,11 +228,17 @@ cvCurveNurbs<T>::~cvCurveNurbs() {
     }
 }
 
+/** cvCurveNurbs::SerializeTable @ 0x82237410 | size: 0x70 */
+template <class T>
+void cvCurveNurbs<T>::SerializeTable(rage::datSerialize& stream, float** table, int count) {
+    SerializeNumbers(stream, table, count);
+}
+
 template <class T>
 void cvCurveNurbs<T>::Serialize(rage::datSerialize& stream) {
     Base::Serialize(stream);
     stream.UnsignedInt(reinterpret_cast<uint32_t&>(m_knotCount));
-    SerializeTable(stream, &m_knotSpans, m_knotCount);
+    SerializeNumbers(stream, &m_knotSpans, m_knotCount);
     SerializeTable(stream, &m_knots, m_knotCount);
     for (float& weight : m_weights) {
         stream.Float(weight);
@@ -466,7 +472,7 @@ T cvCurveNurbs<T>::GetPoint(float u) {
 //   ~cvCurveNurbs        0x8222EDA0   0x8222F960   0x82235E50   0x82234F88
 //     with the delete    0x8222EC48   0x8222EC98   0x82234F38   0x82234EE8   (vtable slot 0)
 //   vtable               0x8204ED2C   0x8204ED7C   0x8204EEB8   0x8204EE68   (cvCurve: 0x8204ED54, 0x8204EDA4, 0x8204EEE0, 0x8204EE90)
-//   vtable of the WM     -            -            0x8204EE18   0x8204EE40
+//   vtable of the WM     0x8204ECDC   0x8204ED04   0x8204EE18   0x8204EE40
 //   Serialize            0x8222EE48   0x8222FA08   0x82235EF8   0x82235030
 //   Evaluate             0x8222F058   0x8222FC18   0x82236108   0x82235240
 //   EvaluateDerivative   0x8222F390   0x8222FF50   0x822364F8   0x822356A8
@@ -491,6 +497,8 @@ template struct VectorN<90>;
 
 template class cvCurveNurbsWM<Vector2WM>;
 template class cvCurveNurbsWM<Vector3WM>;
+template class cvCurveNurbsWM<VectorN<30>>;
+template class cvCurveNurbsWM<VectorN<90>>;
 template class cvCurveNurbs<VectorN<30>>;
 template class cvCurveNurbs<VectorN<90>>;
 template class cvCurveNurbs<Vector2WM>;

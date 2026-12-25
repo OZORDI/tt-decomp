@@ -7,6 +7,8 @@
 #include "xact2_system.hpp"
 #include "rage/debug_log.h"
 
+#include <cstring>
+
 [[noreturn]] void rage_FatalError(const char* format, ...);  // @ 0x823DA138
 
 namespace rage {
@@ -301,7 +303,7 @@ void xact2Sound::SetOutputs(bool hasEffect, bool useGlobalEffects) {
         aOutputs[2].m_pVoice = g_aXact2Effects[m_effect].m_pVoice;
         aOutputs[2].m_pChannelMap = &m_channelMap;
     }
-    m_outputs = {};
+    std::memset(&m_outputs, 0, sizeof(m_outputs));
     m_outputs.m_count = hasEffect ? 3 : 2;
     m_outputs.m_pOutputs = aOutputs;
     m_pCue->SetOutputs(&m_outputs);
