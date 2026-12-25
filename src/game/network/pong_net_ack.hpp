@@ -26,7 +26,7 @@ public:
     /** Starts to wait for the acknowledgement of a message. @ 0x823D3640 */
     void Add(const netCallback& onAcknowledged, const uint16_t& sequence);
     /** Handles a received acknowledgement. @ 0x823D3740 */
-    void ProcessSequence(uint16_t sequence);
+    void ProcessSequence(const uint16_t& sequence);
     /** Gives up on messages that are older than 5 seconds. @ 0x823D3530 */
     void Update();
     /** Forgets all messages. Inlined in the original. */

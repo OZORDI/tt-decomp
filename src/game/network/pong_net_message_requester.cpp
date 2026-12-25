@@ -92,7 +92,8 @@ bool SessionMessageRequester::stateRequestingMessage::AskNextMember() {
         rage_DebugLog("SessionMessageRequester: Sending request to %d", i);
         const PooledMessage<RequestDataMessage> message;
         message->m_messageType = m_messageType;
-        if (SendReliableMessage(FindGamerConnection(gamer), *message)) {
+        gamer = g_pLiveManager->GetSessionGamer(m_session, i);   // the original asks a second time
+        if (gamer != nullptr && SendReliableMessage(FindGamerConnection(gamer), *message)) {
             m_askedMembers |= 1u << i;
             return true;
         }
@@ -200,13 +201,13 @@ void SessionMessageRequester::Complete(Status status, int connection, datBitBuff
 }
 
 /** SessionMessageRequester::DispatchMessage @ 0x823C9B18 | size: 0x88 */
-uint32_t SessionMessageRequester::DispatchMessage(void* object, const rage::rlPeerDescriptor* /*from*/,
-                                                  int connection, datBitBuffer* buffer) {
+uint32_t SessionMessageRequester::DispatchMessage(void* object, const rage::rlPeerDescriptor& /*from*/,
+                                                  int connection, datBitBuffer& buffer) {
     auto* requester = static_cast<SessionMessageRequester*>(object);
-    if (buffer->GetMessageType() != static_cast<uint32_t>(requester->m_messageType)) {
+    if (buffer.GetMessageType() != static_cast<uint32_t>(requester->m_messageType)) {
         return rage::kMessageIgnored;
     }
-    requester->Complete(kReceived, connection, buffer);
+    requester->Complete(kReceived, connection, &buffer);
     return rage::kMessageHandled;
 }
 

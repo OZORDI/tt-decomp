@@ -2,11 +2,11 @@
  * host_files.c - where the files of the game are, for a program that is started from a folder
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. Also used on macOS until src/platform/apple has its own.
+ * Not part of the original game.
  */
 #include "platform/platform.h"
 
-#if TT_PLATFORM_DESKTOP || TT_PLATFORM_MACOS
+#if TT_PLATFORM_DESKTOP
 
 #include "platform/host_files.h"
 
@@ -59,6 +59,13 @@ const char* hostFiles_GetCacheFolder(void)
 {
     const char* const folder = GetVariable("TT_CACHE_PATH");
     return folder != NULL ? folder : "cache";
+}
+
+const char* hostFiles_GetSavedDataFolder(void)
+{
+    static char s_path[1024];           // the same text each time, so several threads can write it
+    snprintf(s_path, sizeof(s_path), "%s/saved", hostFiles_GetCacheFolder());
+    return s_path;
 }
 
 #endif

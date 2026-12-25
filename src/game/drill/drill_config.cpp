@@ -6,6 +6,7 @@
  * and the report function does nothing in the shipped game.
  */
 #include "game/drill/drill_config.hpp"
+#include "rage/data/xml_field_types.hpp"
 
 #include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
@@ -30,7 +31,7 @@ bool IsDrillType(uint32_t typeId, uint32_t ownTypeId) {
 
 /** gdTrainingDrills::IsType @ 0x821DE200 | size: 0x48 */
 bool gdTrainingDrills::IsType(uint32_t typeId) const {
-    return typeId == TYPE_TRAINING_DRILLS || xmlDataNode::IsType(typeId);
+    return typeId == TYPE_TRAINING_DRILLS || rage::xmlNodeStruct::IsType(typeId);
 }
 
 /** gdTrainingDrills::GetTypeName @ 0x821DE248 | size: 0xC */
@@ -45,7 +46,7 @@ gdTrainingDrillData::~gdTrainingDrillData() {
 
 /** gdTrainingDrillData::PostLoadProperties @ 0x821DE5C8 | size: 0x2D0 */
 void gdTrainingDrillData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 
     if (m_totalNumTries <= 0) {
         rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'TotalNumTries' must be positive");
@@ -123,24 +124,24 @@ const char* gdTrainingDrillData::GetTypeName() const {
 
 /** gdTrainingDrillData::AddValues @ 0x821DE3C0 | size: 0x208 */
 void gdTrainingDrillData::AddValues() {
-    RegisterSerializedField(this, "TotalNumTries", &m_totalNumTries, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "MinNumSuccesses", &m_minNumSuccesses, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "TotalNumTries", &m_totalNumTries, &g_intFieldType, 0);
+    RegisterSerializedField(this, "MinNumSuccesses", &m_minNumSuccesses, &g_intFieldType, 0);
     RegisterSerializedField(this, "MinBallSpeed", &m_minBallSpeed, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxBallSpeed", &m_maxBallSpeed, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MinBallSpin", &m_minBallSpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxBallSpin", &m_maxBallSpin, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "KickPitchOffset", &m_kickPitchOffset, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "TableTargetSetID", &m_tableTargetSetId, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "KickPitchOffset", &m_kickPitchOffset, &g_intFieldType, 0);
+    RegisterSerializedField(this, "TableTargetSetID", &m_tableTargetSetId, &g_intFieldType, 0);
     RegisterSerializedField(this, "EnableReticle", &m_enableReticle, &g_boolFieldType, 0);
     RegisterSerializedField(this, "AimDelay", &m_aimDelay, &g_floatFieldType, 0);
     RegisterSerializedField(this, "PostPointDelay", &m_postPointDelay, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "NumEasyShots", &m_numEasyShots, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "NumEasyShots", &m_numEasyShots, &g_intFieldType, 0);
     RegisterSerializedField(this, "ProbSameShot", &m_probSameShot, &g_floatFieldType, 0);
     RegisterSerializedField(this, "UnlockDrillName", &m_pUnlockDrillName, &g_stringFieldType, 0);
     for (int i = 0; i < kRobotTargetCount; i++) {
         char name[32];
         std::snprintf(name, sizeof(name), "RobotTarget%d", i);
-        RegisterSerializedField(this, name, &m_robotTargets[i], &g_vec2FieldType, 0);
+        RegisterSerializedField(this, name, &m_robotTargets[i], &g_vector2FieldType, 0);
     }
 }
 
@@ -322,8 +323,8 @@ const char* gdDrillSoftShotData::GetTypeName() const {
 /** gdDrillSoftShotData::AddValues @ 0x821DF130 | size: 0xD0 */
 void gdDrillSoftShotData::AddValues() {
     gdTrainingDrillData::AddValues();
-    RegisterSerializedField(this, "NumSpinShots", &m_numSpinShots, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "MaxSameShotInARoll", &m_maxSameShotInARoll, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "NumSpinShots", &m_numSpinShots, &g_intFieldType, 0);
+    RegisterSerializedField(this, "MaxSameShotInARoll", &m_maxSameShotInARoll, &g_intFieldType, 0);
     RegisterSerializedField(this, "MinPrimarySpin", &m_minPrimarySpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxSecondaryTopBackSpin", &m_maxSecondaryTopBackSpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxSecondaryLeftRightSpin", &m_maxSecondaryLeftRightSpin, &g_floatFieldType, 0);
@@ -373,8 +374,8 @@ void gdDrillChargingData::AddValues() {
     gdTrainingDrillData::AddValues();
     RegisterSerializedField(this, "DrillTime", &m_drillTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ChargePerFrame", &m_chargePerFrame, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "MinNumFullCharges", &m_minNumFullCharges, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "HiRankNumFullCharges", &m_hiRankNumFullCharges, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "MinNumFullCharges", &m_minNumFullCharges, &g_intFieldType, 0);
+    RegisterSerializedField(this, "HiRankNumFullCharges", &m_hiRankNumFullCharges, &g_intFieldType, 0);
     RegisterSerializedField(this, "UrgentTime", &m_urgentTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ChargeValCarriesOver", &m_chargeValCarriesOver, &g_boolFieldType, 0);
 }

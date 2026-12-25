@@ -17,6 +17,7 @@
 #include "pong_ball_internal.hpp"
 #include "pong_ball_audio.hpp"
 #include "rage/audio/aud_control_pool.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
 
@@ -148,14 +149,8 @@ void gmBallRobot::Update() {
     }
     if (m_isActive) {
         if (m_pCharacter != nullptr) {
-            const phVec4& forward = m_pLauncherMatrix->row[2];
-            const phVec4& origin = m_pLauncherMatrix->row[3];
-            m_shot.m_ballPos = {
-                __builtin_fmaf(forward.x, kBallOffset, origin.x),
-                __builtin_fmaf(forward.y, kBallOffset, origin.y),
-                __builtin_fmaf(forward.z, kBallOffset, origin.z),
-                __builtin_fmaf(forward.w, kBallOffset, origin.w),
-            };
+            const phVec4 position = rage::AddScaled(m_pLauncherMatrix->row[3], m_pLauncherMatrix->row[2], kBallOffset);
+            m_shot.m_ballPos = {position.x, position.y, position.z, position.w};
         }
         pongBallInstance* const pBall = *g_gameBallStatePtr;
         pBall->Position() = m_shot.m_ballPos;

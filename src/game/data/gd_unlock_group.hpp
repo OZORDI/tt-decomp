@@ -4,12 +4,15 @@
  */
 #pragma once
 
+#include "game/data/xml_enum_types.hpp"
 #include "gd_unlock_data.hpp"
 #include "rage/at_map.hpp"
 #include "xml_data_node.hpp"
 
 /** One "UnlockGroup" element with its items.  [vtable @ 0x8204AE2C] */
-struct gdUnlockGroupData : public xmlDataNode {
+struct gdUnlockGroupData : public rage::xmlNodeStruct {
+    class xmlNodeStructGroupType;
+
     int32_t m_type = -1;            // +0x10  "Type", 0..6
     int32_t m_perUpdateLimit = -1;  // +0x14  "PerUpdateLimit"
     char* m_pPrefix = nullptr;      // +0x18  "Prefix"
@@ -29,3 +32,4 @@ struct gdUnlockGroupData : public xmlDataNode {
 
     gdUnlockItemData* FindItem(const char* name) const;     // @ 0x82104510
 };
+XML_ENUM_FIELD_TYPE(gdUnlockGroupData::xmlNodeStructGroupType, g_unlockGroupFieldType, 7);  // @ 0x825CB688, vtable @ 0x8204CCFC
