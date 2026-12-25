@@ -251,7 +251,7 @@ void pongShell::CreateFirstStates() {
 /** pongShell::CreateStatesAndData @ 0x822BE268 | size: 0x838 (was xe_E268) */
 void pongShell::CreateStatesAndData(const shShellParams& params) {
     m_stateCount = GAME_STATE_COUNT;
-    m_pStates = new State*[GAME_STATE_COUNT];
+    m_pStates = new fsmState*[GAME_STATE_COUNT];
     CreateFirstStates();
     m_pStates[GAME_STATE_BOOT] = AsState(new pongBootState);
     m_pStates[GAME_STATE_LOGOS] = AsState(new pongLogosState);
