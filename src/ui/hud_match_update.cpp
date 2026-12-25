@@ -4,6 +4,8 @@
  */
 #include "hud_match.hpp"
 
+#include <algorithm>
+
 #include "game/audio/pong_announcer.hpp"
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/camera/pong_camera.hpp"

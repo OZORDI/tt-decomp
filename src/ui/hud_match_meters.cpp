@@ -4,6 +4,7 @@
  */
 #include "hud_match.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "game/ball/pong_ball.hpp"

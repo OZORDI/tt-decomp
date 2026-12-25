@@ -4,6 +4,7 @@
  */
 #include "hud_match.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 #include "game/data/gd_options_data.hpp"
