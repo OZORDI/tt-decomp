@@ -90,7 +90,7 @@ void swfDRAWSTATE::UpdateMatrix() {
 }
 
 static float InverseLength(float x, float y) {
-    const float square = x * x + y * y;
+    const float square = y * y + x * x;
     return square == 0.0f ? 0.0f : 1.0f / sqrtf(square);
 }
 
