@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "game/network/net_io_bit_buffer.hpp"
+#include "platform/layout.h"
 #include "rage/at_array.hpp"
 #include "rage/intrusive_map.hpp"
 #include "rage/network/net_address.hpp"
@@ -209,5 +210,9 @@ private:
     uint16_t m_protocolId = 0;                     // +0x260
     uint8_t m_isInitialized : 1 = 0;               // +0x262
 };
+
+TT_ASSERT_SIZE(atSafeDLListSimple<netConnectionManager::CxnRecord>, 0x1C);
+TT_ASSERT_SIZE(atSafeDLListSimple<netConnectionManager::CxnRecord>::Iterator, 0x14);
+TT_ASSERT_SIZE(netConnectionManager, 0x264);
 
 } // namespace rage
