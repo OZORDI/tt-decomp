@@ -110,18 +110,25 @@ void phHoldRow::Apply(const phVec4* impulse) {
  * Change of the relative velocity for an impulse along each axis.
  */
 void phHoldRow::GetResponse(phMat44* out) const {
-    alignas(16) phMat44 turning[2];
     alignas(16) phMat44 moved[2] = {m_arms[0], m_arms[1]};
     Matrix_PreMultiply(&moved[0].row[0].x, &Body(0)->m_invInertia.row[0].x);
     Matrix_PreMultiply(&moved[1].row[0].x, &Body(1)->m_invInertia.row[0].x);
+
+    // One matrix for both sides: phMatrix33_Multiply puts the old x of each row of the result into its w.
+    alignas(16) phMat44 turning = {{g_phUnitAxes[0], g_phUnitAxes[1], g_phUnitAxes[2]}};
+    for (int i = 0; i < 3; i++) {
+        out->row[i] = phScale(g_phUnitAxes[i], Body(0)->m_invMass);
+    }
     for (int side = 0; side < 2; side++) {
         alignas(16) phMat44 rows = m_arms[side];
         Transpose(&rows);
-        phMatrix33_Multiply(&turning[side].row[0].x, &rows.row[0].x, &moved[side].row[0].x);
+        phMatrix33_Multiply(&turning.row[0].x, &rows.row[0].x, &moved[side].row[0].x);
+        for (int i = 0; i < 3; i++) {
+            out->row[i] = out->row[i] + turning.row[i];
+        }
     }
     for (int i = 0; i < 3; i++) {
-        out->row[i] = phScale(g_phUnitAxes[i], Body(0)->m_invMass) + turning[0].row[i] + turning[1].row[i] +
-                      phScale(g_phUnitAxes[i], Body(1)->m_invMass);
+        out->row[i] = out->row[i] + phScale(g_phUnitAxes[i], Body(1)->m_invMass);
     }
 }
 
