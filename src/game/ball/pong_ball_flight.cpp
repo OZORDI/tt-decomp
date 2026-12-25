@@ -131,6 +131,7 @@ float PushOut(float value, float edge) {
 
 pongBallHit::pongBallHit() = default;
 
+/** pongBallHit::~pongBallHit @ 0x822824A8 | size: 0x60 (the deleting destructor; it destroys the hit data) */
 pongBallHit::~pongBallHit() = default;
 
 namespace {
