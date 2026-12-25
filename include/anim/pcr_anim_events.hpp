@@ -87,7 +87,7 @@ struct pcrAnimEventFootAud : pcrAnimEvent {
 struct pcrAnimEventFootContact : pcrAnimEventFootAud {
     pcrAnimEventFootContact() = default;
     explicit pcrAnimEventFootContact(const rage::ResourceMap& map) : pcrAnimEventFootAud(map) {}
-    const char* GetTypeName() const override;      // [22] @ 0x820DEAD8 (was GetKey)
+    const char* GetTypeName() const override;      // [22] @ 0x820DEAD8
     int GetMessageId() const override;             // [24] @ 0x820EBDA8
 };
 
@@ -95,7 +95,7 @@ struct pcrAnimEventFootContact : pcrAnimEventFootAud {
 struct pcrAnimEventFootScuff : pcrAnimEventFootAud {
     pcrAnimEventFootScuff() = default;
     explicit pcrAnimEventFootScuff(const rage::ResourceMap& map) : pcrAnimEventFootAud(map) {}
-    const char* GetTypeName() const override;      // [22] @ 0x820DEAE8 (was GetKey)
+    const char* GetTypeName() const override;      // [22] @ 0x820DEAE8
     int GetMessageId() const override;             // [24] @ 0x820EBDB0
 };
 
@@ -103,7 +103,7 @@ struct pcrAnimEventFootScuff : pcrAnimEventFootAud {
 struct pcrAnimEventFootStep : pcrAnimEventFootAud {
     pcrAnimEventFootStep() = default;
     explicit pcrAnimEventFootStep(const rage::ResourceMap& map) : pcrAnimEventFootAud(map) {}
-    const char* GetTypeName() const override;      // [22] @ 0x820DEAF8 (was GetKey)
+    const char* GetTypeName() const override;      // [22] @ 0x820DEAF8
     int GetMessageId() const override;             // [24] @ 0x820EBDB8
 };
 
@@ -111,7 +111,7 @@ struct pcrAnimEventFootStep : pcrAnimEventFootAud {
 struct pcrAnimEventFootStomp : pcrAnimEventFootAud {
     pcrAnimEventFootStomp() = default;
     explicit pcrAnimEventFootStomp(const rage::ResourceMap& map) : pcrAnimEventFootAud(map) {}
-    const char* GetTypeName() const override;      // [22] @ 0x820DEB08 (was GetKey)
+    const char* GetTypeName() const override;      // [22] @ 0x820DEB08
     int GetMessageId() const override;             // [24] @ 0x820EBDC0
 };
 
@@ -124,10 +124,10 @@ struct pcrAnimEventMsg : pcrAnimEvent {
     /** For an object that was loaded as a resource. @ 0x820EC0D8 */
     explicit pcrAnimEventMsg(const rage::ResourceMap& map);
     ~pcrAnimEventMsg() override;                   // [0]  @ 0x820EBDC8
-    void PostLoadProperties() override;            // [2]  @ 0x820EBED8 (was OnFieldsLoaded)
+    void PostLoadProperties() override;            // [2]  @ 0x820EBED8
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820EBE30
     void RegisterFields() override;                // [21] @ 0x820EBE88
-    const char* GetTypeName() const override;      // [22] @ 0x820DEB18 (was GetKey)
+    const char* GetTypeName() const override;      // [22] @ 0x820DEB18
     void Fire(pcrAnimObserver* observer) override;  // [23] @ 0x820EBF30
     virtual void Post(pcrAnimObserver* observer);  // [24] @ 0x820EBF50
 };
@@ -142,7 +142,7 @@ struct pcrAnimEventMsg_s : pcrAnimEventMsg {
     ~pcrAnimEventMsg_s() override;                 // [0]  @ 0x820EBF70
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820EBFF0
     void RegisterFields() override;                // [21] @ 0x820EC010
-    const char* GetTypeName() const override;      // [22] @ 0x820DEB28 (was GetKey)
+    const char* GetTypeName() const override;      // [22] @ 0x820DEB28
     void Post(pcrAnimObserver* observer) override;  // [24] @ 0x820EC088
 };
 
@@ -158,10 +158,10 @@ struct pcrAnimObserved : xmlDataNode {
     /** For an object that was loaded as a resource. @ 0x820CF598 */
     explicit pcrAnimObserved(const rage::ResourceMap& map);
     ~pcrAnimObserved() override;                   // [0]  @ 0x820CECA8
-    void PostLoadChildren() override;              // [3]  @ 0x820CEDE8 (was OnChildrenLoaded)
+    void PostLoadChildren() override;              // [3]  @ 0x820CEDE8
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820CED38
     void RegisterFields() override;                // [21] @ 0x820CED80
-    const char* GetTypeName() const override;      // [22] @ 0x820CED28 (was GetKey)
+    const char* GetTypeName() const override;      // [22] @ 0x820CED28
 };
 
 /** One loaded event file (vtable @ 0x820283C4). */

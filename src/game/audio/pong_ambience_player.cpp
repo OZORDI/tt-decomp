@@ -234,7 +234,7 @@ pongAmbiencePlayer::~pongAmbiencePlayer() {
 /** pongAmbiencePlayer::Start @ 0x821B8D60 | size: 0x2C8 — for a new match. */
 void pongAmbiencePlayer::Start() {
     const gdLevelData* const pLevel = GetAudioLevel();
-    m_unk06 = false;
+    m_reservedFlag = false;
     m_hasCrowd = pLevel->m_bHasCrowd;
     if (m_hasCrowd) {
         const int32_t level = GetAudioMatch()->m_level;
@@ -257,7 +257,7 @@ void pongAmbiencePlayer::Start() {
     m_isStarted = true;
     m_game = 1;
     m_numEmoteChants = 0;
-    m_unk14 = 0;
+    m_reservedAfterEmoteChants = 0;
     m_hasChantedAtMatchPoint = false;
     m_bigCheerTime = 0.0f;
     m_hasStampedFeet = false;
@@ -283,7 +283,7 @@ void pongAmbiencePlayer::Stop() {
     StopMovements();
 
     m_numEmoteChants = 0;
-    m_unk14 = 0;
+    m_reservedAfterEmoteChants = 0;
     m_hasChantedAtMatchPoint = false;
     m_hasStampedFeet = false;
     m_isDeepRally = false;
@@ -391,7 +391,7 @@ void pongAmbiencePlayer::OnGameWon(bool isMatch) {
     }
     m_bigCheerTime = 0.0f;
     m_numEmoteChants = 0;
-    m_unk14 = 0;
+    m_reservedAfterEmoteChants = 0;
     m_hasChantedAtMatchPoint = false;
     m_hasStampedFeet = false;
     m_game = 1;

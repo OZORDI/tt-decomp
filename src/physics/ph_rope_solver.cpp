@@ -173,7 +173,7 @@ void LimitSpeed(phVec4* velocity) {
 /** Forgets everything but place and velocity. */
 void StopChanges(phRopeVertex* vertex) {
     vertex->m_totalForce = kZero;
-    vertex->m_unk0D0 = kZero;
+    vertex->m_reservedAfterTotalForce = kZero;
     vertex->m_outsideForce = kZero;
     vertex->m_force = kZero;
     vertex->m_velocityChange = kZero;
@@ -331,7 +331,7 @@ bool phRope::FinishStep(int32_t* vertexCount) {
 
         vertex.m_outsideForce = vertex.m_totalForce;
         vertex.m_totalForce = kZero;
-        vertex.m_unk0D0 = kZero;
+        vertex.m_reservedAfterTotalForce = kZero;
         vertex.m_isHeld = 0;
         if (vertex.m_isInContact) {
             const float outwardSpeed = phDot3(vertex.m_velocity, vertex.m_normal);

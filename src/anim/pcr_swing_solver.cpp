@@ -357,7 +357,7 @@ bool SwingPlan::IsBetterThan(const SwingPlan* other) const {
 
 /** SwingBallPath::SwingBallPath @ 0x820E8830 | size: 0xC4 (was xam_8830_wrh), expanded in what creates g_swingBallPath */
 SwingBallPath::SwingBallPath() {
-    for (gdBallPredictSample& sample : m_unk7B0)
+    for (gdBallPredictSample& sample : m_reservedSamples)
         sample.Clear();
 }
 
@@ -371,7 +371,7 @@ SwingBallPath::SwingBallPath() {
 void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
     m_playerIndex = playerIndex;
     m_first  = -1;
-    m_unk790 = 0;
+    m_reservedFlag = 0;
     m_count  = 0;
     m_frame  = 0;
 
@@ -1018,7 +1018,7 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
     if (!found)
         return false;
 
-    if (m_unk194 && m_unk1A4) {
+    if (m_reservedAfterPlayerIndex && m_reservedStartPhaseFlag) {
         const float duration = m_plan.m_clips.m_clips[0]->m_duration;
         m_startPhase = duration > 0.0f
             ? static_cast<float>(m_plan.m_contactFrame) * kFrameTime / duration : 0.0f;

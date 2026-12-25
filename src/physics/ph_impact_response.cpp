@@ -10,11 +10,11 @@
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
+#include "rage/debug_log.h"
 
 #include <math.h>
 
 extern "C" uint32_t g_phCollisionFlags;            // @ 0x825C48E8
-extern "C" void rage_DebugLog(const char* format, ...);  // the original's log function, empty @ 0x8240E6D0
 extern rage::phImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
 extern "C" float g_cm_frameTime;                   // @ 0x825CAEC0
 extern float g_phNearlyStillDistance;              // @ 0x825C48E0

@@ -397,18 +397,6 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
     g_pSceneGraph->Visit(*g_pSceneGraph->m_pReset);
 }
 
-/** Written out for both screens in the original. The event was made by the screen. */
-void pongShell::StopScreenMovie(void* stopEvent, void* stoppedEvent, const char* name) {
-    rage_DebugLog("[%s] Setting StopMovieEvent...", name);
-    sysIpcSetEvent(stopEvent);
-    rage_DebugLog("[%s] Waiting for StoppedMovieEvent...", name);
-    sysThread_WaitTimeout(stoppedEvent, static_cast<uint32_t>(-1));
-    rage_DebugLog("[%s] StoppedMovieEvent received, deleting events...", name);
-    sysIpcHandle_Close(stopEvent);
-    sysIpcHandle_Close(stoppedEvent);
-    m_pRenderThread->Stop();
-}
-
 /** Part of CreateStates: plays the first movie to its end. */
 void pongShell::ShowIntroMovie() {
     g_pMovieMgr->Play(0, false, false, 0.0f);
@@ -437,7 +425,14 @@ void pongShell::CreateStates(void* argument) {
     CreateStatesAndData(params);
     if (m_pRenderThread != nullptr && m_pRenderThread->m_bRunning) {
         hudBoot* const screen = static_cast<hudBoot*>(m_pBootScreen);
-        StopScreenMovie(screen->m_hStopMovieEvent, screen->m_hStoppedMovieEvent, "Boot Movie");
+        rage_DebugLog("[Boot Movie] Setting StopMovieEvent...");
+        sysIpcSetEvent(screen->m_hStopMovieEvent);
+        rage_DebugLog("[Boot Movie] Waiting for StoppedMovieEvent...");
+        sysThread_WaitTimeout(screen->m_hStoppedMovieEvent, static_cast<uint32_t>(-1));
+        rage_DebugLog("[Boot Movie] StoppedMovieEvent received, deleting events...");
+        sysIpcHandle_Close(screen->m_hStopMovieEvent);
+        sysIpcHandle_Close(screen->m_hStoppedMovieEvent);
+        m_pRenderThread->Stop();
     }
 
     g_pSaveFile->SetSilent(true);
@@ -462,7 +457,14 @@ void pongShell::CreateStates(void* argument) {
 void pongShell::StopLegalsScreen() {
     if (m_pRenderThread != nullptr && m_pRenderThread->m_bRunning) {
         hudLegals* const screen = static_cast<hudLegals*>(m_pLegalsScreen);
-        StopScreenMovie(screen->m_hStopMovieEvent, screen->m_hStoppedMovieEvent, "Rockstar Presents Movie");
+        rage_DebugLog("[Rockstar Presents Movie] Setting StopMovieEvent...");
+        sysIpcSetEvent(screen->m_hStopMovieEvent);
+        rage_DebugLog("[Rockstar Presents Movie] Waiting for StoppedMovieEvent...");
+        sysThread_WaitTimeout(screen->m_hStoppedMovieEvent, static_cast<uint32_t>(-1));
+        rage_DebugLog("[Rockstar Presents Movie] StoppedMovieEvent received, deleting events...");
+        sysIpcHandle_Close(screen->m_hStopMovieEvent);
+        sysIpcHandle_Close(screen->m_hStoppedMovieEvent);
+        m_pRenderThread->Stop();
     }
     if (m_bThreadStopped) {
         StartRenderThread();

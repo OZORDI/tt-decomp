@@ -61,10 +61,10 @@ struct gdTrainingDrillData : public xmlDataNode {
     drillTarget m_robotTargets[kRobotTargetCount];  // +0x48
 
     ~gdTrainingDrillData() override;                // [0]  @ 0x821DFD90
-    void PostLoadProperties() override;             // [2]  @ 0x821DE5C8 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x821DE5C8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DE2D8
     void RegisterFields() override;                 // [21] @ 0x821DE3C0
-    const char* GetTypeName() const override;       // [22] @ 0x821DE320 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DE320
 };
 
 /** [vtable 0x82040FF4], 0x7C bytes */
@@ -77,10 +77,10 @@ struct gdDrillMovementData : public gdTrainingDrillData {
     float m_urgentTime = 10.0f;         // +0x74
     float m_targetHitTime = 0.7f;       // +0x78
 
-    void PostLoadProperties() override;             // [2]  @ 0x821DEAC8 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x821DEAC8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DE898
     void RegisterFields() override;                 // [21] @ 0x821DE9C8
-    const char* GetTypeName() const override;       // [22] @ 0x821DE8F0 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DE8F0
 };
 
 /**
@@ -91,32 +91,32 @@ struct gdDrillMovementData : public gdTrainingDrillData {
 struct gdDrillServeDataBase : public gdTrainingDrillData {
     float m_tryTime = 1.5f;             // +0x60
 
-    void PostLoadProperties() override;             // [2]  @ 0x821DEE20 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x821DEE20
     void RegisterFields() override;                 // [21] @ 0x821DECE8
 };
 
 /** [vtable 0x8204105C], 0x64 bytes */
 struct gdDrillServeMeterData : public gdDrillServeDataBase {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DEC00
-    const char* GetTypeName() const override;       // [22] @ 0x821DEC58 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DEC58
 };
 
 /** [vtable 0x820410C4], 0x64 bytes */
 struct gdDrillServingData : public gdDrillServeDataBase {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DED38
-    const char* GetTypeName() const override;       // [22] @ 0x821DED90 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DED90
 };
 
 /** [vtable 0x8204112C], 0x60 bytes */
 struct gdDrillReturnData : public gdTrainingDrillData {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DEE70
-    const char* GetTypeName() const override;       // [22] @ 0x821DEEC8 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DEEC8
 };
 
 /** [vtable 0x82041194], 0x60 bytes */
 struct gdDrillPlacementData : public gdTrainingDrillData {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DEF48
-    const char* GetTypeName() const override;       // [22] @ 0x821DEFA0 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DEFA0
 };
 
 /** [vtable 0x820411FC], 0x74 bytes */
@@ -127,10 +127,10 @@ struct gdDrillSoftShotData : public gdTrainingDrillData {
     float   m_maxSecondaryTopBackSpin = 0.1f;   // +0x6C
     float   m_maxSecondaryLeftRightSpin = 0.0f; // +0x70
 
-    void PostLoadProperties() override;             // [2]  @ 0x821DF200 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x821DF200
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DF020
     void RegisterFields() override;                 // [21] @ 0x821DF130
-    const char* GetTypeName() const override;       // [22] @ 0x821DF078 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DF078
 };
 
 /** [vtable 0x82041264], 0x78 bytes */
@@ -142,10 +142,10 @@ struct gdDrillChargingData : public gdTrainingDrillData {
     float   m_urgentTime = 10.0f;           // +0x70
     bool    m_chargeValCarriesOver = true;  // +0x74
 
-    void PostLoadProperties() override;             // [2]  @ 0x821DF520 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x821DF520
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DF330
     void RegisterFields() override;                 // [21] @ 0x821DF448
-    const char* GetTypeName() const override;       // [22] @ 0x821DF388 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DF388
 };
 
 /** Fields of the spin and focus shot drills; the note at gdDrillServeDataBase applies. */
@@ -158,16 +158,16 @@ struct gdDrillSpinDataBase : public gdTrainingDrillData {
 
 /** [vtable 0x820412CC], 0x68 bytes */
 struct gdDrillSpinData : public gdDrillSpinDataBase {
-    void PostLoadProperties() override;             // [2]  @ 0x821DF700 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x821DF700
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DF610
-    const char* GetTypeName() const override;       // [22] @ 0x821DF668 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DF668
 };
 
 /** [vtable 0x82041334], 0x68 bytes */
 struct gdDrillFocusShotData : public gdDrillSpinDataBase {
-    void PostLoadProperties() override;             // [2]  @ 0x821DF910 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x821DF910
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DF7A8
-    const char* GetTypeName() const override;       // [22] @ 0x821DF800 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DF800
 };
 
 /** [vtable 0x8204139C], 0x74 bytes */
@@ -178,14 +178,14 @@ struct gdDrillCounterSpinData : public gdTrainingDrillData {
     float m_maxSecondaryTopBackSpin = 0.1f;     // +0x6C
     float m_maxSecondaryLeftRightSpin = 0.0f;   // +0x70
 
-    void PostLoadProperties() override;             // [2]  @ 0x821DFB90 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x821DFB90
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DF9B8
     void RegisterFields() override;                 // [21] @ 0x821DFAC8
-    const char* GetTypeName() const override;       // [22] @ 0x821DFA10 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DFA10
 };
 
 /** [vtable 0x82041404], 0x60 bytes */
 struct gdDrillSmashData : public gdTrainingDrillData {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DFCB8
-    const char* GetTypeName() const override;       // [22] @ 0x821DFD10 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821DFD10
 };

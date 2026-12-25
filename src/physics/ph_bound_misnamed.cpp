@@ -28,7 +28,7 @@ void Matrix_Orthonormalize(float* matrix);                   // @ 0x820C9220
 void ph_SinCos(float* outCos, float* outSin, float angle);   // @ 0x820D04F0
 
 /**
- * Matrix_FromUnitAxisAngle @ 0x820C40A8 | size: 0x13C (was TransformByDirection)
+ * Matrix_FromUnitAxisAngle @ 0x820C40A8 | size: 0x13C
  * Rodrigues rotation about a unit axis. Writes the 3x3 part only.
  */
 void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle) {
@@ -49,7 +49,7 @@ void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle) {
 }
 
 /**
- * Matrix_FromAxisAngle @ 0x820C3DA0 | size: 0x170 (was InitializeFromDirection)
+ * Matrix_FromAxisAngle @ 0x820C3DA0 | size: 0x170
  * As above for an axis of any length. Writes the 3x3 part only.
  */
 void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle) {
@@ -91,22 +91,22 @@ static void RotateRowPair(phVec4* first, phVec4* second, float angle) {
     *first = AddScaled(oldFirst * c, oldSecond, s);
 }
 
-/** Rotates a matrix about its own x axis. @ 0x820D05A0 | size: 0xB4 (was RotateVectors) */
+/** Rotates a matrix about its own x axis. @ 0x820D05A0 | size: 0xB4 */
 void Matrix_RotateLocalX(phMat44* matrix, float angle) {
     RotateRowPair(&matrix->row[1], &matrix->row[2], angle);
 }
 
-/** Rotates a matrix about its own y axis. @ 0x82111EA0 | size: 0xB0 (was phBoundCapsule_1EA0_g) */
+/** Rotates a matrix about its own y axis. @ 0x82111EA0 | size: 0xB0 */
 void Matrix_RotateLocalY(phMat44* matrix, float angle) {
     RotateRowPair(&matrix->row[2], &matrix->row[0], angle);
 }
 
-/** Rotates a matrix about its own z axis. @ 0x82175D88 | size: 0xB0 (was RotateVectorsAlt) */
+/** Rotates a matrix about its own z axis. @ 0x82175D88 | size: 0xB0 */
 void Matrix_RotateLocalZ(phMat44* matrix, float angle) {
     RotateRowPair(&matrix->row[0], &matrix->row[1], angle);
 }
 
-/** Rotates a vector about the x axis. @ 0x8223AB00 | size: 0x6C (was RotateAxisXZ) */
+/** Rotates a vector about the x axis. @ 0x8223AB00 | size: 0x6C */
 void Vector_RotateX(float* vec, float angle) {
     const float s = sinf(angle);
     const float c = cosf(angle);
@@ -115,7 +115,7 @@ void Vector_RotateX(float* vec, float angle) {
     vec[2] = z * c + y * s;
 }
 
-/** Rotates a vector about the y axis. @ 0x8223AB70 | size: 0x6C (was RotateAxisYZ) */
+/** Rotates a vector about the y axis. @ 0x8223AB70 | size: 0x6C */
 void Vector_RotateY(float* vec, float angle) {
     const float s = sinf(angle);
     const float c = cosf(angle);
@@ -125,7 +125,7 @@ void Vector_RotateY(float* vec, float angle) {
 }
 
 /**
- * Matrix_GetEulers @ 0x820D0658 | size: 0xE8 (was DecomposeMatrixToEuler)
+ * Matrix_GetEulers @ 0x820D0658 | size: 0xE8
  * Angles about x, y and z of an orthonormalised copy of `matrix`.
  */
 void Matrix_GetEulers(const phMat44* matrix, float* outAngles) {
@@ -142,7 +142,7 @@ void Matrix_GetEulers(const phMat44* matrix, float* outAngles) {
 }
 
 /**
- * Vector2_ApplyDeadZone @ 0x82199048 | size: 0xB8 (was NormalizeVector2D)
+ * Vector2_ApplyDeadZone @ 0x82199048 | size: 0xB8
  * Rescales the ring 0.75 .. 1 to 0 .. 1. Returns false, with a zero output,
  * inside the dead zone.
  */
@@ -167,7 +167,7 @@ extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 
 /**
  * 1 or -1: the sign of `value` if the camera is on the side of positive z, else
- * the opposite sign. Zero gives -1. @ 0x8216BB88 | size: 0x5C (was CheckValueSign)
+ * the opposite sign. Zero gives -1. @ 0x8216BB88 | size: 0x5C
  */
 int Value_GetSide(const float* value) {
     const bool isCameraPosZ = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isCameraPosZ;
@@ -175,7 +175,7 @@ int Value_GetSide(const float* value) {
 }
 
 /**
- * The same, but 0 within 0.4 of the width of the table. @ 0x8216BAF0 | size: 0x98 (was CheckScaledValueSign)
+ * The same, but 0 within 0.4 of the width of the table. @ 0x8216BAF0 | size: 0x98
  */
 int Value_GetSideWithMargin(const float* value) {
     const float limit = g_pTableDims->m_extentX * 0.4f;    // @ 0x825C9A40
@@ -190,7 +190,7 @@ int Value_GetSideWithMargin(const float* value) {
 }
 
 /**
- * @ 0x820D9730 | size: 0xB0 (was phBoundCapsule_InitFromTemplate)
+ * @ 0x820D9730 | size: 0xB0
  *
  * Matrix at the target of a pcrSwingSolver, turned half way round y unless
  * its player stands on the side of positive z.

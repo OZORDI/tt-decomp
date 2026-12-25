@@ -54,7 +54,7 @@ inline void AddAngularImpulse(const phJoint3Dof& joint, const phVec4& impulse) {
 // ── Set-up ──────────────────────────────────────────────────────────────────
 
 /**
- * phJoint3Dof::SetFrames @ 0x82251388 | size: 0x28C (was phJoint_1388)
+ * phJoint3Dof::SetFrames @ 0x82251388 | size: 0x28C
  * Joins two links at a world point, with the joint axes given in world space.
  */
 void phJoint3Dof::SetFrames(const phVec4* point, const phVec4* third, const phVec4* first, const phVec4* second,
@@ -87,7 +87,7 @@ void phJoint3Dof::SetFramesAndLimits(const phVec4* point, const phVec4* third, p
 }
 
 /**
- * phJoint3Dof::SetAxis @ 0x82251200 | size: 0x64 | slot 13 (was SetLimitAtIndex)
+ * phJoint3Dof::SetAxis @ 0x82251200 | size: 0x64 | slot 13
  * As SetFrames with only the third axis given.
  */
 void phJoint3Dof::SetAxis(const phVec4* point, const phVec4* axis, phArticulatedLink* parent,
@@ -105,7 +105,7 @@ void phJoint3Dof::SetLimits(float swingLimit, float twistLimit) {
     m_hasTwistLimit = twistLimit != kNoLimit;
 }
 
-/** phJoint3Dof::ClearMotions @ 0x82255340 | size: 0x74 | slot 17 (was ComputeJacobian) */
+/** phJoint3Dof::ClearMotions @ 0x82255340 | size: 0x74 | slot 17 */
 void phJoint3Dof::ClearMotions() {
     m_swingSpeed = 0.0f;
     m_twistSpeed = 0.0f;
@@ -134,7 +134,7 @@ void phJoint3Dof::GetWorldAnchor(phVec4* out) const {
 }
 
 /**
- * phJoint3Dof::UpdateAxes @ 0x82251618 | size: 0x2A4 (was phJoint_PreSyncState)
+ * phJoint3Dof::UpdateAxes @ 0x82251618 | size: 0x2A4
  * Recomputes the world frame, the swing angle and the three axes. Returns the angle.
  */
 float phJoint3Dof::UpdateAxes() {

@@ -6,6 +6,7 @@
  * in the string table and a default font is set, which never happens.
  */
 
+#include "rage/debug_log.h"
 #include "rage/font_tex.hpp"
 
 #include <cstdio>
@@ -15,8 +16,6 @@
 #include "rage/const_string.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 namespace rage {
 

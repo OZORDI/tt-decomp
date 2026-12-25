@@ -3,11 +3,11 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/timer.hpp"
 
 #include "rage/time_manager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);
 void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
 
 namespace {
