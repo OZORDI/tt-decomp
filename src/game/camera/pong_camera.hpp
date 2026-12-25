@@ -98,7 +98,7 @@ public:
     virtual void ApplyToViewport();                       // [10] @ 0x8216CD88
 
     /** Changes the camera. Returns true if the view moves to it instead of cutting. @ 0x8216CB58 */
-    bool SetCamera(camBaseCS* pCamera, const Callback& callback);
+    bool SetCamera(camBaseCS* pCamera, Transition transition, float transitionTime, Callback callback);
 
     /** Shows a camera at once. Expanded inline in the original. */
     void CutTo(camBaseCS* pCamera);

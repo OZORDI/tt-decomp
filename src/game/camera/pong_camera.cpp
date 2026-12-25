@@ -166,7 +166,7 @@ void pongCameraMgr::Initialize() {
     m_pCameras[kCharacterCamera] = new charViewCS;
 
     m_currentCamera = kMatchCamera;
-    m_pView->SetCamera(m_pCameras[kMatchCamera], camViewCS::Callback{});
+    m_pView->SetCamera(m_pCameras[kMatchCamera], camViewCS::kRequested, 0.8f, camViewCS::Callback{});
     m_pCameras[kMatchCamera]->m_matrix = g_identityMatrix;
     m_pCameras[kCharacterCamera]->m_matrix = g_identityMatrix;
     GetActiveCamera()->m_pMatrix = &m_pView->m_pCamera->m_matrix;
@@ -478,11 +478,13 @@ void camViewCS::ApplyToViewport() {
  * With a blend camera the view moves to the new camera, unless it shows none yet or
  * shows that camera already. During a move the new camera has to wait for the end of
  * it, or the move turns round if it goes back to where it came from.
+ *
+ * The only caller asks for kRequested and 0.8 s; the original has both as constants in here.
  */
-bool camViewCS::SetCamera(camBaseCS* pCamera, const Callback& callback) {
+bool camViewCS::SetCamera(camBaseCS* pCamera, Transition transition, float transitionTime, Callback callback) {
     m_callback = callback;
-    m_transitionTime = 0.8f;
-    m_transition = kRequested;
+    m_transitionTime = transitionTime;
+    m_transition = transition;
 
     camBlendCamera* const pBlend = m_pBlendCamera;
     if (pCamera == m_pCamera || pBlend == nullptr) {
