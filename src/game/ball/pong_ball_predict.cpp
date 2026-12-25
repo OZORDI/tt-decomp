@@ -19,6 +19,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "graphics/draw_frames.h"
 
@@ -58,10 +59,6 @@ float BallRadius() {
 /** Path 0 or 1 of the prediction manager. */
 gdBallPredictData* Path(int32_t queue) {
     return g_pBallPredictManager->m_pPaths[queue];
-}
-
-float Dot(const vec3& a, const vec3& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
 /** Velocities of the ball's collider. False if the ball is not active in the physics. */
@@ -280,11 +277,11 @@ gdBallPredictSample* gdBallPredictData::FindNearestToPlane(const vec3* point, co
         const gdBallPredictSample& sample = ring.At(i);
         if (onlyHittable && !sample.IsHittable())
             continue;
-        if (!(sample.m_time > 0.0f) || Dot(sample.m_velocity, *normal) >= 0.0f)
+        if (!(sample.m_time > 0.0f) || rage::DotProduct3(sample.m_velocity, *normal) >= 0.0f)
             continue;
         const vec3 offset = { sample.m_position.x - point->x, sample.m_position.y - point->y,
                               sample.m_position.z - point->z };
-        const float distance = std::fabs(Dot(offset, *normal));
+        const float distance = std::fabs(rage::DotProduct3(offset, *normal));
         if (*outIndex >= 0 && !(nearest > distance))
             continue;
         *outIndex = i;
@@ -313,7 +310,7 @@ gdBallPredictSample* gdBallPredictData::FindNearestHittableSample(const gdBallPr
         const vec3& position = ring.At(i).m_position;
         const vec3 offset = { position.x - sample->m_position.x, position.y - sample->m_position.y,
                               position.z - sample->m_position.z };
-        const float distanceSquared = Dot(offset, offset);
+        const float distanceSquared = rage::DotProduct3(offset, offset);
         if (i == first || distanceSquared < smallest) {
             smallest = distanceSquared;
             nearest = i;

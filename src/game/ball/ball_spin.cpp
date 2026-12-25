@@ -24,6 +24,7 @@
 #include "physics/ph_spatial_math.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/dat_parser.hpp"
+#include "rage/math/dot_product.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
@@ -73,10 +74,6 @@ float FullSpin() {
     const pongBallHitData* const shot = ShotEntry(g_currentInputSlot);
     const bool isServe = (shot->m_flags & pongBallHitData::kFlagServe) != 0;
     return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinDirection(), shot->m_swingType, isServe) * kFullTurn;
-}
-
-float Dot(const vec3& a, const vec3& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
 phMat44* AsMatrix(vec3* rows) {
@@ -309,7 +306,7 @@ void fxBallSpinTex::Update() {
         return;
 
     vec3 spin = BallPrediction()->m_initialAngularVelocity;
-    if (!(Dot(spin, spin) < kTooLargeSq))
+    if (!(rage::DotProduct3(spin, spin) < kTooLargeSq))
         rage_DebugLog("fxBallSpinLines::Update() - initialAngVel is bad");
     if (m_pData->m_minTopspin > 0.1f && !m_pData->m_axisSpin) {
         if (spin.y > 0.0f)
@@ -319,7 +316,7 @@ void fxBallSpinTex::Update() {
     }
     spin.x = -spin.x;
     spin.y = -spin.y;
-    const float spinSq = Dot(spin, spin);
+    const float spinSq = rage::DotProduct3(spin, spin);
     m_spinAmount = spinSq / (fullSpin * fullSpin);
     if (m_spinAmount > 1.0f)
         m_spinAmount = 1.0f;
@@ -333,9 +330,9 @@ void fxBallSpinTex::Update() {
         const vec3 ballPosition = ball->Position();
         const vec3 position = {spin.x + ballPosition.x, spin.y + ballPosition.y, spin.z + ballPosition.z,
                                spin.w + ballPosition.w};
-        if (!(Dot(ballPosition, ballPosition) < kTooLargeSq))
+        if (!(rage::DotProduct3(ballPosition, ballPosition) < kTooLargeSq))
             rage_DebugLog("fxBallSpinLines::Update() - ballPos is bad");
-        if (!(Dot(position, position) < kTooLargeSq))
+        if (!(rage::DotProduct3(position, position) < kTooLargeSq))
             rage_DebugLog("fxBallSpinLines::Update() - pos is bad");
 
         vec3 (&orbit)[4] = m_orbitMatrices[g_phFrameIndex];
@@ -343,7 +340,7 @@ void fxBallSpinTex::Update() {
         alignas(16) const vec3 direction = {position.x - orbit[3].x, position.y - orbit[3].y, position.z - orbit[3].z,
                                             position.w - orbit[3].w};
         Matrix_LookAlong(&orbit[0].x, &direction.x, kWorldUp);
-        if (!(Dot(orbit[2], orbit[2]) < 1.5f))    // @ 0x825C9C8C
+        if (!(rage::DotProduct3(orbit[2], orbit[2]) < 1.5f))    // @ 0x825C9C8C
             rage_DebugLog("fxBallSpinLines::Update() - m_OrbitMtx.c is bad");
 
         // Backwards if there is more sidespin than backspin.

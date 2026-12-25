@@ -8,6 +8,8 @@
 
 #include "pong_ball_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/normalize.hpp"
 #include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
@@ -25,7 +27,7 @@ constexpr float kPerStep       = 0.032258064f;  // 1 / 31
 constexpr float kServeSpeed    = 5.0f;          // where the search for the speed begins
 
 float LengthSquared(const vec3& v) {
-    return v.x * v.x + v.y * v.y + v.z * v.z;
+    return rage::DotProduct3(v, v);
 }
 float InverseLength(const vec3& v) {
     return rage::RefinedInverseRoot(LengthSquared(v));
@@ -118,11 +120,8 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
         return true;
 
     const vec3  flat = { outVelocity->x, 0.0f, outVelocity->z, outVelocity->w };
-    const float flatScale = InverseLength(flat);
-    const float scale     = InverseLength(*outVelocity);
-    const float pitch = static_cast<float>(acos(flat.x * flatScale * (outVelocity->x * scale)
-                                              + flat.y * flatScale * (outVelocity->y * scale)
-                                              + flat.z * flatScale * (outVelocity->z * scale)));
+    const float pitch = static_cast<float>(acos(rage::DotProduct3(rage::NormalizeAsVectorUnit(flat),
+                                                                  rage::NormalizeAsVectorUnit(*outVelocity))));
     alignas(16) pongPitchSweep up;
     up.m_from = pitch;
     up.m_to   = m_hit.m_maxPitch;

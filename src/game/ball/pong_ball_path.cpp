@@ -21,6 +21,9 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/table_dims.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/normalize.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/sys_param.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/event_targets.hpp"
@@ -71,9 +74,6 @@ pongBallInstance* CastBall() {
     return dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(Ball()));
 }
 
-float Dot(const vec3& a, const vec3& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
 vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
     return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a.w + b.w * scale };
 }
@@ -84,13 +84,12 @@ float InverseLength(float squared) {
     return squared == 0.0f ? 0.0f : 1.0f / sqrtf(squared);
 }
 float Length(const vec3& v) {
-    const float squared = Dot(v, v);
-    return squared * InverseLength(squared);
+    return rage::RefinedLength(rage::DotProduct3(v, v));
 }
 
 /** Turns the table's normal at its edge up or down by some degrees. */
 void BendNormal(vec3* normal, float degrees) {
-    const float flatSquared = normal->z * normal->z + normal->x * normal->x;
+    const float flatSquared = __builtin_fmaf(normal->z, normal->z, normal->x * normal->x);
     if (!(std::fabs(degrees) > kTinyNumber) || !(flatSquared > kTinyNumber))
         return;
     const float angle = static_cast<float>(acos(normal->y)) + degrees * 0.017453292f;
@@ -99,7 +98,7 @@ void BendNormal(vec3* normal, float degrees) {
     const float scale = static_cast<float>(sin(angle)) * InverseLength(flatSquared);
     bent.x *= scale;
     bent.z *= scale;
-    *normal = Scaled(bent, InverseLength(Dot(bent, bent)));
+    *normal = rage::NormalizeAsVectorUnit(bent);
 }
 
 /** The numbers of a strange contact with the net. The original asks to send them to a colleague. */
@@ -172,14 +171,14 @@ void ballPredict_Step(gdBallPredictSample* sample, int32_t queue) {
     vec3& hitNormal = reinterpret_cast<vec3&>(hit.m_normal);
 
     // The test starts a little before the last position.
-    const float waySquared = Dot(way, way);
+    const float waySquared = rage::DotProduct3(way, way);
     float length = 0.0f;
     if (waySquared > kTinyLength) {
         const float exact = sqrtf(waySquared);
         length = exact + kProbeMargin;
         way = Scaled(way, length / exact);
     } else {
-        const float speedSquared = Dot(velocity, velocity);
+        const float speedSquared = rage::DotProduct3(velocity, velocity);
         if (speedSquared > kTinyLength) {
             length = kProbeMargin;
             way = Scaled(velocity, InverseLength(speedSquared) * kProbeMargin);
@@ -280,11 +279,11 @@ void gdBallPredictManager_MarkHittable(gdBallPredictManager* state, int32_t /*un
 void ballPredict_SlowStart(const vec3* paddleVelocity, int32_t /*unused*/) {
     gdBallPredictData* const path = CorrectedPath();
     auto& ring = path->m_queue.m_ring;
-    const float paddleSquared = Dot(*paddleVelocity, *paddleVelocity);
+    const float paddleSquared = rage::DotProduct3(*paddleVelocity, *paddleVelocity);
     const vec3& second = ring.At(1).m_velocity;
-    if (paddleSquared < Dot(second, second))
+    if (paddleSquared < rage::DotProduct3(second, second))
         return;
-    const float paddleSpeed = paddleSquared * InverseLength(paddleSquared);
+    const float paddleSpeed = rage::RefinedLength(paddleSquared);
     float lastTime = ring.At(1).m_time;
     for (int32_t i = 2; i < path->m_queue.m_ring.m_count; ++i) {
         const float share = ClampToRange(static_cast<float>(i - 2) * 0.06666667f, 0.0f, 1.0f);
@@ -314,7 +313,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     const float pace = hit->m_gamePace;
     *reinterpret_cast<netBallHitData*>(CorrectedPath()->m_hit + 0x10) = hit->SentData();
     pongBallInstance* const ball = CastBall();
-    if (!(Dot(*spin, *spin) < 1e6f))
+    if (!(rage::DotProduct3(*spin, *spin) < 1e6f))
         rage_DebugLog("ballPredict::ProcessHit() - postHitAngVel is bad");
     ball->m_tableHitFrame[0] = 0;
     ball->m_tableHitFrame[1] = 0;
@@ -428,7 +427,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     CorrectedPath()->GetNextVelocity(&startVelocity, &startSpin);
     pongBallHitData::GetAngularVelocity(&hit->m_spinAxis, &startSpin, hit, false);
     gdBallPredictData* const path = CorrectedPath();
-    if (!(Dot(startSpin, startSpin) < 1e6f))
+    if (!(rage::DotProduct3(startSpin, startSpin) < 1e6f))
         rage_DebugLog("gdBallPredictData::SetInitialBallAngVelocity() - angVelocity is bad");
     path->m_initialAngularVelocity = startSpin;
     path->m_initialVelocity        = startVelocity;

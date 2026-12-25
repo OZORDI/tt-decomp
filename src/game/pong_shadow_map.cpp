@@ -33,6 +33,8 @@
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
 #include "game/data/gd_level_data.hpp"
@@ -438,7 +440,7 @@ void pongShadowMap::UpdateNearestPlayer() {
             const cmMatrix34& matrix = *g_pGameData->m_pPlayerMatrices[player];
             const cmVec4 offset =
                 matrix.m_aRows[3] - pongCameraMgr_GetViewport(g_pCameraMgr)->m_camera.m_aRows[3];
-            distances[player] = std::sqrt(cmDot3(offset, offset));
+            distances[player] = rage::RefinedLength(rage::DotProduct3(offset, offset));
         }
     }
     m_nearestPlayer = distances[1] < distances[0] ? 1 : 0;

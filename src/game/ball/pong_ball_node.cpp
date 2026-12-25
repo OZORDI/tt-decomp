@@ -32,6 +32,7 @@
 #include "game/match/gm_logic.hpp"
 #include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/normalize.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/rage_allocator.h"
 
@@ -78,13 +79,6 @@ pongBallInstance* BallInstance() {
 
 bool IsReplayPlaying() {
     return g_pReplayMgr->m_state == gdReplayMgr::kPlaying;
-}
-
-/** The unused fourth lane keeps the estimate, because the constants of the refinement are 0 there. */
-vec3 NormalizeAsVectorUnit(const vec3& v) {
-    const float squared = rage::DotProduct3(v, v);
-    const float scale   = rage::RefinedInverseRoot(squared);
-    return { v.x * scale, v.y * scale, v.z * scale, v.w * rage::EstimatedInverseRoot(squared) };
 }
 
 void SetSoundPosition(rage::audControl3d& control, const vec3& position) {
@@ -343,10 +337,10 @@ void gmBallNode::Update() {
                                              { 0.0f, 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } } };
         alignas(16) phMat44 way = ball != nullptr ? ball->m_matrix : kIdentity;
         const vec3 kUp = { 0.0f, 1.0f, 0.0f, 0.0f };
-        const vec3 forward = NormalizeAsVectorUnit(
+        const vec3 forward = rage::NormalizeAsVectorUnit(
             { after.x - before.x, after.y - before.y, after.z - before.z, after.w - before.w });
-        const vec3 side = NormalizeAsVectorUnit(rage::CrossProduct(kUp, forward));
-        const vec3 down = NormalizeAsVectorUnit(rage::CrossProduct(side, forward));
+        const vec3 side = rage::NormalizeAsVectorUnit(rage::CrossProduct(kUp, forward));
+        const vec3 down = rage::NormalizeAsVectorUnit(rage::CrossProduct(side, forward));
         way.row[0] = { side.x, side.y, side.z, side.w };
         way.row[1] = { down.x, down.y, down.z, down.w };
         way.row[2] = { forward.x, forward.y, forward.z, forward.w };
@@ -526,7 +520,7 @@ void gmBallNode::SpinMatrix(float time, const vec3* angularVelocity, vec3* matri
     const float scale = m_visualSpinScale * time;
     const vec3  turn  = { angularVelocity->x * scale, angularVelocity->y * scale,
                           angularVelocity->z * scale, angularVelocity->w * scale };
-    const float squared = turn.x * turn.x + turn.y * turn.y + turn.z * turn.z;
+    const float squared = rage::DotProduct3(turn, turn);
     if (!(squared > 1.1754944e-38f))
         return;
     const float angle   = sqrtf(squared);

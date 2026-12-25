@@ -21,6 +21,7 @@
 #include "graphics/grc_font.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
+#include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
@@ -89,7 +90,7 @@ float MatchTime() {
 
 float DistanceSquared(const vec3& a, const vec3& b) {
     const vec3 d = { a.x - b.x, a.y - b.y, a.z - b.z, 0.0f };
-    return d.x * d.x + d.y * d.y + d.z * d.z;
+    return rage::DotProduct3(d, d);
 }
 
 /** How far around the ball's path a zone may look. */
@@ -435,7 +436,7 @@ int SwingBallPath::FindInBox(const vec3* lower, const vec3* upper,
         }
         if (nearestDistance == 0.0f)
             break;
-        const float distance = outside.x * outside.x + outside.y * outside.y + outside.z * outside.z;
+        const float distance = rage::DotProduct3(outside, outside);
         if (nearestDistance < 0.0f || distance < nearestDistance) {
             nearestDistance = distance;
             nearest = i;
@@ -624,12 +625,12 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
  */
 int Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint) {
     constexpr float kEpsilon = 1e-12f;  // @ 0x82079C58
-    const float along = -(path->x * start->x + path->y * start->y + path->z * start->z);
+    const float along = -rage::DotProduct3(*path, *start);
     if (along <= kEpsilon) {
         *outPoint = *start;
         return 1;
     }
-    const float rest = path->x * path->x + path->y * path->y + path->z * path->z - along;
+    const float rest = rage::DotProduct3(*path, *path) - along;
     if (rest <= kEpsilon) {
         *outPoint = { path->x + start->x, path->y + start->y, path->z + start->z,
                       path->w + start->w };

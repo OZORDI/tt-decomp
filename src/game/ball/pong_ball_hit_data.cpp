@@ -12,6 +12,7 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "pong_ball.hpp"
+#include "rage/math/dot_product.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -164,7 +165,7 @@ void pongBallHitData::Reset() {
 
 /** Vector_ClampLength @ 0x821D4EA0 | size: 0xE0 (was pongPlayer_4EA0_g) */
 void Vector_ClampLength(vec3* vector, float minimum, float maximum) {
-    const float lengthSquared = vector->x * vector->x + vector->y * vector->y + vector->z * vector->z;
+    const float lengthSquared = rage::DotProduct3(*vector, *vector);
     float limit;
     if (lengthSquared > maximum * maximum) {
         limit = maximum;
