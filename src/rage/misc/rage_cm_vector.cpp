@@ -32,7 +32,9 @@ static float CrossY(const cmVec4& a, const cmVec4& b) {
 }
 
 static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
+    // All four lanes take the same steps: the first product is rounded, the second is not, and w keeps the rounding error.
+    return {__builtin_fmaf(-a.z, b.y, a.y * b.z), __builtin_fmaf(-a.x, b.z, a.z * b.x),
+            __builtin_fmaf(-a.y, b.x, a.x * b.y), __builtin_fmaf(-a.w, b.w, a.w * b.w)};
 }
 
 static cmVec4 Multiply(const cmVec4& a, const cmVec4& b) {
@@ -253,8 +255,9 @@ void cmRotateZ::EvaluateVector(cmVec4* pOut) {
     const float sine = std::sin(angle);
     const float cosine = std::cos(angle);
     *pOut = v;
-    pOut->x = v.x * cosine - v.y * sine;
-    pOut->y = v.y * cosine + v.x * sine;
+    // Which product is fused shows in the result when the two nearly cancel.
+    pOut->x = __builtin_fmaf(v.x, cosine, -(v.y * sine));
+    pOut->y = __builtin_fmaf(v.y, cosine, v.x * sine);
 }
 
 /** cmLookAtAngles::EvaluateVector @ 0x8227AA40 */
