@@ -23,14 +23,14 @@
 #include "pong_audio_manager.hpp"
 #include "pong_audio_tuning.hpp"
 #include "rage/audio/aud_driver.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "game/data/gd_game_data.hpp"
-#include "game/data/gd_unlock_mgr.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
 extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C
+extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  options
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
 extern int32_t g_lastPointWinner;                 // @ 0x825C76B8  the player who won the last point
 extern pongBallInstance** g_gameBallStatePtr;            // @ 0x8271A2F4  points to a pointer to the ball
@@ -1051,7 +1051,7 @@ void audMsgSink::ReactToPoint() {
     const int32_t winner = m_results.m_hasScored[0] ? 0 : 1;
     const int32_t loser = m_results.m_hasScored[0] ? 1 : 0;
 
-    if (g_cheatStates[CHEAT_VINTAGE_AUDIO].m_bEntered) {
+    if (g_cheatStates[8]) {
         manager.Play2dSound("HUD:PONG_POINT_SCORE", manager.m_pHudGroup, 0, 1.0f, 0.0f);
     }
     if (GetMusic().IsPlaying(kPongMusicRally)) {

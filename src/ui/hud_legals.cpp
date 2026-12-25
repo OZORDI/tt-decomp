@@ -7,9 +7,9 @@
 
 #include "hud_boot_movie.hpp"
 #include "hud_internal.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern sysParam g_noBootMovies;             // @ 0x825CBCAC
 extern int g_legalScreenVersion;            // @ 0x8260652C  "LegalScreen" in versions.xml
 

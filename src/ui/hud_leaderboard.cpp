@@ -14,6 +14,7 @@
 #include "game/data/gd_unlock_internal.hpp"
 #include "game/network/live_leaderboard.hpp"
 #include "hud_internal.hpp"
+#include "rage/debug_log.h"
 #include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 #include "xam/input.h"
@@ -24,7 +25,6 @@ using rage::swfCONTEXT;
 using rage::swfVALUE;
 
 extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 sysParam g_debugBoards("debugboards");                  // @ 0x825D0908
 

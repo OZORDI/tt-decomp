@@ -5,12 +5,12 @@
 
 #include "rage/animation/anim_player.hpp"
 #include "rage/animation/anim_math.hpp"
-#include "rage/time_manager.hpp"
+#include "rage/debug_log.h"
 
 #include <cmath>
 #include <cstring>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0
+extern float g_frameTimer[];  // @ 0x825CAEB8  [2] is the frame time, 1/60 at start
 
 namespace {
 
@@ -129,12 +129,12 @@ bool crAnimPlayer::Play(const AnimClip* clip, bool loop) {
 
 /** crAnimPlayer::GetRateRampStep @ 0x8224D048 | size: 0x18 */
 float crAnimPlayer::GetRateRampStep() const {
-    return m_rampSpeed * g_timeManager.m_frameTime;
+    return m_rampSpeed * g_frameTimer[2];
 }
 
 /** crAnimPlayer::GetPhaseStep @ 0x8224D060 | size: 0x50 */
 float crAnimPlayer::GetPhaseStep() const {
-    return m_rate / FrameSteps(m_clip) * g_timeManager.m_frameTime * kFramesPerSecond;
+    return m_rate / FrameSteps(m_clip) * g_frameTimer[2] * kFramesPerSecond;
 }
 
 /**

@@ -6,12 +6,15 @@
 
 #include "game/network/pong_net_game_access.hpp"
 #include "rage/debug_log.h"
-#include "rage/time_manager.hpp"
+
+extern "C" {
+extern float g_frameTimer[];                  // @ 0x825CAEB8 — [2] = 1/60, [3] = 60
+}
 
 namespace {
 
 float FrameRate() {
-    return g_timeManager.m_frameRate;
+    return g_frameTimer[3];
 }
 
 } // namespace

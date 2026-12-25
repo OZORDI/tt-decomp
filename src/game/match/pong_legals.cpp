@@ -69,7 +69,7 @@ void pongLegalsContext::OnUpdate() {
         }
     }
     if (done > 0) {
-        g_pShell->SetNextState(GAME_STATE_FRONTEND);
+        fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
     }
 }
 
@@ -110,7 +110,7 @@ void pongLegalsState::Init() {
 void pongLegalsState::onEnterState(int previousState) {
     if (previousState != GAME_STATE_LOGOS) {
         rage_DebugLog("entered legals state from invalid state %s (%d)",
-                      m_pMachine->GetStateName(previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         return;
     }
 
@@ -129,7 +129,7 @@ void pongLegalsState::onEnterState(int previousState) {
 void pongLegalsState::onExitState(int nextState) {
     if (nextState != GAME_STATE_FRONTEND) {
         rage_DebugLog("exiting legals state to invalid state %s (%d)",
-                      m_pMachine->GetStateName(nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
     GetContextManager()->Pop();

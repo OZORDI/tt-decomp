@@ -21,7 +21,7 @@ void pongLogosContext::OnReset() {
 /** pongLogosContext::OnUpdate @ 0x82306D58 | size: 0x50 */
 void pongLogosContext::OnUpdate() {
     if (!g_pMovieMgr->IsPlaying()) {
-        m_pState->m_pMachine->SetNextState(GAME_STATE_LEGALS);
+        fsmMachine_SetNextState(m_pState->m_pMachine, GAME_STATE_LEGALS);
     }
 }
 
@@ -59,7 +59,7 @@ void pongLogosState::Init() {
 void pongLogosState::onEnterState(int previousState) {
     if (previousState != GAME_STATE_BOOT) {
         rage_DebugLog("entered logos state from invalid state %s (%d)",
-                      m_pMachine->GetStateName(previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         return;
     }
 
@@ -74,7 +74,7 @@ void pongLogosState::onEnterState(int previousState) {
 void pongLogosState::onExitState(int nextState) {
     if (nextState != GAME_STATE_LEGALS) {
         rage_DebugLog("exiting logos state to invalid state %s (%d)",
-                      m_pMachine->GetStateName(nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
     g_pMovieMgr->Play(MOVIE_NONE, false, false, 0.0f);

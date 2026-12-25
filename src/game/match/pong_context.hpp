@@ -18,10 +18,6 @@
 
 #include <cstdint>
 
-namespace pongnet {
-class StateMachine;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Contexts
 // ─────────────────────────────────────────────────────────────────────────────
@@ -199,7 +195,7 @@ void Message_ReadArguments(const pongMessage* message, const char* format, ...);
 class pongStateBase {
 public:
     virtual ~pongStateBase() {}                     // [0]
-    virtual void Create(pongnet::StateMachine* machine, void* argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
+    virtual void Create(void* machine, void* argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
     virtual void Destroy() { onDestroy(); }         // [2]  @ 0x82222D68
     virtual void Reset() { onReset(); }             // [3]  @ 0x82222D78
     virtual void Update() { onUpdate(); }           // [4]  @ 0x82222D88
@@ -214,7 +210,7 @@ public:
     virtual const char* GetName() const = 0;        // [13]
     virtual void Init() = 0;                        // [14]  creates the context
 
-    pongnet::StateMachine* m_pMachine = nullptr;    // +0x04  that owns the state
+    void* m_pMachine = nullptr;                     // +0x04  state machine that owns the state
 
 protected:
     // Slots 7 and 8 of the screens, which all have a context.

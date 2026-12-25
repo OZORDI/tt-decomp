@@ -68,7 +68,7 @@ void pongDialogContext::OnUpdate() {
     if (m_pHud != nullptr) {
         m_pHud->Update();
         if (m_pHud->PollFinished()) {
-            g_pShell->SetNextState(m_returnState);
+            fsmMachine_SetNextState(g_pShell, m_returnState);
         }
     }
 }
@@ -172,7 +172,7 @@ void pongDialogState::onEnterState(int previousState) {
 
     if (!CanDialogCover(previousState)) {
         rage_DebugLog("Entering dialog state from invalid state %s (%d)",
-                      m_pMachine->GetStateName(previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         return;
     }
 
@@ -195,7 +195,7 @@ void pongDialogState::onExitState(int nextState) {
 
     if (!CanDialogCover(nextState)) {
         rage_DebugLog("Exiting dialog state to invalid state %s (%d)",
-                      m_pMachine->GetStateName(nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
     GetContextManager()->Pop();

@@ -21,7 +21,6 @@
 #include "rage/grmodel/grm_shader.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
-#include "game/data/gd_unlock_mgr.hpp"
 #include "graphics/color.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
@@ -33,6 +32,7 @@ using namespace pongGuest;
 
 extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
+extern uint8_t  g_cheatStates[];                   // @ 0x825C5EC8  the cheats; [0x10] no effects of the ball
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
 
 extern int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
@@ -393,7 +393,7 @@ void fxBallTrail::SaveDrawData() {
     m_isShown[frame] = true;
     alignas(16) vec3 velocity = {};
     alignas(16) vec3 angularVelocity;
-    if (*g_gameBallStatePtr == nullptr || g_cheatStates[CHEAT_NO_BALL_SPIN].m_bEntered) {
+    if (*g_gameBallStatePtr == nullptr || g_cheatStates[0x10]) {
         m_isShown[frame] = false;
         return;
     }

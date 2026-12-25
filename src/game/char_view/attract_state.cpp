@@ -55,7 +55,7 @@ void pongAttractContext::OnUpdate() {
         return;
     }
 
-    m_pOwner->m_pMachine->SetNextState(GAME_STATE_FRONTEND);
+    fsmMachine_SetNextState(m_pOwner->m_pMachine, GAME_STATE_FRONTEND);
     if (m_isButtonPressed) {
         StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
     } else {
@@ -116,7 +116,7 @@ void pongAttractState::onEnterState(int previousState) {
         break;
     default:
         rage_DebugLog("entered attract state from invalid state %s (%d)",
-                      m_pMachine->GetStateName(previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
 }
@@ -135,7 +135,7 @@ void pongAttractState::onExitState(int nextState) {
         break;
     default:
         rage_DebugLog("exiting attract state to invalid state %s (%d)",
-                      m_pMachine->GetStateName(nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }
 }

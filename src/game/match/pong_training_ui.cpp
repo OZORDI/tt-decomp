@@ -57,7 +57,7 @@ void pongTrainingUIContext::OnUpdate() {
             if (g_pControllerContext->IsOverlayVisible()) {
                 g_pControllerContext->Hide();
             }
-            g_pShell->SetNextState(GAME_STATE_GAME);
+            fsmMachine_SetNextState(g_pShell, GAME_STATE_GAME);
         }
     }
 }
@@ -140,7 +140,7 @@ void pongTrainingUIState::onEnterState(int previousState) {
         break;
     default:
         rage_DebugLog("entered training mode UI state from invalid state '%s' (%d)",
-                      m_pMachine->GetStateName(previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
 }
@@ -158,7 +158,7 @@ void pongTrainingUIState::onExitState(int nextState) {
         break;
     default:
         rage_DebugLog("exiting training mode UI state to invalid state '%s' (%d)",
-                      m_pMachine->GetStateName(nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }
 }

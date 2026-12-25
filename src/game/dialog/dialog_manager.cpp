@@ -59,7 +59,7 @@ void dialogManager::EnterDialogState() {
         return;
     }
     if (g_pShell->m_currentState != GAME_STATE_DIALOG && g_pShell->m_requestedState != GAME_STATE_DIALOG) {
-        g_pShell->SetNextState(GAME_STATE_DIALOG);
+        fsmMachine_SetNextState(g_pShell, GAME_STATE_DIALOG);
     }
 }
 

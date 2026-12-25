@@ -85,7 +85,7 @@ void pongPauseContext::OnUpdate() {
     }
     if (m_bDone && !g_pSaveFile->HasWork() && !g_pShellContext->IsOverlayVisible()) {
         m_pHud->Leave();
-        g_pShell->SetNextState(GAME_STATE_GAME);
+        fsmMachine_SetNextState(g_pShell, GAME_STATE_GAME);
     }
 }
 
@@ -174,7 +174,7 @@ void pongPauseState::onEnterState(int previousState) {
     }
     if (previousState != GAME_STATE_GAME) {
         rage_DebugLog("Entering pause state from invalid state %s (%d)",
-                      m_pMachine->GetStateName(previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         return;
     }
 
@@ -206,7 +206,7 @@ void pongPauseState::onExitState(int nextState) {
     }
     if (nextState != GAME_STATE_GAME) {
         rage_DebugLog("Exiting pause state to invalid state %s (%d)",
-                      m_pMachine->GetStateName(nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
 
