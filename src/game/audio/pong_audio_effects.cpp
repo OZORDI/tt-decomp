@@ -118,6 +118,12 @@ int32_t CPeakMeterEffect::Process(void* frameBuffer) {
     return kEffectOk;
 }
 
+/** A product that is rounded by itself, because the original uses it twice. */
+static inline float ScaleRounded(float value, float scale) {
+#pragma clang fp contract(off)
+    return value * scale;
+}
+
 /** Part of Process: stores a stereo mix of 5.1 sound as channels 6 and 7, always in the first history row. */
 void CPeakMeterEffect::DownmixToStereo(const float* samples) {
     const float* left = samples;
@@ -129,7 +135,7 @@ void CPeakMeterEffect::DownmixToStereo(const float* samples) {
     float peak[2] = {0.0f, 0.0f};
     float clipCount[2] = {0.0f, 0.0f};
     for (uint32_t i = 0; i < kEffectBlockSamples; i++) {
-        const float middle = center[i] * 0.75f;
+        const float middle = ScaleRounded(center[i], 0.75f);
         const float mix[2] = {
             (leftRear[i] * 0.5f + left[i]) + middle,
             (rightRear[i] * 0.5f + right[i]) + middle,
@@ -465,7 +471,7 @@ int32_t CCompEffect::SetParameter(uint8_t index, uint32_t, const audEffectParam*
             return kEffectFail;
         }
         m_average = seconds;
-        const float averagedSamples = seconds * kSampleRate;
+        const float averagedSamples = ScaleRounded(seconds, kSampleRate);
         m_averageKeep = averagedSamples - 1.0f;
         m_averageScale = 1.0f / averagedSamples;
         break;
