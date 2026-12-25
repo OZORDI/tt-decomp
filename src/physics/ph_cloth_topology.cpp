@@ -59,8 +59,10 @@ template <class T> inline void Swap(T* elements, int a, int b) {
     elements[b] = first;
 }
 
-inline float Dot3(const phVec4& a, const float* b) {
-    return a.x * b[0] + a.y * b[1] + a.z * b[2];
+/** The height of a point over a polygon, given from one of its corners. */
+inline float HeightOver(const phPolygonLayout& polygon, const phVec4& offset) {
+    const phVec4 normal = {polygon.m_normal[0], polygon.m_normal[1], polygon.m_normal[2], 0.0f};
+    return phDot3(offset, normal);
 }
 
 inline float Larger(float a, float b) {
@@ -122,6 +124,16 @@ inline bool IsNoEdge(const phVerletEdge& edge) {
 // =============================================================================
 // Arrays
 // =============================================================================
+
+/** atArray<uint16_t>::SetCount @ 0x820FFF00 | size: 0x78 */
+static void phUInt16Array_SetCount(phClothArray* array, int count) {
+    SetCount(array, count, sizeof(uint16_t));
+}
+
+/** atArray<int32_t>::SetCount @ 0x8240A250 | size: 0x78 */
+static void phInt32Array_SetCount(phClothArray* array, int count) {
+    SetCount(array, count, sizeof(int32_t));
+}
 
 /** xe_A660 @ 0x8233A660 | size: 0x78 */
 void phIntPairArray_SetCount(phClothArray* array, int count) {
@@ -192,7 +204,7 @@ static int FindNearestPolygon(const phBoundGeometry* bound, const phVec4& point)
             Segment_ClosestToOrigin(reinterpret_cast<const vec3*>(&start), reinterpret_cast<const vec3*>(&direction),
                                     reinterpret_cast<vec3*>(&offset));
             offset = (offset + point) - point;
-            const float distance = sqrtf(phDot3(offset, offset));
+            const float distance = phLengthFromSquare(phDot3(offset, offset));
             if (distance < leastDistance) {
                 leastDistance = distance;
                 nearest = i;
@@ -204,8 +216,7 @@ static int FindNearestPolygon(const phBoundGeometry* bound, const phVec4& point)
     const int neighbor = polygon.m_neighbor[nearestSide];
     if (neighbor != kNoClothIndex) {
         const phVec4 offset = point - corners[polygon.m_vertex[nearestSide]];
-        const float height = Dot3(offset, polygon.m_normal);
-        if (height < Dot3(offset, polygons[neighbor].m_normal)) {
+        if (HeightOver(polygon, offset) < HeightOver(polygons[neighbor], offset)) {
             return neighbor;
         }
     }
@@ -225,11 +236,11 @@ void phClothMesh_FindPolygons(phClothMesh* mesh, const phBoundGeometry* bound, c
         memset(map, 0, sizeof(*map));
         mesh->m_pPolygonOfVertex = phGuestAddress(map);
         phClothArray* const current = reinterpret_cast<phClothArray*>(&map->m_pCurrent);
-        SetCount(current, vertexCount, sizeof(uint16_t));  // @ 0x820FFF00
+        phUInt16Array_SetCount(current, vertexCount);
         for (int i = 0; i < vertexCount; i++) {
             Elements<uint16_t>(*current)[i] = 0;
         }
-        SetCount(reinterpret_cast<phClothArray*>(&map->m_pStart), vertexCount, sizeof(int32_t));  // @ 0x8240A250
+        phInt32Array_SetCount(reinterpret_cast<phClothArray*>(&map->m_pStart), vertexCount);
     }
     for (int i = 0; i < vertexCount; i++) {
         const phVec4 point = phUnrotate(*matrix, Elements<phVec4>(mesh->m_positions)[i] - matrix->row[3]);
