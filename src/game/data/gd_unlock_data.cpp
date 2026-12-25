@@ -217,7 +217,7 @@ bool gdUnlockItemData::IsType(uint32_t typeId) const {
 /** gdUnlockItemData::AddValues @ 0x8221C3C8 | size: 0x100 */
 void gdUnlockItemData::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "NumRequired", &m_requiredRuleCount, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "NumRequired", &m_numRequired, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "DialogID", &m_dialogId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "AchievementID", &m_achievementId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "GamerPictureID", &m_gamerPictureId, &g_xmlType_Int, 0);
@@ -365,7 +365,7 @@ void gdUnlockDataMgr::LoadGroups() {
         }
         gdUnlockGroupData* const group = static_cast<gdUnlockGroupData*>(node);
         const int type = group->m_type;
-        if (type < 0 || type >= UNLOCK_GROUP_COUNT) {
+        if (type < 0 || type >= GROUP_COUNT) {
             rage_DebugLog("invalid unlock group id[ %d ]", type);
         }
         if (m_groups[type] == nullptr) {

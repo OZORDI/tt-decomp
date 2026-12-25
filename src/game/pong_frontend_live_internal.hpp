@@ -93,10 +93,10 @@ inline pongLiveManager::Gamer* GetMember(int number) {
 }
 
 inline bool IsExhibition() {
-    return g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION;
+    return g_pGameData->m_gameType == gdGameData::GAME_NET_EXHIBITION;
 }
 inline bool IsTournament() {
-    return g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT;
+    return g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT;
 }
 
 /** Picks the users who have to be allowed to play online: all of them, or the one who uses the menus. */

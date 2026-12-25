@@ -110,11 +110,11 @@ fxCloth::fxCloth(const rage::ResourceMap& map)
     m_simulation->m_pInst = 0;
     if (PARAM_fastcloth.IsSet()) {
         rage_DebugLog("fxCloth::CreateClothSim() originally:  m_nIterations = %d, m_nIterationsPerCollision = %d",
-                      m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
-        m_simulation->m_iterations = 12;
-        m_simulation->m_iterationsPerCollision = 3;
+                      m_simulation->m_nIterations, m_simulation->m_nIterationsPerCollision);
+        m_simulation->m_nIterations = 12;
+        m_simulation->m_nIterationsPerCollision = 3;
         rage_DebugLog("fxCloth::CreateClothSim() changed to: m_nIterations = %d, m_nIterationsPerCollision = %d",
-                      m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
+                      m_simulation->m_nIterations, m_simulation->m_nIterationsPerCollision);
     }
 }
 
@@ -161,7 +161,7 @@ void fxCloth::StartThread(int player, bool isSecond) {
     m_startEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
     m_doneEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
     m_thread = static_cast<int32_t>(
-        rage_RegisterThread(&fxCloth::RunThread, this, 0x50000, 9, "ClothThreadFunc", 1, processor));
+        rage_RegisterThread(&fxCloth::ClothThreadFunc, this, 0x50000, 9, "ClothThreadFunc", 1, processor));
 }
 
 /** fxCloth::StopThread @ 0x820FB320 | size: 0xA8. Waits until the thread has ended. */
@@ -181,11 +181,11 @@ void fxCloth::StopThread() {
 }
 
 /**
- * fxCloth::RunThread @ 0x820FAE38 | size: 0xF0
+ * fxCloth::ClothThreadFunc @ 0x820FAE38 | size: 0xF0; name from its thread
  *
  * One step each time m_startEvent is set, until m_stopEvent is set as well.
  */
-void fxCloth::RunThread(void* parameter) {
+void fxCloth::ClothThreadFunc(void* parameter) {
     fxCloth* const cloth = static_cast<fxCloth*>(parameter);
     for (;;) {
         while (sysThread_WaitTimeout(cloth->m_startEvent, kWaitForever) != 0) {

@@ -206,12 +206,12 @@ void operator delete(void* memory, std::size_t /*size*/) noexcept {
 }
 
 /**
- * rage_LoadResource @ 0x820F9380 | size: 0x16C
+ * rage_LoadBuild @ 0x820F9380 | size: 0x16C; the name LoadBuild is from its debug text
  *
  * At the end the original writes the data from the cache to memory, for the
  * graphics chip.
  */
-void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint32_t* size) {
+void* rage_LoadBuild(const char* name, int32_t version, uint32_t* base, uint32_t* size) {
     fiStream* const stream = fiStream_OpenAll(&g_assetManager, name, g_resourceExtension, 0, true);
     if (stream == nullptr) {
         return nullptr;
@@ -243,8 +243,8 @@ void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint3
     return block + sizeof(header);
 }
 
-/** rage_ReloadResource @ 0x820F9208 | size: 0x174 — see rage_LoadResource. */
-void* rage_ReloadResource(void* buffer, int32_t bufferSize, const char* name, int32_t version,
+/** rage_ReloadBuild @ 0x820F9208 | size: 0x174 — see rage_LoadBuild; the name ReloadBuild is from its debug text. */
+void* rage_ReloadBuild(void* buffer, int32_t bufferSize, const char* name, int32_t version,
                           uint32_t* base, uint32_t* size) {
     fiStream* const stream = fiStream_OpenAll(&g_assetManager, name, g_resourceExtension, 0, true);
     if (stream == nullptr) {
