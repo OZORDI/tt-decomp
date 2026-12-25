@@ -20,6 +20,7 @@ import numpy as np
 
 from . import rules
 from .layout import Layouts, describe
+from .texture import NAMES, Texture
 
 BASES = {"u8": ["base", "uint", 1], "u16": ["base", "uint", 2], "i16": ["base", "int", 2], "u32": ["base", "uint", 4],
          "i32": ["base", "int", 4], "f32": ["base", "float", 4]}
@@ -44,6 +45,7 @@ class Resource:
             raise ValueError("not a resource file")
         if self.size != len(self.data):
             raise ValueError(f"the header says {self.size} bytes, the file has {len(self.data)}")
+        self.links = {}
         self.regions, self.problems, self.outside, self.blobs = {}, Counter(), Counter(), []
         self._queue = []
         self._flat = {}
@@ -51,6 +53,26 @@ class Resource:
         while self._queue:
             self._visit(self._queue.pop())
         self.sorted = sorted(self.regions.values(), key=lambda r: (r.address, -r.size))
+
+    def unknown(self):
+        """Pieces of the file that nothing led to, without the 0xCD that the tool's memory was filled with: [(address, size)]"""
+        used = np.frombuffer(self.data, np.uint8) == 0xCD
+        used[:0x20] = True
+
+        def mark(address, size):
+            used[address - self.base:address - self.base + size] = True
+        for region in self.sorted:
+            mark(region.address, region.size)
+        for kind, address, size, o in self.blobs:
+            if kind != "texture":
+                mark(address, size)
+                continue
+            t = Texture(texture_words(o))
+            for level, face, at, w, h, x, y in t.console():
+                if level <= t.packed_level:
+                    mark(at, (w * h * t.block + 4095) // 4096 * 4096)
+        edges = np.flatnonzero(np.diff(np.concatenate([[1], used.astype(np.int8), [1]])))
+        return [(self.base + int(a), int(b - a)) for a, b in edges.reshape(-1, 2) if any(self.data[a:b])]
 
     # ── Reading ──────────────────────────────────────────────────────────────────────────────────
 
@@ -119,6 +141,8 @@ class Resource:
                     return
                 kind = ["class", actual]
             size = self.layouts.size(kind) * count
+            if kind[0] == "class" and kind[1] in rules.SIZES:
+                size = rules.SIZES[kind[1]]                     # one object, never an array
         if address + size > self.base + self.size or count < 0:
             self.problems[f"{user}: {count} x {describe(kind)} do not fit into the file"] += 1
             return
@@ -142,6 +166,7 @@ class Resource:
         if kind[0] == "pointer":
             target = self.value(address, kind)
             to = kind[1]
+            self.links[address] = target
             if to is None:
                 if target:
                     self.problems[f"{user} is a pointer to nothing known"] += 1
@@ -181,6 +206,7 @@ class Resource:
                 continue
             if owner.startswith("atArray<") and field == "m_data":
                 count = self.members(address, name)["m_count"]
+                self.links[address + offset] = self.value(address + offset, kind)
                 self.add(self.value(address + offset, kind), kind[1], count, user)
             elif rule is None:
                 if kind[0] == "base" and re.match(r"m_p[A-Z]", field) and kind[2] == 4 and self.value(address + offset, kind):
@@ -192,13 +218,23 @@ class Resource:
             elif rule != "none":
                 if numbers is None:
                     numbers = self.members(address, name)
+                if kind[0] == "array":
+                    self.problems[f"{user}: a rule for an array of pointers"] += 1
+                    continue
+                self.links[address + offset] = self.value(address + offset, kind)
                 self.follow(self.value(address + offset, kind), rule, numbers, user)
+            elif kind[0] == "base":
+                self.links[address + offset] = 0
 
     def follow(self, target, rule, numbers, user):
         if target == 0:
             return
         kind, count = parse(rule, numbers)
         self.add(target, kind, count, user)
+
+
+def texture_words(o):
+    return [o[k] for k in ("m_format0", "m_address", "m_sizes", "m_swizzle", "m_levels", "m_mipAddress")]
 
 
 def parse(rule, numbers):
@@ -210,10 +246,6 @@ def parse(rule, numbers):
     if star:
         kind = ["pointer", kind, 4]
     return kind, int(eval(count, {}, numbers)) if count else 1
-
-
-def _buffer(resource, address, name, extra):
-    resource.blobs.append((name, address, extra))
 
 
 def _vertex_buffer(resource, address):
@@ -245,6 +277,7 @@ def _cell(resource, address):
         if count not in (4, 8):
             resource.problems[f"phPolytreeCell with {count} children"] += 1
             return True
+        resource.links[address] = word
         resource.add(word - 4, BASES["u32"], 1, "phPolytreeCell.count")
         resource.add(word, ["class", "phPolytreeCell"], count, "phPolytreeCell.m_pChildren")
     return True
@@ -252,6 +285,10 @@ def _cell(resource, address):
 
 def _shader_var(resource, address):
     o = resource.members(address, "grmShaderVar")
+    for field, offset in (("m_pName", 0x10), ("m_pNext", 0x18)):
+        resource.links[address + offset] = o[field]
+    if o["m_type"] in (6, 8, 9):
+        resource.links[address] = resource.value(address, BASES["u32"])
     if o["m_pName"]:
         resource.add(o["m_pName"], TEXT, 1, "grmShaderVar.m_pName")
     if o["m_pNext"]:
@@ -276,28 +313,22 @@ def main():
         if wanted not in name or not name.endswith(".xeck"):
             continue
         r = Resource(a.read(entry), layouts, root)
-        used = np.zeros(r.size, bool)
-        used[:0x20] = True
-        kinds = Counter()
+        kinds, blobs, shapes = Counter(), Counter(), Counter()
         for region in r.sorted:
-            used[region.address - r.base:region.address - r.base + region.size] = True
             kinds[describe(region.kind) if region.kind[0] != "text" else "text"] += region.count
-        objects = int(used.sum())
-        blobs = Counter()
-        shapes = Counter()
         for kind, address, size, o in r.blobs:
             blobs[kind] += 1
             if kind == "texture":
-                f, w1, w2, w3, w4, w5 = (o[k] for k in ("m_format0", "m_address", "m_sizes", "m_swizzle", "m_levels", "m_mipAddress"))
-                shapes["format %d endian %d tiled %d dim %d %dx%d levels %d swizzle %o" % (
-                    w1 & 63, w1 >> 6 & 3, f >> 31, w5 >> 9 & 3, (w2 & 8191) + 1, (w2 >> 13 & 8191) + 1, (w4 >> 6 & 15) + 1, w3 >> 1 & 4095)] += 1
-            if size and r.base <= address < r.base + r.size:
-                used[address - r.base:address - r.base + size] = True
-                blobs[kind + " bytes"] += size
-        print(f"{name}: version 0x{r.version:X}, {r.size} bytes; objects {objects}, blobs {dict(blobs)}, reached {int(used.sum())}")
+                t = Texture(texture_words(o))
+                shapes[f"{NAMES.get(t.format, t.format)} {t.width}x{t.height}{' cube' if t.faces == 6 else ''}"] += 1
+        unknown = r.unknown()
+        print(f"{name}: version 0x{r.version:X}, {r.size} bytes; {dict(blobs)}; {sum(n for _, n in unknown)} bytes in "
+              f"{len(unknown)} pieces that nothing leads to")
         print(" ", ", ".join(f"{k} {n}" for k, n in kinds.most_common(60)))
-        for text, n in shapes.most_common(30):
-            print(f"  {n:4} {text}")
+        print(" ", ", ".join(f"{k} x{n}" for k, n in shapes.most_common(12)))
+        for address, size in sorted(unknown, key=lambda u: -u[1])[:12]:
+            before = [g for g in r.sorted if g.address < address][-1:]
+            print(f"  UNKNOWN 0x{address:08X} {size:8} {r.data[address - r.base:address - r.base + 24].hex()} after {before}")
         for text, n in r.problems.most_common(40):
             print(f"  PROBLEM {n:6} {text}")
         for text, n in r.outside.most_common(20):

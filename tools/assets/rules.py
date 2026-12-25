@@ -17,7 +17,7 @@ POINTERS = {
     # sgPhysicalObject and what it has: 0x8227DB78 (phDemoObject), 0x82243DA0 (archetype)
     "sgPhysicalObject": {"m_pInstance": "rage::phInst", "m_pArchetype": "rage::phArchetype", "m_pObject": "phDemoObject"},
     "phDemoObject": {"m_pInstance": "rage::phInst", "m_pDrawable": "pongDrawable", "m_pTextureDictionary": "grcTextureDictionary",
-                     "m_pMatrixOverride": "none", "m_pCloth": "none", "m_pFrameMatrices": "f32[16 * 4]"},
+                     "m_pMatrixOverride": "none", "m_pCloth": "none", "m_pFrameMatrices": "phMat44[2]"},
     "rage::phInst": {"m_pArchetype": "rage::phArchetype"},
     "rage::phArchetype": {"m_pName": "text", "m_pBound": "rage::phBound"},
     # Bounds: 0x822AFFD8, 0x82291310, 0x82290E50, 0x8229D5D0, 0x822A2668
@@ -48,7 +48,6 @@ POINTERS = {
     "grmEdgeModel": {"m_pPackets": "grmEdgeModel::Packet[m_packetCount]"},
     "grmEdgeModel::Packet": {"m_pVertices": "grmEdgeModel::Vertex[m_vertexCount]",
                              "m_pTriangles": "grmEdgeModel::Triangle[m_triangleCount]", "m_pEdges": "grmEdgeModel::Edge[m_edgeCount]"},
-    "grmShaderVar": {"m_pRows": "f32[16]"},
     # Shaders: 0x820F05F8, 0x820F6210, 0x820F3010
     "grcEffect": {"m_pEffect": "none", "m_pName": "none"},
     "grmShader": {"m_pNext": "none"},
@@ -60,6 +59,10 @@ POINTERS = {
     "AnimSkeletonData": {"m_bones": "AnimBone[m_boneCount]", "m_parentIndices": "i32[m_boneCount]",
                          "m_jointFrames": "f32[16 * m_boneCount]", "m_boneIds": "AnimBoneId[m_boneIdCount]"},
 }
+
+# Objects that are shorter in a file than their class: a texture is a D3DResource without what only surfaces have. Textures
+# in the files are 0x30 bytes apart, and the library code 0x82357E68 reads up to +0x27.
+SIZES = {"D3DResource": 0x28}
 
 # The class that an object really has: a number in it, and the class for each number.
 _BOUNDS = {0: "Sphere", 1: "Capsule", 2: "Box", 3: "Geometry", 4: "Octree", 5: "Quadtree", 6: "OTGrid", 7: "Ribbon", 8: "Surface",
@@ -73,10 +76,4 @@ CLASSES = {
     "grmModel": ("0", {0: "grmModelGeom"}),                                                           # 0x820F4CF0
     "grmShader": ("m_flags >> 10", {0: "grmShaderBasic", 2: "grmShaderFx"}),                          # 0x820F7190
     "AnimChannel": ("m_type", {k: "AnimChannel" + v for k, v in _CHANNELS.items()}),                  # 0x82245278
-}
-
-# Members of a union, chosen by the object that holds it: class -> function(members) -> names of the members to convert.
-UNIONS = {
-    # 0x820F6210: the type is a grcEffect::VarType, 6 = texture, 8 and 9 = matrices
-    "grmShaderVar": lambda o: ["m_pTexture"] if o["m_type"] == 6 else ["m_pRows"] if o["m_type"] in (8, 9) else ["m_floats"],
 }
