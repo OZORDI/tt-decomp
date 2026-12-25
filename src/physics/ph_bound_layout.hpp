@@ -15,7 +15,9 @@
 #include <string.h>
 
 #include "platform/host_address.h"
+#include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #define PH_CHECK_OFFSET(type, member, offset) \
     static_assert(offsetof(type, member) == (offset), #type "::" #member)
@@ -65,19 +67,9 @@ inline phVec4 operator-(const phVec4& v) {
     return {-v.x, -v.y, -v.z, -v.w};
 }
 
-/**
- * a * b rounded by itself. The build joins a * b + c into one operation, as the original's compiler did; where the
- * original rounds the product first, because it needs it twice or in another function, that would be wrong.
- */
+/** a * b rounded by itself, where the original does not join it with a sum. */
 inline float phProduct(float a, float b) {
-    float product = a * b;
-    // Without the empty instruction the compiler joins the product with a sum in the caller, pragma or not.
-#if defined(__aarch64__)
-    __asm__("" : "+w"(product));
-#else
-    __asm__("" : "+f"(product));
-#endif
-    return product;
+    return rage::RoundedProduct(a, b);
 }
 
 inline phVec4 operator*(const phVec4& v, float s) {
@@ -118,8 +110,7 @@ inline phVec4 phSubtractScaled(const phVec4& base, const phVec4& v, float s) {
 
 /** The vector unit rounds the sum of the three products only once. */
 inline float phDot3(const phVec4& a, const phVec4& b) {
-    return static_cast<float>(static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y +
-                              static_cast<double>(a.z) * b.z);
+    return rage::DotProduct3(a, b);
 }
 
 /** a * b - c * d as the vector unit computes it: only the first product is rounded. */
