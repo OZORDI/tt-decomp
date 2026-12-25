@@ -2,14 +2,16 @@
  * audio.cpp — the sound libraries for the host
  * Rockstar Presents Table Tennis
  *
- * Not decompiled: replaces XAudio, XACT and X3DAudio (see docs/LIBRARY_CODE.md). NOTHING CAN BE HEARD. A voice exists
- * and has a state, so that the game's mixer can be run, but it plays nothing. Sound and wave banks cannot be opened.
+ * Not decompiled: replaces XAudio and X3DAudio (see docs/LIBRARY_CODE.md). The voices are those of host_mixer.hpp. XACT is the
+ * game's own code; xact_interface.cpp and xact_voices.cpp connect it.
  */
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
 #include "platform/host_log.h"
+#include "platform/host_mixer.hpp"
 #include "rage/audio/xact2_sound.hpp"
 #include "rage/audio/xact2_types.hpp"
 #include "rage/audio/xaudio_api.hpp"
@@ -39,58 +41,83 @@ namespace rage {
 
 // ── XAudio ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** A voice of the host. The game only passes it on. */
-struct xaudVoice {
-    uint32_t m_refCount;
-    float    m_volume;
-    bool     m_isStarted;
-};
-
-static xaudVoice s_masteringVoice = {1, 1.0f, true};
+constexpr uint8_t kReverbEffect = 3;    // the number that the driver registers it under, see xact2_system.cpp
 static uint8_t s_effectTypeCount = 0;
 
-static int32_t CreateVoice(xaudVoice** voice) {
-    *voice = new xaudVoice{1, 1.0f, false};
-    return kSuccess;
+static void RegisterEffects(const xaudEffectRegistrations* effects) {
+    for (uint8_t i = 0; effects != nullptr && i < effects->m_count; ++i) {
+        effects->m_pEntries[i].m_id = s_effectTypeCount++;
+    }
 }
 
 int32_t xaudInitialize(const xaudInitParams* params) {
-    HOST_NOT_IMPLEMENTED("sound output");
-    if (params->m_pEffectTypes != nullptr) {
-        for (uint8_t i = 0; i < params->m_pEffectTypes->m_count; ++i) {
-            params->m_pEffectTypes->m_pEntries[i].m_id = s_effectTypeCount++;
+    RegisterEffects(params->m_pEffectTypes);
+    mixer_Start();
+    return kSuccess;
+}
+
+int32_t xaudRegisterEffects(xaudEffectRegistrations* effects) {
+    RegisterEffects(effects);
+    return kSuccess;
+}
+
+int32_t xaudGetMasteringVoice(xaudVoice** voice) {
+    *voice = mixer_GetMastering();
+    return kSuccess;
+}
+
+static void SetOutputs(xaudVoice* voice, const xaudVoiceOutputs* outputs) {
+    if (outputs == nullptr) {
+        return;
+    }
+    MixerOutput list[kMixerMaxOutputs] = {};
+    const uint32_t count = std::min<uint32_t>(outputs->m_count, kMixerMaxOutputs);
+    for (uint32_t i = 0; i < count; ++i) {
+        const xaudVoiceOutput& output = outputs->m_pOutputs[i];
+        list[i].m_pVoice = output.m_pVoice;
+        if (output.m_pChannelMap == nullptr) {
+            continue;
+        }
+        list[i].m_routeCount = std::min<uint32_t>(output.m_pChannelMap->m_count, MixerOutput::kMaxRoutes);
+        for (uint32_t j = 0; j < list[i].m_routeCount; ++j) {
+            const xaudChannelMapEntry& entry = output.m_pChannelMap->m_pEntries[j];
+            list[i].m_routes[j] = {entry.m_source, entry.m_destination, entry.m_volume};
+        }
+    }
+    mixer_SetOutputs(voice, list, count);
+}
+
+/** The only packet that the game itself plays is one of silence; XACT's packets go to the mixer directly. */
+int32_t xaudCreateSourceVoice(const xaudSourceDesc* desc, xaudVoice** voice) {
+    constexpr uint8_t kFormatPcm16 = 1;
+    constexpr PacketEvents kNoEvents = {[](uint32_t) {}, [](uint32_t) {}};
+    *voice = desc->m_sampleFormat == kFormatPcm16
+                 ? mixer_CreateSource(SampleFormat::kPcm16, desc->m_channelCount, desc->m_sampleRate, kNoEvents)
+                 : nullptr;
+    if (*voice == nullptr) {
+        return kNotImplemented;
+    }
+    SetOutputs(*voice, desc->m_pOutputs);
+    return kSuccess;
+}
+
+int32_t xaudCreateSubmixVoice(const xaudSubmixDesc* desc, xaudVoice** voice) {
+    *voice = mixer_CreateSubmix(desc->m_channels, desc->m_processingStage);
+    if (*voice == nullptr) {
+        return kNotImplemented;
+    }
+    SetOutputs(*voice, desc->m_pOutputs);
+    if (desc->m_pEffects != nullptr && desc->m_pEffects->m_count != 0) {
+        HOST_NOT_IMPLEMENTED("the effects of the sound: no reverb, and the others leave the sound as it is");
+        if (desc->m_pEffects->m_ppEffects[0]->m_id == kReverbEffect) {
+            mixer_SetVolume(*voice, 0.0f);    // it would repeat the sound itself
         }
     }
     return kSuccess;
 }
 
-int32_t xaudRegisterEffects(xaudEffectRegistrations* effects) {
-    HOST_NOT_IMPLEMENTED("sound effects");
-    for (uint8_t i = 0; i < effects->m_count; ++i) {
-        effects->m_pEntries[i].m_id = s_effectTypeCount++;
-    }
-    return kSuccess;
-}
-
-int32_t xaudGetMasteringVoice(xaudVoice** voice) {
-    *voice = &s_masteringVoice;
-    return kSuccess;
-}
-
-int32_t xaudCreateSourceVoice(const xaudSourceDesc* /*desc*/, xaudVoice** voice) {
-    HOST_NOT_IMPLEMENTED("voices, they are silent");
-    return CreateVoice(voice);
-}
-
-int32_t xaudCreateSubmixVoice(const xaudSubmixDesc* /*desc*/, xaudVoice** voice) {
-    HOST_NOT_IMPLEMENTED("voices, they are silent");
-    return CreateVoice(voice);
-}
-
 int32_t xaudReleaseVoice(xaudVoice* voice) {
-    if (voice != nullptr && voice != &s_masteringVoice && --voice->m_refCount == 0) {
-        delete voice;
-    }
+    mixer_Release(voice);
     return kSuccess;
 }
 
@@ -101,65 +128,42 @@ int32_t xaudSetEffectParam(xaudVoice* /*voice*/, uint8_t /*effect*/, uint8_t /*p
     return kSuccess;
 }
 
-int32_t xaudSetOutputVolumes(xaudVoice* /*voice*/, const xaudOutputVolumeList* /*volumes*/) { return kSuccess; }
-
-int32_t xaudSubmitPacket(xaudVoice* /*voice*/, const xaudPacket* /*packet*/, uint32_t /*flags*/) {
-    HOST_NOT_IMPLEMENTED("playing samples");
+int32_t xaudSetOutputVolumes(xaudVoice* voice, const xaudOutputVolumeList* volumes) {
+    for (uint32_t i = 0; voice != nullptr && i < volumes->m_count; ++i) {
+        const xaudOutputVolumes& output = volumes->m_pEntries[i];
+        for (uint32_t j = 0; j < output.m_pVolumes->m_count; ++j) {
+            const xaudChannelVolume& entry = output.m_pVolumes->m_pEntries[j];
+            mixer_SetRouteVolume(voice, output.m_output, entry.m_channel, entry.m_volume);
+        }
+    }
     return kSuccess;
 }
 
+int32_t xaudSubmitPacket(xaudVoice* voice, const xaudPacket* packet, uint32_t flags) {
+    SoundPacket sound = {};
+    sound.m_pData = static_cast<const uint8_t*>(packet->m_pData);
+    sound.m_byteCount = packet->m_size;
+    sound.m_loopCount = packet->m_loopCount;
+    sound.m_loop.m_start = packet->m_loopStart;
+    sound.m_loop.m_end = packet->m_loopStart + packet->m_loopLength;
+    sound.m_isLast = flags != 0;
+    return mixer_Submit(voice, sound) ? kSuccess : kNotImplemented;
+}
+
 int32_t xaudStartVoice(xaudVoice* voice, uint32_t /*flags*/) {
-    voice->m_isStarted = true;
+    mixer_SetRunning(voice, true);
     return kSuccess;
 }
 
 int32_t xaudStopVoice(xaudVoice* voice, uint32_t /*flags*/) {
-    voice->m_isStarted = false;
+    mixer_SetRunning(voice, false);
     return kSuccess;
 }
 
 int32_t xaudSetVoiceVolume(xaudVoice* voice, float volume) {
-    voice->m_volume = volume;
+    mixer_SetVolume(voice, volume);
     return kSuccess;
 }
-
-// ── XACT ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** Fails, so that the game itself switches its sound off. */
-int32_t xactInitialize(const xactInitParams* /*params*/) {
-    HOST_NOT_IMPLEMENTED("the XACT sound engine, the game runs without sound");
-    return kNotImplemented;
-}
-
-int32_t xactShutDown() { return kSuccess; }
-int32_t xactDoWork() { return kSuccess; }
-
-int32_t xactCreateSoundBank(const void* /*data*/, uint32_t /*size*/, uint32_t /*flags*/, uint32_t /*allocAttributes*/,
-                            xactSoundBank** soundBank) {
-    HOST_NOT_IMPLEMENTED("sound banks");
-    *soundBank = nullptr;
-    return kNotImplemented;
-}
-
-int32_t xactCreateInMemoryWaveBank(const void* /*data*/, uint32_t /*size*/, uint32_t /*flags*/,
-                                   uint32_t /*allocAttributes*/, xactWaveBank** waveBank) {
-    HOST_NOT_IMPLEMENTED("wave banks");
-    *waveBank = nullptr;
-    return kNotImplemented;
-}
-
-int32_t xactCreateStreamingWaveBank(const xactStreamingWaveBankParams* /*params*/, xactWaveBank** waveBank) {
-    HOST_NOT_IMPLEMENTED("wave banks");
-    *waveBank = nullptr;
-    return kNotImplemented;
-}
-
-int32_t xactPauseCategory(uint16_t /*category*/, bool /*pause*/) { return kSuccess; }
-
-/** The categories are in the settings file, which is not read. */
-uint16_t xactGetCategory(const char* /*name*/) { return kXactInvalidIndex; }
-
-int32_t xactSetCategoryVolume(uint16_t /*category*/, float /*volume*/) { return kSuccess; }
 
 // ── X3DAudio ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 

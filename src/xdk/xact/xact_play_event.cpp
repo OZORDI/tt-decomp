@@ -18,6 +18,7 @@ constexpr uint32_t kVtablePlayEvent     = 0x82005590;
 
 constexpr uint32_t kMemTagScheduledEvent = 0x2084805E;
 constexpr uint32_t kMemTagPlayEvent      = 0x2084800D;
+constexpr uint32_t kMemTagPlayEventBase = 0x20848063;
 
 constexpr uint32_t kSlotEventSetScheduled = 0x10;
 constexpr uint32_t kSlotBankPrepareWave   = 0x24;
@@ -60,6 +61,8 @@ WaveInstance* InstanceOf(PlayEvent* event) {
     return CallSlot<WaveInstance*>(event, kPlayEventGetWaveInstance);
 }
 
+}  // namespace
+
 /** PitchToCents @ 0x82452278 | size: 0x58 — a signed number, but the original gives back the 16 bits without the sign. */
 uint16_t PitchToCents(float pitch) {
     if (pitch >= 2.0f) {
@@ -70,8 +73,6 @@ uint16_t PitchToCents(float pitch) {
     }
     return static_cast<uint16_t>(static_cast<int32_t>(pitch * 1200.0f));
 }
-
-}  // namespace
 
 // ── every event ─────────────────────────────────────────────────────────────
 
@@ -112,6 +113,15 @@ Result ScheduledEvent::Prepare(int32_t time) {
 /** ScheduledEvent::SetScheduled @ 0x82452740 | size: 0x20 */
 void ScheduledEvent::SetScheduled(int32_t isScheduled) {
     m_flags = static_cast<uint8_t>((m_flags & ~kEventScheduled) | (isScheduled != 0 ? kEventScheduled : 0));
+}
+
+/** ScheduledEvent::Reset @ 0x82452250 | size: 0x28 — the event can happen again. */
+void ScheduledEvent::Reset() {
+    m_time = 0;
+    m_earlyEndTime = 0;
+    m_startTime = 0;
+    m_endTime = 0;
+    m_flags &= kEventInWaveList;
 }
 
 /** ScheduledEvent::Finish @ 0x82452378 | size: 0x88 */
@@ -190,6 +200,11 @@ void ScheduledEvent::Vary(const WaveVariation* variation) {
     m_flags |= kEventHasVaried;
 }
 
+/** Sound::OnWaveLooped @ 0x82454300 | size: 0x18 */
+void Sound::OnWaveLooped() {
+    CallSlot(m_pCue, kSlotOnSoundLooped, this);
+}
+
 // ── life of the event that plays ────────────────────────────────────────────
 
 /** PlayEvent::Delete @ 0x8245D780 | size: 0x98 */
@@ -202,6 +217,16 @@ PlayEvent* PlayEvent::Delete(uint32_t flags) {
     DestroyBase();
     if ((flags & 1) != 0) {
         XMemFree(this, kMemTagPlayEvent);
+    }
+    return this;
+}
+
+/** PlayEvent::DeleteBase @ 0x8245D718 | size: 0x68 */
+PlayEvent* PlayEvent::DeleteBase(uint32_t flags) {
+    m_link.m_vtable = kVtablePlayEventBase;
+    DestroyBase();
+    if ((flags & 1) != 0) {
+        XMemFree(this, kMemTagPlayEventBase);
     }
     return this;
 }

@@ -143,6 +143,7 @@ struct ScheduledEvent {
     void Cancel();                           // @ 0x824527C0
     void Schedule();                         // @ 0x824528A8
     void Finish();                           // @ 0x82452378
+    void Reset();                            // @ 0x82452250
     void Vary(const struct WaveVariation* variation);  // @ 0x82452400
 
 protected:
@@ -187,6 +188,7 @@ struct PlayEvent : ScheduledEvent {
 
     PlayEvent* Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
                          uint32_t reservedAfterLoopCount);    // @ 0x8245D3E8
+    PlayEvent* DeleteBase(uint32_t flags);             // @ 0x8245D718
 
     // Virtual functions, with their places in the table at 0x82005590.
     PlayEvent* Delete(uint32_t flags);                 // [0]  @ 0x8245D780
@@ -226,6 +228,13 @@ static_assert(sizeof(PlayEvent) == 0x48, "PlayEvent is overlaid on guest memory"
 struct NextWaveEvent : ScheduledEvent {
     int32_t  m_isUnconditional;  // +0x30
     int32_t  m_hasEventOffset;   // +0x34  the data has an offset of events at +0x29
+
+    NextWaveEvent* Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
+                             int32_t hasEventOffset);  // @ 0x8245A698
+
+    // Virtual functions, with their places in the table at 0x820054A4.
+    NextWaveEvent* Delete(uint32_t flags);  // [0] @ 0x8245A6F0
+    void Fire();                            // [1] @ 0x8245A7A0
 
     bool IsConditionMet();   // @ 0x8245A758
 };
@@ -267,6 +276,7 @@ struct ScheduledMarker : RepeatingEvent {
 
     ScheduledMarker* Construct(Engine* engine, Wave* wave, EventData* data, int32_t kind, ScheduledEvent* reference,
                                RepeatData* repeats, bool isInWaveList, WaveInstance* waveInstance);  // @ 0x8245DAE8
+    void Destroy();                           // @ 0x8245DB50
 
     // Virtual functions, with their places in the table at 0x82005624. [2] and [3] are those of RepeatingEvent.
     ScheduledMarker* Delete(uint32_t flags);  // [0] @ 0x8245DB60
@@ -317,8 +327,10 @@ struct Sound {
     Sound* ConstructTracked(Engine* engine, Cue* cue, SoundData* data);  // @ 0x82455550
     Sound* ConstructSimple(Engine* engine, Cue* cue, SoundData* data);   // @ 0x82455940
     void Destroy();                              // @ 0x824543A8
+    Sound* DeleteBase(uint32_t flags);           // @ 0x82454E60
     Sound* DeleteTracked(uint32_t flags);        // @ 0x82455698
     Sound* DeleteSimple(uint32_t flags);         // @ 0x824559F0
+    void OnSourceDestroyed(void* source);        // @ 0x824544F0
     void SetState(int32_t state);                // @ 0x824546B8
     LimitResult CheckInstanceLimits();           // @ 0x82453FD0
 
@@ -332,7 +344,6 @@ struct Sound {
     void ReleaseFinished();                      // @ 0x82454550
 
     float GetVolume();                                   // @ 0x82454AC0
-    float GetPitch();                                    // @ 0x82454148
     void UpdateVolume();                                 // @ 0x82453DC8
     void SetReverbSend(float value);                          // @ 0x82454048
     float GetPitch() const;                              // @ 0x82454148
@@ -355,6 +366,7 @@ struct Sound {
     uint16_t GetRpcTableSizeTracked();                   // @ 0x82455630
     uint16_t GetRpcTableSizeSimple();                    // @ 0x82455988
     uint16_t GetDspTableSizeTracked();                   // @ 0x82455640
+    uint16_t GetDspTableSizeSimple();                    // @ 0x82455998
     uint16_t GetDspTableSize();                          // @ 0x82455598
     uint8_t  GetRpcCount();                              // @ 0x82454318
     uint8_t  GetTrackRpcCount(uint8_t trackIndex);       // @ 0x82454838
@@ -406,6 +418,7 @@ enum CueSlot : uint32_t {
     kSlotGetStateBits        = 0x40,
     kSlotPrepareVariables    = 0x50,
     kSlotOnSoundDestroyed    = 0x54,
+    kSlotOnSoundLooped       = 0x58,
     kSlotOnMarkerReached     = 0x5C,
     kSlotUsesWaveBank        = 0x60,
     kSlotGetLimitData        = 0x64,
@@ -469,6 +482,7 @@ struct Cue {
     Result PrepareVariation();                                  // @ 0x82456378
     Result PrepareVariables();                                  // @ 0x8244ED38
     void OnSoundDestroyed();                                    // @ 0x8244E138
+    void UpdateVolume();                                        // @ 0x8244E610
     bool UsesWaveBank(const WaveBank* bank);                    // @ 0x8244E148
     InstanceLimit* GetInstanceLimitData();                      // @ 0x8244F7B8
     void OnStopped();                                           // @ 0x8244E628
@@ -477,8 +491,13 @@ struct Cue {
     void StartFadeInInstant();                                  // @ 0x8244DB58
     void StartFadeIn();                                         // @ 0x824564A0
     int32_t GetReleaseWhenStopped();                            // @ 0x8244EF38
+    bool HasInstanceLimit();                                    // @ 0x8244F778
 
     // ── helpers ──
+    Cue* ConstructBase(Engine* engine, SoundBank* bank, CueData* data, uint16_t index);       // @ 0x8244ED68
+    Cue* ConstructSimple(Engine* engine, SoundBank* bank, CueData* data, uint16_t index);     // @ 0x8244F688
+    Cue* ConstructVariation(Engine* engine, SoundBank* bank, CueData* data, uint16_t index);  // @ 0x8244F6F8
+    Result PrepareSound(uint32_t soundOffset);                  // @ 0x82456300
     void DestroyBase();                                         // @ 0x8244EFF0
     void PostNotification(NotificationType type);               // @ 0x8244DC40
     void SetStopMode(uint32_t stopFlags);                       // @ 0x8244DB70
@@ -542,7 +561,10 @@ struct VariationSelector {
     uint32_t         m_totalWeight;  // +0x0C
 
     VariationSelector* Construct(Engine* engine, void* table);  // @ 0x8245B110
+    void Destroy();                                             // @ 0x8245A828
+    VariationSelector* Delete(uint32_t flags);                  // @ 0x8245AA78
     Result Select(uint32_t* soundOffset);                       // @ 0x8245B3E0
+    Result SelectWave(uint16_t* waveIndex, uint8_t* waveBank);  // @ 0x8245B370
     bool   EntryMatches(uint16_t index, float value);           // @ 0x8245AC18
     Result SelectByValue(float value, uint16_t* index, uint32_t* soundOffset);  // @ 0x8245AAC8
 
@@ -639,9 +661,12 @@ struct TransitionCue : Cue {
     int32_t                    m_fadeCurrent;        // +0x1A0
     int32_t                    m_fadeNext;           // +0x1A4
 
+    TransitionCue* Construct(Engine* engine, SoundBank* bank, CueData* data, uint16_t index);  // @ 0x824565B0
     Result Play();                                        // @ 0x82457B40
     Result PlayAndRelease(int32_t releaseWhenStopped);    // @ 0x821EFD10
     Result Stop(uint32_t flags);                          // @ 0x824577D0
+    Result SetChannelMap(ChannelVolumes* map);            // @ 0x82456CC0
+    Result Pause(int32_t isPaused);                       // @ 0x82456B78
     Result SetChannelMatrix(ChannelMatrix* matrix);       // @ 0x82456E38
     Result UpdateChannelMatrix(ChannelMatrix* matrix);    // @ 0x82456EB0
     uint32_t GetStateBits();                              // @ 0x824564C0
