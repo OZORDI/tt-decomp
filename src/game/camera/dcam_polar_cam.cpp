@@ -340,8 +340,8 @@ void dcamPolarCam::DrawHelp(int x, int y, float opacity) {
     grcEndScreenSpace();
 }
 
-/** dcamPolarCam::DrawTitle @ 0x8227DD98 | size: 0x124 — the name, underlined with dashes. */
-void dcamPolarCam::DrawTitle(int x, int y, float opacity) {
+/** dcamCam::DrawTitle @ 0x8227DD98 | size: 0x124 — the name, underlined with dashes. */
+void dcamCam::DrawTitle(int x, int y, float opacity) {
     const uint32_t color = GetTextColor(opacity);
     y = DrawDebugText(x, y, GetName(), color);
     const char* const pName = GetName();

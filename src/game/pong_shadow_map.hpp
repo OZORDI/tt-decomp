@@ -14,6 +14,7 @@
 #include "game/camera/camera_viewport.hpp"
 #include "graphics/fxl_effect.hpp"
 #include "platform/layout.h"
+#include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 struct gmBallNode;
@@ -81,11 +82,11 @@ struct pongShadowLevel {
 static_assert(sizeof(pongShadowLevel) == 0x800, "pongShadowLevel size");
 
 /** [vtable @ 0x820346D0] */
-class pongShadowMap {
+class pongShadowMap : public rage::datBase {
 public:
     pongShadowMap();                         // @ 0x821444B0
     /** Slot 0 @ 0x82144660, body @ 0x821446B0 */
-    virtual ~pongShadowMap();
+    ~pongShadowMap() override;
 
     /** Reads tune/shadows/<name of the level>.txt. @ 0x82144888 */
     void LoadLevel(int level);

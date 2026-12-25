@@ -15,6 +15,7 @@
 #include "game/data/xml_tree.hpp"
 #include "rage/at_map.hpp"
 #include "rage/const_string.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 
 #include <cstdint>
@@ -168,7 +169,7 @@ struct pcrAnimObserved : xmlDataNode {
 };
 
 /** One loaded event file (vtable @ 0x820283C4). */
-struct pcrAnimObserverHash {
+struct pcrAnimObserverHash : rage::datBase {
     ConstString m_name;              // +0x04
     rage::atMap<const char*, pcrAnimObserved*> m_observedByClip;     // +0x08
     XmlTree  m_tree;                 // +0x10  owns the events
@@ -177,14 +178,14 @@ struct pcrAnimObserverHash {
     pcrAnimObserverHash() = default;
     /** For an object that was loaded as a resource. @ 0x820CF778 */
     explicit pcrAnimObserverHash(const rage::ResourceMap& map);
-    virtual ~pcrAnimObserverHash();                // [0]  @ 0x820CF038
+    ~pcrAnimObserverHash() override;               // [0]  @ 0x820CF038
 
     /** Gives the tree its root and appends the values of the map to it, sorted by clip name. @ 0x820CF0F0 */
     void RebuildTree();
 };
 
 /** Fires the events of the clips that one creature plays (vtable @ 0x820283B8). */
-struct pcrAnimObserver {
+struct pcrAnimObserver : rage::datBase {
     int32_t               m_playerIndex = 0;    // +0x04
     pongCreature*         m_creature = nullptr;  // +0x08
     pcrAnimObserverHash** m_files = nullptr;    // +0x0C  not owned one by one
@@ -194,7 +195,7 @@ struct pcrAnimObserver {
     pcrAnimObserver() = default;
     /** For an object that was loaded as a resource. @ 0x820CF848 */
     explicit pcrAnimObserver(const rage::ResourceMap& map);
-    virtual ~pcrAnimObserver();                    // [0]  @ 0x820CF3A8
+    ~pcrAnimObserver() override;                   // [0]  @ 0x820CF3A8
 
     /** Fires the clip's events between two phases. @ 0x820CF420 */
     void OnClipPlayed(const char* clipName, float previousPhase, float phase);

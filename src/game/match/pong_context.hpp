@@ -19,6 +19,7 @@
 #include <cstdint>
 
 #include "game/network/pong_net_state_machine.hpp"
+#include "rage/data/dat_base.hpp"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Contexts
@@ -33,8 +34,11 @@ public:
     virtual void Update() = 0;      // [3]
 };
 
+class ctxContextSwitchable : public rage::datBase {};
+class ctxTransitionContext : public ctxContextSwitchable {};
+
 /** What is updated and drawn while a screen is up. */
-class ctxContext {
+class ctxContext : public ctxTransitionContext {
 public:
     enum State {
         INACTIVE = 0,
@@ -44,7 +48,7 @@ public:
         LEAVING = 4,    // m_pLeaveTransition is running
     };
 
-    virtual ~ctxContext() {}                    // [0]
+    ~ctxContext() override {}                   // [0]
     virtual bool IsVisible() const;             // [1]  @ 0x82412DA0
     virtual void RequestState(int state);       // [2]  @ 0x82412DD0
     virtual bool ApplyRequestedState();         // [3]  @ 0x82412E50
@@ -86,7 +90,7 @@ class pongContextBase : public ctxContext {};
  * Owns a stack of screens, of which the top one is shown, and a few overlays
  * that can appear on top of any screen.
  */
-class ctxManager {
+class ctxManager : public rage::datBase {
 public:
     enum { kMaxOverlays = 4 };
     enum Operation : int32_t {
@@ -97,7 +101,7 @@ public:
     };
 
     explicit ctxManager(int32_t capacity);  // inlined in shShell::Start
-    virtual ~ctxManager();                  // [0] @ 0x82229FC0
+    ~ctxManager() override;                 // [0] @ 0x82229FC0
 
     struct Overlay {
         bool m_bVisible = false;            // +0x00

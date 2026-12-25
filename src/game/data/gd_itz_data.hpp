@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include "rage/data/dat_base.hpp"
 #include "xml_data_node.hpp"
 #include "xml_tree.hpp"
 
@@ -25,9 +26,9 @@ struct gdITZData : public xmlDataNode {
 };
 
 /** rage::atSingleton<gdITZDataMgr>, object at *0x8271A39C  [vtable @ 0x8203CEA0], 0x18 bytes */
-class gdITZDataMgr {
+class gdITZDataMgr : public rage::datBase {
 public:
-    virtual ~gdITZDataMgr() {}                      // [0] @ 0x821CA958 (deleting)
+    ~gdITZDataMgr() override {}                     // [0] @ 0x821CA958 (deleting)
 
     void Load();                                    // expanded inline in gdGameData::Load
 

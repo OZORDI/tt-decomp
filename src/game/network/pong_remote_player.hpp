@@ -9,6 +9,7 @@
 #include "game/network/pong_net_message.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/player/pong_player.hpp"
+#include "rage/data/dat_base.hpp"
 
 /** Average of the last values; how many is a value of the network tuning. */
 struct netMoveAverage {
@@ -84,10 +85,10 @@ uint32_t ComputePercentage(float part, float rest);
  * Every pongPlayer has one at +0x1F4. It is active if the other machine of a
  * network game controls the player.
  */
-class pongRemotePlayer {
+class pongRemotePlayer : public rage::datBase {
 public:
     pongRemotePlayer();                            // @ 0x8239D940
-    virtual ~pongRemotePlayer();                   // [0] @ 0x8239C9B0, deleting 0x8239C960
+    ~pongRemotePlayer() override;                  // [0] @ 0x8239C9B0, deleting 0x8239C960
     virtual void SetPlayer(pongPlayer* player);    // [1] @ 0x8239CA28 (shared code)
     virtual void Update();                         // [2] @ 0x8239CA30
     virtual void Reset();                          // [3] @ 0x8239CBC8

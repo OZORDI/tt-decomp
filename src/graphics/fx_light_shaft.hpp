@@ -10,6 +10,7 @@
 #include "graphics/fx_light_shaft_beam.hpp"
 #include "graphics/fxl_effect.hpp"
 #include "graphics/grc_texture.hpp"
+#include "rage/data/dat_base.hpp"
 
 namespace rage {
 class grmShader;
@@ -20,14 +21,8 @@ using rage::grmShaderGroup;
 namespace rage { class xmlTree; }
 using XmlTree = rage::xmlTree;
 
-/** First base of fxLightShaftMgr. [vtable @ 0x820276C4] */
-class fxLightShaftMgrBase {
-public:
-    virtual ~fxLightShaftMgrBase() {}
-};
-
 /** 0x7C bytes. The name is from the type information. [vtables @ 0x8206A618, 0x8206A624] */
-class fxLightShaftMgr : public fxLightShaftMgrBase, public pongRenderable {
+class fxLightShaftMgr : public rage::datBase, public pongRenderable {
 public:
     ~fxLightShaftMgr() override;    // [0] @ 0x82379BD0, body @ 0x82379EF0
 

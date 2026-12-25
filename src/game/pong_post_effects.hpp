@@ -12,6 +12,7 @@
 #include "graphics/fxl_effect.hpp"
 #include "graphics/grc_effect.hpp"
 #include "graphics/grc_texture.hpp"
+#include "rage/data/dat_base.hpp"
 
 namespace rage {
 class grmShader;
@@ -21,7 +22,7 @@ using rage::grmShader;
 using rage::grmShaderGroup;
 
 /** [vtable @ 0x820342F0] */
-class pongPostEffects {
+class pongPostEffects : public rage::datBase {
 public:
     /** What Draw does. */
     enum Mode : int32_t {
@@ -36,7 +37,7 @@ public:
     };
 
     pongPostEffects();              // @ 0x8213F160
-    virtual ~pongPostEffects();     // [0] @ 0x82143C68
+    ~pongPostEffects() override;    // [0] @ 0x82143C68
 
     /** Loads the effect and creates the surfaces. @ 0x8213F5F0 */
     void Init();

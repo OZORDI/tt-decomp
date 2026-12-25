@@ -7,15 +7,16 @@
 #include "rage/at_map.hpp"
 #include "rage/data/at_string.hpp"
 #include "aud_voice.hpp"
+#include "rage/data/dat_base.hpp"
 
 
 namespace rage {
 
 /** audBank  [vtable @ 0x82035CB4] — a bank and the sounds in it. */
-class audBank {
+class audBank : public rage::datBase {
 public:
     explicit audBank(const char* pName) : m_name(pName) {}  // inlined in 0x82162DF0
-    virtual ~audBank();                                                  // [0] @ 0x821645F8
+    ~audBank() override;                                                 // [0] @ 0x821645F8
     audBank(const audBank&) = delete;
     audBank& operator=(const audBank&) = delete;
 
@@ -38,10 +39,10 @@ public:
 };
 
 /** audBankMgr  [vtable @ 0x82035768] */
-class audBankMgr {
+class audBankMgr : public rage::datBase {
 public:
     audBankMgr() = default;
-    virtual ~audBankMgr();                                               // [0] @ 0x82162CF8
+    ~audBankMgr() override;                                              // [0] @ 0x82162CF8
     audBankMgr(const audBankMgr&) = delete;
     audBankMgr& operator=(const audBankMgr&) = delete;
 

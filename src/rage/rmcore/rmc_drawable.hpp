@@ -10,6 +10,7 @@
 #include "graphics/grc_vertex_buffer.hpp"
 #include "graphics/grc_vertex_format.hpp"
 #include "rage/at_array.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/resource_pointer.hpp"
 #include "rage/rmcore/rmc_type_file_parser.hpp"
@@ -89,12 +90,12 @@ private:
 namespace rage {
 
 /** [vtable @ 0x8204FF80] */
-class rmcDrawableBase {
+class rmcDrawableBase : public rage::datBase {
 public:
     rmcDrawableBase() : m_pShaders(nullptr) {}
     explicit rmcDrawableBase(grmShaderGroup* pShaders) : m_pShaders(pShaders) {}
     explicit rmcDrawableBase(const grcResourceMap& map);
-    virtual ~rmcDrawableBase();                                                                 // [0]
+    ~rmcDrawableBase() override;                                                                // [0]
     virtual void Delete() { delete this; }                                                      // [1] @ 0x8225B880
 
     // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.

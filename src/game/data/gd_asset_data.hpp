@@ -96,11 +96,11 @@ public:
     enum { kMaxLoaders = 2, kMaxRoots = 64 };
 
     /** [vtable @ 0x8204A61C], 0x0C bytes */
-    struct Root {
+    struct Root : rage::datBase {
         enum State : int32_t { STATE_LOADED = 1, STATE_WAITING = 2 };
 
         explicit Root(const char* path) : m_state(STATE_WAITING) { m_path = path; }
-        virtual ~Root() {}                          // [0] @ 0x82212158
+        ~Root() override {}                         // [0] @ 0x82212158
 
         State m_state;                              // +0x04
         ConstString m_path;                         // +0x08

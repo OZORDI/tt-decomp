@@ -15,6 +15,7 @@
 #include "graphics/draw_frames.h"
 #include "graphics/grc_state.hpp"
 #include "rage/at_array.hpp"
+#include "rage/data/dat_base.hpp"
 
 class grmShaderSorter;
 namespace rage {
@@ -74,11 +75,11 @@ struct pongDrawBucket {
 };
 
 /** All buckets, as "$/tune/settings/bucket.cfg" lists them. [vtable @ 0x8204E280] */
-struct pongDrawBucketManager {
+struct pongDrawBucketManager : rage::datBase {
     static constexpr int kMaxBuckets = 32;
 
     pongDrawBucketManager();                // @ 0x82226F78
-    virtual ~pongDrawBucketManager();       // [0] @ 0x82227300
+    ~pongDrawBucketManager() override;      // [0] @ 0x82227300
 
     void Load();                            // @ 0x82227430
     /** Forgets the entries of the frame that is being filled, or of both frames. @ 0x82227868 */

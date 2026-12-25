@@ -9,14 +9,15 @@
 #include "fx_amb_anim_set.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "platform/layout.h"
+#include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 class pongDrawable;
 
 /** What fxAmbient does, apart from drawing. [vtable @ 0x820276C4, rage::datBase in the original] */
-class fxAmbientBase {
+class fxAmbientBase : public rage::datBase {
 public:
-    virtual ~fxAmbientBase() {}                                                         // [0]
+    ~fxAmbientBase() override {}                                                        // [0]
     /** Reads the animations. */
     virtual void Load(rage::fiBaseTokenizer& tokenizer) = 0;                           // [1]
     virtual void ConnectToSkeleton() = 0;                                               // [2]

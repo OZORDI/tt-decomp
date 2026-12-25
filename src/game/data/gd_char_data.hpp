@@ -10,6 +10,7 @@
 
 #include <cstdint>
 
+#include "rage/data/dat_base.hpp"
 #include "xml_node_types.hpp"
 
 struct gdCrData;
@@ -273,9 +274,9 @@ struct gdCharData : public xmlDataNode {
 };
 
 /** All characters, object at *0x8271A2E4.  [vtable @ 0x8203DAB8] */
-class gdCharDataMgr {
+class gdCharDataMgr : public rage::datBase {
 public:
-    virtual ~gdCharDataMgr();                       // [0]  @ 0x821D1EF0
+    ~gdCharDataMgr() override;                      // [0]  @ 0x821D1EF0
 
     void AddNodeTypes();                            // @ 0x821D1F68
     void Load();                                    // @ 0x821D2288

@@ -5,6 +5,7 @@
 
 #include "rage/timer.hpp"
 #include "platform/layout.h"
+#include "rage/data/dat_base.hpp"
 
 struct netMatchState;
 
@@ -16,12 +17,12 @@ struct netMatchState;
  * copies the part from +0x04 to +0x6F, which the network code calls
  * netMatchState.
  */
-struct MatchData {
+struct MatchData : rage::datBase {
     enum { kMaxGames = 7, kGameSlots = 8 };
     enum Winner : int32_t { kNoWinner = -1, kTie = 2 };     // otherwise the index of a player
 
     MatchData();               // @ 0x82100B78
-    virtual ~MatchData() {}    // [0] @ 0x823083F8, shared code
+    ~MatchData() override {}   // [0] @ 0x823083F8, shared code
 
     int32_t m_points[2] = {};       // +0x04  in the current game
     int32_t m_totalPoints[2] = {};  // +0x0C  in all games, see SumPoints

@@ -11,6 +11,7 @@
 
 #include <cstdint>
 
+#include "rage/data/dat_base.hpp"
 #include "xml_node_types.hpp"
 
 struct gdCameraDef;
@@ -111,8 +112,8 @@ struct gdCameraDef final : public xmlDataNode {
 };
 
 /** gdLogicalClipDataMgr — all of clips.xml. The object is at *0x8271A380.  [vtable @ 0x82049800] */
-struct gdLogicalClipDataMgr {
-    virtual ~gdLogicalClipDataMgr();                // [0] @ 0x8220CC08, body 0x8220CC58; of atSingleton @ 0x821CA898
+struct gdLogicalClipDataMgr : rage::datBase {
+    ~gdLogicalClipDataMgr() override;               // [0] @ 0x8220CC08, body 0x8220CC58; of atSingleton @ 0x821CA898
 
     void AddNodeTypes();                            // @ 0x8220CCD0
     void Load();                                    // @ 0x8220CDF0

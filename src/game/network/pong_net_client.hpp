@@ -19,12 +19,13 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_state_machine.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/network/sn_connection_manager.hpp"
 
 class gmLogic;
 
 /** NetworkClient — vtable @ 0x8206C3F4 */
-class NetworkClient {
+class NetworkClient : public rage::datBase {
 public:
     static constexpr int kNoConnection = -1;
 
@@ -39,7 +40,7 @@ public:
     /** Result of OnMessage. */
     enum MessageResult : int { kNotHandled = 0, kHandled = 2 };
 
-    virtual ~NetworkClient();                                  // [0] @ 0x8239A650, 0x8239A6A0
+    ~NetworkClient() override;                                 // [0] @ 0x8239A650, 0x8239A6A0
     /** A state that is set stays until Reset. The body is shared by the derived classes. */
     virtual bool SetState(int state) = 0;                      // [1]
     virtual void Update() = 0;                                 // [2]
