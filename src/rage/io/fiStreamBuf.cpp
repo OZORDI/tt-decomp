@@ -5,6 +5,7 @@
  * Reading, writing and seeking. fiStream.cpp opens the streams.
  */
 
+#include "platform/host_text.h"
 #include "rage/fiStreamBuf.h"
 
 #include <algorithm>
@@ -230,11 +231,7 @@ extern "C" void fiStreamBuf_Printf(fiStreamBuf* stream, const char* format, ...)
     char text[0x400];
     va_list arguments;
     va_start(arguments, format);
-#if defined(__powerpc__)
-    const int length = vsprintf(text, format, arguments);
-#else
-    const int length = std::min(vsnprintf(text, sizeof(text), format, arguments), static_cast<int>(sizeof(text)) - 1);
-#endif
+    const int length = hostText_Print(text, sizeof(text), format, arguments);
     va_end(arguments);
     fiStreamBuf_Write(stream, text, length < 0 ? 0 : length);
 }

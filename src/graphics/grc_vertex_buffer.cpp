@@ -2,6 +2,7 @@
  * grc_vertex_buffer.cpp — Vertex and index buffers
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "platform/host_cache.h"
 #include "graphics/grc_vertex_buffer.hpp"
 
 #include <cmath>
@@ -305,15 +306,7 @@ bool grcVertexBuffer::Unlock() {
             if (!rage::g_bTextureEndianDirty && g_bLocksVertexBuffers) {
                 D3D_UnlockResource(m_pBuffer->AsResource(), m_pBuffer->m_address & ~3u, 0);
             }
-#if defined(__powerpc__)
-            // The GPU reads the memory, not the cache of the processor.
-            const uint32_t last = (AddressOf(m_pLocked) + m_count * m_stride - 1) & ~127u;
-            uint32_t line = AddressOf(m_pLocked) & ~127u;
-            do {
-                __asm__ volatile("dcbst 0,%0" : : "r"(line));
-                line += 128;
-            } while (line <= last);
-#endif
+            hostCache_WriteBack(m_pLocked, m_count * m_stride);
         }
         m_bLocked = false;
     }
