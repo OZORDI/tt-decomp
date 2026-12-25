@@ -14,6 +14,7 @@
 #include "kernel_object.h"
 #include "overlapped.h"
 #include "platform/host_files.h"
+#include "user.h"
 #include "xam/input.h"
 
 #include <dirent.h>
@@ -63,9 +64,9 @@ static bool MakeFolders(const char* path)
 /** The folder for one type of content. Users that are no players of this console stand for content that all share. */
 static void GetTypeFolder(uint32_t user, uint32_t contentType, char (*folder)[kPathSize])
 {
-    char owner[16] = "shared";
+    char owner[24] = "shared";
     if (user < kLocalUserCount) {
-        snprintf(owner, sizeof(owner), "player%u", user + 1);
+        User_GetFolderName(user, &owner);
     }
     snprintf(*folder, sizeof(*folder), "%s/content/%s/%08x", hostFiles_GetSavedDataFolder(), owner, contentType);
 }

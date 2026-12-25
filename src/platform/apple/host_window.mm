@@ -9,6 +9,7 @@
 
 #if TT_PLATFORM_APPLE
 
+#include "platform/apple/app_window.hpp"
 #include "platform/apple/metal_objects.hpp"
 #include "platform/host_ball_test.hpp"
 #include "platform/host_window.hpp"
@@ -20,6 +21,7 @@
 
 #include <SDL.h>
 #include <SDL_metal.h>
+#include <SDL_syswm.h>
 
 namespace {
 
@@ -95,6 +97,15 @@ void Open() {
 }
 
 }  // namespace
+
+AppWindow* appWindow_Get() {
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    if (s_window.m_pWindow == nullptr || SDL_GetWindowWMInfo(s_window.m_pWindow, &info) != SDL_TRUE) {
+        return nil;
+    }
+    return info.info.cocoa.window;
+}
 
 void hostWindow_Update() {
     hostBallTest_Update();

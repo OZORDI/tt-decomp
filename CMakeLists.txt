@@ -840,6 +840,7 @@ if(APPLE)
         src/platform/apple/host_audio.mm
         src/platform/apple/host_input.mm
         src/platform/apple/host_movies.mm
+        src/platform/apple/host_player.mm
         # On macOS until src/platform/apple has its own:
         src/platform/desktop/host_files.c
     )
@@ -847,6 +848,7 @@ if(APPLE)
         src/platform/apple/host_audio.mm
         src/platform/apple/host_input.mm
         src/platform/apple/host_movies.mm
+        src/platform/apple/host_player.mm
         src/platform/apple/host_window.mm
         src/platform/apple/metal_pipelines.mm
         src/platform/apple/metal_renderer.mm
@@ -901,6 +903,7 @@ else()
         src/platform/desktop/host_files.c
         src/platform/desktop/host_input_sdl.c
         src/platform/desktop/host_movies.cpp
+        src/platform/desktop/host_player.c
         src/platform/desktop/host_renderer.cpp
         src/platform/desktop/host_window.cpp
     )
@@ -941,6 +944,8 @@ elseif(APPLE)
     find_library(COREMEDIA_LIBRARY CoreMedia REQUIRED)
     find_library(COREHAPTICS_LIBRARY CoreHaptics REQUIRED)
     find_library(GAMECONTROLLER_LIBRARY GameController REQUIRED)
+    find_library(GAMEKIT_LIBRARY GameKit REQUIRED)
+    find_library(SECURITY_LIBRARY Security REQUIRED)
     target_link_libraries(${PROJECT_NAME}
         ${METAL_LIBRARY}
         ${QUARTZCORE_LIBRARY}
@@ -952,6 +957,8 @@ elseif(APPLE)
         ${COREMEDIA_LIBRARY}
         ${COREHAPTICS_LIBRARY}
         ${GAMECONTROLLER_LIBRARY}
+        ${GAMEKIT_LIBRARY}
+        ${SECURITY_LIBRARY}
     )
 elseif(UNIX)
     # Linux-specific libraries
