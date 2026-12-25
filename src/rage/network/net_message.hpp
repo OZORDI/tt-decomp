@@ -18,7 +18,7 @@ public:
         InitForMessage();
         SetHeaderValue14(static_cast<uint16_t>(type.m_id));
     }
-    netMessage(const netMessage&) = delete;
+    netMessage(const netMessage& other) { InitCopy(&other); }   // @ 0x82260128
     netMessage& operator=(const netMessage&) = delete;
     ~netMessage() { Clear(); }
 };
