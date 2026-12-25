@@ -139,7 +139,8 @@ struct pongBallHitData : public rage::xmlNodeStruct {
     // pong_ball_hit_data.cpp
     void Reset();                                // @ 0x821D5F70
     SpinType GetSpinType() const;      // @ 0x821D5998
-    float Get5938() const;                       // @ 0x821D5938  7.5, 9.5 or 10 by the kind of swing
+    /** The highest speed of a shot without spin, by the kind of swing, before the factors of its height and distance. Named by its use. */
+    float GetFastestSpeed() const;               // @ 0x821D5938
     /** Angular velocity of the ball for a spin of the given strength; world space with `alongShot`. @ 0x821D5010 */
     static void GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity, const pongBallHitData* shot,
                                    bool alongShot);

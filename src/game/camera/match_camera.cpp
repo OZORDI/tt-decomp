@@ -300,7 +300,7 @@ void CMtoCSAdapter::Reset() {
     m_isTossing[0] = false;
     m_inlinePosition = {};
     m_inlineLookAt = {};
-    m_shake1030.Reset();
+    m_reservedShake.Reset();
     m_shakes[0].Reset();
     m_shakes[1].Reset();
     m_sideShift.m_isEnabled = false;

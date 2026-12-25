@@ -203,8 +203,8 @@ pongBallHitData::SpinType pongBallHitData::GetSpinType() const {
     return SPIN_TOP;
 }
 
-/** pongBallHitData::Get5938 @ 0x821D5938 | size: 0x5C */
-float pongBallHitData::Get5938() const {
+/** pongBallHitData::GetFastestSpeed @ 0x821D5938 | size: 0x5C */
+float pongBallHitData::GetFastestSpeed() const {
     switch (m_swingType) {
     case 7:
     case 8:

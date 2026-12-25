@@ -268,8 +268,8 @@ inline bool IsOnFire(int32_t slot) {
     }
     return false;
 }
-/** Hit zones that are treated alike; what they have in common is not established. */
-inline bool IsZoneOfGroup(int32_t zone) {
+/** Zones that need a lunge or a hit just in time: FH_Lunge, FH_LungeFar, FH_JIT and the same of the backhand, see kHitZoneNames. */
+inline bool IsLungeOrJITZone(int32_t zone) {
     return zone == 8 || zone == 16 || zone == 2 || zone == 10 || zone == 3 || zone == 11;
 }
 /** Receivers of a message about one player. */

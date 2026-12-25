@@ -175,7 +175,7 @@ public:
     ShakeTuning         m_inlineShakeTuning[kInlineTypeCount];    // +0xCFC
 
     cameraShake         m_shakes[2];                      // +0xD70
-    cameraShake         m_shake1030;                      // +0x1030
+    cameraShake         m_reservedShake;                  // +0x1030  only constructed and cleared, purpose unknown
     Tilt                m_swingTilt;                      // +0x1190
 
 private:
