@@ -46,7 +46,6 @@
 
 struct gmBallNode;
 extern pongShell* g_pShell;                         // @ 0x825EAB30
-extern void* g_pongMatchTiming;                     // @ 0x8271A2E8  a pongMatchTiming
 extern void* g_pDrawBucketManager;                  // @ 0x826064F4  a pongDrawBucketManager
 extern void* g_pPlayerMgr;                          // @ 0x82606430  a plrPlayerMgr
 extern void* g_pAudioManager;                       // @ 0x82606410  a pongAudioManager
@@ -82,7 +81,7 @@ pongShell::~pongShell() = default;
 /** pongShell::onBeginUpdate @ 0x822BDC38 | size: 0x44 */
 void pongShell::onBeginUpdate() {
     if (!m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
-        static_cast<pongMatchTiming*>(g_pongMatchTiming)->Update();
+        g_pongMatchTiming->Update();
     }
 }
 

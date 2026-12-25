@@ -920,6 +920,11 @@ using rage::phBoundTaperedCapsule;
 /** A pointer to a bound in an array or an object that can be part of a resource. */
 struct phBoundRef {
     phBoundRef() { Init(); }
+    /** The bound of a saved pointer. For the initialiser of that same member. */
+    static rage::phBound* Place(rage::phBound*& saved) {
+        new (&saved) phBoundRef;
+        return saved;
+    }
 
     /** Null, or, while the resource is loading, relocated, and the bound becomes a live object. */
     void Init();         // @ 0x823D8108

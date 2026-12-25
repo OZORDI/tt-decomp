@@ -99,7 +99,6 @@ const char* pongAttractState::GetName() const {
 /** pongAttractState::Init @ 0x82305800 | size: 0xE0 */
 void pongAttractState::Init() {
     m_pContext = new pongAttractContext(this);
-    RegisterMessageSink(m_pContext);
 }
 
 /** pongAttractState::onEnterState @ 0x823058E0 | size: 0xC8 */

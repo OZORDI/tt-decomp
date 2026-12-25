@@ -14,7 +14,7 @@ const float kTargetMargin = 0.05f;      // @ 0x820290F0  between a target and th
 
 /** Position of the player in training. */
 const float* PlayerPosition() {
-    return &pongGuest::FieldAt<float>(MatchSlots()->GetPlayerMatrix(0), 0x30);
+    return MatchSlots()->GetPlayerMatrix(0) + 12;
 }
 
 }  // namespace

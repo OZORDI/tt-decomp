@@ -50,7 +50,7 @@ struct pongMover {
     uint8_t       m_pad75[3];             // +0x75
     float         m_speedUpTime;          // +0x78  zeroed by Reset
     float         m_standingTime;         // +0x7C  zeroed by Reset
-    uint8_t       m_pad80[4];             // +0x80
+    float         m_stickIgnoredTime;     // +0x80  seconds without movement while m_isStickIgnored is set
     uint8_t       m_usesSpeedUpAcceleration;  // +0x84  zeroed by Reset
     uint8_t       m_isStickIgnored;       // +0x85  zeroed by Reset
     uint8_t       m_unk86;                // +0x86  zeroed by Reset

@@ -81,7 +81,7 @@ void pongAudioEffectManager::InitSounds() {
         tone.m_panTable = kDriverValue;
         audControl_SetVolume(&tone, 1.0f);
     }
-    m_masteringOption = static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_masteringOption;
+    m_masteringOption = g_pOptionsData->m_values.m_speakers;
     SetMasteringEffect();
 }
 

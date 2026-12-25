@@ -15,9 +15,9 @@
 #include "graphics/draw_frames.h"
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
-extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
 extern void* g_pCameraMgr;                               // @ 0x8260641C  a pongCameraMgr
 extern void* g_pInlineCinematics;                        // @ 0x82606424
@@ -52,7 +52,7 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
     if (bits == kQuietNan || bits == kNegativeQuietNan) {
         rage_DebugLog("CAMERADATA.GetCameraMtx() returned an invalid matrix (%s).  Someone please fix this!",
                       bits == kQuietNan ? "a.x = QNaN" : "a.x = -QNaN");
-        pCamera = reinterpret_cast<const rage::audMatrix*>(g_identityMatrix);
+        pCamera = reinterpret_cast<const rage::audMatrix*>(&g_identityMatrix);
     }
 
     rage::audMatrix listener = *pCamera;
