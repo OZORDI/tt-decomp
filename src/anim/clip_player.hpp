@@ -20,17 +20,17 @@ struct ClipPlayer {
     float     m_eventPhase;  // +0x10  face clips of a swing: the phase at the contact
     float     m_phase;       // +0x14
     char*     m_name;        // +0x18  allocated
-    AnimClip* m_clip;        // +0x1C
+    crAnimation* m_clip;        // +0x1C
 
     /** Samples the clip, then advances; returns the new phase. @ 0x820C2858 */
-    float SampleAndAdvance(AnimFrame* frame);
+    float SampleAndAdvance(crAnimFrame* frame);
 
     /** Advances by one 60 Hz step, starting again at the end. @ 0x820C28B0 */
     void Advance();
 };
 
 /** target = a moved towards b. Any two of the three may be the same frame. @ 0x820DB860 */
-AnimFrame* AnimFrame_SetToBlend(AnimFrame* target, float weight, const AnimFrame* a, const AnimFrame* b);
+crAnimFrame* AnimFrame_SetToBlend(crAnimFrame* target, float weight, const crAnimFrame* a, const crAnimFrame* b);
 
 class gdReplayMgr;
 /** Speed at which the replay plays. @ 0x821CCBD0 */

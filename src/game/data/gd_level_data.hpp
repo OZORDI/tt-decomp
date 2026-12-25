@@ -16,7 +16,7 @@
 struct gdLevelDataRoot : public xmlDataNode {
     ~gdLevelDataRoot() override;                    // [0]  @ 0x821DBE80
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DBEE0
-    void RegisterFields() override {}               // [21]
+    void AddValues() override {}               // [21]
     const char* GetTypeName() const override;       // [22] @ 0x821DBF28
 };
 
@@ -27,7 +27,7 @@ struct gdLevelRegionalBias : public xmlDataNode {
 
     ~gdLevelRegionalBias() override;                // [0]  @ 0x821DA570
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DA5D8
-    void RegisterFields() override;                 // [21] @ 0x821DA6B8
+    void AddValues() override;                 // [21] @ 0x821DA6B8
     const char* GetTypeName() const override;       // [22] @ 0x821DA620
 };
 
@@ -44,7 +44,7 @@ struct gdLevelPieceData : public xmlDataNode {
     ~gdLevelPieceData() override;                   // [0]  @ 0x821DA720
     void PostLoadProperties() override;             // [2]  @ 0x821DA978
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DA7A0
-    void RegisterFields() override;                 // [21] @ 0x821DA8B0
+    void AddValues() override;                 // [21] @ 0x821DA8B0
     const char* GetTypeName() const override;       // [22] @ 0x821DA7E8
 
     /** Whether the piece is drawn, for the view number of a camera. @ 0x821DC2F8 */
@@ -165,7 +165,7 @@ struct gdLevelData : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x821DB9D0
     void PostLoadChildren() override;               // [3]  @ 0x821DBA38
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DAE30
-    void RegisterFields() override;                 // [21] @ 0x821DAEF0
+    void AddValues() override;                 // [21] @ 0x821DAEF0
     const char* GetTypeName() const override;       // [22] @ 0x821DAE78
 
     /** 0 for characters the crowd has no opinion about. @ 0x821DBCC0 */

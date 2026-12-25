@@ -429,7 +429,7 @@ bool MatchWindowPaddleHitThenScoreB(EventQuery* query, gdTimeline* timeline, flo
 }
 
 // @ 0x821F44D0
-bool MatchAnyScore(EventQuery* query, gdTimeline* timeline, float, float) {
+bool MatchScore(EventQuery* query, gdTimeline* timeline, float, float) {
     return MatchInWindow(query, timeline, kEventScore);
 }
 

@@ -49,8 +49,8 @@ PackedMatrix g_fragIdentityMatrices[26] = {
 #undef PACKED_IDENTITIES
 #undef PACKED_IDENTITY
 
-fragTypeChildLayout* ChildAt(const fragTypeLayout* type, int index) {
-    return const_cast<fragTypeChildLayout*>(GetChild(type, index));
+fragTypeChild* ChildAt(const fragTypeLayout* type, int index) {
+    return const_cast<fragTypeChild*>(GetChild(type, index));
 }
 
 /**
@@ -59,7 +59,7 @@ fragTypeChildLayout* ChildAt(const fragTypeLayout* type, int index) {
  */
 void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
     phResource_Fixup(&type->m_pWholeChild, map);
-    fragTypeChildLayout* const commonChild = phGuestPtr<fragTypeChildLayout>(type->m_pWholeChild);
+    fragTypeChild* const commonChild = phGuestPtr<fragTypeChild>(type->m_pWholeChild);
     const bool isShared = commonChild != nullptr && commonChild->m_pDrawable == type->m_pCommonDrawable;
     if (isShared) {
         commonChild->m_pDrawable = 0;
@@ -97,7 +97,7 @@ void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
     phResource_Fixup(&type->m_pChildren, map);
     for (int i = 0; i < type->m_childCount; ++i) {
         phResource_Fixup(phGuestPtr<uint32_t>(type->m_pChildren) + i, map);
-        fragTypeChildLayout* const child = ChildAt(type, i);
+        fragTypeChild* const child = ChildAt(type, i);
         if (isShared) {
             child->m_pDrawable = 0;
             child->m_pContinuousEvents = 0;
@@ -120,7 +120,7 @@ float CollectParts(fragTypeLayout* type) {
     float mass = 0.0f;
     bool isWarned = false;
     for (int i = 0; i < type->m_childCount; ++i) {
-        const fragTypeChildLayout* const child = GetChild(type, i);
+        const fragTypeChild* const child = GetChild(type, i);
         phBound* const bound = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_pBound;
         if (bound != nullptr) {
             if (!isWarned && bound->m_type == PH_BOUND_COMPOSITE) {
@@ -194,7 +194,7 @@ fragTypeLayout* fragType_ResourceConstruct(fragTypeLayout* type, const grcResour
     evtPlayer_ResourceConstruct(&type->m_collisionPlayer, map);
     AnimSkeletonPointer_ResourceConstruct(&type->m_pSkeletons[0]);
     AnimSkeletonPointer_ResourceConstruct(&type->m_pSkeletons[1]);
-    evtPlayer_SetEventSet(&type->m_collisionPlayer, phGuestPtr<evtSetLayout>(type->m_pCollisionEvents));
+    evtPlayer_SetEventSet(&type->m_collisionPlayer, phGuestPtr<evtSet>(type->m_pCollisionEvents));
 
     PlaceDrawables(type, map);
     if (type->m_childCount != 0) {

@@ -55,7 +55,7 @@ struct gdPlyrAttr : public xmlDataNode {
 
     ~gdPlyrAttr() override;                         // [0]  @ 0x8220DA58
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220DBE0
-    void RegisterFields() override;                 // [21] @ 0x8220DC28
+    void AddValues() override;                 // [21] @ 0x8220DC28
     const char* GetTypeName() const override;       // [22] @ 0x8220DAB8
 };
 
@@ -100,7 +100,7 @@ struct gdPlyrLimits : public xmlDataNode {
 
     ~gdPlyrLimits() override;                       // [0]  @ 0x8220E150
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220E3A0
-    void RegisterFields() override;                 // [21] @ 0x8220E3E8
+    void AddValues() override;                 // [21] @ 0x8220E3E8
     const char* GetTypeName() const override;       // [22] @ 0x8220E328
 };
 
@@ -116,7 +116,7 @@ struct powerZoneData : public xmlDataNode {
 
     ~powerZoneData() override;                      // [0]  @ 0x8220D7F8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220D910
-    void RegisterFields() override;                 // [21] @ 0x8220D958
+    void AddValues() override;                 // [21] @ 0x8220D958
     const char* GetTypeName() const override;       // [22] @ 0x8220D860
 };
 
@@ -129,7 +129,7 @@ struct powerZoneAttr : public xmlDataNode {
     ~powerZoneAttr() override;                      // [0]  @ 0x8220D640
     void PostLoadChildren() override;               // [3]  @ 0x8220D798
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220D750
-    void RegisterFields() override {}               // [21]
+    void AddValues() override {}               // [21]
     const char* GetTypeName() const override;       // [22] @ 0x8220D6A0
 };
 
@@ -149,7 +149,7 @@ struct gdAudData : public xmlDataNode {
 
     ~gdAudData() override;                          // [0]  @ 0x82217580
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82217690
-    void RegisterFields() override;                 // [21] @ 0x822176D8
+    void AddValues() override;                 // [21] @ 0x822176D8
     const char* GetTypeName() const override;       // [22] @ 0x822175F8
 };
 
@@ -162,7 +162,7 @@ struct gdCharEmoFactors : public xmlDataNode {
     float m_numTies = 0.0f;                 // +0x20  "NumTies"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821D2D08
-    void RegisterFields() override;                 // [21] @ 0x821D2DF8
+    void AddValues() override;                 // [21] @ 0x821D2DF8
     const char* GetTypeName() const override;       // [22] @ 0x821D2D50
 };
 
@@ -177,7 +177,7 @@ struct gdCharSweatFactors : public xmlDataNode {
     float m_fadePeriod = 0.0f;              // +0x28  "FadePeriod"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821D2EB8
-    void RegisterFields() override;                 // [21] @ 0x821D2FB0
+    void AddValues() override;                 // [21] @ 0x821D2FB0
     const char* GetTypeName() const override;       // [22] @ 0x821D2F00
 };
 
@@ -222,7 +222,7 @@ struct gdCharIntensityFactors : public xmlDataNode {
 
     ~gdCharIntensityFactors() override;             // [0]  @ 0x821D2500
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821D2820
-    void RegisterFields() override;                 // [21] @ 0x821D28E0
+    void AddValues() override;                 // [21] @ 0x821D28E0
     const char* GetTypeName() const override;       // [22] @ 0x821D2868
 };
 
@@ -233,7 +233,7 @@ struct gdCharPlayerBias : public xmlDataNode {
 
     ~gdCharPlayerBias() override;                   // [0]  @ 0x821D2750
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821D2670
-    void RegisterFields() override;                 // [21] @ 0x821D27B8
+    void AddValues() override;                 // [21] @ 0x821D27B8
     const char* GetTypeName() const override;       // [22] @ 0x821D26B8
 };
 
@@ -265,7 +265,7 @@ struct gdCharData : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x821D1B18
     void PostLoadChildren() override;               // [3]  @ 0x821D1B58
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821D1940
-    void RegisterFields() override;                 // [21] @ 0x821D19F8
+    void AddValues() override;                 // [21] @ 0x821D19F8
     const char* GetTypeName() const override;       // [22] @ 0x821D1858
 
     /** Looks the levels up, which are read later. @ 0x821D1DC8 */

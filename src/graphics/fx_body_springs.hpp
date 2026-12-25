@@ -100,11 +100,11 @@ public:
     rage::phCollider* m_pCollider;          // +0x54
     void*    m_pReservedAfterCollider;  // +0x58  only relocated, purpose unknown
     void*    m_pReservedBeforeFrames;  // +0x5C  only relocated, purpose unknown
-    atArray<AnimFrame>  m_ownFrames;    // +0x60
-    atArray<AnimFrame*> m_frames;       // +0x68
+    atArray<crAnimFrame>  m_ownFrames;    // +0x60
+    atArray<crAnimFrame*> m_frames;       // +0x68
     atArray<float>      m_weights;      // +0x70  of the frames
     atArray<int32_t>    m_poses;        // +0x78  by Pose: index of the frame
-    AnimFrame m_pose;            // +0x80
+    crAnimFrame m_pose;            // +0x80
     phMat44* m_pBoneMatrix;      // +0x90
     uint8_t  m_reservedAfterBoneMatrix[0x1C];  // +0x94  purpose unknown
     phVec4   m_shift;            // +0xB0  -1 to 1

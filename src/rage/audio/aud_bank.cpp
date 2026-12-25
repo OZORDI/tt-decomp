@@ -51,7 +51,7 @@ bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDesc
     static constexpr float kVersionWithBufferSize = 5.0f;
 
     fiAssetManager_PushFolder(&g_assetManager, "$/audio/TDFiles");
-    auto* pStream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, pName, "td", 0, 1));
+    auto* pStream = static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, pName, "td", 0, 1));
     --g_assetManager.m_folderDepth;
     if (pStream == nullptr) {
         return false;
@@ -63,7 +63,7 @@ bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDesc
     const float version = tokenizer.GetFloat();
     if (!(version >= kOldestVersion)) {
         rage_DebugLog("audBank::LoadBank - TD file for bank: '%s' uses an old version (%3.2f)", pKey, version);
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
         return false;
     }
 
@@ -100,7 +100,7 @@ bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDesc
     }
 
     const bool isLoaded = onlyDescription || LoadBank(true, 0, -1);
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     return isLoaded;
 }
 

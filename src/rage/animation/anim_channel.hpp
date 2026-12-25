@@ -13,13 +13,13 @@
 
 #include <cstdint>
 
-struct fiStreamBuf;
+struct fiStream;
 
 /** Reads or writes the fields of a binary clip file. The numbers in it are little-endian. */
 struct AnimArchive {
     uint16_t     m_isLoading;  // +0x00  only the lowest bit counts
     uint16_t     m_version;    // +0x02
-    fiStreamBuf* m_stream;     // +0x04
+    fiStream* m_stream;     // +0x04
 
     bool IsLoading() const { return (m_isLoading & 1) != 0; }  // @ 0x82244D18
     bool IsStoring() const { return !IsLoading(); }            // @ 0x8224D588
@@ -32,8 +32,10 @@ struct AnimArchive {
     void Quaternion(float* value);    // @ 0x82244EA0
 };
 
+namespace rage {
+
 /** rage::crAnimChannel (vtable @ 0x8204F724). A class answers only the calls for its own kind of value. */
-struct AnimChannel {
+struct crAnimChannel {
     enum Type : uint8_t {
         kRawFloat         = 1,
         kRawVector        = 2,
@@ -47,22 +49,22 @@ struct AnimChannel {
     };
 
     /** A new channel without values; nullptr for an unknown type. @ 0x82244FC8 */
-    static AnimChannel* Create(uint8_t type);
+    static crAnimChannel* Create(uint8_t type);
 
     /** Turns the memory of a channel that was loaded as a resource into an object again. @ 0x82245278 */
-    static void Restore(AnimChannel* channel, const rage::ResourceMap& map);
+    static void Restore(crAnimChannel* channel, const rage::ResourceMap& map);
 
-    explicit AnimChannel(Type type) : m_type(type) {}
-    AnimChannel(const AnimChannel&) = default;
+    explicit crAnimChannel(Type type) : m_type(type) {}
+    crAnimChannel(const crAnimChannel&) = default;
     /** For the subclasses: the fields keep the values that were loaded. */
-    explicit AnimChannel(const rage::ResourceMap&) : m_reservedBeforeType(m_reservedBeforeType), m_type(m_type), m_reservedAfterType(m_reservedAfterType) {}
-    AnimChannel& operator=(const AnimChannel&) = delete;
+    explicit crAnimChannel(const rage::ResourceMap&) : m_reservedBeforeType(m_reservedBeforeType), m_type(m_type), m_reservedAfterType(m_reservedAfterType) {}
+    crAnimChannel& operator=(const crAnimChannel&) = delete;
 
-    virtual ~AnimChannel() = default;                            // [0]  @ 0x82244040
+    virtual ~crAnimChannel() = default;                            // [0]  @ 0x82244040
     /** Restore for a channel whose class is known. */
     virtual void RestoreInPlace(const rage::ResourceMap& map) = 0;  // [1]
     /** A copy made with new. */
-    virtual AnimChannel* Clone() const = 0;                      // [2]
+    virtual crAnimChannel* Clone() const = 0;                      // [2]
 
     virtual void GetVector(float /*time*/, float* /*out*/) const {}      // [3]
     virtual void GetQuaternion(float /*time*/, float* /*out*/) const {}  // [4]
@@ -90,12 +92,16 @@ struct AnimChannel {
     uint16_t m_reservedAfterType;  // +0x06
 };
 
+}  // namespace rage
+
+using rage::crAnimChannel;
+
 /** One value per key frame: the common part of the raw channels. */
 template <class T>
-struct AnimChannelRaw : AnimChannel {
-    explicit AnimChannelRaw(Type type) : AnimChannel(type) {}
+struct AnimChannelRaw : crAnimChannel {
+    explicit AnimChannelRaw(Type type) : crAnimChannel(type) {}
     AnimChannelRaw(const AnimChannelRaw&) = default;
-    explicit AnimChannelRaw(const rage::ResourceMap& map) : AnimChannel(map), m_values(map) {
+    explicit AnimChannelRaw(const rage::ResourceMap& map) : crAnimChannel(map), m_values(map) {
         m_reservedBeforeType = 0;
         m_type = 0;
     }
@@ -107,15 +113,17 @@ struct alignas(16) AnimChannelLanes {
     float m_lanes[4];
 };
 
-/** rage::crAnimChannelRawFloat (vtable @ 0x8204F76C) */
-struct AnimChannelRawFloat : AnimChannelRaw<float> {
-    AnimChannelRawFloat() : AnimChannelRaw(kRawFloat) {}
-    AnimChannelRawFloat(const AnimChannelRawFloat&) = default;
-    explicit AnimChannelRawFloat(const rage::ResourceMap& map) : AnimChannelRaw(map) {}
+namespace rage {
 
-    ~AnimChannelRawFloat() override = default;                         // [0]  @ 0x82244180
+/** rage::crAnimChannelRawFloat (vtable @ 0x8204F76C) */
+struct crAnimChannelRawFloat : AnimChannelRaw<float> {
+    crAnimChannelRawFloat() : AnimChannelRaw(kRawFloat) {}
+    crAnimChannelRawFloat(const crAnimChannelRawFloat&) = default;
+    explicit crAnimChannelRawFloat(const rage::ResourceMap& map) : AnimChannelRaw(map) {}
+
+    ~crAnimChannelRawFloat() override = default;                         // [0]  @ 0x82244180
     void RestoreInPlace(const rage::ResourceMap& map) override;        // [1]  @ 0x822454C8
-    AnimChannel* Clone() const override;                               // [2]  @ 0x82244088
+    crAnimChannel* Clone() const override;                               // [2]  @ 0x82244088
     void GetFloat(float time, float* out) const override;              // [5]  @ 0x82245520
     bool SetFloats(const float* values, int count, int skip, float tolerance) override;  // [8] @ 0x82245650
     int GetSize() const override { return (m_values.GetCount() + 4) * 4; }  // [13] @ 0x822461F8
@@ -123,14 +131,14 @@ struct AnimChannelRawFloat : AnimChannelRaw<float> {
 };
 
 /** rage::crAnimChannelRawVector3 (vtable @ 0x8204F7B4) */
-struct AnimChannelRawVector : AnimChannelRaw<AnimChannelLanes> {
-    AnimChannelRawVector() : AnimChannelRaw(kRawVector) {}
-    AnimChannelRawVector(const AnimChannelRawVector&) = default;
-    explicit AnimChannelRawVector(const rage::ResourceMap& map) : AnimChannelRaw(map) {}
+struct crAnimChannelRawVector3 : AnimChannelRaw<AnimChannelLanes> {
+    crAnimChannelRawVector3() : AnimChannelRaw(kRawVector) {}
+    crAnimChannelRawVector3(const crAnimChannelRawVector3&) = default;
+    explicit crAnimChannelRawVector3(const rage::ResourceMap& map) : AnimChannelRaw(map) {}
 
-    ~AnimChannelRawVector() override = default;                        // [0]  @ 0x822442A8
+    ~crAnimChannelRawVector3() override = default;                        // [0]  @ 0x822442A8
     void RestoreInPlace(const rage::ResourceMap& map) override;        // [1]  @ 0x82245820
-    AnimChannel* Clone() const override;                               // [2]  @ 0x822441F8
+    crAnimChannel* Clone() const override;                               // [2]  @ 0x822441F8
     /** The fourth lane is left alone between two key frames. */
     void GetVector(float time, float* out) const override;             // [3]  @ 0x82245878
     bool SetVectors(const float* values, int count, float tolerance) override;  // [9] @ 0x822459E0
@@ -139,14 +147,14 @@ struct AnimChannelRawVector : AnimChannelRaw<AnimChannelLanes> {
 };
 
 /** rage::crAnimChannelRawQuaternion (vtable @ 0x8204F7FC). Copies are made by 0x82244410. */
-struct AnimChannelRawQuaternion : AnimChannelRaw<AnimChannelLanes> {
-    AnimChannelRawQuaternion() : AnimChannelRaw(kRawQuaternion) {}
-    AnimChannelRawQuaternion(const AnimChannelRawQuaternion&) = default;
-    explicit AnimChannelRawQuaternion(const rage::ResourceMap& map) : AnimChannelRaw(map) {}
+struct crAnimChannelRawQuaternion : AnimChannelRaw<AnimChannelLanes> {
+    crAnimChannelRawQuaternion() : AnimChannelRaw(kRawQuaternion) {}
+    crAnimChannelRawQuaternion(const crAnimChannelRawQuaternion&) = default;
+    explicit crAnimChannelRawQuaternion(const rage::ResourceMap& map) : AnimChannelRaw(map) {}
 
-    ~AnimChannelRawQuaternion() override = default;                    // [0]  @ 0x82244398
+    ~crAnimChannelRawQuaternion() override = default;                    // [0]  @ 0x82244398
     void RestoreInPlace(const rage::ResourceMap& map) override;        // [1]  @ 0x82245AF0
-    AnimChannel* Clone() const override;                               // [2]  @ 0x82244320
+    crAnimChannel* Clone() const override;                               // [2]  @ 0x82244320
     void GetQuaternion(float time, float* out) const override;         // [4]  @ 0x82245B48
     bool SetQuaternions(const float* values, int count, float tolerance) override;  // [10] @ 0x82245CD8
     int GetSize() const override { return (m_values.GetCount() + 1) * 16; }  // [13] @ 0x82246018
@@ -154,14 +162,14 @@ struct AnimChannelRawQuaternion : AnimChannelRaw<AnimChannelLanes> {
 };
 
 /** rage::crAnimChannelRawInt (vtable @ 0x8204F844) */
-struct AnimChannelRawInt : AnimChannelRaw<int32_t> {
-    AnimChannelRawInt() : AnimChannelRaw(kRawInt) {}
-    AnimChannelRawInt(const AnimChannelRawInt&) = default;
-    explicit AnimChannelRawInt(const rage::ResourceMap& map) : AnimChannelRaw(map) {}
+struct crAnimChannelRawInt : AnimChannelRaw<int32_t> {
+    crAnimChannelRawInt() : AnimChannelRaw(kRawInt) {}
+    crAnimChannelRawInt(const crAnimChannelRawInt&) = default;
+    explicit crAnimChannelRawInt(const rage::ResourceMap& map) : AnimChannelRaw(map) {}
 
-    ~AnimChannelRawInt() override = default;                           // [0]  @ 0x822445A8
+    ~crAnimChannelRawInt() override = default;                           // [0]  @ 0x822445A8
     void RestoreInPlace(const rage::ResourceMap& map) override;        // [1]  @ 0x822460C0
-    AnimChannel* Clone() const override;                               // [2]  @ 0x822444F8
+    crAnimChannel* Clone() const override;                               // [2]  @ 0x822444F8
     void GetInt(float time, int32_t* out) const override;              // [6]  @ 0x82246118
     bool SetInts(const int32_t* values, int count) override;           // [11] @ 0x82246180
     int GetSize() const override { return (m_values.GetCount() + 4) * 4; }  // [13] @ 0x822461F8
@@ -169,14 +177,14 @@ struct AnimChannelRawInt : AnimChannelRaw<int32_t> {
 };
 
 /** rage::crAnimChannelRawBool (vtable @ 0x8204F88C). Eight key frames per byte. 0x82247C98 sets the size of its array. */
-struct AnimChannelRawBool : AnimChannelRaw<uint8_t> {
-    AnimChannelRawBool() : AnimChannelRaw(kRawBool) {}
-    AnimChannelRawBool(const AnimChannelRawBool&) = default;
-    explicit AnimChannelRawBool(const rage::ResourceMap& map) : AnimChannelRaw(map) {}
+struct crAnimChannelRawBool : AnimChannelRaw<uint8_t> {
+    crAnimChannelRawBool() : AnimChannelRaw(kRawBool) {}
+    crAnimChannelRawBool(const crAnimChannelRawBool&) = default;
+    explicit crAnimChannelRawBool(const rage::ResourceMap& map) : AnimChannelRaw(map) {}
 
-    ~AnimChannelRawBool() override = default;                          // [0]  @ 0x82244710
+    ~crAnimChannelRawBool() override = default;                          // [0]  @ 0x82244710
     void RestoreInPlace(const rage::ResourceMap& map) override;        // [1]  @ 0x82246208
-    AnimChannel* Clone() const override;                               // [2]  @ 0x82244620
+    crAnimChannel* Clone() const override;                               // [2]  @ 0x82244620
     void GetBool(float time, bool* out) const override;                // [7]  @ 0x82246260
     bool SetBools(const bool* values, int count) override;             // [12] @ 0x822462C8
     int GetSize() const override { return m_values.GetCount() + 16; }     // [13] @ 0x822464A0
@@ -184,13 +192,13 @@ struct AnimChannelRawBool : AnimChannelRaw<uint8_t> {
 };
 
 /** rage::crAnimChannelStaticFloat (vtable @ 0x8204F8D4): the same value for every key frame. */
-struct AnimChannelStaticFloat : AnimChannel {
-    AnimChannelStaticFloat() : AnimChannel(kStaticFloat) {}
-    AnimChannelStaticFloat(const AnimChannelStaticFloat&) = default;
-    explicit AnimChannelStaticFloat(const rage::ResourceMap& map) : AnimChannel(map), m_value(m_value) {}
+struct crAnimChannelStaticFloat : crAnimChannel {
+    crAnimChannelStaticFloat() : crAnimChannel(kStaticFloat) {}
+    crAnimChannelStaticFloat(const crAnimChannelStaticFloat&) = default;
+    explicit crAnimChannelStaticFloat(const rage::ResourceMap& map) : crAnimChannel(map), m_value(m_value) {}
 
     void RestoreInPlace(const rage::ResourceMap& map) override;        // [1]  @ 0x82246578
-    AnimChannel* Clone() const override;                               // [2]  @ 0x82244788
+    crAnimChannel* Clone() const override;                               // [2]  @ 0x82244788
     void GetFloat(float /*time*/, float* out) const override { *out = m_value; }  // [5] @ 0x82246590
     bool SetFloats(const float* values, int count, int skip, float tolerance) override;  // [8] @ 0x822465A0
     int GetSize() const override { return 0x0C; }                      // [13] @ 0x8216EB20
@@ -200,13 +208,13 @@ struct AnimChannelStaticFloat : AnimChannel {
 };
 
 /** rage::crAnimChannelStaticQuaternion (vtable @ 0x8204F91C) */
-struct AnimChannelStaticQuaternion : AnimChannel {
-    AnimChannelStaticQuaternion() : AnimChannel(kStaticQuaternion) {}
-    AnimChannelStaticQuaternion(const AnimChannelStaticQuaternion&) = default;
-    explicit AnimChannelStaticQuaternion(const rage::ResourceMap& map) : AnimChannel(map), m_value(m_value) {}
+struct crAnimChannelStaticQuaternion : crAnimChannel {
+    crAnimChannelStaticQuaternion() : crAnimChannel(kStaticQuaternion) {}
+    crAnimChannelStaticQuaternion(const crAnimChannelStaticQuaternion&) = default;
+    explicit crAnimChannelStaticQuaternion(const rage::ResourceMap& map) : crAnimChannel(map), m_value(m_value) {}
 
     void RestoreInPlace(const rage::ResourceMap& map) override;        // [1]  @ 0x82246640
-    AnimChannel* Clone() const override;                               // [2]  @ 0x82244830
+    crAnimChannel* Clone() const override;                               // [2]  @ 0x82244830
     void GetQuaternion(float time, float* out) const override;         // [4]  @ 0x82246658
     bool SetQuaternions(const float* values, int count, float tolerance) override;  // [10] @ 0x82246670
     int GetSize() const override { return 0x20; }                      // [13] @ 0x820C4BE8
@@ -214,6 +222,16 @@ struct AnimChannelStaticQuaternion : AnimChannel {
 
     AnimChannelLanes m_value;  // +0x10
 };
+
+}  // namespace rage
+
+using rage::crAnimChannelRawFloat;
+using rage::crAnimChannelRawVector3;
+using rage::crAnimChannelRawQuaternion;
+using rage::crAnimChannelRawInt;
+using rage::crAnimChannelRawBool;
+using rage::crAnimChannelStaticFloat;
+using rage::crAnimChannelStaticQuaternion;
 
 /** A polynomial for the key frames up to m_lastFrame. */
 struct AnimCurveSegment {
@@ -231,15 +249,17 @@ struct AnimCurveSegment {
     float*   m_coefficients = nullptr;  // +0x04  m_degree + 1, the highest power first
 };
 
-/** rage::crAnimChannelCurveFloat (vtable @ 0x8204F964): polynomials, scaled to the range of the values. */
-struct AnimChannelCurveFloat : AnimChannel {
-    AnimChannelCurveFloat() : AnimChannel(kCurveFloat) {}
-    AnimChannelCurveFloat(const AnimChannelCurveFloat&) = default;
-    explicit AnimChannelCurveFloat(const rage::ResourceMap& map);      // @ 0x82246740
+namespace rage {
 
-    ~AnimChannelCurveFloat() override = default;                       // [0]  @ 0x822449B8
+/** rage::crAnimChannelCurveFloat (vtable @ 0x8204F964): polynomials, scaled to the range of the values. */
+struct crAnimChannelCurveFloat : crAnimChannel {
+    crAnimChannelCurveFloat() : crAnimChannel(kCurveFloat) {}
+    crAnimChannelCurveFloat(const crAnimChannelCurveFloat&) = default;
+    explicit crAnimChannelCurveFloat(const rage::ResourceMap& map);      // @ 0x82246740
+
+    ~crAnimChannelCurveFloat() override = default;                       // [0]  @ 0x822449B8
     void RestoreInPlace(const rage::ResourceMap& map) override;        // [1]  @ 0x82246730
-    AnimChannel* Clone() const override;                               // [2]  @ 0x822448F8
+    crAnimChannel* Clone() const override;                               // [2]  @ 0x822448F8
     void GetFloat(float time, float* out) const override;              // [5]  @ 0x822467F8
     /** Refuses a tolerance of 0. */
     bool SetFloats(const float* values, int count, int skip, float tolerance) override;  // [8] @ 0x82246938
@@ -261,18 +281,18 @@ private:
 };
 
 /** rage::crAnimChannelQuantizeFloat (vtable @ 0x8204F9AC): 16 bits per key frame. Copies are made by 0x82244B18. */
-struct AnimChannelQuantizeFloat : AnimChannel {
-    AnimChannelQuantizeFloat() : AnimChannel(kQuantizeFloat) {}
-    AnimChannelQuantizeFloat(const AnimChannelQuantizeFloat&) = default;
-    explicit AnimChannelQuantizeFloat(const rage::ResourceMap& map)
-        : AnimChannel(map), m_values(map), m_scale(m_scale), m_offset(m_offset) {
+struct crAnimChannelQuantizeFloat : crAnimChannel {
+    crAnimChannelQuantizeFloat() : crAnimChannel(kQuantizeFloat) {}
+    crAnimChannelQuantizeFloat(const crAnimChannelQuantizeFloat&) = default;
+    explicit crAnimChannelQuantizeFloat(const rage::ResourceMap& map)
+        : crAnimChannel(map), m_values(map), m_scale(m_scale), m_offset(m_offset) {
         m_reservedBeforeType = 0;
         m_type = 0;
     }
 
-    ~AnimChannelQuantizeFloat() override = default;                    // [0]  @ 0x82244AA0
+    ~crAnimChannelQuantizeFloat() override = default;                    // [0]  @ 0x82244AA0
     void RestoreInPlace(const rage::ResourceMap& map) override;        // [1]  @ 0x82247888
-    AnimChannel* Clone() const override;                               // [2]  @ 0x82244A28
+    crAnimChannel* Clone() const override;                               // [2]  @ 0x82244A28
     void GetFloat(float time, float* out) const override;              // [5]  @ 0x822478E0
     /** Refuses a tolerance that is smaller than one step of a range of 1; the range of the values does not matter. */
     bool SetFloats(const float* values, int count, int skip, float tolerance) override;  // [8] @ 0x822479B0
@@ -286,6 +306,11 @@ struct AnimChannelQuantizeFloat : AnimChannel {
     float                   m_scale;   // +0x10
     float                   m_offset;  // +0x14
 };
+
+}  // namespace rage
+
+using rage::crAnimChannelCurveFloat;
+using rage::crAnimChannelQuantizeFloat;
 
 // ── Shared by the two source files ──────────────────────────────────────────
 

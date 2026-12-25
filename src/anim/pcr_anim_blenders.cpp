@@ -97,8 +97,8 @@ void pcrEmoteBlender::Update() {
  * Starts a clip, optionally some seconds in; the creature then moves by what
  * the skipped part covers. Whether the player accepted the clip is not checked.
  */
-bool pcrEmoteBlender::Start(const AnimClip* clip, float* outMotion, float startTime) {
-    m_player.Play(clip, (clip->m_flags & AnimClip::kLoops) != 0);
+bool pcrEmoteBlender::Start(const crAnimation* clip, float* outMotion, float startTime) {
+    m_player.Play(clip, (clip->m_flags & crAnimation::kLoops) != 0);
 
     float phase = (clip->m_duration > 0.0f) ? startTime / clip->m_duration : 0.0f;
     phase = (phase >= 0.0f) ? phase : 0.0f;
@@ -123,7 +123,7 @@ bool pcrEmoteBlender::HasClip() const {
 }
 
 /** pcrEmoteBlender::SamplePose @ 0x820CB908 | size: 0x8 */
-bool pcrEmoteBlender::SamplePose(const AnimFrame* frame) {
+bool pcrEmoteBlender::SamplePose(const crAnimFrame* frame) {
     return m_player.Sample(frame);
 }
 
@@ -149,7 +149,7 @@ void pcrEmoteBlender::ApplyMotion(float* outMotion) {
         return;
     }
     QuatPose motion = {{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}};
-    const AnimClip* clip = m_player.GetClip();
+    const crAnimation* clip = m_player.GetClip();
     const float time = m_player.m_phase * clip->m_duration;
     const float step = fmaf(-m_player.m_previousPhase, clip->m_duration, time);
     AnimClip_GetMoverMotion(clip, time, step, &motion);
@@ -179,8 +179,8 @@ bool pcrEmoteData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeEmoteData);
 }
 
-/** pcrEmoteData::RegisterFields @ 0x820EBA30 | size: 0x64 */
-void pcrEmoteData::RegisterFields() {
+/** pcrEmoteData::AddValues @ 0x820EBA30 | size: 0x64 */
+void pcrEmoteData::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
     RegisterSerializedField(this, "Emotion", &m_emotion, &g_floatFieldType, 0);
 }
@@ -280,7 +280,7 @@ void pcrPostPointBlender::Update() {
  * creature still moves towards +X or +Z, as seen from its side of the table,
  * or when it is not in its return position.
  */
-bool pcrPostPointBlender::Start(const AnimClip* /*clip*/, float* /*outMotion*/, float /*startTime*/) {
+bool pcrPostPointBlender::Start(const crAnimation* /*clip*/, float* /*outMotion*/, float /*startTime*/) {
     constexpr float kMovingThreshold = 0.1f;  // @ 0x8202CFE8
 
     const pongMover* mover = m_creature->m_mover;
@@ -292,7 +292,7 @@ bool pcrPostPointBlender::Start(const AnimClip* /*clip*/, float* /*outMotion*/, 
     if (!isMoving && m_creature->m_blender->IsInReturnPosition()) {
         m_activeEmote = SelectEmote();
         if (m_activeEmote >= 0) {
-            const AnimClip* clip = m_emotes[m_activeEmote]->m_clip;
+            const crAnimation* clip = m_emotes[m_activeEmote]->m_clip;
             started = m_player.Play(clip, false);
             if (started) {
                 rage_DebugLog("Player %d: starting post-point anim '%s'", m_playerIndex, clip->m_name);
@@ -455,7 +455,7 @@ vec3 pcrJunkSwingBlender::GetMotion() const {
     }
 
     QuatPose motion = {};
-    if (const AnimClip* const clip = m_player.GetClip()) {
+    if (const crAnimation* const clip = m_player.GetClip()) {
         AnimClip_GetMoverMotion(clip, clip->m_duration * m_player.m_phase,
                                 (m_player.m_phase - m_player.m_previousPhase) * clip->m_duration, &motion);
     }

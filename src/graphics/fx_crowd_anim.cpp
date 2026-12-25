@@ -23,8 +23,8 @@ float RandomInRange(const float (&range)[2]) {
     return std::fmaf((range[1] - range[0]) * static_cast<float>(NextRandom() & 0x7FFFFF), kRandomScale, range[0]);
 }
 
-void Sample(const fxCrowdAnim* pAnim, int32_t part, float phase, const AnimFrame* pFrame) {
-    const AnimClip* const pClip = pAnim->m_pClips[part];
+void Sample(const fxCrowdAnim* pAnim, int32_t part, float phase, const crAnimFrame* pFrame) {
+    const crAnimation* const pClip = pAnim->m_pClips[part];
     AnimClip_Sample(pClip, pClip->m_duration * phase, pFrame, false, true);
 }
 
@@ -38,14 +38,14 @@ fxCrowdAnim::fxCrowdAnim(const rage::ResourceMap& map)
       m_blendIn(m_blendIn), m_blendOut(m_blendOut), m_randomRange{m_randomRange[0], m_randomRange[1]},
       m_pClips{m_pClips[0], m_pClips[1], m_pClips[2]} {
     rage::Relocate(m_pName, map);
-    for (AnimClip*& pClip : m_pClips) {
+    for (crAnimation*& pClip : m_pClips) {
         rage::RelocateObject(pClip, map);
     }
 }
 
 /** fxCrowdAnim::~fxCrowdAnim @ 0x82387248 | size: 0xA4 */
 fxCrowdAnim::~fxCrowdAnim() {
-    for (AnimClip* const pClip : m_pClips) {
+    for (crAnimation* const pClip : m_pClips) {
         delete pClip;
     }
     rage_free(m_pName);
@@ -61,8 +61,8 @@ const char* fxCrowdAnim::GetTypeName() const {
     return "fxCrowdAnim";
 }
 
-/** fxCrowdAnim::RegisterFields @ 0x823872F0 | size: 0x124 */
-void fxCrowdAnim::RegisterFields() {
+/** fxCrowdAnim::AddValues @ 0x823872F0 | size: 0x124 */
+void fxCrowdAnim::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Type", &m_type, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Series", &m_series, &g_xmlType_Int, 0);

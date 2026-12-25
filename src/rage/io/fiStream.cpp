@@ -16,26 +16,26 @@
 
 fiStreamOpenCallback g_fiStreamOpenCallback;        // @ 0x825F5CF0
 fiStreamCreateCallback g_fiStreamCreateCallback;    // @ 0x825F5CF4
-fiStreamBuf* g_fiStreamLog;                         // @ 0x825F5CF8  nothing sets it
+fiStream* g_fiStreamLog;                         // @ 0x825F5CF8  nothing sets it
 
 namespace {
 
 const int kStreamCount = 12;
 const int kBufferSize = 0x1000;
 
-fiStreamBuf s_streams[kStreamCount];                // @ 0x825F5D00
+fiStream s_streams[kStreamCount];                // @ 0x825F5D00
 uint8_t s_buffers[kStreamCount][kBufferSize];       // @ 0x825F5E50
 int32_t s_lastStreamUsed = -1;                      // @ 0x825C4818  the highest index so far
 
 sysParam s_missingFilesAreFatal("missingfilesarefatal");    // @ 0x825D06B0
 
 /** @ 0x822E3378 | size: 0x148 */
-fiStreamBuf* AllocateStream(const char* /*name*/, int32_t handle, fiDevice* device) {
+fiStream* AllocateStream(const char* /*name*/, int32_t handle, fiDevice* device) {
     static CriticalSection s_section;               // @ 0x8271B210
     CriticalSectionLock lock(s_section);
 
     for (int i = 0; i < kStreamCount; ++i) {
-        fiStreamBuf& stream = s_streams[i];
+        fiStream& stream = s_streams[i];
         if (stream.m_pDevice == nullptr) {
             stream.m_pDevice = device;
             stream.m_handle = handle;
@@ -55,7 +55,7 @@ fiStreamBuf* AllocateStream(const char* /*name*/, int32_t handle, fiDevice* devi
 }
 
 /** @ 0x822E34C0 | size: 0x58 — always returns null. */
-fiStreamBuf* ReportMissingFile(const char* name) {
+fiStream* ReportMissingFile(const char* name) {
     if (s_missingFilesAreFatal.IsSet()) {
         rage_DebugLog("Missing filename: %s", name);
     }
@@ -83,7 +83,7 @@ bool IsRefused(const char* name, bool isReadOnly, fiDevice* device, int32_t hand
 } // namespace
 
 /** fiStream_Open @ 0x822E3518 | size: 0x138 */
-extern "C" fiStreamBuf* fiStream_Open(const char* name, bool isReadOnly) {
+extern "C" fiStream* fiStream_Open(const char* name, bool isReadOnly) {
     fiDevice* const device = fiDevice::GetDevice(name, isReadOnly);
     if (device == nullptr) {
         return ReportMissingFile(name);
@@ -97,7 +97,7 @@ extern "C" fiStreamBuf* fiStream_Open(const char* name, bool isReadOnly) {
 }
 
 /** fiStream_Create @ 0x822E3650 | size: 0xA0 */
-extern "C" fiStreamBuf* fiStream_Create(const char* name) {
+extern "C" fiStream* fiStream_Create(const char* name) {
     fiDevice* const device = fiDevice::GetDevice(name, false);
     if (device == nullptr) {
         return nullptr;
@@ -110,7 +110,7 @@ extern "C" fiStreamBuf* fiStream_Create(const char* name) {
 }
 
 /** fiStream_OpenOnDevice @ 0x822E36F0 | size: 0x138 */
-extern "C" fiStreamBuf* fiStream_OpenOnDevice(const char* name, fiDevice* device) {
+extern "C" fiStream* fiStream_OpenOnDevice(const char* name, fiDevice* device) {
     const int32_t handle = device->Open(name, true);
     LogOpen(name, true, handle);
     if (IsRefused(name, true, device, handle)) {
@@ -120,7 +120,7 @@ extern "C" fiStreamBuf* fiStream_OpenOnDevice(const char* name, fiDevice* device
 }
 
 /** fiStream_LoadIntoMemory @ 0x822E3EB8 | size: 0x110 */
-extern "C" fiStreamBuf* fiStream_LoadIntoMemory(fiStreamBuf* stream) {
+extern "C" fiStream* fiStream_LoadIntoMemory(fiStream* stream) {
     if (stream == nullptr) {
         return nullptr;
     }
@@ -130,12 +130,12 @@ extern "C" fiStreamBuf* fiStream_LoadIntoMemory(fiStreamBuf* stream) {
         AlternateAllocatorScope scope;
         data = new uint8_t[static_cast<uint32_t>(size)];
     }
-    fiStreamBuf_Read(stream, data, size);
+    fiStream_Read(stream, data, size);
 
     char name[0x100];
     snprintf(name, sizeof(name), "memory:$%p,%d,%d:%s", static_cast<void*>(data), size, 1,
              "unavailable");
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
     return fiStream_OpenOnDevice(name, &g_deviceMemory);
 }
 
@@ -145,9 +145,9 @@ extern "C" fiStreamBuf* fiStream_LoadIntoMemory(fiStreamBuf* stream) {
 
 namespace {
 
-template <class T> int32_t ReadValues(fiStreamBuf* stream, T* values, int32_t count) {
+template <class T> int32_t ReadValues(fiStream* stream, T* values, int32_t count) {
     const int32_t valueSize = sizeof(T);
-    const int32_t bytesRead = fiStreamBuf_Read(stream, values, count * valueSize);
+    const int32_t bytesRead = fiStream_Read(stream, values, count * valueSize);
     const int32_t valuesRead = bytesRead >> (valueSize / 2);        // -1 stays -1
     for (int32_t i = 0; i < valuesRead; ++i) {
         values[i] = SwapLittleEndian(values[i]);
@@ -155,36 +155,36 @@ template <class T> int32_t ReadValues(fiStreamBuf* stream, T* values, int32_t co
     return valuesRead;
 }
 
-template <class T> int32_t WriteValues(fiStreamBuf* stream, const T* values, int32_t count) {
+template <class T> int32_t WriteValues(fiStream* stream, const T* values, int32_t count) {
     const int32_t valueSize = sizeof(T);
     int32_t written = 0;
     for (int32_t i = 0; i < count; ++i) {
         const T value = SwapLittleEndian(values[i]);
-        written += fiStreamBuf_Write(stream, &value, valueSize) >> (valueSize / 2);
+        written += fiStream_Write(stream, &value, valueSize) >> (valueSize / 2);
     }
     return written;
 }
 
 } // namespace
 
-/** fiStreamBuf_ReadShorts @ 0x822E3C68 | size: 0x6C */
-extern "C" int32_t fiStreamBuf_ReadShorts(fiStreamBuf* stream, uint16_t* values, int32_t count) {
+/** fiStream_ReadShorts @ 0x822E3C68 | size: 0x6C */
+extern "C" int32_t fiStream_ReadShorts(fiStream* stream, uint16_t* values, int32_t count) {
     return ReadValues(stream, values, count);
 }
 
-/** fiStreamBuf_ReadInts @ 0x822E3CD8 | size: 0x78 */
-extern "C" int32_t fiStreamBuf_ReadInts(fiStreamBuf* stream, uint32_t* values, int32_t count) {
+/** fiStream_ReadInts @ 0x822E3CD8 | size: 0x78 */
+extern "C" int32_t fiStream_ReadInts(fiStream* stream, uint32_t* values, int32_t count) {
     return ReadValues(stream, values, count);
 }
 
-/** fiStreamBuf_WriteShorts @ 0x822E3D50 | size: 0x70 */
-extern "C" int32_t fiStreamBuf_WriteShorts(fiStreamBuf* stream, const uint16_t* values,
+/** fiStream_WriteShorts @ 0x822E3D50 | size: 0x70 */
+extern "C" int32_t fiStream_WriteShorts(fiStream* stream, const uint16_t* values,
                                            int32_t count) {
     return WriteValues(stream, values, count);
 }
 
-/** fiStreamBuf_WriteInts @ 0x822E3DC0 | size: 0x80 */
-extern "C" int32_t fiStreamBuf_WriteInts(fiStreamBuf* stream, const uint32_t* values,
+/** fiStream_WriteInts @ 0x822E3DC0 | size: 0x80 */
+extern "C" int32_t fiStream_WriteInts(fiStream* stream, const uint32_t* values,
                                           int32_t count) {
     return WriteValues(stream, values, count);
 }

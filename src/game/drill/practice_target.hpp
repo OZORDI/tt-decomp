@@ -16,7 +16,7 @@ class aRandomizer;
 struct practiceTargetLook {
     practiceTargetLook();                       // @ 0x82113D10
     ~practiceTargetLook();
-    void Load(rage::fiAsciiTokenizer& file);    // @ 0x82113DF8
+    void Load(rage::fiBaseTokenizer& file);    // @ 0x82113DF8
 
     char*         m_pTextureName = nullptr;     // +0x00
     float         m_heightOffset = 0.001f;      // +0x04
@@ -38,7 +38,7 @@ struct tableTarget {
 /** Targets that are used by turns. */
 struct tableTargetSet {
     ~tableTargetSet();
-    void Load(rage::fiAsciiTokenizer& file);    // @ 0x82113F20
+    void Load(rage::fiBaseTokenizer& file);    // @ 0x82113F20
 
     int32_t      m_count = 0;                   // +0x00
     tableTarget* m_pTargets = nullptr;          // +0x04

@@ -14,6 +14,11 @@
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 
+namespace rage {
+class grcRenderTargetXenon;
+}
+using rage::grcRenderTargetXenon;
+
 /** Settings of one texture in a .textune file. */
 struct grcTextureTune {
     bool    m_bWrapU = false;      // +0x00  "clamps"
@@ -91,6 +96,8 @@ struct grcStructDeclaration {
     const char* m_pName;  // +0x00
     uint32_t    m_size;   // +0x04  bytes declared so far
 };
+
+namespace rage {
 
 /** Common interface of textures, render targets and references. 27 virtual slots. */
 class grcTexture : public rage::pgBase {
@@ -192,6 +199,12 @@ public:
     grcTexture* m_pTexture;  // +0x10
 };
 
+}  // namespace rage
+
+using rage::grcTexture;
+using rage::grcTextureReferenceBase;
+using rage::grcTextureReference;
+
 /** Textures of a resource file, sorted by the hash of their names. */
 struct grcTextureDictionary {
     explicit grcTextureDictionary(uint32_t capacity);                                 // @ 0x820C32B8
@@ -222,6 +235,8 @@ struct grcTextureDictionary {
     static grcTextureDictionary* SetCurrent(grcTextureDictionary* pDictionary);
 };
 
+namespace rage {
+
 /** Also keeps the dictionary that the texture came from. [vtable @ 0x8203517C] */
 class grcTextureDictionaryReference : public grcTextureReference {
 public:
@@ -248,6 +263,11 @@ public:
     char* m_pName;  // +0x0C
 };
 
+}  // namespace rage
+
+using rage::grcTextureDictionaryReference;
+using rage::grcTextureString;
+
 /** What a surface is cleared to when its render target is unlocked. */
 struct grcResolveFlags {
     bool     m_bClearColor;  // +0x00
@@ -256,6 +276,8 @@ struct grcResolveFlags {
     float    m_depth;        // +0x08
     uint32_t m_stencil;      // +0x0C
 };
+
+namespace rage {
 
 /** A surface to draw on, and the texture that its contents are copied to. Adds slots 27-30. */
 class grcRenderTarget : public grcTexture {
@@ -273,6 +295,10 @@ public:
     uint32_t m_type;  // +0x0C
 };
 
+}  // namespace rage
+
+using rage::grcRenderTarget;
+
 /** Optional settings of a new render target. */
 struct grcRenderTargetParams {
     bool     m_bFloat;           // +0x00
@@ -281,12 +307,17 @@ struct grcRenderTargetParams {
     bool     m_bHasSurface;      // +0x03
     bool     m_bHierarchicalZ;   // +0x04  only for depth buffers
     bool     m_bPlaceAfter;      // +0x05  put the surface behind m_pPrevious in the fast memory
-    class grcRenderTargetXenon* m_pPrevious;  // +0x08  null = the depth buffer of the screen
+    rage::grcRenderTargetXenon* m_pPrevious;  // +0x08  null = the depth buffer of the screen
     uint32_t m_format;           // +0x0C  index in the format tables, 0 = from the depth
 };
 
+namespace rage {
 class grcTextureFactory;
+}
+using rage::grcTextureFactory;
 extern "C" grcTextureFactory* g_pGrcTextureFactory;  // @ 0x82606404
+
+namespace rage {
 
 /** Creates textures. The vtable is that of a factory without a device. [vtable @ 0x82034B8C] */
 class grcTextureFactory {
@@ -332,6 +363,11 @@ public:
     const grcTexture* GetFrontBuffer() override;                                      // [4]  @ 0x82160038
     const grcTexture* GetBackBufferDepth(bool resolve) override;                      // [5]  @ 0x82160038
 };
+
+}  // namespace rage
+
+using rage::grcTextureFactory;
+using rage::grcTextureFactoryString;
 
 /** Hash map from a string to a value. */
 template <class T>

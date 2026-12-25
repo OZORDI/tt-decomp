@@ -12,7 +12,10 @@
 
 #include "graphics/fxl_effect.hpp"
 
+namespace rage {
 class grcTexture;
+}
+using rage::grcTexture;
 
 struct grcEffect {
     enum VarType {

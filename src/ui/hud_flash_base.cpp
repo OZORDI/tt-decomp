@@ -320,7 +320,7 @@ void hudFlashBase::UpdateControllers() {
         for (int k = 0; k < static_cast<int>(sizeof(kButtons) / sizeof(kButtons[0])); ++k) {
             rage::swfVALUE state(static_cast<int32_t>(kUp));
             if (m_bReportButtons) {
-                const ControllerRecord& controller = g_pInputDataMgr->m_records[i];
+                const gdInputData& controller = g_pInputDataMgr->m_records[i];
                 const int button = kButtons[k];
                 if (CheckButtonPressed(&controller.m_pButtons[controller.RemapButton(button)])) {
                     state = rage::swfVALUE(static_cast<int32_t>(kPressed));

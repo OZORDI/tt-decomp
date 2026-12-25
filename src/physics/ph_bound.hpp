@@ -28,7 +28,10 @@
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 
+namespace rage {
 struct Vector3;
+}
+using rage::Vector3;
 template <class T> class cvCurve;
 struct phImpactListLayout;
 struct phMeshCut;

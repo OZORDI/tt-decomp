@@ -18,7 +18,7 @@ using rage::swfVALUE;
 
 namespace {
 
-constexpr int kMaxGames = 8;                // of a match that a MatchScore has room for
+constexpr int kMaxGames = 8;                // of a match that a MatchData has room for
 
 /** Name of a variable for a player: that of the second one ends with "_2". */
 const char* GetStatName(char (&buffer)[0x20], const char* name, int player) {

@@ -96,12 +96,12 @@ void pongCMCamera::LoadMachines(const char* pFileName, int /*unused*/) {
 
     bool isLoaded = false;
     fiAssetManager_PushFolder(&g_assetManager, m_pFolder);
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pFileName, "ccm", 0, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pFileName, "ccm", 0, true);
     if (pStream != nullptr) {
         fiAsciiTokenizer tokenizer;
         tokenizer.Start(pFileName, pStream);
         isLoaded = pMachines->Load(tokenizer, "pongcam.1");
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
     } else {
         cmPrintMessage("Can't find cammach file %s.ccm", pFileName);
     }

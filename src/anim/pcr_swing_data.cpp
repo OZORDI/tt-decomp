@@ -49,7 +49,7 @@ enum : uint32_t {
 constexpr float kFrameTime = 1.0f / 30.0f;   // @ 0x82079BB8
 constexpr float kFrameRate = 30.0f;          // @ 0x82079BBC
 
-int32_t FrameCount(const AnimClip* clip) {
+int32_t FrameCount(const crAnimation* clip) {
     return static_cast<int32_t>(__builtin_fmaf(clip->m_duration, kFrameRate, 1.0f));
 }
 
@@ -58,7 +58,7 @@ float MatchTime() {
 }
 
 /** A plan for one whole clip. */
-void UseSingleClip(SwingPlan* plan, AnimClip* clip) {
+void UseSingleClip(SwingPlan* plan, crAnimation* clip) {
     plan->m_clips.m_clips[0]   = clip;
     plan->m_clips.m_clips[1]   = nullptr;
     plan->m_clips.m_clips[2]   = nullptr;
@@ -85,8 +85,8 @@ bool pcrSwingBlend::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_SWING_BLEND);
 }
 
-/** pcrSwingBlend::RegisterFields @ 0x820DC2C8 | size: 0x160 */
-void pcrSwingBlend::RegisterFields() {
+/** pcrSwingBlend::AddValues @ 0x820DC2C8 | size: 0x160 */
+void pcrSwingBlend::AddValues() {
     RegisterSerializedField(this, "Anim0", &m_clips[0], &g_clipFieldType, 0);
     RegisterSerializedField(this, "Anim1", &m_clips[1], &g_clipFieldType, 0);
     RegisterSerializedField(this, "Anim2", &m_clips[2], &g_clipFieldType, 0);
@@ -117,7 +117,7 @@ pcrSwingBlend& pcrSwingBlend::operator=(const pcrSwingBlend& other) {
     return *this;
 }
 
-static void WarnNoMover(const AnimClip* clip) {
+static void WarnNoMover(const crAnimation* clip) {
     rage_DebugLog("anim %s has no mover channels!", clip->m_name);
 }
 
@@ -136,7 +136,7 @@ void pcrSwingBlend::Clear() {
 /** pcrSwingBlend::CountClips @ 0x820DBA60 | size: 0x3C */
 int pcrSwingBlend::CountClips() const {
     int count = 0;
-    for (const AnimClip* clip : m_clips) {
+    for (const crAnimation* clip : m_clips) {
         if (clip) {
             count++;
         }
@@ -154,7 +154,7 @@ float pcrSwingBlend::GetRelativeWeight(int index) const {
 }
 
 /** pcrSwingBlend::GetHeaviestClip @ 0x820DBAA0 | size: 0xA4 */
-AnimClip* pcrSwingBlend::GetHeaviestClip() const {
+crAnimation* pcrSwingBlend::GetHeaviestClip() const {
     int best = -1;
     for (int i = 0; i < 3; i++) {
         if (m_clips[i] && (best < 0 || m_weights[i] > m_weights[best])) {
@@ -183,7 +183,7 @@ vec3 pcrSwingBlend::GetMotion(float fromPhase, float toPhase) const {
     while (index < count && !(GetRelativeWeight(index) > 0.0f)) {
         index++;
     }
-    const AnimClip* clip = m_clips[index];
+    const crAnimation* clip = m_clips[index];
     alignas(16) QuatPose motion = {};
     if (!AnimClip_GetMoverMotion(clip, clip->m_duration * toPhase, step * clip->m_duration, &motion)) {
         WarnNoMover(clip);
@@ -210,12 +210,12 @@ vec3 pcrSwingBlend::GetMotion(float fromPhase, float toPhase) const {
 }
 
 /** pcrSwingBlend::Sample @ 0x820DBDF0 | size: 0x27C */
-bool pcrSwingBlend::Sample(float fromPhase, float toPhase, AnimFrame* frame, AnimFrame* scratch) const {
+bool pcrSwingBlend::Sample(float fromPhase, float toPhase, crAnimFrame* frame, crAnimFrame* scratch) const {
     int index = 0;
     while (index < CountClips() && !(GetRelativeWeight(index) > 0.0f)) {
         index++;
     }
-    const AnimClip* clip = m_clips[index];
+    const crAnimation* clip = m_clips[index];
 
     // The clips are sampled forwards; the movement is turned round at the end.
     const float difference = fromPhase - toPhase;
@@ -224,7 +224,7 @@ bool pcrSwingBlend::Sample(float fromPhase, float toPhase, AnimFrame* frame, Ani
     const float time = clip->m_duration * later;
     const float step = time - clip->m_duration * earlier;
 
-    if (!(clip->m_flags & AnimClip::kHasMover)) {
+    if (!(clip->m_flags & crAnimation::kHasMover)) {
         WarnNoMover(clip);
         return false;
     }
@@ -237,7 +237,7 @@ bool pcrSwingBlend::Sample(float fromPhase, float toPhase, AnimFrame* frame, Ani
             continue;
         }
         clip = m_clips[index];
-        if (!(clip->m_flags & AnimClip::kHasMover)) {
+        if (!(clip->m_flags & crAnimation::kHasMover)) {
             WarnNoMover(clip);
             return false;
         }
@@ -279,8 +279,8 @@ bool pcrSwingData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_SWING_DATA);
 }
 
-/** pcrSwingData::RegisterFields @ 0x820EB490 | size: 0x1C */
-void pcrSwingData::RegisterFields() {
+/** pcrSwingData::AddValues @ 0x820EB490 | size: 0x1C */
+void pcrSwingData::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
 }
 
@@ -297,8 +297,8 @@ bool pcrJunkSwingData::IsType(uint32_t typeId) const {
     return typeId == TYPE_JUNK_SWING_DATA || IsTypeOrBase(typeId, TYPE_SWING_DATA);
 }
 
-/** pcrJunkSwingData::RegisterFields @ 0x820EB7E0 | size: 0xA8 */
-void pcrJunkSwingData::RegisterFields() {
+/** pcrJunkSwingData::AddValues @ 0x820EB7E0 | size: 0xA8 */
+void pcrJunkSwingData::AddValues() {
     RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "BlendOutFrame", &m_blendOutFrame, &g_xmlType_Int, 0);
@@ -331,7 +331,7 @@ void pcrSwingSpace::PostLoadChildren() {
         if (!blend)
             continue;
         int clipCount = 0;
-        for (const AnimClip* clip : blend->m_clips)
+        for (const crAnimation* clip : blend->m_clips)
             clipCount += clip != nullptr;
         if (clipCount < 3)
             ++m_mixedCount;
@@ -366,8 +366,8 @@ bool pcrSwingSpace::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_SWING_SPACE);
 }
 
-/** pcrSwingSpace::RegisterFields @ 0x820E9CE8 | size: 0x90 */
-void pcrSwingSpace::RegisterFields() {
+/** pcrSwingSpace::AddValues @ 0x820E9CE8 | size: 0x90 */
+void pcrSwingSpace::AddValues() {
     RegisterSerializedField(this, "AnimList", &m_clips, &g_clipArrayFieldType, 0);
     RegisterSerializedField(this, "MaxDistBehind", &m_maxDistanceBehind, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxDistInFront", &m_maxDistanceInFront, &g_floatFieldType, 0);
@@ -482,8 +482,8 @@ bool pcrSwingSet::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_SWING_SET);
 }
 
-/** pcrSwingSet::RegisterFields @ 0x820EA290 | size: 0x240 */
-void pcrSwingSet::RegisterFields() {
+/** pcrSwingSet::AddValues @ 0x820EA290 | size: 0x240 */
+void pcrSwingSet::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "ActivationCategory", &m_activationCategory, &g_categoryFieldType, 0);
     RegisterSerializedField(this, "HitZone", &m_hitZone, &g_hitZoneFieldType, 0);
@@ -519,8 +519,8 @@ bool pcrSwingMissRangeHeading::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_MISS_RANGE_HEADING);
 }
 
-/** pcrSwingMissRangeHeading::RegisterFields @ 0x820EC528 | size: 0xA8 */
-void pcrSwingMissRangeHeading::RegisterFields() {
+/** pcrSwingMissRangeHeading::AddValues @ 0x820EC528 | size: 0xA8 */
+void pcrSwingMissRangeHeading::AddValues() {
     RegisterSerializedField(this, "MinDist", &m_minDistance, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxDist", &m_maxDistance, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MinAngle", &m_minAngle, &g_floatFieldType, 0);
@@ -568,8 +568,8 @@ bool pcrSwingMissRangeSphere::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_MISS_RANGE_SPHERE);
 }
 
-/** pcrSwingMissRangeSphere::RegisterFields @ 0x820EC290 | size: 0x64 */
-void pcrSwingMissRangeSphere::RegisterFields() {
+/** pcrSwingMissRangeSphere::AddValues @ 0x820EC290 | size: 0x64 */
+void pcrSwingMissRangeSphere::AddValues() {
     RegisterSerializedField(this, "Center", &m_center, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "Radius", &m_radius, &g_floatFieldType, 0);
 }
@@ -609,8 +609,8 @@ bool pcrSwingMissData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_SWING_MISS_DATA);
 }
 
-/** pcrSwingMissData::RegisterFields @ 0x820E82B0 | size: 0x148 */
-void pcrSwingMissData::RegisterFields() {
+/** pcrSwingMissData::AddValues @ 0x820E82B0 | size: 0x148 */
+void pcrSwingMissData::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
     RegisterSerializedField(this, "MinStartPosX", &m_minStartX, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxStartPosX", &m_maxStartX, &g_floatFieldType, 0);
@@ -737,8 +737,8 @@ bool pcrSwingAbortData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_SWING_ABORT_DATA);
 }
 
-/** pcrSwingAbortData::RegisterFields @ 0x820EB568 | size: 0xB0 */
-void pcrSwingAbortData::RegisterFields() {
+/** pcrSwingAbortData::AddValues @ 0x820EB568 | size: 0xB0 */
+void pcrSwingAbortData::AddValues() {
     RegisterSerializedField(this, "ApproxHitZone", &m_approxHitZone, &g_approxHitZoneFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
     RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
@@ -763,8 +763,8 @@ bool pcrSwingAbortSet::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_SWING_ABORT_SET);
 }
 
-/** pcrSwingAbortSet::RegisterFields @ 0x820E9540 | size: 0x6C */
-void pcrSwingAbortSet::RegisterFields() {
+/** pcrSwingAbortSet::AddValues @ 0x820E9540 | size: 0x6C */
+void pcrSwingAbortSet::AddValues() {
     RegisterSerializedField(this, "AutoMoveWidth", &m_autoMoveWidth, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MidRangeWidth", &m_midRangeWidth, &g_floatFieldType, 0);
 }
