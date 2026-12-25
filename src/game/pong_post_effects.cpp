@@ -82,8 +82,8 @@ pongPostEffects::pongPostEffects()
       m_gaussDeviation(3.0f), m_contrast(1.0f), m_mode(kDepthOfFieldAndBloom), m_bHasDepthOfField(!PARAM_nodof.IsSet()),
       m_depthOfField{{5.0f, 5.0f, 5.0f, 1.0f}}, m_reservedFlag(false), m_exposureVar(0), m_texelSizeVar(0),
       m_elapsedTimeVar(0), m_fpsVar(0), m_brightPassThresholdVar(0), m_brightPassOffsetVar(0), m_middleGrayVar(0),
-      m_colorCorrectVar(0), m_constAddVar(0), m_saturationVar(0), m_contrastVar(0), m_halfContrastVar(0), m_scaleVar(0),
-      m_horizontalOffsetsVar(0), m_verticalOffsetsVar(0), m_texelWeightVar(0), m_iterationVar(0) {
+      m_colorCorrectVar(0), m_constAddVar(0), m_deSatVar(0), m_contrastVar(0), m_halfContrastVar(0), m_scaleVar(0),
+      m_horzTapOffsVar(0), m_vertTapOffsVar(0), m_texelWeightVar(0), m_fIterationVar(0) {
     s_fixedDepthOfField = m_depthOfField;
 
     // Option -shave: 1 = the default without a value, 2 or more = smaller.
@@ -208,18 +208,18 @@ void pongPostEffects::Init() {
     m_middleGrayVar = var("MiddleGray");
     m_colorCorrectVar = var("ColorCorrect");
     m_constAddVar = var("ConstAdd");
-    m_saturationVar = var("deSat");
+    m_deSatVar = var("deSat");
     m_contrastVar = var("Contrast");
     m_halfContrastVar = var("HalfContrast");
     m_scaleVar = var("Scale");
-    m_horizontalOffsetsVar = var("horzTapOffs");
-    m_verticalOffsetsVar = var("vertTapOffs");
+    m_horzTapOffsVar = var("horzTapOffs");
+    m_vertTapOffsVar = var("vertTapOffs");
     m_texelWeightVar = var("TexelWeight");
     m_dofParamsVar = var("DOF_PARAMS");
-    m_dofProjectionVar = var("DOF_PROJ");
+    m_dofProjVar = var("DOF_PROJ");
     m_fogParamsVar = var("FOG_PARAMS");
     m_fogColorVar = var("FOG_COLOR");
-    m_iterationVar = var("fIteration");
+    m_fIterationVar = var("fIteration");
     --g_assetManager.m_folderDepth;
 
     grcRenderTargetParams params;
@@ -329,7 +329,7 @@ void pongPostEffects::UpdateSettings() {
         const cameraMatrix44& projection = static_cast<const cameraViewport*>(g_pHudOverlay)->m_projection;
         const float scale = -projection.m[2][2];
         const float offset = -projection.m[3][2];
-        SetVar(m_dofProjectionVar, FXLConstant{{scale, offset, 0.0f, 0.0f}});
+        SetVar(m_dofProjVar, FXLConstant{{scale, offset, 0.0f, 0.0f}});
         const float distance = dofParams.f[0];
         m_focusDepth = (scale * distance - offset) / distance;
     }
@@ -372,7 +372,7 @@ void pongPostEffects::UpdateSettings() {
     if (m_constAddVar != 0) {
         SetVar(m_constAddVar, m_constAdd);
     }
-    SetVar(m_saturationVar, m_saturation);
+    SetVar(m_deSatVar, m_saturation);
     SetVar(m_contrastVar, m_contrast);
     SetVar(m_halfContrastVar, 0.5f - m_contrast * 0.5f);
 }
@@ -658,7 +658,7 @@ void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget
         SetVar(m_renderMapVar, m_pHalf2);
         static constexpr int kIterationCount = 4;
         for (int i = 1; i <= kIterationCount; ++i) {
-            SetVar(m_iterationVar, static_cast<float>(i) * 0.5f);
+            SetVar(m_fIterationVar, static_cast<float>(i) * 0.5f);
             DrawTexture(pBloom, pBloom, i == kIterationCount ? m_kawaseBloomFinal : m_kawaseBloom,
                         m_renderMapLinearVar);
         }
@@ -757,7 +757,7 @@ void pongPostEffects::SetGaussVars(FXLHANDLE offsetsVar, int size, int component
         offsetPairs[i][component] = offsets[i];
         offsetPairs[i][1 - component] = 0.0f;
     }
-    if (m_verticalOffsetsVar != 0) {    // for both directions
+    if (m_vertTapOffsVar != 0) {    // for both directions
         m_pShader->m_effect.SetVar(offsetsVar, offsetPairs);
     }
     if (m_texelWeightVar != 0) {
@@ -772,9 +772,9 @@ void pongPostEffects::DrawBloom() {
     SetVar(m_adaptedLuminanceMapVar, m_pAdaptedLuminance);
     DrawTexture(m_pBrightPass, m_pQuarter, m_brightPass);
     SetVar(m_adaptedLuminanceMapVar, g_pNoneTexture);
-    SetGaussVars(m_verticalOffsetsVar, m_pBrightPass->GetHeight(), 1);
+    SetGaussVars(m_vertTapOffsVar, m_pBrightPass->GetHeight(), 1);
     DrawTexture(m_pScratch, m_pBrightPass, m_gaussY);
-    SetGaussVars(m_horizontalOffsetsVar, m_pScratch->GetWidth(), 0);
+    SetGaussVars(m_horzTapOffsVar, m_pScratch->GetWidth(), 0);
     DrawTexture(m_pGauss, m_pScratch, m_gaussX);
 }
 

@@ -156,11 +156,11 @@ void snSession::Kick(const snGamer* gamer) {
     m_commands.Post(EvtLeaveRequest(info));
 }
 
-bool snSession::Migrate(const rlPeerAddress& newHost) {
+bool snSession::Migrate(const rlPeerDescriptor& newHost) {
     return m_commands.Post(EvtMigrateSession(newHost));
 }
 
-void snSession::KickAll(const rlPeerAddress& address) {
+void snSession::KickAll(const rlPeerDescriptor& address) {
     snGamer* gamers[snPeer::kMaxGamers];   // allocated for `count` gamers in the original
     const int count = GetGamerCount(address);
     if (count <= 0 || GetGamers(address, gamers, count) != count) {
@@ -188,7 +188,7 @@ void snSession::OnCreated(snGamer* firstGamer, uint64_t nonce) {
 }
 
 /** snSession::GetGamerCount @ 0x823E70D0 | size: 0xA8 */
-int snSession::GetGamerCount(const rlPeerAddress& address) const {
+int snSession::GetGamerCount(const rlPeerDescriptor& address) const {
     if (m_pFirstGamer->GetAddress().IsSameConsole(address)) {
         return m_localGamerCount;
     }
@@ -197,7 +197,7 @@ int snSession::GetGamerCount(const rlPeerAddress& address) const {
 }
 
 /** snSession::GetGamers @ 0x823E7178 | size: 0x78 */
-int snSession::GetGamers(const rlPeerAddress& address, snGamer** gamers, int maxCount) const {
+int snSession::GetGamers(const rlPeerDescriptor& address, snGamer** gamers, int maxCount) const {
     const snPeer* peer = m_peers.Find(address);
     if (peer == nullptr) {
         return 0;
@@ -211,7 +211,7 @@ int snSession::GetGamers(const rlPeerAddress& address, snGamer** gamers, int max
 // ── members ─────────────────────────────────────────────────────────────────
 
 /** snSession::AddRemoteGamer @ 0x823E7F48 | size: 0x1C0 */
-snGamer* snSession::AddRemoteGamer(const netGamerId& id, const char* name, const rlPeerAddress& address,
+snGamer* snSession::AddRemoteGamer(const netGamerId& id, const char* name, const rlPeerDescriptor& address,
                                    const netBitBuffer* data) {
     snGamer* gamer = m_pManager->FindGamer(id);
     if (gamer == nullptr) {
@@ -274,7 +274,7 @@ bool snSession::RemoveMember(const netGamerId& id) {
     if (gamer->IsLocal()) {
         --m_localGamerCount;
     } else {
-        const rlPeerAddress& address = gamer->GetAddress();
+        const rlPeerDescriptor& address = gamer->GetAddress();
         snPeer* peer = m_peers.Find(address);
         if (peer != nullptr && peer->HasGamer(gamer)) {
             peer->RemoveGamer(gamer);
@@ -296,7 +296,7 @@ void snSession::RemoveAllMembers() {
 }
 
 /** snSession::AddPeer @ 0x823E82E8 | size: 0x128 */
-snPeer* snSession::AddPeer(const rlPeerAddress& address) {
+snPeer* snSession::AddPeer(const rlPeerDescriptor& address) {
     if (!m_pPeerPool->HasFree()) {
         rage_DebugLog("Attempt to allocate too many peers");
         return nullptr;
@@ -312,7 +312,7 @@ snPeer* snSession::AddPeer(const rlPeerAddress& address) {
 }
 
 /** snSession::RemovePeer @ 0x823E8410 | size: 0xD8 */
-bool snSession::RemovePeer(const rlPeerAddress& address) {
+bool snSession::RemovePeer(const rlPeerDescriptor& address) {
     snPeer* peer = m_peers.Find(address);
     if (peer != nullptr) {
         if (m_pConnections->IsConnected(address, this)) {
