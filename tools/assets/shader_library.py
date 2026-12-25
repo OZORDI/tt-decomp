@@ -11,6 +11,7 @@ effect. A shader is compiled again only if its text has changed.
 
 import argparse
 import hashlib
+import re
 import struct
 import subprocess
 import sys
@@ -29,6 +30,7 @@ TARGETS = {
 }
 VERSION = 1    # the program refuses a library with another one: kLibraryVersion in src/platform/apple/metal_pipelines.mm
 MARK = f"kernel void shader_library_version_{VERSION}() {{}}\n"
+MODULES = ROOT / "build_xenos/metal_modules"    # not in the user's cache
 PIXEL, VERTEX = 0x102A0E00, 0x102A0E01
 TRANSLATOR = ROOT / "build_xenos/XenosRecomp/XenosRecomp"
 SOURCES = ROOT / "tools/XenosRecomp/XenosRecomp"
@@ -76,6 +78,15 @@ def translate(name, shader, folder):
         source.write_bytes(shader)
         run(TRANSLATOR, source, text, COMMON)
         new = text.read_text()
+    # Every shader has its own copy of the common functions, which must not meet in the library. A namespace without a
+    # name would not do: a shader whose arguments have types from there is not visible outside and is left out.
+    head, entry = "using namespace metal;\n", re.search(r"^\[\[(vertex|fragment)\]\]$", new, re.M)
+    if new.count(head) != 1 or entry is None:
+        raise RuntimeError(f"{name}: the translator writes another text than expected")
+    new = new[:entry.start()] + f"}}  // namespace common_{name}\nusing namespace common_{name};\n" + new[entry.start():]
+    new = new.replace(head, head + f"namespace common_{name} {{\n")
+    # Not with -D: the compiler would build its modules again for every other set of macros, 11 MB each.
+    new = re.sub(r"\bshaderMain\b", name, new)
     path = folder / f"{name}.metal"
     if not path.exists() or path.read_text() != new:
         path.write_text(new)
@@ -90,8 +101,8 @@ def compile_one(target, name, text, folder):
         for old in air.parent.glob(f"{name}.*.air"):
             old.unlink()
         temporary = air.with_suffix(".new")
-        run("xcrun", "-sdk", sdk, "metal", "-target", triple, "-D__air__", f"-DshaderMain={name}", "-Wno-unused-variable",
-            "-fmetal-math-mode=relaxed", "-c", text, "-o", temporary)
+        run("xcrun", "-sdk", sdk, "metal", "-target", triple, "-D__air__", "-Wno-unused-variable", "-fmetal-math-mode=relaxed",
+            f"-fmodules-cache-path={MODULES}", "-c", text, "-o", temporary)
         temporary.rename(air)
     return air
 
@@ -140,6 +151,10 @@ def main():
         library = options.output / f"shaders-{target}.metallib"
         temporary = library.with_suffix(".new")
         run("xcrun", "-sdk", TARGETS[target][0], "metallib", "-o", temporary, version, *[m[target] for m in made])
+        names = run("xcrun", "-sdk", TARGETS[target][0], "metal-nm", temporary)
+        absent = [name for name in found if not re.search(rf"\b{name}\b", names)]
+        if absent:
+            raise SystemExit(f"{library.name}: {len(absent)} shaders are not in it, {absent[:3]}")
         temporary.replace(library)
         print(f"{library.name}: {library.stat().st_size} bytes")
 
