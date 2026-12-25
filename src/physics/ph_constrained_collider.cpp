@@ -380,6 +380,11 @@ void phConstrainedCollider::KeepRotationInLimits() {
             if (m_turnFreedom == FREEDOM_ALL) {
                 Quat_FromMatrix(rotation, &m_matrix.row[0].x);
                 angle = Quat_AngleBetween(rotation, m_restRotation);
+                if (angle > m_maxAngle.x) {
+                    // The original works both out a second time.
+                    Quat_FromMatrix(rotation, &m_matrix.row[0].x);
+                    angle = Quat_AngleBetween(rotation, m_restRotation);
+                }
             } else {
                 angle = GetAngleFromRest(rotation);
             }
