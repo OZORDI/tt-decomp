@@ -31,6 +31,7 @@
 #include <tuple>
 #include <vector>
 
+#include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/host_shader_types.h"
 #include "platform/apple/metal_effects.hpp"
 #include "platform/host_address.h"
@@ -450,10 +451,12 @@ id<MTLRenderCommandEncoder> GetEncoder(const Attachments& attachments) {
         pass.depthAttachment.loadAction = load;
         pass.depthAttachment.storeAction = MTLStoreActionStore;
         pass.depthAttachment.clearDepth = pTarget->m_clearDepth;
-        pass.stencilAttachment.texture = pTarget->m_texture;
-        pass.stencilAttachment.loadAction = load;
-        pass.stencilAttachment.storeAction = MTLStoreActionStore;
-        pass.stencilAttachment.clearStencil = pTarget->m_clearStencil;
+        if (HasStencil(pTarget->m_texture.pixelFormat)) {
+            pass.stencilAttachment.texture = pTarget->m_texture;
+            pass.stencilAttachment.loadAction = load;
+            pass.stencilAttachment.storeAction = MTLStoreActionStore;
+            pass.stencilAttachment.clearStencil = pTarget->m_clearStencil;
+        }
         pTarget->m_hasPendingClear = false;
     }
     if (!hasTarget) {
@@ -910,6 +913,17 @@ void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
     }
     const uint32_t width = static_cast<uint32_t>(picture.width);
     const uint32_t height = static_cast<uint32_t>(picture.height);
+    if (picture.pixelFormat == MTLPixelFormatRGBA16Float) {    // a generated one
+        MTLTextureDescriptor* const descriptor =
+            [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:width height:height
+                                                           mipmapped:NO];
+        descriptor.usage = MTLTextureUsageRenderTarget;
+        descriptor.storageMode = MTLStorageModePrivate;
+        id<MTLTexture> const converted = [GetDevice() newTextureWithDescriptor:descriptor];
+        const HostCopy copy = {{1.0f, 1.0f}, {0.0f, 0.0f}, {0, 1, 2, 3}};
+        Draw(@"hostCopyColor", converted, @[picture], &copy, sizeof(copy));
+        picture = converted;
+    }
     id<MTLBuffer> const buffer = [GetDevice() newBufferWithLength:static_cast<NSUInteger>(width) * height * 4
                                                           options:MTLResourceStorageModeShared];
     id<MTLBlitCommandEncoder> const encoder = [GetCommands() blitCommandEncoder];
@@ -1372,15 +1386,27 @@ static void Show(id<CAMetalDrawable> drawable, NSArray<id<MTLTexture>>* pSources
     [encoder endEncoding];
 }
 
-/** The next picture gets the size of its place in the window. Everything of the old size goes away. */
+/** The lines that the player has chosen, in the shape of the place in the window. Show makes the picture fit there. */
+static PictureSize GetChosenSize(PictureSize place) {
+    constexpr uint32_t kLines[graphics::kResolutionCount] = {0, 720, 900, 1080, 1440, 2160};
+    constexpr uint32_t kLargestWidth = 8192;
+    const uint32_t lines = kLines[graphics::Get(graphics::kResolution)];
+    if (lines == 0) {
+        return place;
+    }
+    const uint32_t width = static_cast<uint32_t>(std::lround(static_cast<double>(lines) * place.m_width / place.m_height));
+    return {std::clamp(width, 1u, kLargestWidth), lines};
+}
+
+/** The next picture gets the size of its place in the window or the chosen one. Everything of the old size goes away. */
 static void UpdatePictureSize() {
     if (s_state.m_layer == nil) {
         return;
     }
     const CGSize window = s_state.m_layer.drawableSize;
     const hostRect area = GetShownArea(window.width, window.height);
-    const PictureSize size = {static_cast<uint32_t>(std::max(area.m_right - area.m_left, 1)),
-                              static_cast<uint32_t>(std::max(area.m_bottom - area.m_top, 1))};
+    const PictureSize size = GetChosenSize({static_cast<uint32_t>(std::max(area.m_right - area.m_left, 1)),
+                                            static_cast<uint32_t>(std::max(area.m_bottom - area.m_top, 1))});
     if (size == s_state.m_pictureSize) {
         return;
     }
