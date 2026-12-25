@@ -80,7 +80,7 @@ void phSphere_Through3(phVec4* outCenter, float* outRadius, const phVec4* p0, co
     }
 
     const phVec4 offset =
-        phDivide3(phRoundedScale(phCross3(normal, a), phDot3(b, b)) + phRoundedScale(phCross3(b, normal), phDot3(a, a)),
+        phDivide3(phCross3(normal, a) * phDot3(b, b) + phCross3(b, normal) * phDot3(a, a),
                   denominator);
     const float radiusSq = phDot3(offset, offset);
     *outRadius = radiusSq * rage::RefinedInverseRoot(radiusSq) * kSphereRadiusScale;
@@ -108,13 +108,13 @@ void phSphere_Through4(phVec4* outCenter, float* outRadius, const phVec4* p0, co
     };
     float denominator = 2.0f * tripleProduct();
     if (fabsf(denominator) <= kDegenerate) {
-        c = c + phRoundedScale(aCrossB, 0.1f);  // @ 0x8202CFE8
+        c = c + aCrossB * 0.1f;  // @ 0x8202CFE8
         denominator = 2.0f * tripleProduct();
     }
 
     const phVec4 offset =
-        phDivide3(phRoundedScale(aCrossB, phDot3(c, c)) + phRoundedScale(phCross3(c, a), phDot3(b, b)) +
-                      phRoundedScale(phCross3(b, c), phDot3(a, a)),
+        phDivide3(aCrossB * phDot3(c, c) + phCross3(c, a) * phDot3(b, b) +
+                      phCross3(b, c) * phDot3(a, a),
                   denominator);
     const float radiusSq = phDot3(offset, offset);
     *outRadius = radiusSq * rage::RefinedInverseRoot(radiusSq) * kSphereRadiusScale;

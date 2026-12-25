@@ -140,9 +140,9 @@ static void PlaceOtherCorners(const phVec4* half, const phVec4* center, bool ofA
         s_otherAxes[i].y = ofA ? s_axisDot[i][1] : s_axisDot[1][i];
         s_otherAxes[i].z = ofA ? s_axisDot[i][2] : s_axisDot[2][i];
     }
-    const phVec4 x = phRoundedScale(s_otherAxes[0], half->x);
-    const phVec4 y = phRoundedScale(s_otherAxes[1], half->y);
-    const phVec4 z = phRoundedScale(s_otherAxes[2], half->z);
+    const phVec4 x = s_otherAxes[0] * half->x;
+    const phVec4 y = s_otherAxes[1] * half->y;
+    const phVec4 z = s_otherAxes[2] * half->z;
     s_otherCorners[0] = y + x + z;
     s_otherCorners[1] = y - x + z;
     s_otherCorners[2] = -(y + x) + z;
@@ -473,7 +473,7 @@ static bool TestFaceOnFace(const FaceTest& test, int corner, const int* signs) {
             const int next = point.m_indexA + 1 == 4 ? 0 : point.m_indexA + 1;
             const phVec4& from = s_otherCorners[kFaceCorners[otherFace][point.m_indexA]];
             const phVec4& to = s_otherCorners[kFaceCorners[otherFace][next]];
-            position = phRoundedScale(to - from, point.m_t[0]) + from;
+            position = (to - from) * point.m_t[0] + from;
             depth = phDot3(faceCorner - position, normal);
             element.elementA = otherFace * 4 + point.m_indexA;
             // The sides of the outline that was read backwards.
@@ -565,8 +565,8 @@ static bool TestEdgeOnFace(const FaceTest& test, int corner, const int* signs) {
     }
 
     const float height = fabsf(phDot3(*test.half, normal));
-    const phVec4 firstLocal = phRoundedScale(delta, first) + start;
-    const phVec4 lastLocal = phRoundedScale(delta, last) + start;
+    const phVec4 firstLocal = delta * first + start;
+    const phVec4 lastLocal = delta * last + start;
     const float firstDepth = height - phDot3(firstLocal, normal);
     const float lastDepth = height - phDot3(lastLocal, normal);
     const bool firstIsBehind = firstDepth >= 0.0f;
@@ -576,11 +576,11 @@ static bool TestEdgeOnFace(const FaceTest& test, int corner, const int* signs) {
     }
 
     // Half way between the two surfaces.
-    const phVec4 firstPosition = test.ToWorld(phRoundedScale(normal, firstDepth * 0.5f) + firstLocal + *test.offset);
+    const phVec4 firstPosition = test.ToWorld(normal * (firstDepth * 0.5f) + firstLocal + *test.offset);
     const phVec4 lastPosition =
         firstIsBehind && lastIsBehind
             ? phAddScaled(test.ToWorld(lastLocal + *test.offset), test.worldNormal, lastDepth * 0.5f)
-            : test.ToWorld(phRoundedScale(normal, lastDepth * 0.5f) + lastLocal + *test.offset);
+            : test.ToWorld(normal * (lastDepth * 0.5f) + lastLocal + *test.offset);
     const phVec4 impactNormal = test.ImpactNormal();
     if (firstIsBehind && lastIsBehind) {
         const phVec4 onOtherFirst = phSubtractScaled(firstPosition, test.worldNormal, firstDepth);

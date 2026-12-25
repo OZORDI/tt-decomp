@@ -117,7 +117,7 @@ static float DistanceToPolygon(const phBoundPolyhedron* bound, const phVec4* poi
             } else {
                 const float t = along / lengthSq;
                 if (!(t <= 0.0f)) {
-                    nearest = t >= 1.0f ? vertices[next] : phRoundedScale(side, t) + corner;
+                    nearest = t >= 1.0f ? vertices[next] : side * t + corner;
                 }
             }
         }
