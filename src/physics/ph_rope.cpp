@@ -170,7 +170,7 @@ void phRope::Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, fl
     do {
         const phRopeEdge& edge = edges[index];
         const phMat44& matrix = childMatrices[edge.m_part];
-        const phVec4 top = matrix.row[1] * (Capsule(edge.m_part)->m_length.x * 0.5f) + matrix.row[3];
+        const phVec4 top = phAddScaled(matrix.row[3], matrix.row[1], Capsule(edge.m_part)->m_length.x * 0.5f);
         vertices[edge.m_vertex[0]].m_restPosition = phTransformPoint(instanceMatrix, top);
         last = index;
         index = edge.m_next;
@@ -178,7 +178,7 @@ void phRope::Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, fl
     {
         const phRopeEdge& edge = edges[last];
         const phMat44& matrix = childMatrices[edge.m_part];
-        const phVec4 bottom = matrix.row[3] - matrix.row[1] * (Capsule(edge.m_part)->m_length.x * 0.5f);
+        const phVec4 bottom = phSubtractScaled(matrix.row[3], matrix.row[1], Capsule(edge.m_part)->m_length.x * 0.5f);
         vertices[edge.m_vertex[1]].m_restPosition = phTransformPoint(instanceMatrix, bottom);
     }
 
@@ -303,7 +303,7 @@ void phRope::UpdateMatrices() {
         const phRopeEdge& edge = m_pEdges[index];
         const phVec4 end = m_pVertices[edge.m_vertex[1]].m_position;
         const phVec4 difference = end - start;
-        const phVec4 middle = difference * 0.5f + start;
+        const phVec4 middle = phAddScaled(start, difference, 0.5f);
         alignas(16) phVec4 up = phUnrotate(instanceMatrix, difference);
         const float lengthSq = phDot3(up, up);
         float length;
@@ -457,7 +457,7 @@ bool phRope::AcceptsImpacts(phImpactList* impacts, phInstBehavior* otherBehavior
 
         const float capsuleRadius = phGuestPtr<const phBoundCapsule>(
             phGuestPtr<const uint32_t>(bound->m_pChildren)[part])->m_radius.x;
-        const phVec4 onAxis = normal * capsuleRadius + impact.m_position[own];
+        const phVec4 onAxis = phAddScaled(impact.m_position[own], normal, capsuleRadius);
         float distanceSq;
         const int32_t vertexIndex =
             NearerVertex(m_pEdges[m_pEdgeOfPart[part]], onAxis, &distanceSq);

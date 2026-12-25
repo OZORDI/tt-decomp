@@ -553,7 +553,7 @@ void phSimulator::GrowSphere(void* /*unused*/, const phInst* instance, const phC
                              phVec4* center) {
     alignas(16) const phVec4 move = instance->m_matrix.row[3] - collider->m_lastMatrix.row[3];
     *radius += sqrtf(phDot3(move, move)) * 0.5f;
-    *center = *center - move * 0.5f;
+    *center = phSubtractScaled(*center, move, 0.5f);
 }
 
 /**

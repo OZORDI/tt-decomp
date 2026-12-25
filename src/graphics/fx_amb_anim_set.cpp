@@ -16,6 +16,7 @@
 #include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
 extern "C" float g_cm_frameTime;                        // @ 0x825CAEC0
@@ -223,7 +224,7 @@ void fxAmbAnimSet::Update(AnimSkeleton* pSkeleton, rage::cmMatrix34& matrix, boo
             if (data.m_isMoving) {
                 m_timer += g_cm_frameTime * timeScale;
                 if (m_timer < data.m_moveTime) {
-                    matrix.m_aRows[3] = data.m_position + (data.m_end - data.m_position) * (m_timer / data.m_moveTime);
+                    matrix.m_aRows[3] = rage::AddScaled(data.m_position, data.m_end - data.m_position, m_timer / data.m_moveTime);
                 } else {
                     isFinished = true;
                 }

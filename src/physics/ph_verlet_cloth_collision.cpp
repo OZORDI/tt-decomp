@@ -11,6 +11,7 @@
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
 #include "ph_inst.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 namespace rage {
 
@@ -93,7 +94,7 @@ int FindCrossedEdge(const phPolygonLayout& polygon, const phVec4* vertices, cons
  */
 void phVerletCloth::PushVertex(phVec4* position, int hasFriction, const phVec4& direction, const phVec4& depth,
                                const phVec4& last) {
-    *position = phScale(direction, depth) + *position;
+    *position = rage::AddScaled(*position, direction, depth);
     if (static_cast<uint16_t>(hasFriction) != 1) {
         return;
     }
@@ -134,8 +135,8 @@ void phVerletCloth::MoveToHit(const phMat44* matrix, const phVec4* position, con
     const phVec4 shift = phToWorld(*matrix, back * backFraction);
     positions[vertex] = hit + shift;
     if (phDot3(shift, movement) < 0.0f) {
-        *last = phScale(movement, kOnes - *fraction) + *last;
-        positions[vertex] = phScale(movement, kZero - *fraction) + positions[vertex];
+        *last = rage::AddScaled(*last, movement, kOnes - *fraction);
+        positions[vertex] = rage::AddScaled(positions[vertex], movement, kZero - *fraction);
     }
 }
 
@@ -160,13 +161,13 @@ void phVerletCloth::CollideOnPathWithBound(phBound* bound, const phMat44* lastMa
         phSegment groupPaths[8];
         for (int i = 0; i < 8; i++) {
             const phVec4& position = positions[group + i];
-            const phVec4 next = position + phScale(position - lastPositions[group + i], *keptVelocity);
+            const phVec4 next = rage::AddScaled(position, position - lastPositions[group + i], *keptVelocity);
             groupPaths[i].start = phToLocal(*lastMatrix, position - lastMatrix->row[3]);
             groupPaths[i].end = phToLocal(*matrix, next - matrix->row[3]);
         }
         for (int i = 0; i < 8; i++) {
             const phVec4 path = groupPaths[i].end - groupPaths[i].start;
-            const phVec4 middle = groupPaths[i].start + path * 0.5f - bound->m_centroidOffset;
+            const phVec4 middle = phAddScaled(groupPaths[i].start, path, 0.5f) - bound->m_centroidOffset;
             vertices[count] = group + i;
             paths[count] = groupPaths[i];
             if (i == 0) {
@@ -258,7 +259,7 @@ void phVerletCloth::CollideWithCapsule(const phBoundCapsule* bound, int part, co
         along = 0.0f > along ? 0.0f : along;
         Contact& contact = contacts[count];
         contact.m_vertex = near[i];
-        contact.m_difference = position - (bound->m_worldAxis * along + bound->m_worldEndA);
+        contact.m_difference = position - phAddScaled(bound->m_worldEndA, bound->m_worldAxis, along);
         contact.m_distanceSq = phDot3(contact.m_difference, contact.m_difference);
         count += radius.x * radius.x > contact.m_distanceSq;
     }
@@ -335,7 +336,7 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound
             center = bound->m_length.x;
             contact.m_radius = bound->m_radiusB.x;
         }
-        contact.m_difference = position - (bound->m_worldAxis * center + bound->m_worldEndA);
+        contact.m_difference = position - phAddScaled(bound->m_worldEndA, bound->m_worldAxis, center);
         contact.m_distanceSq = phDot3(contact.m_difference, contact.m_difference);
         count += contact.m_radius * contact.m_radius > contact.m_distanceSq;
     }
@@ -345,8 +346,8 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound
             continue;
         }
         const float  distance = phLengthFromSquare(contact.m_distanceSq);
-        const phVec4 normal = bound->m_worldAxis * (contact.m_sine * distance) + contact.m_difference;
-        const phVec4 depth = Max0(phSplat(contact.m_radius - distance * contact.m_cosine) - *slack);
+        const phVec4 normal = phAddScaled(contact.m_difference, bound->m_worldAxis, contact.m_sine * distance);
+        const phVec4 depth = Max0(phSplat(contact.m_radius) - phSplat(contact.m_cosine) * distance - *slack);
         PushVertex(&positions[contact.m_vertex], hasFriction, normal * phEstimateReciprocalRoot(phDot3(normal, normal)), depth,
                    lastPositions[contact.m_vertex]);
     }
@@ -433,7 +434,7 @@ void phVerletCloth::PushEdgesOutOfParts() {
                 const float  along = phDot3(tapered->m_worldAxis, middle - tapered->m_worldEndA);
                 radius = tapered->m_radiusA.x - tapered->m_taperSine.x * along + m_thickness;
             }
-            const phVec4 difference = (edge * alongEdge + start) - (axis * alongAxis + end);
+            const phVec4 difference = phAddScaled(start, edge, alongEdge) - phAddScaled(end, axis, alongAxis);
             const float  distance = phLengthFromSquare(phDot3(difference, difference));
             const float  depth = radius - distance;
             const phVec4 direction = kMinPushDistance > distance ? kZero : phDivide3(difference, distance);
@@ -470,7 +471,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometry* bound, const phVec4* sl
             const phVec4 normal = {polygon.m_normal[0], polygon.m_normal[1], polygon.m_normal[2], polygon.m_area};
             const phVec4 offset = positions[i] - corners[polygon.m_vertex[0]];
             const float  height = phDot3(normal, offset);
-            const int    edge = FindCrossedEdge(polygon, corners, offset - normal * height);
+            const int    edge = FindCrossedEdge(polygon, corners, phSubtractScaled(offset, normal, height));
             const bool   isAbove = height > margin->x;
             const bool   isTooDeep = !(height >= kMaxGeometryDepth);
             const phVec4 depth = Max0((*margin - *slack) - phSplat(height));

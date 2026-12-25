@@ -119,7 +119,7 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
         const phVec4 aside = phCross3(localDirection, faceNormal);
         const float asideSq = phDot3(aside, aside);
         if (!(asideSq < 1e-6f)) {
-            slide = (across - aside * (phDot3(across, aside) / asideSq)) * (1.0f / slope - 1.0f) + across;
+            slide = phAddScaled(across, across - aside * (phDot3(across, aside) / asideSq), 1.0f / slope - 1.0f);
         }
     }
 
