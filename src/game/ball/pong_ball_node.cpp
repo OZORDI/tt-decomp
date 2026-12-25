@@ -437,7 +437,7 @@ void gmBallNode::Process(const pongMessage* message) {
         break;
     case msgBall::kFade: {  // fade to a value in a time
         float value, duration;
-        Message_ReadArguments(message, "ff", &value, &duration);
+        message->ReadArguments("ff", &value, &duration);
         m_fadeStart = m_fadeValue;
         m_fadeEnd   = value;
         if (duration <= 0.0f) {

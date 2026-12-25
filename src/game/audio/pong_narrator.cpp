@@ -9,6 +9,7 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_tuning.hpp"
 #include "rage/audio/aud_bank.hpp"
+#include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
@@ -19,7 +20,7 @@ static constexpr int kCueNameSize = 0x80;
 
 /** pongNarrator::SayGoodProgress @ 0x821C4B58 | size: 0xF4 — not every time if the last progress was good, too. */
 void pongNarrator::SayGoodProgress() {
-    if (m_lastProgress != kGood || NextRandomFraction() <= g_pAudioTuning->m_narratorCommentProbability) {
+    if (m_lastProgress != kGood || g_random.GetFloat() <= g_pAudioTuning->m_narratorCommentProbability) {
         char aCue[kCueNameSize];
         snprintf(aCue, sizeof(aCue), "%s:PROGRESS_POS_01_%02d", "NARRATOR", m_pGoodProgressCues->Next());
         Play(aCue);
@@ -29,7 +30,7 @@ void pongNarrator::SayGoodProgress() {
 
 /** pongNarrator::SayBadProgress @ 0x821C4C50 | size: 0xF4 */
 void pongNarrator::SayBadProgress() {
-    if (m_lastProgress != kBad || NextRandomFraction() <= g_pAudioTuning->m_narratorCommentProbability) {
+    if (m_lastProgress != kBad || g_random.GetFloat() <= g_pAudioTuning->m_narratorCommentProbability) {
         char aCue[kCueNameSize];
         snprintf(aCue, sizeof(aCue), "%s:PROGRESS_NEG_01_%02d", "NARRATOR", m_pBadProgressCues->Next());
         Play(aCue);
@@ -77,7 +78,7 @@ bool pongNarrator::PlayEntry(rage::audBankEntry* pEntry) {
     if (m_pControl->IsActive()) {
         const float delay = g_pAudioTuning->m_narratorLineTimerSeconds;
         const float variation = delay * kVariation;
-        m_delay = variation * 2.0f * NextRandomFraction() + (delay - variation);
+        m_delay = variation * 2.0f * g_random.GetFloat() + (delay - variation);
     }
     return false;
 }

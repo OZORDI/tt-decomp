@@ -6,6 +6,7 @@
  */
 
 #include "spectator_match_states.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include "game/data/gd_options_data.hpp"
 #include "game/dialog/dialog_manager.hpp"
@@ -13,6 +14,7 @@
 #include "game/pong_controls.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 using namespace matchLogic;
 
@@ -177,7 +179,7 @@ void gmLogicSpectator::OnMessage(const pongMessage* message) {
     case msgNet::kOpponentForfeitSpectatorMode:
         if (IsLocalGamerInMatch() && IsConnected()) {
             int32_t connection;
-            Message_ReadArguments(message, "i", &connection);
+            message->ReadArguments("i", &connection);
             m_forfeit = kOpponentForfeit;
             m_forfeitWinner = connection == m_pClient->m_connection ? 1 : 0;
         }
@@ -185,7 +187,7 @@ void gmLogicSpectator::OnMessage(const pongMessage* message) {
     case msgNet::kOpponentDropSpectatorMode:
         if (IsLocalGamerInMatch()) {
             int32_t winner, isForfeit;
-            Message_ReadArguments(message, "ii", &winner, &isForfeit);
+            message->ReadArguments("ii", &winner, &isForfeit);
             if (isForfeit != 0) {
                 m_forfeit = winner != 0 ? kDroppedSecondWins : kDroppedFirstWins;
                 m_forfeitWinner = winner != 0 ? 1 : 0;
@@ -209,7 +211,7 @@ void gmLogicSpectator::OnMessage(const pongMessage* message) {
         pState->OnMessage(message);
     }
     if (m_pClient != nullptr) {
-        m_pClient->OnEvent(*reinterpret_cast<const pongGameEvent*>(message));
+        m_pClient->OnEvent(*message);
     }
 }
 
@@ -237,7 +239,7 @@ void gmLogicSpectator::CatchUp(int32_t player) {
 /** gmLogicSpectator::SyncRallyCount @ 0x8238D3B0 | size: 0x7C */
 void gmLogicSpectator::SyncRallyCount(int32_t player) {
     MatchData* const pScore = GetScore();
-    const int32_t count = g_ballHitData[player].m_hit.RallyCount() + 1;
+    const int32_t count = g_playerShots[player].m_hit.m_rallyCount + 1;
     if (pScore->m_rallyCount != count) {
         rage_DebugLog("SyncRallyCount: setting rally count from %d to %d", pScore->m_rallyCount, count);
         pScore->m_rallyCount = count;
