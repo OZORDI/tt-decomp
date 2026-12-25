@@ -43,6 +43,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "game/data/gd_game_data.hpp"
 #include "game/player/plr_swing_logic.hpp"
 #include "game/player/pong_hit_timing.hpp"
 #include "game/match/pong_context.hpp"
@@ -53,7 +54,6 @@
 // Forward declarations
 class fxHairGroup;
 class fxTrail;
-class gdGameData;
 class pongRemotePlayer;  // game/network/pong_remote_player.hpp
 struct aiPlayer;         // ai_player.hpp
 struct pongSwingTracker;  // pong_player_internal.hpp
@@ -189,21 +189,6 @@ static_assert(sizeof(void*) != 4 || (offsetof(pongPlayerShaderParams, m_player) 
                                      && offsetof(pongPlayerShaderParams, m_difference) == 0x3C),
               "pongPlayerShaderParams layout");
 
-/** A call that waits until something else has happened. */
-struct pongDeferredCall {
-    uint8_t m_isPending;             // +0x00
-    void*   m_argument;              // +0x04
-    void  (*m_function)(void*);      // +0x08
-
-    void Flush() {
-        if (!m_isPending)
-            return;
-        if (m_function)
-            m_function(m_argument);
-        m_isPending = 0;
-    }
-};
-
 /** What a creature is doing, see pongCreature_SetPlayMode. Nothing sets 6, but every test treats it as a rally. */
 enum PlayMode {
     PLAY_MODE_NONE      = 0,   // the point is over
@@ -333,7 +318,7 @@ struct pongPlayer : public rage::datBase, public pongMessageSink, public pongRen
     uint8_t             m_isServeReady;      // +0x196D
     float               m_rememberedStickX;  // +0x1970
     float               m_rememberedStickY;  // +0x1974
-    pongDeferredCall    m_isServeStarted;    // +0x1978  synced: a gdGameData::NotifiedFlag
+    gdGameData::NotifiedFlag m_isServeStarted;  // +0x1978  synced
     float               m_serveSpinTime;     // +0x1984
     uint8_t             m_isAutoServing;     // +0x1988
     uint8_t             m_isStickRemembered;  // +0x1989  set while a reset is pending (pongPlayer_ForgetStick)
@@ -394,20 +379,13 @@ struct pongPlayer : public rage::datBase, public pongMessageSink, public pongRen
 
     // ── Network dirty flags (pong_player_net.cpp) ──────────────────────
     // The Vt variants are the thunks at 0x82199188..0x821991E8.
-    void MarkFocusMeterChanged();                         // @ 0x82198AC0 (was MarkNetDirtyPosition)
-    void MarkFocusMeterGhostChanged();                    // @ 0x82198AE0 (was MarkNetDirtyRotation)
-    void MarkFocusLevelChanged();                         // @ 0x82198B00 (was MarkNetDirtyVelocity)
-    void MarkOnFire0Changed();                            // @ 0x82198B20 (was MarkNetDirtyAnimation)
-    void MarkOnFire1Changed();                            // @ 0x82198B40 (was MarkNetDirtyShotState)
-    void MarkOnFire2Changed();                            // @ 0x82198B60 (was MarkNetDirtyStamina)
-    void MarkServeStartedChanged();                       // @ 0x82198B80 (was MarkNetDirtyScore)
-    void VtMarkFocusMeterChanged();                       // @ 0x82199188 (was VtMarkNetDirtyPosition)
-    void VtMarkFocusMeterGhostChanged();                  // @ 0x82199198 (was VtMarkNetDirtyRotation)
-    void VtMarkFocusLevelChanged();                       // @ 0x821991A8 (was VtMarkNetDirtyVelocity)
-    void VtMarkOnFire0Changed();                          // @ 0x821991B8 (was VtMarkNetDirtyAnimation)
-    void VtMarkOnFire1Changed();                          // @ 0x821991C8 (was VtMarkNetDirtyShotState)
-    void VtMarkOnFire2Changed();                          // @ 0x821991D8 (was VtMarkNetDirtyStamina)
-    void VtMarkServeStartedChanged();                     // @ 0x821991E8 (was VtMarkNetDirtyScore)
+    void MarkFocusMeterChanged();                         // @ 0x82198AC0
+    void MarkFocusMeterGhostChanged();                    // @ 0x82198AE0
+    void MarkFocusLevelChanged();                         // @ 0x82198B00
+    void MarkOnFire0Changed();                            // @ 0x82198B20
+    void MarkOnFire1Changed();                            // @ 0x82198B40
+    void MarkOnFire2Changed();                            // @ 0x82198B60
+    void MarkServeStartedChanged();                       // @ 0x82198B80
 };
 
 static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_attachmentMatrices) == 0x40

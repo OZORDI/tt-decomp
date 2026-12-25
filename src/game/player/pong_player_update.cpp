@@ -204,7 +204,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
             return;
         }
         if ((ShotEntry(player->m_inputSlotIdx)->m_flags & 0x8000) == 0) {
-            if (player->m_isServeStarted.m_isPending)
+            if (player->m_isServeStarted.m_isSet)
                 pongPlayer_UpdateServeMeter(player);
             if (player->m_pServeMeter->m_isStopped) {
                 g_isServeMeterRunning = 0;
@@ -263,7 +263,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
         return false;
     if (player->m_playMode != PLAY_MODE_SERVE && player->m_playMode != PLAY_MODE_RESTING)
         return false;
-    if (player->m_isServeStarted.m_isPending)
+    if (player->m_isServeStarted.m_isSet)
         player->m_isServeReminderDone = 1;
 
     const float elapsed = g_gameTime - player->m_preServeStartTime;

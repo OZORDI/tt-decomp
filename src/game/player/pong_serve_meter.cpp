@@ -213,8 +213,8 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         pongShot* const header = ShotHeader(player->m_inputSlotIdx);
         if (!header->m_isServeWanted && !header->m_isServeReady) {
             header->m_isServeWanted = 1;
-            const uint8_t isPending = 0;
-            pongSync_SetByte(reinterpret_cast<gdGameData::NotifiedFlag*>(&player->m_isServeStarted), &isPending);
+            const bool isStarted = false;
+            pongSync_SetFlag(&player->m_isServeStarted, &isStarted);
         }
     }
     vec3 angularVelocity;

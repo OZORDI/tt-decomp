@@ -647,8 +647,8 @@ bool HandleSwingButton(pongPlayer* player) {
         player->m_isServeButtonUsed = 1;
         g_isServeMeterRunning = 1;
         pongPlayer_ReadSpinButtons(player, true);
-        const uint8_t isPending = 1;
-        pongSync_SetByte(reinterpret_cast<gdGameData::NotifiedFlag*>(&player->m_isServeStarted), &isPending);
+        const bool isStarted = true;
+        pongSync_SetFlag(&player->m_isServeStarted, &isStarted);
         player->m_isServeCharging = 1;
         player->m_isServeMeterWanted = 1;
         if (IsPerson(player))
@@ -806,9 +806,9 @@ void pongPlayer::ProcessInput() {
     if (m_isServeMeterWanted && !m_pServeMeter->m_isStarted)
         m_pServeMeter->Start();
     if (m_isServeCharging && m_isServeSpinReleased) {
-        const uint8_t isPending = 0;
+        const bool isStarted = false;
         m_isServeCharging = 0;
-        pongSync_SetByte(reinterpret_cast<gdGameData::NotifiedFlag*>(&m_isServeStarted), &isPending);
+        pongSync_SetFlag(&m_isServeStarted, &isStarted);
         m_pServeMeter->Stop();
         m_pServeMeter->m_isWaitingForRelease = 1;
     }

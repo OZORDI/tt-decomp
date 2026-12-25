@@ -60,9 +60,9 @@ int32_t TruncateToInt(float value) {
 
 }  // namespace
 
-/** pongSync_SetByte @ 0x82199108 | size: 0x7C, gdGameData::NotifiedFlag::Set */
-void pongSync_SetByte(gdGameData::NotifiedFlag* target, const uint8_t* value) {
-    target->Set(*value != 0);
+/** pongSync_SetFlag @ 0x82199108 | size: 0x7C, gdGameData::NotifiedFlag::Set */
+void pongSync_SetFlag(gdGameData::NotifiedFlag* target, const bool* value) {
+    target->Set(*value);
 }
 
 /** pongSync_SetFloat @ 0x8219CF10 | size: 0x7C. A NaN always counts as a change. */
@@ -346,43 +346,47 @@ void plrSwingLogic::SettleGhost(bool restart) {
 // ── Network dirty flags ─────────────────────────────────────────────────
 // Each sets one bit of m_netDirtyFlags while dirty tracking is enabled.
 
-void pongPlayer::MarkFocusMeterChanged() {  // @ 0x82198AC0
+/** @ 0x82198AC0 */
+void pongPlayer::MarkFocusMeterChanged() {
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x1;
 }
-void pongPlayer::MarkFocusMeterGhostChanged() {  // @ 0x82198AE0
+
+/** @ 0x82198AE0 */
+void pongPlayer::MarkFocusMeterGhostChanged() {
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x2;
 }
-void pongPlayer::MarkFocusLevelChanged() {  // @ 0x82198B00
+
+/** @ 0x82198B00 */
+void pongPlayer::MarkFocusLevelChanged() {
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x4;
 }
-void pongPlayer::MarkOnFire0Changed() {     // @ 0x82198B20
+
+/** @ 0x82198B20 */
+void pongPlayer::MarkOnFire0Changed() {
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x8;
 }
-void pongPlayer::MarkOnFire1Changed() {     // @ 0x82198B40
+
+/** @ 0x82198B40 */
+void pongPlayer::MarkOnFire1Changed() {
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x10;
 }
-void pongPlayer::MarkOnFire2Changed() {   // @ 0x82198B60
+
+/** @ 0x82198B60 */
+void pongPlayer::MarkOnFire2Changed() {
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x20;
 }
-void pongPlayer::MarkServeStartedChanged() {  // @ 0x82198B80
+
+/** @ 0x82198B80 */
+void pongPlayer::MarkServeStartedChanged() {
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x40;
 }
-
-// Thunks to the functions above.
-void pongPlayer::VtMarkFocusMeterChanged() { MarkFocusMeterChanged(); }  // @ 0x82199188
-void pongPlayer::VtMarkFocusMeterGhostChanged() { MarkFocusMeterGhostChanged(); }  // @ 0x82199198
-void pongPlayer::VtMarkFocusLevelChanged() { MarkFocusLevelChanged(); }  // @ 0x821991A8
-void pongPlayer::VtMarkOnFire0Changed() { MarkOnFire0Changed(); }        // @ 0x821991B8
-void pongPlayer::VtMarkOnFire1Changed() { MarkOnFire1Changed(); }        // @ 0x821991C8
-void pongPlayer::VtMarkOnFire2Changed() { MarkOnFire2Changed(); }    // @ 0x821991D8
-void pongPlayer::VtMarkServeStartedChanged() { MarkServeStartedChanged(); }  // @ 0x821991E8
 
 // ── State that is sent ──────────────────────────────────────────────────────
 
@@ -409,7 +413,7 @@ void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block)
             block->Append(columns[column].m_isSet);
     }
     if (changed & 0x40)
-        block->Append(reinterpret_cast<const gdGameData::NotifiedFlag*>(&player->m_isServeStarted)->m_isSet);
+        block->Append(player->m_isServeStarted.m_isSet);
 }
 
 /**

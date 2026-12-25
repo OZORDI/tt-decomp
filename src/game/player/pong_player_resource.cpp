@@ -53,9 +53,6 @@ pongPlayer::pongPlayer(const rage::ResourceMap& map) {
     m_serveLockTime = 0.0f;
     m_serveLockReason = 0;
     rage::Relocate(m_pAccessories, map);
-    m_isServeStarted.m_isPending = 0;
-    m_isServeStarted.m_argument = nullptr;
-    m_isServeStarted.m_function = nullptr;
 
     PlaceMember(m_creature, map, [&](pongCreature* creature) {
         new (creature) pongCreature(map);
