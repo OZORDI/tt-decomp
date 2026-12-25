@@ -20,6 +20,7 @@
 #include "game/match/event_targets.hpp"
 #include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 
@@ -106,11 +107,11 @@ struct Slope {
  * coordinate is taken for itself. False when there is nothing left to gain.
  */
 bool SolveSteps(const Slope& a, const Slope& b, float errorX, float errorZ, float* outA, float* outB) {
-    const float determinant = b.z * a.x - b.x * a.z;
+    const float determinant = fmaf(b.z, a.x, -(b.x * a.z));
     if (std::fabs(determinant) > kTinyNumber) {
         const float inverse = 1.0f / determinant;
-        *outA = (b.z * errorX - b.x * errorZ) * inverse;
-        *outB = (a.x * errorZ - a.z * errorX) * inverse;
+        *outA = fmaf(b.z, errorX, -(b.x * errorZ)) * inverse;
+        *outB = fmaf(a.x, errorZ, -(a.z * errorX)) * inverse;
         return true;
     }
     const float sumX = b.x + a.x;
@@ -348,9 +349,8 @@ bool pongBallHit::ComputePostHitVelocity(const vec3* ball, const vec3* target, f
     if (!isServe && candidate == nullptr) {
         const float aimY = isDirect ? target->y : target->y + 1.0f;
         const vec3  way  = { ball->x - target->x, ball->y - aimY, ball->z - target->z, 0.0f };
-        const float squared = rage::DotProduct3(way, way);
-        const float length  = squared == 0.0f ? 0.0f : squared * (1.0f / sqrtf(squared));
-        const float direct  = static_cast<float>(asin((aimY - ball->y) / length));
+        const float length = rage::RefinedLength(rage::DotProduct3(way, way));
+        const float direct = static_cast<float>(asin((aimY - ball->y) / length));
         pitch = direct - maxPitch >= 0.0f ? maxPitch : direct;
     }
     const float restHeight = BallRestHeight();
