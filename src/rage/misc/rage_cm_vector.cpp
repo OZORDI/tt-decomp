@@ -5,6 +5,7 @@
 #include "rage_cm_math.hpp"
 
 #include "physics/ph_segment_tests.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <cmath>
 
@@ -33,15 +34,16 @@ static float CrossY(const cmVec4& a, const cmVec4& b) {
     return a.z * b.x - a.x * b.z;
 }
 
-static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
-    // All four lanes take the same steps, vnmsubfp: the first product is rounded, the second is not, w keeps the rounding
-    // error, and two equal products give -0.
-    return {-__builtin_fmaf(a.z, b.y, -(a.y * b.z)), -__builtin_fmaf(a.x, b.z, -(a.z * b.x)),
-            -__builtin_fmaf(a.y, b.x, -(a.x * b.y)), -__builtin_fmaf(a.w, b.w, -(a.w * b.w))};
-}
-
 static cmVec4 Multiply(const cmVec4& a, const cmVec4& b) {
     return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
+}
+
+static cmVec4 YZXW(const cmVec4& v) { return {v.y, v.z, v.x, v.w}; }
+static cmVec4 ZXYW(const cmVec4& v) { return {v.z, v.x, v.y, v.w}; }
+
+// All four lanes take the same steps, so w keeps the rounding error of the first product.
+static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
+    return SubtractScaled(Multiply(YZXW(a), ZXYW(b)), ZXYW(a), YZXW(b));
 }
 
 // ── Port signatures ───────────────────────────────────────────────────────────────────────────────────────────────────

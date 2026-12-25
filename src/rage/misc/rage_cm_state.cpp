@@ -4,6 +4,8 @@
  */
 #include "rage_cm_state.hpp"
 
+#include "rage/math/scaled_sum.hpp"
+
 namespace rage {
 
 // ── cmBufferedOperator ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -103,7 +105,7 @@ static void Integrate(cmValue* pValue, int32_t type, const cmNodePort& rate) {
     if (type == CM_DIM_FLOAT) {
         pValue->m_float += rate.GetFloat() * cmGetTimeStep();
     } else if (type == CM_DIM_VECTOR) {
-        pValue->m_vector = cmMulAdd(pValue->m_vector, rate.GetVector(), cmGetTimeStep());
+        pValue->m_vector = AddScaled(pValue->m_vector, rate.GetVector(), cmGetTimeStep());
     }
 }
 
