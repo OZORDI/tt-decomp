@@ -16,7 +16,7 @@ using namespace pongGuest;
 
 uint8_t g_moverStopsAtAreaEdge = 0;  // @ 0x82606326
 
-extern float ph_GetCapsuleRadius(void* object);                 // @ 0x820CB598  here the share of the steering, 0 to 1
+extern float pongMover_GetTargetShare(const pongMover* mover);  // @ 0x820CB598
 extern float pongMover_GetMaxSpeed(const pongMover* mover);     // @ 0x820CB4D0
 
 namespace {
@@ -50,14 +50,14 @@ void pongMover_UpdateVelocity(void* moverPtr) {
 
     const float stickX = mover->m_stickX;
     const float stickZ = mover->m_stickZ;
-    const float stickShare = 1.0f - ph_GetCapsuleRadius(mover);
+    const float stickShare = 1.0f - pongMover_GetTargetShare(mover);
     const float limit = mover->m_topSpeed;
     const float speed = ClampToRange(pongMover_GetMaxSpeed(mover), -limit, limit);
     float x = stickX * speed * stickShare + 0.0f;
     float z = stickZ * speed * stickShare + 0.0f;
 
     const bool usesCallback = (mover->m_flags & kFlagUsesCallback) != 0;
-    const float targetShare = ph_GetCapsuleRadius(mover);
+    const float targetShare = pongMover_GetTargetShare(mover);
     alignas(16) vec3 result;
     const vec3* const toTarget = usesCallback ? pongMover_GetDirectTargetVelocity(&result, mover)
                                               : pongMover_GetTargetVelocity(&result, mover);

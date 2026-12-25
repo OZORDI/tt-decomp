@@ -12,7 +12,8 @@
 
 #include "game/data/xml_data_node.hpp"
 #include "hud.hpp"
-#include "rage/audio/aud_string_map.hpp"
+#include "rage/at_map.hpp"
+#include "rage/data/at_string.hpp"
 
 struct cameraViewport;
 struct fiStreamBuf;
@@ -202,7 +203,7 @@ public:
     /** While this is off, nothing is drawn and Play is ignored. @ 0x82306518 */
     void SetEnabled(bool isEnabled);
 
-    rage::audStringMap<int32_t> m_names;    // +0x00
+    rage::atMap<atString, int32_t> m_names; // +0x00
     pongMovie* m_pMovies[MOVIE_COUNT] = {}; // +0x08
     pongMovie* m_pMovie = nullptr;          // +0x64  the open one
     pongMovie* m_pNextMovie = nullptr;      // +0x68

@@ -168,7 +168,7 @@ void Find::OnEnter(int /*previousState*/) {
 void Find::OnUpdate() {
     saveGameUser& user = GetUser();
     int32_t count;
-    if (!user.CheckEnumeration(count)) {
+    if (!g_saveGameManager.CheckEnumeration(GetOperation().m_user, count)) {
         return;
     }
     user.EndEnumeration();
@@ -263,7 +263,7 @@ void Load::OnUpdate() {
     saveGameUser& user = GetUser();
     if (m_step == STEP_ENUMERATE) {
         int32_t count;
-        if (!user.CheckEnumeration(count)) {
+        if (!g_saveGameManager.CheckEnumeration(operation.m_user, count)) {
             return;
         }
         user.EndEnumeration();
@@ -420,7 +420,7 @@ void Search::OnUpdate() {
     saveGameUser& user = GetUser();
     switch (m_step) {
     case STEP_ENUMERATE:
-        if (!user.CheckEnumeration(m_count)) {
+        if (!g_saveGameManager.CheckEnumeration(operation.m_user, m_count)) {
             return;
         }
         user.EndEnumeration();

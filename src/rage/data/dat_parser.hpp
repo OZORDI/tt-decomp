@@ -40,17 +40,18 @@ public:
     };
     static constexpr int kNameSize = 0x40;
 
+    datParserRecord() { m_name[0] = '\0'; }
     virtual ~datParserRecord();         // [0] @ 0x82177850, body @ 0x82177A68
 
     /** Reads the values from a file. Expanded inline in the original. */
     void Read(fiAsciiTokenizer& tokenizer);
     /** Writes the values and the end of the line. Expanded inline in the original. */
-    void Write(fiAsciiTokenizer& tokenizer, int unused) const;
+    void Write(fiAsciiTokenizer& tokenizer, const char* pFileName) const;
 
     std::int32_t     m_type = kString;      // +0x04
-    std::uint16_t    m_count = 0;           // +0x08  above 1 for an array; the original does not initialise
-    std::uint16_t    m_stride = 0;          // +0x0A  this and the next
-    char             m_name[kNameSize] = {};    // +0x0C
+    std::uint16_t    m_count;               // +0x08  above 1 for an array; AddValue sets it
+    std::uint16_t    m_stride;              // +0x0A  nothing sets it, because there are no strings
+    char             m_name[kNameSize];     // +0x0C
     void*            m_pValue = nullptr;    // +0x4C
     netCallback*     m_pOnRead = nullptr;   // +0x50  called after a value was read; nothing sets it
     datParserRecord* m_pNext = nullptr;     // +0x54
@@ -82,13 +83,13 @@ private:
 
     datParserRecord* FindRecord(const char* pName) const;
     void ReadBlock(fiAsciiTokenizer& tokenizer);                    // @ 0x82177F18
-    void WriteBlock(fiAsciiTokenizer& tokenizer, int unused) const; // @ 0x82178360
+    void WriteBlock(fiAsciiTokenizer& tokenizer, const char* pFileName) const; // @ 0x82178360
 
     friend class datParserRecord;
 
     char             m_name[0x40];                      // +0x04
     std::int32_t     m_recordCount = 0;                 // +0x44
-    [[maybe_unused]] std::int32_t m_unk48 = 0;                       // +0x48  not initialised in the original
+    [[maybe_unused]] std::int32_t m_unk48;            // +0x48  nothing sets it
     datParserRecord* m_pFirstRecord = nullptr;          // +0x4C
     [[maybe_unused]] void* m_unk50 = nullptr;                 // +0x50
     datParserRecord  m_records[kPooledRecordCount];     // +0x54
