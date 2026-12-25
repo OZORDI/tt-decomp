@@ -44,10 +44,11 @@ void parStreamOutRbf::WriteHeader() {
 /** rage::parStreamOutRbf::WriteComment @ 0x8241CDD8 | size: 0x80 */
 void parStreamOutRbf::WriteComment(const char* text) {
     FinishData();
-    const uint32_t length = static_cast<uint32_t>(strlen(text));
+    const int32_t length = static_cast<int32_t>(strlen(text));
+    const uint32_t size = static_cast<uint32_t>(length);
     WriteShort(PAR_RBF_COMMENT);
-    fiStreamBuf_WriteInts(m_stream, &length, 1);
-    fiStreamBuf_Write(m_stream, text, static_cast<int32_t>(length));
+    fiStreamBuf_WriteInts(m_stream, &size, 1);
+    fiStreamBuf_Write(m_stream, text, length);
 }
 
 /** rage::parStreamOutRbf::FinishData @ 0x8241CE58 | size: 0x78 — fills in the size of data that came in parts. */
@@ -138,9 +139,15 @@ void parStreamOutRbf::WriteData(const void* data, int size, bool isComplete, Con
  * form for indices below 0x2000, but only the ones below 0x1000 fit into 12 bits.
  */
 void parStreamOutRbf::WriteRecord(parRbfType type, const char* name) {
-    const uint32_t* const knownIndex = m_names.Find(name);
-    const uint32_t index = knownIndex != nullptr ? *knownIndex : static_cast<uint32_t>(m_names.GetCount());
-    if (knownIndex == nullptr) {
+    uint32_t index;
+    const char* newName = nullptr;
+    uint16_t newNameLength = 0;
+    if (const uint32_t* const knownIndex = m_names.Find(name)) {
+        index = *knownIndex;
+    } else {
+        index = static_cast<uint32_t>(m_names.GetCount());
+        newName = name;
+        newNameLength = static_cast<uint16_t>(strlen(name));
         m_names[name] = index;
     }
 
@@ -151,10 +158,9 @@ void parStreamOutRbf::WriteRecord(parRbfType type, const char* name) {
         const uint32_t value = static_cast<uint32_t>(type) << 28 | index;
         fiStreamBuf_WriteInts(m_stream, &value, 1);
     }
-    if (knownIndex == nullptr) {
-        const uint16_t length = static_cast<uint16_t>(strlen(name));
-        WriteShort(length);
-        fiStreamBuf_Write(m_stream, name, length);
+    if (newName != nullptr) {
+        WriteShort(newNameLength);
+        fiStreamBuf_Write(m_stream, newName, newNameLength);
     }
 }
 

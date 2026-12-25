@@ -153,10 +153,10 @@ static int AddElements(grcVertexElement* pElements, const grcFvf& format, int st
 
 /** grmGetDeclaration @ 0x820F48B0 | size: 0x2B4 */
 D3DVertexDeclaration* grmGetDeclaration(const grcFvf* pFormat0, const grcFvf* pFormat1) {
-    static const int kMaxElements = 63;
+    static const int kMaxElements = 64;
     const grcFvf* const formats[4] = {pFormat0, pFormat1, nullptr, nullptr};
 
-    char name[64];
+    char name[48];
     char* pEnd = name;
     for (int stream = 0; stream < 4; ++stream) {
         if (formats[stream] != nullptr) {

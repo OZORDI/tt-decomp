@@ -23,11 +23,11 @@ namespace {
 const char kSourceFolder[] = "game:\\assets";
 const char kCopyFolder[] = "cache:\\assets";    // @ 0x8204DAA4
 
-/** The folder is "" for the root. */
+/** The folder is "" for the root. @ 0x825D1D40, ended by nulls */
 const struct {
     const char* m_folder;
     const char* m_archive;
-} kArchives[] = {                               // @ 0x825D1D40, ended by nulls
+} kArchives[] = {
     { "",                       "assets.rpf" },
     { "resource\\ambients",     "ambients.rpf" },
     { "resource\\characters",   "characters.rpf" },

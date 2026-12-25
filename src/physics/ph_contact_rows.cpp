@@ -18,6 +18,10 @@ namespace {
 
 const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
 
+// Directions of a contact.
+const phVec4 kNormalAxis = {1.0f, 0.0f, 0.0f, 0.0f};      // @ 0x825D0010
+const phVec4 kTangentialAxes = {0.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825D0020
+
 phVec4 Splat(float value) {
     return {value, value, value, value};
 }
@@ -138,17 +142,14 @@ void phHoldRow::Solve() {
  */
 void phContactRow::LimitImpulse(phVec4* impulse) const {
     const float normal = phDot3(*impulse, m_normalResponse);
-    alignas(16) const phVec4 tangential = {0.0f, impulse->y, impulse->z, 0.0f};
+    alignas(16) const phVec4 tangential = phScale(*impulse, kTangentialAxes);
     const float length = sqrtf(phDot3(tangential, tangential));
 
-    alignas(16) phVec4 outward = tangential;  // of the cone
-    outward.x = -(length * m_friction.x);
-    alignas(16) phVec4 slide = *impulse;
-    slide.x -= normal;
+    alignas(16) const phVec4 outward = tangential - phScale(kNormalAxis, m_friction * length);  // of the cone
+    alignas(16) const phVec4 slide = *impulse - kNormalAxis * normal;
     const float excess = phDot3(outward, *impulse);
-    if (excess > 0.0f) {
-        *impulse = *impulse - slide * (excess * (1.0f / phDot3(outward, slide)));
-    }
+    const float back = excess > 0.0f ? excess * (1.0f / phDot3(outward, slide)) : 0.0f;
+    *impulse = *impulse - slide * back;
     if (normal < 0.0f) {
         *impulse = kZero;
     }

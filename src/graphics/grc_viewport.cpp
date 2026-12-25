@@ -34,7 +34,7 @@ static void SetScreenMatrix(cameraMatrix44& matrix, int x, int y, int width, int
 cameraViewport::cameraViewport() {
     m_world34.Identity();
     grcSetIdentity(m_world);
-    grcSetIdentity(m_unk0C0);
+    grcSetIdentity(m_worldInverseTranspose);
     m_camera.Identity();
     grcSetIdentity(m_cameraToWorld);
     grcSetIdentity(m_view);
@@ -165,10 +165,10 @@ static void SetMatrix(cameraMatrix44& matrix, const rage::cmMatrix34& source) {
 }
 
 /** cameraViewport::SetWorldMatrix @ 0x821538C0 | size: 0x130 */
-void cameraViewport::SetWorldMatrix(const rage::cmMatrix34& world, const rage::cmMatrix34& second) {
+void cameraViewport::SetWorldMatrix(const rage::cmMatrix34& world, const rage::cmMatrix34& worldInverseTranspose) {
     m_world34 = world;
     SetMatrix(m_world, m_world34);
-    SetMatrix(m_unk0C0, second);
+    SetMatrix(m_worldInverseTranspose, worldInverseTranspose);
     UpdateMatrices();
 }
 
@@ -221,7 +221,7 @@ int cameraViewport::TestSphere(const float (&sphere)[4]) const {
     return kInside;
 }
 
-/** Sends world, m_unk0C0, world-view, world-view-projection and camera matrix to registers 0 to 19. @ 0x82152E80 */
+/** Sends world, world inverse transpose, world-view, world-view-projection and camera matrix to registers 0 to 19. @ 0x82152E80 */
 void grcViewport_SetShaderConstants(void* pViewport) {
     const float* const pMatrices = &static_cast<cameraViewport*>(pViewport)->m_world.m[0][0];
     D3DDevice_SetVertexShaderConstantF(g_pD3DDevice, 0, pMatrices, 20);

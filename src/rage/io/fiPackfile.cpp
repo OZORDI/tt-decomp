@@ -286,12 +286,12 @@ int32_t fiPackfile::ReadCompressed(OpenFile& file, void* buffer, int32_t size) {
     return bytesRead;
 }
 
-/** fiPackfile::Read @ 0x822E4C08 | size: 0x260 */
+/** fiPackfile::Read @ 0x822E4C08 | size: 0x260. Like GetSystemHandle, it does not check for negative handles. */
 int32_t fiPackfile::Read(int32_t handle, void* buffer, int32_t size) {
-    OpenFile* const file = GetOpenFile(handle);
-    if (file == nullptr) {
+    if (handle >= g_packfileOpenFileCount || m_openFiles[handle].m_entry == nullptr) {
         return -1;
     }
+    OpenFile* const file = &m_openFiles[handle];
     const Entry& entry = *file->m_entry;
     if (entry.IsCompressed()) {
         return ReadCompressed(*file, buffer, size);
@@ -359,11 +359,10 @@ int32_t fiPackfile::Size(int32_t handle) {
 
 /** fiPackfile::GetSystemHandle @ 0x822E43C8 | size: 0x88 */
 int32_t fiPackfile::GetSystemHandle(int32_t handle) {
-    const OpenFile* const file = GetOpenFile(handle);
-    if (file == nullptr) {
+    if (handle >= g_packfileOpenFileCount || m_openFiles[handle].m_entry == nullptr) {
         return kInvalidHandle;
     }
-    m_device->Seek(m_archive, file->m_entry->m_offset, kSeekBegin);
+    m_device->Seek(m_archive, m_openFiles[handle].m_entry->m_offset, kSeekBegin);
     return m_archive;
 }
 

@@ -113,12 +113,13 @@ void txtFontTex::Shutdown() {
     m_glyphCount = 0;
 }
 
-/** txtFontTex::Reset @ 0x82409578 | size: 0x36C — the only caller gives the name "default". */
-void txtFontTex::Reset(const char* name) {
+/** txtFontTex::Reset @ 0x82409578 | size: 0x36C. The only caller gives 0 and "default", and neither is read. */
+void txtFontTex::Reset(int32_t, const char*) {
+    static const char kDefaultName[] = "default";
     FreeTextures();
     delete[] m_name;
-    const size_t size = strlen(name) + 1;
-    m_name = static_cast<char*>(memcpy(new char[size], name, size));
+    const size_t size = strlen(kDefaultName) + 1;
+    m_name = static_cast<char*>(memcpy(new char[size], kDefaultName, size));
     delete[] m_glyphs;
     m_glyphs = nullptr;
     m_glyphCount = 0;
@@ -132,7 +133,7 @@ bool txtFontTex::Load(const char* name) {
     constexpr float kVersion101 = 1.01f;
     constexpr float kVersion102 = 1.02f;
 
-    Reset("default");
+    Reset(0, "default");
     delete[] m_name;
     m_name = rage_strDuplicate(name);
 
