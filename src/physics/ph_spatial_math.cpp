@@ -409,14 +409,13 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
  * row stays; the w of the others receives the old x, as in the original.
  */
 void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right) {
+    const phVec4* rows = right->row;
+    const phVec4 columnX = {rows[0].x, rows[1].x, rows[2].x, 0.0f};
+    const phVec4 columnY = {rows[0].y, rows[1].y, rows[2].y, 0.0f};
+    const phVec4 columnZ = {rows[0].z, rows[1].z, rows[2].z, 0.0f};
     for (int i = 0; i < 3; i++) {
         const phVec4 row = matrix->row[i];
-        matrix->row[i] = {
-            row.x * right->row[0].x + row.y * right->row[1].x + row.z * right->row[2].x,
-            row.x * right->row[0].y + row.y * right->row[1].y + row.z * right->row[2].y,
-            row.x * right->row[0].z + row.y * right->row[1].z + row.z * right->row[2].z,
-            row.x,
-        };
+        matrix->row[i] = {phDot3(row, columnX), phDot3(row, columnY), phDot3(row, columnZ), row.x};
     }
 }
 
