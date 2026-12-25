@@ -43,7 +43,7 @@ void phBoundPolyhedron::UpdateWorldSpace(const phMat44* matrix) {
         const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(m_pPolygons);
         phPolygonLayout* worldPolygons = phGuestPtr<phPolygonLayout>(m_pWorldPolygons);
         const int vertexCount = phPolygonLayout_VertexCount(polygons[0]);  // the first one decides for all
-        for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
+        for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
             *reinterpret_cast<phVec4*>(worldPolygons[i].m_normal) = phRotate(*matrix, phPolygonLayout_Normal(polygons[i]));
             for (int j = 0; j < vertexCount; j++) {
                 worldPolygons[i].m_vertex[j] = polygons[i].m_vertex[j];
@@ -58,7 +58,7 @@ phVec4 phBoundPolyhedron::GetInertia(float mass) const {
     phVec4 inertia;
     float massOfWater;
     phMesh_MassAndInertia(1.0f, phGuestPtr<const phVec4>(m_pVertices), phGuestPtr<const phPolygonLayout>(m_pPolygons),
-                          static_cast<int>(m_polygonCount), &m_cgOffset, &massOfWater, &inertia.x);
+                          static_cast<int>(m_NumPolygons), &m_cgOffset, &massOfWater, &inertia.x);
     if (massOfWater > 1e-6f) {
         return inertia * (mass / massOfWater);
     }
@@ -161,7 +161,7 @@ bool phBoundPolyhedron::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
         float nearest = 3.40282347e+38f;
         int nearestPolygon = 0;
         phVec4 normal = {0.0f, 0.0f, 0.0f, 0.0f};
-        for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
+        for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
             phVec4 direction;
             const float distance = DistanceToPolygon(this, point, i, &direction);
             if (distance < nearest) {
@@ -181,7 +181,7 @@ bool phBoundPolyhedron::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
 /** Slot 19 @ 0x822B9D40 | size: 0xA8. First polygon that a segment enters from the front before `maxT`. */
 bool phBoundPolyhedron::TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) {
     bool found = false;
-    for (int i = static_cast<int>(m_polygonCount) - 1; i >= 0; i--) {
+    for (int i = static_cast<int>(m_NumPolygons) - 1; i >= 0; i--) {
         const phPolygonLayout* polygon = &phGuestPtr<const phPolygonLayout>(m_pPolygons)[i];
         if (!phPolygonLayout_TestSegment(polygon, phGuestPtr<const phVec4>(m_pVertices), segment, hit, maxT)) {
             continue;
