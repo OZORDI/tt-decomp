@@ -17,7 +17,7 @@
 #include <new>
 
 extern "C" {
-extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 — operator new
 }
 
 extern "C" uint32_t g_netMessageHolderCount;   // @ 0x826066A4 (src/globals.c)

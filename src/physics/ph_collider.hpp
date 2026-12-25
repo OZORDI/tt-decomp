@@ -132,7 +132,8 @@ struct phCollider {
     virtual void SaveVelocities() {}                                                // [63] shared
     virtual void UpdateWithPush(float /*timeStep*/) {}                              // [64] shared
     /** Called by Rotate after the matrix has changed. No class has code for it. */
-    virtual void vfn_65() {}                                                        // [65] shared
+    /** Empty in the game; named after its only caller, Rotate, which has turned the matrix then. */
+    virtual void OnRotated() {}                                                     // [65] shared
     virtual void OrthonormalizeMatrix();                                            // [66] @ 0x822CCFA0
     virtual void ConstrainVelocity() {}                                             // [67] shared
     virtual void ConstrainAngVelocity() {}                                          // [68] shared

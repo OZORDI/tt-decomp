@@ -11,14 +11,13 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_load.hpp"
 #include "ph_heap.hpp"
+#include "rage/rage_string.h"
 
 #include <cfloat>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 
-extern "C" void rage_free(void* block);                      // operator delete @ 0x820C00C0
-extern "C" int _stricmp(const char* a, const char* b);       // @ 0x82433A40
 extern "C" uint32_t g_pCurveManager;       // object that owns all curves, may be null  @ 0x8260666C
 
 namespace {
@@ -185,7 +184,7 @@ void cvCurve_Load(cvCurve<Vector3>* curve, void* tokenizer) {
         curve->m_points = nullptr;
     }
     curve->m_pointCount = 0;
-    curve->vfn_6();
+    curve->BeforeLoadPoints();
     if (curve->m_pointCapacity == 0) {
         AllocatePoints(curve, count);
     }

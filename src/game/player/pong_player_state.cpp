@@ -128,7 +128,7 @@ vec3 pongBlender::GetSwingTargetVector() const {
             target.x    = g_hitVectorFlip.x - target.x;
             target.y    = g_hitVectorFlip.y - target.y;
             target.z    = g_hitVectorFlip.z - target.z;
-            target._pad = g_hitVectorFlip._pad - target._pad;
+            target.w = g_hitVectorFlip.w - target.w;
         }
         return target;
     }

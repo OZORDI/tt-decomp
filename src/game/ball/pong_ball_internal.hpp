@@ -27,30 +27,30 @@ struct pongImpact {
     int32_t  m_materialSource;     // +0x00  see pongImpactList::GetMaterial
     int32_t  m_element[2];         // +0x04
     int32_t  m_part[2];            // +0x0C
-    uint8_t  _pad14[0x0C];         // +0x14
+    uint8_t  m_skippedAfterParts[0x0C];  // +0x14  not described here
     vec3     m_contactPoint[2];    // +0x20  one for each object
     vec3     m_normal;             // +0x40
-    uint8_t  _pad50[4];            // +0x50
+    uint8_t  m_skippedAfterNormal[4];  // +0x50  not described here
     float    m_friction;           // +0x54  products of the two materials' values
     float    m_restitution;        // +0x58  at most 1
-    uint8_t  _pad5C[4];            // +0x5C
+    uint8_t  m_skippedAfterRestitution[4];  // +0x5C  not described here
     vec3     m_impulse;            // +0x60
-    uint8_t  _pad70[0x20];         // +0x70
+    uint8_t  m_skippedAfterImpulse[0x20];  // +0x70  not described here
     vec3     m_relativeVelocity;   // +0x90
     uint32_t m_pInstance[2];       // +0xA0
-    uint8_t  _padA8[8];            // +0xA8
+    uint8_t  m_skippedAfterInstances[8];  // +0xA8  not described here
 };
 static_assert(sizeof(pongImpact) == 0xB0, "pongImpact size");
 
 /** Contacts of two objects and what they are; colliders are 0 when fixed. */
 struct pongImpactList {
     int32_t    m_count;            // +0x0000
-    uint32_t   m_unk0004;          // +0x0004
-    uint8_t    m_unk0008;          // +0x0008
-    uint8_t    _pad0009[7];        // +0x0009
+    uint32_t   m_reservedAfterCount;  // +0x0004  purpose unknown
+    uint8_t    m_reservedFlag;     // +0x0008  purpose unknown
+    uint8_t    m_paddingAfterReservedFlag[7];  // +0x0009
     pongImpact m_impacts[96];      // +0x0010
     uint32_t   m_pInstanceMatrix[2];  // +0x4210
-    uint8_t    _pad4218[8];        // +0x4218
+    uint8_t    m_paddingAfterInstanceMatrices[8];  // +0x4218
     vec3       m_matrix[2][4];     // +0x4220
     uint32_t   m_pBound[2];        // +0x42A0
     uint32_t   m_pCollider[2];     // +0x42A8

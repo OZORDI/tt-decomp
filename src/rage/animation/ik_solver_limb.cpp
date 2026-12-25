@@ -11,11 +11,10 @@
 #include "ik_solver.hpp"
 
 #include "ik_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <math.h>
-
-extern "C" void rage_DebugLog(const char* format, ...);  // debug print, empty in this build @ 0x8240E6D0
 
 void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // 3x3 only @ 0x820C3BC8
@@ -264,7 +263,7 @@ uint8_t crIKSolverLimb::SolveMatrices(const crIKLimb* limb, const crIKTarget* ta
 
     alignas(16) Limits limits;
     if (m_hasLimits) {
-        const AnimBone* const* bones = limb->m_bones;
+        const ResourcePointer<AnimBone>* bones = limb->m_bones;
         const auto vector = [](const float* values) { return *reinterpret_cast<const phVec4*>(values); };
         limits = {vector(bones[crIKLimb::kUpper]->m_lowEulers),     vector(bones[crIKLimb::kUpper]->m_highEulers),
                   vector(bones[crIKLimb::kLower]->m_lowEulers),     vector(bones[crIKLimb::kLower]->m_highEulers),

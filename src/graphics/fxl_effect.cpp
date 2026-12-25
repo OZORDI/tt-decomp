@@ -143,7 +143,7 @@ void FXLEffect_GetParameterDesc(const FXLEffect* pEffect, FXLHANDLE handle, FXLP
     const uint32_t info = pParameter->m_info;
 
     pDesc->m_pName = (pooled ? *pEffect->m_pppPoolNames : pEffect->m_ppNames)[entry];
-    pDesc->m_unk24 = pParameter->m_unk04 * 4u;
+    pDesc->m_reservedInBytes = pParameter->m_reservedInWords * 4u;
     pDesc->m_container = info & 3;
     pDesc->m_flags = (info >> 16 | pooled) & 0x1F;
     if (!pParameter->IsContainer()) {

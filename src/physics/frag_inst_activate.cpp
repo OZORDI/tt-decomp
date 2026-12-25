@@ -49,7 +49,7 @@ void KeepCacheEntriesOfOthers(uint32_t inst, const phImpactList* impacts, const 
 }  // namespace
 
 /**
- * fragInst::PrepareForActivation @ 0x82120120 (was fragInst_vfn_30) | size: 0x2E8 [slot 30]
+ * fragInst::PrepareForActivation @ 0x82120120 | size: 0x2E8 [slot 30]
  *
  * Called before the instance starts to move, with what has hit it: at most one of the last three arguments is used.
  * Returns the instance, or null if it cannot move. An articulated object brings its own collider.

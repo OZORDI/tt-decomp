@@ -2,6 +2,7 @@
  * rl_voice.cpp — voice chat between the gamers of a session
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/rl_voice.hpp"
 
 #include <new>
@@ -10,8 +11,6 @@
 #include "xam/session.h"
 #include "xam/winsock.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 rage::rlVoice* g_pVoice = nullptr;
 

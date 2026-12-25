@@ -28,7 +28,7 @@ void rmPtxKey::ComputeRates(const rmPtxKey& next) {
     m_sprite.m_halfWidthRate = (next.m_sprite.m_halfWidth - m_sprite.m_halfWidth) * scale;
     m_sprite.m_halfHeightRate = (next.m_sprite.m_halfHeight - m_sprite.m_halfHeight) * scale;
     m_sprite.m_angleRate = (next.m_sprite.m_angle - m_sprite.m_angle) * scale;
-    m_sprite.m_unk4C = 1.0f;
+    m_sprite.m_reservedAfterAngleRate = 1.0f;
     for (int i = 0; i < 4; ++i) {
         m_sprite.m_colorRate[i] = (next.m_sprite.m_color[i] - m_sprite.m_color[i]) * scale;
     }

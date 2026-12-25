@@ -10,9 +10,9 @@
 
 #include "message_names.hpp"
 
-#include <cstring>
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
+#include <cstring>
 
 namespace {
 
@@ -565,7 +565,7 @@ bool CheckIn(const MessageInfo (&messages)[kCount], int group, uint16_t id, cons
 
 // ── msgBall ────────────────────────────────────────────────────────────────────
 
-/** @ 0x8225FE80 | size: 0x18 (was rage_LookupByIndex) */
+/** @ 0x8225FE80 | size: 0x18 */
 const char* GetMsgBallName(uint16_t id) {
     return kBallMessages[id - FirstMessageId(kMsgBall)].m_name;
 }

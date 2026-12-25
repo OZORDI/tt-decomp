@@ -7,11 +7,10 @@
  */
 #include "game/drill/drill_config.hpp"
 
+#include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
 
 #include <cstdio>
-
-extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 extern int32_t g_tableTargetSetCount;   // @ 0x826063AC
 
@@ -21,15 +20,6 @@ const float kMaxBallSpeed = 20.0f;      // @ 0x8202D128
 
 bool IsDrillType(uint32_t typeId, uint32_t ownTypeId) {
     return typeId == TYPE_TRAINING_DRILL_DATA || IsTypeOrBase(typeId, ownTypeId);
-}
-
-// Reports a value outside 0..1, naming the class and the attribute.
-void CheckFraction(float value, const char* className, const char* attribute) {
-    if (value < 0.0f) {
-        rage_DebugLog("%s::PostLoadProperties() - '%s' cannot be negative", className, attribute);
-    } else if (value > 1.0f) {
-        rage_DebugLog("%s::PostLoadProperties() - '%s' cannot be greater than 1.0", className, attribute);
-    }
 }
 
 }  // namespace
@@ -104,7 +94,11 @@ void gdTrainingDrillData::PostLoadProperties() {
     } else if (m_numEasyShots > m_totalNumTries) {
         rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'NumEasyShots' cannot be greater than 'TotalNumTries'");
     }
-    CheckFraction(m_probSameShot, "gdTrainingDrillData", "ProbSameShot");
+    if (m_probSameShot < 0.0f) {
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'ProbSameShot' cannot be negative");
+    } else if (m_probSameShot > 1.0f) {
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'ProbSameShot' cannot be greater than 1.0");
+    }
 
     for (int i = 0; i < kRobotTargetCount; i++) {
         const drillTarget& target = m_robotTargets[i];
@@ -298,9 +292,21 @@ void gdDrillSoftShotData::PostLoadProperties() {
     } else if (m_maxSameShotInARow > m_totalNumTries) {
         rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSameShotInARoll' cannot be greater than 'TotalNumTries'");
     }
-    CheckFraction(m_minPrimarySpin, "gdDrillSoftShotData", "MinPrimarySpin");
-    CheckFraction(m_maxSecondaryTopBackSpin, "gdDrillSoftShotData", "MaxSecondaryTopBackSpin");
-    CheckFraction(m_maxSecondaryLeftRightSpin, "gdDrillSoftShotData", "MaxSecondaryLeftRightSpin");
+    if (m_minPrimarySpin < 0.0f) {
+        rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MinPrimarySpin' cannot be negative");
+    } else if (m_minPrimarySpin > 1.0f) {
+        rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MinPrimarySpin' cannot be greater than 1.0");
+    }
+    if (m_maxSecondaryTopBackSpin < 0.0f) {
+        rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSecondaryTopBackSpin' cannot be negative");
+    } else if (m_maxSecondaryTopBackSpin > 1.0f) {
+        rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSecondaryTopBackSpin' cannot be greater than 1.0");
+    }
+    if (m_maxSecondaryLeftRightSpin < 0.0f) {
+        rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSecondaryLeftRightSpin' cannot be negative");
+    } else if (m_maxSecondaryLeftRightSpin > 1.0f) {
+        rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSecondaryLeftRightSpin' cannot be greater than 1.0");
+    }
 }
 
 /** gdDrillSoftShotData::IsType @ 0x821DF020 | size: 0x58 */
@@ -387,15 +393,31 @@ void gdDrillSpinDataBase::RegisterFields() {
 /** gdDrillSpinData::PostLoadProperties @ 0x821DF700 | size: 0xA4 */
 void gdDrillSpinData::PostLoadProperties() {
     gdTrainingDrillData::PostLoadProperties();
-    CheckFraction(m_minSpin, "gdDrillSpinData", "MinSpin");
-    CheckFraction(m_probSameSpin, "gdDrillSpinData", "ProbSameSpin");
+    if (m_minSpin < 0.0f) {
+        rage_DebugLog("gdDrillSpinData::PostLoadProperties() - 'MinSpin' cannot be negative");
+    } else if (m_minSpin > 1.0f) {
+        rage_DebugLog("gdDrillSpinData::PostLoadProperties() - 'MinSpin' cannot be greater than 1.0");
+    }
+    if (m_probSameSpin < 0.0f) {
+        rage_DebugLog("gdDrillSpinData::PostLoadProperties() - 'ProbSameSpin' cannot be negative");
+    } else if (m_probSameSpin > 1.0f) {
+        rage_DebugLog("gdDrillSpinData::PostLoadProperties() - 'ProbSameSpin' cannot be greater than 1.0");
+    }
 }
 
 /** gdDrillFocusShotData::PostLoadProperties @ 0x821DF910 | size: 0xA4 */
 void gdDrillFocusShotData::PostLoadProperties() {
     gdTrainingDrillData::PostLoadProperties();
-    CheckFraction(m_minSpin, "gdDrillFocusShotData", "MinSpin");
-    CheckFraction(m_probSameSpin, "gdDrillFocusShotData", "ProbSameSpin");
+    if (m_minSpin < 0.0f) {
+        rage_DebugLog("gdDrillFocusShotData::PostLoadProperties() - 'MinSpin' cannot be negative");
+    } else if (m_minSpin > 1.0f) {
+        rage_DebugLog("gdDrillFocusShotData::PostLoadProperties() - 'MinSpin' cannot be greater than 1.0");
+    }
+    if (m_probSameSpin < 0.0f) {
+        rage_DebugLog("gdDrillFocusShotData::PostLoadProperties() - 'ProbSameSpin' cannot be negative");
+    } else if (m_probSameSpin > 1.0f) {
+        rage_DebugLog("gdDrillFocusShotData::PostLoadProperties() - 'ProbSameSpin' cannot be greater than 1.0");
+    }
 }
 
 /** gdDrillSpinData::IsType @ 0x821DF610 | size: 0x58 */
@@ -425,11 +447,31 @@ const char* gdDrillFocusShotData::GetTypeName() const {
 /** gdDrillCounterSpinData::PostLoadProperties @ 0x821DFB90 | size: 0x128 */
 void gdDrillCounterSpinData::PostLoadProperties() {
     gdTrainingDrillData::PostLoadProperties();
-    CheckFraction(m_minSpin, "gdDrillCounterSpinData", "MinSpin");
-    CheckFraction(m_probSameSpin, "gdDrillCounterSpinData", "ProbSameSpin");
-    CheckFraction(m_minPrimarySpin, "gdDrillCounterSpinData", "MinPrimarySpin");
-    CheckFraction(m_maxSecondaryTopBackSpin, "gdDrillCounterSpinData", "MaxSecondaryTopBackSpin");
-    CheckFraction(m_maxSecondaryLeftRightSpin, "gdDrillCounterSpinData", "MaxSecondaryLeftRightSpin");
+    if (m_minSpin < 0.0f) {
+        rage_DebugLog("gdDrillCounterSpinData::PostLoadProperties() - 'MinSpin' cannot be negative");
+    } else if (m_minSpin > 1.0f) {
+        rage_DebugLog("gdDrillCounterSpinData::PostLoadProperties() - 'MinSpin' cannot be greater than 1.0");
+    }
+    if (m_probSameSpin < 0.0f) {
+        rage_DebugLog("gdDrillCounterSpinData::PostLoadProperties() - 'ProbSameSpin' cannot be negative");
+    } else if (m_probSameSpin > 1.0f) {
+        rage_DebugLog("gdDrillCounterSpinData::PostLoadProperties() - 'ProbSameSpin' cannot be greater than 1.0");
+    }
+    if (m_minPrimarySpin < 0.0f) {
+        rage_DebugLog("gdDrillCounterSpinData::PostLoadProperties() - 'MinPrimarySpin' cannot be negative");
+    } else if (m_minPrimarySpin > 1.0f) {
+        rage_DebugLog("gdDrillCounterSpinData::PostLoadProperties() - 'MinPrimarySpin' cannot be greater than 1.0");
+    }
+    if (m_maxSecondaryTopBackSpin < 0.0f) {
+        rage_DebugLog("gdDrillCounterSpinData::PostLoadProperties() - 'MaxSecondaryTopBackSpin' cannot be negative");
+    } else if (m_maxSecondaryTopBackSpin > 1.0f) {
+        rage_DebugLog("gdDrillCounterSpinData::PostLoadProperties() - 'MaxSecondaryTopBackSpin' cannot be greater than 1.0");
+    }
+    if (m_maxSecondaryLeftRightSpin < 0.0f) {
+        rage_DebugLog("gdDrillCounterSpinData::PostLoadProperties() - 'MaxSecondaryLeftRightSpin' cannot be negative");
+    } else if (m_maxSecondaryLeftRightSpin > 1.0f) {
+        rage_DebugLog("gdDrillCounterSpinData::PostLoadProperties() - 'MaxSecondaryLeftRightSpin' cannot be greater than 1.0");
+    }
 }
 
 /** gdDrillCounterSpinData::IsType @ 0x821DF9B8 | size: 0x58 */

@@ -69,16 +69,18 @@ static int GetOverdraw() {
 
 /** pongPostEffects::pongPostEffects @ 0x8213F160 | size: 0x350 */
 pongPostEffects::pongPostEffects()
-    : m_pCourt(nullptr), m_pCourtNoResolve(nullptr), m_pUnk014(nullptr), m_pUnk018(nullptr), m_bIsDrawingCourt(false),
-      m_pExposed(nullptr), m_pHalf(nullptr), m_pHalf2(nullptr), m_pQuarter(nullptr), m_pSixteenth(nullptr),
+    : m_pCourt(nullptr), m_pCourtNoResolve(nullptr), m_pReservedAfterCourt(nullptr),
+      m_pReservedBeforeDrawingCourt(nullptr), m_bIsDrawingCourt(false), m_pExposed(nullptr), m_pHalf(nullptr),
+      m_pHalf2(nullptr), m_pQuarter(nullptr), m_pSixteenth(nullptr),
       m_pLuminance64(nullptr), m_pLuminance16(nullptr), m_pLuminance4(nullptr), m_pLuminance1(nullptr),
-      m_pAdaptedLuminance(nullptr), m_pUnk048(nullptr), m_pBrightPass(nullptr), m_pScratch(nullptr), m_pGauss(nullptr),
+      m_pAdaptedLuminance(nullptr), m_pReservedAfterLuminance(nullptr), m_pBrightPass(nullptr), m_pScratch(nullptr),
+      m_pGauss(nullptr),
       m_pCourtDepth(nullptr), m_pCourtNoResolveDepth(nullptr), m_bKeepsFrame{false, false}, m_pKeptFrame(nullptr),
       m_pShader(nullptr), m_exposure(1.0f), m_brightPassThreshold(0.3f), m_brightPassOffset(2.0f), m_middleGray(0.26f),
       m_adaptationTime(40.0f), m_bloomIntensity(0.1f), m_colorCorrect{{0.5f, 0.5f, 0.5f, 1.0f}},
       m_constAdd{{0.0f, 0.0f, 0.0f, 0.0f}}, m_saturation(1.0f), m_radialBlurScale{{1.0f, 0.0f, 0.0f, 0.0f}},
       m_gaussDeviation(3.0f), m_contrast(1.0f), m_mode(kDepthOfFieldAndBloom), m_bHasDepthOfField(!PARAM_nodof.IsSet()),
-      m_depthOfField{{5.0f, 5.0f, 5.0f, 1.0f}}, m_unk111(false), m_exposureVar(0), m_texelSizeVar(0),
+      m_depthOfField{{5.0f, 5.0f, 5.0f, 1.0f}}, m_reservedFlag(false), m_exposureVar(0), m_texelSizeVar(0),
       m_elapsedTimeVar(0), m_fpsVar(0), m_brightPassThresholdVar(0), m_brightPassOffsetVar(0), m_middleGrayVar(0),
       m_colorCorrectVar(0), m_constAddVar(0), m_saturationVar(0), m_contrastVar(0), m_halfContrastVar(0), m_scaleVar(0),
       m_horizontalOffsetsVar(0), m_verticalOffsetsVar(0), m_texelWeightVar(0), m_iterationVar(0) {
@@ -118,8 +120,8 @@ static void ReleaseTarget(grcRenderTarget*& pTarget) {
 pongPostEffects::~pongPostEffects() {
     ReleaseTarget(m_pCourt);
     ReleaseTarget(m_pCourtNoResolve);
-    ReleaseTarget(m_pUnk014);
-    ReleaseTarget(m_pUnk018);
+    ReleaseTarget(m_pReservedAfterCourt);
+    ReleaseTarget(m_pReservedBeforeDrawingCourt);
     ReleaseTarget(m_pCourtDepth);
     ReleaseTarget(m_pCourtNoResolveDepth);
     ReleaseTarget(m_pExposed);
@@ -132,7 +134,7 @@ pongPostEffects::~pongPostEffects() {
     ReleaseTarget(m_pLuminance4);
     ReleaseTarget(m_pLuminance1);
     ReleaseTarget(m_pAdaptedLuminance);
-    ReleaseTarget(m_pUnk048);
+    ReleaseTarget(m_pReservedAfterLuminance);
     ReleaseTarget(m_pBrightPass);
     ReleaseTarget(m_pScratch);
     ReleaseTarget(m_pGauss);
@@ -348,7 +350,7 @@ void pongPostEffects::UpdateSettings() {
         m_bloomIntensity = pLevel->m_postBloomIntensity;
         m_colorCorrect = pLevel->m_postColorCorrect;
         m_constAdd = pLevel->m_postConstAdd;
-        m_radialBlurScale = {{pLevel->m_postScale.x, pLevel->m_postScale.y, pLevel->m_postScale.z, pLevel->m_postScale._pad}};
+        m_radialBlurScale = {{pLevel->m_postScale.x, pLevel->m_postScale.y, pLevel->m_postScale.z, pLevel->m_postScale.w}};
         m_mode = pLevel->m_postChooseTechnique;
         m_gaussDeviation = pLevel->m_postRHO;
         g_bShowsTargets = pLevel->m_bPostShowRenderTargets;

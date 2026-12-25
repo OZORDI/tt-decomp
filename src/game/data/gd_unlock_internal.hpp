@@ -8,10 +8,9 @@
 
 #include "../network/pong_live_manager.hpp"
 #include "../pong_controls.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 const int kControllerCount = 4;

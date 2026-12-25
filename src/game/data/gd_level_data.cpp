@@ -9,14 +9,12 @@
 
 #include "game/camera/inline_cinematics.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
-extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
-
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
 extern pongInlineCinematics* g_pInlineCinematics;       // @ 0x82606424
 extern gameLoop* g_pShell;                              // @ 0x825EAB30
 extern int32_t g_levelVersion;                          // @ 0x826064F8
@@ -69,7 +67,7 @@ private:
 FXLConstant Normalized(const vec3& v) {
     const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
     const float scale = lengthSquared != 0.0f ? 1.0f / std::sqrt(lengthSquared) : 0.0f;
-    return {{v.x * scale, v.y * scale, v.z * scale, v._pad * scale}};
+    return {{v.x * scale, v.y * scale, v.z * scale, v.w * scale}};
 }
 
 }  // namespace
@@ -387,11 +385,11 @@ void gdLevelData::SetUpLights() {
             grcLight& light = m_lights[group].m_lights[i];
             light.m_direction = Normalized(settings.m_directions[i]);
             const vec3& position = settings.m_positions[i];
-            light.m_position = {{position.x, position.y, position.z, position._pad}};
+            light.m_position = {{position.x, position.y, position.z, position.w}};
             light.m_intensity = settings.m_intensities[i];
             light.m_falloff = settings.m_falloffs[i];
             const vec3& color = settings.m_colors[i];
-            light.m_color = {{color.x, color.y, color.z, color._pad}};
+            light.m_color = {{color.x, color.y, color.z, color.w}};
             light.m_type = settings.m_bIsPoint[i] ? grcLight::kPoint : grcLight::kDirectional;
             light.m_isNegative = settings.m_isNegative[i];
         }

@@ -179,13 +179,12 @@ void gmLogicSinglesMatch::stateUnlockDialog::OnEnter(int /*previousState*/) {
 
 /** gmLogicSinglesMatch::stateUnlockDialog::OnUpdate @ 0x8210C198 | size: 0xE0 */
 void gmLogicSinglesMatch::stateUnlockDialog::OnUpdate() {
-    constexpr int32_t kLoopStateGame = 9;
     if (!m_isUsed) {
         return;
     }
     switch (m_step) {
     case kWaitForGame:
-        if (g_pShell->m_currentState == kLoopStateGame) {
+        if (g_pShell->m_currentState == GAME_STATE_GAME) {
             g_pUnlockContext->Show(g_pDialogManager->m_controller);
             GetContextManager()->RequestPush(g_pUnlockContext);
             m_step = kShown;
@@ -224,8 +223,8 @@ void gmLogicSinglesMatch::statePostMatch::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
     m_isFinished = false;
     m_isLeaving = false;
-    const bool isOnline = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION
-                          || g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT;
+    const bool isOnline = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION ||
+                          g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT;
     Send(msgGame::kEnterPostMatch, kSendNow);
     g_pGameData->m_bShowRematchMenu = !isOnline && !IsTournamentMatchWon();
     g_pGameData->m_bRematchChosen = false;

@@ -24,6 +24,7 @@
 #include "physics/ph_world.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/rage_allocator.h"
 #include "rage/rmcore/rmc_drawable.hpp"
 
 extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
@@ -34,7 +35,6 @@ bool g_wasNetHit = false;                           // @ 0x8271A7F4  a hit was r
 extern vec3 g_lastNetHitVelocity;                   // @ 0x82619D00  velocity of the last hit on the net; only written
 extern float g_blendCurveOffset;                    // @ 0x825C8078  0.01
 
-extern "C" void rage_free(void* memory);            // @ 0x820C00C0
 extern void clothController_MoveFixedPoints(void* controller);                  // @ 0x823D8A20
 extern void clothController_UpdateVertices(void* controller);                   // @ 0x823D8910
 
@@ -73,7 +73,7 @@ const phMat44& GetMatrix(const pongBallInstance& ball) {
 }
 
 phVec4 ToVector(const vec3& v) {
-    return {v.x, v.y, v.z, v._pad};
+    return {v.x, v.y, v.z, v.w};
 }
 
 FXLConstant ToConstant(const phVec4& v) {

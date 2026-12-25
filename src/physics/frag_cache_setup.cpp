@@ -13,6 +13,7 @@
 #include "ph_world.hpp"
 #include "rage/data/bit_set.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/event/evt_player.hpp"
 
 #include <string.h>
@@ -24,7 +25,6 @@ extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
 
 extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
 
-extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 struct AnimSkeleton;
 struct AnimSkeletonData;
 void  AnimSkeleton_CalcBoneMatrices(void* skeleton);          // @ 0x8214C8F8

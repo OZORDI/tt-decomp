@@ -66,11 +66,11 @@ struct D3DVIEWPORT9 {
 };
 
 struct D3DVertexShader {
-    uint32_t m_unk00;
+    uint32_t m_reservedAtStart;  // +0x00  not used here
     int32_t  m_refCount;  // +0x04
 };
 struct D3DPixelShader {
-    uint32_t m_unk00;
+    uint32_t m_reservedAtStart;  // +0x00  not used here
     int32_t  m_refCount;  // +0x04
 };
 
@@ -84,36 +84,36 @@ struct D3DDevice {
     typedef void (*SamplerStateSetter)(D3DDevice* pDevice, uint32_t sampler, uint32_t value);
 
     uint32_t           m_commandWrite;           // +0x000  address of the next command
-    uint32_t           m_unk04[2];
+    uint32_t           m_skippedBeforeRefCount[2];
     uint32_t           m_refCount;               // +0x00C
     uint64_t           m_dirtyVertexConstants;   // +0x010  one bit for 4 registers, the first ones in the highest
-    uint32_t           m_unk18[(0x60 - 0x18) / 4];
+    uint32_t           m_skippedBeforeSetRenderState[(0x60 - 0x18) / 4];
     RenderStateSetter  m_aSetRenderState[97];    // +0x060
     SamplerStateSetter m_aSetSamplerState[20];   // +0x1E4
-    uint32_t           m_unk234[(0x780 - 0x234) / 4];
+    uint32_t           m_skippedBeforeVertexConstants[(0x780 - 0x234) / 4];
     float              m_vertexConstants[256][4];  // +0x780
-    uint32_t           m_unk1780[(0x2888 - 0x1780) / 4];
+    uint32_t           m_skippedBeforeOwnerThread[(0x2888 - 0x1780) / 4];
     uint32_t           m_ownerThreadId;          // +0x2888
-    uint32_t           m_unk288C[4];
+    uint32_t           m_skippedBeforeCurrentFence[4];
     uint32_t           m_currentFence;           // +0x289C
-    uint32_t           m_unk28A0[(0x30F4 - 0x28A0) / 4];
+    uint32_t           m_skippedBeforeIndices[(0x30F4 - 0x28A0) / 4];
     D3DResource*       m_pIndices;               // +0x30F4
     D3DResource*       m_pRenderTargets[4];      // +0x30F8
     D3DResource*       m_pDepthStencilSurface;   // +0x3108
     struct { uint32_t m_offset; D3DResource* m_pBuffer; } m_aStreams[16];  // +0x310C
-    uint32_t           m_unk318C;
+    uint32_t           m_skippedBeforeStreamStrides;
     uint8_t            m_aStreamStrides[16];     // +0x3190
     D3DResource*       m_pTextures[26];          // +0x31A0
     D3DVIEWPORT9       m_viewport;               // +0x3208
-    uint32_t           m_unk3220[(0x3290 - 0x3220) / 4];
+    uint32_t           m_skippedBeforePixelShader[(0x3290 - 0x3220) / 4];
     D3DPixelShader*    m_pPixelShader;           // +0x3290
-    uint32_t           m_unk3294[(0x3554 - 0x3294) / 4];
+    uint32_t           m_skippedBeforeCommandAfterVertices[(0x3554 - 0x3294) / 4];
     uint32_t           m_commandAfterVertices;   // +0x3554  set by BeginVertices
-    uint32_t           m_unk3558[(0x4FFC - 0x3558) / 4];
+    uint32_t           m_skippedBeforeVertexShader[(0x4FFC - 0x3558) / 4];
     D3DVertexShader*   m_pVertexShader;          // +0x4FFC
-    uint32_t           m_unk5000[0x70 / 4];
+    uint32_t           m_skippedBeforeCreationFlags[0x70 / 4];
     uint32_t           m_creationFlags;          // +0x5070
-    uint32_t           m_unk5074[3];
+    uint32_t           m_skippedAtEnd[3];
 
     void EndVertices() { m_commandWrite = m_commandAfterVertices; }
 
@@ -317,9 +317,9 @@ void     D3DResource_Destroy(D3DResource* pResource);                           
 /** Makes the GPU read the memory of a resource again after it was written. */
 void     D3D_UnlockResource(D3DResource* pResource, uint32_t address, uint32_t mipAddress);  // @ 0x82352CC8
 /** Waits until the GPU does not use a buffer any more, and returns the address for the processor. The library has no
- *  public name for it. @ 0x823529E0 */
+ *  public name for it. cacheFlags tells the GPU which caches to empty. @ 0x823529E0 */
 void*    D3DBuffer_Lock(D3DBuffer* pBuffer, uint32_t fence, uint32_t reason, uint32_t flags, uint32_t address,
-                        uint32_t mipAddress, uint32_t firstByte, uint32_t size, uint32_t unk9, uint32_t unk10);
+                        uint32_t mipAddress, uint32_t firstByte, uint32_t size, uint32_t lockFlags, uint32_t cacheFlags);
 D3DBuffer* D3DDevice_CreateVertexBuffer(uint32_t size, uint32_t usage);                    // @ 0x82353010
 D3DBuffer* D3DDevice_CreateIndexBuffer(uint32_t size, uint32_t usage, uint32_t format);    // @ 0x82353140
 void     D3DDevice_SetViewport(D3DDevice* pDevice, const D3DVIEWPORT9* pViewport);         // @ 0x82355ED0

@@ -8,8 +8,8 @@
 #include "ph_bound_load.hpp"
 #include "ph_polytree.hpp"
 #include "ph_world.hpp"
+#include "rage/rage_string.h"
 
-extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
 extern "C" const char* rage_strchr(const char* text, int character);          // @ 0x824321B0
 void phNormalizePath(char* out, const char* path, int size);               // @ 0x820F0908
 void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60

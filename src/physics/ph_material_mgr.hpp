@@ -91,7 +91,7 @@ public:
 
     int16_t m_effect = -1;          // +0x34  -1: none
     int16_t m_soundEffect = -1;     // +0x36  -1: none
-    int16_t m_unk38 = 0;            // +0x38
+    int16_t m_reservedAfterSoundEffect = 0;  // +0x38  purpose unknown
 };
 
 namespace rage {

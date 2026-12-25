@@ -13,16 +13,13 @@
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/d3d_device.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern "C" {
-extern uint32_t g_phFrameCounter;    // @ 0x825C4898  the frame that is being drawn
-extern uint32_t g_phFrameIndex;      // @ 0x826065DC  the frame that is being filled
-}
 extern void* g_pDrawBucketManager;    // @ 0x826064F4  pongDrawBucketManager
 extern float g_gameTime;              // @ 0x825CAECC  seconds
 extern void* g_pHudOverlay;           // @ 0x825EBAA0  the current cameraViewport

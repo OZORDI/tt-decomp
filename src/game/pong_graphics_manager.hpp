@@ -39,7 +39,7 @@ struct pongGraphicsManager {
     static void DrawModels(const atArray<grmModel*>& models, grmShader& shader, const grmShaderGroup& group,
                            const rage::cmMatrix34* pMatrices, uint32_t bucketMask);
 
-    uint32_t               m_unk00;                // +0x00
+    uint32_t               m_reservedAtStart;      // +0x00  purpose unknown
     pongDrawBucketManager* m_pDrawBuckets;         // +0x04
     pongShadowMap*         m_pShadowMap;           // +0x08
     pongGammaControl*      m_pGammaControl;        // +0x0C

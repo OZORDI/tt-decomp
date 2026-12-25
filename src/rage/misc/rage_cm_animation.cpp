@@ -9,8 +9,7 @@
 
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
+#include "rage/debug_log.h"
 
 namespace rage {
 

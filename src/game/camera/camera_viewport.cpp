@@ -18,7 +18,7 @@ static_assert(offsetof(cameraViewport, m_topBottomNormals) == 0x374, "cameraView
 extern void* g_pHudOverlay;
 
 // Sends the matrices of the viewport to the graphics device.
-void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)
+void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80
 
 static cameraMatrix44 Multiply(const cameraMatrix44& a, const cameraMatrix44& b) {
     cameraMatrix44 result;
@@ -47,7 +47,7 @@ static cameraMatrix44 To44(const rage::cmMatrix34& matrix) {
     return result;
 }
 
-/** cameraViewport::cameraViewport @ 0x82226AE8 | size: 0x3D8 (was hudFlashBase_6AE8_wrh) */
+/** cameraViewport::cameraViewport @ 0x82226AE8 | size: 0x3D8 */
 cameraViewport::cameraViewport(const cameraViewport& other) = default;
 
 cameraViewport::~cameraViewport() {

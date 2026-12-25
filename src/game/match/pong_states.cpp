@@ -62,7 +62,7 @@ void pongCreditsContext::OnUpdate() {
         return;
     }
 
-    fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
+    g_pShell->SetNextState(GAME_STATE_FRONTEND);
 
     if (!g_pScreenTransitions->IsRunning()) {
         g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
@@ -158,7 +158,7 @@ void pongCreditsState::onEnterState(int previousState) {
         break;
     default:
         rage_DebugLog("Entering credits state from invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
+                      m_pMachine->GetStateName(previousState), previousState);
         break;
     }
 }
@@ -178,7 +178,7 @@ void pongCreditsState::onExitState(int nextState) {
         break;
     default:
         rage_DebugLog("Exiting credits state to invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
+                      m_pMachine->GetStateName(nextState), nextState);
         break;
     }
 }

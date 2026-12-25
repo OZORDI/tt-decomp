@@ -113,7 +113,7 @@ void gdBallPredictSample::Blend(float t, const gdBallPredictSample& first, const
     m_position.x    = Mix(first.m_position.x, second.m_position.x, t);
     m_position.y    = Mix(first.m_position.y, second.m_position.y, t);
     m_position.z    = Mix(first.m_position.z, second.m_position.z, t);
-    m_position._pad = Mix(first.m_position._pad, second.m_position._pad, t);
+    m_position.w = Mix(first.m_position.w, second.m_position.w, t);
     m_velocity = first.m_velocity;
     m_angularVelocity = first.m_angularVelocity;
     m_isTableBounce = first.m_isTableBounce;
@@ -355,7 +355,7 @@ void replayBallSample_Interpolate(replayBallSample* result, float t, const repla
         from.x + (to.x - from.x) * t,
         from.y + (to.y - from.y) * t,
         from.z + (to.z - from.z) * t,
-        from._pad + (to._pad - from._pad) * t,
+        from.w + (to.w - from.w) * t,
     };
     result->m_angularVelocity = end->m_angularVelocity;
 
@@ -383,7 +383,7 @@ void replayBallSample_InterpolateWithBounce(replayBallSample* result, float t, c
         return from->m_simulationTime > 0.0f && to->m_simulationTime > 0.0f ? to->m_simulationTime - from->m_simulationTime : to->m_time - from->m_time;
     };
     const auto combine = [](const vec3& a, const vec3& b, auto operation) {
-        return vec3{operation(a.x, b.x), operation(a.y, b.y), operation(a.z, b.z), operation(a._pad, b._pad)};
+        return vec3{operation(a.x, b.x), operation(a.y, b.y), operation(a.z, b.z), operation(a.w, b.w)};
     };
 
     result->m_time = Mix(start->m_time, end->m_time, t);

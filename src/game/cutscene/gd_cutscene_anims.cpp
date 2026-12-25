@@ -573,7 +573,7 @@ XmlTree* const* FindCutSceneAnimation(const char* fileName) {
     return g_cutSceneAnimations.Find(fileName);
 }
 
-/** CreateCutSceneAnimations @ 0x82346C60 | size: 0xA0 (was xe_6C60) */
+/** CreateCutSceneAnimations @ 0x82346C60 | size: 0xA0 */
 void CreateCutSceneAnimations(int bucketCount) {
     g_cutSceneAnimations.AllocateBuckets(static_cast<uint16_t>(bucketCount));
 }

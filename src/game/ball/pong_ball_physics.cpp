@@ -34,8 +34,8 @@ void CopyMatrix(vec3* destination, const vec3* source) {
 /** pongImpactList::Clear @ 0x82294330 | size: 0xB4 — the fourth lanes of the rotation rows are kept */
 void pongImpactList::Clear() {
     m_count   = 0;
-    m_unk0004 = 0;
-    m_unk0008 = 0;
+    m_reservedAfterCount = 0;
+    m_reservedFlag = 0;
     for (int side = 0; side < 2; ++side) {
         vec3* matrix = m_matrix[side];
         for (int row = 0; row < 3; ++row) {
@@ -132,7 +132,7 @@ void pongImpactList::ComputeRelativeVelocity(pongImpact* impact) {
         velocity[0].x - velocity[1].x,
         velocity[0].y - velocity[1].y,
         velocity[0].z - velocity[1].z,
-        velocity[0]._pad - velocity[1]._pad,
+        velocity[0].w - velocity[1].w,
     };
 }
 

@@ -67,7 +67,7 @@ class gmLogicSwingPractice::stateBase : public gmLogicState {
 public:
     explicit stateBase(gmLogicSwingPractice* pLogic) : m_pLogic(pLogic) {}
 
-    virtual void vfn_17() {}            // [17]
+    virtual void OnReservedEvent() {}   // [17] no caller found, purpose unknown
 
 protected:
     gmLogicSwingPractice* m_pLogic;     // +0x08
@@ -296,9 +296,9 @@ void gmLogicSwingPractice::stateShoot::OnEnter(int /*previousState*/) {
     PostGameMessage(msgGame::kEnterSwPShoot, kSendNow, 0, nullptr);
 
     ControllerRecord& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
-    if (controller.m_pUnk010 != nullptr) {
+    if (controller.m_pReservedRecord != nullptr) {
         const float time = GetMatchTiming()->m_time;
-        controller.m_pUnk010->m_time = time < 0.0f ? 0.0f : time;
+        controller.m_pReservedRecord->m_time = time < 0.0f ? 0.0f : time;
     }
 }
 

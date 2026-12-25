@@ -85,7 +85,7 @@ void* ph_GetSimulationContext(void* object) {
 // =============================================================================
 
 /**
- * ResetViewBound @ 0x8230C2C8 | size: 0x138 (was phBoundCapsule_C2C8_fw)
+ * ResetViewBound @ 0x8230C2C8 | size: 0x138
  *
  * Places all pieces of the level that is shown at the origin or, with `angle`,
  * turned about the y axis and 20 below it.
