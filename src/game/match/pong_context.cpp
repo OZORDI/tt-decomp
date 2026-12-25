@@ -293,7 +293,7 @@ void ctxManager::Pop() {
 // Messages
 // ─────────────────────────────────────────────────────────────────────────────
 
-void RegisterMessageSink(pongMessageSink* sink, uint32_t group) {
+void RegisterMessageSink(msgMsgSink* sink, uint32_t group) {
     g_messageSinkTargets[g_messageSinkCount] = 0x80;
     g_messageSinkGroups[g_messageSinkCount] = group;
     g_messageSinks[g_messageSinkCount] = sink;
@@ -326,11 +326,11 @@ void Message_ReadArguments(const pongMessage* message, const char* format, ...) 
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** pongStateBase::Create @ 0x82222D48 | size: 0x1C */
-void pongStateBase::Create(pongnet::StateMachine* machine, void* argument) {
+void pongStateBase::Create(fsmMachine* machine, void* argument) {
     m_pMachine = machine;
     onCreate(argument);
 }
 
 const char* fsmMachine_GetStateName(void* machine, uint32_t stateIndex) {
-    return static_cast<const pongnet::StateMachine*>(machine)->GetStateName(static_cast<int>(stateIndex));
+    return static_cast<const fsmMachine*>(machine)->GetStateName(static_cast<int>(stateIndex));
 }

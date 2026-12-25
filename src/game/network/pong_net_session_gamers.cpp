@@ -8,8 +8,6 @@
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
 
-namespace pongnet {
-
 Gamer* ToGamer(rage::snGamer* member) {
     return dynamic_cast<Gamer*>(member);
 }
@@ -17,5 +15,3 @@ Gamer* ToGamer(rage::snGamer* member) {
 Gamer* SessionGamers::Iterator::operator*() const {
     return ToGamer(m_pMember->m_pGamer);
 }
-
-} // namespace pongnet

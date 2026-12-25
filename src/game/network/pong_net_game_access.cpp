@@ -35,8 +35,6 @@ extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
 
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0
 
-namespace pongnet {
-
 // ── game events ─────────────────────────────────────────────────────────────
 
 void PostEvent(int eventId, int targets) {
@@ -163,12 +161,12 @@ int GetMatchLogicState() {
     return g_gameLogicType == GAME_LOGIC_MATCH && g_pGameLogic != nullptr ? GetGameLogic()->m_currentState : -1;
 }
 
-/** IsLoopInState8 @ 0x823919A0 | size: 0x58 */
-bool IsLoopInState8(bool includePrevious) {
+/** IsGameLoading @ 0x823919A0 | size: 0x58 */
+bool IsGameLoading(bool includeRequested) {
     if (g_pShell->m_currentState == GAME_STATE_LOADING) {
         return true;
     }
-    return includePrevious && g_pShell->m_requestedState == GAME_STATE_LOADING;
+    return includeRequested && g_pShell->m_requestedState == GAME_STATE_LOADING;
 }
 
 // ── players ─────────────────────────────────────────────────────────────────
@@ -323,5 +321,3 @@ const char* PongNet::FormatCurrentTime(ClockIndex index) {
     }
     return clock->m_text;
 }
-
-} // namespace pongnet

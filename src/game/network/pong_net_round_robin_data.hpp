@@ -27,8 +27,15 @@ struct netRoundRobinData {
         static constexpr uint8_t kIsFinished = 0x80;   // bits of m_flags
         static constexpr uint8_t kIsForfeited = 0x40;
 
-        Match();                            // @ 0x822110F8
+        Match() { Reset(); }
+        ~Match() {
+            Reset();
+            m_label[0] = '\0';
+            m_index = -1;
+        }
 
+        /** The label and the index are left alone. @ 0x822110F8 */
+        void Reset();
         bool IsFinished() const { return (m_flags & kIsFinished) != 0; }
         /** 0 or 1, -1 if the player does not play here. Inlined in the original. */
         int  FindSide(int player) const {
@@ -57,6 +64,12 @@ struct netRoundRobinData {
 
     struct Player {
         static constexpr uint8_t kHasQuit = 0x80;      // bit of m_flags
+
+        Player() { Reset(); }
+        ~Player() {
+            Reset();
+            m_index = -1;
+        }
 
         void Reset();                       // inlined in the original
         /** The ranking goes by this value. */

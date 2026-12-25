@@ -35,10 +35,6 @@ constexpr float kAirDrag = 0.25f;              // @ 0x825C8080, a writable globa
 constexpr float kUnitTolerance = 1e-4f;        // @ 0x82079B18
 constexpr float kOrthonormalTolerance = 0.01f; // @ 0x825C8078
 
-phVec4& AsVector(float (&values)[4]) {
-    return reinterpret_cast<phVec4&>(values);
-}
-
 bool IsUnit(const phVec4& v) {
     return std::fabs(phDot3(v, v) - 1.0f) <= kUnitTolerance;
 }
@@ -65,7 +61,7 @@ void TurnAbout(phMat44& matrix, const phVec4& axis, float angle) {
 // ---------------------------------------------------------------------------
 
 /** fxHair::fxHair @ 0x820FEB38 | size: 0x320 (was pongShadowMap_EB38_p46) */
-fxHair::fxHair(const rage::ResourceMap& map) : m_segments(map), m_restPoints(map), m_unk14(map), m_unk1C(map) {
+fxHair::fxHair(const rage::ResourceMap& map) : m_segments(map), m_restPoints(map), m_reservedLists{atArray<uint32_t>(map), atArray<uint32_t>(map)} {
     for (Segment*& segment : m_segments) {
         rage::Relocate(segment, map);
         if (segment != nullptr) {
@@ -74,7 +70,7 @@ fxHair::fxHair(const rage::ResourceMap& map) : m_segments(map), m_restPoints(map
     }
     rage::Relocate(m_simulation, map);
     if (m_simulation != nullptr) {
-        rage::phVerletCloth_Place(m_simulation->AsVerletCloth(), &map);
+        rage::phVerletCloth_Place(m_simulation, &map);
     }
     rage::Relocate(m_topology, map);
     if (m_topology != nullptr) {
@@ -86,7 +82,7 @@ fxHair::fxHair(const rage::ResourceMap& map) : m_segments(map), m_restPoints(map
     SetIdentity(m_turnedParentMatrix);
 }
 
-/** fxHair::~fxHair @ 0x820FEE58 | size: 0x21C (was atSingleton_EE58_fw) */
+/** fxHair::~fxHair @ 0x820FEE58, deleting destructor @ 0x820FEAE8 | size: 0x21C (was atSingleton_EE58_fw) */
 fxHair::~fxHair() {
     for (Segment* segment : m_segments) {
         rage_free(segment);
@@ -112,18 +108,18 @@ void fxHair::Init(const pongCreature* creature) {
         segment->m_boneMatrix = reinterpret_cast<phMat44*>(skeleton->m_boneMatrices[bone->m_index]);
         segment->m_localBone = &skeleton->m_localBones[bone->m_index];
     }
-    phVerletCloth_UpdateAfterJump(m_simulation->AsVerletCloth());
+    phVerletCloth_UpdateAfterJump(m_simulation);
 }
 
 /** fxHair::Reset @ 0x820FF188 | size: 0xD4 (was game_F188) */
 void fxHair::Reset() {
-    ClothPoints& points = m_simulation->m_points;
+    const rage::phVerletCloth& simulation = *m_simulation;
     for (int i = 0; i < m_restPoints.GetCount(); ++i) {
         const phVec4 position = phTransformPoint(*m_segments[0]->m_boneMatrix, m_restPoints[i]);
-        AsVector(points.m_previousPositions[i]) = position;
-        AsVector(points.m_positions[i]) = position;
+        GetLastPositions(simulation)[i] = position;
+        GetPositions(simulation)[i] = position;
     }
-    phVerletCloth_UpdateAfterJump(m_simulation->AsVerletCloth());
+    phVerletCloth_UpdateAfterJump(m_simulation);
 }
 
 /** fxHair::Update @ 0x820FF260 | size: 0x4E4 (was phBoundCapsule_F260_g) */
@@ -144,19 +140,19 @@ void fxHair::Update() {
     m_turnedRootMatrix = root;
     m_turnedRootMatrix.row[3] = m_turnedRootMatrix.row[3] + (phRotate(turn, offset) - offset);
 
-    ClothPoints& points = m_simulation->m_points;
+    const rage::phVerletCloth& simulation = *m_simulation;
     int point = 0;
     for (; point < kPointsPerRing; ++point) {
         const phVec4 position = phTransformPoint(m_turnedRootMatrix, m_restPoints[point]);
-        AsVector(points.m_previousPositions[point]) = position;
-        AsVector(points.m_positions[point]) = position;
+        GetLastPositions(simulation)[point] = position;
+        GetPositions(simulation)[point] = position;
     }
     for (const Segment* segment : m_segments) {
         for (int i = 0; i < kPointsPerRing; ++i, ++point) {
             const phVec4 rest = phTransformPoint(m_turnedRootMatrix, m_restPoints[point]);
-            phVec4& position = AsVector(points.m_positions[point]);
+            phVec4& position = GetPositions(simulation)[point];
             const phVec4 result = position + (rest - position) * segment->m_stiffness;
-            AsVector(points.m_previousPositions[point]) = result;
+            GetLastPositions(simulation)[point] = result;
             position = result;
         }
     }
@@ -165,15 +161,15 @@ void fxHair::Update() {
     }
 
     // The air slows down what moves across the surface.
-    auto* const normals = static_cast<phVec4*>(__builtin_alloca(points.m_count * sizeof(phVec4)));
-    phVerletCloth_CalcNormals(m_simulation->AsVerletCloth(), normals, m_topology);
+    auto* const normals = static_cast<phVec4*>(__builtin_alloca(simulation.m_vertexCount * sizeof(phVec4)));
+    phVerletCloth_CalcNormals(m_simulation, normals, m_topology);
     const float drag = g_timeManager.m_timeScale * kAirDrag;
-    for (int i = m_simulation->m_firstFree; i < points.m_count; ++i) {
-        phVec4& position = AsVector(points.m_positions[i]);
-        const phVec4 movement = position - AsVector(points.m_previousPositions[i]);
+    for (int i = m_simulation->m_firstFree; i < simulation.m_vertexCount; ++i) {
+        phVec4& position = GetPositions(simulation)[i];
+        const phVec4 movement = position - GetLastPositions(simulation)[i];
         position = position - normals[i] * phDot3(normals[i], movement) * drag;
     }
-    m_simulation->AsVerletCloth()->UpdateAttached(g_timeManager.m_frameTime, nullptr);
+    m_simulation->UpdateAttached(g_timeManager.m_frameTime, nullptr);
 }
 
 /** fxHair::UpdateBones @ 0x820FF748 | size: 0x490 (was LocomotionStateAnim_F748_g) */
@@ -191,7 +187,7 @@ void fxHair::UpdateBones() {
         // The bone goes to its ring, and the one before it turns towards it.
         alignas(16) const phVec4 oldDirection = phNormalize3(matrix.row[3] - previous.row[3]);
         const auto* const ring =
-            reinterpret_cast<const phVec4*>(m_simulation->m_points.m_positions[i * kPointsPerRing]);
+            &GetPositions(*m_simulation)[i * kPointsPerRing];
         matrix.row[3] = ring[0] * 0.25f + ring[1] * 0.25f + ring[2] * 0.5f;
         alignas(16) const phVec4 newDirection = phNormalize3(matrix.row[3] - previous.row[3]);
         if (IsUnit(oldDirection) && IsUnit(newDirection)) {
@@ -222,7 +218,7 @@ fxHairGroup::fxHairGroup(const rage::ResourceMap& map) : m_hairs(map) {
         rage::RelocateObject(m_hairs[i], map);
 }
 
-/** fxHairGroup::~fxHairGroup @ 0x820FFCA8 | size: 0x118 (was atSingleton_FCA8_fw) */
+/** fxHairGroup::~fxHairGroup @ 0x820FFCA8, deleting destructor @ 0x820FEA98 | size: 0x118 (was atSingleton_FCA8_fw) */
 fxHairGroup::~fxHairGroup() {
     for (fxHair* hair : m_hairs) {
         delete hair;

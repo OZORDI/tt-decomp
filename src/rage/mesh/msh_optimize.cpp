@@ -237,10 +237,10 @@ int mshMaterial::MergeSameVertices() {
             mshChannel channel;
             channel.m_id = from.m_id;
             channel.m_count = newCount;
-            channel.m_fieldCount = from.m_fieldCount;
-            channel.m_pData = new uint32_t[channel.m_fieldCount * newCount];
+            channel.m_wordsPerVertex = from.m_wordsPerVertex;
+            channel.m_pData = new uint32_t[channel.m_wordsPerVertex * newCount];
             for (int j = 0; j < from.m_count; ++j) {
-                for (int field = 0; field < from.m_fieldCount; ++field) {
+                for (int field = 0; field < from.m_wordsPerVertex; ++field) {
                     channel.At(pNewIndices[j], field) = from.At(j, field);
                 }
             }

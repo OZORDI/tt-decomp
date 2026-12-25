@@ -11,18 +11,20 @@
 #include "../audio/pong_audio_manager.hpp"
 #include "../camera/match_camera.hpp"
 #include "../char_view/char_view_internal.hpp"
-#include "../char_view/char_view_types.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../match/pong_context.hpp"
 #include "../pong_motion_blur.hpp"
 #include "cutscene_internal.hpp"
 #include "cutscene_manager.hpp"
+#include "game/data/gd_char_data.hpp"
+#include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/match/event_targets.hpp"
 
 class pongPlayer;
 
@@ -48,7 +50,7 @@ constexpr float kDegreesToRadians = 0.01745329238474369f;
 constexpr float kLowestPosition = -1000.0f;     // an animation without a position has -1001
 
 const char* GetCharacterName(int playerId) {
-    return static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, playerId))->m_pInfo->m_costumeNames[0];
+    return static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, playerId))->m_pCreature->m_modelNames[0][0];
 }
 
 // ── Animation files ──
@@ -664,11 +666,11 @@ bool pongCSActionCamAnim::IsFinished() {
 /** pongCSActionCharAnim::Load @ 0x8234A4B8 | size: 0xD4. Loads the version for each character and the default one. */
 void pongCSActionCharAnim::Load() {
     char name[kAnimNameSize];
-    const GameCharacters* const characters = GetGameCharacters();
-    for (int i = 0; i < characters->m_characterCount; ++i) {
-        const GameCharacter* const character = characters->m_ppCharacters[i];
+    const gdCharDataMgr* const characters = g_pCharDataMgr;
+    for (int i = 0; i < characters->m_count; ++i) {
+        const gdCharData* const character = characters->m_ppCharacters[i];
         if (character != nullptr) {
-            snprintf(name, sizeof(name), "%s_%s", character->m_pInfo->m_costumeNames[0], m_pData->m_fileName);
+            snprintf(name, sizeof(name), "%s_%s", character->m_pCreature->m_modelNames[0][0], m_pData->m_fileName);
             LoadAnimationOnce(name);
         }
     }
@@ -753,7 +755,7 @@ void pongCSActionCharAnim::Play() {
     request.m_clipName = anim->m_fileName;
 
     int32_t argument = 1;
-    PostGameMessage(msgCS::kPlyrStartAnim, static_cast<uint8_t>(1 << playerId) | kMessageTargetsUi, 1, &argument);
+    PostGameMessage(msgCS::kPlyrStartAnim, static_cast<uint8_t>(1 << playerId) | kEventSendNow, 1, &argument);
 }
 
 /** pongCSActionCharAnim::Update @ 0x8234A9A0 | size: 0x154 */
@@ -797,7 +799,8 @@ void pongCSActionCharAnim::ClearData() {
 /** pongCSActionCharVisible::Play @ 0x8234ABC8 | size: 0x60 */
 void pongCSActionCharVisible::Play() {
     int32_t isVisible = m_pData->m_isVisible ? 1 : 0;
-    PostGameMessage(msgCS::kPlyrSetVisible, static_cast<uint8_t>(1 << m_pData->m_playerId) | kMessageTargetsUi, 1, &isVisible);
+    PostGameMessage(msgCS::kPlyrSetVisible, static_cast<uint8_t>(1 << m_pData->m_playerId) | kEventSendNow, 1,
+                    &isVisible);
 }
 
 /** pongCSActionPlayAudio::Play @ 0x8234AC28 | size: 0x60 */

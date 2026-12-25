@@ -15,7 +15,9 @@
 #include "game/pong_motion_blur.hpp"
 #include "inline_camera_internal.hpp"
 #include "inline_cinematics.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "graphics/draw_frames.h"
+#include "game/match/event_targets.hpp"
 
 using namespace inlineCinematicParts;
 
@@ -31,7 +33,7 @@ rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName);  // @ 0x82173638
 namespace {
 
 void Post(int message) {
-    PostGameMessage(message, 0x40, 0, nullptr);
+    PostGameMessage(message, kEventSendNow, 0, nullptr);
 }
 
 /** The picture of this frame has nothing to do with the last one. */
@@ -308,7 +310,7 @@ cmVec4 positionAverager::Get() const {
     if (m_count <= 0) {
         return {};
     }
-    const float scale = 1.0f / static_cast<float>(m_count);
+    const float scale = rage::RefinedReciprocal(static_cast<float>(m_count));
     return {m_sum.x * scale, m_sum.y * scale, m_sum.z * scale, 0.0f};
 }
 
@@ -501,7 +503,7 @@ float inlineCameraMgr::CheckBegin(float pointEndTime) {
 
     const bool isInRally = m_request.m_type != 10 && m_request.m_type != 11 && m_request.m_type != -1;
     const cmVec4& velocity = reinterpret_cast<const cmVec4&>(g_activeBallNodePtr->m_velocity);
-    const float ballSpeed = std::sqrt(cmDot3(velocity, velocity));
+    const float ballSpeed = rage::RefinedLength(cmDot3(velocity, velocity));
     const bool isNearPlayerMissing = m_request.m_needsNearPlayer && !IsPlayerAtTable(GetPlayerByDistance(true));
     const bool isFarPlayerMissing = m_request.m_needsFarPlayer && !IsPlayerAtTable(GetPlayerByDistance(false));
     const bool isHidden = m_request.m_needsClearView && IsHiddenByPlayer(GetPosition());

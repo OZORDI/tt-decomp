@@ -61,6 +61,7 @@ template <class Element, class Key, MapLink<Element, Key> Element::*Link, class 
 class IntrusiveMap {
 public:
     IntrusiveMap() : m_isBalanced(true), m_allowsDuplicates(false) {}
+    ~IntrusiveMap() { Clear(); }                    // the code of Clear(), e.g. 0x823ECE28
 
     /** Leaves the elements linked to each other. */
     void Forget() {

@@ -24,7 +24,7 @@ class grmModel : public rage::datBase {
 public:
     grmModel()
         : m_pGeometries(nullptr), m_pSpheres(nullptr), m_pShaderIndices(nullptr), m_boneCount(0), m_flags(0),
-          m_unk12(0), m_bone(0), m_unk14(0), m_bSkinned(false), m_geometryCount(0) {}
+          m_reservedAfterFlags(0), m_bone(0), m_reservedAfterBone(0), m_bSkinned(false), m_geometryCount(0) {}
     /** For an object that a resource file already filled in. */
     explicit grmModel(const grcResourceMap& map);
     virtual ~grmModel() { rage_free(m_pShaderIndices); }                                          // [0] @ 0x820F0E78
@@ -57,13 +57,13 @@ public:
     uint16_t*    m_pShaderIndices;  // +0x0C  for each part, index in the shader group
     uint8_t      m_boneCount;       // +0x10
     uint8_t      m_flags;           // +0x11
-    uint8_t      m_unk12;           // +0x12
+    uint8_t      m_reservedAfterFlags;  // +0x12  only cleared, purpose unknown
     uint8_t      m_bone;            // +0x13  that moves the model, if it is not skinned
-    uint8_t      m_unk14;           // +0x14
+    uint8_t      m_reservedAfterBone;   // +0x14  only cleared, purpose unknown
     bool         m_bSkinned;        // +0x15
     uint16_t     m_geometryCount;   // +0x16
     bool         m_bMemExport;      // +0x18
-    uint8_t      m_unk19[3];        // +0x19
+    uint8_t      m_padding[3];      // +0x19  cleared by Build
 
     static bool s_createsSpheres;   // @ 0x82606354
 

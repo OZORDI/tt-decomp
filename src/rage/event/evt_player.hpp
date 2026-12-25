@@ -31,11 +31,11 @@ static_assert(sizeof(evtFunctionLayout) == 0x10, "evtFunctionLayout");
 
 /** What one type of event does. Its virtual functions 0, 1 and 2 start, update and stop an event. */
 struct evtTypeLayout {
-    uint32_t m_pVtable;            // +0x00
-    uint8_t  m_unk04[0x20];        // +0x04
-    char     m_name[0x20];         // +0x24
-    evtFunctionLayout m_create;    // +0x44  makes an event
-    evtFunctionLayout m_place;     // +0x54  constructs an event in a resource
+    uint32_t m_pVtable;                    // +0x00
+    uint8_t  m_reservedAfterVtable[0x20];  // +0x04  purpose unknown
+    char     m_name[0x20];                 // +0x24
+    evtFunctionLayout m_create;            // +0x44  makes an event
+    evtFunctionLayout m_place;             // +0x54  constructs an event in a resource
 };
 static_assert(sizeof(evtTypeLayout) == 0x64, "evtTypeLayout");
 
@@ -43,26 +43,26 @@ static_assert(sizeof(evtTypeLayout) == 0x64, "evtTypeLayout");
 struct evtInstanceLayout {
     enum Flags : uint16_t { kPlaysForward = 1 << 0, kPlaysBackward = 1 << 1 };
 
-    uint32_t m_pVtable;         // +0x00
-    float    m_start;           // +0x04
-    float    m_end;             // +0x08
-    uint32_t m_pType;           // +0x0C  evtTypeLayout; may be null
-    uint32_t m_typeNameHash;    // +0x10
-    uint16_t m_flags;           // +0x14
-    uint8_t  m_unk16;           // +0x16
-    uint8_t  m_unk17;           // +0x17
+    uint32_t m_pVtable;             // +0x00
+    float    m_start;               // +0x04
+    float    m_end;                 // +0x08
+    uint32_t m_pType;               // +0x0C  evtTypeLayout; may be null
+    uint32_t m_typeNameHash;        // +0x10
+    uint16_t m_flags;               // +0x14
+    uint8_t  m_reservedAfterFlags;  // +0x16  purpose unknown
+    uint8_t  m_reservedAtEnd;       // +0x17  purpose unknown
 };
 static_assert(sizeof(evtInstanceLayout) == 0x18, "evtInstanceLayout");
 
 /** rage::evtSet [vtable @ 0x8204DA44]: events that happen at once. */
 struct evtSetLayout {
-    uint32_t m_pVtable;    // +0x00
-    uint32_t m_pEvents;    // +0x04  evtInstanceLayout**
-    uint16_t m_count;      // +0x08
-    uint16_t m_capacity;   // +0x0A
-    uint32_t m_unk0C;      // +0x0C
-    uint32_t m_unk10;      // +0x10
-    uint32_t m_unk14;      // +0x14
+    uint32_t m_pVtable;                // +0x00
+    uint32_t m_pEvents;                // +0x04  evtInstanceLayout**
+    uint16_t m_count;                  // +0x08
+    uint16_t m_capacity;               // +0x0A
+    uint32_t m_reservedAfterCapacity;  // +0x0C  purpose unknown
+    uint32_t m_reservedBeforeLast;     // +0x10  purpose unknown
+    uint32_t m_reservedAtEnd;          // +0x14  purpose unknown
 };
 static_assert(sizeof(evtSetLayout) == 0x18, "evtSetLayout");
 
@@ -83,11 +83,11 @@ static_assert(sizeof(phAnyArrayLayout) == 0x08, "phAnyArrayLayout");
 
 /** The parameters that all events of one kind of player get. */
 struct evtParameterListLayout {
-    phAnyArrayLayout m_parameters;    // +0x00
-    uint32_t m_unk08;                 // +0x08
-    uint32_t m_pItems2;               // +0x0C  unknown array
-    uint16_t m_count2;                // +0x10
-    uint16_t m_capacity2;             // +0x12
+    phAnyArrayLayout m_parameters;       // +0x00
+    uint32_t m_reservedAfterParameters;  // +0x08  purpose unknown
+    uint32_t m_pPlaces;                  // +0x0C  int32_t*: places in m_parameters; named by its use
+    uint16_t m_placeCount;               // +0x10
+    uint16_t m_placeCapacity;            // +0x12
 };
 static_assert(sizeof(evtParameterListLayout) == 0x14, "evtParameterListLayout");
 
@@ -101,20 +101,20 @@ struct evtPlayerLayout {
         uint32_t m_data;      // +0x04  belongs to the type of the event
     };
 
-    phAnyArrayLayout m_parameters;    // +0x00
-    uint32_t m_pParameterSource;      // +0x08  phAnyArrayLayout that m_parameters was copied from
-    uint32_t m_pTimeline;             // +0x0C  used if there is no set
-    uint32_t m_pSet;                  // +0x10
-    Active   m_active[20];            // +0x14
-    int32_t  m_activeCount;           // +0xB4
-    float    m_time;                  // +0xB8
-    int32_t  m_direction;             // +0xBC  kStill only before the first time
-    int32_t  m_nextEvent;             // +0xC0  first event of the timeline that is not over
-    uint32_t m_unkC4;                 // +0xC4
-    uint8_t  m_isPlaying;             // +0xC8
-    uint8_t  m_unkC9;                 // +0xC9
-    uint8_t  m_unkCA;                 // +0xCA
-    uint8_t  m_unkCB;                 // +0xCB
+    phAnyArrayLayout m_parameters;      // +0x00
+    uint32_t m_pParameterSource;        // +0x08  phAnyArrayLayout that m_parameters was copied from
+    uint32_t m_pTimeline;               // +0x0C  used if there is no set
+    uint32_t m_pSet;                    // +0x10
+    Active   m_active[20];              // +0x14
+    int32_t  m_activeCount;             // +0xB4
+    float    m_time;                    // +0xB8
+    int32_t  m_direction;               // +0xBC  kStill only before the first time
+    int32_t  m_nextEvent;               // +0xC0  first event of the timeline that is not over
+    uint32_t m_reservedAfterNextEvent;  // +0xC4  purpose unknown
+    uint8_t  m_isPlaying;               // +0xC8
+    uint8_t  m_reservedAfterIsPlaying;  // +0xC9
+    uint8_t  m_reservedBeforeLast;      // +0xCA
+    uint8_t  m_reservedAtEnd;           // +0xCB
 };
 static_assert(sizeof(evtPlayerLayout) == 0xCC, "evtPlayerLayout");
 
@@ -176,14 +176,14 @@ inline const phAnyArrayLayout* evtPlayer_BreakParameters() {
     return reinterpret_cast<const phAnyArrayLayout*>(g_breakEventParameters);
 }
 
-/** Constructor, inlined in the original. It leaves m_unk14 as it is. */
+/** Constructor, inlined in the original. It leaves m_reservedAtEnd as it is. */
 inline void evtSet_Init(evtSetLayout* set) {
     set->m_pVtable = kVtableEventSet;
     set->m_pEvents = 0;
     set->m_count = 0;
     set->m_capacity = 0;
-    set->m_unk0C = 0;
-    set->m_unk10 = 0;
+    set->m_reservedAfterCapacity = 0;
+    set->m_reservedBeforeLast = 0;
 }
 
 inline evtSetLayout* evtSet_Create() {
@@ -205,9 +205,9 @@ inline void evtPlayer_Init(evtPlayerLayout* player) {
     player->m_time = 0.0f;
     player->m_direction = evtPlayerLayout::kStill;
     player->m_isPlaying = 0;
-    player->m_unkC9 = 0;
-    player->m_unkCA = 0;
-    player->m_unkCB = 0;
+    player->m_reservedAfterIsPlaying = 0;
+    player->m_reservedBeforeLast = 0;
+    player->m_reservedAtEnd = 0;
 }
 
 inline void evtPlayer_Destroy(evtPlayerLayout* player) {

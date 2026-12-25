@@ -45,13 +45,6 @@ void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const cha
 
 namespace matchLogic {
 
-/** Targets of a message, apart from the players' own 1 and 2. */
-enum Targets : int {
-    kSendNow = 0x40,
-    kSendLater = 0x80,
-    kSendBoth = kSendNow | kSendLater,
-};
-
 inline void Send(int messageId, int targets) {
     PostGameMessage(messageId, targets, 0, nullptr);
 }
@@ -100,14 +93,14 @@ inline void CancelReplayRequests() {
     gdReplayMgr* const pReplay = GetReplay();
     pReplay->m_isReplayRequested = false;
     pReplay->m_isReplayDue = false;
-    pReplay->m_unk68CFB = false;
+    pReplay->m_isWholeReplayRequested = false;
     pReplay->UpdateReplayDecision();
 }
 
 /** Starts the replay of the last point, or only of its end. */
 inline void StartReplay() {
     gdReplayMgr* const pReplay = GetReplay();
-    if (!pReplay->m_unk68CFB) {
+    if (!pReplay->m_isWholeReplayRequested) {
         // Without segments the original gives the address before the list.
         const int count = pReplay->HasSegments() ? pReplay->m_pSegments->GetCount() : 0;
         replaySegment* const pLast = &(*pReplay->m_pSegments)[0] + (count - 1);

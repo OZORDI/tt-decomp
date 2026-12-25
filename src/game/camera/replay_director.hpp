@@ -14,7 +14,7 @@
  * Turns the messages of the game into events of the replay's timeline, by which the cameras of a replay are chosen,
  * and marks the end of a point that is worth showing again.
  */
-class pongCSReplayDirector : public sgNode, public pongMessageSink {
+class pongCSReplayDirector : public sgNode, public msgMsgSink {
 public:
     ~pongCSReplayDirector() override = default;           // [0]  @ 0x824222C8; through the second vtable 0x82423D90
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x82422460
