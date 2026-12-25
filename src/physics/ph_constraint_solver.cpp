@@ -126,9 +126,14 @@ void phConstraint_SolveContact(const float* inverse, float friction, const float
     out[2] = t * stick2;
 }
 
-/** out = -(inverse * velocity): the impulse that stops the point, without limits. */
-void SolveBilateral(const float* inverse, const float* velocity, float* out) {
-    out[0] = -(inverse[0] * velocity[0] + (inverse[2] * velocity[2] + phProduct(inverse[1], velocity[1])));
+/**
+ * out = -(inverse * velocity): the impulse that stops the point, without limits.
+ * The final pass of SolveLargestFirst adds the first row in another order.
+ */
+void SolveBilateral(const float* inverse, const float* velocity, bool isFinalPass, float* out) {
+    out[0] = isFinalPass
+                 ? -(inverse[1] * velocity[1] + (inverse[0] * velocity[0] + phProduct(inverse[2], velocity[2])))
+                 : -(inverse[0] * velocity[0] + (inverse[2] * velocity[2] + phProduct(inverse[1], velocity[1])));
     out[1] = -(inverse[4] * velocity[1] + (inverse[5] * velocity[2] + phProduct(inverse[3], velocity[0])));
     out[2] = -(inverse[7] * velocity[1] + (inverse[8] * velocity[2] + phProduct(inverse[6], velocity[0])));
 }
@@ -172,9 +177,10 @@ int32_t phConstraint_FindLargest(const float* change, const int32_t* rowKind, in
 }
 
 /** Solution of one contact or bilateral block for the velocity it has without its own part. */
-void SolveBlock(const float* inverse, int32_t kind, float friction, const float* velocity, float* solution) {
+void SolveBlock(const float* inverse, int32_t kind, float friction, const float* velocity, bool isFinalPass,
+                float* solution) {
     if (kind == PH_ROW_BILATERAL) {
-        SolveBilateral(inverse, velocity, solution);
+        SolveBilateral(inverse, velocity, isFinalPass, solution);
     } else if (velocity[0] <= 0.0f) {
         const float change[3] = {-velocity[0], -velocity[1], -velocity[2]};
         phConstraint_SolveContact(inverse, friction, change, solution);
@@ -456,7 +462,8 @@ void phConstraintSolver::SolveLargestFirst(int32_t count, const float* matrix, c
             step[i] = -solution[row + i];
         }
         if (isBlock) {
-            SolveBlock(blockInverses + block, rowKind[row], friction[row + 1], &velocity[row], &solution[row]);
+            SolveBlock(blockInverses + block, rowKind[row], friction[row + 1], &velocity[row], false,
+                       &solution[row]);
         } else {
             solution[row] = SolvePlainRow(matrix[row * (count + 1)], velocity[row]);
         }
@@ -504,7 +511,8 @@ void phConstraintSolver::SolveLargestFirst(int32_t count, const float* matrix, c
             for (int j = 0; j < 3; j++) {
                 velocity[row + j] += change[row + j];
             }
-            SolveBlock(blockInverses + block, rowKind[row], friction[row + 1], &velocity[row], &solution[row]);
+            SolveBlock(blockInverses + block, rowKind[row], friction[row + 1], &velocity[row], true,
+                       &solution[row]);
             row += 3;
             block += 9;
         } else {
