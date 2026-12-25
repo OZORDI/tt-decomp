@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET 17.0 CACHE STRING "Oldest iOS that can run the app")
+endif()
 project(RockstarTableTennis VERSION 1.0.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)
@@ -947,7 +950,9 @@ elseif(APPLE)
     find_library(QUARTZCORE_LIBRARY QuartzCore REQUIRED)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         find_library(UIKIT_LIBRARY UIKit REQUIRED)
-        set(TT_SYSTEM_LIBRARIES ${UIKIT_LIBRARY})
+        find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
+        find_library(COREFOUNDATION_LIBRARY CoreFoundation REQUIRED)
+        set(TT_SYSTEM_LIBRARIES ${UIKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${COREFOUNDATION_LIBRARY})
     else()
         find_library(COCOA_LIBRARY Cocoa REQUIRED)
         find_library(IOKIT_LIBRARY IOKit REQUIRED)
@@ -1039,6 +1044,7 @@ endif()
 # Install rules
 install(TARGETS ${PROJECT_NAME}
     RUNTIME DESTINATION bin
+    BUNDLE DESTINATION .
 )
 
 # Print configuration info
