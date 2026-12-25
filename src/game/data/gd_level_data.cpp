@@ -43,8 +43,24 @@ int32_t GetLevelOfMatch() {
 /** Registers fields whose names begin with that of a light group. */
 class LightFields {
 public:
-    LightFields(gdLevelData* level, const char* group) : m_pLevel(level) {
-        rage_snprintf(m_group, sizeof(m_group), group);
+    LightFields(gdLevelData* level, int group) : m_pLevel(level) {
+        switch (group) {
+        case gdLevelData::LIGHTS_NEAR_CHARACTER:
+            rage_snprintf(m_group, sizeof(m_group), "LightsNearChar");
+            break;
+        case gdLevelData::LIGHTS_FAR_CHARACTER:
+            rage_snprintf(m_group, sizeof(m_group), "LightsFarChar");
+            break;
+        case gdLevelData::LIGHTS_LEVEL:
+            rage_snprintf(m_group, sizeof(m_group), "LightsLevel");
+            break;
+        case gdLevelData::LIGHTS_CROWD:
+            rage_snprintf(m_group, sizeof(m_group), "LightsCrowd");
+            break;
+        default:
+            rage_DebugLog("gdLevelData::AddValues() - unhandled light group %d!", group);
+            break;
+        }
     }
 
     void Add(const char* format, void* field, const void* type) {
@@ -315,8 +331,7 @@ void gdLevelData::RegisterFields() {
     RegisterSerializedField(this, "CrowdScaleFactor", &m_crowdScaleFactor, &g_floatFieldType, 0);
 
     for (int group = 0; group < kLightGroupCount; ++group) {
-        static const char* const kGroupNames[] = {"LightsNearChar", "LightsFarChar", "LightsLevel", "LightsCrowd"};
-        LightFields fields(this, kGroupNames[group]);
+        LightFields fields(this, group);
         LightSettings& settings = m_lightSettings[group];
         for (int light = 0; light < kLightCount; ++light) {
             fields.Add("%sL%dDir", light, &settings.m_directions[light], &g_vectorFieldType);
