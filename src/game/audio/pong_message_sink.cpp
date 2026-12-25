@@ -25,6 +25,7 @@
 #include "rage/audio/aud_driver.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
+#include "rage/math/rounded_product.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
 
@@ -119,12 +120,7 @@ void Announce(const char* pFormat) {
 
 /** A random value between two limits from the tuning. */
 float GetRandomInterval(const float (&limits)[2], float scale = 1.0f) {
-    float minimum;
-    {
-// The original rounds this product by itself, because it uses it twice.
-#pragma clang fp contract(off)
-        minimum = limits[0] * scale;
-    }
+    const float minimum = rage::RoundedProduct(limits[0], scale);
     return (limits[1] * scale - minimum) * static_cast<float>(NextRandom() & 0x7FFFFF) * 1.1920929e-07f + minimum;
 }
 

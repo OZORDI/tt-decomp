@@ -296,6 +296,17 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     g_pSaveFile->AddGameData();
 }
 
+/** The same texture as g_pBallTrailTexture. Nothing reads this pointer. @ 0x82606698 */
+static grcTexture* s_pSecondTrailTexture = nullptr;
+
+/** Expanded inline in the original. */
+static void LoadTrailTexture(grcTexture*& texture) {
+    if (texture == nullptr) {
+        AssetFolder folder("tex");
+        texture = g_pGrcTextureFactory->Create("ball_trail");
+    }
+}
+
 /** Part of CreateManagers. */
 static void LoadEffects(bool isNarrow) {
     rage_DebugLog("start fx load");
@@ -304,11 +315,8 @@ static void LoadEffects(bool isNarrow) {
         g_pTrailDataMgr->LoadTuning();
         fxBallShadow::LoadTuning();
         g_ballSpinLooks->LoadTuning();
-        // The original loads it a second time for 0x82606698, which nothing reads.
-        if (g_pBallTrailTexture == nullptr) {
-            AssetFolder textures("tex");
-            g_pBallTrailTexture = g_pGrcTextureFactory->Create("ball_trail");
-        }
+        LoadTrailTexture(g_pBallTrailTexture);
+        LoadTrailTexture(s_pSecondTrailTexture);
         fxBallSplash2D::ResetLooks();
         fxBallSplash2D::LoadTuning();
     }
