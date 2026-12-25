@@ -75,7 +75,7 @@ void NetTimedMessageNode::Release() {
         m_pMessage = nullptr;
     }
     NetTimedMessageNode* next = s_pFirstFree;
-    m_unk04 = -1;
+    m_reservedAfterMessage = -1;
     m_pNext = next;
     s_pFirstFree = this;
     next->m_pPrevious = this;
@@ -238,7 +238,7 @@ void NetDataRequestQueue::Update() {
         m_pFirst = m_pCurrent->m_pNext;
         m_pCurrent->m_pNext = nullptr;
         if (isReady) {
-            PostEvent(static_cast<uint16_t>(m_pCurrent->m_dataId), kEvent40);
+            PostEvent(static_cast<uint16_t>(m_pCurrent->m_dataId), kEventSendNow);
         } else {
             Free(m_pCurrent);
             m_pCurrent = nullptr;

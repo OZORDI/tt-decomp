@@ -271,7 +271,7 @@ void fxReticle::Render(int) {
 void fxReticle::DrawGrids(int slot) {
     const PlayerManagerView* const manager = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
     const pongPlayer* const player = manager->m_pPlayers[manager->m_slotPlayers[slot]];
-    const pongSwingTracker* const tracker = static_cast<const pongSwingTracker*>(player->m_pSwingTracker);
+    const shotTarget* const tracker = player->m_pShotTarget;
     const pongSwingGrid& grid = m_usesGridA != 0 ? tracker->m_gridA : tracker->m_gridB;
     const pongGridCell* const selected = &grid.m_cells[grid.m_column * 3 + grid.m_row];
 

@@ -71,14 +71,14 @@ void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int /*unu
 AnimWeightSet::AnimWeightSet(const rage::ResourceMap& map) {
     rage::Relocate(m_name, map);
     rage::Relocate(m_weights, map);
-    m_unk14 = 0;
+    m_reservedAfterWeights = 0;
 }
 
 /** AnimWeightSet::~AnimWeightSet @ 0x8224D3D8 | size: 0x80 */
 AnimWeightSet::~AnimWeightSet() {
     delete[] m_weights;
     m_weights = nullptr;
-    m_unk0C = 0;
+    m_reservedBeforeWeights = 0;
     delete[] m_name;
 }
 

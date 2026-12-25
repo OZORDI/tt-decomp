@@ -63,9 +63,9 @@ mfMotionClip::mfMotionClip(const ResourceMap& map)
       m_frameRate(m_frameRate),
       m_firstFrame(m_firstFrame),
       m_lastFrame(m_lastFrame),
-      m_unk30(m_unk30),
+      m_reservedFlag(m_reservedFlag),
       m_clouds(RestoreVector(m_clouds, map)),
-      m_unk80(RestoreVector(m_unk80, map)) {}
+      m_reservedValues(RestoreVector(m_reservedValues, map)) {}
 
 /**
  * mfMotionClip::~mfMotionClip @ 0x822DF238 | size: 0xC0, deleting destructor @ 0x822DF2F8
@@ -78,7 +78,7 @@ mfMotionClip::~mfMotionClip() = default;
 
 /** mfMotionClipRAGE::mfMotionClipRAGE @ 0x822DF910 | size: 0x188 */
 mfMotionClipRAGE::mfMotionClipRAGE(int id) : mfMotionClip(id) {
-    std::memset(m_unk130, 0, sizeof(m_unk130));
+    std::memset(m_reservedMatrix, 0, sizeof(m_reservedMatrix));
     std::memcpy(m_displacement, &g_identityMatrix, sizeof(m_displacement));
 }
 

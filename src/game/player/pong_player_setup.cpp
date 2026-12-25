@@ -42,7 +42,7 @@ using namespace pongGuest;
 struct pongCreature;
 
 extern void*    g_pCameraMgr;              // @ 0x8260641C
-extern float    g_reservedMaximum;             // @ 0x825C8104
+extern float    g_reservedLowestValue;     // @ 0x825C8104  never read
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern void*    g_messageSinks[256];       // @ 0x825F3868
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
@@ -140,7 +140,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     ai->Reset();
 
     player->m_pMessageHandler->SetPlayer(player);
-    pongSwingTracker* const tracker = player->m_pSwingTracker;
+    shotTarget* const tracker = player->m_pShotTarget;
     tracker->m_pOwner = player;
 
     const AnimSkeleton* const skeleton = creature ? creature->m_skeleton : nullptr;
@@ -200,7 +200,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     tracker->m_stompEffect = static_cast<int32_t>(
         reinterpret_cast<uintptr_t>(g_pVibMgr->FindEffect("FootStompVibe")));
 
-    player->m_isServeStarted.Flush();
+    player->m_isServeStarted.Clear();
     player->m_rememberedRallySpeed = 1.0f;
     player->m_remembersStick = 1;
     player->m_rememberedServeSpeed = 0.65f;  // @ 0x825C8110
@@ -336,7 +336,7 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
 
 /** pongPlayer_Reset @ 0x8218BEE0 | size: 0x7AC. Back to how a player is before a point. */
 void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
-    g_reservedMaximum = -3.40282347e+38f;
+    g_reservedLowestValue = -3.40282347e+38f;
     if (isFullReset) {
         player->m_isRemote = -1;
         player->m_networkIndex = -1;
@@ -367,7 +367,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
                 || pongPlayer_IsInAIBattle(player)) {
             aiPlayer* const ai = player->m_pActionState;
             ai->m_reactionStart    = 0.0f;
-            ai->m_unk4E3           = 0;
+            ai->m_reservedAfterCatchChosen = 0;
             ai->m_reactionTime     = 0.0f;
             ai->m_hasReadyPosition = 0;
             ai->m_isCatchPositionChosen = 0;
@@ -378,7 +378,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
     pongPlayer_ShowAccessories(player, 0);
     player->EndTrails(1);
-    pongSwingTracker* const tracker = player->m_pSwingTracker;
+    shotTarget* const tracker = player->m_pShotTarget;
     tracker->m_gridA.Clear();
     tracker->m_gridB.Clear();
 
@@ -420,9 +420,9 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_serveLockReason = 0;
     player->m_serveSpinLeft = 0.0f;
     player->m_serveSpinRight = 0.0f;
-    player->m_unk18C9 = 0;
+    player->m_reservedAfterServeFlag = 0;
     player->m_serveSpinUp = 0.0f;
-    player->m_unk18C8 = 0;
+    player->m_reservedServeFlag = 0;
     player->m_serveSpinDown = 0.0f;
     player->m_isServeTossed = 0;
     player->m_swingTypeStartTime = 0.0f;
@@ -451,11 +451,11 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     if (!g_pShell->m_bClearColor)
         pongPlayer_SetSide(player, MatchSlots()->m_bFarSide[player->m_inputSlotIdx]);
     player->m_pReticle->m_isVisible = 1;
-    player->m_isServeStarted.Flush();
+    player->m_isServeStarted.Clear();
 
     const uint8_t side = MatchSlots()->m_bFarSide[player->m_inputSlotIdx];
     player->m_isInSwPInit = 0;
-    pongSwingTracker* const grids = player->m_pSwingTracker;
+    shotTarget* const grids = player->m_pShotTarget;
     grids->m_gridA.Initialize(side, 1);
     grids->m_gridB.Initialize(side, 0);
     player->m_rememberedStickX = 0.0f;
@@ -472,7 +472,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_spinWheelSpeed = 10.0f;  // @ 0x825C8A50
     player->m_isAimingSwing = 0;
     player->m_stickHoldTime = 0.0f;
-    player->m_unk19EC = 0;
+    player->m_reservedAfterServeSpeed = 0;
     for (uint32_t offset = 0x40; offset < 0x1C0; offset += 0x40)
         SetIdentity(&FieldAt<float[4]>(player, offset));
     player->m_footSounds.Reset();

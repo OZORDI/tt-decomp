@@ -25,7 +25,10 @@ void State::Create(StateMachine* machine, void* argument) {
 
 /** Frees the array only; Stop() deletes the states. @ 0x822227A8 */
 StateMachine::~StateMachine() {
-    delete[] m_pStates;
+    if (m_pStates != nullptr) {
+        delete[] m_pStates;
+        m_pStates = nullptr;
+    }
 }
 
 State* StateMachine::GetCurrentState() const {
@@ -198,7 +201,7 @@ public:
 
 /** @ 0x823D1968 | size: 0x60 */
 void QueryStateRequestData::OnEnter(int /*previousState*/) {
-    PostGameMessagef(msgNet::kRequestData, pongnet::kEvent40, "i", static_cast<int32_t>(m_pOwner->m_block.m_tag));
+    PostGameMessagef(msgNet::kRequestData, pongnet::kEventSendNow, "i", static_cast<int32_t>(m_pOwner->m_block.m_tag));
     m_pOwner->m_wasRequested = true;
     m_pOwner->SetNextState(NetDataQuery::kReceiveData);
 }
@@ -382,7 +385,7 @@ void SendWhenStateReached(NetStateSync* sync) {
 
 /** @ 0x823D1F90 | size: 0x78 */
 void SyncStateWaitForSyncState::OnEnter(int /*previousState*/) {
-    pongnet::PostEvent(msgNet::kWaitForSyncState, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kWaitForSyncState, pongnet::kEventSendNow);
     IsSyncRunning() = true;
     SendWhenStateReached(m_pOwner);
 }
@@ -396,7 +399,7 @@ void SyncStateWaitForSyncState::OnUpdate() {
 void SendSync(NetStateSync* sync, int event) {
     int32_t connection = 0;     // not set in the original if there is no callback
     sync->m_getConnection.Invoke(&connection);
-    PostGameMessagef(event, pongnet::kEvent40, "iif", connection, sync->m_syncState,
+    PostGameMessagef(event, pongnet::kEventSendNow, "iif", connection, sync->m_syncState,
                      static_cast<double>(sync->GetWaitTime()));
 }
 
@@ -434,7 +437,7 @@ void SyncStateWaitTime::OnUpdate() {
     const float elapsed = pongnet::GetClock()->GetTime() - m_startTime;
     if (elapsed >= m_pOwner->GetWaitTime()) {
         m_pOwner->Reset();
-        pongnet::PostEvent(msgNet::kStateSynced, pongnet::kEvent80);
+        pongnet::PostEvent(msgNet::kStateSynced, pongnet::kEventToEveryone);
         IsSyncRunning() = false;
     }
 }
@@ -473,7 +476,7 @@ bool NetStateSync::StartSync(const netCallback& getCurrentState, const netCallba
     if (m_currentState == kWaitTime) {
         rage_DebugLog("StartBeforeSyncState %s, killing wait time", stateName);
         Reset();
-        pongnet::PostEvent(msgNet::kStateSynced, pongnet::kEvent80);
+        pongnet::PostEvent(msgNet::kStateSynced, pongnet::kEventToEveryone);
         pongnet::GetMatchSettings()->m_bSyncRunning = false;
     } else if (m_syncMode == 0) {
         rage_DebugLog("StartBeforeSyncState %s", stateName);

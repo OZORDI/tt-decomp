@@ -51,6 +51,8 @@ struct pongSaveFile::Question {
 
 namespace {
 
+using mcMemcardStatus = mcMemcardControl::mcMemcardStatus;
+
 enum DialogAnswer : int32_t {
     ANSWER_FIRST_BUTTON = 1,    // "choose a device" in most dialogs here
     ANSWER_THIRD_BUTTON = 3,    // "try again"
@@ -177,7 +179,7 @@ void pongSaveFile::Update() {
         if (IsBusy()) {
             return;
         }
-        const bool isDone = g_pMemcardControl->m_operation.m_result == mcOperation::RESULT_SUCCEEDED;
+        const bool isDone = g_pMemcardControl->m_operation.m_result == mcMemcardStatus::RESULT_SUCCEEDED;
         switch (m_operation) {
         case OPERATION_FIND:
             UpdateFind();
@@ -207,10 +209,10 @@ void pongSaveFile::Update() {
 }
 
 void pongSaveFile::UpdateFind() {
-    const mcOperation::Result result = g_pMemcardControl->m_operation.m_result;
-    if (result == mcOperation::RESULT_SUCCEEDED) {
+    const mcMemcardStatus::Result result = g_pMemcardControl->m_operation.m_result;
+    if (result == mcMemcardStatus::RESULT_SUCCEEDED) {
         StartLoad();
-    } else if (result == mcOperation::RESULT_FOUND_ON_MANY) {
+    } else if (result == mcMemcardStatus::RESULT_FOUND_ON_MANY) {
         if (m_isSilent) {
             m_operation = OPERATION_NONE;
         } else {
@@ -224,14 +226,14 @@ void pongSaveFile::UpdateFind() {
 }
 
 void pongSaveFile::UpdateLoad() {
-    const mcOperation& operation = g_pMemcardControl->m_operation;
-    if (operation.m_result != mcOperation::RESULT_SUCCEEDED) {
+    const mcMemcardStatus& operation = g_pMemcardControl->m_operation;
+    if (operation.m_result != mcMemcardStatus::RESULT_SUCCEEDED) {
         HideStatus();
         if (m_isSilent) {
             m_operation = OPERATION_NONE;
-        } else if (operation.m_result == mcOperation::RESULT_NO_DEVICE) {
+        } else if (operation.m_result == mcMemcardStatus::RESULT_NO_DEVICE) {
             StartChooseToLoad();
-        } else if (operation.m_result == mcOperation::RESULT_NOT_FOUND) {
+        } else if (operation.m_result == mcMemcardStatus::RESULT_NOT_FOUND) {
             AskNotFoundOnDevice();
         } else {
             AskLoadFailed();
@@ -271,14 +273,14 @@ void pongSaveFile::UpdateLoad() {
 }
 
 void pongSaveFile::UpdateSave() {
-    const mcOperation::Result result = g_pMemcardControl->m_operation.m_result;
-    if (result == mcOperation::RESULT_SUCCEEDED || result == mcOperation::RESULT_ICON_SAVED) {
+    const mcMemcardStatus::Result result = g_pMemcardControl->m_operation.m_result;
+    if (result == mcMemcardStatus::RESULT_SUCCEEDED || result == mcMemcardStatus::RESULT_ICON_SAVED) {
         m_operation = OPERATION_NONE;
         m_slots[m_currentSlot].m_isKnown = true;
         if (m_currentSlot == SLOT_SETTINGS) {
             HideStatus();
             PostGameMessage(msgUI::kSettingsSaved, 0x40, 0, nullptr);
-        } else if (result == mcOperation::RESULT_ICON_SAVED) {
+        } else if (result == mcMemcardStatus::RESULT_ICON_SAVED) {
             TellSaved();
         } else {
             HideStatus();
@@ -287,13 +289,13 @@ void pongSaveFile::UpdateSave() {
     }
 
     HideStatus();
-    if (result == mcOperation::RESULT_NO_DEVICE) {
+    if (result == mcMemcardStatus::RESULT_NO_DEVICE) {
         if (m_operation == OPERATION_SAVE_KNOWN) {
             StartSearch();
         } else {
             StartChooseToSave();
         }
-    } else if (result == mcOperation::RESULT_ALREADY_EXISTS) {
+    } else if (result == mcMemcardStatus::RESULT_ALREADY_EXISTS) {
         AskOverwrite();
     } else {
         AskSaveFailed();
@@ -334,7 +336,7 @@ void pongSaveFile::CheckRequest(int index) {
             if (slot.m_isKnown) {
                 StartSave(true, true);
             } else {
-                AskSaveUnknown();
+                AskWhereToSave();
             }
             break;
         case REQUEST_SAVE_IF_LOADED:
@@ -362,7 +364,7 @@ void pongSaveFile::CheckRequest(int index) {
 
 /** Tells the memory card whose file it is about. */
 void pongSaveFile::SetFile() {
-    mcOperation& operation = g_pMemcardControl->m_operation;
+    mcMemcardStatus& operation = g_pMemcardControl->m_operation;
     operation.m_user = m_currentSlot;
     operation.m_contentType = m_currentSlot == SLOT_SETTINGS ? 3 : 1;
     strncpy(operation.m_fileName, g_pConfig->GetSaveFileName(), sizeof(operation.m_fileName));
@@ -526,9 +528,9 @@ void pongSaveFile::TellSaved() {
     Ask({162, 162, 3, 3, 1}, OnSavedSeen, TELL_SAVED);
 }
 
-/** pongSaveFile::AskSaveUnknown @ 0x821C6F50 | size: 0x1A8 */
-void pongSaveFile::AskSaveUnknown() {
-    Ask({161, 61, 1, 1, 2}, OnChooseToSaveAnswer, ASK_SAVE_UNKNOWN);
+/** pongSaveFile::AskWhereToSave @ 0x821C6F50 | size: 0x1A8 */
+void pongSaveFile::AskWhereToSave() {
+    Ask({161, 61, 1, 1, 2}, OnChooseToSaveAnswer, ASK_WHERE_TO_SAVE);
 }
 
 /** pongSaveFile::AskDeviceLost @ 0x821C7128 | size: 0x1C0 */

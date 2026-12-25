@@ -40,7 +40,7 @@ private:
     const char* m_value = nullptr;      // +0x04
     int m_position;                     // +0x08  0: the option has a name
     sysParam* m_next;                   // +0x0C
-    const char* m_unk10 = nullptr;      // +0x10  0 in all options
+    const char* m_reservedAfterNext = nullptr;  // +0x10  0 in all options, purpose unknown
 
     static sysParam* s_first;           // @ 0x825EBCF4
 };
