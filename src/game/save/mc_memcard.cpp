@@ -30,7 +30,7 @@ int FindFile(const mcMemcardControl::mcMemcardStatus& operation, int count, int&
 }  // namespace
 
 /** Base class of the states. */
-class mcMemcardControl::mcControlState : public pongnet::State {
+class mcMemcardControl::mcControlState : public fsmState {
 protected:
     mcMemcardStatus& GetOperation() const {
         return static_cast<mcMemcardControl*>(m_pMachine)->m_operation;
@@ -521,7 +521,7 @@ void mcMemcardControl::Unformat::OnEnter(int /*previousState*/) {
 /** mcMemcardControl::CreateStates @ 0x8221E628 | size: 0x488 — also loads the icon */
 void mcMemcardControl::CreateStates(void* /*argument*/) {
     m_stateCount = STATE_COUNT;
-    m_pStates = new pongnet::State*[STATE_COUNT]();
+    m_pStates = new fsmState*[STATE_COUNT]();
     m_pStates[STATE_IDLE] = new Idle;
     m_pStates[STATE_FIND] = new Find;
     m_pStates[STATE_SELECT] = new Select;

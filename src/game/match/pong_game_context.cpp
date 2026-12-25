@@ -374,8 +374,8 @@ void pongGameContext::AskToJoin() {
                                         g_pInputDataMgr->m_activeIndex);
     if (g_pGameData->IsInOnlineSession()) {
         request.m_pausesGame = false;
-        pongnet::PongNetGameModeCoordinator* const coordinator =
-            pongnet::PongNet::Get()->m_pGameModes->m_pCoordinator;
+        PongNetGameModeCoordinator* const coordinator =
+            PongNet::Get()->m_pGameModes->m_pCoordinator;
         if (g_pLiveManager->IsLocalGamerWatching()) {
             request.m_dialogId = DIALOG_JOIN_LEAVES_SPECTATING;
         } else if (coordinator != nullptr && coordinator->IsFinished()) {

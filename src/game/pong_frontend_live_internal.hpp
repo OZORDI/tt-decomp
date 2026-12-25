@@ -41,7 +41,7 @@ constexpr int kLobbySize = 2;                       // of an exhibition
 constexpr int kDefaultLevel = 4;                    // for an online match, until the host has chosen
 constexpr const char* kNothing = "-";               // @ 0x8205BF80
 
-/** How far a gamer is on the way from the lobby to the match, see pongnet::kGamerStep. */
+/** How far a gamer is on the way from the lobby to the match, see kGamerStep. */
 enum LobbyStep : int32_t { STEP_NONE = 0, STEP_IN_LOBBY = 1, STEP_SYNC = 2, STEP_ARBITRATION = 3, STEP_READY = 4 };
 
 /** Icons for the connection, by its delay in milliseconds. */
@@ -53,33 +53,33 @@ inline int GetConnectionIcon(int ping) {
 inline pongLiveManager::Gamer* GetMenuGamer() {
     return g_pLiveManager->GetGamer(g_pInputDataMgr->m_activeIndex);
 }
-inline pongnet::PongNetGameModeManager* GetModes() {
-    return pongnet::PongNet::Get()->m_pGameModes;
+inline PongNetGameModeManager* GetModes() {
+    return PongNet::Get()->m_pGameModes;
 }
 /** Null without an online game. */
-inline pongnet::PongNetGameModeCoordinator* GetCoordinator() {
+inline PongNetGameModeCoordinator* GetCoordinator() {
     return GetModes()->m_pCoordinator;
 }
 inline bool AreAllPlayersReady() {
-    pongnet::PongNetGameModeCoordinator* const coordinator = GetCoordinator();
+    PongNetGameModeCoordinator* const coordinator = GetCoordinator();
     return coordinator != nullptr && coordinator->IsReadyToStart();
 }
 inline bool AreAllPlayersAt(int step) {
-    pongnet::PongNetGameModeCoordinator* const coordinator = GetCoordinator();
+    PongNetGameModeCoordinator* const coordinator = GetCoordinator();
     return coordinator != nullptr && coordinator->AreAllPlayersAt(step);
 }
 inline int GetPlayerCount() {
-    pongnet::PongNetGameModeCoordinator* const coordinator = GetCoordinator();
+    PongNetGameModeCoordinator* const coordinator = GetCoordinator();
     return coordinator != nullptr ? coordinator->GetPlayerCount() : -1;
 }
 /** The coordinator of exhibitions. */
-inline pongnet::PongNetExhibitionCoordinator* GetExhibition() {
-    return dynamic_cast<pongnet::PongNetExhibitionCoordinator*>(GetModes()->m_pModes[pongnet::kExhibition]);
+inline PongNetExhibitionCoordinator* GetExhibition() {
+    return dynamic_cast<PongNetExhibitionCoordinator*>(GetModes()->m_pModes[kExhibition]);
 }
 
 /** The coordinator of tournaments. */
-inline pongnet::PongNetRoundRobinCoordinator* GetTournament() {
-    return dynamic_cast<pongnet::PongNetRoundRobinCoordinator*>(GetModes()->m_pModes[pongnet::kRoundRobin]);
+inline PongNetRoundRobinCoordinator* GetTournament() {
+    return dynamic_cast<PongNetRoundRobinCoordinator*>(GetModes()->m_pModes[kRoundRobin]);
 }
 
 /** Line of the user in a list of players, by his id. */

@@ -32,7 +32,11 @@ struct alignas(16) cmVec4 {
 inline cmVec4 operator+(const cmVec4& a, const cmVec4& b) { return {a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w}; }
 inline cmVec4 operator-(const cmVec4& a, const cmVec4& b) { return {a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w}; }
 inline cmVec4 operator*(const cmVec4& v, float s) { return {v.x * s, v.y * s, v.z * s, v.w * s}; }
-inline float cmDot3(const cmVec4& a, const cmVec4& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+/** The console's vector unit (vmsum3fp) rounds the sum of the three products once, so ours adds them in double precision. */
+inline float cmDot3(const cmVec4& a, const cmVec4& b) {
+    return static_cast<float>(static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y +
+                              static_cast<double>(a.z) * b.z);
+}
 
 // Row-vector 3x4 matrix, as passed to cmOperator::TransformState.
 struct cmMatrix34 {

@@ -249,7 +249,7 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
             g_pGameData->m_bHost = false;
             pongMatchQuery query;
             FillQuery(query, isSpectator);
-            pongnet::SetGamerRole(GetMenuGamer(), isSpectator ? pongnet::kRoleSpectatorOnly : pongnet::kRolePlayer);
+            SetGamerRole(GetMenuGamer(), isSpectator ? kRoleSpectatorOnly : kRolePlayer);
             StartSearch(isSpectator ? SEARCH_SPECTATE : SEARCH_CUSTOM, query);
         }
         break;
@@ -288,7 +288,7 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
     }
 
     case FE_LOBBY:
-        pongnet::SetGamerStep(GetMenuGamer(), STEP_IN_LOBBY);
+        SetGamerStep(GetMenuGamer(), STEP_IN_LOBBY);
         StopCountdown();
         m_lobbyState = LOBBY_IN_LOBBY;
         break;
@@ -323,7 +323,7 @@ void pongFrontendLive::OnMainMenu() {
     g_pGameData->m_bXboxLive = false;
     g_pGameData->m_bTimedPoints = false;
     g_pGameData->m_bHasSpectators = false;
-    pongnet::SetGamerRole(GetMenuGamer(), pongnet::kRolePlayer);
+    SetGamerRole(GetMenuGamer(), kRolePlayer);
     CheckOnly(g_pInputDataMgr->m_activeIndex);
     m_pMovie->SetInt("onlineAuthorized", 0);
     SetAllPresencesToDefault();
@@ -408,8 +408,8 @@ void pongFrontendLive::OnSignInAnswered() {
 void pongFrontendLive::UpdateHudJoin() {
     switch (m_hudJoinStep) {
     case HUDJOIN_LEAVING: {
-        pongnet::PongNetGameModeManager* const modes = GetModes();
-        if (modes->m_mode != pongnet::kNoMode && modes->m_pCoordinator != nullptr) {
+        PongNetGameModeManager* const modes = GetModes();
+        if (modes->m_mode != kNoMode && modes->m_pCoordinator != nullptr) {
             rage_DebugLog("Join from Hud -- Exiting old lobby");
             modes->Stop();
             g_pLiveManager->LeaveSessions();
@@ -463,9 +463,9 @@ void pongFrontendLive::JoinFromHud(const rage::rlSessionInfo& session, int contr
     g_pGameData->m_gameType = gdGameData::GAME_ONLINE_EXHIBITION;
     m_pMovie->SetInt("onlineSpectate", 0);
 
-    pongnet::SetGamerRole(GetMenuGamer(), pongnet::kRolePlayer);
+    SetGamerRole(GetMenuGamer(), kRolePlayer);
     g_pLiveManager->JoinSession(session, controller, isPrivate, false);
-    GetModes()->Start(pongnet::kProxy, NetworkClient::kClient);
+    GetModes()->Start(kProxy, NetworkClient::kClient);
     for (int i = 0; i < kControllerCount; ++i) {
         pongLiveManager::Gamer* const gamer = g_pLiveManager->GetGamer(i);
         if (i == controller) {
