@@ -10,45 +10,45 @@
 #include "platform/host_thread.h"
 #include "rage/rage_allocator.h"
 
-static void* Allocate(rageAllocator* self, uint32_t size, uint32_t alignment)
+static void* Allocate(sysMemAllocator* self, uint32_t size, uint32_t alignment)
 {
     (void)self;
     return hostHeap_Allocate(size, alignment);
 }
 
-static void Free(rageAllocator* self, void* memory)
+static void Free(sysMemAllocator* self, void* memory)
 {
     (void)self;
     hostHeap_Free(memory);
 }
 
-static uint32_t GetSize(rageAllocator* self, const void* memory)
+static uint32_t GetSize(sysMemAllocator* self, const void* memory)
 {
     (void)self;
     return hostHeap_GetSize(memory);
 }
 
-static uint32_t GetMemoryAvailable(rageAllocator* self)
+static uint32_t GetMemoryAvailable(sysMemAllocator* self)
 {
     (void)self;
     return hostHeap_GetAvailable();
 }
 
-static bool IsBuildingResource(rageAllocator* self)
+static bool IsBuildingResource(sysMemAllocator* self)
 {
     (void)self;
     return false;
 }
 
 /* The other functions stay null: nothing calls them for the heap of a thread. */
-static const rageAllocatorVtable s_hostHeapFunctions = {
+static const sysMemAllocatorVtable s_hostHeapFunctions = {
     .Allocate = Allocate,
     .Free = Free,
     .GetSize = GetSize,
     .GetMemoryAvailable = GetMemoryAvailable,
     .IsBuildingResource = IsBuildingResource,
 };
-static rageAllocator s_hostHeap = { &s_hostHeapFunctions };
+static sysMemAllocator s_hostHeap = { &s_hostHeapFunctions };
 
 uint32_t* rage_GetThreadBlock(void)
 {

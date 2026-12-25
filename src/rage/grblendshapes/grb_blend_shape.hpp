@@ -46,7 +46,7 @@ struct grbBlendShape;
 struct grbMorphable {
     static constexpr int kBufferCount = 2;
 
-    grbMorphable(grbBlendShape& owner, rage::fiAsciiTokenizer& tokenizer);    // @ 0x8241ED40
+    grbMorphable(grbBlendShape& owner, rage::fiBaseTokenizer& tokenizer);    // @ 0x8241ED40
     explicit grbMorphable(const grcResourceMap& map) : m_targets(map, true) {}
     ~grbMorphable();                                                          // @ 0x8241EEC0
 
@@ -64,7 +64,7 @@ struct grbMorphable {
 
 /** The shapes of a model. 144 bytes. */
 struct grbBlendShape {
-    explicit grbBlendShape(rage::fiAsciiTokenizer& tokenizer);    // @ 0x8241F578
+    explicit grbBlendShape(rage::fiBaseTokenizer& tokenizer);    // @ 0x8241F578
     explicit grbBlendShape(const grcResourceMap& map) : m_morphables(map, true) {}
     ~grbBlendShape();
 

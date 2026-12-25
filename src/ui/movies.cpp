@@ -62,8 +62,8 @@ bool gdMovieData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_MOVIE_DATA);
 }
 
-/** gdMovieData::RegisterFields @ 0x8240B058 | size: 0x110 */
-void gdMovieData::RegisterFields() {
+/** gdMovieData::AddValues @ 0x8240B058 | size: 0x110 */
+void gdMovieData::AddValues() {
     RegisterSerializedField(this, "Type", &m_type, &g_movieTypeFieldType, 0);
     RegisterSerializedField(this, "HasWideScreen", &m_hasWideScreen, &g_boolFieldType, 0);
     RegisterSerializedField(this, "HasPal", &m_hasPal, &g_boolFieldType, 0);

@@ -41,7 +41,7 @@ float Length(const phVec4& v) {
 }
 
 bool HasEvents(uint32_t eventSet) {
-    return eventSet != 0 && phGuestPtr<const evtSetLayout>(eventSet)->m_count != 0;
+    return eventSet != 0 && phGuestPtr<const evtSet>(eventSet)->m_count != 0;
 }
 
 }  // namespace
@@ -149,8 +149,8 @@ void fragInst::OnImpulses(phImpulseReport* report) {
  * the height, 3 behind them, and 5 above.
  */
 int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point) {
-    const fragTypeChildLayout* child = type->m_pWholeChild != 0
-                                           ? phGuestPtr<const fragTypeChildLayout>(type->m_pWholeChild)
+    const fragTypeChild* child = type->m_pWholeChild != 0
+                                           ? phGuestPtr<const fragTypeChild>(type->m_pWholeChild)
                                            : GetChild(type, GetGroup(type, 0)->m_firstChild);
     const phBound* bound = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_pBound;
     const phVec4 offset = *point - bound->m_boxMin;
@@ -205,7 +205,7 @@ static void UpdateMass(fragCacheEntry* entry, const fragTypeLayout* type) {
 }
 
 /** Damages the object as a whole. Returns the health that is left. */
-static float DamageObject(fragInst* inst, const fragTypeLayout* type, const fragTypeChildLayout* child,
+static float DamageObject(fragInst* inst, const fragTypeLayout* type, const fragTypeChild* child,
                           float damage) {
     const float loss = damage / child->m_damageHealth;
     float least = 0.0f;
@@ -225,7 +225,7 @@ static float DamageObject(fragInst* inst, const fragTypeLayout* type, const frag
 /** Damages one child. Returns the health that is left, of the region of the child if it has regions. */
 static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const fragTypeLayout* type, int index,
                          const phVec4& position, float damage) {
-    const fragTypeChildLayout* child = GetChild(type, index);
+    const fragTypeChild* child = GetChild(type, index);
     float* healths = phGuestPtr<float>(entry->m_state.m_pDamageHealth);
     const float loss = damage / child->m_damageHealth;
     float least = 0.0f;
@@ -244,7 +244,7 @@ static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const frag
 
     healths[index] -= loss;
     if (healths[index] < least) {
-        if ((child->m_flags & fragTypeChildLayout::kDisappearsWhenDead) != 0) {
+        if ((child->m_flags & fragTypeChild::kDisappearsWhenDead) != 0) {
             phGuestPtr<uint32_t>(phGuestPtr<BitSetLayout>(entry->m_state.m_pMissingChildren)->m_pWords)[index / 32] |=
                 1u << (index % 32);
             ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(entry->m_pBound)->m_pChildren)[index]);
@@ -273,8 +273,8 @@ void fragInst::OnCollision(const fragCollision* collision) {
     float oldHealth = 1.0f;
     float health = 1.0f;
     if (entry == nullptr) {
-        const fragTypeChildLayout* child = type->m_pWholeChild != 0
-                                               ? phGuestPtr<const fragTypeChildLayout>(type->m_pWholeChild)
+        const fragTypeChild* child = type->m_pWholeChild != 0
+                                               ? phGuestPtr<const fragTypeChild>(type->m_pWholeChild)
                                                : GetChild(type, 0);
         if (child != nullptr) {
             oldHealth = health = m_damageHealth;
@@ -283,7 +283,7 @@ void fragInst::OnCollision(const fragCollision* collision) {
             }
         }
     } else {
-        fragTypeChildLayout* child = const_cast<fragTypeChildLayout*>(GetChild(type, collision->m_part));
+        fragTypeChild* child = const_cast<fragTypeChild*>(GetChild(type, collision->m_part));
         oldHealth = health = phGuestPtr<const float>(entry->m_state.m_pDamageHealth)[collision->m_part];
         if (damage > child->m_minDamageForce) {
             health = DamageChild(this, entry, type, collision->m_part, collision->m_position, damage);

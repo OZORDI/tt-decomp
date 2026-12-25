@@ -113,7 +113,7 @@ void gmLogicSinglesMatch::statePointScoringNet::OnScoreReceived(statePointScorin
 /** gmLogicSinglesMatch::statePointScoringNet::ResolveScore @ 0x82109F68 | size: 0x188 */
 void gmLogicSinglesMatch::statePointScoringNet::ResolveScore() {
     const float timeLeft = g_pointEndTimeLeft;
-    MatchScore* const pScore = GetScore();
+    MatchData* const pScore = GetScore();
     if (!g_isLet && !m_peer.m_isLet) {
         rage_DebugLog("our scoring player %d peer scoringPlayer %d", pScore->m_pointWinner, m_peer.m_pointWinner);
         if (pScore->m_pointWinner != m_peer.m_pointWinner && GetClient() != nullptr && m_peer.m_isOwner != 0) {
@@ -127,7 +127,7 @@ void gmLogicSinglesMatch::statePointScoringNet::ResolveScore() {
             }
         }
     } else {
-        pScore->m_pointWinner = MatchScore::kNoWinner;
+        pScore->m_pointWinner = MatchData::kNoWinner;
         CancelReplayRequests();
         g_isLet = true;
     }
@@ -361,10 +361,10 @@ void gmLogicSinglesMatch::statePostPointCS::Leave() {
 
 /** gmLogicSinglesMatch::statePostPointCS::DecideEmote @ 0x8210B6A0 | size: 0x258 */
 const postPointDecision* gmLogicSinglesMatch::statePostPointCS::DecideEmote() {
-    const MatchScore* const pScore = GetScore();
+    const MatchData* const pScore = GetScore();
     const bool isOver = pScore->IsMatchOver() || pScore->IsGameOver();
     const bool isChosen =
-        pScore->m_pointWinner != MatchScore::kNoWinner && (postPointMgr::IsEmoteWanted() || isOver);
+        pScore->m_pointWinner != MatchData::kNoWinner && (postPointMgr::IsEmoteWanted() || isOver);
 
     int32_t player = kNobodyShown;
     if (isChosen) {

@@ -18,14 +18,14 @@ class fxAmbientBase {
 public:
     virtual ~fxAmbientBase() {}                                                         // [0]
     /** Reads the animations. */
-    virtual void Load(rage::fiAsciiTokenizer& tokenizer) = 0;                           // [1]
+    virtual void Load(rage::fiBaseTokenizer& tokenizer) = 0;                           // [1]
     virtual void ConnectToSkeleton() = 0;                                               // [2]
     virtual void Reset() = 0;                                                           // [3]
     /** False if it is hidden, or if it does not have the animation. */
     virtual bool Play(const char* pName, bool isImmediate) = 0;                         // [4]
     virtual void Update() = 0;                                                          // [5]
     /** The pose for a replay. */
-    virtual void ShowPose(const AnimClip* pClip, float time) = 0;                       // [6]
+    virtual void ShowPose(const crAnimation* pClip, float time) = 0;                       // [6]
     virtual void AddToBuckets() = 0;                                                    // [7]
 };
 
@@ -38,12 +38,12 @@ public:
     /** Also deletes the rest of the list. */
     ~fxAmbient() override;                                                              // [0] @ 0x823874E0, body @ 0x823877C0
 
-    void Load(rage::fiAsciiTokenizer& tokenizer) override;                              // [1] @ 0x82387968
+    void Load(rage::fiBaseTokenizer& tokenizer) override;                              // [1] @ 0x82387968
     void ConnectToSkeleton() override;                                                  // [2] @ 0x823879A8, for the whole list
     void Reset() override;                                                              // [3] @ 0x823879E0, for the whole list
     bool Play(const char* pName, bool isImmediate) override;                            // [4] @ 0x82387AE0
     void Update() override;                                                             // [5] @ 0x82387B08
-    void ShowPose(const AnimClip* pClip, float time) override;                          // [6] @ 0x82387B30
+    void ShowPose(const crAnimation* pClip, float time) override;                          // [6] @ 0x82387B30
     void AddToBuckets() override;                                                       // [7] @ 0x82387C08, for the whole list
 
     void Render(int bucket) override;                                                     // [0] @ 0x82387EC0

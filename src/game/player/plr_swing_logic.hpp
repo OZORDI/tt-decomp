@@ -11,7 +11,7 @@
 
 #include "rage/data/dat_base.hpp"
 
-struct ControllerRecord;  // game/pong_controls.hpp
+struct gdInputData;  // game/pong_controls.hpp
 
 // ── Net-synced values ────────────────────────────────────────────────────
 // A value with a callback that runs before the value changes.
@@ -58,7 +58,7 @@ struct plrSwingLogic : rage::datBase {
 
     plrSwingLogic();                                // @ 0x821991F8
     void Update(bool isRunning, float targetIntensity, int32_t slot, bool isDraining);  // @ 0x82199390
-    plrSwingLogic* CheckItzButtons(const ControllerRecord* record);  // @ 0x821998A0
+    plrSwingLogic* CheckItzButtons(const gdInputData* record);  // @ 0x821998A0
     int32_t TakeSwingType(int32_t slot) const;      // @ 0x82199A70
     void ResetValues(float unused, uint32_t word);  // @ 0x82199310
     void Reset();                                   // @ 0x821992A0

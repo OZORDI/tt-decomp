@@ -48,8 +48,8 @@ void cmMetafileTuningSet::Init(const char* pDescriptionFile, const char* pValueF
 
 /** cmMetafileTuningSet::LoadDescriptions @ 0x82276860 | size: 0xF8 */
 void cmMetafileTuningSet::LoadDescriptions(const char* pFileName) {
-    fiStreamBuf* const pStream =
-        fiStreamBuf_OpenAll(&g_assetManager, pFileName, kDescriptionExtension, 0, true);
+    fiStream* const pStream =
+        fiStream_OpenAll(&g_assetManager, pFileName, kDescriptionExtension, 0, true);
     if (pStream == nullptr) {
         return;
     }
@@ -68,7 +68,7 @@ void cmMetafileTuningSet::LoadDescriptions(const char* pFileName) {
     if (tokenCount >= kMaxTokenCount) {
         rage_DebugLog("Error: Load Tuning Descriptions sanity check (<10000 tunables) failed!");
     }
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
 }
 
 /**
@@ -77,7 +77,7 @@ void cmMetafileTuningSet::LoadDescriptions(const char* pFileName) {
  * The original expands this inline for all types but FLOAT and VECTOR.
  */
 void cmMetafileTuningSet::AddTuning(cmTuningType type, cmTuningDescription* pDescription,
-                                    fiAsciiTokenizer& tokenizer) {
+                                    fiBaseTokenizer& tokenizer) {
     const int32_t index = m_descriptions.GetCount() - 1;    // the caller has added the description
 
     char name[0x100];
@@ -122,7 +122,7 @@ void cmMetafileTuningSet::AddTuning(cmTuningType type, cmTuningDescription* pDes
 
 /** cmMetafileTuningSet::AddTuning @ 0x82276340 | size: 0x520 */
 void cmMetafileTuningSet::AddTuning(const char* pType, cmTuningDescription* pDescription,
-                                    fiAsciiTokenizer& tokenizer) {
+                                    fiBaseTokenizer& tokenizer) {
     static constexpr struct {
         const char*  m_pName;
         cmTuningType m_type;
@@ -328,8 +328,8 @@ cmTuningDiff* cmDiffTuningSet::LoadDiff(const char* pFileName) {
         }
     }
 
-    fiStreamBuf* const pStream =
-        fiStreamBuf_OpenAll(&g_assetManager, pFileName, kDescriptionExtension, 0, true);
+    fiStream* const pStream =
+        fiStream_OpenAll(&g_assetManager, pFileName, kDescriptionExtension, 0, true);
     if (pStream == nullptr) {
         return nullptr;
     }
@@ -390,7 +390,7 @@ cmTuningDiff* cmDiffTuningSet::LoadDiff(const char* pFileName) {
     }
 
     m_diffs.Append(16) = pDiff;
-    fiStreamBuf_Close(pStream);     // expanded inline
+    fiStream_Close(pStream);     // expanded inline
     return pDiff;
 }
 

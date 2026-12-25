@@ -102,19 +102,19 @@ phBound* phBound::LoadFile(const char* name) {
         fileName = fiAssetManager_GetFileName(path);
     }
 
-    fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, fileName, "bnd", 1, 1);
+    fiStream* stream = fiStream_OpenAll(&g_assetManager, fileName, "bnd", 1, 1);
     if (stream == nullptr) {
         char nested[256];
         AppendName(nested, fileName, "/bound");
-        stream = fiStreamBuf_OpenAll(&g_assetManager, nested, "bnd", 1, 1);
+        stream = fiStream_OpenAll(&g_assetManager, nested, "bnd", 1, 1);
     }
     if (stream == nullptr) {
-        stream = fiStreamBuf_OpenAll(&g_assetManager, fileName, "bnd", 1, 1);
+        stream = fiStream_OpenAll(&g_assetManager, fileName, "bnd", 1, 1);
     }
     if (stream == nullptr) {
         char nested[256];
         AppendName(nested, fileName, "/bound/bound");
-        stream = fiStreamBuf_OpenAll(&g_assetManager, nested, "bnd", 1, 1);
+        stream = fiStream_OpenAll(&g_assetManager, nested, "bnd", 1, 1);
     }
 
     phBound* bound = nullptr;
@@ -128,7 +128,7 @@ phBound* phBound::LoadFile(const char* name) {
         phTokenizer_GetToken(&tokenizer, token, 30);
 
         if (_stricmp(token, "1.01") == 0) {
-            fiStreamBuf_Close(stream);
+            fiStream_Close(stream);
             if (inFolder) {
                 PopFolder();
                 inFolder = false;
@@ -159,7 +159,7 @@ phBound* phBound::LoadFile(const char* name) {
                 }
             }
             bound = FinishLoad(bound, &tokenizer);
-            fiStreamBuf_Close(stream);
+            fiStream_Close(stream);
         } else {
             if (HasDebugOutput(0x200)) {
                 rage_DebugLog("phBound:Load - unknown version");
@@ -169,7 +169,7 @@ phBound* phBound::LoadFile(const char* name) {
             }
             return nullptr;
         }
-    } else if (fiStreamBuf_OpenAll(&g_assetManager, fileName, "bbnd", 1, 1) == nullptr) {
+    } else if (fiStream_OpenAll(&g_assetManager, fileName, "bbnd", 1, 1) == nullptr) {
         // A binary bound is looked for but not read.
         if (HasDebugOutput(0x40)) {
             rage_DebugLog("phBound:Load - couldn't open filename '%s'", fileName);

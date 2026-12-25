@@ -40,15 +40,15 @@ void Normalize(float* out, const float* vector) {
     }
 }
 
-mfPoint GetBonePoint(const AnimSkeleton* skeleton, const AnimBone* bone) {
+mfPoint GetBonePoint(const AnimSkeleton* skeleton, const crBoneData* bone) {
     const AnimLocalBone& local = skeleton->m_localBones[bone->m_index];
     mfPoint point;
     std::memcpy(point.m_values, &local.m_skeleton->m_boneMatrices[local.m_boneIndex][12], sizeof(point.m_values));
     return point;
 }
 
-AnimBone* FindBone(const AnimSkeleton* skeleton, const char* name) {
-    return static_cast<AnimBone*>(AnimSkeletonData_FindBone(skeleton->m_data, name, 0, 0));
+crBoneData* FindBone(const AnimSkeleton* skeleton, const char* name) {
+    return static_cast<crBoneData*>(AnimSkeletonData_FindBone(skeleton->m_data, name, 0, 0));
 }
 
 }  // namespace
@@ -93,8 +93,8 @@ void mfPointCloud::Add(const mfPoint& point) {
 }
 
 /** mfPointCloud::AddBones @ 0x82237FE8 | size: 0xE0 */
-void mfPointCloud::AddBones(const AnimSkeleton* skeleton, AnimBone* first, AnimBone* last) {
-    AnimBone* bone = first;
+void mfPointCloud::AddBones(const AnimSkeleton* skeleton, crBoneData* first, crBoneData* last) {
+    crBoneData* bone = first;
     for (; bone != last; bone = AnimBone_Next(bone, first)) {
         Add(GetBonePoint(skeleton, bone));
     }
@@ -112,17 +112,17 @@ void mfPointCloud::AddLowerBody(const AnimSkeleton* skeleton) {
 
 /** mfPointCloud::AddBody @ 0x822381B8 | size: 0x1F8 */
 void mfPointCloud::AddBody(const AnimSkeleton* skeleton) {
-    const AnimBone* root = &skeleton->m_data->m_bones[0];
-    AnimBone* spineBottom = FindBone(skeleton, "spine00");
-    AnimBone* spineTop = FindBone(skeleton, "spine03");
-    AnimBone* hipRight = FindBone(skeleton, "hip_r");
-    AnimBone* hipLeft = FindBone(skeleton, "hip_l");
-    AnimBone* clavicleRight = FindBone(skeleton, "clavicle_r");
-    AnimBone* clavicleLeft = FindBone(skeleton, "clavicle_l");
-    AnimBone* wristRight = FindBone(skeleton, "wrist_r");
-    AnimBone* wristLeft = FindBone(skeleton, "wrist_l");
-    AnimBone* neck = FindBone(skeleton, "neck");
-    AnimBone* head = FindBone(skeleton, "head");
+    const crBoneData* root = &skeleton->m_data->m_bones[0];
+    crBoneData* spineBottom = FindBone(skeleton, "spine00");
+    crBoneData* spineTop = FindBone(skeleton, "spine03");
+    crBoneData* hipRight = FindBone(skeleton, "hip_r");
+    crBoneData* hipLeft = FindBone(skeleton, "hip_l");
+    crBoneData* clavicleRight = FindBone(skeleton, "clavicle_r");
+    crBoneData* clavicleLeft = FindBone(skeleton, "clavicle_l");
+    crBoneData* wristRight = FindBone(skeleton, "wrist_r");
+    crBoneData* wristLeft = FindBone(skeleton, "wrist_l");
+    crBoneData* neck = FindBone(skeleton, "neck");
+    crBoneData* head = FindBone(skeleton, "head");
 
     Add(GetBonePoint(skeleton, root));
     AddBones(skeleton, hipRight, nullptr);
@@ -134,9 +134,9 @@ void mfPointCloud::AddBody(const AnimSkeleton* skeleton) {
 }
 
 /** mfPointCloud::AddFrame @ 0x822383B0 | size: 0x10C */
-void mfPointCloud::AddFrame(const AnimFrame* frame) {
+void mfPointCloud::AddFrame(const crAnimFrame* frame) {
     const auto* hierarchy = static_cast<const mfHierarchyRAGE*>(mfMotionClipFactory_Get()->m_hierarchy);
-    AnimSkeletonData* bones = hierarchy->m_skeleton->m_data;
+    crSkeletonData* bones = hierarchy->m_skeleton->m_data;
 
     AnimSkeleton skeleton;
     AnimSkeleton_Construct(&skeleton, bones->m_boneCount, 1);
@@ -223,7 +223,7 @@ float GetPointDistance(const std::vector<mfPoint>& a, const std::vector<mfPoint>
 }
 
 /** GetPoseDistance @ 0x82234518 | size: 0x110 */
-float GetPoseDistance(const AnimFrame* a, const AnimFrame* b) {
+float GetPoseDistance(const crAnimFrame* a, const crAnimFrame* b) {
     alignas(16) mfPointCloud pointsA;
     alignas(16) mfPointCloud pointsB;
     pointsA.AddFrame(a);

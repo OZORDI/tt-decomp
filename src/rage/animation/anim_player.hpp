@@ -83,7 +83,7 @@ public:
     void Init();
 
     /** Starts a clip from its beginning. Returns false when the player is locked. @ 0x8224CDF0 */
-    bool Play(const AnimClip* clip, bool loop);
+    bool Play(const crAnimation* clip, bool loop);
 
     /** Advances the phase by one update. @ 0x8224C930 */
     void Update();
@@ -92,19 +92,19 @@ public:
     void Stop();
 
     /** Writes the clip's pose at the current phase to a frame. @ 0x8224CFE0 */
-    bool Sample(const AnimFrame* frame) const;
+    bool Sample(const crAnimFrame* frame) const;
 
     /** The clip that is played, nullptr if it is something else. */
-    const AnimClip* GetClip() const { return m_mode == kModeClip ? m_clip : nullptr; }
+    const crAnimation* GetClip() const { return m_mode == kModeClip ? m_clip : nullptr; }
     bool HasClip() const { return GetClip() != nullptr; }
     bool IsPlaying() const { return (m_flags & kPlaying) != 0; }
 
     alignas(16) netCallback m_onStop;      // +0x10  run by Stop
     Functor0           m_onStopped;        // +0x20
     Functor0           m_onNextClip;       // +0x30
-    const AnimClip*    m_nextClip;         // +0x40  follows this one
+    const crAnimation*    m_nextClip;         // +0x40  follows this one
     union {
-        const AnimClip*    m_clip;         // +0x44
+        const crAnimation*    m_clip;         // +0x44
         crAnimPlayerGroup* m_group;        // +0x44
     };
     uint16_t           m_mode;             // +0x48
@@ -149,17 +149,17 @@ TT_ASSERT_OFFSET(crAnimPlayerGroup, m_isUpdating, 0x2D);
  * `time`, as rotation and translation. Returns false, leaving motion alone,
  * when the clip has no mover. @ 0x82248C58
  */
-bool AnimClip_GetMoverMotion(const AnimClip* clip, float time, float step, QuatPose* motion);
+bool AnimClip_GetMoverMotion(const crAnimation* clip, float time, float step, QuatPose* motion);
 
 /**
  * Samples a clip into a frame. For a clip with a mover the frame's mover dofs
  * receive the motion of the last `step` seconds, not the position. @ 0x82248AF8
  */
-bool AnimClip_SampleWithMotion(const AnimClip* clip, float time, float step, const AnimFrame* frame);
+bool AnimClip_SampleWithMotion(const crAnimation* clip, float time, float step, const crAnimFrame* frame);
 
 /**
  * Replaces a mover position, held in a rotation and a translation dof, by the
  * motion since `step` seconds earlier. Always returns true. @ 0x82248DB0
  */
-bool AnimClip_MakeMoverRelative(const AnimClip* clip, float time, float step, AnimDof* rotationDof,
-                                AnimDof* translationDof);
+bool AnimClip_MakeMoverRelative(const crAnimation* clip, float time, float step, crAnimDof* rotationDof,
+                                crAnimDof* translationDof);

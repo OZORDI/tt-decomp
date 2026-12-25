@@ -327,7 +327,7 @@ void plyrIntensityMgr::HandlePointStart() {
 
 /** The later the game in the match, the higher the intensity it starts with. */
 void plyrIntensityMgr::HandleGameStart() {
-    const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
+    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
     const gdGameData* const slots = MatchSlots();
     m_isGameOver = 0;
     m_gameNumber = score->m_games[1] + score->m_games[0] + 1;
@@ -594,7 +594,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     case msgGame::kGamePointA:
     case msgGame::kGamePointB: {
         PostEvent(msgIntensity::kGamePoint, id == msgGame::kGamePointA ? 1 : 2);
-        const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
+        const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
         const int32_t pointsToWin = MatchSlots()->m_pointsToWin;
         if (score->m_points[0] >= pointsToWin && score->m_points[1] >= pointsToWin)
             m_isShowForced = 1;
@@ -675,7 +675,7 @@ void plyrIntensityMgr::RaiseBoth(float gdCharIntensityFactors::*factor) {
 
 /** After a point: an exciting one raises the intensity of the game, a dull one lowers it. */
 void plyrIntensityMgr::UpdateGameIntensities() {
-    const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
+    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
     const gdGameData* const slots = MatchSlots();
     for (int32_t i = 0; i < 2; ++i) {
         const gdCharIntensityFactors& factors = Factors(this, i);
@@ -816,7 +816,7 @@ void plyrIntensityMgr::LoadTuning() {
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/intensity");
     char name[0x40];
     std::snprintf(name, sizeof(name), "intensity");
-    auto* const stream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, name, "tune", 0, 1));
+    auto* const stream = static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, name, "tune", 0, 1));
     // As in the original the folder stays on the stack when there is no file.
     if (!stream)
         return;
@@ -868,6 +868,6 @@ void plyrIntensityMgr::LoadTuning() {
     readFloat("PointIntensityCutsceneThresh", g_cutsceneThreshold);
     readFloat("MiniEmotePointIntensityThresh", g_miniEmoteThreshold);
 
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
     --g_assetManager.m_folderDepth;
 }

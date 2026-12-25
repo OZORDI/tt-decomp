@@ -14,8 +14,12 @@
 #include "rage/misc/rage_cm_types.hpp"
 
 class fxLightShaftTune;
+namespace rage {
 class grcTexture;
 class rmcDrawable;
+}
+using rage::grcTexture;
+using rage::rmcDrawable;
 
 /** What a lamp sees, like a camera. The name of the class is not known. */
 struct fxLightProjection {

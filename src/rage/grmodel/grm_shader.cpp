@@ -87,12 +87,12 @@ bool grmShaderBasic::Load(const char* /*pTemplateName*/, int argumentCount, char
             grcTexture* const pTexture = g_pGrcTextureFactory->Create(ppArguments[0]);
             m_pTextureVar->SetName("BaseTexture");
             SetTexture(*m_pTextureVar, pTexture);
-        } else if (fiStreamBuf* const pStream =
-                       fiStreamBuf_OpenAll(&g_assetManager, ppArguments[0], "sva", 0, 1)) {
+        } else if (fiStream* const pStream =
+                       fiStream_OpenAll(&g_assetManager, ppArguments[0], "sva", 0, 1)) {
             rage::fiAsciiTokenizer tokenizer;
             grmStartTokenizer(tokenizer, ppArguments[0], pStream);
             LoadVars(tokenizer, &m_pTextureVar);
-            fiStreamBuf_Close(pStream);
+            fiStream_Close(pStream);
         }
     }
 
@@ -106,7 +106,7 @@ bool grmShaderBasic::Load(const char* /*pTemplateName*/, int argumentCount, char
 }
 
 /** grmShaderBasic::LoadVars @ 0x820F7818 | size: 0x1F0. Only "DiffuseTex" is read. */
-bool grmShaderBasic::LoadVars(rage::fiAsciiTokenizer& tokenizer, grmShaderVar** ppVar) {
+bool grmShaderBasic::LoadVars(rage::fiBaseTokenizer& tokenizer, grmShaderVar** ppVar) {
     char name[0x80];
     while (tokenizer.GetToken(name, sizeof(name)) != 0 && strcmp(name, "}") != 0) {
         if (_stricmp(name, "DiffuseTex") == 0) {

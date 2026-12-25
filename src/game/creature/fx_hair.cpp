@@ -103,7 +103,7 @@ void fxHair::Init(const pongCreature* creature) {
     for (int i = 0; i < m_segments.GetCount(); ++i) {
         Segment* const segment = m_segments[i];
         const auto* const bone =
-            static_cast<const AnimBone*>(AnimSkeletonData_FindBone(skeleton->m_data, segment->m_boneName, 0, 0));
+            static_cast<const crBoneData*>(AnimSkeletonData_FindBone(skeleton->m_data, segment->m_boneName, 0, 0));
         if (bone == nullptr) {
             rage_DebugLog("fxHair::Init() - cannot find bone '%s'!", segment->m_boneName);  // and then fails
         }
@@ -234,13 +234,13 @@ fxHairGroup::~fxHairGroup() {
 }
 
 /** fxHairGroup::UpdatePose @ 0x820FFDC0 | size: 0x140 (was LocomotionStateAnim_FDC0_g) */
-void fxHairGroup::UpdatePose(AnimFrame* frame, AnimSkeleton* skeleton) {
+void fxHairGroup::UpdatePose(crAnimFrame* frame, AnimSkeleton* skeleton) {
     for (fxHair* hair : m_hairs) {
         hair->UpdateBones();
         AnimSkeleton_CalcLocalMatricesFrom(skeleton, hair->m_parentBone);
 
         // The bones only turn, so they keep their lengths.
-        const AnimBone* bone = hair->m_parentBone;
+        const crBoneData* bone = hair->m_parentBone;
         std::memcpy(&hair->m_parentLocalBone->m_matrix[12], bone->m_restTranslation, sizeof(bone->m_restTranslation));
         for (fxHair::Segment* segment : hair->m_segments) {
             bone = bone->m_firstChild;

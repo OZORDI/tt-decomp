@@ -39,7 +39,7 @@ extern pongTableDims* g_pTableDims;                      // @ 0x8271A304  measur
 extern void* g_pInlineCinematics;                        // @ 0x82606424
 extern postPointMgr* g_pPostPointMgr;                    // @ 0x8271A2FC
 extern gameLoop* g_pShell;                               // @ 0x825EAB30
-extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
+extern gdInputDataMgr* g_pInputDataMgr;               // @ 0x8271A31C
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
@@ -385,7 +385,7 @@ void audMsgSink::OnGameMessage(const pongMessage& message) {
             const int32_t player = message.m_id == msgGame::kReadyServeA ? 0 : 1;
             GetAnnouncer().SayBeforeServe(player, m_server != player);
             m_server = player;
-            const MatchScore* const pScore = GetAudioScore();
+            const MatchData* const pScore = GetAudioScore();
             if (pScore->IsMatchPoint()) {
                 GetAmbience().OnMatchPoint(pScore->m_points[0] > pScore->m_points[1] ? 0 : 1);
             }
@@ -602,7 +602,7 @@ void audMsgSink::OnAudioMessage(const pongMessage& message) {
             if (!(NextRandomRanged(g_prngState, 0.0f, 1.0f) <= tuning.m_boredomCalloutProbability)) {
                 break;
             }
-            const MatchScore* const pScore = GetAudioScore();
+            const MatchData* const pScore = GetAudioScore();
             if (pScore->m_points[0] + pScore->m_points[1] > 0 &&
                 NextRandomRanged(g_prngState, 0.0f, 1.0f) <= tuning.m_announcerBoredomProbability) {
                 GetAnnouncer().SayBoredom(-1);
@@ -738,7 +738,7 @@ void audMsgSink::OnSceneMessage(const pongMessage& message) {
             if (scene != 0) {
                 break;
             }
-            const MatchScore* const pScore = GetAudioScore();
+            const MatchData* const pScore = GetAudioScore();
             const int32_t points0 = pScore->m_points[0];
             const int32_t points1 = pScore->m_points[1];
             const int32_t threshold =
@@ -1061,7 +1061,7 @@ void audMsgSink::ReactToPoint() {
     }
     ambience.OnPointScored();
 
-    const MatchScore* const pScore = GetAudioScore();
+    const MatchData* const pScore = GetAudioScore();
     if (!pScore->IsGamePoint() && !pScore->IsMatchPoint()) {
         if (m_rally.m_hasHitTableEdge) {
             GetAnnouncer().SayPoint(winner);

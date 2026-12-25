@@ -8,6 +8,13 @@
 
 #include "rage/dirty_disc.hpp"
 
+namespace rage {
+class grcTexture;
+}
+using rage::grcTexture;
+
+namespace rage {
+
 /** [vtable @ 0x82035068] The names of the methods are those of RAGE. */
 class grcSetup {
 public:
@@ -57,9 +64,15 @@ public:
     ClearMode m_clearMode;                           // +0x1CC
 };
 
+}  // namespace rage
+
+using rage::grcSetup;
+
 /** Creates the textures "none" and "nonresident", which stand in for others. @ 0x821513A0 */
 void grcTextureFactory_CreateStandIns();
-extern "C" class grcTexture* g_pNonresidentTexture;    // @ 0x825EBA24
+extern "C" rage::grcTexture* g_pNonresidentTexture;    // @ 0x825EBA24
+
+namespace rage {
 
 /** Black screen for the time in which the disc cannot be read. [vtable @ 0x82034A68] */
 class grcDirtyDisc : public fiDirtyDisc {
@@ -71,3 +84,7 @@ public:
     const char* m_pAssetPath;                        // +0x04
     grcSetup    m_setup;                             // +0x08
 };
+
+}  // namespace rage
+
+using rage::grcDirtyDisc;

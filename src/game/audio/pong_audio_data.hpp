@@ -42,7 +42,7 @@ struct pongAudioPlayerView {
     rage::audVector m_rightAnklePosition;  // +0x130  of the matrix of the right ankle
 };
 
-extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchScore
+extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchData
 extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
 extern void* g_pIntensityMgr;      // @ 0x8271A308
 extern void* g_pActiveCamera;      // @ 0x8271A32C  the ActiveCamera
@@ -58,8 +58,8 @@ inline const rage::audVector& GetCreaturePosition(int player) {
     return *reinterpret_cast<const rage::audVector*>(GetAudioMatch()->GetPlayerMatrix(player) + 12);
 }
 
-inline const MatchScore* GetAudioScore() {
-    return static_cast<const MatchScore*>(g_pMatchData);
+inline const MatchData* GetAudioScore() {
+    return static_cast<const MatchData*>(g_pMatchData);
 }
 
 inline const plyrIntensityMgr* GetIntensityMgr() {

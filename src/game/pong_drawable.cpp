@@ -83,7 +83,7 @@ pongDrawable::~pongDrawable() {
 }
 
 /** pongDrawable::LoadSections @ 0x82223210 | size: 0x2E0 */
-bool pongDrawable::LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) {
+bool pongDrawable::LoadSections(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) {
     rmcTypeFileParser ownParser;
     rmcTypeFileParser& parser = pParser != nullptr ? *pParser : ownParser;
     if (registersLoaders) {
@@ -103,17 +103,17 @@ bool pongDrawable::LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFilePa
 
 /** pongDrawable::LoadEdgeSet @ 0x822234F0 | size: 0x118 */
 void pongDrawable::LoadEdgeSet(const rmcTypeFileParser::Arguments& arguments) {
-    rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    rage::fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     const int count = tokenizer.GetInt();
     m_edgeModels.Resize(count);
     for (int i = 0; i < count; ++i) {
         m_edgeModels[i] = nullptr;
         char name[128];
         tokenizer.GetToken(name, sizeof(name));
-        fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, name, "", false, true);
+        fiStream* const pStream = fiStream_OpenAll(&g_assetManager, name, "", false, true);
         if (pStream != nullptr) {
             m_edgeModels[i] = grmEdgeModel::Create(pStream, name);
-            fiStreamBuf_Close(pStream);
+            fiStream_Close(pStream);
         }
     }
 }

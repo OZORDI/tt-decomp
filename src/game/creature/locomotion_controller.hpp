@@ -179,7 +179,7 @@ struct LocomotionController {
     virtual void  GetMoverPosition(float* position) const;  // [2]  @ 0x820D3468
     /** world may be nullptr. */
     virtual void  Start(int mode, const float* world, int stance);  // [3]  @ 0x820E3FF8
-    virtual AnimClip* FindClip(const char* name);    // [4]  @ 0x820E6978
+    virtual crAnimation* FindClip(const char* name);    // [4]  @ 0x820E6978
     virtual float GetFrameTime() const;              // [5]  @ 0x820DF638
     virtual int   GetSpeedIndex() { return 0; }      // [6]
     /** Called while an alternative clip plays, with its normalised times before and after a step. */
@@ -237,8 +237,8 @@ struct LocomotionController {
 
     const LocomotionSpeedSettings& Settings() const { return m_speedSettings[m_mode]; }
 
-    AnimSkeletonData*        m_skeletonData;       // +0x04
-    AnimFrame                m_frame;              // +0x08  the pose
+    crSkeletonData*        m_skeletonData;       // +0x04
+    crAnimFrame                m_frame;              // +0x08  the pose
     rage::mfHierarchy*       m_hierarchy;          // +0x18  given to the motion clip factory
     int32_t                  m_mode;               // +0x1C  LocomotionMode
     int32_t                  m_side;               // +0x20  LocomotionSide
@@ -296,7 +296,7 @@ struct pongLocomotionController : LocomotionController {
     ~pongLocomotionController() override = default;          // [0]  @ 0x820D34F0
     bool  Update(float timeStep) override;                   // [1]  @ 0x820D37C0
     void  Start(int mode, const float* world, int stance) override;  // [3]  @ 0x820D3E40
-    AnimClip* FindClip(const char* name) override;           // [4]  @ 0x820D3FC0
+    crAnimation* FindClip(const char* name) override;           // [4]  @ 0x820D3FC0
     float GetFrameTime() const override;                     // [5]  @ 0x820D4040
     int   GetSpeedIndex() override;                          // [6]  @ 0x820D41F8
     void  OnClipAdvanced(const char* clipName, float from, float to) override;  // [7]  @ 0x820D4490
