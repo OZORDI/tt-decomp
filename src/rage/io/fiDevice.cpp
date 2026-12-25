@@ -90,6 +90,11 @@ int ComparePaths(const char* a, const char* b, uint32_t length) {
     return first - second;
 }
 
+/** The array of the mounted paths gets its memory. @ 0x822E2198 | size: 0xF8 */
+void CreateMounts() {
+    s_mounts.Create(static_cast<uint16_t>(g_maxMounts));
+}
+
 /** The index of the first mount whose path starts with `path`, or -1. */
 int FindMount(const char* path) {
     const uint32_t length = path != nullptr ? static_cast<uint32_t>(strlen(path)) : 0;
@@ -152,7 +157,7 @@ fiDevice* fiDevice::GetDevice(const char* name, bool isReadOnly) {
 /**
  * fiDevice::Mount @ 0x822E14E8 | size: 0x2C8
  *
- * The array of mounts gets its memory in 0x822E2198, the one of the devices grows in 0x822E20C0.
+ * The array of devices grows in 0x822E20C0.
  */
 bool fiDevice::Mount(const char* path, fiDevice* device, bool /*unused*/) {
     if (strcmp(path, "default") == 0) {
@@ -174,7 +179,7 @@ bool fiDevice::Mount(const char* path, fiDevice* device, bool /*unused*/) {
     }
 
     if (s_mounts.GetCapacity() == 0) {
-        s_mounts.Create(static_cast<uint16_t>(g_maxMounts));
+        CreateMounts();
     }
     const int found = FindMount(path);
     if (found == -1 && s_mounts.GetCount() == s_mounts.GetCapacity()) {

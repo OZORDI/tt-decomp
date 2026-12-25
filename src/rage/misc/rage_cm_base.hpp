@@ -31,7 +31,15 @@
 #pragma once
 
 #include "rage_cm_types.hpp"
+
+#include <cmath>
+
 namespace rage {
+
+/** a + b * s, rounded once for each number as the vector unit does it. */
+inline cmVec4 cmMulAdd(const cmVec4& a, const cmVec4& b, float s) {
+    return {std::fma(b.x, s, a.x), std::fma(b.y, s, a.y), std::fma(b.z, s, a.z), std::fma(b.w, s, a.w)};
+}
 
 class cmOperator;
 

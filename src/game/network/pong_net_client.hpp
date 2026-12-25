@@ -15,13 +15,13 @@
 #include "game/network/pong_net_ack.hpp"
 #include "game/network/pong_net_averager.hpp"
 #include "game/network/pong_net_ball_owner.hpp"
+#include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_state_machine.hpp"
 #include "rage/network/sn_connection_manager.hpp"
 
 class gmLogic;
-class PongNetMessage;
 
 /** NetworkClient — vtable @ 0x8206C3F4 */
 class NetworkClient {
@@ -58,6 +58,49 @@ public:
     /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
     uint16_t GetPing(int connection) const;
 
+    /**
+     * NetworkClient::SendMessage<HitDataMessage> @ 0x82397130 | size: 0x118
+     *
+     * Sends a message. `sequence` gets the number that the acknowledgement will have. The original has a
+     * copy for every message class; `flags` and `sequence` are parameters only of those copies that get
+     * different values. Called by LogicNetworkClient:
+     *   0x8239B6F0  StateSyncRequestMessage         0x8239BA20  MatchTimeSyncRequestMessageEx
+     *   0x8239B800  StateSyncMessage                0x8239BB30  MatchTimeSyncRequestMessage
+     *   0x8239B910  ForceMatchTimeSyncMessage       0x8239BC40  MatchTimeSyncMessage
+     * by SinglesNetworkClient and SpectatorNetworkClient:
+     *   0x82397248  ServeReadyMessage               0x82398F78  DisconnectingSinglesClientMessage
+     *   0x82397410  ServeAbortMessage               0x82399088  ServeUnlockMessage
+     *   0x823975E0  PlayerUpdateMessage             0x82399250  DataRequestFailedMessage
+     *   0x823977B8  PlayerMovementMessage           0x82399558  AcceptSpectatorMessage
+     *   0x82397988  PlayerStopMessage               0x82399668  DenySpectatorMessage
+     *   0x82397B58  ServeStartedMessage             0x82399778  MatchDataSyncResponseMessage
+     *   0x82397D28  SwingStartedMessage             0x82399888  LoadingStateRequestMessage
+     *   0x82397EF0  JunkSwingStartedMessage         0x82399A88  SpectatorBallHitMessage
+     *   0x823980B8  SignalReadyToServeMessage       0x82399B98  ScoreMessage
+     *   0x82398280  DataRequestMessage              0x82399CA8  LoadDataQueryResponse
+     *   0x82398390  RemoteServeReadyMessage         0x82399DB8  DropSpectatorConnection
+     *   0x823984A0  SkipReplayMessage               0x82399EC8  ServeFaultMessage
+     *   0x823986D0  PointDeclaredMessage            0x82399FD8  ServeLetMessage
+     *   0x82398B88  BallHitMessage                  0x8239A0E8  ExitPostGameMessage
+     *   0x82398C98  ReplayEmoteMessage              0x8239A1F8  PostPointExitMessage
+     *   0x82398E68  DataSendMessage                 0x8239A310  TwoMinuteWarningMessage
+     *   0x8239A428  EnteringReplayMessage           0x8239A540  MatchStatsMessage
+     *   0x823CE680  MatchDataSyncMessage
+     * by PongNetGameModeCoordinator:
+     *   0x823A7590  SessionTimeSyncMessage          0x823A7898  SessionTimeSyncRequestMessage
+     *   0x823A7788  ForceSessionTimeSyncMessage
+     */
+    template <class Message>
+    void SendMessage(int connection, Message& message, int flags, uint16_t* sequence = nullptr);
+    /**
+     * NetworkClient::Send<InternalMessageRelay> @ 0x823987E0 | size: 0x11C
+     *
+     * Like SendMessage, but does nothing without a connection. The other copies that are not inlined:
+     *   0x823989B8  UserRequestReplayMessage        0x82399360  LoadingStateResponseMessage
+     */
+    template <class Message>
+    void Send(int connection, Message& message, int flags, uint16_t* sequence = nullptr);
+
     rage::snConnectionManager::MessageHandler m_messageHandler;   // +0x04
     int32_t m_state = kNone;       // +0x1C
     bool    m_isHandlerRegistered = false;  // +0x20  m_messageHandler is registered
@@ -77,6 +120,20 @@ inline void NetworkClient::Reset() {
     if (m_isActive) {
         m_state = kNone;
         m_isActive = false;
+    }
+}
+
+template <class Message>
+void NetworkClient::SendMessage(int connection, Message& message, int flags, uint16_t* sequence) {
+    (void)message.GetTypeName();   // for a debug print that is not in the retail game
+    rage::netMessage buffer = pongnet::WriteMessage(message);
+    pongnet::QueueMessage(connection, buffer, flags, sequence);
+}
+
+template <class Message>
+void NetworkClient::Send(int connection, Message& message, int flags, uint16_t* sequence) {
+    if (connection != kNoConnection) {
+        SendMessage(connection, message, flags, sequence);
     }
 }
 

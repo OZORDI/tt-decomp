@@ -21,7 +21,6 @@ using namespace pongGuest;
 extern "C" float g_cm_frameRate;                                  // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern float pongMover_GetMaxSpeed(const pongMover* mover);         // @ 0x820CB4D0
 extern float pongMover_GetMaxAcceleration(const pongMover* mover);  // @ 0x820CB368
-extern float ph_GetCapsuleRadius(void* object);  // @ 0x820CB598  of a mover: the share of the target, 0 to 1
 
 float g_moverSpeedUpTime = 1.75f;  // @ 0x825C9D60  seconds; also read by the replays at 0x82284BB0
 
@@ -54,6 +53,20 @@ const vec3& GetPosition(const pongMover* mover) {
 }
 
 }  // namespace
+
+/**
+ * pongMover_GetTargetShare @ 0x820CB598 | size: 0x58 (was ph_GetCapsuleRadius)
+ *
+ * Share of the way to the target in the movement; the stick has the rest. It is
+ * 1 while the target is held or a callback steers.
+ */
+float pongMover_GetTargetShare(const pongMover* mover) {
+    constexpr uint8_t kFlagHoldsTarget  = 1 << 1;
+    constexpr uint8_t kFlagUsesCallback = 1 << 4;
+    if (mover->m_flags & (kFlagHoldsTarget | kFlagUsesCallback))
+        return 1.0f;
+    return mover->m_unk1C;
+}
 
 /**
  * pongMover_CalcVelocityTo @ 0x820CA9A0 | size: 0x1A8 (was phBoundCapsule_A9A0_g)
@@ -95,7 +108,7 @@ vec3* pongMover_GetTargetVelocity(vec3* out, pongMover* mover) {
     out->y = 0.0f;
     out->z = mover->m_inputZ;
     const vec3 position = GetPosition(mover);
-    if (ph_GetCapsuleRadius(mover) <= 0.0f)
+    if (pongMover_GetTargetShare(mover) <= 0.0f)
         return out;
 
     const float wayX = mover->m_posX - position.x;
@@ -123,7 +136,7 @@ vec3* pongMover_GetTargetVelocity(vec3* out, pongMover* mover) {
  */
 vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover) {
     out->x = out->y = out->z = 0.0f;
-    if (!(ph_GetCapsuleRadius(mover) > 0.0f))
+    if (!(pongMover_GetTargetShare(mover) > 0.0f))
         return out;
 
     const vec3 position = GetPosition(mover);
