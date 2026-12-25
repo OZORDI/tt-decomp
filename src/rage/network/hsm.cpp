@@ -2,13 +2,12 @@
  * hsm.cpp — hierarchical state machine
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/hsm.hpp"
 
 #include "rage/rage_string.h"
 
 #include <cstring>
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 

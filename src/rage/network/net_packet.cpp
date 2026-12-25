@@ -2,13 +2,12 @@
  * net_packet.cpp — what the consoles send each other over UDP
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/net_packet.hpp"
 
 #include <cstring>
 
 #include "rage/network/net_compression.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 

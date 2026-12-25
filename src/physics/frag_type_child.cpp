@@ -8,14 +8,14 @@
 #include "ph_heap.hpp"
 #include "ph_resource.hpp"
 #include "ph_tokenizer.hpp"
+#include "rage/debug_log.h"
 #include "rage/par_manager.hpp"
+#include "rage/rage_allocator.h"
 
 #include <initializer_list>
 #include <new>
 
-extern void  rage_free(void* ptr);       // @ 0x820C00C0
 extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
-extern "C" void rage_DebugLog(const char* format, ...);
 void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused2,  // @ 0x8214B8D8
                                 unsigned int unused3);
 

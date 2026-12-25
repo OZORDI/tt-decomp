@@ -27,10 +27,10 @@ struct msgEvent : xmlDataNode {
 class msgEventHandler : public xmlDataNode, public pongMessageSink {
 public:
     ~msgEventHandler() override;                        // [0]  @ 0x8225EB50
-    void PostLoadChildren() override;                   // [3]  @ 0x8225ED50 (was OnChildrenLoaded)
+    void PostLoadChildren() override;                   // [3]  @ 0x8225ED50
     bool IsType(uint32_t typeId) const override;        // [20] @ 0x8225ED08
     void RegisterFields() override {}                   // [21] empty in the original
-    const char* GetTypeName() const override;           // [22] @ 0x8225EC58 (was GetKey)
+    const char* GetTypeName() const override;           // [22] @ 0x8225EC58
 
     void Process(const pongMessage* message) override;  // sink [1] @ 0x8225EBD0
 

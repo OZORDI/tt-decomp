@@ -11,8 +11,7 @@
 
 #include "ph_heap.hpp"
 #include "ph_world.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0
+#include "rage/debug_log.h"
 
 namespace rage {
 
@@ -128,7 +127,7 @@ void phLevelNew::Init() {
             phLevelNode& node = nodes[i];
             node.m_largestRadius = 0.0f;
             node.m_stateFlags = 0;
-            node.m_unk05 = 0;
+            node.m_reservedAfterStateFlags = 0;
             for (uint16_t& child : node.m_children) {
                 child = kNoLevelIndex;
             }

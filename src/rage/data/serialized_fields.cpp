@@ -19,7 +19,7 @@
 #include <cstdint>
 
 extern "C" {
-extern "C" void* rage_Alloc(uint32_t byteCount);      // @ 0x820DEC88 (was xe_EC88) — operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);      // @ 0x820DEC88 — operator new
 }
 
 SerializedFieldArray g_serializedFields;  // @ 0x82618550

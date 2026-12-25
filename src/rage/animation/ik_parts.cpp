@@ -7,10 +7,9 @@
 
 #include "physics/ph_heap.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 
 #include <math.h>
-
-extern "C" void rage_DebugLog(const char* format, ...);  // debug print, empty in this build @ 0x8240E6D0
 
 namespace rage {
 

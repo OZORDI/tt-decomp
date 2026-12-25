@@ -10,6 +10,7 @@
 #include <cstdio>
 
 #include "crt/crt_internal.h"
+#include "rage/debug_log.h"
 #include "rage/sys_mem_simple_allocator.h"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/match_score.hpp"
@@ -29,7 +30,6 @@
 #include "xam/xapi.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);                // @ 0x8240E6D0, empty in the shipped game
 int rage_main_stub(void* argumentCount, void* arguments);   // @ 0x82186970
 }
 

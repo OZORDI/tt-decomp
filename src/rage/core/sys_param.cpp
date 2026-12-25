@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 
 #include <cstdint>
@@ -12,7 +13,6 @@
 extern "C" {
 const char* _get_xex_cmdline(void);                         // null if there is none @ 0x8242BFB0
 int rage_stricmp(const char* first, const char* second);    // '=' ends a name, a final 's' does not count @ 0x82186358
-extern "C" void rage_DebugLog(const char* format, ...);                // empty in this build @ 0x8240E6D0
 }
 
 sysParam* sysParam::s_first = nullptr;    // @ 0x825EBCF4

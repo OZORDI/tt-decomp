@@ -6,12 +6,12 @@
 #include "registered_playback.hpp"
 
 #include "anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/time_manager.hpp"
 
 #include <algorithm>
 #include <cmath>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused1,
                                        unsigned int unused2);  // @ 0x8214B8D8
 

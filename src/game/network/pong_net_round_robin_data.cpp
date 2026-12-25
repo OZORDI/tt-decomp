@@ -4,12 +4,12 @@
  */
 #include "game/network/pong_net_round_robin_data.hpp"
 
+#include "rage/debug_log.h"
+
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
 #include <new>
-
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 // ── Match ───────────────────────────────────────────────────────────────────
 

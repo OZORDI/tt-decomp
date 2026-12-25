@@ -8,11 +8,11 @@
 
 #include "cv_curve.hpp"
 
+#include "rage/rage_allocator.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-
-extern "C" void rage_free(void* block);  // @ 0x820C00C0
 
 extern float g_blendCurveOffset;  // @ 0x825C8078  0.01 once initialised
 

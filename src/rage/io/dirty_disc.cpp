@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/dirty_disc.hpp"
 
 #include <cstdint>
@@ -10,8 +11,6 @@
 #include "rage/sys_thread.h"
 #include "xam/xam_utils.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // empty in this build @ 0x8240E6D0
 
 fiDirtyDisc* g_dirtyDisc;           // @ 0x82606604
 

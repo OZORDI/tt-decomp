@@ -226,7 +226,7 @@ struct Sound {
     void SetChannelVolumes(ChannelVolumes* volumes);     // @ 0x82453F28
     bool UsesWaveBank(const WaveBank* bank);             // @ 0x82453D70
     bool IsAnyWaveBusy();                               // @ 0x82453F68
-    void SetNotifyOnLoop(int32_t argument);                  // @ 0x824542D0 (was FirstPlayEventSlot24)
+    void SetNotifyOnLoop(int32_t argument);                  // @ 0x824542D0
     int32_t GetEndTimeTracked();                         // @ 0x82454B78
     int32_t GetEndTimeSimple();                          // @ 0x82455A60
 
@@ -246,8 +246,8 @@ struct Sound {
     void CancelEvent(ScheduledEvent* event);             // @ 0x82453C80
     bool     LoopsForever();                             // @ 0x82454158
     bool     IsLooping();                                // @ 0x824541C0
-    int32_t  GetTimeToLoopEnd();                         // @ 0x82454228 (was GetLoopEndTime)
-    bool     PlaysEventType3();                  // @ 0x82454B38
+    int32_t  GetTimeToLoopEnd();                         // @ 0x82454228
+    bool     PlaysWaveVariation();                  // @ 0x82454B38
     ScheduledMarker* FindUpcomingMarker(bool takeFirst, uint32_t minMarker,
                                         uint32_t maxMarker);  // @ 0x82454BE0
     TrackData* GetTrackData(uint8_t index);              // @ 0x82455708
@@ -482,7 +482,7 @@ enum LeaveMode : uint32_t {
     kLeaveAtMarker     = 1,  // the first one in range
     kLeaveAtRandomMarker = 2,
     kLeaveAtSoundEnd   = 3,
-    kLeaveAtSoundEnd4  = 4,  // like 3, but a sound that loops forever is left at once
+    kLeaveAtSoundEndIfFinite = 4,  // like 3, but a sound that loops forever is left at once
 };
 
 struct TransitionCue : Cue {

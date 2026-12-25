@@ -6,12 +6,12 @@
 #include "console_banner.hpp"
 
 #include "graphics/grc_texture_xenon.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Part of the libraries of the console: locks the texture and passes its memory to the system. */
-extern "C" uint32_t ActivateCustomBanner(D3DResource* texture, uint32_t flags);  // @ 0x82567100 (was Refresh_7100_w)
+extern "C" uint32_t ActivateCustomBanner(D3DResource* texture, uint32_t flags);  // @ 0x82567100
 
-/** ConsoleBanner::Clear @ 0x8230A318 | size: 0x84 (was atSingleton_A318_h) */
+/** ConsoleBanner::Clear @ 0x8230A318 | size: 0x84 */
 void ConsoleBanner::Clear() {
     for (int i = 0; i < m_count; ++i) {
         m_pTextures[i]->Release();
@@ -21,7 +21,7 @@ void ConsoleBanner::Clear() {
 }
 
 /**
- * ConsoleBanner::Load @ 0x8230A3A0 | size: 0x144 (was cmOperatorCtor_A3A0_w)
+ * ConsoleBanner::Load @ 0x8230A3A0 | size: 0x144
  *
  * The original has a name and a flag as parameters. The compiler gave it the name "HUD" of the only caller, and it
  * does not use the flag.

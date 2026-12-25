@@ -6,12 +6,12 @@
 #include "rage/animation/anim_player.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/at_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <cstring>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0
 /**
  * A map with texts as its keys. Nothing in the game fills it; at the end of the program it is destroyed @ 0x8224D458.
  * The type of the values and the name are a guess: the code only shows 4 bytes that are not freed.

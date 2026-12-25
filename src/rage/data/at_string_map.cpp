@@ -7,11 +7,10 @@
 
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern void* g_threadpool_head;    // @ 0x825EBCBC  an atListedStringMap, the first in the list
 
@@ -238,14 +237,14 @@ void atStringMap::Rehash(int bucketCount) {
     delete[] oldBuckets;
 }
 
-/** atListedStringMap::Create @ 0x821764E0 | size: 0xF8 (was game_64E0) */
+/** atListedStringMap::Create @ 0x821764E0 | size: 0xF8 */
 atListedStringMap* atListedStringMap::Create(int bucketCount, int /*poolSize*/, int /*maxKeyLength*/,
                                              bool usesCurrentHeap) {
     AlternateAllocatorScope alternateAllocator(!usesCurrentHeap);
     return new atListedStringMap(bucketCount, usesCurrentHeap);
 }
 
-/** atListedStringMap::Destroy @ 0x820C88D8 | size: 0x80 (was rage_88D8) */
+/** atListedStringMap::Destroy @ 0x820C88D8 | size: 0x80 */
 void atListedStringMap::Destroy(atListedStringMap* map) {
     auto** link = reinterpret_cast<atListedStringMap**>(&g_threadpool_head);
     while (*link != nullptr && *link != map) {

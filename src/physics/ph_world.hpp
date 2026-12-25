@@ -28,19 +28,18 @@ struct phImpact {
     uint32_t m_kind;              // +0x00 — what m_element means
     int32_t  m_element[2];        // +0x04 — polygon, edge or material part
     int32_t  m_part[2];           // +0x0C — part of a composite bound
-    uint8_t  m_pad14[0x0C];
+    uint8_t  m_paddingAfterPart[0x0C];
     phVec4   m_position[2];       // +0x20 — contact point on A and on B
     phVec4   m_normal;            // +0x40
     float    m_depth;             // +0x50
     float    m_friction;          // +0x54
     float    m_restitution;       // +0x58
     uint8_t  m_isContact;         // +0x5C — left to the contact solver, or a duplicate of another impact
-    uint8_t  _pad5D[3];
     phVec4   m_impulse;           // +0x60 — on A; a force if m_isContact is set
     phVec4   m_push[2];           // +0x70 — separates the objects
     phVec4   m_relativeVelocity;  // +0x90
     uint32_t m_pInst[2];          // +0xA0 — phInst*, 32-bit addresses
-    uint8_t  m_padA8[0x08];
+    uint8_t  m_paddingAfterInst[0x08];
 };
 PH_CHECK_OFFSET(phImpact, m_position, 0x20);
 PH_CHECK_OFFSET(phImpact, m_impulse, 0x60);
@@ -50,10 +49,10 @@ struct phImpactList {
     int32_t  m_count;             // +0x0000
     int32_t  m_firstOfPair;       // +0x0004 — first impact of the parts that are being tested
     uint8_t  m_isMoving;          // +0x0008 — false if both objects are nearly still
-    uint8_t  _pad0009[7];
+    uint8_t  m_paddingAfterIsMoving[7];
     phImpact m_impacts[96];       // +0x0010
     uint32_t m_pMatrix[2];        // +0x4210
-    uint8_t  m_pad4218[8];
+    uint8_t  m_paddingAfterMatrix[8];
     phMat44  m_lastMatrix[2];     // +0x4220
     uint32_t m_pBound[2];         // +0x42A0
     uint32_t m_pCollider[2];      // +0x42A8 — 0 without one
@@ -141,7 +140,6 @@ struct phSimulator {
     uint32_t  m_pContacts;        // +0x08 — phContactGroups
     uint8_t   m_checksSleep;      // +0x0C — enables the first pass of PreUpdate
     uint8_t   m_skipsPreUpdate;   // +0x0D — cleared by FindCollisions
-    uint8_t   _pad0E[2];
     int32_t   m_maxColliders;     // +0x10
     int32_t   m_colliderCount;    // +0x14
     uint32_t  m_pColliders;       // +0x18 — phCollider[m_maxColliders]
@@ -179,7 +177,7 @@ struct phSimulator {
     phInstBehavior* FindEntry(uint32_t levelIndex) const;              // @ 0x822C1C60
     void  AddEntry(phInstBehavior* entry) { phGuestPtr<uint32_t>(m_pEntries)[m_entryCount++] = phGuestAddress(entry); }
     bool  IsRefused(uint32_t levelIndex) const;                        // inlined
-    phCollider* Activate(uint16_t levelIndex, uint32_t unused, uint32_t hitContext, uint32_t unk1, uint32_t unk2);  // @ 0x822C4980
+    phCollider* Activate(uint16_t levelIndex, uint32_t unused, uint32_t hitContext, uint32_t impact, uint32_t contact);  // @ 0x822C4980
     phCollider* HitInstance(void* hitContext, phInst* instance);       // @ 0x822C3B80
     void  Deactivate(uint32_t levelIndex);                             // @ 0x822C4B60
     bool  TestInactive(uint16_t levelIndex);                           // @ 0x822C1B98

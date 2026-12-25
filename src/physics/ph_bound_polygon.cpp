@@ -5,8 +5,7 @@
 
 #include "ph_bound_layout.hpp"
 #include "ph_segment_tests.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);
+#include "rage/debug_log.h"
 
 /**
  * phPolygon_ComputeNormalAndArea @ 0x8221FE48 | size: 0x278
