@@ -30,6 +30,10 @@
 #include "game/pong_draw_bucket.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/gm_logic.hpp"
+#include "rage/math/cross_product.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/normalize.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/rage_allocator.h"
 
 #include <algorithm>
@@ -74,10 +78,6 @@ pongBallInstance* BallInstance() {
 
 bool IsReplayPlaying() {
     return g_pReplayMgr->m_state == gdReplayMgr::kPlaying;
-}
-
-vec3 Cross(const vec3& a, const vec3& b) {
-    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f };
 }
 
 void SetSoundPosition(rage::audControl3d& control, const vec3& position) {
@@ -309,11 +309,11 @@ void gmBallNode::Update() {
     }
 
     auto* instance = GuestPtr<pongBallInstance>(m_pInstance);
-    const float perSecond = 1.0f / g_cm_frameTime;
+    const float perSecond = rage::RefinedReciprocal(g_cm_frameTime);
     const vec3& now  = instance->Position();
     const vec3& last = m_lastMatrix[3];
     m_velocity = { (now.x - last.x) * perSecond, (now.y - last.y) * perSecond,
-                   (now.z - last.z) * perSecond, (now.w - last.w) * perSecond };
+                   (now.z - last.z) * perSecond, (now.w - last.w) * rage::RefinedReciprocalFourthLane(g_cm_frameTime) };
     for (int row = 0; row < 3; ++row)
         m_lastMatrix[row] = instance->Rows()[row];
     m_lastMatrix[3] = instance->Position();
@@ -332,13 +332,14 @@ void gmBallNode::Update() {
         static const phMat44 kIdentity = { { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
                                              { 0.0f, 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } } };
         alignas(16) phMat44 way = ball != nullptr ? ball->m_matrix : kIdentity;
-        const vec3 forward = NormalizeOrZero(
-            { after.x - before.x, after.y - before.y, after.z - before.z, 0.0f });
-        const vec3 side = NormalizeOrZero(Cross({ 0.0f, 1.0f, 0.0f, 0.0f }, forward));
-        const vec3 down = NormalizeOrZero(Cross(side, forward));
-        way.row[0] = { side.x, side.y, side.z, 0.0f };
-        way.row[1] = { down.x, down.y, down.z, 0.0f };
-        way.row[2] = { forward.x, forward.y, forward.z, 0.0f };
+        const vec3 kUp = { 0.0f, 1.0f, 0.0f, 0.0f };
+        const vec3 forward = rage::NormalizeAsVectorUnit(
+            vec3{ after.x - before.x, after.y - before.y, after.z - before.z, after.w - before.w });
+        const vec3 side = rage::NormalizeAsVectorUnit(rage::CrossProduct(kUp, forward));
+        const vec3 down = rage::NormalizeAsVectorUnit(rage::CrossProduct(side, forward));
+        way.row[0] = { side.x, side.y, side.z, side.w };
+        way.row[1] = { down.x, down.y, down.z, down.w };
+        way.row[2] = { forward.x, forward.y, forward.z, forward.w };
 
         if (m_pTrails[0] != 0) {
             alignas(16) phVec4 left  = {};
@@ -515,12 +516,12 @@ void gmBallNode::SpinMatrix(float time, const vec3* angularVelocity, vec3* matri
     const float scale = m_visualSpinScale * time;
     const vec3  turn  = { angularVelocity->x * scale, angularVelocity->y * scale,
                           angularVelocity->z * scale, angularVelocity->w * scale };
-    const float squared = turn.x * turn.x + turn.y * turn.y + turn.z * turn.z;
+    const float squared = rage::DotProduct3(turn, turn);
     if (!(squared > 1.1754944e-38f))
         return;
     const float angle   = sqrtf(squared);
-    const float inverse = 1.0f / angle;
-    alignas(16) const vec3 axis = { turn.x * inverse, turn.y * inverse, turn.z * inverse, turn.w * inverse };
+    const float inverse = rage::RefinedReciprocal(angle);
+    alignas(16) const vec3 axis = { turn.x * inverse, turn.y * inverse, turn.z * inverse, turn.w * rage::RefinedReciprocalFourthLane(angle) };
     alignas(16) phMat44 rotation;
     Matrix_FromUnitAxisAngle(&rotation, &axis.x, angle);
     Matrix_MultiplyColumns(AsMatrix(matrix), &rotation);

@@ -42,6 +42,23 @@ struct pongShadowBounds {
 /** A light and how it sees what casts the shadow. */
 struct pongShadowCaster {
     pongShadowCaster();                      // @ 0x82144180
+    pongShadowCaster(const pongShadowCaster&) = default;
+    /** Member by member, so the padding keeps its bytes. */
+    pongShadowCaster& operator=(const pongShadowCaster& other) {
+        m_bEnabled = other.m_bEnabled;
+        m_camera = other.m_camera;
+        m_composite = other.m_composite;
+        m_color = other.m_color;
+        m_reservedAfterColor = other.m_reservedAfterColor;
+        m_reservedBeforeNearClip = other.m_reservedBeforeNearClip;
+        m_nearClip = other.m_nearClip;
+        m_farClip = other.m_farClip;
+        m_fieldOfView = other.m_fieldOfView;
+        m_aspectRatio = other.m_aspectRatio;
+        m_depthBias = other.m_depthBias;
+        m_set = other.m_set;
+        return *this;
+    }
 
     bool             m_bEnabled;             // +0x00
     rage::cmMatrix34 m_camera;               // +0x10  position of the light; it looks along -z
