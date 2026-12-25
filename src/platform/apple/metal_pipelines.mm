@@ -33,7 +33,7 @@ namespace metal {
 
 namespace {
 
-constexpr int kLibraryVersion = 2;    // VERSION in tools/assets/shader_library.py
+constexpr int kLibraryVersion = 3;    // VERSION in tools/assets/shader_library.py
 
 // Function constant 0 of the game's shaders
 constexpr uint32_t kAlphaTest = 1 << 1;

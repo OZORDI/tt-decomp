@@ -29,7 +29,7 @@ TARGETS = {
     "ios": ("iphoneos", "air64-apple-ios17.0"),
     "simulator": ("iphonesimulator", "air64-apple-ios17.0-simulator"),
 }
-VERSION = 2    # the program refuses a library with another one: kLibraryVersion in src/platform/apple/metal_pipelines.mm
+VERSION = 3    # the program refuses a library with another one: kLibraryVersion in src/platform/apple/metal_pipelines.mm
 MARK = f"kernel void shader_library_version_{VERSION}() {{}}\n"
 MODULES = (ROOT / "build_xenos/metal_modules").resolve()    # not in the user's cache; the compiler refuses it under another path
 PIXEL, VERTEX = 0x102A0E00, 0x102A0E01
