@@ -44,17 +44,23 @@ void rmPtxParticle::Link(rmPtxParticle& particle, rmPtxParticle* pParticles) {
     m_next = number;
 }
 
-/** rmPtxPool::Init @ 0x8242B620 | size: 0x140 (was xe_B620). Puts all but the first two particles in the list. */
-void rmPtxPool::Init() {
-    m_pParticles = static_cast<rmPtxParticle*>(::operator new[](kParticleCount * sizeof(rmPtxParticle)));
-    for (int i = 0; i < kParticleCount; ++i) {
-        m_pParticles[i].m_next = rmPtxParticle::kNone;
-        m_pParticles[i].m_previous = rmPtxParticle::kNone;
+/**
+ * rmPtxPool::Init @ 0x8242B620 | size: 0x140 (was xe_B620)
+ * Puts all but the first two particles in the list. It works on the pool of all systems, not on `this`, which is the
+ * same one.
+ */
+void rmPtxPool::Init(int particleCount) {
+    rmPtxPool& pool = *g_pRmPtxPool;
+    const int count = particleCount + 2;
+    pool.m_pParticles = static_cast<rmPtxParticle*>(::operator new[](count * sizeof(rmPtxParticle)));
+    for (int i = 0; i < count; ++i) {
+        pool.m_pParticles[i].m_next = rmPtxParticle::kNone;
+        pool.m_pParticles[i].m_previous = rmPtxParticle::kNone;
     }
-    m_pUnused = &m_pParticles[0];
-    m_pFirst = &m_pParticles[1];
-    for (int i = kParticleCount - 1; i > 1; --i) {
-        m_pUnused->Link(m_pParticles[i], m_pParticles);
+    pool.m_pUnused = &pool.m_pParticles[0];
+    pool.m_pFirst = &pool.m_pParticles[1];
+    for (int i = count - 1; i > 1; --i) {
+        pool.m_pUnused->Link(pool.m_pParticles[i], pool.m_pParticles);
     }
 }
 
@@ -74,7 +80,7 @@ void rmPtxSystem::AttachToPool() {
     ++g_rmPtxSystemCount;
     if (g_pRmPtxPool == nullptr) {
         g_pRmPtxPool = new rmPtxPool;
-        g_pRmPtxPool->Init();
+        g_pRmPtxPool->Init(rmPtxPool::kParticleCount);
     }
     m_pPool = g_pRmPtxPool;
     rmPtxParticle& head = m_pPool->m_pParticles[g_rmPtxSystemCount];

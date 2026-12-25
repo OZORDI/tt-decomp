@@ -75,13 +75,14 @@ static_assert(sizeof(rmPtxParticle) == 0x30, "rmPtxParticle");
 
 /** All particles. The heads of the lists are particles too. */
 struct rmPtxPool {
-    static constexpr int kParticleCount = 5002;
+    static constexpr int kParticleCount = 5000;
 
     rmPtxParticle* m_pParticles = nullptr;     // +0x00
     rmPtxParticle* m_pUnused = nullptr;        // +0x04  head of the list of those that no system has
     rmPtxParticle* m_pFirst = nullptr;         // +0x08
 
-    void Init();                                                                // @ 0x8242B620
+    /** Two more are made for the heads of the two lists. @ 0x8242B620 */
+    void Init(int particleCount);
     rmPtxParticle* Get(uint16_t number) const {
         return number != rmPtxParticle::kNone ? &m_pParticles[number] : nullptr;
     }
