@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "rage/at_array.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/rage_allocator.h"
 
@@ -19,7 +20,7 @@ struct mshBounds;
 struct mshMesh;
 
 /** [vtable @ 0x8202F3B4] */
-class grmModel {
+class grmModel : public rage::datBase {
 public:
     grmModel()
         : m_pGeometries(nullptr), m_pSpheres(nullptr), m_pShaderIndices(nullptr), m_boneCount(0), m_flags(0),

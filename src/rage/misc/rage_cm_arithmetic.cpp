@@ -214,7 +214,8 @@ void cmAbs::EvaluateFloat(float* pOut) {
 
 /** cmAbs::EvaluateInteger @ 0x8227B718 */
 void cmAbs::EvaluateInteger(int32_t* pOut) {
-    *pOut = std::abs(m_aPorts[0].GetInt());
+    const int32_t value = m_aPorts[0].GetInt();
+    *pOut = value < 0 ? -value : value;
 }
 
 /** cmSign::EvaluateFloat @ 0x8227B7D8 */
@@ -325,7 +326,7 @@ void cmLerp::EvaluateVector(cmVec4* pOut) {
     } else {
         const cmVec4 to = m_aPorts[2].GetVector();
         const cmVec4 from = m_aPorts[1].GetVector();
-        *pOut = from + (to - from) * weight;
+        *pOut = cmMulAdd(from, to - from, weight);
     }
 }
 
@@ -339,7 +340,7 @@ void cmLerp::EvaluateFloat(float* pOut) {
     } else {
         const float to = m_aPorts[2].GetFloat();
         const float from = m_aPorts[1].GetFloat();
-        *pOut = from + (to - from) * weight;
+        *pOut = std::fma(to - from, weight, from);
     }
 }
 
@@ -353,7 +354,7 @@ void cmLerp::EvaluateInteger(int32_t* pOut) {
     } else {
         const int32_t to = m_aPorts[2].GetInt();
         const int32_t from = m_aPorts[1].GetInt();
-        *pOut = static_cast<int32_t>(static_cast<float>(from) + static_cast<float>(to - from) * weight);
+        *pOut = static_cast<int32_t>(std::fma(static_cast<float>(to - from), weight, static_cast<float>(from)));
     }
 }
 
@@ -367,7 +368,7 @@ void cmAngleLerp::EvaluateFloat(float* pOut) {
     } else {
         const float to = m_aPorts[2].GetFloat();
         const float from = m_aPorts[1].GetFloat();
-        *pOut = Angle_Wrap(from + Angle_Wrap(to - from) * weight);
+        *pOut = Angle_Wrap(std::fma(Angle_Wrap(to - from), weight, from));
     }
 }
 

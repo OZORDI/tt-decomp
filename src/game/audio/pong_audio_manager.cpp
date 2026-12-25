@@ -35,7 +35,7 @@ pongAudioManager::pongAudioManager(bool isEnabled) : audControlMgr(isEnabled) {}
 /** pongAudioManager::Init @ 0x821B3F18 | size: 0x72C */
 void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
     constexpr int32_t kPacketSize = 0x10000;
-    constexpr uint32_t kNumBankBuckets = 101;
+    constexpr uint16_t kNumBankBuckets = 101;
     constexpr int32_t kNum2dControls = 15;
     constexpr int32_t kNum3dControls = 25;
     constexpr uint32_t kReverbVolume = static_cast<uint32_t>(-5000);
@@ -44,7 +44,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
     snprintf(aSettingsPath, sizeof(aSettingsPath), "audio/TDFiles/PONG.xgs");
     Init(kPacketSize, aSettingsPath, pSampleHeap, nullptr);
     rage::g_pAudBankMgr->m_unk10 = kNumBankBuckets;
-    rage::g_pAudBankMgr->m_banks.Reserve(kNumBankBuckets);
+    rage::g_pAudBankMgr->m_banks.Rehash(kNumBankBuckets);
 
     m_pMusicGroup = pongControlGroup::Create(true, "Music", kPongGroupMusic, kPongVolumeMusic);
     m_pAmbienceGroup = pongControlGroup::Create(true, "AMB", kPongGroupAmbience, kPongVolumeCrowd);
@@ -233,7 +233,8 @@ void pongAudioManager::PrepareMatch() {
 
 /** Loads a bank that has been added before. Inlined in the original. */
 static rage::audBank* LoadAddedBank(const char* pName, int32_t streamBuffer) {
-    rage::audBank* const pBank = rage::g_pAudBankMgr->m_banks.Find(pName);
+    rage::audBank** const ppBank = rage::g_pAudBankMgr->m_banks.Find(pName);
+    rage::audBank* const pBank = ppBank ? *ppBank : nullptr;
     if (pBank) {
         pBank->LoadBank(true, 0, streamBuffer);
     }
