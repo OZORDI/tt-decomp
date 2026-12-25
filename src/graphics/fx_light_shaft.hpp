@@ -56,8 +56,8 @@ public:
     fxLightShaft*       m_pShafts;              // +0x68  array
     int32_t             m_shaftCount;           // +0x6C  of the level
     int32_t             m_maxShaftCount;        // +0x70  size of the array
-    grcTexture*         m_pUnk74;               // +0x74
-    grcTexture*         m_pUnk78;               // +0x78
+    grcTexture*         m_pReservedTexture;     // +0x74  always null
+    grcTexture*         m_pSecondReservedTexture;  // +0x78  always null
 
 private:
     void LoadTune(XmlTree* pTree, const char* pLevelName);      // @ 0x8237A168

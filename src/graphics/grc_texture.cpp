@@ -27,9 +27,9 @@ namespace rage { extern bool g_bTextureEndianDirty; }         // @ 0x82606562  w
 // ── grcTexture ───────────────────────────────────────────────────────────────────────────────────
 
 /** grcTexture::GetLodBias @ 0x82151250 | size: 0x18 */
-void grcTexture::GetLodBias(float& bias, int& unk) const {
+void grcTexture::GetLodBias(float& bias, int& reserved) const {
     bias = 0.0f;
-    unk = 0;
+    reserved = 0;
 }
 
 static void DeclareField(grcStructDeclaration& declaration, uint32_t offset, uint32_t size) {
@@ -151,9 +151,9 @@ void grcTextureReferenceBase::SetLodBias(float bias) {
 }
 
 /** grcTextureReferenceBase::GetLodBias @ 0x8215DA58 | size: 0x64 */
-void grcTextureReferenceBase::GetLodBias(float& bias, int& unk) const {
+void grcTextureReferenceBase::GetLodBias(float& bias, int& reserved) const {
     if (const grcTexture* pTexture = GetReference()) {
-        pTexture->GetLodBias(bias, unk);
+        pTexture->GetLodBias(bias, reserved);
     }
 }
 

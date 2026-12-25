@@ -120,7 +120,7 @@ public:
     virtual int  GetFilter() const = 0;                           // [15]
     virtual void SetFilter(int filter) {}                         // [16]
     virtual void SetLodBias(float bias) {}                        // [17]
-    virtual void GetLodBias(float& bias, int& unk) const;         // [18]
+    virtual void GetLodBias(float& bias, int& reserved) const;         // [18]
     virtual void OnReservedAfterLodBias() {}                      // [19] no caller found, purpose unknown
     virtual D3DResource* GetTexturePtr() = 0;                     // [20]  also notes that it was used this frame
     virtual bool LockRect(int layer, int mipLevel, grcTextureLock& lock) { return false; }  // [21]
@@ -167,7 +167,7 @@ public:
     int  GetFilter() const override;                                                  // [15] @ 0x8215D998
     void SetFilter(int filter) override;                                              // [16] @ 0x8215D940
     void SetLodBias(float bias) override;                                             // [17] @ 0x8215D9F0
-    void GetLodBias(float& bias, int& unk) const override;                            // [18] @ 0x8215DA58
+    void GetLodBias(float& bias, int& reserved) const override;                            // [18] @ 0x8215DA58
     D3DResource* GetTexturePtr() override;                                            // [20] @ 0x8215D510
     bool LockRect(int layer, int mipLevel, grcTextureLock& lock) override;            // [21] @ 0x8215D458
     void UnlockRect(const grcTextureLock& lock) override;                             // [22] @ 0x8215D4B8

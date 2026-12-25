@@ -41,19 +41,19 @@ public:
     float     m_drawTime;                            // +0x24
     float     m_frameTime;                           // +0x28
     float     m_gpuTime;                             // +0x2C  always 0
-    bool      m_unk30 = false;                       // +0x30
-    bool      m_unk31;                               // +0x31
-    bool      m_unk32 = false;                       // +0x32
-    bool      m_unk33 = false;                       // +0x33
-    int32_t   m_unk34 = 1;                           // +0x34
-    int32_t   m_unk38 = 0;                           // +0x38
+    bool      m_reservedFlag = false;                // +0x30  written only by the constructor, purpose unknown
+    bool      m_secondReservedFlag;                  // +0x31  not used, purpose unknown
+    bool      m_thirdReservedFlag = false;           // +0x32  written only by the constructor, purpose unknown
+    bool      m_fourthReservedFlag = false;          // +0x33  written only by the constructor, purpose unknown
+    int32_t   m_reservedNumber = 1;                  // +0x34  written only by the constructor, purpose unknown
+    int32_t   m_secondReservedNumber = 0;            // +0x38  written only by the constructor, purpose unknown
     char      m_screenshotName[0x100];               // +0x3C  "c:/Screenshot"
     bool      m_bShowsTimes;                         // +0x13C  "frametime"
-    float     m_unk140 = 0.0f;                       // +0x140
-    float     m_unk144 = 0.0f;                       // +0x144
-    float     m_unk148 = 0.0f;                       // +0x148
-    char      m_unk14C[0x40];                        // +0x14C  "Unknown"
-    char      m_unk18C[0x40];                        // +0x18C  "Unknown"
+    float     m_reservedValue = 0.0f;                // +0x140  written only by the constructor, purpose unknown
+    float     m_secondReservedValue = 0.0f;          // +0x144  written only by the constructor, purpose unknown
+    float     m_thirdReservedValue = 0.0f;           // +0x148  written only by the constructor, purpose unknown
+    char      m_reservedText[0x40];                  // +0x14C  "Unknown"  written only by the constructor, purpose unknown
+    char      m_secondReservedText[0x40];            // +0x18C  "Unknown"  written only by the constructor, purpose unknown
     ClearMode m_clearMode;                           // +0x1CC
 };
 

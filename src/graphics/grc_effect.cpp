@@ -149,8 +149,8 @@ FXLHANDLE grcEffect::LookupTechnique(const char* pName, bool isRequired) const {
 }
 
 /** grcEffect::GetVarDesc @ 0x8215A3D0 | size: 0x1F8 — describes an array by its first element. */
-void grcEffect::GetVarDesc(FXLHANDLE var, const char*& pName, uint32_t& type, uint32_t& unk, bool& isGlobal,
-                           int32_t* pUnk1) const {
+void grcEffect::GetVarDesc(FXLHANDLE var, const char*& pName, uint32_t& type, uint32_t& annotationCount, bool& isGlobal,
+                           int32_t* pReserved) const {
     FXLPARAMETER_DESC desc;
     FXLEffect_GetParameterDesc(m_pEffect, var, &desc);
     if (desc.m_type == FXLPARAMETER_DESC::kContainer) {
@@ -158,8 +158,8 @@ void grcEffect::GetVarDesc(FXLHANDLE var, const char*& pName, uint32_t& type, ui
     }
 
     pName = desc.m_pName;
-    if (pUnk1 != nullptr) {
-        *pUnk1 = 0;
+    if (pReserved != nullptr) {
+        *pReserved = 0;
     }
     type = kNone;
     switch (desc.m_type) {
@@ -186,7 +186,7 @@ void grcEffect::GetVarDesc(FXLHANDLE var, const char*& pName, uint32_t& type, ui
             type = kTexture;
             break;
     }
-    unk = desc.m_annotationCount;
+    annotationCount = desc.m_annotationCount;
     isGlobal = (desc.m_flags & 1) != 0;
 }
 

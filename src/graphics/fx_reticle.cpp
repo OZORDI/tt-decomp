@@ -175,7 +175,7 @@ void fxReticleGrid::Load(const char* name, rage::fiAsciiTokenizer* tokenizer) {
 
 /** fxReticle::fxReticle @ 0x823845D8 | size: 0xD8 (was game_45D8) */
 fxReticle::fxReticle(const rage::ResourceMap& map)
-    : m_isVisible(m_isVisible), m_unk19(m_unk19), m_usesGridA(m_usesGridA), m_slot(m_slot),
+    : m_isVisible(m_isVisible), m_isWantedByMessages(m_isWantedByMessages), m_usesGridA(m_usesGridA), m_slot(m_slot),
       m_pIdealTexture(m_pIdealTexture), m_pActualTexture(m_pActualTexture), m_ideal(map), m_actual(map),
       m_target(map), m_base(map) {
     g_pGrcTextureFactory->PlaceTexture(map, &m_pIdealTexture, 1);
@@ -243,7 +243,7 @@ void fxReticle::Process(const pongMessage* message) {
     case msgTraining::kEnterTrainingMode:
     case msgGame::kStartServeMeter:
     case msgGame::kServeToss:
-        m_unk19 = 1;
+        m_isWantedByMessages = 1;
         break;
     case msgTraining::kExitTrainingMode:
     case msgGame::kStopServeMeter:
@@ -251,7 +251,7 @@ void fxReticle::Process(const pongMessage* message) {
     case msgGame::kPointScoredB:
     case msgTraining::kTrySuccessful:
     case msgTraining::kTryFailed:
-        m_unk19 = 0;
+        m_isWantedByMessages = 0;
         break;
     }
 }
