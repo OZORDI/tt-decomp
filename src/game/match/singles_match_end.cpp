@@ -30,10 +30,6 @@ bool IsLastTournamentMatch() {
     return g_pTournamentData->m_currentMatch == g_pTournamentData->m_matchCount - 1;
 }
 
-/** The two values of m_gameType above GAME_TOURNAMENT that a match can have. What sets them apart is not known. */
-constexpr int32_t kGameType4 = 4;
-constexpr int32_t kGameType5 = 5;
-
 }  // namespace
 
 // ── statePostGame ───────────────────────────────────────────────────────────
@@ -228,7 +224,8 @@ void gmLogicSinglesMatch::statePostMatch::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
     m_isFinished = false;
     m_isLeaving = false;
-    const bool isOnline = g_pGameData->m_gameType == kGameType4 || g_pGameData->m_gameType == kGameType5;
+    const bool isOnline = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION
+                          || g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT;
     Send(msgGame::kEnterPostMatch, kSendNow);
     g_pGameData->m_bShowRematchMenu = !isOnline && !IsTournamentMatchWon();
     g_pGameData->m_bRematchChosen = false;
@@ -277,7 +274,7 @@ void gmLogicSinglesMatch::statePostMatch::Leave() {
     const int32_t winner = GetScore()->m_matchWinner;
     g_pGameData->m_bCanResume = false;
     g_pGameData->m_bMatchRestarted = false;
-    if (g_pGameData->m_gameType == kGameType5) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
         Send(msgGame::kMatchComplete, kSendNow, winner);
         return;
     }
