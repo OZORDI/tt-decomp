@@ -33,7 +33,7 @@ sysParam PARAM_nofragarticulation("nofragarticulation");  // @ 0x825CA2A0
 
 namespace rage {
 
-/** Sum of the masses of the children. @ 0x82118438 | size: 0xA8 (was phInst_SumWeights) */
+/** Sum of the masses of the children. @ 0x82118438 | size: 0xA8 */
 float fragType_GetPristineMass(const fragTypeLayout* type) {
     const uint32_t* const children = phGuestPtr<const uint32_t>(type->m_pChildren);
     float mass = 0.0f;
@@ -511,7 +511,7 @@ void BodyBuilder::Finish() {
 }  // namespace
 
 /**
- * fragCacheEntry::CreateArticulatedBody @ 0x821289B8 (was xe_89B8) | size: 0x16F4
+ * fragCacheEntry::CreateArticulatedBody @ 0x821289B8 | size: 0x16F4
  *
  * One link for each bone that can turn. Children on other bones belong to the
  * link of the group around them.
@@ -532,7 +532,7 @@ void fragCacheEntry::CreateArticulatedBody(const fragState* from) {
 }
 
 /**
- * fragType_GetRootTurn @ 0x821185C0 (was phBoundCapsule_85C0_w) | size: 0x218
+ * fragType_GetRootTurn @ 0x821185C0 | size: 0x218
  *
  * False if the first bone cannot turn. The axis is the one it turns about, or
  * the one it cannot turn about if there are two others. The limits are in the
@@ -579,7 +579,7 @@ bool fragType_GetRootTurn(const void* type, const phMat44* matrix, int32_t* outA
 }
 
 /**
- * fragCacheEntry::ConstrainRoot @ 0x8212A0B0 (was phPolytree_A0B0) | size: 0x300
+ * fragCacheEntry::ConstrainRoot @ 0x8212A0B0 | size: 0x300
  *
  * An object whose first bone turns stays where it is. In one piece it gets a
  * collider that only turns; a body or a rope gets a constraint at its position.

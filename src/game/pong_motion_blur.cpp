@@ -26,6 +26,7 @@
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
+#include "platform/layout.h"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
@@ -33,12 +34,10 @@
 
 using rage::cmMatrix34;
 
-#if defined(__powerpc__)
-static_assert(offsetof(pongMotionBlur, m_objectCount) == 0x98, "wrong pongMotionBlur layout");
-static_assert(offsetof(pongMotionBlur, m_previousBones) == 0x990, "wrong pongMotionBlur layout");
-static_assert(offsetof(pongMotionBlur, m_modelViewVar) == 0x189C4, "wrong pongMotionBlur layout");
-static_assert(sizeof(pongMotionBlur) == 0x189E0, "size of pongMotionBlur");
-#endif
+TT_ASSERT_OFFSET(pongMotionBlur, m_objectCount, 0x98);
+TT_ASSERT_OFFSET(pongMotionBlur, m_previousBones, 0x990);
+TT_ASSERT_OFFSET(pongMotionBlur, m_modelViewVar, 0x189C4);
+TT_ASSERT_SIZE(pongMotionBlur, 0x189E0);
 
 extern "C" {
 struct gmBallNode;

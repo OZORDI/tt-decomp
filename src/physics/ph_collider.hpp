@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "ph_bound_layout.hpp"
+#include "platform/layout.h"
 #include "rage/data/resource_map.hpp"
 
 namespace rage {
@@ -156,6 +157,6 @@ PH_CHECK_OFFSET32(phCollider, m_pSleep, 0x60);
 PH_CHECK_OFFSET32(phCollider, m_matrix, 0xA0);
 PH_CHECK_OFFSET32(phCollider, m_push, 0x160);
 PH_CHECK_OFFSET32(phCollider, m_maxPushSq, 0x1B0);
-static_assert(sizeof(void*) != 4 || sizeof(phCollider) == 0x1D0, "phCollider");
+TT_ASSERT_SIZE(phCollider, 0x1D0);
 
 } // namespace rage

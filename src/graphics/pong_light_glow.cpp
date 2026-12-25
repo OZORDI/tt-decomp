@@ -15,6 +15,7 @@
 #include "graphics/grc_immediate.hpp"
 #include "graphics/grc_sprite.hpp"
 #include "graphics/grc_state.hpp"
+#include "platform/layout.h"
 #include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
@@ -27,12 +28,10 @@ using rage::cmVec4;
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 
-#if defined(__powerpc__)
-static_assert(sizeof(pongLightGlowSquare) == 0x40, "size of pongLightGlowSquare");
-static_assert(sizeof(pongLightGlowCapsule) == 0x50, "size of pongLightGlowCapsule");
-static_assert(offsetof(pongLightGlowMgr, m_pCapsules) == 0xA0, "wrong pongLightGlowMgr layout");
-static_assert(sizeof(pongLightGlowMgr) == 0x120, "size of pongLightGlowMgr");
-#endif
+TT_ASSERT_SIZE(pongLightGlowSquare, 0x40);
+TT_ASSERT_SIZE(pongLightGlowCapsule, 0x50);
+TT_ASSERT_OFFSET(pongLightGlowMgr, m_pCapsules, 0xA0);
+TT_ASSERT_SIZE(pongLightGlowMgr, 0x120);
 
 namespace {
 

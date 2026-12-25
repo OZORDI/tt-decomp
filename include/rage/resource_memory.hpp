@@ -29,7 +29,7 @@ void* rage_AllocateResourceMemory(uint32_t size);
 /**
  * True if a pointer is in a block, so that nobody else may free it. If it is
  * the data behind the block's 0x20-byte header, the block is freed.
- * @ 0x820F90D0 (was rage::FindSingleton)
+ * @ 0x820F90D0
  */
 bool rage_FreeResourceMemory(void* pointer);
 

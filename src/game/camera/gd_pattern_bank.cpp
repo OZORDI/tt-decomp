@@ -2,8 +2,7 @@
  * gd_pattern_bank.cpp — The event patterns that camera transitions can name
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The names come from the binary and list the conditions of each pattern. Where a pattern does not test what its
- * name says (the lunge masks, OverTheTableMaskB), the original has a function there that always returns false.
+ * The names of the patterns and of their conditions are the original's. A pattern lists its conditions in its name.
  */
 
 #include "gd_pattern_set.hpp"
@@ -12,23 +11,28 @@
 
 #include "pong_camera_conditions.hpp"
 
+/**
+ * A condition with its name, which MakePatternCondition does not use in this build. The binary contains the names of 145
+ * conditions; where the compiler has inlined the call the name is gone, and ours follows the scheme of the others.
+ */
+#define CONDITION(function) { function, #function }
+
 namespace {
 
-// Shares its code with every other function that returns true. @ 0x8210CBD0
-bool MatchAlways(EventQuery* /*query*/, gdTimeline* /*timeline*/, float /*param*/, float /*tolerance*/) { return true; }
-
-// Shares its code with every other function that returns false. @ 0x8210CAF8
-bool MatchNever(EventQuery* /*query*/, gdTimeline* /*timeline*/, float /*param*/, float /*tolerance*/) { return false; }
+struct NamedCondition {
+    CameraConditionFn* m_pFunction;
+    const char*        m_pName;
+};
 
 constexpr bool kAll = true;   // the conditions have to be met one after the other
 constexpr bool kAny = false;  // the first condition that is met is enough
 
 void AddPattern(gdPatternBank* pBank, const char* pName, bool needsAll,
-                std::initializer_list<CameraConditionFn*> conditions,
+                std::initializer_list<NamedCondition> conditions,
                 gdPatternSet::ViewEvent viewEvent = gdPatternSet::kNoViewEvent) {
     gdPatternSet* const pSet = pBank->AddPatternSet(pName, 0.0f, needsAll, viewEvent);
-    for (CameraConditionFn* const pCondition : conditions) {
-        pSet->AddCondition(MakePatternCondition(pCondition));
+    for (const NamedCondition& condition : conditions) {
+        pSet->AddCondition(MakePatternCondition(condition.m_pFunction, condition.m_pName));
     }
 }
 
@@ -36,732 +40,938 @@ void AddPattern(gdPatternBank* pBank, const char* pName, bool needsAll,
 
 /** AddPointPatterns @ 0x821F9EA8 | size: 0x37A0 — Serves, scores, misses, returns out and paddle hits. */
 void AddPointPatterns(gdPatternBank* pBank) {
-    AddPattern(pBank, "Service", kAny, {MatchService, MatchAlways});
-    AddPattern(pBank, "ServeHit", kAny, {MatchServeHit});
-    AddPattern(pBank, "ServeHitA", kAny, {MatchServeHitA});
-    AddPattern(pBank, "ServeHitB", kAny, {MatchServeHitB});
-    AddPattern(pBank, "WindowServeHit", kAny, {MatchWindowServeHit});
-    AddPattern(pBank, "WindowServeHitA", kAny, {MatchWindowServeHitA});
-    AddPattern(pBank, "WindowServeHitB", kAny, {MatchWindowServeHitB});
-    AddPattern(pBank, "EndOfPointA", kAny, {MatchEndOfPointA});
-    AddPattern(pBank, "EndOfPointB", kAny, {MatchEndOfPointB});
-    AddPattern(pBank, "WindowEndOfPointA", kAny, {MatchWindowEndOfPointA});
-    AddPattern(pBank, "WindowEndOfPointB", kAny, {MatchWindowEndOfPointB});
-    AddPattern(pBank, "WindowPaddleHitThenScore", kAny, {MatchWindowPaddleHitThenScore});
-    AddPattern(pBank, "WindowPaddleHitThenScoreA", kAny, {MatchWindowPaddleHitThenScoreA});
-    AddPattern(pBank, "WindowPaddleHitThenScoreB", kAny, {MatchWindowPaddleHitThenScoreB});
+    // The original's name of the second condition is not known; it always returns true.
+    AddPattern(pBank, "Service", kAny, {CONDITION(MatchService), CONDITION(Wildcard)});
+    AddPattern(pBank, "ServeHit", kAny, {CONDITION(MatchServeHit)});
+    AddPattern(pBank, "ServeHitA", kAny, {CONDITION(MatchServeHitA)});
+    AddPattern(pBank, "ServeHitB", kAny, {CONDITION(MatchServeHitB)});
+    AddPattern(pBank, "WindowServeHit", kAny, {CONDITION(MatchWindowServeHit)});
+    AddPattern(pBank, "WindowServeHitA", kAny, {CONDITION(MatchWindowServeHitA)});
+    AddPattern(pBank, "WindowServeHitB", kAny, {CONDITION(MatchWindowServeHitB)});
+    AddPattern(pBank, "EndOfPointA", kAny, {CONDITION(MatchEndOfPointA)});
+    AddPattern(pBank, "EndOfPointB", kAny, {CONDITION(MatchEndOfPointB)});
+    AddPattern(pBank, "WindowEndOfPointA", kAny, {CONDITION(MatchWindowEndOfPointA)});
+    AddPattern(pBank, "WindowEndOfPointB", kAny, {CONDITION(MatchWindowEndOfPointB)});
+    AddPattern(pBank, "WindowPaddleHitThenScore", kAny, {CONDITION(MatchWindowPaddleHitThenScore)});
+    AddPattern(pBank, "WindowPaddleHitThenScoreA", kAny, {CONDITION(MatchWindowPaddleHitThenScoreA)});
+    AddPattern(pBank, "WindowPaddleHitThenScoreB", kAny, {CONDITION(MatchWindowPaddleHitThenScoreB)});
     AddPattern(pBank, "PaddleHitThenScoreA_NotAlmostInterestConclude", kAll,
-               {MatchPaddleHitThenScoreA, MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchPaddleHitThenScoreA), CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "PaddleHitThenScoreB_NotAlmostInterestConclude", kAll,
-               {MatchPaddleHitThenScoreB, MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchPaddleHitThenScoreB), CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "WindowPaddleHitThenScore_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowPaddleHitThenScore, MatchTimerPointFiveSec, MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchWindowPaddleHitThenScore), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "WindowPaddleHitThenScoreA_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowPaddleHitThenScoreA, MatchTimerPointFiveSec, MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchWindowPaddleHitThenScoreA), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "WindowPaddleHitThenScoreB_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowPaddleHitThenScoreB, MatchTimerPointFiveSec, MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchWindowPaddleHitThenScoreB), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "WindowPaddleHitThenScore_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowPaddleHitThenScore, MatchTimerPointThreeSevenFiveSec,
-                MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchWindowPaddleHitThenScore), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "WindowPaddleHitThenScoreA_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowPaddleHitThenScoreA, MatchTimerPointThreeSevenFiveSec,
-                MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchWindowPaddleHitThenScoreA), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "WindowPaddleHitThenScoreB_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowPaddleHitThenScoreB, MatchTimerPointThreeSevenFiveSec,
-                MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchWindowPaddleHitThenScoreB), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "PaddleHitThenScoreA_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchPaddleHitThenScoreA, MatchTimerPointFiveSec, MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchPaddleHitThenScoreA), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "PaddleHitThenScoreB_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchPaddleHitThenScoreB, MatchTimerPointFiveSec, MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchPaddleHitThenScoreB), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "PaddleHitThenScoreA_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchPaddleHitThenScoreA, MatchTimerPointThreeSevenFiveSec,
-                MatchNotAlmostInterestConcludeExcludeScore});
+               {CONDITION(MatchPaddleHitThenScoreA), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
     AddPattern(pBank, "PaddleHitThenScoreB_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchPaddleHitThenScoreB, MatchTimerPointThreeSevenFiveSec,
-                MatchNotAlmostInterestConcludeExcludeScore});
-    AddPattern(pBank, "Score", kAny, {MatchAnyScore});
-    AddPattern(pBank, "ScoreA", kAny, {MatchScoreA});
-    AddPattern(pBank, "ScoreB", kAny, {MatchScoreB});
-    AddPattern(pBank, "WindowScore", kAny, {MatchWindowScore});
-    AddPattern(pBank, "WindowScoreA", kAny, {MatchWindowScoreA});
-    AddPattern(pBank, "WindowScoreB", kAny, {MatchWindowScoreB});
-    AddPattern(pBank, "WindowScoreNotMiss", kAny, {MatchWindowScoreNotMiss});
-    AddPattern(pBank, "WindowScoreBNotMissA", kAny, {MatchWindowScoreBNotMissA});
-    AddPattern(pBank, "WindowScoreANotMissB", kAny, {MatchWindowScoreANotMissB});
-    AddPattern(pBank, "WindowMissOrScoreNotReturnOut", kAny, {MatchWindowMissOrScoreNotReturnOut});
-    AddPattern(pBank, "Miss", kAny, {MatchMiss});
-    AddPattern(pBank, "MissA", kAny, {MatchMissA});
-    AddPattern(pBank, "MissB", kAny, {MatchMissB});
-    AddPattern(pBank, "WindowMiss", kAny, {MatchWindowMiss});
-    AddPattern(pBank, "WindowMissA", kAny, {MatchWindowMissA});
-    AddPattern(pBank, "WindowMissB", kAny, {MatchWindowMissB});
-    AddPattern(pBank, "WindowMissOrScore", kAny, {MatchWindowMiss, MatchWindowScore});
-    AddPattern(pBank, "WindowMissAOrScoreB", kAny, {MatchWindowMissA, MatchWindowScoreB});
-    AddPattern(pBank, "WindowMissBOrScoreA", kAny, {MatchWindowMissB, MatchWindowScoreA});
-    AddPattern(pBank, "ReturnOut", kAny, {MatchReturnOut});
-    AddPattern(pBank, "ReturnOutSideNearPZ", kAny, {MatchReturnOutSideNearPZ});
-    AddPattern(pBank, "ReturnOutSideNearNZ", kAny, {MatchReturnOutSideNearNZ});
-    AddPattern(pBank, "ReturnOutSideFarPZ", kAny, {MatchReturnOutSideFarPZ});
-    AddPattern(pBank, "ReturnOutSideFarNZ", kAny, {MatchReturnOutSideFarNZ});
-    AddPattern(pBank, "WindowReturnOut", kAny, {MatchWindowReturnOut});
-    AddPattern(pBank, "WindowReturnOutSideNearPZ", kAny, {MatchWindowReturnOutSideNearPZ});
-    AddPattern(pBank, "WindowReturnOutSideNearNZ", kAny, {MatchWindowReturnOutSideNearNZ});
-    AddPattern(pBank, "WindowReturnOutSideFarPZ", kAny, {MatchWindowReturnOutSideFarPZ});
-    AddPattern(pBank, "WindowReturnOutSideFarNZ", kAny, {MatchWindowReturnOutSideFarNZ});
+               {CONDITION(MatchPaddleHitThenScoreB), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConcludeExcludeScore)});
+    // MatchScore is a class here.
+    AddPattern(pBank, "Score", kAny, {{ MatchAnyScore, "MatchScore" }});
+    AddPattern(pBank, "ScoreA", kAny, {CONDITION(MatchScoreA)});
+    AddPattern(pBank, "ScoreB", kAny, {CONDITION(MatchScoreB)});
+    AddPattern(pBank, "WindowScore", kAny, {CONDITION(MatchWindowScore)});
+    AddPattern(pBank, "WindowScoreA", kAny, {CONDITION(MatchWindowScoreA)});
+    AddPattern(pBank, "WindowScoreB", kAny, {CONDITION(MatchWindowScoreB)});
+    AddPattern(pBank, "WindowScoreNotMiss", kAny, {CONDITION(MatchWindowScoreNotMiss)});
+    AddPattern(pBank, "WindowScoreBNotMissA", kAny, {CONDITION(MatchWindowScoreBNotMissA)});
+    AddPattern(pBank, "WindowScoreANotMissB", kAny, {CONDITION(MatchWindowScoreANotMissB)});
+    AddPattern(pBank, "WindowMissOrScoreNotReturnOut", kAny, {CONDITION(MatchWindowMissOrScoreNotReturnOut)});
+    AddPattern(pBank, "Miss", kAny, {CONDITION(MatchMiss)});
+    AddPattern(pBank, "MissA", kAny, {CONDITION(MatchMissA)});
+    AddPattern(pBank, "MissB", kAny, {CONDITION(MatchMissB)});
+    AddPattern(pBank, "WindowMiss", kAny, {CONDITION(MatchWindowMiss)});
+    AddPattern(pBank, "WindowMissA", kAny, {CONDITION(MatchWindowMissA)});
+    AddPattern(pBank, "WindowMissB", kAny, {CONDITION(MatchWindowMissB)});
+    AddPattern(pBank, "WindowMissOrScore", kAny, {CONDITION(MatchWindowMiss), CONDITION(MatchWindowScore)});
+    AddPattern(pBank, "WindowMissAOrScoreB", kAny, {CONDITION(MatchWindowMissA), CONDITION(MatchWindowScoreB)});
+    AddPattern(pBank, "WindowMissBOrScoreA", kAny, {CONDITION(MatchWindowMissB), CONDITION(MatchWindowScoreA)});
+    AddPattern(pBank, "ReturnOut", kAny, {CONDITION(MatchReturnOut)});
+    AddPattern(pBank, "ReturnOutSideNearPZ", kAny, {CONDITION(MatchReturnOutSideNearPZ)});
+    AddPattern(pBank, "ReturnOutSideNearNZ", kAny, {CONDITION(MatchReturnOutSideNearNZ)});
+    AddPattern(pBank, "ReturnOutSideFarPZ", kAny, {CONDITION(MatchReturnOutSideFarPZ)});
+    AddPattern(pBank, "ReturnOutSideFarNZ", kAny, {CONDITION(MatchReturnOutSideFarNZ)});
+    AddPattern(pBank, "WindowReturnOut", kAny, {CONDITION(MatchWindowReturnOut)});
+    AddPattern(pBank, "WindowReturnOutSideNearPZ", kAny, {CONDITION(MatchWindowReturnOutSideNearPZ)});
+    AddPattern(pBank, "WindowReturnOutSideNearNZ", kAny, {CONDITION(MatchWindowReturnOutSideNearNZ)});
+    AddPattern(pBank, "WindowReturnOutSideFarPZ", kAny, {CONDITION(MatchWindowReturnOutSideFarPZ)});
+    AddPattern(pBank, "WindowReturnOutSideFarNZ", kAny, {CONDITION(MatchWindowReturnOutSideFarNZ)});
     AddPattern(pBank, "WindowInterestConclude_TimerPointFiveSec", kAll,
-               {MatchTimerPointFiveSec, MatchWindowInterestConclude});
+               {CONDITION(MatchTimerPointFiveSec), CONDITION(MatchWindowInterestConclude)});
     AddPattern(pBank, "WindowInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchTimerPointThreeSevenFiveSec, MatchWindowInterestConclude});
-    AddPattern(pBank, "LetA", kAny, {MatchLetA});
-    AddPattern(pBank, "LetB", kAny, {MatchLetB});
-    AddPattern(pBank, "PaddleHit", kAny, {MatchPaddleHit});
-    AddPattern(pBank, "PaddleHitA", kAny, {MatchPaddleHitA});
-    AddPattern(pBank, "PaddleHitB", kAny, {MatchPaddleHitB});
-    AddPattern(pBank, "PaddleHitDisplaced", kAny, {MatchPaddleHitDisplaced});
-    AddPattern(pBank, "PaddleHitDisplacedA", kAny, {MatchPaddleHitDisplacedA});
-    AddPattern(pBank, "PaddleHitDisplacedB", kAny, {MatchPaddleHitDisplacedB});
-    AddPattern(pBank, "WindowPaddleHit", kAny, {MatchWindowPaddleHit});
-    AddPattern(pBank, "WindowPaddleHitA", kAny, {MatchWindowPaddleHitA});
-    AddPattern(pBank, "WindowPaddleHitB", kAny, {MatchWindowPaddleHitB});
-    AddPattern(pBank, "PaddleHitA_Timer", kAll, {MatchTimer, MatchPaddleHitA});
-    AddPattern(pBank, "PaddleHitA_TimerPointFiveSec", kAll, {MatchTimerPointFiveSec, MatchPaddleHitA});
-    AddPattern(pBank, "PaddleHitA_TimerPointSevenFiveSec", kAll, {MatchTimerPointSevenFiveSec, MatchPaddleHitA});
-    AddPattern(pBank, "PaddleHitA_TimerOneSec", kAll, {MatchTimerOneSec, MatchPaddleHitA});
-    AddPattern(pBank, "PaddleHitB_Timer", kAll, {MatchTimer, MatchPaddleHitB});
-    AddPattern(pBank, "PaddleHitB_TimerPointFiveSec", kAll, {MatchTimerPointFiveSec, MatchPaddleHitB});
-    AddPattern(pBank, "PaddleHitB_TimerPointSevenFiveSec", kAll, {MatchTimerPointSevenFiveSec, MatchPaddleHitB});
-    AddPattern(pBank, "PaddleHitB_TimerOneSec", kAll, {MatchTimerOneSec, MatchPaddleHitB});
-    AddPattern(pBank, "WindowPaddleHitA_Timer", kAll, {MatchTimer, MatchWindowPaddleHitA});
-    AddPattern(pBank, "WindowPaddleHitA_TimerPointFiveSec", kAll, {MatchTimerPointFiveSec, MatchWindowPaddleHitA});
+               {CONDITION(MatchTimerPointThreeSevenFiveSec), CONDITION(MatchWindowInterestConclude)});
+    AddPattern(pBank, "LetA", kAny, {CONDITION(MatchLetA)});
+    AddPattern(pBank, "LetB", kAny, {CONDITION(MatchLetB)});
+    AddPattern(pBank, "PaddleHit", kAny, {CONDITION(MatchPaddleHit)});
+    AddPattern(pBank, "PaddleHitA", kAny, {CONDITION(MatchPaddleHitA)});
+    AddPattern(pBank, "PaddleHitB", kAny, {CONDITION(MatchPaddleHitB)});
+    AddPattern(pBank, "PaddleHitDisplaced", kAny, {CONDITION(MatchPaddleHitDisplaced)});
+    AddPattern(pBank, "PaddleHitDisplacedA", kAny, {CONDITION(MatchPaddleHitDisplacedA)});
+    AddPattern(pBank, "PaddleHitDisplacedB", kAny, {CONDITION(MatchPaddleHitDisplacedB)});
+    AddPattern(pBank, "WindowPaddleHit", kAny, {CONDITION(MatchWindowPaddleHit)});
+    AddPattern(pBank, "WindowPaddleHitA", kAny, {CONDITION(MatchWindowPaddleHitA)});
+    AddPattern(pBank, "WindowPaddleHitB", kAny, {CONDITION(MatchWindowPaddleHitB)});
+    AddPattern(pBank, "PaddleHitA_Timer", kAll, {CONDITION(MatchTimer), CONDITION(MatchPaddleHitA)});
+    AddPattern(pBank, "PaddleHitA_TimerPointFiveSec", kAll,
+               {CONDITION(MatchTimerPointFiveSec), CONDITION(MatchPaddleHitA)});
+    AddPattern(pBank, "PaddleHitA_TimerPointSevenFiveSec", kAll,
+               {CONDITION(MatchTimerPointSevenFiveSec), CONDITION(MatchPaddleHitA)});
+    AddPattern(pBank, "PaddleHitA_TimerOneSec", kAll, {CONDITION(MatchTimerOneSec), CONDITION(MatchPaddleHitA)});
+    AddPattern(pBank, "PaddleHitB_Timer", kAll, {CONDITION(MatchTimer), CONDITION(MatchPaddleHitB)});
+    AddPattern(pBank, "PaddleHitB_TimerPointFiveSec", kAll,
+               {CONDITION(MatchTimerPointFiveSec), CONDITION(MatchPaddleHitB)});
+    AddPattern(pBank, "PaddleHitB_TimerPointSevenFiveSec", kAll,
+               {CONDITION(MatchTimerPointSevenFiveSec), CONDITION(MatchPaddleHitB)});
+    AddPattern(pBank, "PaddleHitB_TimerOneSec", kAll, {CONDITION(MatchTimerOneSec), CONDITION(MatchPaddleHitB)});
+    AddPattern(pBank, "WindowPaddleHitA_Timer", kAll, {CONDITION(MatchTimer), CONDITION(MatchWindowPaddleHitA)});
+    AddPattern(pBank, "WindowPaddleHitA_TimerPointFiveSec", kAll,
+               {CONDITION(MatchTimerPointFiveSec), CONDITION(MatchWindowPaddleHitA)});
     AddPattern(pBank, "WindowPaddleHitA_TimerPointSevenFiveSec", kAll,
-               {MatchTimerPointSevenFiveSec, MatchWindowPaddleHitA});
-    AddPattern(pBank, "WindowPaddleHitA_TimerOneSec", kAll, {MatchTimerOneSec, MatchWindowPaddleHitA});
-    AddPattern(pBank, "WindowPaddleHitB_Timer", kAll, {MatchTimer, MatchWindowPaddleHitB});
-    AddPattern(pBank, "WindowPaddleHitB_TimerPointFiveSec", kAll, {MatchTimerPointFiveSec, MatchWindowPaddleHitB});
+               {CONDITION(MatchTimerPointSevenFiveSec), CONDITION(MatchWindowPaddleHitA)});
+    AddPattern(pBank, "WindowPaddleHitA_TimerOneSec", kAll,
+               {CONDITION(MatchTimerOneSec), CONDITION(MatchWindowPaddleHitA)});
+    AddPattern(pBank, "WindowPaddleHitB_Timer", kAll, {CONDITION(MatchTimer), CONDITION(MatchWindowPaddleHitB)});
+    AddPattern(pBank, "WindowPaddleHitB_TimerPointFiveSec", kAll,
+               {CONDITION(MatchTimerPointFiveSec), CONDITION(MatchWindowPaddleHitB)});
     AddPattern(pBank, "WindowPaddleHitB_TimerPointSevenFiveSec", kAll,
-               {MatchTimerPointSevenFiveSec, MatchWindowPaddleHitB});
-    AddPattern(pBank, "WindowPaddleHitB_TimerOneSec", kAll, {MatchTimerOneSec, MatchWindowPaddleHitB});
-    AddPattern(pBank, "PaddleHitA_AlmostWayLowB", kAll, {MatchPaddleHitA, MatchAlmostWayLowB});
-    AddPattern(pBank, "PaddleHitB_AlmostWayLowA", kAll, {MatchPaddleHitB, MatchAlmostWayLowA});
-    AddPattern(pBank, "PaddleHitA_AlmostFarApartB", kAll, {MatchPaddleHitA, MatchAlmostFarApartB});
-    AddPattern(pBank, "PaddleHitB_AlmostFarApartA", kAll, {MatchPaddleHitB, MatchAlmostFarApartA});
+               {CONDITION(MatchTimerPointSevenFiveSec), CONDITION(MatchWindowPaddleHitB)});
+    AddPattern(pBank, "WindowPaddleHitB_TimerOneSec", kAll,
+               {CONDITION(MatchTimerOneSec), CONDITION(MatchWindowPaddleHitB)});
+    AddPattern(pBank, "PaddleHitA_AlmostWayLowB", kAll, {CONDITION(MatchPaddleHitA), CONDITION(MatchAlmostWayLowB)});
+    AddPattern(pBank, "PaddleHitB_AlmostWayLowA", kAll, {CONDITION(MatchPaddleHitB), CONDITION(MatchAlmostWayLowA)});
+    AddPattern(pBank, "PaddleHitA_AlmostFarApartB", kAll,
+               {CONDITION(MatchPaddleHitA), CONDITION(MatchAlmostFarApartB)});
+    AddPattern(pBank, "PaddleHitB_AlmostFarApartA", kAll,
+               {CONDITION(MatchPaddleHitB), CONDITION(MatchAlmostFarApartA)});
     AddPattern(pBank, "PaddleHitA_NotAlmostInterestAny", kAll,
-               {MatchNotAlmostInterestConclude, MatchNotAlmostInterestRally, MatchPaddleHitA});
+               {CONDITION(MatchNotAlmostInterestConclude), CONDITION(MatchNotAlmostInterestRally),
+                CONDITION(MatchPaddleHitA)});
     AddPattern(pBank, "PaddleHitB_NotAlmostInterestAny", kAll,
-               {MatchNotAlmostInterestConclude, MatchNotAlmostInterestRally, MatchPaddleHitB});
+               {CONDITION(MatchNotAlmostInterestConclude), CONDITION(MatchNotAlmostInterestRally),
+                CONDITION(MatchPaddleHitB)});
 }
 
 /** AddShotPatterns @ 0x821FD648 | size: 0x4E58 — Shot types, table edge hits, collisions and points of interest. */
 void AddShotPatterns(gdPatternBank* pBank) {
-    AddPattern(pBank, "Slam", kAny, {MatchSlam});
-    AddPattern(pBank, "SlamA", kAny, {MatchSlamA});
-    AddPattern(pBank, "SlamB", kAny, {MatchSlamB});
-    AddPattern(pBank, "Slam_Timer", kAll, {MatchTimer, MatchSlam});
-    AddPattern(pBank, "SlamA_Timer", kAll, {MatchTimer, MatchSlamA});
-    AddPattern(pBank, "SlamB_Timer", kAll, {MatchTimer, MatchSlamB});
-    AddPattern(pBank, "WindowSlam", kAny, {MatchWindowSlam});
-    AddPattern(pBank, "WindowSlamA", kAny, {MatchWindowSlamA});
-    AddPattern(pBank, "WindowSlamB", kAny, {MatchWindowSlamB});
-    AddPattern(pBank, "WindowSlam_Timer", kAll, {MatchTimer, MatchWindowSlam});
-    AddPattern(pBank, "WindowSlamA_Timer", kAll, {MatchTimer, MatchWindowSlamA});
-    AddPattern(pBank, "WindowSlamB_Timer", kAll, {MatchTimer, MatchWindowSlamB});
-    AddPattern(pBank, "Lunge", kAny, {MatchLunge});
-    AddPattern(pBank, "LungeForehand", kAny, {MatchLungeForehand});
-    AddPattern(pBank, "LungeBackhand", kAny, {MatchLungeBackhand});
-    AddPattern(pBank, "LungeForehandA", kAny, {MatchLungeForehandA});
-    AddPattern(pBank, "LungeForehandB", kAny, {MatchLungeForehandB});
-    AddPattern(pBank, "LungeBackhandA", kAny, {MatchLungeBackhandA});
-    AddPattern(pBank, "LungeBackhandB", kAny, {MatchLungeBackhandB});
-    AddPattern(pBank, "JustInTime", kAny, {MatchJustInTime});
-    AddPattern(pBank, "OverTheTable", kAny, {MatchOverTheTable});
-    AddPattern(pBank, "OverTheTableForehand", kAny, {MatchOverTheTableForehand});
-    AddPattern(pBank, "OverTheTableBackhand", kAny, {MatchOverTheTableBackhand});
-    AddPattern(pBank, "FocusShot", kAny, {MatchFocusShot});
-    AddPattern(pBank, "PopFlyA", kAny, {MatchPopFlyA});
-    AddPattern(pBank, "PopFlyB", kAny, {MatchPopFlyB});
-    AddPattern(pBank, "TableEndHitPZ_A", kAny, {MatchTableEndHitPZ_A});
-    AddPattern(pBank, "TableEndHitPZ_B", kAny, {MatchTableEndHitPZ_B});
-    AddPattern(pBank, "TableEndHitNZ_A", kAny, {MatchTableEndHitNZ_A});
-    AddPattern(pBank, "TableEndHitNZ_B", kAny, {MatchTableEndHitNZ_B});
-    AddPattern(pBank, "TableSideHitNearPZ_A", kAny, {MatchTableSideHitNearPZ_A});
-    AddPattern(pBank, "TableSideHitNearPZ_B", kAny, {MatchTableSideHitNearPZ_B});
-    AddPattern(pBank, "TableSideHitNearNZ_A", kAny, {MatchTableSideHitNearNZ_A});
-    AddPattern(pBank, "TableSideHitNearNZ_B", kAny, {MatchTableSideHitNearNZ_B});
-    AddPattern(pBank, "TableSideHitFarPZ_A", kAny, {MatchTableSideHitFarPZ_A});
-    AddPattern(pBank, "TableSideHitFarPZ_B", kAny, {MatchTableSideHitFarPZ_B});
-    AddPattern(pBank, "TableSideHitFarNZ_A", kAny, {MatchTableSideHitFarNZ_A});
-    AddPattern(pBank, "TableSideHitFarNZ_B", kAny, {MatchTableSideHitFarNZ_B});
-    AddPattern(pBank, "PopFlyA_NotAlmostInterestConclude", kAll, {MatchPopFlyA, MatchNotAlmostInterestConclude});
-    AddPattern(pBank, "PopFlyB_NotAlmostInterestConclude", kAll, {MatchPopFlyB, MatchNotAlmostInterestConclude});
+    AddPattern(pBank, "Slam", kAny, {CONDITION(MatchSlam)});
+    AddPattern(pBank, "SlamA", kAny, {CONDITION(MatchSlamA)});
+    AddPattern(pBank, "SlamB", kAny, {CONDITION(MatchSlamB)});
+    AddPattern(pBank, "Slam_Timer", kAll, {CONDITION(MatchTimer), CONDITION(MatchSlam)});
+    AddPattern(pBank, "SlamA_Timer", kAll, {CONDITION(MatchTimer), CONDITION(MatchSlamA)});
+    AddPattern(pBank, "SlamB_Timer", kAll, {CONDITION(MatchTimer), CONDITION(MatchSlamB)});
+    AddPattern(pBank, "WindowSlam", kAny, {CONDITION(MatchWindowSlam)});
+    AddPattern(pBank, "WindowSlamA", kAny, {CONDITION(MatchWindowSlamA)});
+    AddPattern(pBank, "WindowSlamB", kAny, {CONDITION(MatchWindowSlamB)});
+    AddPattern(pBank, "WindowSlam_Timer", kAll, {CONDITION(MatchTimer), CONDITION(MatchWindowSlam)});
+    AddPattern(pBank, "WindowSlamA_Timer", kAll, {CONDITION(MatchTimer), CONDITION(MatchWindowSlamA)});
+    AddPattern(pBank, "WindowSlamB_Timer", kAll, {CONDITION(MatchTimer), CONDITION(MatchWindowSlamB)});
+    AddPattern(pBank, "Lunge", kAny, {CONDITION(MatchLunge)});
+    AddPattern(pBank, "LungeForehand", kAny, {CONDITION(MatchLungeForehand)});
+    AddPattern(pBank, "LungeBackhand", kAny, {CONDITION(MatchLungeBackhand)});
+    AddPattern(pBank, "LungeForehandA", kAny, {CONDITION(MatchLungeForehandA)});
+    AddPattern(pBank, "LungeForehandB", kAny, {CONDITION(MatchLungeForehandB)});
+    AddPattern(pBank, "LungeBackhandA", kAny, {CONDITION(MatchLungeBackhandA)});
+    AddPattern(pBank, "LungeBackhandB", kAny, {CONDITION(MatchLungeBackhandB)});
+    AddPattern(pBank, "JustInTime", kAny, {CONDITION(MatchJustInTime)});
+    AddPattern(pBank, "OverTheTable", kAny, {CONDITION(MatchOverTheTable)});
+    AddPattern(pBank, "OverTheTableForehand", kAny, {CONDITION(MatchOverTheTableForehand)});
+    AddPattern(pBank, "OverTheTableBackhand", kAny, {CONDITION(MatchOverTheTableBackhand)});
+    AddPattern(pBank, "FocusShot", kAny, {CONDITION(MatchFocusShot)});
+    AddPattern(pBank, "PopFlyA", kAny, {CONDITION(MatchPopFlyA)});
+    AddPattern(pBank, "PopFlyB", kAny, {CONDITION(MatchPopFlyB)});
+    AddPattern(pBank, "TableEndHitPZ_A", kAny, {CONDITION(MatchTableEndHitPZ_A)});
+    AddPattern(pBank, "TableEndHitPZ_B", kAny, {CONDITION(MatchTableEndHitPZ_B)});
+    AddPattern(pBank, "TableEndHitNZ_A", kAny, {CONDITION(MatchTableEndHitNZ_A)});
+    AddPattern(pBank, "TableEndHitNZ_B", kAny, {CONDITION(MatchTableEndHitNZ_B)});
+    AddPattern(pBank, "TableSideHitNearPZ_A", kAny, {CONDITION(MatchTableSideHitNearPZ_A)});
+    AddPattern(pBank, "TableSideHitNearPZ_B", kAny, {CONDITION(MatchTableSideHitNearPZ_B)});
+    AddPattern(pBank, "TableSideHitNearNZ_A", kAny, {CONDITION(MatchTableSideHitNearNZ_A)});
+    AddPattern(pBank, "TableSideHitNearNZ_B", kAny, {CONDITION(MatchTableSideHitNearNZ_B)});
+    AddPattern(pBank, "TableSideHitFarPZ_A", kAny, {CONDITION(MatchTableSideHitFarPZ_A)});
+    AddPattern(pBank, "TableSideHitFarPZ_B", kAny, {CONDITION(MatchTableSideHitFarPZ_B)});
+    AddPattern(pBank, "TableSideHitFarNZ_A", kAny, {CONDITION(MatchTableSideHitFarNZ_A)});
+    AddPattern(pBank, "TableSideHitFarNZ_B", kAny, {CONDITION(MatchTableSideHitFarNZ_B)});
+    AddPattern(pBank, "PopFlyA_NotAlmostInterestConclude", kAll,
+               {CONDITION(MatchPopFlyA), CONDITION(MatchNotAlmostInterestConclude)});
+    AddPattern(pBank, "PopFlyB_NotAlmostInterestConclude", kAll,
+               {CONDITION(MatchPopFlyB), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableEndHitPZ_A_NotAlmostInterestConclude", kAll,
-               {MatchTableEndHitPZ_A, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableEndHitPZ_A), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableEndHitPZ_B_NotAlmostInterestConclude", kAll,
-               {MatchTableEndHitPZ_B, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableEndHitPZ_B), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableEndHitNZ_A_NotAlmostInterestConclude", kAll,
-               {MatchTableEndHitNZ_A, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableEndHitNZ_A), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableEndHitNZ_B_NotAlmostInterestConclude", kAll,
-               {MatchTableEndHitNZ_B, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableEndHitNZ_B), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableSideHitNearPZ_A_NotAlmostInterestConclude", kAll,
-               {MatchTableSideHitNearPZ_A, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableSideHitNearPZ_A), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableSideHitNearPZ_B_NotAlmostInterestConclude", kAll,
-               {MatchTableSideHitNearPZ_B, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableSideHitNearPZ_B), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableSideHitNearNZ_A_NotAlmostInterestConclude", kAll,
-               {MatchTableSideHitNearNZ_A, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableSideHitNearNZ_A), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableSideHitNearNZ_B_NotAlmostInterestConclude", kAll,
-               {MatchTableSideHitNearNZ_B, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableSideHitNearNZ_B), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableSideHitFarPZ_A_NotAlmostInterestConclude", kAll,
-               {MatchTableSideHitFarPZ_A, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableSideHitFarPZ_A), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableSideHitFarPZ_B_NotAlmostInterestConclude", kAll,
-               {MatchTableSideHitFarPZ_B, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableSideHitFarPZ_B), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableSideHitFarNZ_A_NotAlmostInterestConclude", kAll,
-               {MatchTableSideHitFarNZ_A, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableSideHitFarNZ_A), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "TableSideHitFarNZ_B_NotAlmostInterestConclude", kAll,
-               {MatchTableSideHitFarNZ_B, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchTableSideHitFarNZ_B), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowPopFlyA_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowPopFlyA, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowPopFlyA), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowPopFlyB_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowPopFlyB, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowPopFlyB), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitPZ_A_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableEndHitPZ_A, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitPZ_A), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitPZ_B_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableEndHitPZ_B, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitPZ_B), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitNZ_A_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableEndHitNZ_A, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitNZ_A), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitNZ_B_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableEndHitNZ_B, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitNZ_B), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearPZ_A_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitNearPZ_A, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearPZ_A), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearPZ_B_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitNearPZ_B, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearPZ_B), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearNZ_A_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitNearNZ_A, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearNZ_A), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearNZ_B_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitNearNZ_B, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearNZ_B), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarPZ_A_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitFarPZ_A, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarPZ_A), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarPZ_B_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitFarPZ_B, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarPZ_B), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarNZ_A_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitFarNZ_A, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarNZ_A), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarNZ_B_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitFarNZ_B, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarNZ_B), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowPopFlyA_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowPopFlyA, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowPopFlyA), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowPopFlyB_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowPopFlyB, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowPopFlyB), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitPZ_A_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableEndHitPZ_A, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitPZ_A), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitPZ_B_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableEndHitPZ_B, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitPZ_B), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitNZ_A_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableEndHitNZ_A, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitNZ_A), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitNZ_B_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableEndHitNZ_B, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitNZ_B), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearPZ_A_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitNearPZ_A, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearPZ_A), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearPZ_B_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitNearPZ_B, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearPZ_B), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearNZ_A_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitNearNZ_A, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearNZ_A), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearNZ_B_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitNearNZ_B, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearNZ_B), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarPZ_A_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitFarPZ_A, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarPZ_A), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarPZ_B_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitFarPZ_B, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarPZ_B), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarNZ_A_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitFarNZ_A, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarNZ_A), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarNZ_B_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitFarNZ_B, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarNZ_B), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowPopFlyA_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowPopFlyA, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowPopFlyA), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowPopFlyB_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowPopFlyB, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowPopFlyB), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitPZ_A_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableEndHitPZ_A, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitPZ_A), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitPZ_B_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableEndHitPZ_B, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitPZ_B), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitNZ_A_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableEndHitNZ_A, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitNZ_A), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitNZ_B_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableEndHitNZ_B, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitNZ_B), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearPZ_A_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitNearPZ_A, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearPZ_A), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearPZ_B_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitNearPZ_B, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearPZ_B), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearNZ_A_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitNearNZ_A, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearNZ_A), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearNZ_B_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitNearNZ_B, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearNZ_B), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarPZ_A_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitFarPZ_A, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarPZ_A), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarPZ_B_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitFarPZ_B, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarPZ_B), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarNZ_A_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitFarNZ_A, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarNZ_A), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarNZ_B_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec", kAll,
-               {MatchWindowTableSideHitFarNZ_B, MatchOnceTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarNZ_B), CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowPopFlyA_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowPopFlyA, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowPopFlyA), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowPopFlyB_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowPopFlyB, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowPopFlyB), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitPZ_A_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableEndHitPZ_A, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitPZ_A), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitPZ_B_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableEndHitPZ_B, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitPZ_B), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitNZ_A_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableEndHitNZ_A, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitNZ_A), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableEndHitNZ_B_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableEndHitNZ_B, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableEndHitNZ_B), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearPZ_A_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitNearPZ_A, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearPZ_A), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearPZ_B_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitNearPZ_B, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearPZ_B), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearNZ_A_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitNearNZ_A, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearNZ_A), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitNearNZ_B_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitNearNZ_B, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitNearNZ_B), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarPZ_A_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitFarPZ_A, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarPZ_A), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarPZ_B_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitFarPZ_B, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarPZ_B), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarNZ_A_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitFarNZ_A, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchWindowTableSideHitFarNZ_A), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "WindowTableSideHitFarNZ_B_NotAlmostInterestConclude_OnceTimerPointFiveSec", kAll,
-               {MatchWindowTableSideHitFarNZ_B, MatchOnceTimerPointFiveSec, MatchNotAlmostInterestConclude});
-    AddPattern(pBank, "WindowFocusWinPointA", kAny, {MatchWindowFocusWinPointA});
-    AddPattern(pBank, "WindowFocusWinPointB", kAny, {MatchWindowFocusWinPointB});
-    AddPattern(pBank, "WindowFocusMissA", kAny, {MatchWindowFocusMissA});
-    AddPattern(pBank, "WindowFocusMissB", kAny, {MatchWindowFocusMissB});
-    AddPattern(pBank, "WindowLungeWinPointA", kAny, {MatchWindowLungeWinPointA});
-    AddPattern(pBank, "WindowLungeWinPointB", kAny, {MatchWindowLungeWinPointB});
-    AddPattern(pBank, "WindowLungeMissA", kAny, {MatchWindowLungeMissA});
-    AddPattern(pBank, "WindowLungeMissB", kAny, {MatchWindowLungeMissB});
-    AddPattern(pBank, "WindowNetCollideOver", kAny, {MatchWindowNetCollideOver});
-    AddPattern(pBank, "WindowNetCollideRebound", kAny, {MatchWindowNetCollideRebound});
-    AddPattern(pBank, "WindowNetCollideReboundA", kAny, {MatchWindowNetCollideReboundA});
-    AddPattern(pBank, "WindowNetCollideReboundB", kAny, {MatchWindowNetCollideReboundB});
-    AddPattern(pBank, "WindowPlayerCollide", kAny, {MatchWindowPlayerCollide});
-    AddPattern(pBank, "WindowPlayerCollideA", kAny, {MatchWindowPlayerCollideA});
-    AddPattern(pBank, "WindowPlayerCollideB", kAny, {MatchWindowPlayerCollideB});
+               {CONDITION(MatchWindowTableSideHitFarNZ_B), CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
+    AddPattern(pBank, "WindowFocusWinPointA", kAny, {CONDITION(MatchWindowFocusWinPointA)});
+    AddPattern(pBank, "WindowFocusWinPointB", kAny, {CONDITION(MatchWindowFocusWinPointB)});
+    AddPattern(pBank, "WindowFocusMissA", kAny, {CONDITION(MatchWindowFocusMissA)});
+    AddPattern(pBank, "WindowFocusMissB", kAny, {CONDITION(MatchWindowFocusMissB)});
+    AddPattern(pBank, "WindowLungeWinPointA", kAny, {CONDITION(MatchWindowLungeWinPointA)});
+    AddPattern(pBank, "WindowLungeWinPointB", kAny, {CONDITION(MatchWindowLungeWinPointB)});
+    AddPattern(pBank, "WindowLungeMissA", kAny, {CONDITION(MatchWindowLungeMissA)});
+    AddPattern(pBank, "WindowLungeMissB", kAny, {CONDITION(MatchWindowLungeMissB)});
+    AddPattern(pBank, "WindowNetCollideOver", kAny, {CONDITION(MatchWindowNetCollideOver)});
+    AddPattern(pBank, "WindowNetCollideRebound", kAny, {CONDITION(MatchWindowNetCollideRebound)});
+    AddPattern(pBank, "WindowNetCollideReboundA", kAny, {CONDITION(MatchWindowNetCollideReboundA)});
+    AddPattern(pBank, "WindowNetCollideReboundB", kAny, {CONDITION(MatchWindowNetCollideReboundB)});
+    AddPattern(pBank, "WindowPlayerCollide", kAny, {CONDITION(MatchWindowPlayerCollide)});
+    AddPattern(pBank, "WindowPlayerCollideA", kAny, {CONDITION(MatchWindowPlayerCollideA)});
+    AddPattern(pBank, "WindowPlayerCollideB", kAny, {CONDITION(MatchWindowPlayerCollideB)});
     AddPattern(pBank, "InterestRally_NotAlmostInterestConclude", kAll,
-               {MatchNotAlmostInterestConclude, MatchInterestRally});
-    AddPattern(pBank, "WindowInterestConclude", kAny, {MatchWindowInterestConclude});
+               {CONDITION(MatchNotAlmostInterestConclude), CONDITION(MatchInterestRally)});
+    AddPattern(pBank, "WindowInterestConclude", kAny, {CONDITION(MatchWindowInterestConclude)});
 }
 
 /** AddCounterPatterns @ 0x822024A0 | size: 0x48BC — Timers and the number of hits in the rally. */
 void AddCounterPatterns(gdPatternBank* pBank) {
-    AddPattern(pBank, "Timer", kAny, {MatchTimer});
-    AddPattern(pBank, "TimerPointFiveSec", kAny, {MatchTimerPointFiveSec});
-    AddPattern(pBank, "TimerPointSevenFiveSec", kAny, {MatchTimerPointSevenFiveSec});
-    AddPattern(pBank, "TimerOneSec", kAny, {MatchTimerOneSec});
-    AddPattern(pBank, "TimerTwoSec", kAny, {MatchTimerTwoSec});
-    AddPattern(pBank, "CounterTwoHits", kAny, {MatchCounterTwoHits});
-    AddPattern(pBank, "CounterThreeHits", kAny, {MatchCounterThreeHits});
-    AddPattern(pBank, "CounterFourHits", kAny, {MatchCounterFourHits});
-    AddPattern(pBank, "CounterFiveHits", kAny, {MatchCounterFiveHits});
-    AddPattern(pBank, "CounterSixHits", kAny, {MatchCounterSixHits});
+    AddPattern(pBank, "Timer", kAny, {CONDITION(MatchTimer)});
+    AddPattern(pBank, "TimerPointFiveSec", kAny, {CONDITION(MatchTimerPointFiveSec)});
+    AddPattern(pBank, "TimerPointSevenFiveSec", kAny, {CONDITION(MatchTimerPointSevenFiveSec)});
+    AddPattern(pBank, "TimerOneSec", kAny, {CONDITION(MatchTimerOneSec)});
+    AddPattern(pBank, "TimerTwoSec", kAny, {CONDITION(MatchTimerTwoSec)});
+    AddPattern(pBank, "CounterTwoHits", kAny, {CONDITION(MatchCounterTwoHits)});
+    AddPattern(pBank, "CounterThreeHits", kAny, {CONDITION(MatchCounterThreeHits)});
+    AddPattern(pBank, "CounterFourHits", kAny, {CONDITION(MatchCounterFourHits)});
+    AddPattern(pBank, "CounterFiveHits", kAny, {CONDITION(MatchCounterFiveHits)});
+    AddPattern(pBank, "CounterSixHits", kAny, {CONDITION(MatchCounterSixHits)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestAny", kAll,
-               {MatchNotAlmostInterestRally, MatchNotAlmostInterestConclude, MatchCounterOneHits});
+               {CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude),
+                CONDITION(MatchCounterOneHits)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestAny", kAll,
-               {MatchNotAlmostInterestRally, MatchNotAlmostInterestConclude, MatchCounterTwoHits});
+               {CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude),
+                CONDITION(MatchCounterTwoHits)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestAny", kAll,
-               {MatchNotAlmostInterestRally, MatchNotAlmostInterestConclude, MatchCounterThreeHits});
+               {CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude),
+                CONDITION(MatchCounterThreeHits)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestAny", kAll,
-               {MatchNotAlmostInterestRally, MatchNotAlmostInterestConclude, MatchCounterFourHits});
+               {CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude),
+                CONDITION(MatchCounterFourHits)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestAny", kAll,
-               {MatchNotAlmostInterestRally, MatchNotAlmostInterestConclude, MatchCounterFiveHits});
+               {CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude),
+                CONDITION(MatchCounterFiveHits)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestAny", kAll,
-               {MatchNotAlmostInterestRally, MatchNotAlmostInterestConclude, MatchCounterSixHits});
+               {CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude),
+                CONDITION(MatchCounterSixHits)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestAnyA", kAll,
-               {MatchNotAlmostInterestRallyA, MatchNotAlmostInterestConcludeA, MatchCounterOneHits});
+               {CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA),
+                CONDITION(MatchCounterOneHits)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestAnyA", kAll,
-               {MatchNotAlmostInterestRallyA, MatchNotAlmostInterestConcludeA, MatchCounterTwoHits});
+               {CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA),
+                CONDITION(MatchCounterTwoHits)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestAnyA", kAll,
-               {MatchNotAlmostInterestRallyA, MatchNotAlmostInterestConcludeA, MatchCounterThreeHits});
+               {CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA),
+                CONDITION(MatchCounterThreeHits)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestAnyA", kAll,
-               {MatchNotAlmostInterestRallyA, MatchNotAlmostInterestConcludeA, MatchCounterFourHits});
+               {CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA),
+                CONDITION(MatchCounterFourHits)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestAnyA", kAll,
-               {MatchNotAlmostInterestRallyA, MatchNotAlmostInterestConcludeA, MatchCounterFiveHits});
+               {CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA),
+                CONDITION(MatchCounterFiveHits)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestAnyA", kAll,
-               {MatchNotAlmostInterestRallyA, MatchNotAlmostInterestConcludeA, MatchCounterSixHits});
+               {CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA),
+                CONDITION(MatchCounterSixHits)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestAnyB", kAll,
-               {MatchNotAlmostInterestRallyB, MatchNotAlmostInterestConcludeB, MatchCounterOneHits});
+               {CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB),
+                CONDITION(MatchCounterOneHits)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestAnyB", kAll,
-               {MatchNotAlmostInterestRallyB, MatchNotAlmostInterestConcludeB, MatchCounterTwoHits});
+               {CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB),
+                CONDITION(MatchCounterTwoHits)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestAnyB", kAll,
-               {MatchNotAlmostInterestRallyB, MatchNotAlmostInterestConcludeB, MatchCounterThreeHits});
+               {CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB),
+                CONDITION(MatchCounterThreeHits)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestAnyB", kAll,
-               {MatchNotAlmostInterestRallyB, MatchNotAlmostInterestConcludeB, MatchCounterFourHits});
+               {CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB),
+                CONDITION(MatchCounterFourHits)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestAnyB", kAll,
-               {MatchNotAlmostInterestRallyB, MatchNotAlmostInterestConcludeB, MatchCounterFiveHits});
+               {CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB),
+                CONDITION(MatchCounterFiveHits)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestAnyB", kAll,
-               {MatchNotAlmostInterestRallyB, MatchNotAlmostInterestConcludeB, MatchCounterSixHits});
+               {CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB),
+                CONDITION(MatchCounterSixHits)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestConclude", kAll,
-               {MatchNotAlmostInterestConclude, MatchCounterOneHits});
+               {CONDITION(MatchNotAlmostInterestConclude), CONDITION(MatchCounterOneHits)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestConclude", kAll,
-               {MatchNotAlmostInterestConclude, MatchCounterTwoHits});
+               {CONDITION(MatchNotAlmostInterestConclude), CONDITION(MatchCounterTwoHits)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestConclude", kAll,
-               {MatchNotAlmostInterestConclude, MatchCounterThreeHits});
+               {CONDITION(MatchNotAlmostInterestConclude), CONDITION(MatchCounterThreeHits)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestConclude", kAll,
-               {MatchNotAlmostInterestConclude, MatchCounterFourHits});
+               {CONDITION(MatchNotAlmostInterestConclude), CONDITION(MatchCounterFourHits)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestConclude", kAll,
-               {MatchNotAlmostInterestConclude, MatchCounterFiveHits});
+               {CONDITION(MatchNotAlmostInterestConclude), CONDITION(MatchCounterFiveHits)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestConclude", kAll,
-               {MatchNotAlmostInterestConclude, MatchCounterSixHits});
+               {CONDITION(MatchNotAlmostInterestConclude), CONDITION(MatchCounterSixHits)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestAny_TimerPointFiveSec", kAll,
-               {MatchCounterOneHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterOneHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestAny_TimerPointFiveSec", kAll,
-               {MatchCounterTwoHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterTwoHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestAny_TimerPointFiveSec", kAll,
-               {MatchCounterThreeHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterThreeHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestAny_TimerPointFiveSec", kAll,
-               {MatchCounterFourHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterFourHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestAny_TimerPointFiveSec", kAll,
-               {MatchCounterFiveHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterFiveHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestAny_TimerPointFiveSec", kAll,
-               {MatchCounterSixHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterSixHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestAny_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterOneHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterOneHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestAny_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterTwoHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterTwoHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestAny_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterThreeHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterThreeHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestAny_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterFourHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterFourHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestAny_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterFiveHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterFiveHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestAny_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterSixHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRally,
-                MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterSixHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRally), CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestAnyA_TimerPointFiveSec", kAll,
-               {MatchCounterOneHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterOneHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestAnyA_TimerPointFiveSec", kAll,
-               {MatchCounterTwoHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterTwoHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestAnyA_TimerPointFiveSec", kAll,
-               {MatchCounterThreeHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterThreeHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestAnyA_TimerPointFiveSec", kAll,
-               {MatchCounterFourHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterFourHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestAnyA_TimerPointFiveSec", kAll,
-               {MatchCounterFiveHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterFiveHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestAnyA_TimerPointFiveSec", kAll,
-               {MatchCounterSixHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterSixHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestAnyB_TimerPointFiveSec", kAll,
-               {MatchCounterOneHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterOneHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestAnyB_TimerPointFiveSec", kAll,
-               {MatchCounterTwoHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterTwoHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestAnyB_TimerPointFiveSec", kAll,
-               {MatchCounterThreeHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterThreeHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestAnyB_TimerPointFiveSec", kAll,
-               {MatchCounterFourHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterFourHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestAnyB_TimerPointFiveSec", kAll,
-               {MatchCounterFiveHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterFiveHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestAnyB_TimerPointFiveSec", kAll,
-               {MatchCounterSixHits, MatchTimerPointFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterSixHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestAnyA_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterOneHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterOneHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestAnyA_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterTwoHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterTwoHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestAnyA_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterThreeHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterThreeHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestAnyA_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterFourHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterFourHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestAnyA_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterFiveHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterFiveHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestAnyA_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterSixHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyA,
-                MatchNotAlmostInterestConcludeA});
+               {CONDITION(MatchCounterSixHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyA), CONDITION(MatchNotAlmostInterestConcludeA)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestAnyB_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterOneHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterOneHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestAnyB_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterTwoHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterTwoHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestAnyB_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterThreeHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterThreeHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestAnyB_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterFourHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterFourHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestAnyB_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterFiveHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterFiveHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestAnyB_TimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterSixHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestRallyB,
-                MatchNotAlmostInterestConcludeB});
+               {CONDITION(MatchCounterSixHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestRallyB), CONDITION(MatchNotAlmostInterestConcludeB)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestConclude_TimerTimerPointFiveSec", kAll,
-               {MatchCounterOneHits, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterOneHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestConclude_TimerTimerPointFiveSec", kAll,
-               {MatchCounterTwoHits, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterTwoHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestConclude_TimerTimerPointFiveSec", kAll,
-               {MatchCounterThreeHits, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterThreeHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestConclude_TimerTimerPointFiveSec", kAll,
-               {MatchCounterFourHits, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterFourHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestConclude_TimerTimerPointFiveSec", kAll,
-               {MatchCounterFiveHits, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterFiveHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestConclude_TimerTimerPointFiveSec", kAll,
-               {MatchCounterSixHits, MatchTimerPointFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterSixHits), CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterOneHits_NotAlmostInterestConclude_TimerTimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterOneHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterOneHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterTwoHits_NotAlmostInterestConclude_TimerTimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterTwoHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterTwoHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterThreeHits_NotAlmostInterestConclude_TimerTimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterThreeHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterThreeHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterFourHits_NotAlmostInterestConclude_TimerTimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterFourHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterFourHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterFiveHits_NotAlmostInterestConclude_TimerTimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterFiveHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterFiveHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
     AddPattern(pBank, "CounterSixHits_NotAlmostInterestConclude_TimerTimerPointThreeSevenFiveSec", kAll,
-               {MatchCounterSixHits, MatchTimerPointThreeSevenFiveSec, MatchNotAlmostInterestConclude});
+               {CONDITION(MatchCounterSixHits), CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)});
 }
 
 /** AddViewPatterns @ 0x82206D60 | size: 0x4BC4 — Points of interest in view, and choices by the state of the camera. */
 void AddViewPatterns(gdPatternBank* pBank) {
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum", kAll,
-               {MatchPOI_PPBA_EnteringViewFrustum}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum", kAll,
-               {MatchPOI_PPBB_EnteringViewFrustum}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPB_EnteringViewFrustum", kAll,
-               {MatchPOI_PPB_EnteringViewFrustum}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPB_EnteringViewFrustum)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_ExitingViewFrustum", kAll,
-               {MatchPOI_PPBA_ExitingViewFrustum}, gdPatternSet::kExitingView);
+               {CONDITION(MatchPOI_PPBA_ExitingViewFrustum)}, gdPatternSet::kExitingView);
     AddPattern(pBank, "POI_PPBB_ExitingViewFrustum", kAll,
-               {MatchPOI_PPBB_ExitingViewFrustum}, gdPatternSet::kExitingView);
+               {CONDITION(MatchPOI_PPBB_ExitingViewFrustum)}, gdPatternSet::kExitingView);
     AddPattern(pBank, "POI_PPB_ExitingViewFrustum", kAll,
-               {MatchPOI_PPB_ExitingViewFrustum}, gdPatternSet::kExitingView);
+               {CONDITION(MatchPOI_PPB_ExitingViewFrustum)}, gdPatternSet::kExitingView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_FocusShotMaskA_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchFocusShotMaskA, MatchTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchFocusShotMaskA),
+                CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_FocusShotMaskB_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchFocusShotMaskB, MatchTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchFocusShotMaskB),
+                CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_JustInTimeMaskA_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchJustInTimeMaskA, MatchTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskA),
+                CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_JustInTimeMaskB_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchJustInTimeMaskB, MatchTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskB),
+                CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_OverTheTableMaskA_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchOverTheTableMaskA, MatchTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskA),
+                CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_OverTheTableMaskB_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskB),
+                CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeForehandMaskA_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchNever, MatchTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskA),
+                CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeForehandMaskB_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskB),
+                CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeBackhandMaskA_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchNever, MatchTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskA),
+                CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeBackhandMaskB_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskB),
+                CONDITION(MatchTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_FocusShotMaskA_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchPOI_PPBA_EnteringViewFrustum, MatchFocusShotMaskA, MatchTimerPointFiveSec,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchFocusShotMaskA),
+                CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_FocusShotMaskB_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchPOI_PPBB_EnteringViewFrustum, MatchFocusShotMaskB, MatchTimerPointFiveSec,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
-    AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_JustInTimeMaskA_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchPOI_PPBA_EnteringViewFrustum, MatchJustInTimeMaskA, MatchTimerPointFiveSec,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
-    AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_JustInTimeMaskB_NotAlmostInterestConclude_TimerPointFiveSec", kAll,
-               {MatchPOI_PPBB_EnteringViewFrustum, MatchJustInTimeMaskB, MatchTimerPointFiveSec,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchFocusShotMaskB),
+                CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
+    AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_JustInTimeMaskA_NotAlmostInterestConclude_TimerPointFiveSec",
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskA),
+                CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
+    AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_JustInTimeMaskB_NotAlmostInterestConclude_TimerPointFiveSec",
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskB),
+                CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_OverTheTableMaskA_NotAlmostInterestConclude_TimerPointFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchOverTheTableMaskA, MatchTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskA),
+                CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_OverTheTableMaskB_NotAlmostInterestConclude_TimerPointFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskB),
+                CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeForehandMaskA_NotAlmostInterestConclude_TimerPointFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchNever, MatchTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskA),
+                CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeForehandMaskB_NotAlmostInterestConclude_TimerPointFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskB),
+                CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeBackhandMaskA_NotAlmostInterestConclude_TimerPointFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchNever, MatchTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskA),
+                CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeBackhandMaskB_NotAlmostInterestConclude_TimerPointFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskB),
+                CONDITION(MatchTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_FocusShotMaskA_NotAlmostInterestConclude_OnceTimerPointTwoFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchFocusShotMaskA, MatchOnceTimerPointTwoFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchFocusShotMaskA),
+                CONDITION(MatchOnceTimerPointTwoFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_FocusShotMaskB_NotAlmostInterestConclude_OnceTimerPointTwoFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchFocusShotMaskB, MatchOnceTimerPointTwoFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchFocusShotMaskB),
+                CONDITION(MatchOnceTimerPointTwoFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_JustInTimeMaskA_NotAlmostInterestConclude_OnceTimerPointTwoFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchJustInTimeMaskA, MatchOnceTimerPointTwoFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskA),
+                CONDITION(MatchOnceTimerPointTwoFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_JustInTimeMaskB_NotAlmostInterestConclude_OnceTimerPointTwoFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchJustInTimeMaskB, MatchOnceTimerPointTwoFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskB),
+                CONDITION(MatchOnceTimerPointTwoFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_OverTheTableMaskA_NotAlmostInterestConclude_OnceTimerPointTwoFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchOverTheTableMaskA, MatchOnceTimerPointTwoFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskA),
+                CONDITION(MatchOnceTimerPointTwoFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_OverTheTableMaskB_NotAlmostInterestConclude_OnceTimerPointTwoFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchOnceTimerPointTwoFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskB),
+                CONDITION(MatchOnceTimerPointTwoFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeForehandMaskA_NotAlmostInterestConclude_OnceTimerPointTwoFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchNever, MatchOnceTimerPointTwoFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskA),
+                CONDITION(MatchOnceTimerPointTwoFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeForehandMaskB_NotAlmostInterestConclude_OnceTimerPointTwoFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchOnceTimerPointTwoFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskB),
+                CONDITION(MatchOnceTimerPointTwoFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeBackhandMaskA_NotAlmostInterestConclude_OnceTimerPointTwoFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchNever, MatchOnceTimerPointTwoFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskA),
+                CONDITION(MatchOnceTimerPointTwoFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeBackhandMaskB_NotAlmostInterestConclude_OnceTimerPointTwoFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchOnceTimerPointTwoFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskB),
+                CONDITION(MatchOnceTimerPointTwoFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_FocusShotMaskA_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchFocusShotMaskA, MatchOnceTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchFocusShotMaskA),
+                CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_FocusShotMaskB_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchFocusShotMaskB, MatchOnceTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchFocusShotMaskB),
+                CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_JustInTimeMaskA_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchJustInTimeMaskA, MatchOnceTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskA),
+                CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_JustInTimeMaskB_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchJustInTimeMaskB, MatchOnceTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskB),
+                CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_OverTheTableMaskA_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchOverTheTableMaskA, MatchOnceTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskA),
+                CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_OverTheTableMaskB_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchOnceTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskB),
+                CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeForehandMaskA_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchNever, MatchOnceTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskA),
+                CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeForehandMaskB_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchOnceTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskB),
+                CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeBackhandMaskA_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchNever, MatchOnceTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskA),
+                CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeBackhandMaskB_NotAlmostInterestConclude_OnceTimerPointThreeSevenFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchOnceTimerPointThreeSevenFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskB),
+                CONDITION(MatchOnceTimerPointThreeSevenFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_FocusShotMaskA_NotAlmostInterestConclude_OnceTimerPointFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchFocusShotMaskA, MatchOnceTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchFocusShotMaskA),
+                CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_FocusShotMaskB_NotAlmostInterestConclude_OnceTimerPointFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchFocusShotMaskB, MatchOnceTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchFocusShotMaskB),
+                CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_JustInTimeMaskA_NotAlmostInterestConclude_OnceTimerPointFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchJustInTimeMaskA, MatchOnceTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskA),
+                CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_JustInTimeMaskB_NotAlmostInterestConclude_OnceTimerPointFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchJustInTimeMaskB, MatchOnceTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskB),
+                CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_OverTheTableMaskA_NotAlmostInterestConclude_OnceTimerPointFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchOverTheTableMaskA, MatchOnceTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskA),
+                CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_OverTheTableMaskB_NotAlmostInterestConclude_OnceTimerPointFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchOnceTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskB),
+                CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeForehandMaskA_NotAlmostInterestConclude_OnceTimerPointFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchNever, MatchOnceTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskA),
+                CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeForehandMaskB_NotAlmostInterestConclude_OnceTimerPointFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchOnceTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskB),
+                CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeBackhandMaskA_NotAlmostInterestConclude_OnceTimerPointFiveSec",
-               kAll, {MatchPOI_PPBA_EnteringViewFrustum, MatchNever, MatchOnceTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskA),
+                CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeBackhandMaskB_NotAlmostInterestConclude_OnceTimerPointFiveSec",
-               kAll, {MatchPOI_PPBB_EnteringViewFrustum, MatchNever, MatchOnceTimerPointFiveSec,
-                      MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               kAll,
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskB),
+                CONDITION(MatchOnceTimerPointFiveSec),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeForehandMaskA_NotAlmostInterestConclude", kAll,
-               {MatchPOI_PPBA_EnteringViewFrustum, MatchNever,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskA),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeForehandMaskB_NotAlmostInterestConclude", kAll,
-               {MatchPOI_PPBB_EnteringViewFrustum, MatchNever,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeForehandMaskB),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_LungeBackhandMaskA_NotAlmostInterestConclude", kAll,
-               {MatchPOI_PPBA_EnteringViewFrustum, MatchNever,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskA),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_LungeBackhandMaskB_NotAlmostInterestConclude", kAll,
-               {MatchPOI_PPBB_EnteringViewFrustum, MatchNever,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchLungeBackhandMaskB),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_JustInTimeMaskA_NotAlmostInterestConclude", kAll,
-               {MatchPOI_PPBA_EnteringViewFrustum, MatchJustInTimeMaskA,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskA),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_JustInTimeMaskB_NotAlmostInterestConclude", kAll,
-               {MatchPOI_PPBB_EnteringViewFrustum, MatchJustInTimeMaskB,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchJustInTimeMaskB),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_FocusShotMaskA_NotAlmostInterestConclude", kAll,
-               {MatchPOI_PPBA_EnteringViewFrustum, MatchFocusShotMaskA,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchFocusShotMaskA),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_FocusShotMaskB_NotAlmostInterestConclude", kAll,
-               {MatchPOI_PPBB_EnteringViewFrustum, MatchFocusShotMaskB,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchFocusShotMaskB),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBA_EnteringViewFrustum_OverTheTableMaskA_NotAlmostInterestConclude", kAll,
-               {MatchPOI_PPBA_EnteringViewFrustum, MatchOverTheTableMaskA,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
+               {CONDITION(MatchPOI_PPBA_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskA),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
     AddPattern(pBank, "POI_PPBB_EnteringViewFrustum_OverTheTableMaskB_NotAlmostInterestConclude", kAll,
-               {MatchPOI_PPBB_EnteringViewFrustum, MatchNever,
-                MatchNotAlmostInterestConclude}, gdPatternSet::kEnteringView);
-    AddPattern(pBank, "ChoiceOne", kAny, {MatchChoiceOne});
-    AddPattern(pBank, "ChoiceTwo", kAny, {MatchChoiceTwo});
-    AddPattern(pBank, "ChoiceThree", kAny, {MatchChoiceThree});
-    AddPattern(pBank, "ChoiceFour", kAny, {MatchChoiceFour});
-    AddPattern(pBank, "ChoiceFive", kAny, {MatchChoiceFive});
-    AddPattern(pBank, "ChoiceSix", kAny, {MatchChoiceSix});
-    AddPattern(pBank, "ChoiceSeven", kAny, {MatchChoiceSeven});
-    AddPattern(pBank, "ChoiceEight", kAny, {MatchChoiceEight});
-    AddPattern(pBank, "ChoiceNine", kAny, {MatchChoiceNine});
-    AddPattern(pBank, "ChoiceTen", kAny, {MatchChoiceTen});
-    AddPattern(pBank, "ChoiceEleven", kAny, {MatchChoiceEleven});
-    AddPattern(pBank, "ChoiceTwelve", kAny, {MatchChoiceTwelve});
-    AddPattern(pBank, "ChoiceThirteen", kAny, {MatchChoiceThirteen});
-    AddPattern(pBank, "ChoiceFourteen", kAny, {MatchChoiceFourteen});
-    AddPattern(pBank, "ChoiceFifteen", kAny, {MatchChoiceFifteen});
-    AddPattern(pBank, "ChoiceSixteen", kAny, {MatchChoiceSixteen});
-    AddPattern(pBank, "ChoiceSeventeen", kAny, {MatchChoiceSeventeen});
-    AddPattern(pBank, "ChoiceEighteen", kAny, {MatchChoiceEighteen});
-    AddPattern(pBank, "ChoiceNineteen", kAny, {MatchChoiceNineteen});
-    AddPattern(pBank, "ChoiceTwenty", kAny, {MatchChoiceTwenty});
-    AddPattern(pBank, "ChoiceTwentyOne", kAny, {MatchChoiceTwentyOne});
-    AddPattern(pBank, "ChoiceTwentyTwo", kAny, {MatchChoiceTwentyTwo});
-    AddPattern(pBank, "SelectCCW", kAny, {MatchSideFlagA});
-    AddPattern(pBank, "SelectCW", kAny, {MatchSideFlagB});
-    AddPattern(pBank, "Wildcard", kAny, {MatchAlways});
-    AddPattern(pBank, "Try", kAny, {MatchAlways});
-    AddPattern(pBank, "TestWildcard", kAny, {MatchAlways});
+               {CONDITION(MatchPOI_PPBB_EnteringViewFrustum), CONDITION(MatchOverTheTableMaskB),
+                CONDITION(MatchNotAlmostInterestConclude)}, gdPatternSet::kEnteringView);
+    AddPattern(pBank, "ChoiceOne", kAny, {CONDITION(MatchChoiceOne)});
+    AddPattern(pBank, "ChoiceTwo", kAny, {CONDITION(MatchChoiceTwo)});
+    AddPattern(pBank, "ChoiceThree", kAny, {CONDITION(MatchChoiceThree)});
+    AddPattern(pBank, "ChoiceFour", kAny, {CONDITION(MatchChoiceFour)});
+    AddPattern(pBank, "ChoiceFive", kAny, {CONDITION(MatchChoiceFive)});
+    AddPattern(pBank, "ChoiceSix", kAny, {CONDITION(MatchChoiceSix)});
+    AddPattern(pBank, "ChoiceSeven", kAny, {CONDITION(MatchChoiceSeven)});
+    AddPattern(pBank, "ChoiceEight", kAny, {CONDITION(MatchChoiceEight)});
+    AddPattern(pBank, "ChoiceNine", kAny, {CONDITION(MatchChoiceNine)});
+    AddPattern(pBank, "ChoiceTen", kAny, {CONDITION(MatchChoiceTen)});
+    AddPattern(pBank, "ChoiceEleven", kAny, {CONDITION(MatchChoiceEleven)});
+    AddPattern(pBank, "ChoiceTwelve", kAny, {CONDITION(MatchChoiceTwelve)});
+    AddPattern(pBank, "ChoiceThirteen", kAny, {CONDITION(MatchChoiceThirteen)});
+    AddPattern(pBank, "ChoiceFourteen", kAny, {CONDITION(MatchChoiceFourteen)});
+    AddPattern(pBank, "ChoiceFifteen", kAny, {CONDITION(MatchChoiceFifteen)});
+    AddPattern(pBank, "ChoiceSixteen", kAny, {CONDITION(MatchChoiceSixteen)});
+    AddPattern(pBank, "ChoiceSeventeen", kAny, {CONDITION(MatchChoiceSeventeen)});
+    AddPattern(pBank, "ChoiceEighteen", kAny, {CONDITION(MatchChoiceEighteen)});
+    AddPattern(pBank, "ChoiceNineteen", kAny, {CONDITION(MatchChoiceNineteen)});
+    AddPattern(pBank, "ChoiceTwenty", kAny, {CONDITION(MatchChoiceTwenty)});
+    AddPattern(pBank, "ChoiceTwentyOne", kAny, {CONDITION(MatchChoiceTwentyOne)});
+    AddPattern(pBank, "ChoiceTwentyTwo", kAny, {CONDITION(MatchChoiceTwentyTwo)});
+    AddPattern(pBank, "SelectCCW", kAny, {CONDITION(MatchSelectCCW)});
+    AddPattern(pBank, "SelectCW", kAny, {CONDITION(MatchSelectCW)});
+    AddPattern(pBank, "Wildcard", kAny, {CONDITION(Wildcard)});
+    AddPattern(pBank, "Try", kAny, {CONDITION(Try)});
+    // The original's name of this condition is not known; it always returns true.
+    AddPattern(pBank, "TestWildcard", kAny, {CONDITION(Wildcard)});
 }

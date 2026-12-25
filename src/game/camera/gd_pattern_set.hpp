@@ -73,8 +73,8 @@ public:
     atArray<gdPatternSet*> m_sets;                    // +0x04
 };
 
-/** A condition whose callback does nothing. @ 0x821F3498 */
-gdPatternCondition MakePatternCondition(CameraConditionFn* pCondition);
+/** A condition whose callback does nothing. The name is not used. @ 0x821F3498 */
+gdPatternCondition MakePatternCondition(CameraConditionFn* pCondition, const char* pName);
 
 // The game data manager calls these to fill the bank.
 void AddPointPatterns(gdPatternBank* pBank);          // @ 0x821F9EA8

@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "graphics/grc_device.hpp"
+#include "platform/layout.h"
 
 namespace rage { struct ResourceMap; }
 using grcResourceMap = rage::ResourceMap;
@@ -67,8 +68,6 @@ struct grcFvf {
     /** @ 0x821580C8 */
     void SetTangent(int index, bool isUsed, uint32_t format = kDefaultFormat);
 };
-#if defined(__powerpc__)
-static_assert(sizeof(grcFvf) == 20, "size of grcFvf");
-#endif
+TT_ASSERT_SIZE(grcFvf, 20);
 
 extern const int32_t g_grcDataFormatSizes[8];  // @ 0x8202D9A8
