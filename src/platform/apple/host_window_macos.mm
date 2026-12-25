@@ -13,6 +13,7 @@
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/metal_effects.hpp"
 #include "platform/apple/metal_objects.hpp"
+#include "platform/button_script.hpp"
 #include "platform/host_ball_test.hpp"
 #include "platform/host_window.hpp"
 
@@ -95,6 +96,10 @@ void Open() {
     int width;
     int height;
     GetFirstSize(width, height);
+    if (buttonScript_IsUsed()) {
+        SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1");
+        SDL_SetHint(SDL_HINT_WINDOW_NO_ACTIVATION_WHEN_SHOWN, "1");
+    }
     if (SDL_Init(SDL_INIT_VIDEO) == 0) {
         s_window.m_pWindow = SDL_CreateWindow("Rockstar Games presents Table Tennis", SDL_WINDOWPOS_CENTERED,
                                               SDL_WINDOWPOS_CENTERED, width, height,

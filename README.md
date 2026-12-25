@@ -18,10 +18,10 @@ How well that is proven, counted again under a stricter rule on 25 December 2026
 
 |Game and engine functions|Count|Share of the functions|Share of the code size|
 |-|-|-|-|
-|Proven to do what the original does|7,213|60.7%|47.4%|
-|Tested, but not thoroughly enough|2,020|17.0%|30.9%|
-|Differ from the original in at least one test case, with no newer test or explanation|672|5.7%|12.8%|
-|No valid proof yet|1,949|16.4%|8.7%|
+|Proven to do what the original does|7,488|63.0%|49.5%|
+|Tested, but not thoroughly enough|1,921|16.2%|30.0%|
+|Differ from the original in at least one test case, with no newer test or explanation|675|5.7%|12.4%|
+|No valid proof yet|1,770|14.9%|7.8%|
 |Standard library templates: only the original was checked, ours are those of the compiler|30|0.3%|0.2%|
 
 A function counts as proven only if the present tester compared it with at least 30 inputs and at least 90% of its code ran, or if there is other evidence that it is the same, such as a constant read from the image. Inputs that the original can never get are left out; for up to 1,131 of the proven functions that leaves 10 to 29 inputs. Earlier versions of this page gave higher numbers, because they also counted old tests that did not record how they were made.
@@ -33,8 +33,8 @@ A function counts as proven only if the present tester compared it with at least
 
 **What does not work yet**
 
-- **It is not playable.** On macOS the title, the main menu with its movie and some of the pages behind it are drawn, if the files of the game have been converted ([tools](tools/README.md)). There is no sound yet, and a match cannot start because the characters are not loaded ([details](docs/LINKING.md)).
-- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 4,641 functions a valid proof is missing. Some still differ, for some the tester itself is at fault, and for others the test reaches too little of the code or has to be run again. The large functions are the ones most often missing.
+- **It is not playable.** On macOS the title, the main menu with its movie and some of the pages behind it are drawn, if the files of the game have been converted ([tools](tools/README.md)). The menus have music and sound effects, still without the reverb and filters of the original. A match cannot start because the characters are not loaded ([details](docs/LINKING.md)).
+- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 4,366 functions a valid proof is missing. Some still differ, for some the tester itself is at fault, and for others the test reaches too little of the code or has to be run again. The large functions are the ones most often missing.
 - The original game files are in Xbox 360 format. They are converted ahead of time by separate scripts, which do not cover everything yet. The files themselves are not part of this repository.
 - Some code still shows where it came from: raw offsets, `unk` names and calls by slot number. It is being cleaned up step by step.
 

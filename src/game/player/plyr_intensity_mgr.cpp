@@ -328,7 +328,7 @@ void plyrIntensityMgr::HandlePointStart() {
 
 /** The later the game in the match, the higher the intensity it starts with. */
 void plyrIntensityMgr::HandleGameStart() {
-    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* const score = g_pMatchData;
     const gdGameData* const slots = MatchSlots();
     m_isGameOver = 0;
     m_gameNumber = score->m_games[1] + score->m_games[0] + 1;
@@ -595,7 +595,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     case msgGame::kGamePointA:
     case msgGame::kGamePointB: {
         PostEvent(msgIntensity::kGamePoint, id == msgGame::kGamePointA ? 1 : 2);
-        const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+        const MatchData* const score = g_pMatchData;
         const int32_t pointsToWin = MatchSlots()->m_pointsToWin;
         if (score->m_points[0] >= pointsToWin && score->m_points[1] >= pointsToWin)
             m_isShowForced = 1;
@@ -676,7 +676,7 @@ void plyrIntensityMgr::RaiseBoth(float gdCharIntensityFactors::*factor) {
 
 /** After a point: an exciting one raises the intensity of the game, a dull one lowers it. */
 void plyrIntensityMgr::UpdateGameIntensities() {
-    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* const score = g_pMatchData;
     const gdGameData* const slots = MatchSlots();
     for (int32_t i = 0; i < 2; ++i) {
         const gdCharIntensityFactors& factors = Factors(this, i);

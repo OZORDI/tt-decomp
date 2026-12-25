@@ -45,7 +45,6 @@ struct fiAssetManager {
 
 extern fiAssetManager g_assetManager;                   // @ 0x825D0080
 extern void*    g_pPlayerMgr;                           // @ 0x82606430
-extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchData
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
 extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  options
 extern uint32_t g_frameNumber;                          // @ 0x825CAEE0  frame number
@@ -432,7 +431,7 @@ void plrPlayerMgr::Process(const pongMessage* message) {
         }
         break;
     case msgNet::kSetSpectatorPlayerSides: {
-        const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+        const MatchData* const score = g_pMatchData;
         const bool isEvenGame = (score->m_games[0] + score->m_games[1]) % 2 == 0;
         pongPlayer* const first  = m_pPlayers[m_slotPlayers[0]];
         pongPlayer* const second = m_pPlayers[m_slotPlayers[1]];

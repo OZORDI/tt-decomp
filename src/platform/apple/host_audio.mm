@@ -12,10 +12,15 @@
 #if TT_PLATFORM_APPLE
 
 #import <AVFAudio/AVFAudio.h>
+#include <mach/mach.h>
+#include <mach/mach_error.h>
+#include <mach/mach_time.h>
 #include <os/lock.h>
+#include <pthread.h>
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include "platform/host_audio.h"
@@ -148,6 +153,9 @@ bool Build() {
         std::fprintf(stderr, "[audio] there is no output\n");
         return false;
     }
+    if (std::getenv("TT_SOUND_FILE") != nullptr) {    // a check: the sound goes to a file, see host_mixer.cpp
+        engine.mainMixerNode.outputVolume = 0.0f;
+    }
     s_output.m_engine = engine;
     for (Source& source : s_output.m_sources) {
         if (source.m_sampleRate != 0) {
@@ -243,6 +251,20 @@ void hostAudio_Close(HostAudioSource which) {
         }
         source.m_node = nil;
     });
+}
+
+/** Real-time priority: with an ordinary one the thread was woken up to 44 ms late on a busy Mac. */
+void hostAudio_SetThreadPriority(uint32_t periodMicroseconds) {
+    mach_timebase_info_data_t base;
+    mach_timebase_info(&base);
+    const auto period = static_cast<uint32_t>(uint64_t(periodMicroseconds) * 1000 * base.denom / base.numer);
+    thread_time_constraint_policy_data_t policy = {period, period / 4, period, TRUE};
+    const kern_return_t result =
+        thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY,
+                          reinterpret_cast<thread_policy_t>(&policy), THREAD_TIME_CONSTRAINT_POLICY_COUNT);
+    if (result != KERN_SUCCESS) {
+        std::fprintf(stderr, "[audio] priority of a thread: %s\n", mach_error_string(result));
+    }
 }
 
 #endif  // TT_PLATFORM_APPLE

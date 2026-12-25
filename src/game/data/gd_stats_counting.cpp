@@ -25,7 +25,6 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/event_targets.hpp"
 
-extern MatchData* g_pMatchData;                // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0

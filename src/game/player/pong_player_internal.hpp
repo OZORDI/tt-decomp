@@ -238,7 +238,7 @@ inline pongTableDims* TableDims() {
 inline pongBallHitData* ShotEntry(int32_t slot) {
     return &g_playerShots[slot].m_hit;
 }
-inline pongShot* ShotHeader(int32_t slot) {
+inline pongBallHit* ShotHeader(int32_t slot) {
     return &g_playerShots[slot];
 }
 // The controller of a player, -1 when there is none.
@@ -327,9 +327,9 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);                 // @ 0
 void pongPlayer_AimAgainstSpin(pongPlayer* player);                       // @ 0x82194720
 
 // ball/pong_shot_speed.cpp
-void pongShot_UpdateSpeed(void* header, float meter, int32_t level);      // @ 0x822836C8
-void pongShot_UpdateElasticity(void* header, float meter, int32_t level); // @ 0x82283F10
-int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
+void pongBallHit_UpdateSpeed(void* header, float meter, int32_t level);      // @ 0x822836C8
+void pongBallHit_UpdateElasticity(void* header, float meter, int32_t level); // @ 0x82283F10
+int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
 
 // pong_player.cpp
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0x82195C00
@@ -363,7 +363,7 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone);  // @ 0
 void pongPlayer_RememberStick(pongPlayer* player);                        // @ 0x82196180
 float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float unused1, float unused2,
                                  int32_t level);                          // @ 0x821C9A10
-void pongShot_LimitSpeed(void* header, float* speed, float* force);       // @ 0x82283458
+void pongBallHit_LimitSpeed(void* header, float* speed, float* force);       // @ 0x82283458
 
 // pong_swing_aim.cpp
 int32_t pongPlayer_GetAimDirection(pongPlayer* player);                   // @ 0x82191F28
