@@ -6,8 +6,6 @@
 
 #include "game/network/pong_net_game_access.hpp"
 
-namespace pongnet {
-
 namespace {
 
 /** What an event changes: whether this machine becomes or stops being the owner. */
@@ -53,5 +51,3 @@ void NetBallOwner::Reset() {
     *this = NetBallOwner();
     m_isLocked = true;
 }
-
-} // namespace pongnet

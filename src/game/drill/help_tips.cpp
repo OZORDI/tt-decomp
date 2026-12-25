@@ -213,7 +213,7 @@ bool helpTipsManager::Show(int player, int dialogId) {
 /** helpTipsManager::OnClosed @ 0x82117420 | size: 0x70 */
 void helpTipsManager::OnClosed() {
     PostGameMessage(msgUI::kHelpTipDismissed, kEventToEveryone, 0, nullptr);
-    if (g_pDialogManager->m_answer == 2) {
+    if (g_pDialogManager->m_answer == RESULT_NO) {
         // The gamer wants no more of them.
         Retract(g_pDialogManager->m_controller);
         g_pOptionsData->m_values.m_bHelpTips = false;

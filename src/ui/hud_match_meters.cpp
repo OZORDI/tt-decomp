@@ -250,13 +250,13 @@ void hudHUD::SetRallyCommand(swfCONTEXT* movie, int command) {
     if (AreMetersOff()) {
         return;
     }
-    if (command == RALLY_START) {
+    if (command == RALLY_COMMAND_RESET) {
         m_bCountsRally = true;
-    } else if (command == RALLY_COUNT) {
+    } else if (command == RALLY_COMMAND_INC) {
         if (!m_bCountsRally) {
             return;
         }
-    } else if (command == RALLY_STOP) {
+    } else if (command == RALLY_COMMAND_FADEOUT) {
         if (!m_bCountsRally) {
             return;
         }
@@ -271,9 +271,9 @@ void hudHUD::SetRallyCount(int count) {
 
     MatchFlashLock lock(this);
     if (count > kMaxCount) {
-        SetRallyCommand(GetFlashContext(), RALLY_STOP);
+        SetRallyCommand(GetFlashContext(), RALLY_COMMAND_FADEOUT);
     } else {
-        SetRallyCommand(GetFlashContext(), RALLY_COUNT);
+        SetRallyCommand(GetFlashContext(), RALLY_COMMAND_INC);
         GetFlashContext()->SetInt("rallyCount", count);
     }
 }
@@ -291,7 +291,7 @@ void hudHUD::ShowGamertags(bool isShown) {
 const char* hudHUD::FindGamertagName(int player, char (&text)[kTextSize]) {
     if (g_pGameData->IsOnlineMatch()) {
         const netGamerId* gamer;
-        if (pongnet::PongNet::Get()->m_clientIndex == pongnet::PongNet::kSpectator) {
+        if (PongNet::Get()->m_clientIndex == PongNet::kSpectator) {
             gamer = &GetSpectatorClient()->m_gamers[player == 0 ? 0 : 1];
         } else {
             const int number = player == 0 ? g_pLiveManager->m_sessions[0].m_ownPlayer : g_pLiveManager->m_opponentPlayer;

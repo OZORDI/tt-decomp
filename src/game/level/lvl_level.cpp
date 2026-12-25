@@ -180,10 +180,10 @@ void lvlLevel::Draw() {
     };
     if (!m_isActive) {
         if (g_forceFloorDrawOption.IsSet()) {
-            draw(PIECE_0);
+            draw(PIECE_FLOOR);
             if (m_pieceCount >= 8) {    // the original does not ask for 10
-                draw(PIECE_8);
-                draw(PIECE_9);
+                draw(PIECE_FLOOR_EXTRA);
+                draw(PIECE_FLOOR_IN_REFLECTION);
             }
         }
         return;
@@ -191,8 +191,8 @@ void lvlLevel::Draw() {
     for (int i = std::min<int>(m_pieceCount - 1, LAST_DRAWN_PIECE); i >= 0; --i) {
         draw(i);
     }
-    if (m_pieceCount > PIECE_11 && m_pPieces[PIECE_11] != nullptr) {
-        m_pPieces[PIECE_11]->SaveDrawData();
+    if (m_pieceCount > PIECE_REFLECTION_ONLY && m_pPieces[PIECE_REFLECTION_ONLY] != nullptr) {
+        m_pPieces[PIECE_REFLECTION_ONLY]->SaveDrawData();
     }
 }
 

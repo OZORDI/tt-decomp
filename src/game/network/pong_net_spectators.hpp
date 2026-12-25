@@ -12,8 +12,6 @@
 
 class Gamer;
 
-namespace pongnet {
-
 /** Connection to a gamer, kNoConnection if there is no gamer. Inlined in the original. */
 inline int GetGamerConnection(Gamer* gamer) {
     return gamer != nullptr ? FindGamerConnection(gamer) : kNoConnection;
@@ -81,5 +79,3 @@ void NetSpectators<MaxSpectators>::Add(Gamer* gamer) {
         m_entries[m_count++] = Entry{gamer, false};
     }
 }
-
-} // namespace pongnet

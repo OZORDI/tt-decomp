@@ -30,7 +30,7 @@ struct shShellParams {
 };
 
 /** [vtable @ 0x8204E9AC] : fsmMachine */
-class shShell : public pongnet::StateMachine {
+class shShell : public fsmMachine {
 public:
     enum StateIndex : int {
         kInit = 0,      // shInit

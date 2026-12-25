@@ -106,7 +106,7 @@ private:
     void AskToSignIn();                             // @ 0x822FE0C8
     static void OnSignInAnswered();                 // @ 0x822FE1E0
     void UpdateHudJoin();                           // @ 0x82300A88
-    void JoinFromHud(const rage::rlSessionInfo& session, int controller, bool unk);    // @ 0x82300C28
+    void JoinFromHud(const rage::rlSessionInfo& session, int controller, bool isPrivate);    // @ 0x82300C28
     bool IsPageComplete();                          // @ 0x82303348
     bool LeaveLimbo(int32_t page, int32_t lobbyState);  // @ 0x82302508
     void GoToPage(int32_t page);                    // @ 0x82302670

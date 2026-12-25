@@ -6,6 +6,7 @@
 
 #include <cstdint>
 
+#include "dialog_result.hpp"
 #include "game/match/pong_context.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/net_callback.hpp"

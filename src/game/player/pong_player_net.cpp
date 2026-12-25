@@ -445,8 +445,8 @@ void pongPlayer_SendMovement(pongPlayer* player) {
                 player->m_movedMessageAmount = 0.0f;
                 PostGameMessage(msgNet::kLocalPlayerMoved, LocalPlayerMessageFlags(slot), 0, nullptr);
             } else {
-                const float rate = pongnet::PongNet::Get()->m_pTuning->m_playerMovementSamplesPerSecond;
-                player->m_movedMessageAmount = __builtin_fmaf(rate, pongnet::PongNet::Get()->m_pMainClock->m_frameLength,
+                const float rate = PongNet::Get()->m_pTuning->m_playerMovementSamplesPerSecond;
+                player->m_movedMessageAmount = __builtin_fmaf(rate, PongNet::Get()->m_pMainClock->m_frameLength,
                                                               player->m_movedMessageAmount);
                 if (player->m_movedMessageAmount >= 1.0f) {
                     player->m_movedMessageAmount -= static_cast<float>(std::floor(static_cast<double>(player->m_movedMessageAmount)));

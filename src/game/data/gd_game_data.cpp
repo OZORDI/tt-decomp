@@ -40,7 +40,7 @@ sysParam g_loggingEnabled("loggingEnabled");             // @ 0x825CB3AC
 
 sysParam g_networkedShotTester("networkedShotTester");   // @ 0x825CB3C0
 
-bool g_unk8260648E = false;                              // @ 0x8260648E  cleared here and never read
+bool g_reservedGameDataFlag = false;                          // @ 0x8260648E  cleared here and never read
 
 extern "C" const int32_t g_defaultSlotCharacters[2];     // @ 0x825C76EC
 extern "C" const float g_onFireTimes[3];                 // @ 0x825C76DC  for the flags of m_onFire
@@ -284,5 +284,5 @@ void gdGameData::Reset() {
     m_bAIBattle = false;
     m_gamePaceNetworkBias = -0.6f;
     m_bUseKeptFrame = false;
-    g_unk8260648E = false;
+    g_reservedGameDataFlag = false;
 }
