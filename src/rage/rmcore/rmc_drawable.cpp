@@ -22,12 +22,12 @@
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 using rage::cmMatrix34;
 
 extern "C" {
 void TransformPoint3x4(float* pResult, const float* pPoint, const float* pMatrix);    // @ 0x820E86A8
-extern const float g_identityMatrix[16];                                              // @ 0x825CB800
 void* XPhysicalAlloc(uint32_t size, int32_t physicalAddress, uint32_t alignment, uint32_t protect);  // @ 0x82566AC8
 void XPhysicalFree(void* memory);                                          // @ 0x82566B58
 }
@@ -186,7 +186,7 @@ void rmcLodGroup::Draw(const grmShaderGroup& shaders, const cmMatrix34* pMatrice
         if (currentBone != bone) {
             currentBone = bone;
             const cmMatrix34& matrix =
-                bone == kIdentity ? *reinterpret_cast<const cmMatrix34*>(g_identityMatrix) : pMatrices[bone];
+                bone == kIdentity ? g_identityMatrix : pMatrices[bone];
             static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(matrix, matrix);
         }
     };

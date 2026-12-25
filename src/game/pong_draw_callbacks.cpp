@@ -24,9 +24,9 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/pong_light_glow.hpp"
 #include "rage/time_manager.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern "C" {
-extern const float g_identityMatrix[16];        // @ 0x825CB800
 }
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
 extern void* g_pIntensityMgr;                   // @ 0x8271A308
@@ -64,8 +64,7 @@ void pongPostEffects_BeginCallback() {
         HasPostEffect(pongDrawBucketManager::kPostEffect1) || HasPostEffect(pongDrawBucketManager::kPostEffect4);
     pongDrawBucket_SetDefaultStates(0);
     pongCameraMgr_UseViewport(g_pCameraMgr);
-    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
-    pongCameraMgr_GetViewport(g_pCameraMgr)->SetWorldMatrix(identity, identity);
+    pongCameraMgr_GetViewport(g_pCameraMgr)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     if (HasPostEffect(pongDrawBucketManager::kPostEffect2) || HasPostEffect(pongDrawBucketManager::kPostEffect1)) {
         pongGetGraphicsManager()->m_pShadowMap->GenerateShadowMaps();
     }
