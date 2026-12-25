@@ -338,7 +338,7 @@ void gmBallNode::Update() {
         alignas(16) phMat44 way = ball != nullptr ? ball->m_matrix : kIdentity;
         const vec3 kUp = { 0.0f, 1.0f, 0.0f, 0.0f };
         const vec3 forward = rage::NormalizeAsVectorUnit(
-            { after.x - before.x, after.y - before.y, after.z - before.z, after.w - before.w });
+            vec3{ after.x - before.x, after.y - before.y, after.z - before.z, after.w - before.w });
         const vec3 side = rage::NormalizeAsVectorUnit(rage::CrossProduct(kUp, forward));
         const vec3 down = rage::NormalizeAsVectorUnit(rage::CrossProduct(side, forward));
         way.row[0] = { side.x, side.y, side.z, side.w };

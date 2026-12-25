@@ -15,7 +15,12 @@
 
 #include <cmath>
 #include <cstring>
-#include <vector>
+
+#if defined(_MSC_VER)
+#include <malloc.h>
+#elif !defined(alloca)
+#define alloca __builtin_alloca
+#endif
 
 extern void* g_pPlayerMgr;                        // @ 0x82606430
 
@@ -86,9 +91,8 @@ void pongBlendShapeController::UpdateBlendShape(int playerIndex, AnimSkeleton* s
             if (geometry == nullptr) {
                 continue;
             }
-            // Both lists were on the stack.
-            std::vector<float> weights(geometry->m_targetCount);
-            std::vector<int> usedTargets;
+            float* const weights = static_cast<float*>(alloca(geometry->m_targetCount * sizeof(float)));
+            int* usedTargets = static_cast<int*>(alloca(geometry->m_targetCount * sizeof(int)));
             for (int k = 0; k < geometry->m_targetCount; ++k) {
                 weights[k] = 0.0f;
                 if (geometry->m_targetNames[k] == nullptr) {
@@ -98,7 +102,7 @@ void pongBlendShapeController::UpdateBlendShape(int playerIndex, AnimSkeleton* s
                 if (target == nullptr) {
                     continue;
                 }
-                usedTargets.push_back(k);
+                *usedTargets++ = k;
 
                 const char* const complaint =
                     "pongBlendShapeController::UpdateBlendShape() - blend function '%s' not supported";
