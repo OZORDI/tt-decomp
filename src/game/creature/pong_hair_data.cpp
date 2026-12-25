@@ -14,7 +14,6 @@
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
-#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 
@@ -51,7 +50,7 @@ int GetShellCount(int count, const rage::cmMatrix34& matrix) {
     const float x = camera.x - position.x;
     const float y = camera.y - position.y;
     const float z = camera.z - position.z;
-    const float distance = rage::RefinedLength(x * x + y * y + z * z);
+    const float distance = sqrtf(x * x + y * y + z * z);
     if (!(distance > kFullDetailDistance)) {
         return count;
     }

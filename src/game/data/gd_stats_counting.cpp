@@ -9,6 +9,8 @@
 #include "game/network/pong_live_manager.hpp"
 #include "gd_stats_mgr.hpp"
 
+#include <cmath>
+
 #include "gd_char_data.hpp"
 #include "gd_game_data.hpp"
 #include "gd_options_data.hpp"
@@ -20,7 +22,6 @@
 #include "../network/pong_match_properties.hpp"
 #include "../player/pong_player.hpp"
 #include "../pong_controls.hpp"
-#include "rage/math/refined_estimate.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 extern MatchScore* g_pMatchData;                // @ 0x825EAB2C
@@ -181,12 +182,7 @@ float GetDistance(const rage::cmVec4& position, const vec3& ball) {
     const float x = position.x - ball.x;
     const float y = position.y - ball.y;
     const float z = position.z - ball.z;
-    return rage::RefinedLength(x * x + y * y + z * z);
-}
-
-/** From the line through the middles of both halves of the table. */
-float GetDistanceFromCenterLine(const rage::cmVec4& position) {
-    return GetDistance(position, vec3{0.0f, position.y, position.z});
+    return std::sqrt(x * x + y * y + z * z);
 }
 
 gdStatsGame::Hit& AddEmptyHit(gdStatsGame& game) {
@@ -528,7 +524,7 @@ void gdStatsMgr::OnHit(int player) {
         hit.m_opponentSwing = opponentHit.m_swing;
         const bool isLunge = hitZone == HIT_ZONE_FH_LUNGE || hitZone == HIT_ZONE_FH_LUNGE_FAR ||
                              hitZone == HIT_ZONE_BH_LUNGE || hitZone == HIT_ZONE_BH_LUNGE_FAR;
-        if (isLunge && GetDistanceFromCenterLine(position) >= m_pThresholds->m_forcedFromTableCenterDist) {
+        if (isLunge && std::fabs(position.x) >= m_pThresholds->m_forcedFromTableCenterDist) {
             hit.m_bForcedWide = true;
             if (IsForcedBySpin(opponentHit.m_spin, side)) {
                 hit.m_bForcedBySpin = true;
@@ -559,7 +555,7 @@ void gdStatsMgr::OnMissedBall(int player) {
     if (opponentGame.m_hitCount >= 1) {
         const gdStatsGame::Hit& opponentHit = opponentGame.m_hits[0];
         hit.m_opponentSwing = opponentHit.m_swing;
-        if (GetDistanceFromCenterLine(position) >= m_pThresholds->m_forcedFromTableCenterDist &&
+        if (std::fabs(position.x) >= m_pThresholds->m_forcedFromTableCenterDist &&
             GetDistance(position, shot.m_ballPos) >= m_pThresholds->m_missedBallDist) {
             hit.m_bForcedWide = true;
             if (IsForcedBySpin(opponentHit.m_spin, side)) {
