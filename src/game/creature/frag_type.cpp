@@ -5,7 +5,7 @@
 
 #include "frag_type.hpp"
 
-/** fragType::HasFlagBit2 @ 0x820C5378 | size: 0x20 */
-bool fragType::HasFlagBit2() const {
-    return (m_flags & kUnkBit2) != 0;
+/** fragType::HasJointFrames @ 0x820C5378 | size: 0x20 */
+bool fragType::HasJointFrames() const {
+    return (m_flags & kHasJointFrames) != 0;
 }

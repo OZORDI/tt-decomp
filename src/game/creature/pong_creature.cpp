@@ -614,7 +614,7 @@ void pongCreature_UpdateCollisionPose(pongCreature* creature) {
     const int boneCount = source->m_data->m_boneCount;
 
     const fragType* type = instance->GetFragType();
-    if (type && type->HasFlagBit2()) {
+    if (type && type->HasJointFrames()) {
         for (int i = 0; i < boneCount; i++) {
             std::memcpy(target->m_localBones[i].m_matrix, source->m_localBones[i].m_matrix,
                         sizeof(target->m_localBones[i].m_matrix));
