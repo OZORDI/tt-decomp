@@ -24,6 +24,7 @@
 #include "physics/ph_spatial_math.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/dat_parser.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
 
@@ -31,7 +32,6 @@ using namespace pongGuest;
 
 extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
-extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
 
 extern uint32_t g_messageSinkCount;                // @ 0x825F3864
 extern void*    g_messageSinks[256];               // @ 0x825F3868
@@ -71,7 +71,7 @@ const gdBallPredictData* BallPrediction() {
 /** Angular speed of a ball with the full spin of the last shot. */
 float FullSpin() {
     const pongBallHitData* const shot = ShotEntry(g_currentInputSlot);
-    const bool isServe = (shot->m_flags & 0x1000) != 0;
+    const bool isServe = (shot->m_flags & pongBallHitData::kFlagServe) != 0;
     return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinDirection(), shot->m_swingType, isServe) * kFullTurn;
 }
 
@@ -367,8 +367,7 @@ void fxBallSpinTex::Render(int bucket) {
         ball != nullptr ? rage::phInst_GetBound(ball)->m_radiusAboutCentroid : 0.0f;
     m_orbitMatrices[frame][3] = m_frameMatrices[frame][3];
     cameraViewport* const viewport = static_cast<cameraViewport*>(g_pHudOverlay);
-    const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrix);
-    viewport->SetWorldMatrix(identity, identity);
+    viewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     const float radius   = __builtin_fmaf(m_spinAmount, 0.6667f, 0.3333f) * (m_pData->m_radius + ballRadius);
     const float stepAngle = m_pData->m_primaryAngle * (1.0f / 30.0f);
@@ -380,7 +379,7 @@ void fxBallSpinTex::Render(int bucket) {
     const float power = pongShot_GetSpinPower(&spin, &velocity);
     color[3] = power * power * g_activeBallNodePtr->m_fadeValue * m_spinAmount *
                color[3] * m_frameFade[frame];
-    viewport->SetWorldMatrix(identity, identity);
+    viewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     grcSetState(0, 0);
     grcSetState(grcsAlphaBlend, 1);

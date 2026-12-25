@@ -16,7 +16,6 @@
 
 using namespace pongGuest;
 
-extern "C" const float g_identityMatrix[16];     // @ 0x825CB800
 extern float ph_ClampAndSin(float t);            // @ 0x820CB6A0  the sine of a quarter turn
 
 uint8_t g_blendsInByBodyPart = 0;  // @ 0x82606334
@@ -153,7 +152,7 @@ bool UpdateSwing(pongBlender* blender, ActionPhase* action) {
 
     const float blendOut = Fraction(clip, plan->m_blendOutFrame);
     if (WasPassed(swing->m_phase, swing->m_previousPhase, blendOut) && blender->m_pLocomotion) {
-        alignas(16) phMat44 place = *reinterpret_cast<const phMat44*>(g_identityMatrix);
+        alignas(16) phMat44 place = *reinterpret_cast<const phMat44*>(&g_identityMatrix);
         place.row[3] = reinterpret_cast<const phVec4&>(PlaybackOf(blender->PlayerIndex())->m_endPosition);
         StartMovement(blender, &place, plan->m_entryPose);
     }

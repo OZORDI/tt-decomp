@@ -12,9 +12,9 @@
 #include "graphics/grc_state.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rm_ptx_keys.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern void* g_pHudOverlay;                          // @ 0x825EBAA0  the current cameraViewport
-extern rage::cmMatrix34 g_identityMatrix;            // @ 0x825CB800
 
 rmPtxPool* g_pRmPtxPool = nullptr;                   // @ 0x8260631C
 int32_t    g_rmPtxSystemCount = 0;                   // @ 0x82606320
