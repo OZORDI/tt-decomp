@@ -131,8 +131,8 @@ void hudLoadingScreen::interactiveUnlocks::Update() {
 
     FlashLock lock(m_pScreen);
     const hudUnlocks* const unlocks = g_pUnlockContext->m_pHud;
-    const bool hasCharacter = unlocks->m_character >= 0 && unlocks->m_character < unlocks->m_nameCount;
-    const char* const title = hasCharacter ? unlocks->m_pNames[unlocks->m_character].m_text : unlocks->m_unlockablesText;
+    const bool hasCharacter = unlocks->m_character >= 0 && unlocks->m_character < unlocks->m_names.GetCount();
+    const char* const title = hasCharacter ? unlocks->m_names[unlocks->m_character].m_text : unlocks->m_unlockablesText;
     m_pScreen->GetFlashContext()->SetString("t_unlockables", title);
 }
 
