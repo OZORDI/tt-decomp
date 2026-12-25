@@ -142,7 +142,7 @@ void PlaceCloth(uint32_t& cloth, const rage::ResourceMap& map) {
 
 // ── Creation ────────────────────────────────────────────────────────────────
 
-/** lvlTable::lvlTable @ 0x82243A68 | size: 0x2E0 (was ke_3A68) */
+/** lvlTable::lvlTable @ 0x82243A68 | size: 0x2E0 */
 lvlTable::lvlTable(const rage::ResourceMap& map)
     : sgPhysicalObject(map), m_hitPosition(m_hitPosition), m_hitVelocity(m_hitVelocity), m_strength(m_strength),
       m_timeSinceHit(m_timeSinceHit), m_reserved(m_reserved), m_penetrationVar(m_penetrationVar),
@@ -184,7 +184,7 @@ lvlTable::lvlTable(const rage::ResourceMap& map)
     }
 }
 
-/** lvlTable::FindShaderVars @ 0x82243580 | size: 0x164 (was net_3580) */
+/** lvlTable::FindShaderVars @ 0x82243580 | size: 0x164 */
 void lvlTable::FindShaderVars() {
     auto* const archetype = rage::phInst_GetArchetype(phGuestPtr(m_pInstance));
     archetype->m_typeFlags    = 16;
@@ -203,7 +203,7 @@ void lvlTable::FindShaderVars() {
     m_constraintsVar   = shaders.LookupVar("netConstraints");
 }
 
-/** lvlTable::~lvlTable @ 0x82242050 | size: 0x150 (was rage_2050) */
+/** lvlTable::~lvlTable @ 0x82242050 | size: 0x150 */
 lvlTable::~lvlTable() {
     delete phGuestPtr<rage::phArchetype>(m_pSphereArchetype);
     delete phGuestPtr<rage::phInst>(m_pSphereInstance);
@@ -223,7 +223,7 @@ lvlTable::~lvlTable() {
 // ── Movement ────────────────────────────────────────────────────────────────
 
 /**
- * lvlTable::HitNet @ 0x822436E8 | size: 0x37C (was pongNet_36E8)
+ * lvlTable::HitNet @ 0x822436E8 | size: 0x37C
  *
  * The movement is weaker near the edges of the net, and it does not start while
  * there is still more than a quarter of an earlier one. The replay gets two

@@ -95,7 +95,7 @@ void SetAll(float (&vector)[4], float value) {
 // The whole
 // ---------------------------------------------------------------------------
 
-/** fxCloth::fxCloth @ 0x820F95B0 | size: 0x7C0 (was rage_95B0) */
+/** fxCloth::fxCloth @ 0x820F95B0 | size: 0x7C0 */
 fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, int model, int movesFixedPointsFirst)
     : m_simulation(nullptr), m_pointOfVertex(nullptr), m_vertexOfPoint(nullptr), m_drawable(drawable), m_lod(0),
       m_model(model), m_geometry(0), m_timeStep(0.0f), m_isRunning(0), m_movesFixedPointsFirst(movesFixedPointsFirst), m_limitsDistance(1),
@@ -179,7 +179,7 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
 // ---------------------------------------------------------------------------
 
 /**
- * fxCloth::CreateBound @ 0x820FB3C8 | size: 0x4F0 (was ph_B3C8)
+ * fxCloth::CreateBound @ 0x820FB3C8 | size: 0x4F0
  *
  * A mesh bound of the triangles. It comes from the alternate allocator, which
  * the caller has selected; what the buffers need does not.
@@ -266,7 +266,7 @@ void fxCloth::InvertPointOfVertex() {
     }
 }
 
-/** fxCloth::MatchPoints @ 0x820FB8B8 | size: 0x29C (was xe_B8B8) */
+/** fxCloth::MatchPoints @ 0x820FB8B8 | size: 0x29C */
 void fxCloth::MatchPoints() {
     grcVertexBuffer& vertices = GetVertices();
     vertices.CreateAdjacency(kAdjacencyTolerance);
@@ -284,7 +284,7 @@ void fxCloth::MatchPoints() {
 // ---------------------------------------------------------------------------
 
 /**
- * fxCloth::ReadVertexData @ 0x820FBC28 | size: 0x1B0 (was SinglesNetworkClient_BC28_fw)
+ * fxCloth::ReadVertexData @ 0x820FBC28 | size: 0x1B0
  *
  * Returns false if a material of the mesh does not have the channel. Each
  * material starts again with the first number; only the last one counts.
@@ -315,7 +315,7 @@ void fxCloth::ReadOrDelete(float*& values, const mshMesh& mesh, int channelId, f
     }
 }
 
-/** fxCloth::CopyToPoints @ 0x820FBDD8 | size: 0x98 (was pongShadowMap_BDD8_p42) */
+/** fxCloth::CopyToPoints @ 0x820FBDD8 | size: 0x98 */
 void fxCloth::CopyToPoints(const float* ofVertices, float* ofPoints) const {
     const int vertexCount = GetVertices().m_count;
     for (int i = 0; i < vertexCount; ++i) {
@@ -396,7 +396,7 @@ void fxCloth::MoveVertexToFront(int vertex, int place) {
 }
 
 /**
- * fxCloth::FixPoints @ 0x820FBE70 | size: 0xC18 (was grc_BE70)
+ * fxCloth::FixPoints @ 0x820FBE70 | size: 0xC18
  *
  * Puts the vertices that follow the skeleton, and their points, before all
  * others. The numbers in the list are not changed when a listed vertex has to
@@ -456,7 +456,7 @@ void fxCloth::FixPoints(const mshMesh& mesh) {
 // Bone names
 // ---------------------------------------------------------------------------
 
-/** fxCloth::AllocateBoneNames @ 0x820FCEA8 | size: 0xD0 (was rage_CEA8) */
+/** fxCloth::AllocateBoneNames @ 0x820FCEA8 | size: 0xD0 */
 void fxCloth::AllocateBoneNames(int count) {
     m_boneNameCapacity = count;
     m_boneNameCount = 0;
@@ -464,14 +464,14 @@ void fxCloth::AllocateBoneNames(int count) {
     m_boneNames = new char*[static_cast<uint32_t>(count)];
 }
 
-/** fxCloth::AddBoneName @ 0x820FCF78 | size: 0xB0 (was rage_CF78) */
+/** fxCloth::AddBoneName @ 0x820FCF78 | size: 0xB0 */
 void fxCloth::AddBoneName(const char* name) {
     AlternateAllocatorScope usesTemporaryMemory;
     m_boneNames[m_boneNameCount++] = rage_strDuplicate(name);
 }
 
 /**
- * fxCloth::SwapPoints @ 0x820FBB58 | size: 0xD0 (was pongShadowMap_BB58_p44)
+ * fxCloth::SwapPoints @ 0x820FBB58 | size: 0xD0
  *
  * Called after two points of the simulation have changed places. The original passes a jump to it (0x820FD1A0).
  */
@@ -504,7 +504,7 @@ void fxCloth::CopyToPointsOrDelete(const float* ofVertices, float*& ofPoints) co
 }
 
 /**
- * fxCloth::BuildSecondEdges @ 0x820FCA88 | size: 0x298 (was xe_CA88)
+ * fxCloth::BuildSecondEdges @ 0x820FCA88 | size: 0x298
  *
  * Makes the edges between points that are two edges apart. The caller also passes the mesh, which is not used.
  */

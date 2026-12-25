@@ -26,7 +26,7 @@ extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern int g_matchHudVersion;               // @ 0x82606518  from versions.xml
 extern sysParam PARAM_nomovies;             // @ 0x825D07CC
 sysParam PARAM_nohuddraw("nohuddraw");              // @ 0x825D0704
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 
 namespace {
 
@@ -164,7 +164,7 @@ dialogRequest MakeRequest(hudHUD* hud, void (*onAnswer)(hudHUD*), int type, int 
 // Life of the screen
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** hudHUD::hudHUD @ 0x822EDB58 | size: 0x338 (was SinglesNetworkClient_DB58_g) */
+/** hudHUD::hudHUD @ 0x822EDB58 | size: 0x338 */
 hudHUD::hudHUD()
     : m_reservedBeforeServer(0),
       m_server(-1),
@@ -241,7 +241,7 @@ hudHUD::~hudHUD() {
     }
 }
 
-/** hudHUD::LoadMovie @ 0x822EE010 | size: 0xD0 (was SinglesNetworkClient_E010_gen) */
+/** hudHUD::LoadMovie @ 0x822EE010 | size: 0xD0 */
 void hudHUD::LoadMovie() {
     Load(g_matchHudVersion + 50);
 
@@ -255,7 +255,7 @@ void hudHUD::LoadMovie() {
 }
 
 /**
- * hudHUD::ConnectSpectatorElements @ 0x822EE0E0 | size: 0x188 (was rage_E0E0)
+ * hudHUD::ConnectSpectatorElements @ 0x822EE0E0 | size: 0x188
  *
  * The functions that call the members are 0x822F9900, 0x822F9910, 0x822F9920, 0x822F9930, 0x822F9940, 0x822F9950,
  * 0x822F9960, 0x822F9970, 0x822F9980, 0x822F9990, 0x822F99A0 and 0x822F99B0.
@@ -391,7 +391,7 @@ void hudHUD::ConnectHandlers() {
     }
 }
 
-/** hudHUD::SetTexts @ 0x822F1558 | size: 0x102C (was ref_sys_1558) */
+/** hudHUD::SetTexts @ 0x822F1558 | size: 0x102C */
 void hudHUD::SetTexts() {
     if (GetFlashContext() == nullptr) {
         return;
@@ -411,7 +411,7 @@ void hudHUD::Draw() {
     }
 }
 
-/** hudHUD::DrawMovie @ 0x822EE268 | size: 0x88 (was SinglesNetworkClient_E268_p42) */
+/** hudHUD::DrawMovie @ 0x822EE268 | size: 0x88 */
 void hudHUD::DrawMovie(hudHUD* hud, const int32_t* callbackNumber) {
     if (*callbackNumber == 0 && hud->m_mode == MODE_POST_TOURNEY && hud->m_bMovieStarted && !PARAM_nomovies.IsSet()
         && g_pMovieMgr->m_isEnabled && g_pMovieMgr->m_pMovie != nullptr) {
@@ -423,7 +423,7 @@ void hudHUD::DrawMovie(hudHUD* hud, const int32_t* callbackNumber) {
 // Dialogs
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** hudHUD::AskChallenger @ 0x822F4B50 | size: 0x148 (was game_4B50). Somebody else wants to play. */
+/** hudHUD::AskChallenger @ 0x822F4B50 | size: 0x148. Somebody else wants to play. */
 void hudHUD::AskChallenger(int controller) {
     dialogRequest request =
         MakeRequest(this, OnChallengeAnswer, DIALOG_TYPE_CHALLENGE, DIALOG_NEW_CHALLENGER, PROMPT_CHALLENGE, controller);
@@ -432,7 +432,7 @@ void hudHUD::AskChallenger(int controller) {
     g_pDialogManager->EnterDialogState();
 }
 
-/** hudHUD::OnChallengeAnswer @ 0x822F4C98 | size: 0x70 (was SinglesNetworkClient_4C98_g) */
+/** hudHUD::OnChallengeAnswer @ 0x822F4C98 | size: 0x70 */
 void hudHUD::OnChallengeAnswer(hudHUD* hud) {
     if (g_pDialogManager->m_answer == RESULT_YES) {
         hud->GetFlashContext()->SetInt("newChallenger", 1);
@@ -441,7 +441,7 @@ void hudHUD::OnChallengeAnswer(hudHUD* hud) {
     }
 }
 
-/** hudHUD::AskToQuit @ 0x822F6288 | size: 0x1E8 (was game_6288) */
+/** hudHUD::AskToQuit @ 0x822F6288 | size: 0x1E8 */
 void hudHUD::AskToQuit() {
     dialogRequest request =
         MakeRequest(this, OnQuitAnswer, DIALOG_TYPE_QUIT, DIALOG_LEAVE_MATCH, 1, g_pInputDataMgr->m_activeIndex);
@@ -458,7 +458,7 @@ void hudHUD::AskToQuit() {
     g_pDialogManager->EnterDialogState();
 }
 
-/** hudHUD::OnQuitAnswer @ 0x822F6470 | size: 0xE8 (was SinglesNetworkClient_6470_g) */
+/** hudHUD::OnQuitAnswer @ 0x822F6470 | size: 0xE8 */
 void hudHUD::OnQuitAnswer(hudHUD* hud) {
     constexpr int32_t kQuitOnlineMatch = 4;
 
@@ -536,7 +536,7 @@ void hudHUD::OnPointOver() {
     }
 }
 
-/** hudHUD::Process @ 0x822F0070 | size: 0x1398 (was SinglesNetworkClient_0070_gen) */
+/** hudHUD::Process @ 0x822F0070 | size: 0x1398 */
 void hudHUD::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgInline::kEnvelopeCutIn:
