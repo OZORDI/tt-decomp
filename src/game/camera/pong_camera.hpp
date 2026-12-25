@@ -31,7 +31,7 @@ public:
     camBaseCS();                                     //      @ 0x8216D9B8
     ~camBaseCS() override = default;                 // [0]  @ 0x8216DAA0
     void RegisterFields(void* pParser) override;     // [3]  @ 0x8216DBB8
-    void PostLoad() override;                        // [4]  @ 0x8216DCB0 (was ApplyFields)
+    void PostLoad() override;                        // [4]  @ 0x8216DCB0
     const char* GetDirectory() const override;       // [6]  @ 0x8216DB00
     virtual void Reset() = 0;                        // [8]
     virtual void Update() = 0;                       // [9]
@@ -92,7 +92,7 @@ public:
 
     ~camViewCS() override = default;                      // [0]  @ 0x8216CAF8
     void RegisterFields(void* pParser) override;          // [3]  @ 0x8216CEB0
-    const char* GetFileType() const override;             // [7]  @ 0x8216CAE8 (was GetName)
+    const char* GetFileType() const override;             // [7]  @ 0x8216CAE8
     virtual void Reset();                                 // [8]  @ 0x8216CE40
     virtual void Update();                                // [9]  @ 0x8216CD30
     virtual void ApplyToViewport();                       // [10] @ 0x8216CD88
@@ -143,8 +143,8 @@ public:
     void Update() override;                               // [4]  @ 0x82165458
     void CreateStates(void* argument) override;                         // [8]  @ 0x82165468
     void DestroyStates() override;                        // [9]  @ 0x82165558
-    void onReset() override;                              // [10] @ 0x821655D8 (was OnReset)
-    bool onIsStateChangeOK(int state) override;           // [13] @ 0x821655F0 (was CanTransition)
+    void onReset() override;                              // [10] @ 0x821655D8
+    bool onIsStateChangeOK(int state) override;           // [13] @ 0x821655F0
     void OnTransition() override;                         // [14] @ 0x82165608
 
     /** Reads the tuning files of the shots. @ 0x821656A0 */
@@ -179,9 +179,9 @@ public:
     ~pongCameraMgr() override;                            // [0]  @ 0x821658E0; through msgMsgSink 0x82166DB8
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x821657F8
     void AddValues() override {}                     // [21]
-    const char* GetTypeName() const override;             // [22] @ 0x82165830 (was GetKey)
+    const char* GetTypeName() const override;             // [22] @ 0x82165830
     void Initialize() override;                           // [23] @ 0x82165960
-    void Terminate() override;                            // [24] @ 0x82165F30 (was Destroy)
+    void Terminate() override;                            // [24] @ 0x82165F30
     void Reset() override;                                // [25] @ 0x82166068
     void Update() override;                               // [27] @ 0x82166118
 

@@ -92,7 +92,7 @@ vec3 Transform(const vec3& local, const vec3* axes, const vec3& origin) {
 pcrSwingBlender::~pcrSwingBlender() {
 }
 
-/** pcrSwingBlender::Start @ 0x820DA200 | size: 0x4EC (was pg_A200) */
+/** pcrSwingBlender::Start @ 0x820DA200 | size: 0x4EC */
 void pcrSwingBlender::Start(const SwingPlan* plan, const vec3* targetPosition) {
     const crAnimation* clip = plan->m_clips.m_clips[0];
 
