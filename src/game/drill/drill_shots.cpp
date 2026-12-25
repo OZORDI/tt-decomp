@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/drill/drill_internal.hpp"
+#include "game/match/match_timing.hpp"
 
 #include <cstring>
 
@@ -77,8 +78,8 @@ void pongDrillServeBase::Update(float seconds) {
 void pongDrillServeBase::Process(const uint16_t* pEvent) {
     switch (*pEvent) {
     case msgPlyr::kServeChargeStart:
-        pongGuest::FieldAt<float>(g_pongMatchTiming, 0x30) = 0.0f;
-        pongGuest::FieldAt<float>(g_pongMatchTiming, 0x34) = 0.0f;
+        g_pongMatchTiming->m_time = 0.0f;
+        g_pongMatchTiming->m_lastTime = 0.0f;
         break;
 
     case msgBall::kBecomesPhysical:

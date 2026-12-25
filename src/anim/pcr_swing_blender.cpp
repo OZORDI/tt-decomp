@@ -17,6 +17,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  debug output, empty in this build
 
@@ -74,7 +75,7 @@ bool IsZero(const vec3& v) {
 }
 
 const vec3& PlayerPosition(int32_t playerIndex) {
-    return FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(playerIndex), 0x30);
+    return reinterpret_cast<const vec3&>(MatchSlots()->m_pPlayerMatrices[playerIndex]->m_aRows[3]);
 }
 
 /** Turns a vector by the first three rows of a matrix and moves it. */

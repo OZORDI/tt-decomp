@@ -17,10 +17,10 @@
 #include "graphics/grc_state.hpp"
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern void* g_pPlayerMgr;                                          // @ 0x82606430
 extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
-extern "C" const float g_identityMatrix[16];                        // @ 0x825CB800
 
 extern "C" void  rage_free(void* memory);                           // @ 0x820C00C0
 extern "C" char* rage_strDuplicate(const char* text);               // @ 0x820C29E0
@@ -36,8 +36,7 @@ namespace {
 constexpr float kBaseGridDepth = 0.001f;
 
 void SetIdentityWorldMatrix() {
-    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 }
 
 /** One tile, made smaller on each side by `margin`. */

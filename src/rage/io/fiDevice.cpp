@@ -61,9 +61,7 @@ int g_maxMounts = 16;                           // @ 0x825C4820
 
 namespace {
 
-fiMount* s_mounts;                              // @ 0x8262F368
-uint16_t s_mountCount;                          // @ 0x8262F36C
-uint16_t s_mountCapacity;                       // @ 0x8262F36E
+atArray<fiMount> s_mounts;                      // @ 0x8262F368
 
 fiDevice* s_defaultDevice = &g_deviceLocal;     // @ 0x825C481C
 bool s_isDefaultReadOnly;                       // @ 0x826065EA  set when "default" is mounted
@@ -95,7 +93,7 @@ int ComparePaths(const char* a, const char* b, uint32_t length) {
 /** The index of the first mount whose path starts with `path`, or -1. */
 int FindMount(const char* path) {
     const uint32_t length = path != nullptr ? static_cast<uint32_t>(strlen(path)) : 0;
-    for (int i = 0; i < s_mountCount; ++i) {
+    for (int i = 0; i < s_mounts.GetCount(); ++i) {
         if (ComparePaths(s_mounts[i].m_path, path, length) == 0) {
             return i;
         }
@@ -119,7 +117,7 @@ fiDevice* fiDevice::GetDevice(const char* name, bool isReadOnly) {
 
     int longest = 0;
     int found = -1;
-    for (int i = 0; i < s_mountCount; ++i) {
+    for (int i = 0; i < s_mounts.GetCount(); ++i) {
         const fiMount& mount = s_mounts[i];
         if (ComparePaths(mount.m_path, name, mount.m_pathLength) == 0
             && mount.m_pathLength > longest) {
@@ -151,7 +149,11 @@ fiDevice* fiDevice::GetDevice(const char* name, bool isReadOnly) {
     return isReadOnly || s_mounts[found].m_isReadOnly == 0 ? device : nullptr;
 }
 
-/** fiDevice::Mount @ 0x822E14E8 | size: 0x2C8. The array grows in 0x822E20C0. */
+/**
+ * fiDevice::Mount @ 0x822E14E8 | size: 0x2C8
+ *
+ * The array of mounts gets its memory in 0x822E2198, the one of the devices grows in 0x822E20C0.
+ */
 bool fiDevice::Mount(const char* path, fiDevice* device, bool /*unused*/) {
     if (strcmp(path, "default") == 0) {
         if (s_defaultDevice != nullptr) {
@@ -165,20 +167,20 @@ bool fiDevice::Mount(const char* path, fiDevice* device, bool /*unused*/) {
         rage_DebugLog("fiDevice::Mount - mount name must end in a slash");
         return false;
     }
+    fiMount unused;   // the original makes one here and does nothing with it
     if (strlen(path) > fiMount::kMaxPathLength) {
         rage_DebugLog("fiDevice::Mount - mount name too long");
         return false;
     }
 
-    if (s_mountCapacity == 0) {
-        s_mounts = new fiMount[g_maxMounts];     // @ 0x822E2198
-        s_mountCapacity = g_maxMounts;
+    if (s_mounts.GetCapacity() == 0) {
+        s_mounts.Create(static_cast<uint16_t>(g_maxMounts));
     }
     const int found = FindMount(path);
-    if (found == -1 && s_mountCount == s_mountCapacity) {
+    if (found == -1 && s_mounts.GetCount() == s_mounts.GetCapacity()) {
         return false;
     }
-    fiMount& mount = s_mounts[found != -1 ? found : s_mountCount++];
+    fiMount& mount = found != -1 ? s_mounts[found] : s_mounts.Append();
     strcpy(mount.m_path, path);
     mount.m_pathLength = static_cast<uint16_t>(strlen(path));
     mount.m_isReadOnly = 1;
@@ -201,13 +203,12 @@ bool fiDevice::Unmount(const char* path) {
         return false;
     }
     s_mounts[found].m_devices.Clear();
-    for (int i = found; i < s_mountCount - 1; ++i) {
+    for (int i = found; i < s_mounts.GetCount() - 1; ++i) {
         s_mounts[i] = s_mounts[i + 1];
     }
-    if (--s_mountCount == 0) {
-        delete[] s_mounts;                      // @ 0x822E2290
-        s_mounts = nullptr;
-        s_mountCapacity = 0;
+    s_mounts.Resize(static_cast<uint16_t>(s_mounts.GetCount() - 1));
+    if (s_mounts.GetCount() == 0) {
+        s_mounts.Reset();                       // the destructors are in 0x822E2290
     }
     return true;
 }

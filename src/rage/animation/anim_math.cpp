@@ -4,19 +4,25 @@
  */
 
 #include "rage/animation/anim_math.hpp"
+#include "physics/ph_bound_layout.hpp"
 
 #include <cmath>
 #include <cstring>
 #include <utility>
 
-void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
+using namespace rage;
 
-extern "C" float g_hitVectorFlip[4];  // @ 0x82606750 - all zero, the original's "0 - v" operand
+void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
 
 static const float kPi      = 3.1415927410125732f;  // @ 0x82079B30
 static const float kTwoPi   = 6.2831854820251465f;  // @ 0x8202C02C, and as a double @ 0x82079D30
 static const float kInverseTwoPi = 0.15915493667125702f;  // @ 0x82079AE4
 static const float kSqrtTwo = 1.4142135381698608f;  // @ 0x82079B3C
+
+static inline phVec4& AsVector(float* lanes) { return *reinterpret_cast<phVec4*>(lanes); }
+static inline const phVec4& AsVector(const float* lanes) { return *reinterpret_cast<const phVec4*>(lanes); }
+static inline phMat44& AsMatrix(void* rows) { return *static_cast<phMat44*>(rows); }
+static inline const phMat44& AsMatrix(const void* rows) { return *static_cast<const phMat44*>(rows); }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Matrices
@@ -25,27 +31,17 @@ static const float kSqrtTwo = 1.4142135381698608f;  // @ 0x82079B3C
 /**
  * Matrix_Multiply @ 0x820DEDC0 (was pongCreatureInst_EDC0_g) | size: 0x104
  *
- * Multiplies two 3x4 transforms: out = local * parent.
+ * Multiplies two 3x4 transforms: out = local * parent. The products are merged
+ * into the old rows of `out`, which leaves the old x of each row in its w.
  */
 void Matrix_Multiply(void* out, void* local, void* parent) {
-    const float* a = (const float*)local;
-    const float* b = (const float*)parent;
-    float result[4][3];
+    const phMat44 a = AsMatrix(local);
+    const phMat44 b = AsMatrix(parent);
+    phMat44& result = AsMatrix(out);
 
     for (int row = 0; row < 4; row++) {
-        for (int col = 0; col < 3; col++) {
-            result[row][col] = a[row * 4 + 0] * b[col] +
-                               a[row * 4 + 1] * b[col + 4] +
-                               a[row * 4 + 2] * b[col + 8];
-        }
-    }
-    for (int col = 0; col < 3; col++) {
-        result[3][col] += b[col + 12];
-    }
-
-    float* dst = (float*)out;
-    for (int row = 0; row < 4; row++) {
-        memcpy(&dst[row * 4], result[row], sizeof(result[row]));
+        const phVec4 product = row < 3 ? phRotate(b, a.row[row]) : phTransformPoint(b, a.row[row]);
+        result.row[row] = {product.x, product.y, product.z, result.row[row].x};
     }
 }
 
@@ -67,17 +63,14 @@ void Matrix_PreMultiply(float* matrix, const float* transform) {
     Matrix_Multiply(matrix, (void*)transform, matrix);
 }
 
-/** Matrix_PreMultiplyRotation @ 0x82137A60 (was util_7A60) | size: 0xA4. The w lanes are left as they were; the original spoils them. */
+/** Matrix_PreMultiplyRotation @ 0x82137A60 (was util_7A60) | size: 0xA4. The w lanes get the old x here too. */
 void Matrix_PreMultiplyRotation(float* matrix, const float* transform) {
-    float rows[3][3];
+    phMat44& result = AsMatrix(matrix);
+    const phMat44 old = result;
+    const phMat44& turn = AsMatrix(transform);
     for (int row = 0; row < 3; row++) {
-        for (int col = 0; col < 3; col++) {
-            rows[row][col] = transform[row * 4] * matrix[col] + transform[row * 4 + 1] * matrix[col + 4] +
-                             transform[row * 4 + 2] * matrix[col + 8];
-        }
-    }
-    for (int row = 0; row < 3; row++) {
-        memcpy(&matrix[row * 4], rows[row], sizeof(rows[row]));
+        const phVec4 product = phRotate(old, turn.row[row]);
+        result.row[row] = {product.x, product.y, product.z, old.row[row].x};
     }
 }
 
@@ -189,38 +182,17 @@ void Matrix_RotateYHalfTurn(float* matrix) {
     Matrix_PostMultiply(matrix, halfTurn);
 }
 
-/** out = a x b, scaled to unit length; a zero-length result stays zero. */
-static void NormalizedCross(float* out, const float* a, const float* b) {
-    const float x = a[1] * b[2] - a[2] * b[1];
-    const float y = a[2] * b[0] - a[0] * b[2];
-    const float z = a[0] * b[1] - a[1] * b[0];
-    const float lengthSq = x * x + y * y + z * z;
-    const float scale = (lengthSq == 0.0f) ? 0.0f : 1.0f / sqrtf(lengthSq);
-    out[0] = x * scale;
-    out[1] = y * scale;
-    out[2] = z * scale;
-}
-
 /**
  * Matrix_Orthonormalize @ 0x820C9220 | size: 0x120
  *
  * Row 0 becomes row1 x row2, row 1 becomes row2 x row0, and all three are
- * scaled to unit length. The original uses the reciprocal square root
- * estimate with one refinement step, so the last bits can differ.
+ * scaled to unit length.
  */
 void Matrix_Orthonormalize(float* matrix) {
-    float* row0 = &matrix[0];
-    float* row1 = &matrix[4];
-    float* row2 = &matrix[8];
-
-    NormalizedCross(row0, row1, row2);
-    NormalizedCross(row1, row2, row0);
-
-    const float lengthSq = row2[0] * row2[0] + row2[1] * row2[1] + row2[2] * row2[2];
-    const float scale = (lengthSq == 0.0f) ? 0.0f : 1.0f / sqrtf(lengthSq);
-    row2[0] *= scale;
-    row2[1] *= scale;
-    row2[2] *= scale;
+    phVec4* row = AsMatrix(matrix).row;
+    row[0] = phNormalize3(phCross3(row[1], row[2]));
+    row[1] = phNormalize3(phCross3(row[2], row[0]));
+    row[2] = phNormalize3(row[2]);
 }
 
 /**
@@ -414,25 +386,31 @@ void Quat_MultiplyConjugate(float* out, const float* a, const float* b) {
     out[2] = a[2] * b[3] - a[3] * b[2] - a[0] * b[1] + a[1] * b[0];
 }
 
+/** (2w^2 - 1) v + 2 (q.v) q, the part of a turned vector that both directions have in common. */
+static inline void RotateWithoutPerpendicular(const phVec4& quat, const phVec4& vec, phVec4& out) {
+    out.x = quat.x;
+    out.y = quat.y;
+    out.z = quat.z;
+    out = out * (phDot3(quat, vec) * 2.0f);
+    out = vec * (quat.w * quat.w * 2.0f - 1.0f) + out;
+}
+
+/** q x v. The original leaves w of it unset. */
+static inline phVec4 PerpendicularTo(const phVec4& quat, const phVec4& vec) {
+    return {quat.y * vec.z - quat.z * vec.y, quat.z * vec.x - quat.x * vec.z, quat.x * vec.y - quat.y * vec.x, 0.0f};
+}
+
 /**
  * Quat_RotateVector @ 0x8223BBB0 | size: 0xFC
  *
- * v' = 2 (q.v) q + (2w^2 - 1) v + 2w (q x v)
+ * v' = 2 (q.v) q + (2w^2 - 1) v + 2w (q x v). The w lane goes through the same sums and has no meaning.
  */
 void Quat_RotateVector(const float* quat, const float* vec, float* out) {
-    const float alongAxis = (quat[0] * vec[0] + quat[1] * vec[1] + quat[2] * vec[2]) * 2.0f;
-    const float alongVec  = quat[3] * quat[3] * 2.0f - 1.0f;
-    const float alongPerp = quat[3] * 2.0f;
-    const float perp[3] = {
-        quat[1] * vec[2] - quat[2] * vec[1],
-        quat[2] * vec[0] - quat[0] * vec[2],
-        quat[0] * vec[1] - quat[1] * vec[0],
-    };
-    const float source[3] = { vec[0], vec[1], vec[2] };
-
-    for (int axis = 0; axis < 3; axis++) {
-        out[axis] = quat[axis] * alongAxis + source[axis] * alongVec + perp[axis] * alongPerp;
-    }
+    const phVec4& q = AsVector(quat);
+    const phVec4& v = AsVector(vec);
+    phVec4& result = AsVector(out);
+    RotateWithoutPerpendicular(q, v, result);
+    result = PerpendicularTo(q, v) * (q.w * 2.0f) + result;
 }
 
 /**
@@ -441,18 +419,20 @@ void Quat_RotateVector(const float* quat, const float* vec, float* out) {
  * v' = 2 (q.v) q + (2w^2 - 1) v - 2w (q x v)
  */
 void Quat_RotateVectorInverse(const float* quat, const float* vec, float* out) {
-    const float inverse[4] = { -quat[0], -quat[1], -quat[2], quat[3] };
-    Quat_RotateVector(inverse, vec, out);
+    const phVec4& q = AsVector(quat);
+    const phVec4& v = AsVector(vec);
+    phVec4& result = AsVector(out);
+    RotateWithoutPerpendicular(q, v, result);
+    result = result - PerpendicularTo(q, v) * (q.w * 2.0f);
 }
 
 /**
  * QuatPose_Combine @ 0x8223BDB0 | size: 0x6C
  */
 void QuatPose_Combine(QuatPose* out, const QuatPose* a, const QuatPose* b) {
+    phVec4& translation = AsVector(out->m_translation);
     Quat_RotateVector(a->m_rotation, b->m_translation, out->m_translation);
-    for (int axis = 0; axis < 3; axis++) {
-        out->m_translation[axis] += a->m_translation[axis];
-    }
+    translation = translation + AsVector(a->m_translation);
     Quat_Multiply(out->m_rotation, a->m_rotation, b->m_rotation);
 }
 
@@ -468,16 +448,13 @@ void QuatPose_CombineInverse(QuatPose* out, const QuatPose* a, const QuatPose* b
     out->m_rotation[2] = -b->m_rotation[2];
     out->m_rotation[3] = b->m_rotation[3];
 
-    float inverseTranslation[3];
-    Quat_RotateVector(out->m_rotation, b->m_translation, inverseTranslation);
-    for (int axis = 0; axis < 3; axis++) {
-        inverseTranslation[axis] = g_hitVectorFlip[axis] - inverseTranslation[axis];
-    }
+    phVec4& translation = AsVector(out->m_translation);
+    Quat_RotateVector(out->m_rotation, b->m_translation, out->m_translation);
+    translation = phSplat(0.0f) - translation;
 
-    Quat_RotateVector(a->m_rotation, inverseTranslation, out->m_translation);
-    for (int axis = 0; axis < 3; axis++) {
-        out->m_translation[axis] += a->m_translation[axis];
-    }
+    alignas(16) const phVec4 inverseTranslation = translation;
+    Quat_RotateVector(a->m_rotation, &inverseTranslation.x, out->m_translation);
+    translation = translation + AsVector(a->m_translation);
     Quat_MultiplyConjugate(out->m_rotation, a->m_rotation, b->m_rotation);
 }
 
@@ -504,12 +481,14 @@ float Quat_GetAngle(const float* quat) {
 
 /** phBoundCapsule_B0E0_p45 @ 0x8223B0E0 | size: 0xB8. The project's name for it is wrong. */
 void Quat_ToAxisAngle(const float* quat, float* axis, float* angle) {
-    *angle = Quat_GetAngle(quat);
-    const float lengthSquared = quat[0] * quat[0] + quat[1] * quat[1] + quat[2] * quat[2];
-    const float scale = lengthSquared > 1.0e-5f ? 1.0f / sqrtf(lengthSquared) : 0.0f;
-    for (int lane = 0; lane < 3; lane++) {
-        axis[lane] = quat[lane] * scale;
-    }
+    const float turn = Quat_GetAngle(quat);
+    phVec4& direction = AsVector(axis);
+    direction.x = quat[0];
+    direction.y = quat[1];
+    direction.z = quat[2];
+    const float lengthSquared = phDot3(direction, direction);
+    *angle = turn;
+    direction = lengthSquared > 1.0e-5f ? direction * (1.0f / sqrtf(lengthSquared)) : phSplat(0.0f);
 }
 
 /** Quat_FromAxisAngle (phBoundCapsule_B198_fw) @ 0x8223B198 | size: 0x7C */
@@ -521,25 +500,6 @@ void Quat_FromAxisAngle(float* quat, const float* axis, float angle) {
     quat[1] = axis[1] * sine;
     quat[2] = axis[2] * sine;
     quat[3] = cosine;
-}
-
-static inline float Dot3(const float* a, const float* b) {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-static inline void Cross3(float* out, const float* a, const float* b) {
-    out[0] = a[1] * b[2] - a[2] * b[1];
-    out[1] = a[2] * b[0] - a[0] * b[2];
-    out[2] = a[0] * b[1] - a[1] * b[0];
-}
-
-/** out = v / |v|; a zero vector stays zero. */
-static inline void Normalize3(float* out, const float* v) {
-    const float lengthSquared = Dot3(v, v);
-    const float scale = lengthSquared == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSquared);
-    for (int lane = 0; lane < 3; lane++) {
-        out[lane] = v[lane] * scale;
-    }
 }
 
 static inline void SetIdentityQuat(float* quat) {
@@ -555,11 +515,9 @@ static const float kSameDirection = 1.0e-6f;  // @ 0x82079B10, limit for the dif
  * (from x to, 1 + from . to) is twice the half angle form, up to the length.
  */
 bool Quat_FromTwoDirections(float* quat, const float* from, const float* to) {
-    float unitFrom[3];
-    float unitTo[3];
-    Normalize3(unitFrom, from);
-    Normalize3(unitTo, to);
-    const float cosine = Dot3(unitFrom, unitTo);
+    const phVec4 unitFrom = phNormalize3(AsVector(from));
+    phVec4 unitTo = phNormalize3(AsVector(to));
+    const float cosine = phDot3(unitFrom, unitTo);
     if (fabsf(cosine - 1.0f) < kSameDirection) {
         SetIdentityQuat(quat);
         return true;
@@ -571,12 +529,11 @@ bool Quat_FromTwoDirections(float* quat, const float* from, const float* to) {
         // Half a turn about an axis across `from`. The comparisons are signed, so
         // for a direction along -z this can still give a zero axis.
         const bool isZLargest = !(from[0] >= from[1]) ? !(from[1] >= from[2]) : !(from[0] >= from[2]);
-        unitTo[0] = 0.0f;
-        unitTo[1] = isZLargest ? 1.0f : 0.0f;
-        unitTo[2] = isZLargest ? 0.0f : 1.0f;
+        unitTo = isZLargest ? phVec4{0.0f, 1.0f, 0.0f, 0.0f} : phVec4{0.0f, 0.0f, 1.0f, 0.0f};
     }
-    Cross3(quat, unitFrom, unitTo);
-    quat[3] = w;
+    phVec4& result = AsVector(quat);
+    result = phCross3(unitFrom, unitTo);
+    result.w = w;
     Quat_Normalize(quat);
     return isUnique;
 }
@@ -584,21 +541,11 @@ bool Quat_FromTwoDirections(float* quat, const float* from, const float* to) {
 /** Quat_FromTwoDirectionsAbout (util_B6A8) @ 0x8223B6A8 | size: 0x228 */
 void Quat_FromTwoDirectionsAbout(float* quat, const float* from, const float* to, const float* axis) {
     // Only the parts across the axis count.
-    const float fromAlong = Dot3(from, axis);
-    const float toAlong = Dot3(to, axis);
-    float across[3];
-    float unitFrom[3];
-    float unitTo[3];
-    for (int lane = 0; lane < 3; lane++) {
-        across[lane] = from[lane] - axis[lane] * fromAlong;
-    }
-    Normalize3(unitFrom, across);
-    for (int lane = 0; lane < 3; lane++) {
-        across[lane] = to[lane] - axis[lane] * toAlong;
-    }
-    Normalize3(unitTo, across);
+    const phVec4& about = AsVector(axis);
+    const phVec4 unitFrom = phNormalize3(AsVector(from) - about * phDot3(AsVector(from), about));
+    const phVec4 unitTo = phNormalize3(AsVector(to) - about * phDot3(AsVector(to), about));
 
-    const float cosine = Dot3(unitFrom, unitTo);
+    const float cosine = phDot3(unitFrom, unitTo);
     if (fabsf(cosine - 1.0f) < kSameDirection) {
         SetIdentityQuat(quat);
         return;
@@ -608,13 +555,11 @@ void Quat_FromTwoDirectionsAbout(float* quat, const float* from, const float* to
         return;
     }
     const float angle = (float)acos((double)cosine);
-    float normal[3];
-    Cross3(normal, unitFrom, unitTo);
-    if (Dot3(normal, axis) >= 0.0f) {
+    if (phDot3(phCross3(unitFrom, unitTo), about) >= 0.0f) {
         Quat_FromAxisAngle(quat, axis, angle);
     } else {
-        const float reverseAxis[4] = {-axis[0], -axis[1], -axis[2], 0.0f};
-        Quat_FromAxisAngle(quat, reverseAxis, angle);
+        alignas(16) const phVec4 reverseAxis = phSplat(0.0f) - about;
+        Quat_FromAxisAngle(quat, &reverseAxis.x, angle);
     }
 }
 
@@ -635,7 +580,7 @@ float Quat_GetTwist(const float* quat, const float* axis) {
     twist[2] = back[3] * quat[2] + back[2] * quat[3] + back[0] * quat[1] - back[1] * quat[0];
     twist[3] = back[3] * quat[3] - back[0] * quat[0] - back[1] * quat[1] - back[2] * quat[2];
 
-    const float angle = (float)atan2((double)Dot3(twist, axis), (double)twist[3]) * 2.0f;
+    const float angle = (float)atan2((double)phDot3(AsVector(twist), AsVector(axis)), (double)twist[3]) * 2.0f;
     if (angle > kPi) {
         return angle - kTwoPi;
     }
@@ -644,7 +589,7 @@ float Quat_GetTwist(const float* quat, const float* axis) {
 
 /** util_4248 @ 0x820C4248 | size: 0x90 */
 void Quat_ScaleAngle(float* quat, float scale) {
-    float axis[3];
+    alignas(16) float axis[4];
     float angle;
     Quat_ToAxisAngle(quat, axis, &angle);
     const float lengthSquared = axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2];
@@ -742,39 +687,15 @@ void Matrix_Interpolate(float* out, const float* a, const float* b, float t) {
     }
 }
 
-/** Normalizes three lanes; a zero vector stays zero. */
-static void NormalizeAxis(float* axis) {
-    const float lengthSquared = axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2];
-    const float scale = (lengthSquared == 0.0f) ? 0.0f : 1.0f / sqrtf(lengthSquared);
-    for (int lane = 0; lane < 3; lane++) {
-        axis[lane] *= scale;
-    }
-}
-
-static void CrossAxes(float* out, const float* a, const float* b) {
-    const float x = a[1] * b[2] - a[2] * b[1];
-    const float y = a[2] * b[0] - a[0] * b[2];
-    const float z = a[0] * b[1] - a[1] * b[0];
-    out[0] = x;
-    out[1] = y;
-    out[2] = z;
-}
-
 /**
  * Matrix_LookAlong @ 0x820D5138 | size: 0x100
  */
 void Matrix_LookAlong(float* matrix, const float* direction, const float* up) {
-    float* right = &matrix[0];
-    float* top   = &matrix[4];
-    float* back  = &matrix[8];
-
-    for (int lane = 0; lane < 3; lane++) {
-        back[lane] = -direction[lane];
-    }
-    NormalizeAxis(back);
-    CrossAxes(right, up, back);
-    NormalizeAxis(right);
-    CrossAxes(top, back, right);
+    phVec4* row = AsMatrix(matrix).row;
+    row[2] = phNormalize3(phSplat(0.0f) - AsVector(direction));
+    const phVec4 left = phNormalize3(phCross3(row[2], AsVector(up)));
+    row[1] = phCross3(left, row[2]);
+    row[0] = phSplat(0.0f) - left;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -915,7 +836,7 @@ float Angle_SoftenChange(float softLimit, float angle, float change) {
         const float range = kPi - softLimit;
         const float sineHigh = sinf((high - softLimit) * kPi / range);
         const float sineLow = sinf((softLow - softLimit) * kPi / range);
-        result = (range * sineHigh * kInverseTwoPi + high * 0.5f) - (sineLow * range * kInverseTwoPi + softLow * 0.5f);
+        result = fmaf(range * sineHigh, kInverseTwoPi, high * 0.5f) - fmaf(sineLow * range, kInverseTwoPi, softLow * 0.5f);
     }
     if (low < softLimit) {
         result += (high > softLimit ? softLimit : high) - low;

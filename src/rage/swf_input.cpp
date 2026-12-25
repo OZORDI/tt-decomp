@@ -102,7 +102,7 @@ ButtonState* swfINPUT::GetKey(int key) {
 
 /** swfINPUT::IsKeyDown @ 0x823FB1F0 | size: 0x68 */
 bool swfINPUT::IsKeyDown(int key) {
-    const ButtonState* const button = GetKey(key);
+    const ButtonState* const button = g_pSwfInput->GetKey(key);
     return (button->m_current ^ button->m_flip) > 0x7F;
 }
 

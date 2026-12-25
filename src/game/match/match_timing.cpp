@@ -31,14 +31,7 @@ bool IsDifferent(float a, float b) {
 /** pongMatchTiming::Reset @ 0x821DFF48 | size: 0xAC */
 void pongMatchTiming::Reset() {
     g_timeManager.Reset();
-    for (SpeedRequest& request : m_requests) {
-        request.Clear();
-    }
-    m_elapsedTime = 0.0f;
-    m_realTime = 0.0f;
-    m_isTimeWarp = false;
-    m_time = 0.0f;
-    m_lastTime = 0.0f;
+    Clear();
 }
 
 /** pongMatchTiming::Update @ 0x821DFDF0 | size: 0x158 */

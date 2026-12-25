@@ -8,6 +8,7 @@
 
 #include "rage/dirty_disc.hpp"
 #include "rage/fiDevice.hpp"
+#include "rage/rage_string.h"
 #include "xam/xapi.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);     // empty in this build @ 0x8240E6D0
@@ -221,11 +222,15 @@ bool fiDeviceLocal::UnmakeDirectory(const char* name, bool isRecursive) {
                     isDone = !FindFileNext(search, &s_data);
                     continue;
                 }
-                // The original prints "%s\\%s" over the path that it reads from.
+#if defined(__powerpc__)
+                // For a subfolder `name` is s_path: this prints over the text that it reads from.
+                rage_snprintf(s_path, sizeof(s_path), "%s\\%s", name, s_data.m_name);
+#else
                 if (name != s_path) {
                     snprintf(s_path, sizeof(s_path), "%s", name);
                 }
                 snprintf(s_path + nameLength, sizeof(s_path) - nameLength, "\\%s", s_data.m_name);
+#endif
                 if ((s_data.m_attributes & fiFindData::kDirectory) != 0) {
                     FindFileEnd(search);
                     isDone = !UnmakeDirectory(s_path, true);
