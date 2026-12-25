@@ -307,6 +307,11 @@ static void LoadTrailTexture(grcTexture*& texture) {
     }
 }
 
+/** CreateTournamentData @ 0x822BF7A0 | size: 0x148 */
+static void CreateTournamentData() {
+    g_pTournamentData = new pongLadder;
+}
+
 /** Part of CreateManagers. */
 static void LoadEffects(bool isNarrow) {
     rage_DebugLog("start fx load");
@@ -388,7 +393,7 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
 
     LoadEffects(m_aspectMode == 1);
 
-    g_pTournamentData = new pongLadder;             // 0x822BF7A0 | size: 0x148
+    CreateTournamentData();
     g_pTournamentData->Unload();
     g_pTournamentData->Load();
     m_hNotifications = XNotifyCreateListener(1);
