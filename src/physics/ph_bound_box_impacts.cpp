@@ -98,14 +98,14 @@ bool phBoundBox::FindImpactsToSphere(phImpactListLayout* impacts) {
         const phVec4 start = localCenter - localTravel;
         if (TestMovingSphere(&start, &localTravel, otherRadius, travelLength, &hit, true)) {
             const float pastContact = hit.m_depth / travelLength;
-            positionB = localTravel * pastContact + hit.m_position;
+            positionB = phAddScaled(hit.m_position, localTravel, pastContact);
             // From the way behind the contact to the depth along the normal.
             hit.m_depth = -(phDot3(hit.m_normal, localTravel) * pastContact);
             found = true;
         }
     }
     if (!found && TestSphere(&localCenter, otherRadius, &hit)) {
-        positionB = hit.m_position - hit.m_normal * hit.m_depth;
+        positionB = phSubtractScaled(hit.m_position, hit.m_normal, hit.m_depth);
         found = true;
     }
     if (!found) {
@@ -140,9 +140,9 @@ static void PlaceOtherCorners(const phVec4* half, const phVec4* center, bool ofA
         s_otherAxes[i].y = ofA ? s_axisDot[i][1] : s_axisDot[1][i];
         s_otherAxes[i].z = ofA ? s_axisDot[i][2] : s_axisDot[2][i];
     }
-    const phVec4 x = s_otherAxes[0] * half->x;
-    const phVec4 y = s_otherAxes[1] * half->y;
-    const phVec4 z = s_otherAxes[2] * half->z;
+    const phVec4 x = phRoundedScale(s_otherAxes[0], half->x);
+    const phVec4 y = phRoundedScale(s_otherAxes[1], half->y);
+    const phVec4 z = phRoundedScale(s_otherAxes[2], half->z);
     s_otherCorners[0] = y + x + z;
     s_otherCorners[1] = y - x + z;
     s_otherCorners[2] = -(y + x) + z;
@@ -394,7 +394,7 @@ static void TestCornerOnFace(const FaceTest& test, int corner, float depth) {
         }
     }
     const phVec4 position = test.ToWorld(*test.offset + local);
-    const phVec4 onOther = position - test.worldNormal * depth;
+    const phVec4 onOther = phSubtractScaled(position, test.worldNormal, depth);
     if (test.Take(position, onOther, depth)) {
         const phVec4 normal = test.ImpactNormal();
         test.impacts->m_count = test.impacts->m_firstOfPair;
@@ -473,7 +473,7 @@ static bool TestFaceOnFace(const FaceTest& test, int corner, const int* signs) {
             const int next = point.m_indexA + 1 == 4 ? 0 : point.m_indexA + 1;
             const phVec4& from = s_otherCorners[kFaceCorners[otherFace][point.m_indexA]];
             const phVec4& to = s_otherCorners[kFaceCorners[otherFace][next]];
-            position = (to - from) * point.m_t[0] + from;
+            position = phRoundedScale(to - from, point.m_t[0]) + from;
             depth = phDot3(faceCorner - position, normal);
             element.elementA = otherFace * 4 + point.m_indexA;
             // The sides of the outline that was read backwards.
@@ -491,7 +491,7 @@ static bool TestFaceOnFace(const FaceTest& test, int corner, const int* signs) {
             depth = phDot3(s_otherCorners[kFaceCorners[otherFace][0]] - position, otherNormal);
         }
         if (depth >= 0.0f) {
-            positions[count] = direction * (depth * 0.5f) + position + *test.offset;
+            positions[count] = phAddScaled(position, direction, depth * 0.5f) + *test.offset;
             depths[count] = depth;
             elements[count] = element;
             count++;
@@ -510,7 +510,7 @@ static bool TestFaceOnFace(const FaceTest& test, int corner, const int* signs) {
     const float inverse = 1.0f / static_cast<float>(count);
     const phVec4 average = test.ToWorld(sum * inverse);
     const float averageDepth = inverse * depthSum;
-    if (!test.Take(average, average - test.worldNormal * averageDepth, averageDepth)) {
+    if (!test.Take(average, phSubtractScaled(average, test.worldNormal, averageDepth), averageDepth)) {
         return true;
     }
     test.impacts->m_count = test.impacts->m_firstOfPair;
@@ -518,7 +518,8 @@ static bool TestFaceOnFace(const FaceTest& test, int corner, const int* signs) {
         const phVec4 impactNormal =
             elements[i].kind == PH_IMPACT_FACE_ON_A ? -phRotate(*test.matrices.face, otherNormal) : test.worldNormal;
         const phVec4 position = test.ToWorld(positions[i]);
-        AddBoxImpact(test, position, position - impactNormal * depths[i], impactNormal, depths[i], elements[i]);
+        AddBoxImpact(test, position, phSubtractScaled(position, impactNormal, depths[i]), impactNormal, depths[i],
+                     elements[i]);
     }
     s_contactCount = count;
     return true;
@@ -564,8 +565,8 @@ static bool TestEdgeOnFace(const FaceTest& test, int corner, const int* signs) {
     }
 
     const float height = fabsf(phDot3(*test.half, normal));
-    const phVec4 firstLocal = delta * first + start;
-    const phVec4 lastLocal = delta * last + start;
+    const phVec4 firstLocal = phRoundedScale(delta, first) + start;
+    const phVec4 lastLocal = phRoundedScale(delta, last) + start;
     const float firstDepth = height - phDot3(firstLocal, normal);
     const float lastDepth = height - phDot3(lastLocal, normal);
     const bool firstIsBehind = firstDepth >= 0.0f;
@@ -575,12 +576,15 @@ static bool TestEdgeOnFace(const FaceTest& test, int corner, const int* signs) {
     }
 
     // Half way between the two surfaces.
-    const phVec4 firstPosition = test.ToWorld(normal * (firstDepth * 0.5f) + firstLocal + *test.offset);
-    const phVec4 lastPosition = test.ToWorld(normal * (lastDepth * 0.5f) + lastLocal + *test.offset);
+    const phVec4 firstPosition = test.ToWorld(phRoundedScale(normal, firstDepth * 0.5f) + firstLocal + *test.offset);
+    const phVec4 lastPosition =
+        firstIsBehind && lastIsBehind
+            ? phAddScaled(test.ToWorld(lastLocal + *test.offset), test.worldNormal, lastDepth * 0.5f)
+            : test.ToWorld(phRoundedScale(normal, lastDepth * 0.5f) + lastLocal + *test.offset);
     const phVec4 impactNormal = test.ImpactNormal();
     if (firstIsBehind && lastIsBehind) {
-        const phVec4 onOtherFirst = firstPosition - test.worldNormal * firstDepth;
-        const phVec4 onOtherLast = lastPosition - test.worldNormal * lastDepth;
+        const phVec4 onOtherFirst = phSubtractScaled(firstPosition, test.worldNormal, firstDepth);
+        const phVec4 onOtherLast = phSubtractScaled(lastPosition, test.worldNormal, lastDepth);
         const phVec4 average = phScale3(lastPosition + firstPosition, 0.5f);
         const phVec4 onOther = phScale3(onOtherLast + onOtherFirst, 0.5f);
         if (!test.Take(average, onOther, (lastDepth + firstDepth) * 0.5f)) {
@@ -624,7 +628,7 @@ static bool TestEdgeOnFace(const FaceTest& test, int corner, const int* signs) {
     }
     const phVec4& position = firstIsBehind ? firstPosition : lastPosition;
     const float depth = firstIsBehind ? firstDepth : lastDepth;
-    const phVec4 onOther = position - impactNormal * depth;
+    const phVec4 onOther = phSubtractScaled(position, impactNormal, depth);
     if (test.Take(position, onOther, depth)) {
         test.impacts->m_count = test.impacts->m_firstOfPair;
         AddBoxImpact(test, position, onOther, impactNormal, depth, elements);
@@ -806,7 +810,7 @@ bool phBoundBox::FindImpactsToBox(phImpactListLayout* impacts) {
             const phVec4 position =
                 phTransformPoint(*matrixA, m_hasCentroidOffset ? onA + m_centroidOffset : onA);
             const phVec4 worldNormal = phRotate(*matrixA, zero - normal);
-            const phVec4 positionB = position - worldNormal * depth;
+            const phVec4 positionB = phSubtractScaled(position, worldNormal, depth);
             if (TakeOverlap(&position, &positionB, &worldNormal, depth, matrixA, &impacts->m_lastMatrix[0], matrixB,
                             &impacts->m_lastMatrix[1], margin)) {
                 impacts->m_count = impacts->m_firstOfPair;

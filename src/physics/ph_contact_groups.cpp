@@ -529,7 +529,7 @@ phPointConstraint* phContactGroups::TakeConstraint() {
  * part and the last argument are not used.
  */
 phPointConstraint* phContactGroups::AddPointConstraint(const phVec4* target, const phVec4* point, void* instance,
-                                                       int32_t /*part*/, float /*unknown*/) {
+                                                       int32_t /*part*/, float /*unused*/) {
     phPointConstraint* constraint = TakeConstraint();
     if (constraint == nullptr) {
         return nullptr;
