@@ -36,7 +36,7 @@ void SetUpdateCallbacks(const Gamer::ChangeHandler& callback) {
 PongNetGameModeManager::PongNetGameModeManager()
     : m_pModes{new PongNetExhibitionCoordinator, new PongNetRoundRobinCoordinator,
                new PongNetProxyCoordinator} {
-    RegisterMessageSink(reinterpret_cast<pongMessageSink*>(static_cast<netEventSink*>(this)), kEventGroups);
+    RegisterMessageSink(this, kEventGroups);
     SetUpdateCallbacks({this, &SendGamerUpdate});
     m_messageHandler.Bind(this, &DispatchMessage);
 }
@@ -124,6 +124,11 @@ void PongNetGameModeManager::Stop() {
 /** PongNetGameModeManager::OnMessage @ 0x8239E260 | size: 0x28 */
 int PongNetGameModeManager::OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) {
     return m_pCoordinator != nullptr ? m_pCoordinator->OnMessage(from, connection, buffer) : kNotHandled;
+}
+
+/** PongNetGameModeManager::Process @ 0x8239E288 | size: 0x14. pongGameEvent describes the same bytes as pongMessage. */
+void PongNetGameModeManager::Process(const pongMessage* message) {
+    OnEvent(*reinterpret_cast<const pongGameEvent*>(message));
 }
 
 /** PongNetGameModeManager::OnEvent @ 0x8239E2A0 | size: 0x28 */

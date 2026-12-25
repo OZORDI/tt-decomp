@@ -9,6 +9,7 @@
 
 #include <cstdint>
 
+#include "game/match/pong_context.hpp"
 #include "game/network/pong_net_client.hpp"
 #include "rage/network/sn_session.hpp"
 
@@ -20,13 +21,6 @@ class SessionMessageRequester;
 struct netGamerId;
 
 namespace pongnet {
-
-/** Receives the events of the game — msgMsgSink, vtable @ 0x82027B34 */
-class netEventSink {
-public:
-    virtual ~netEventSink() = default;                         // [0]
-    virtual bool OnEvent(const pongGameEvent& event) = 0;      // [1]
-};
 
 /** Kinds of network games. The names follow from the classes of the coordinators. */
 enum GameMode : int32_t {
@@ -149,7 +143,7 @@ public:
  * PongNetGameModeManager — vtables @ 0x8206D450 and 0x8206D47C (at +0x24)
  * Passes events and messages to the coordinator of the present kind of game.
  */
-class PongNetGameModeManager : public NetworkClient, public netEventSink {
+class PongNetGameModeManager : public NetworkClient, public pongMessageSink {
 public:
     PongNetGameModeManager();                                  // @ 0x8239DB00
     ~PongNetGameModeManager() override;                        // [0] @ 0x8239DD80, 0x823A6588, body @ 0x8239DDD0
@@ -157,8 +151,9 @@ public:
     void Update() override;                                    // [2] @ 0x8239DF30
     void Reset() override;                                     // [3] @ 0x8239DF80
     uint32_t GetEventGroups() const override { return kEventGroups; }   // [4] @ 0x8239E008
-    bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x8239E2A0, 0x8239E288
+    bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x8239E2A0
     int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x8239E260
+    void Process(const pongMessage* message) override;         // [1] of the sink @ 0x8239E288
 
     /** Starts a game of this kind. `state` is a NetworkClient::State. @ 0x8239E010 */
     void Start(GameMode mode, int state);
