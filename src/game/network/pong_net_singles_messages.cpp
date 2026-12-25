@@ -339,7 +339,7 @@ bool SinglesNetworkClient::OnStateSyncRequest(int connection, netBitBuffer& buff
 /** Part of OnMessage */
 void SinglesNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer) {
     if (pongnet::IsLoopInState8(false)) {
-        pongnet::RefuseDataRequest(connection);
+        pongnet::RefuseDataRequest(*this, connection);
         return;
     }
     const PooledMessage<DataRequestMessage> message;
@@ -355,7 +355,7 @@ void SinglesNetworkClient::OnLoadingStateRequest(int connection) {
     // The original does not set the time of the message.
     const PooledMessage<LoadingStateResponseMessage> message;
     message->m_loadingState = static_cast<uint16_t>(PongNet::Get()->m_loadingState);
-    pongnet::SendMessage(connection, *message, kSendReliable);
+    SendMessage(connection, *message, kSendReliable);
 }
 
 /** Part of OnMessage */
@@ -389,7 +389,7 @@ void SinglesNetworkClient::OnLoadDataQuery() {
     for (int i = 0; i < m_spectators.m_count; ++i) {
         const int connection = pongnet::GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
         if (connection != kNoConnection) {
-            pongnet::SendMessage(connection, *message, kSendReliable);
+            SendMessage(connection, *message, kSendReliable);
         }
     }
 }
@@ -419,9 +419,11 @@ bool SinglesNetworkClient::OnSyncMessage(int32_t type, int connection, netBitBuf
     } else if (type == LoadDataQuery::s_type.m_id) {
         OnLoadDataQuery();
     } else if (type == MatchDataSyncMessage::s_type.m_id) {
-        const PooledMessage<MatchDataSyncMessage> message;
-        message->Read(buffer);
-        message->Use();
+        {
+            const PooledMessage<MatchDataSyncMessage> message;
+            message->Read(buffer);
+            message->Use();
+        }
         const auto isWaiting = reinterpret_cast<pongnet::netSpectatorSync::IsWaitingFunction>(&IsConnected);
         m_spectatorSyncs.Add(connection, {this, isWaiting});
         static_cast<gmLogicSinglesMatch*>(m_pGameLogic)->SendMatchDataIfPossible();
@@ -457,14 +459,14 @@ void SinglesNetworkClient::OnSpectatorConnectRequest(const rage::rlPeerAddress* 
         const PooledMessage<AcceptSpectatorMessage> message;
         message->SetFromMatch();
         if (connection != kNoConnection) {
-            pongnet::SendMessage(connection, *message, kSendReliable);
+            SendMessage(connection, *message, kSendReliable);
         }
         return;
     }
     // The original does not set the time of the message.
     const PooledMessage<DenySpectatorMessage> message;
     if (connection != kNoConnection) {
-        pongnet::SendMessage(connection, *message, kSendReliable);
+        SendMessage(connection, *message, kSendReliable);
     }
 }
 

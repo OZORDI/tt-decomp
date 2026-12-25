@@ -28,7 +28,7 @@ public:
     struct SessionFlags {
         bool m_isPrivate = false;       // +0x00
         bool m_isMember = false;        // +0x01
-        bool m_hasQuit = false;         // +0x02
+        bool m_hasQuit;                 // +0x02  not set by the constructor, but by Gamer::Reset
     };
     /** Sends the changes to the others, true if that has worked. */
     struct ChangeHandler {

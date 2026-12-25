@@ -74,6 +74,11 @@ public:
     };
     int32_t m_forfeit = kNoForfeit;     // +0x38  only compared with 0
 
+    /** Null unless the current state is one of kStateCount. Expanded inline in OnMessage and onIsStateChangeOK. */
+    gmLogicState* FindState() const {
+        return static_cast<uint32_t>(m_currentState) < kStateCount ? GetState() : nullptr;
+    }
+
     static float s_postPointDelay;      // @ 0x825C2DB8  seconds that statePostPoint takes
     static bool  s_isLet;               // @ 0x82606672  the serve is repeated; nothing reads it
 
