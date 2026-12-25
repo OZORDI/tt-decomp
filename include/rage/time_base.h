@@ -12,6 +12,9 @@
 /** Milliseconds of one tick: the clock of the console runs at 49.875 MHz. @ 0x8202D9A4 */
 #define TIME_BASE_MILLISECONDS 2.0050125e-05f
 
+/** Seconds of one tick. @ 0x8202D998 */
+#define TIME_BASE_SECONDS 2.00501251e-08f
+
 /** The time base register (mftb), or a host clock that counts at the same rate. */
 static inline uint64_t ReadTimeBase(void) {
 #if defined(__powerpc__)
