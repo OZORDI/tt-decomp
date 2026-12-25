@@ -15,6 +15,7 @@
 #include "graphics/grc_immediate.hpp"
 #include "graphics/grc_sprite.hpp"
 #include "graphics/grc_state.hpp"
+#include "physics/ph_bound_layout.hpp"
 #include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
@@ -45,15 +46,8 @@ cmVec4 GetLevelColor(const cmVec4& color) {
     return {color.x * brightness, color.y * brightness, color.z * brightness, color.w};
 }
 
-cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
-}
-
-/** Zero stays zero. */
-cmVec4 Normalized(const cmVec4& v) {
-    const float square = rage::cmDot3(v, v);
-    return square != 0.0f ? v * (1.0f / std::sqrt(square)) : cmVec4{};
-}
+phVec4 ToPhysics(const cmVec4& v) { return {v.x, v.y, v.z, v.w}; }
+cmVec4 FromPhysics(const phVec4& v) { return {v.x, v.y, v.z, v.w}; }
 
 void DrawVertex(const cmVec4& position, float u, float v) {
     g_grcImmediate.m_u = u;
@@ -106,9 +100,10 @@ void pongLightGlowCapsule::RegisterFields() {
  */
 void pongLightGlowCapsule::Draw() const {
     const cmVec4& cameraPosition = static_cast<const cameraViewport*>(g_pHudOverlay)->m_camera.m_aRows[3];
-    const cmVec4 direction = Normalized(m_posA - m_posB);
-    const cmVec4 side = Normalized(Cross(Normalized(m_posA - cameraPosition), direction)) * m_size;
-    const cmVec4 along = direction * m_size;
+    const phVec4 direction = phNormalize3(ToPhysics(m_posA - m_posB));
+    const phVec4 view = phNormalize3(ToPhysics(m_posA - cameraPosition));
+    const cmVec4 side = FromPhysics(phNormalize3(phCross3(view, direction)) * m_size);
+    const cmVec4 along = FromPhysics(direction * m_size);
     const cmVec4 color = GetLevelColor(m_color);
 
     grcBegin(grcdmTriangleStrip, 4);
