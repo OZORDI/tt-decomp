@@ -71,6 +71,8 @@ tableTargetSet::~tableTargetSet() {
     if (m_count != 0) {
         delete[] m_pTargets;
     }
+    m_pTargets = nullptr;
+    m_count = 0;
 }
 
 /** tableTargetSet::Load @ 0x82113F20 | size: 0x1E4 */
