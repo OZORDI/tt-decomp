@@ -128,7 +128,7 @@ public:
     static void ServeCallback(pongRemotePlayer* remotePlayer);
 
     pongPlayer*                m_pPlayer;             // +0x04
-    netMoveMarker*    m_pMarker = nullptr;   // +0x08
+    netMoveMarker*    m_pMarker;             // +0x08  not set by the constructor
     netMoveMarkerPool m_markers;             // +0x10
     int32_t                    m_isActive;            // +0x60  not set by the constructor
     netRemoteMove     m_move;                // +0x70
