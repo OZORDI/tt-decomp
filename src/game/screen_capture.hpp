@@ -26,7 +26,7 @@ public:
     bool m_bCut = true;             // +0x12  no fade, once
     bool m_bWanted = false;         // +0x13  set while the game is paused
     bool m_bCrossFade = false;      // +0x14  ends with a cross-fade to the live picture
-    float m_time = 0.0f;            // +0x18
+    float m_time;                   // +0x18  set by Update; the constructor of the original leaves it as it is
     float m_duration = 0.25f;       // +0x1C  the value is a writable global @ 0x825C8080
     float m_amount[2] = {};         // +0x20  0 to 1, for each of the frames that are drawn in parallel
 };
