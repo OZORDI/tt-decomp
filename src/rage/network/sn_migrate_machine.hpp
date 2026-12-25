@@ -75,7 +75,7 @@ private:
     class snMigratingAsGuest final : public State {
     public:
         bool HasChildren() const override { return true; }                         // [1] @ 0x8210CBD0
-        const char* GetName() const override { return "snWaitingForMigrateMsg"; }  // [2] @ 0x823E2000
+        const char* GetName() const override { return "MigratingAsGuest"; }        // [2] @ 0x823E2000
         void AddChildren() override;                                               // [5] @ 0x823E2388
         void ResetChildren() override;                                             // [6] @ 0x823E23C8
         void OnInitialEntry() override { GoTo(m_waitingForMessage); }              // [13] @ 0x823E2690

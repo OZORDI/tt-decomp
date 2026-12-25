@@ -49,13 +49,13 @@ phBound* BoundOf(const void* instance) {
  * Copies the indices of the vertices nearer to the center than the radius, and
  * returns how many. `count` is a multiple of 32, and `out` needs room for all.
  */
-int CollectInSphere(int count, const phVec4* positions, const int32_t* indices, int32_t* out, float radiusSq,
-                    const phVec4& center) {
+int CollectInSphere(int count, const phVec4* positions, const int32_t* indices, int32_t* out,
+                    const phVec4& radiusSq, const phVec4& center) {
     int found = 0;
     for (int i = 0; i < count; i++) {
         const phVec4 difference = positions[indices[i]] - center;
         out[found] = indices[i];
-        found += radiusSq > phDot3(difference, difference);
+        found += radiusSq.x > phDot3(difference, difference);
     }
     return found;
 }
@@ -209,7 +209,7 @@ void phVerletCloth::CollideWithSphere(const phBound* bound, int part, const phVe
     const int paddedCount = RoundUp(list.m_count, 32);
     int32_t* near = static_cast<int32_t*>(__builtin_alloca(paddedCount * sizeof(int32_t)));
     const phVec4 radius = phSplat(bound->m_radiusAboutCentroid) + *margin;
-    const int count = CollectInSphere(paddedCount, positions, indices, near, radius.x * radius.x, bound->m_worldCentroid);
+    const int count = CollectInSphere(paddedCount, positions, indices, near, phScale(radius, radius), bound->m_worldCentroid);
     for (int i = 0; i < count; i++) {
         const int vertex = near[i];
         if (vertex < m_firstFree || IsPadding(indices, i, vertex)) {
@@ -242,7 +242,8 @@ void phVerletCloth::CollideWithCapsule(const phBoundCapsule* bound, int part, co
     const float  sphereRadius = bound->m_radiusAboutCentroid + margin->x;
     const phVec4 radius = bound->m_radius + *margin;
     const int nearCount =
-        CollectInSphere(paddedCount, positions, indices, near, sphereRadius * sphereRadius, bound->m_worldCentroid);
+        CollectInSphere(paddedCount, positions, indices, near, phSplat(sphereRadius * sphereRadius),
+                        bound->m_worldCentroid);
 
     // All distances are taken before the first vertex moves.
     Contact* contacts = static_cast<Contact*>(__builtin_alloca((nearCount + 1) * sizeof(Contact)));
@@ -306,7 +307,8 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound
     const float coneStart = sine * radiusA;
     const float coneEnd = sine * radiusB + bound->m_length.x;
     const int nearCount =
-        CollectInSphere(paddedCount, positions, indices, near, sphereRadius * sphereRadius, bound->m_worldCentroid);
+        CollectInSphere(paddedCount, positions, indices, near, phSplat(sphereRadius * sphereRadius),
+                        bound->m_worldCentroid);
 
     Contact* contacts = static_cast<Contact*>(__builtin_alloca((nearCount + 1) * sizeof(Contact)));
     int count = 0;

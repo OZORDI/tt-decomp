@@ -105,6 +105,7 @@ public:
 
     // ── for the states ──
     Notifier& GetNotifier() { return m_notifier; }
+    void AddHandler(Notifier::NotifyHandler* handler) { m_notifier.Add(handler); }   // @ 0x822EDAD8
     void Notify(snNotifyCode code, snNotifyBase* argument = nullptr) { m_notifier.Notify(this, code, argument); }
     /** Handles an event at once, or not at all during a transition. Inlined in the original. */
     void DispatchNow(const hsmEvent& event) {
