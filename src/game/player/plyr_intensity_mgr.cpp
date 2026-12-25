@@ -779,7 +779,7 @@ float WeighIntensities(const plyrIntensityMgr* manager, int32_t player, float po
     const float game = 1.0f / g_maxGameIntensity
                      * ClampToRange(manager->m_gameIntensity[player], 0.0f, g_maxGameIntensity);
     const float match = ClampToRange(manager->m_matchIntensity, 0.0f, g_maxMatchIntensity) / g_maxMatchIntensity;
-    return __builtin_fmaf(point, pointFactor, game * gameFactor) + match * matchFactor;
+    return point * pointFactor + game * gameFactor + match * matchFactor;
 }
 
 }  // namespace

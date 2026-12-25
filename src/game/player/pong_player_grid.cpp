@@ -36,8 +36,8 @@ void pongTableDims::GetZoneCorners(uint8_t side, vec3* outCornerA, vec3* outCorn
     outCornerA->x = -(factors[0] * m_extentX);
     outCornerB->y = m_surfaceY;
     outCornerA->y = m_surfaceY;
-    outCornerB->z = __builtin_fmaf(towardB, half, middle);
-    outCornerA->z = -__builtin_fmaf(towardA, half, -middle);
+    outCornerB->z = towardB * half + middle;
+    outCornerA->z = middle - towardA * half;
 }
 
 /**
@@ -54,8 +54,8 @@ void InterpolateGridPosition(const pongGridPoint& point, uint8_t side, vec3* out
     const vec3* to   = side ? cornerA : cornerB;
 
     outPosition->y = TableDims()->m_surfaceY + g_blendCurveOffset;
-    outPosition->x = __builtin_fmaf(to->x - from->x, point.x, from->x);
-    outPosition->z = __builtin_fmaf(to->z - from->z, point.z, from->z);
+    outPosition->x = (to->x - from->x) * point.x + from->x;
+    outPosition->z = (to->z - from->z) * point.z + from->z;
 
     outPosition->x += offset->x;
     outPosition->y += offset->y;

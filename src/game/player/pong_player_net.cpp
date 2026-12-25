@@ -172,7 +172,7 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_
             slots->m_onFireStartTime[slot] = g_gameTime;
         // Four times slower while both players are on fire at the third level.
         const float time = slots->m_onFire[0][2].m_isSet && slots->m_onFire[1][2].m_isSet
-                         ? __builtin_fmaf(-g_audRealFrameTime, 0.25f, left)  // @ 0x825C8080
+                         ? left - g_audRealFrameTime * 0.25f  // @ 0x825C8080
                          : left - g_audRealFrameTime;
         const float share = ClampToRange(time / duration, 0.0f, 1.0f);
         float value = 0.0f;
@@ -446,8 +446,7 @@ void pongPlayer_SendMovement(pongPlayer* player) {
                 PostGameMessage(msgNet::kLocalPlayerMoved, LocalPlayerMessageFlags(slot), 0, nullptr);
             } else {
                 const float rate = PongNet::Get()->m_pTuning->m_playerMovementSamplesPerSecond;
-                player->m_movedMessageAmount = __builtin_fmaf(rate, PongNet::Get()->m_pMainClock->m_frameLength,
-                                                              player->m_movedMessageAmount);
+                player->m_movedMessageAmount += rate * PongNet::Get()->m_pMainClock->m_frameLength;
                 if (player->m_movedMessageAmount >= 1.0f) {
                     player->m_movedMessageAmount -= static_cast<float>(std::floor(static_cast<double>(player->m_movedMessageAmount)));
                     PostGameMessage(msgNet::kLocalPlayerMoved, LocalPlayerMessageFlags(slot), 0, nullptr);
