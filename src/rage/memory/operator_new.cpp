@@ -14,6 +14,9 @@
  * returns that allocator's virtual slot 1, Allocate(byteCount, 16). Its
  * counterpart, operator delete, is rage_free @ 0x820C00C0.
  *
+ * The memory is not cleared: that allocator is a sysMemSimpleAllocator, which
+ * fills every new block with 0xCD, see FillNewMemory (0x821862A0).
+ *
  * Host substitution: the memory comes from src/platform/host_heap.c, and rage_free
  * gives it back there.
  */
