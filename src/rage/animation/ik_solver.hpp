@@ -62,6 +62,10 @@ public:
 protected:
     // The original has these inline.
     void CheckSkeleton(const AnimSkeleton* skeleton);
+    /** Only with m_hasPlainMatrices: the matrix that the skeleton itself uses. */
+    static phMat44& OwnLocal(const AnimSkeleton* skeleton, const crBoneData* bone) {
+        return *reinterpret_cast<phMat44*>(skeleton->m_localBones[bone->m_index].m_matrix);
+    }
     /** The matrix of the skeleton itself, or, with extra joint rotations, one that is made in `space`. */
     const phMat44& FindLocal(const AnimSkeleton* skeleton, const crBoneData* bone, phMat44* space) const;
     const phMat44& FindWorld(const AnimSkeleton* skeleton, const crBoneData* bone, phMat44* space) const;
@@ -77,7 +81,7 @@ inline void crIKSolverBase::CheckSkeleton(const AnimSkeleton* skeleton) {
 inline const phMat44& crIKSolverBase::FindLocal(const AnimSkeleton* skeleton, const crBoneData* bone,
                                                 phMat44* space) const {
     if (m_hasPlainMatrices) {
-        return *reinterpret_cast<const phMat44*>(skeleton->m_localBones[bone->m_index].m_matrix);
+        return OwnLocal(skeleton, bone);
     }
     AnimSkeleton_GetLocalMatrix(skeleton, bone, &space->row[0].x);
     return *space;
@@ -85,7 +89,7 @@ inline const phMat44& crIKSolverBase::FindLocal(const AnimSkeleton* skeleton, co
 
 inline void crIKSolverBase::ReadLocal(const AnimSkeleton* skeleton, const crBoneData* bone, phMat44* matrix) const {
     if (m_hasPlainMatrices) {
-        *matrix = *reinterpret_cast<const phMat44*>(skeleton->m_localBones[bone->m_index].m_matrix);
+        *matrix = OwnLocal(skeleton, bone);
     } else {
         AnimSkeleton_GetLocalMatrix(skeleton, bone, &matrix->row[0].x);
     }
@@ -93,7 +97,7 @@ inline void crIKSolverBase::ReadLocal(const AnimSkeleton* skeleton, const crBone
 
 inline void crIKSolverBase::SetLocal(AnimSkeleton* skeleton, const crBoneData* bone, const phMat44& matrix) const {
     if (m_hasPlainMatrices) {
-        *reinterpret_cast<phMat44*>(skeleton->m_localBones[bone->m_index].m_matrix) = matrix;
+        OwnLocal(skeleton, bone) = matrix;
     } else {
         AnimSkeleton_SetLocalMatrix(skeleton, bone, &matrix.row[0].x);
     }
@@ -145,7 +149,7 @@ protected:
 
     void SaveMatrices(const AnimSkeleton* skeleton, const Chain& chain, phMat44* saved);
     void FindTurn(const AnimSkeleton* skeleton, const Chain& chain, const crIKTarget* target, phVec4* turn,
-                  phVec4* tilt) const;
+                  phVec4* tilt, const struct TurnOrders& orders) const;
     float TurnBone(AnimSkeleton* skeleton, const crBoneData* bone, const phMat44& turnMatrix, const phMat44& last) const;
     void Finish(AnimSkeleton* skeleton, const Chain& chain, const phMat44* saved, float speedScale, float weight);
 };

@@ -30,6 +30,19 @@ const float kFullWeight = 0.999f;
 const float kPi = 3.14159274f;
 const float kMinHingeAngle = 0.785398185f;  // 45 degrees
 
+// How each quaternion product of the original is rounded: AimFoot at 0x8213AD2C (with a rotation of the target) and
+// 0x8213ADB4, Solve at 0x8213AFB4, the Gleicher solver at 0x8213C154 and 0x8213C21C, the iterative one at 0x8213C80C,
+// 0x8213C8EC and 0x8213C9E4, both at the end for the appendage.
+constexpr ProductOrder kGivenFootOrder = {TermOrder::kCrossWOwn, TermOrder::kOwnCrossW, TermOrder::kCrossOwnW};
+constexpr ProductOrder kFootOrder = {TermOrder::kOwnCrossW, TermOrder::kOwnWCross, TermOrder::kOwnWCross};
+constexpr ProductOrder kToJointOrder = {TermOrder::kWOwnCross, TermOrder::kCrossWOwn, TermOrder::kWCrossOwn};
+constexpr ProductOrder kHingeOrder = {TermOrder::kCrossOwnW, TermOrder::kCrossWOwn, TermOrder::kWCrossOwn};
+constexpr ProductOrder kReachOrder = {TermOrder::kCrossWOwn, TermOrder::kOwnCrossW, TermOrder::kCrossOwnW};
+constexpr ProductOrder kBendStepOrder = {TermOrder::kWCrossOwn, TermOrder::kCrossWOwn, TermOrder::kOwnWCross};
+constexpr ProductOrder kReachStepOrder = {TermOrder::kOwnCrossW, TermOrder::kWOwnCross, TermOrder::kCrossOwnW};
+constexpr ProductOrder kTwistStepOrder = {TermOrder::kOwnCrossW, TermOrder::kCrossOwnW, TermOrder::kCrossOwnW};
+constexpr ProductOrder kAppendageOrder = {TermOrder::kOwnCrossW, TermOrder::kOwnCrossW, TermOrder::kOwnCrossW};
+
 /** Length as the vector code finds it: the square times its reciprocal root. */
 float Length(const phVec4& v) {
     return sqrtf(phDot3(v, v));
@@ -48,7 +61,7 @@ float TwistOf(const phVec4& quat, const phVec4& axis) {
 }
 
 bool IsUnitQuat(const phVec4& q) {
-    const float lengthSq = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+    const float lengthSq = RoundedProduct(q.x, q.x) + q.z * q.z + q.y * q.y + q.w * q.w;
     return lengthSq >= 0.998001039f && lengthSq <= 1.00200105f;
 }
 
@@ -120,7 +133,9 @@ void crIKSolverLimbBase::AimFoot(const AnimSkeleton* skeleton, const crIKLimb* l
     const bool hasRotation = (target->m_flags & crIKTarget::kHasRotation) != 0;
     alignas(16) const phVec4 base = hasRotation ? target->m_rotation : footRotation;
     alignas(16) const phVec4 tipDirection = Rotate(base, tipOffset);
-    alignas(16) phVec4 rotation = Product(base, TurnBetween(tipDirection, toTip));
+    const phVec4 turn = TurnBetween(tipDirection, toTip);
+    alignas(16) phVec4 rotation =
+        hasRotation ? Product(base, turn, kGivenFootOrder) : Product(base, turn, kFootOrder);
     const float share = 1.0f - fabsf(target->m_tipPhase - 0.5f) * 2.0f;
     Quat_SlerpShort(&rotation.x, share, &footRotation.x, &rotation.x);
     target->m_rotation = rotation;
@@ -197,7 +212,7 @@ void crIKSolverLimbBase::Solve(AnimSkeleton* skeleton, const crIKPart* part, con
     goal.m_position = Rotate(toJoint, goal.m_position - upperWorld.row[3]);
     goal.m_flags |= crIKTarget::kHasPosition;
     if ((goal.m_flags & crIKTarget::kHasRotation) != 0) {
-        goal.m_rotation = Product(toJoint, goal.m_rotation);
+        goal.m_rotation = Product(toJoint, goal.m_rotation, kToJointOrder);
         goal.m_flags |= crIKTarget::kHasRotation;
     }
 
@@ -386,7 +401,7 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
 
     alignas(16) phVec4 turn;
     Quat_FromAxisAngle(&turn.x, &bendAxis->x, angle - oldAngle);
-    lower = ProductInFront(turn, lower);
+    lower = Product(turn, lower, kHingeOrder);
     if (m_hasLimits) {
         Quat_ClampEulers(&lower.x, &limits->m_lowerLow.x, &limits->m_lowerHigh.x);
     }
@@ -394,7 +409,7 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
     Quat_RotateVector(&lower.x, &offsets->m_toAppendage.x, &toAppendage.x);
     alignas(16) const phVec4 reach = toLower + toAppendage;
     Quat_FromTwoDirections(&turn.x, &reach.x, &toTarget.x);
-    upper = Product(upper, turn);
+    upper = Product(upper, turn, kReachOrder);
     if (m_hasLimits) {
         Quat_ClampEulers(&upper.x, &limits->m_upperLow.x, &limits->m_upperHigh.x);
     }
@@ -408,7 +423,7 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
     if ((target->m_flags & crIKTarget::kHasRotation) != 0) {
         phVec4& appendage = rotations->m_appendage;
         Quat_Multiply(&appendage.x, &upper.x, &lower.x);
-        appendage = Product(Conjugate(appendage), target->m_rotation);
+        appendage = Product(Conjugate(appendage), target->m_rotation, kAppendageOrder);
     }
     return kSolved;
 }
@@ -467,7 +482,7 @@ uint8_t crIKSolverIterativeLimb::SolveRotations(const crIKTarget* target, Rotati
                 alignas(16) const phVec4 wanted = toTarget - offsets->m_toLower;
                 Quat_FromTwoDirectionsAbout(&step.x, &toAppendage.x, &wanted.x, &bendAxis->x);
                 limitStep(&step);
-                lower = ProductInFront(step, lower);
+                lower = Product(step, lower, kBendStepOrder);
                 if (m_hasLimits) {
                     Quat_ClampEulers(&lower.x, &limits->m_lowerLow.x, &limits->m_lowerHigh.x);
                 }
@@ -477,7 +492,7 @@ uint8_t crIKSolverIterativeLimb::SolveRotations(const crIKTarget* target, Rotati
                 alignas(16) const phVec4 reach = offsets->m_toLower + toAppendage;
                 Quat_FromTwoDirections(&step.x, &reach.x, &toTarget.x);
                 limitStep(&step);
-                upper = Product(upper, step);
+                upper = Product(upper, step, kReachStepOrder);
                 if (m_hasLimits) {
                     Quat_ClampEulers(&upper.x, &limits->m_upperLow.x, &limits->m_upperHigh.x);
                 }
@@ -489,7 +504,7 @@ uint8_t crIKSolverIterativeLimb::SolveRotations(const crIKTarget* target, Rotati
                 Quat_RotateVector(&lower.x, &bendAxis->x, &hinge.x);
                 Quat_FromTwoDirections(&step.x, &hinge.x, &normal.x);
                 limitStep(&step);
-                upper = Product(upper, step);
+                upper = Product(upper, step, kTwistStepOrder);
                 if (m_hasLimits) {
                     Quat_ClampEulers(&upper.x, &limits->m_upperLow.x, &limits->m_upperHigh.x);
                 }
@@ -505,7 +520,7 @@ uint8_t crIKSolverIterativeLimb::SolveRotations(const crIKTarget* target, Rotati
 
     if ((target->m_flags & crIKTarget::kHasRotation) != 0) {
         Quat_Multiply(&appendage.x, &upper.x, &lower.x);
-        appendage = Product(Conjugate(appendage), target->m_rotation);
+        appendage = Product(Conjugate(appendage), target->m_rotation, kAppendageOrder);
         if (m_hasLimits) {
             Quat_ClampEulers(&appendage.x, &limits->m_appendageLow.x, &limits->m_appendageHigh.x);
         }
