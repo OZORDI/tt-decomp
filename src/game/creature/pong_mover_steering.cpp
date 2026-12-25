@@ -76,11 +76,13 @@ float pongMover_GetTargetShare(const pongMover* mover) {
  */
 vec3* pongMover_CalcVelocityTo(vec3* out, const pongMover* mover, const vec3* from, const vec3* to) {
     out->x = out->y = out->z = 0.0f;
-    const vec3 way = { to->x - from->x, to->y - from->y, to->z - from->z };
+    const vec3 way = { to->x - from->x, to->y - from->y, to->z - from->z, to->_pad - from->_pad };
     const float sideDistance = std::fabs(to->x - from->x);
     const float distance = sqrtf(way.x * way.x + way.z * way.z);
     const float timeLeft = mover->m_timeLeft;
     *out = NormalizeOrZero(way);
+    const float length = sqrtf(way.x * way.x + way.y * way.y + way.z * way.z);
+    out->_pad = length > 0.0f ? way._pad / length : 0.0f;
 
     float share;
     if (distance / timeLeft > pongMover_GetMaxSpeed(mover)) {
@@ -94,6 +96,7 @@ vec3* pongMover_CalcVelocityTo(vec3* out, const pongMover* mover, const vec3* fr
     out->x *= speed;
     out->y *= speed;
     out->z *= speed;
+    out->_pad *= speed;
     return out;
 }
 
