@@ -124,27 +124,27 @@ void TimeDifferenceHistory::SetWeights(const float (&weights)[kCapacity]) {
     float normalized[kCapacity];
     std::copy_n(weights, kCapacity, normalized);
     NormalizeWeights(kCapacity, normalized);
-    std::copy_n(normalized, kCapacity, m_weights);
+    std::copy_n(normalized, kCapacity, m_differences.m_weights);
 }
 
 /** TimeDifferenceHistory::Reset @ 0x823D2F28 | size: 0x98 */
 void TimeDifferenceHistory::Reset() {
-    FloatAverager::Reset();
+    m_differences.Reset();
     SetWeights(kDefaultWeights);
 }
 
 /** TimeDifferenceHistory::GetWeightedAverage @ 0x823D3088 | size: 0x294 */
 float TimeDifferenceHistory::GetWeightedAverage() const {
-    const int count = GetCount();
+    const int count = m_differences.GetCount();
     if (count == 1) {
-        return m_samples[m_oldest];
+        return m_differences.m_samples[m_differences.m_oldest];
     }
     if (count < 1) {
         return 0.0f;
     }
 
     float weights[kCapacity] = {};
-    std::copy_n(m_weights, count, weights);
+    std::copy_n(m_differences.m_weights, count, weights);
     if (count != kCapacity) {
         NormalizeWeights(static_cast<uint32_t>(count), weights);
     }
@@ -152,7 +152,8 @@ float TimeDifferenceHistory::GetWeightedAverage() const {
     // Newest sample first; the original uses fused multiply-add as well.
     float average = 0.0f;
     for (int i = 0; i < count; ++i) {
-        average = std::fma(m_samples[(m_newest + kCapacity - i) % kCapacity], weights[i], average);
+        average = std::fma(m_differences.m_samples[(m_differences.m_newest + kCapacity - i) % kCapacity], weights[i],
+                           average);
     }
     return average;
 }

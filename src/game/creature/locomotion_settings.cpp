@@ -98,8 +98,8 @@ void LocomotionSpeedSettings::GetCatchUpValues(int action, int kind, float* firs
             *second = settings.m_catchUpDistance[1];
             break;
         case 1:
-            *first = settings.m_unk0C[0];
-            *second = settings.m_unk0C[1];
+            *first = settings.m_reservedPair[0];
+            *second = settings.m_reservedPair[1];
             break;
         case 3:
             *first = settings.m_catchUpAngle;
