@@ -17,6 +17,7 @@
 #include "graphics/grc_device.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 using rage::cmVec4;
 
@@ -30,7 +31,7 @@ void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);      // @ 0
 int DrawDebugText(int x, int y, const char* text, uint32_t color);  // @ 0x8227DEC0
 
 /** SafeAcos @ 0x8227DD20 | size: 0x78 */
-static float SafeAcos(float x) {
+float SafeAcos(float x) {
     if (x > -1.0f) {
         return x < 1.0f ? std::acos(x) : 0.0f;
     }
@@ -205,11 +206,11 @@ bool dcamPolarCam::ProcessInput(float deltaTime) {
 
     if (IsActive(kPanMode)) {
         if (IsActive(kTurnLeft)) {
-            m_target = m_target + m_matrix.m_aRows[0] * -move;
+            m_target = rage::AddScaled(m_target, m_matrix.m_aRows[0], -move);
             changed = true;
         }
         if (IsActive(kTurnRight)) {
-            m_target = m_target + m_matrix.m_aRows[0] * move;
+            m_target = rage::AddScaled(m_target, m_matrix.m_aRows[0], move);
             changed = true;
         }
         if (IsActive(kTiltUp)) {
@@ -236,7 +237,7 @@ bool dcamPolarCam::ProcessInput(float deltaTime) {
         direction.y *= scale;
         direction.z *= scale;
         direction.w *= scale;
-        m_target = m_target + direction * amount;
+        m_target = rage::AddScaled(m_target, direction, amount);
         return true;
     }
 
@@ -293,7 +294,7 @@ void dcamPolarCam::SetMatrix(const rage::cmMatrix34* pMatrix) {
 
     m_distance = m_defaultDistance;
     m_followAzimuth = 0.0f;
-    m_target = zAxis * -m_defaultDistance + pMatrix->m_aRows[3];
+    m_target = rage::AddScaled(pMatrix->m_aRows[3], zAxis, -m_defaultDistance);
 
     m_azimuth = SafeAcos(xAxis.x);
     if (m_zUp ? xAxis.y < 0.0f : xAxis.z > 0.0f) {
@@ -318,7 +319,7 @@ void dcamPolarCam::SetMatrix(const rage::cmMatrix34* pMatrix) {
  */
 void dcamPolarCam::FrameSphere(const dcamSphere* pSphere) {
     const cmVec4 center = pSphere->m_center;
-    const cmVec4 position = m_matrix.m_aRows[2] * (pSphere->m_radius * 2.0f) + center;
+    const cmVec4 position = rage::AddScaled(center, m_matrix.m_aRows[2], pSphere->m_radius * 2.0f);
     const cmVec4 offset = position - center;
     m_distance = rage::RefinedLength(cmDot3(offset, offset));
     m_target = center;

@@ -250,28 +250,28 @@ void cmSelectPointerFromArray::EvaluatePointer(void** ppOut) {
 
 // ── Pass-through ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmPassThrough::EvaluatePointer @ 0x8227ACB0 */
-void cmPassThrough::EvaluatePointer(void** ppOut) {
+/** cmPassThroughOperator::EvaluatePointer @ 0x8227ACB0 */
+void cmPassThroughOperator::EvaluatePointer(void** ppOut) {
     *ppOut = m_aPorts[0].GetPointer();
 }
 
-/** cmPassThrough::EvaluateVector @ 0x8227AC70 */
-void cmPassThrough::EvaluateVector(cmVec4* pOut) {
+/** cmPassThroughOperator::EvaluateVector @ 0x8227AC70 */
+void cmPassThroughOperator::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector();
 }
 
-/** cmPassThrough::EvaluateBool @ 0x8227AC38 */
-void cmPassThrough::EvaluateBool(bool* pOut) {
+/** cmPassThroughOperator::EvaluateBool @ 0x8227AC38 */
+void cmPassThroughOperator::EvaluateBool(bool* pOut) {
     *pOut = m_aPorts[0].GetBool();
 }
 
-/** cmPassThrough::EvaluateFloat @ 0x8227AC00 */
-void cmPassThrough::EvaluateFloat(float* pOut) {
+/** cmPassThroughOperator::EvaluateFloat @ 0x8227AC00 */
+void cmPassThroughOperator::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetFloat();
 }
 
-/** cmPassThrough::EvaluateInteger @ 0x8227ABC8 */
-void cmPassThrough::EvaluateInteger(int32_t* pOut) {
+/** cmPassThroughOperator::EvaluateInteger @ 0x8227ABC8 */
+void cmPassThroughOperator::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt();
 }
 

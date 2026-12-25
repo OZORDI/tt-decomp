@@ -87,7 +87,7 @@ void gdCamData::AddValues() {
     RegisterSerializedField(this, "AnimType", &m_animType, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "TrackingType", &m_trackingType, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "DOFTrackingType", &m_dofTrackingType, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "DOFFocalPlaneDist", &m_dofFocalPlaneDistance, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "DOFFocalPlaneDist", &m_dofFocalPlaneDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFFalloffRange", &m_dofFalloffRange, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFBlurMax", &m_dofBlurMax, &g_floatFieldType, 0);
     RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_xmlType_Int, 0);

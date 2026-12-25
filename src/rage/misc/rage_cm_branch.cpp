@@ -7,6 +7,8 @@
  */
 #include "rage_cm_state.hpp"
 
+#include "rage/math/scaled_sum.hpp"
+
 namespace rage {
 
 // ── cmCond ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -106,7 +108,7 @@ void cmRemap<N>::EvaluateVector(cmVec4* pOut) {
         return;
     }
     const cmVec4 from = this->m_aPorts[2 * index].GetVector();
-    *pOut = cmMulAdd(from, to - from, Ease(t));
+    *pOut = AddScaled(from, to - from, Ease(t));
 }
 
 template <int N>

@@ -243,31 +243,31 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
 // ── Start of a serve or a swing ──────────────────────────────────────────
 
 /**
- * pongPlayer_SetupServe @ 0x82192F00 | size: 0x108
+ * pongPlayer::SetupServe @ 0x82192F00 | size: 0x108
  *
  * Prepares the shot entry for a serve. The spin of the shot before is only
  * kept for a soft one.
  */
-void pongPlayer_SetupServe(pongPlayer* player) {
+void pongPlayer::SetupServe() {
     rage_DebugLog("pongPlayer::SetupServe %s", FormatCurrentTime());
-    pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
+    pongBallHitData* const shot = ShotEntry(m_inputSlotIdx);
     if (shot->m_swingType != pongBallHitData::SWING_SOFT)
         shot->m_spinAxis = vec3{};
 
-    player->m_pShotTarget->FinalizeServeSetup();
-    player->m_pServeMeter->m_isWaitingForRelease = 0;
-    player->PrepareAIShot();
+    m_pShotTarget->FinalizeServeSetup();
+    m_pServeMeter->m_isWaitingForRelease = 0;
+    PrepareAIShot();
 
-    plrSwingLogic* const logic = &player->m_swingLogic;
+    plrSwingLogic* const logic = &m_swingLogic;
     logic->m_isItzActivated = 0;
     logic->m_isSoftShot = 0;
-    shot->m_swingType = logic->TakeSwingType(player->m_inputSlotIdx);
-    shot->UpdateGravity(MatchSlots()->m_gamePace[player->m_inputSlotIdx]);
+    shot->m_swingType = logic->TakeSwingType(m_inputSlotIdx);
+    shot->UpdateGravity(MatchSlots()->m_gamePace[m_inputSlotIdx]);
     shot->m_flags = static_cast<uint16_t>((shot->m_flags & 0xFF) | pongBallHitData::kFlagServe);
 
-    player->m_reservedServeFlag = 1;
-    ShotHeader(player->m_inputSlotIdx)->m_isServeWanted = 0;
-    ShotHeader(player->m_inputSlotIdx)->m_isServeReady = 0;
+    m_reservedServeFlag = 1;
+    ShotHeader(m_inputSlotIdx)->m_isServeWanted = 0;
+    ShotHeader(m_inputSlotIdx)->m_isServeReady = 0;
 }
 
 /**
@@ -305,7 +305,7 @@ void pongPlayer_InitServe(pongPlayer* player) {
     shot->m_isAimPushed = 0;
     player->m_serveDelay = 0.0f;
     player->m_serveSpinFactor = 0.0f;
-    pongPlayer_SetupServe(player);
+    player->SetupServe();
 }
 
 /** pongPlayer_InitSwing @ 0x82190780 | size: 0x208 */

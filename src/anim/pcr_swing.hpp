@@ -23,27 +23,27 @@
 struct EmotePath;
 
 /**
- * Where the ball is hit, XML "HitZone". The names are those of the swing sets. The original also has a list of texts for
+ * Where the ball is hit, XML "HitZone". The names are those of xmlNodeStructHitZone. The original also has a list of texts for
  * them in the same order, "Push" to "Soft Mid" and "NumZones" for 19 (0x825C5E00), that no code reads.
  */
 enum HitZone : int32_t {
     HIT_ZONE_PUSH = 0,
-    HIT_ZONE_FOREHAND,             // 1
-    HIT_ZONE_FOREHAND_LUNGE,       // 2
-    HIT_ZONE_FOREHAND_LUNGE_FAR,   // 3
-    HIT_ZONE_FOREHAND_SLAM,        // 4
-    HIT_ZONE_FOREHAND_LOW,         // 5
-    HIT_ZONE_OVER_TABLE_FOREHAND,  // 6
-    HIT_ZONE_SIDE_OF_TABLE_FOREHAND,  // 7
-    HIT_ZONE_JUST_IN_TIME_FOREHAND,   // 8
-    HIT_ZONE_BACKHAND,             // 9, and so on in the same order
-    HIT_ZONE_BACKHAND_LUNGE,       // 10
-    HIT_ZONE_BACKHAND_LUNGE_FAR,   // 11
-    HIT_ZONE_BACKHAND_SLAM,        // 12
-    HIT_ZONE_BACKHAND_LOW,         // 13
-    HIT_ZONE_OVER_TABLE_BACKHAND,  // 14
-    HIT_ZONE_SIDE_OF_TABLE_BACKHAND,  // 15
-    HIT_ZONE_JUST_IN_TIME_BACKHAND,   // 16
+    HIT_ZONE_FH,            // 1
+    HIT_ZONE_FH_LUNGE,      // 2
+    HIT_ZONE_FH_LUNGE_FAR,  // 3
+    HIT_ZONE_FH_SLAM,       // 4
+    HIT_ZONE_FH_SCOOP,      // 5
+    HIT_ZONE_FH_OTT,        // 6
+    HIT_ZONE_FH_SOT,        // 7
+    HIT_ZONE_FH_JIT,        // 8
+    HIT_ZONE_BH,            // 9, and so on in the same order
+    HIT_ZONE_BH_LUNGE,      // 10
+    HIT_ZONE_BH_LUNGE_FAR,  // 11
+    HIT_ZONE_BH_SLAM,       // 12
+    HIT_ZONE_BH_SCOOP,      // 13
+    HIT_ZONE_BH_OTT,        // 14
+    HIT_ZONE_BH_SOT,        // 15
+    HIT_ZONE_BH_JIT,        // 16
     HIT_ZONE_LAST = 18,
     HIT_ZONE_NONE = 19,            // not given in the file
 };
@@ -57,8 +57,8 @@ struct pcrSwingBlend : xmlDataNode {
     uint8_t   m_paddingAfterWeights[8];  // +0x28
     vec3      m_contactPoint;           // +0x30  XML ContactPoint, relative to the creature
     vec3      m_contactNormal;          // +0x40  XML ContactNormal
-    vec3      m_postHitPaddleVelocity;  // +0x50  XML PostHitPaddleVel
-    vec3      m_totalMoverTranslation;  // +0x60  XML TotalMoverTrans
+    vec3      m_postHitPaddleVel;  // +0x50  XML PostHitPaddleVel
+    vec3      m_totalMoverTrans;  // +0x60  XML TotalMoverTrans
 
     pcrSwingBlend() { Clear(); }
     explicit pcrSwingBlend(const rage::ResourceMap& map);  // @ 0x820DC428
@@ -135,8 +135,8 @@ struct pcrSwingSpace : xmlDataNode {
     atArray<crAnimation*>        m_clips;       // +0x14  XML AnimList
     atArray<pcrSwingBlend*>   m_blends;      // +0x1C
     int32_t  m_mixedCount;                   // +0x24  blends of fewer than three clips
-    float    m_maxDistanceBehind;            // +0x28  XML MaxDistBehind
-    float    m_maxDistanceInFront;           // +0x2C  XML MaxDistInFront
+    float    m_maxDistBehind;            // +0x28  XML MaxDistBehind
+    float    m_maxDistInFront;           // +0x2C  XML MaxDistInFront
     vec3     m_lower;                        // +0x30  box around the contact points
     vec3     m_upper;                        // +0x40
 
@@ -174,8 +174,8 @@ struct pcrSwingSet : xmlDataNode {
     uint8_t  m_bOrderTriStrip;         // +0x51  XML OrderTriStrip
     uint8_t  m_bShortAndLow;           // +0x52  the name starts with "ShortAndLow"
     uint8_t  m_bForwardLunge;          // +0x53  the name starts with "ForwardLunge"
-    int32_t  m_specialty;              // +0x54  XML IsSpecialty, see MatchesSpecialty
-    uint8_t  m_bDisableIfSpecialtyFails;  // +0x58  XML DisableIfSpecialtyCheckFails
+    int32_t  m_isSpecialty;              // +0x54  XML IsSpecialty, see MatchesSpecialty
+    uint8_t  m_bDisableIfSpecialtyCheckFails;  // +0x58  XML DisableIfSpecialtyCheckFails
     uint8_t  m_bAllowFallbackFromITZ;  // +0x59  XML AllowFallbackFromITZ
     uint8_t  m_bAllowFallbackFromSoft;  // +0x5A  XML AllowFallbackFromSoft
     uint8_t  m_paddingAfterFallbacks;  // +0x5B
@@ -214,8 +214,8 @@ struct pcrSwingMissRange : xmlDataNode {
 struct pcrSwingMissRangeHeading : pcrSwingMissRange {
     float m_minAngle;                // +0x14  XML MinAngle
     float m_maxAngle;                // +0x18  XML MaxAngle
-    float m_minDistance;             // +0x1C  XML MinDist
-    float m_maxDistance;             // +0x20  XML MaxDist
+    float m_minDist;             // +0x1C  XML MinDist
+    float m_maxDist;             // +0x20  XML MaxDist
     uint8_t m_paddingAfterMaxDistance[0x0C];  // +0x24
     vec3  m_creatureMatrix[4];       // +0x30  set by Prepare, as are the next two
     float m_minDistanceSquared;      // +0x70
@@ -248,8 +248,8 @@ struct pcrSwingMissRangeSphere : pcrSwingMissRange {
 struct pcrSwingMissData : xmlDataNode {
     crAnimation*  m_clip;               // +0x10  XML AnimName
     EmotePath* m_path;               // +0x14  points on the ground that the clip passes
-    float      m_minStartX;          // +0x18  XML MinStartPosX
-    float      m_maxStartX;          // +0x1C  XML MaxStartPosX
+    float      m_minStartPosX;          // +0x18  XML MinStartPosX
+    float      m_maxStartPosX;          // +0x1C  XML MaxStartPosX
     int32_t    m_contactFrame;       // +0x20  XML ContactFrame
     int32_t    m_maxFramesBefore;    // +0x24  XML MaxFramesBefore
     int32_t    m_maxFramesAfter;     // +0x28  XML MaxFramesAfter
@@ -357,7 +357,7 @@ struct SwingPlan {
     /** Appends everything but the clips. @ 0x820D7688 */
     void WriteTo(rage::netBitBuffer* buffer) const;
     bool HasSnapshot() const;                     // @ 0x820D6D20
-    void FudgeBall();                             // @ 0x820D6B90, pong_ball_predict.cpp
+    void DoBallFudge();                           // @ 0x820D6B90, pong_ball_predict.cpp; name from its debug text
     /** True if this plan is to replace another. @ 0x820D6F48 */
     bool IsBetterThan(const SwingPlan* other) const;
 };

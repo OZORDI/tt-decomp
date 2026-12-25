@@ -23,7 +23,7 @@ enum pongMovieType : int32_t {
     MOVIE_NONE = -1,
     MOVIE_LOGO = 0,             // "LOGO"
     MOVIE_ATTRACT = 1,          // "ATTRACT"
-    MOVIE_FRONT_END = 2,        // "FE_A"
+    MOVIE_FE_A = 2,        // "FE_A"
     MOVIE_FIRST_LEVEL = 3,      // "SWEDEN_ARENA"; the other levels follow
     MOVIE_RANDOM_LEVEL = 22,    // "RANDOM_LEVEL"
     MOVIE_COUNT = 23,

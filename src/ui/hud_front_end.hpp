@@ -114,8 +114,6 @@ private:
     };
 
     void LoadTexts();                                   // @ 0x82325C88
-    template <uint32_t kSize>
-    void SetText(const char* variable, const char* stringId, char (&buffer)[kSize]);
     void ShowCharacterChoice(int player, bool isNew);      // @ 0x823235A0
     void ChangeVariation(int player, int choice);       // @ 0x823239A0
     void ShowLevelChoice();                             // @ 0x82323B08
