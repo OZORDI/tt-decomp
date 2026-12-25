@@ -18,17 +18,16 @@
 
 /** gmSceneGraph::AddNodeTypes @ 0x823D7930 | size: 0x320 (was atSingleton_vfn_12_7930_1) */
 void gmSceneGraph::AddNodeTypes() {
-    // The addresses are those of CreateXmlNode for each class.
-    AddNodeType<sgNode>("sgNode");                              // @ 0x8212B2B0
-    AddNodeType<sgRMDrawable>("sgRMDrawable");                  // @ 0x823D8D28
-    AddNodeType<gmLogicNode>("gmLogicNode");                    // @ 0x82101E48
-    AddNodeType<gmBallNode>("gmBallNode");                      // @ 0x82280950
-    AddNodeType<pongCameraMgr>("pongCameraMgr");                // @ 0x82165840
-    AddNodeType<lvlLevelMgr>("lvlLevelMgr");                    // @ 0x8223FDC0
-    AddNodeType<plrPlayerMgr>("plrPlayerMgr");                  // @ 0x82188B80
-    AddNodeType<fxSpecialFx>("fxSpecialFx");                    // @ 0x82426F50
-    AddNodeType<fxAmbientMgr>("fxAmbientMgr");                  // @ 0x8237DB58
-    AddNodeType<pongCSReplayDirector>("pongCSReplayDirector");  // @ 0x824223C0
-    AddNodeType<plrPropMgr>("plrPropMgr");                      // @ 0x823D4678
-    AddNodeType<pongInlineCinematics>("pongInlineCinematics");  // @ 0x821694C0
+    AddNodeType<sgNode>("sgNode");                              // CreateXmlNode<sgNode> @ 0x8212B2B0
+    AddNodeType<sgRMDrawable>("sgRMDrawable");                  // CreateXmlNode<sgRMDrawable> @ 0x823D8D28
+    AddNodeType<gmLogicNode>("gmLogicNode");                    // CreateXmlNode<gmLogicNode> @ 0x82101E48
+    AddNodeType<gmBallNode>("gmBallNode");                      // CreateXmlNode<gmBallNode> @ 0x82280950
+    AddNodeType<pongCameraMgr>("pongCameraMgr");                // CreateXmlNode<pongCameraMgr> @ 0x82165840
+    AddNodeType<lvlLevelMgr>("lvlLevelMgr");                    // CreateXmlNode<lvlLevelMgr> @ 0x8223FDC0
+    AddNodeType<plrPlayerMgr>("plrPlayerMgr");                  // CreateXmlNode<plrPlayerMgr> @ 0x82188B80
+    AddNodeType<fxSpecialFx>("fxSpecialFx");                    // CreateXmlNode<fxSpecialFx> @ 0x82426F50
+    AddNodeType<fxAmbientMgr>("fxAmbientMgr");                  // CreateXmlNode<fxAmbientMgr> @ 0x8237DB58
+    AddNodeType<pongCSReplayDirector>("pongCSReplayDirector");  // CreateXmlNode<pongCSReplayDirector> @ 0x824223C0
+    AddNodeType<plrPropMgr>("plrPropMgr");                      // CreateXmlNode<plrPropMgr> @ 0x823D4678
+    AddNodeType<pongInlineCinematics>("pongInlineCinematics");  // CreateXmlNode<pongInlineCinematics> @ 0x821694C0
 }

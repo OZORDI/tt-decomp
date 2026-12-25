@@ -14,6 +14,7 @@
 #include "graphics/grc_texture.hpp"
 #include "rage/at_array.hpp"
 #include "rage/const_string.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
@@ -279,7 +280,7 @@ private:
 };
 
 /** [vtable @ 0x8202F668] */
-class grmShaderPreset {
+class grmShaderPreset : public rage::datBase {
 public:
     virtual ~grmShaderPreset();                      // [0] @ 0x820F5CE8, body @ 0x820F5710
 

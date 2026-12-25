@@ -255,10 +255,10 @@ void pongShadowMap::GetViewPlanes(float nearClip, float farClip, float fieldOfVi
     const float sinVertical = std::sin(vertical);
     pPlanes[0] = {0.0f, 0.0f, 1.0f, nearClip};
     pPlanes[1] = {0.0f, 0.0f, -1.0f, -farClip};
-    pPlanes[2] = {-sinHorizontal, 0.0f, cosHorizontal, -offset};
-    pPlanes[3] = {sinHorizontal, 0.0f, cosHorizontal, -offset};
-    pPlanes[4] = {0.0f, -sinVertical, cosVertical, -offset};
-    pPlanes[5] = {0.0f, sinVertical, cosVertical, -offset};
+    pPlanes[2] = {-cosHorizontal, 0.0f, sinHorizontal, -offset};
+    pPlanes[3] = {cosHorizontal, 0.0f, sinHorizontal, -offset};
+    pPlanes[4] = {0.0f, -cosVertical, sinVertical, -offset};
+    pPlanes[5] = {0.0f, cosVertical, sinVertical, -offset};
 }
 
 /** pongShadowMap::ClipBounds @ 0x821481D8 | size: 0x42C */
