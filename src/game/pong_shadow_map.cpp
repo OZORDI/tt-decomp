@@ -83,7 +83,7 @@ static constexpr float kFloorX = 1.75f;            // @ 0x825CA4A0  of the textu
 static constexpr float kFloorZ = 2.0f;             // @ 0x825CA4A4
 
 static pongPlayer* GetPlayer(int player) {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(player));
+    return plrPlayerMgr::GetPlayer(player);
 }
 
 static const FXLConstant* AsConstants(const void* pVectors) {
@@ -383,8 +383,7 @@ grcRenderTarget* pongShadowMap::GetSelfShadow(int player, int light) const {
 void pongShadowMap::UpdateBones() {
     static const char* const s_boneNames[kShadowBoneCount] = {
         "head",     "neck",        "neck",    "pelvis",      "neck",    "arm_r",  "spine03",  "arm_r",       "arm_r",
-        "elbow_r",  "arm_r",       "elbow_r", "elbow_r",     "wrist_r", "wrist_r", "finger_13_r", "wrist_r",
-      "finger_33_r",
+        "elbow_r",  "arm_r",       "elbow_r", "elbow_r",     "wrist_r", "wrist_r", "finger_13_r", "wrist_r", "finger_33_r",
         "neck",     "arm_l",       "spine03", "arm_l",       "arm_l",   "elbow_l", "elbow_l", "wrist_l",     "wrist_l",
         "finger_13_l", "wrist_l",  "finger_43_l", "arm_r",   "hip_r",   "arm_l",  "hip_l",    "pelvis",      "hip_r",
         "hip_r",    "knee_r",      "knee_r",  "ankle_r",     "ankle_r", "toe_r",  "pelvis",   "hip_l",       "hip_l",
@@ -582,9 +581,8 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
         }
         phUpdateObject& creature = *GetPlayer(player)->m_creature;
         creature.DrawShadow(set == 0, 1.0f);
-        const pongPaddle* const pPaddle = static_cast<const pongPaddle*>(GetPlayer(player)->m_pPaddle);
-        pongGetGraphicsManager()->DrawWithOverrideShader(*pPaddle->m_pDrawable,
-      pPaddle->m_frameMatrices[g_phFrameCounter],
+        const pongPaddle* const pPaddle = GetPlayer(player)->m_pPaddle;
+        pongGetGraphicsManager()->DrawWithOverrideShader(*pPaddle->m_pDrawable, pPaddle->m_frameMatrices[g_phFrameCounter],
                                                          false);
     }
     if (drawsBall && m_pBall != nullptr && m_bCastsShadow[kPlayerCount][g_phFrameCounter] &&

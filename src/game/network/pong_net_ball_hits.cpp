@@ -2,6 +2,8 @@
  * pong_net_ball_hits.cpp — hits of the ball that the network code keeps track of
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/player/pong_blender.hpp"
+#include "anim/pcr_serve_blender.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 
@@ -147,24 +149,13 @@ enum GameEvent : uint16_t {
 constexpr float kUnknownTime = -1.0f;             // @ 0x825C5938
 constexpr float kSecondsPerFrame = 1.0f / 30.0f;   // @ 0x82079BB8
 
-/** Part of the clip that a serve plays. */
-struct ServeClip {
-    uint8_t m_unk00[0x1C];
-    int32_t m_frame;              // +0x1C
-};
-
-/**
- * Time of a frame of the serve that a player plays (0x80 of
- * the blender). False if there is none. That the frame is the one of the
- * hit follows only from where the result is stored.
- */
+/** Match time at which the serve that a player plays meets the ball. False if there is none. */
 bool GetRecoveryHitTime(int playerIndex, float* time) {
-    const pcrServeBlenderLayout* recovery = GetPlayer(playerIndex)->m_creature->m_blender->m_pServeBlender;
-    const auto* clip = static_cast<const ServeClip*>(recovery->m_pServe);
-    if (clip == nullptr) {
+    const pcrServeBlender* const blender = GetPlayer(playerIndex)->m_creature->m_blender->m_serveBlender;
+    if (blender->m_serve == nullptr) {
         return false;
     }
-    *time = static_cast<float>(clip->m_frame) * kSecondsPerFrame + recovery->m_startTime;
+    *time = static_cast<float>(blender->m_serve->m_contactFrame) * kSecondsPerFrame + blender->m_startTime;
     return true;
 }
 

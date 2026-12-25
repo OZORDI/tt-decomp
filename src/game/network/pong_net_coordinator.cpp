@@ -104,7 +104,7 @@ bool PongNetGameModeCoordinator::SetState(int state) {
     const int index = state == kState3 ? kSpectatorSession : kMatchSession;
     m_sessions[index].m_state = SessionEntry::kStateSet;
     m_sessions[index].m_isListening = true;
-    GetSession(index)->GetNotifier().Add(&m_sessionEvents);
+    GetSession(index)->AddHandler(&m_sessionEvents);
 
     return NetworkClient::SetState(state);
 }
@@ -136,7 +136,6 @@ void PongNetGameModeCoordinator::Reset() {
     for (int i = 0; i < kSessionCount; ++i) {
         if (m_sessions[i].m_isListening) {
             GetSession(i)->GetNotifier().Remove(&m_sessionEvents);
-            m_sessionEvents.m_pNotifier = nullptr;
         }
         m_sessions[i] = {};
     }

@@ -1,0 +1,3 @@
+#pragma once
+#include <stddef.h>
+namespace std{template<class T,size_t N>constexpr T*begin(T(&a)[N]){return a;}template<class T,size_t N>constexpr T*end(T(&a)[N]){return a+N;}template<class T,size_t N>constexpr size_t size(const T(&)[N]){return N;}}

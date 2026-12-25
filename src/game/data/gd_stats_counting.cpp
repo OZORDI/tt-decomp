@@ -119,7 +119,7 @@ int GetPlayedCharacter(int player) {
 
 const pongPlayer& GetPlayer(int player) {
     const PlayerManagerView* const manager = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
-    return *reinterpret_cast<const pongPlayer*>(manager->m_pPlayers[manager->m_slotPlayers[player]]);
+    return *manager->m_pPlayers[manager->m_slotPlayers[player]];
 }
 
 /** True while one of the three gdGameData::m_onFire of the player is set. */
@@ -202,7 +202,7 @@ gdStatsGame::Hit& AddEmptyHit(gdStatsGame& game) {
 }
 
 float GetFocus(const pongPlayer& player) {
-    return player.m_focusMeter * 0.001f - player.m_focusMeterGhost * 0.001f;
+    return player.m_swingLogic.m_focusMeter.m_value * 0.001f - player.m_swingLogic.m_focusMeterGhost.m_value * 0.001f;
 }
 
 /** To the user interface; one bit says for which player. */

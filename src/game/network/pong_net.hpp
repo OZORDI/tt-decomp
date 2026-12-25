@@ -49,7 +49,7 @@ public:
     void*    m_hStart;                       // +0x14  semaphore, taken for each round of the loop
 
 private:
-    static int ThreadMain(void* thread);     // @ 0x823D1320
+    static void ThreadMain(void* thread);    // @ 0x823D1320
     void Run();                              // @ 0x823D1448
     bool ReadFlag(const bool& flag) const;   // inlined in the original
     void WriteFlag(bool& flag);              // inlined in the original

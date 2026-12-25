@@ -21,7 +21,7 @@ enum {
     kThreadBlockWords = 5       /* the other words belong to phHeapSelection in physics/ph_heap.hpp */
 };
 
-#if defined(__powerpc__)
+#if TT_PLATFORM_XBOX360
 extern uint32_t* g_sda_base;    /* r13 */
 
 static inline uint32_t* rage_GetThreadBlock(void)

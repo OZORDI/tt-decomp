@@ -65,7 +65,6 @@ public:
     void Unregister() {
         if (m_pNotifier != nullptr) {
             m_pNotifier->Remove(this);
-            m_pNotifier = nullptr;
         }
     }
 
@@ -83,6 +82,11 @@ public:
     void Add(NotifyHandler* handler) {
         this->PushBack(handler);
         handler->m_pNotifier = this;
+    }
+    /** Inlined everywhere. The handler does not have to be in the list. */
+    void Remove(NotifyHandler* handler) {
+        SafeList<NotifyHandler>::Remove(handler);
+        handler->m_pNotifier = nullptr;
     }
 
     void Notify(Source* source, Code code, Argument* argument) {   // @ 0x82371BF8

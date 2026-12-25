@@ -271,7 +271,7 @@ void pongShell::onEndRender() {
 
     const uint64_t start = ReadTimeBase();
     for (int slot = 0; slot < plrPlayerMgr::SLOT_COUNT; ++slot) {
-        const pongPlayer* const player = reinterpret_cast<const pongPlayer*>(GetPlayerManager()->m_pPlayers[slot]);
+        const pongPlayer* const player = GetPlayerManager()->m_pPlayers[slot];
         if (player == nullptr || player->m_creature == nullptr) {
             continue;
         }
