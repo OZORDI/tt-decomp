@@ -105,7 +105,7 @@ bool phLevelIterator_AcceptsNode(const phLevelNode* node, const phLevelIterator*
     }
     case PH_LEVEL_CAPSULE: {
         alignas(16) const phVec4 start = offset;
-        alignas(16) const phVec4 end = offset + iterator->m_direction * iterator->m_length;
+        alignas(16) const phVec4 end = phAddScaled(offset, iterator->m_direction, iterator->m_length);
         alignas(16) const phVec4 halfSize = phSplat(reach + iterator->m_capsuleRadius);
         return phBox_TouchesSegment(&start, &end, &halfSize);
     }
@@ -152,7 +152,7 @@ bool phLevelIterator::AcceptsInstance(const phInst* instance) const {
         } else if (along >= m_length) {
             along = m_length;
         }
-        alignas(16) const phVec4 offset = m_start + m_direction * along - center;
+        alignas(16) const phVec4 offset = phAddScaled(m_start, m_direction, along) - center;
         const float distance = m_capsuleRadius + boundRadius;
         return phDot3(offset, offset) < distance * distance;
     }

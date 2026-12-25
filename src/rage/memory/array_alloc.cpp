@@ -1,8 +1,8 @@
 /**
- * array_alloc.cpp — Element allocation separated from tokenizer/parser code.
+ * array_alloc.cpp — storage for the arrays of the STL library
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * They allocate through operator new of the game (rage_Alloc), which goes to the
+ * The memory comes from operator new of the game (rage_Alloc), which goes to the
  * heap of the calling thread. A count that overflows prints a message and ends
  * the program: the original calls puts (0x82431F08) and exit (0x8242FB40).
  */
@@ -12,12 +12,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-extern "C" {
-extern "C" void* rage_Alloc(std::uint32_t byteCount);                    // @ 0x820DEC88
-}
+extern "C" void* rage_Alloc(std::uint32_t byteCount);    // @ 0x820DEC88
 
 namespace {
-// Original NUL-terminated bytes at 0x8202E2B8, including the embedded newline.
+// @ 0x8202E2B8, with the line end
 constexpr char ALLOCATION_OVERFLOW_MESSAGE[] = "out of memory\n";
 }
 
@@ -61,9 +59,7 @@ extern "C" void* stlAllocator_Allocate16Bytes(void* allocatorContext, std::uint3
 /**
  * stlVector_Constructor @ 0x8222CC50 | size: 0xA8
  *
- * Clear the array header, allocate and fill its storage, then return the header.
- * Clearing precedes even the overflow diagnostic and allocation call. A zero
- * count neither reads fillValue nor performs arithmetic on a null pointer.
+ * std::vector(count, value).
  */
 extern "C" DynArrayU32* stlVector_Constructor(DynArrayU32* array, std::uint32_t count,
                                                const std::uint32_t* fillValue) {
@@ -124,16 +120,3 @@ extern "C" DynArrayU32* stlVector_Constructor(DynArrayU32* array, std::uint32_t 
 // std::wstring (the static strings "true" and "false" at 0x8262F2B8 and 0x8262F310)
 //                                  0x822DEFD0, 0x822DF060, 0x822DF1D0
 // ─────────────────────────────────────────────────────────────────────────────
-
-// Compatibility aliases: no second copy of the allocation/overflow policy.
-extern "C" std::uint8_t* fiAsciiTokenizer_AllocateByteArray(void* allocatorContext, std::uint32_t count) {
-    return static_cast<std::uint8_t*>(stlAllocator_AllocateUint8(allocatorContext, count));
-}
-
-extern "C" std::uint16_t* fiAsciiTokenizer_AllocateUint16Array(void* allocatorContext, std::uint32_t count) {
-    return static_cast<std::uint16_t*>(stlAllocator_AllocateUint16(allocatorContext, count));
-}
-
-extern "C" std::uint32_t* fiAsciiTokenizer_AllocateUint32Array(void* allocatorContext, std::uint32_t count) {
-    return static_cast<std::uint32_t*>(stlAllocator_AllocateUint32(allocatorContext, count));
-}
