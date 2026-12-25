@@ -163,7 +163,7 @@ void pongDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments)
     SkipName(tokenizer);
     SkipName(tokenizer);
     const int count = tokenizer.GetInt();
-    m_animations.Create(static_cast<uint16_t>(count));
+    m_animations.Create(count);
 
     for (int i = 0; i < count; ++i) {
         SkipName(tokenizer);

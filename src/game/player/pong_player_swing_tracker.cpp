@@ -57,6 +57,7 @@ void shotTarget::ProcessInputVector(uint8_t flags, float x, float y, float z, fl
 
     const float inputX = m_scaleX * x * g_kFloatMinusOne;
     const float inputY = m_scaleX * y * g_kFloatMinusOne;
+    (void)entry->GetTargetPosition(0);    // the original does not use this result
     entry->m_tableTargetKick.x = m_scaleZ * z;
     entry->m_tableTargetKick.z = inputY;
 

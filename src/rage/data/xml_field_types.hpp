@@ -66,7 +66,6 @@ template <> void xmlNodeStructArray<int>::Save(char* text, const void* field) co
 template <> bool xmlNodeStructArray<char>::Load(void* field, const char* text) const;
 template <> void xmlNodeStructArray<char>::Save(char* text, const void* field) const;
 
-extern const xmlNodeStructArray<int>  g_intArrayFieldType;  // @ 0x8271B0D0
 extern const xmlNodeStructArray<char> g_charArrayFieldType; // @ 0x8271ACC8
 
 // The text of a list of numbers: words separated by spaces, the first one the
