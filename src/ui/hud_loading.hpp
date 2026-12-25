@@ -37,7 +37,7 @@ public:
         void Leave() override;                      // [7] @ 0x8231E080
 
         bool m_bWasDialogOpen = false;              // +0x08
-        int32_t m_tip;                              // +0x0C  position in pongHelpTipMgr
+        int32_t m_tip;                              // +0x0C  position in helpTipsManager
         int32_t m_controller;                       // +0x10
         bool m_bClose;                              // +0x14
 

@@ -164,7 +164,7 @@ static float GetFloatSlot(const cmDofState* pState, int slot) {
  * An action sees its own output in the slots that it writes, and the input state in the others.
  */
 static float ReadSlot(const cmBlockUpdateData* pSample, int slot, const cmAction* pAction) {
-    const bool isOwn = (pAction->m_slotMask & CamSlotBit(slot)) != 0;
+    const bool isOwn = (CamSlotBit(slot) & ~pAction->m_slotMask) == 0;
     return GetFloatSlot(isOwn ? pSample->m_pOutput : pSample->m_pInput, slot);
 }
 
@@ -639,15 +639,17 @@ void P_VelocityFollow::OnSample(cmBlockUpdateData* pSample) {
 
     // Near either limit, move along with the target, more so the closer the limit.
     const float softZone = (maxDistance - minDistance) * kSoftZone;
+    float push = 0.0f;
     if (distance < softZone + minDistance) {
         if (motion > 0.0f) {
-            distance += motion * (1.0f - rage::cmSaturate((distance - minDistance) / softZone));
+            push = motion * (1.0f - rage::cmSaturate((distance - minDistance) / softZone));
         }
     } else if (distance > maxDistance - softZone) {
         if (motion < 0.0f) {
-            distance += motion * (1.0f - rage::cmSaturate((maxDistance - distance) / softZone));
+            push = motion * (1.0f - rage::cmSaturate((maxDistance - distance) / softZone));
         }
     }
+    distance += push;
     if (distance < minDistance) {
         Approach(&distance, minDistance, rate, time);
     } else if (distance > maxDistance) {

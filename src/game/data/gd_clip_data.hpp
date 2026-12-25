@@ -59,7 +59,7 @@ struct gdCameraDest final : public xmlDataNode {
     bool          m_dontCare = false;               // +0x2C  "Dontcare", the side of the table may stay the same
     char*         m_pAction = nullptr;              // +0x30  "Action"
     gdCameraInst* m_pTarget = nullptr;              // +0x34
-    int32_t       m_unk38 = 0;                      // +0x38
+    int32_t       m_reservedAfterTarget = 0;        // +0x38  only cleared, purpose unknown
 };
 
 /** gdCameraInst — a node.  [vtable @ 0x820496CC] */

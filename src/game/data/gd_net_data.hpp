@@ -9,7 +9,7 @@
 
 /** How the net of a table moves; m_pAssetName is the name of the table.  [vtable @ 0x820424CC], 0x90 bytes */
 struct gdNetData : public gdAssetData {
-    uint8_t m_pad1C[4];                             // +0x1C  alignment
+    uint8_t m_paddingBeforeConstraints[4];          // +0x1C
     float m_constraints[4] = {0.0f, 0.001f, 0.0f, 0.01f};   // +0x20  "NetConstraints": low X, low Y, high X, high Y
     vec3 m_upperLeft;                               // +0x30  "NetUpperLeft"
     vec3 m_lowerRight;                              // +0x40  "NetLowerRight"
