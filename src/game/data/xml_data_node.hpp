@@ -142,7 +142,7 @@ namespace rage {
 // xmlNodeStruct  [vtable @ 0x820282EC]
 //
 // Base class of the game data. Its attributes are the fields that
-// RegisterFields names; they are registered just before they are read, in one
+// AddValues names; they are registered just before they are read, in one
 // list shared by all nodes, and forgotten as soon as they have been read.
 // ─────────────────────────────────────────────────────────────────────────────
 class xmlNodeStruct : public xmlNode {
@@ -159,7 +159,7 @@ public:
     const char* GetPropertyValue(int index) const override; // [13] @ 0x821A9068
     void SetPropertyValue(const char* name, const char* value) override;    // [15] @ 0x821A9148
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x821A8898
-    virtual void RegisterFields() = 0;                      // [21]
+    virtual void AddValues() = 0;                      // [21]
     virtual const char* GetTypeName() const = 0;            // [22] name of the XML element
 };
 

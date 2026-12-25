@@ -33,8 +33,8 @@ static constexpr float kDensity = 300.0f;  // @ 0x8202D114
 // =============================================================================
 
 /** @ 0x82122D58 | size: 0x11C */
-fragTypeChildLayout* fragTypeChild_Constructor(
-    fragTypeChildLayout* child, void* drawable, void* /*unused*/, float minDamageForce, float damageHealth,
+fragTypeChild* fragTypeChild_Constructor(
+    fragTypeChild* child, void* drawable, void* /*unused*/, float minDamageForce, float damageHealth,
     float latchBreak, float pristineMass, float damagedMass, uint8_t groupIndex, bool /*unused2*/,
     uint16_t boneIndex) {
     child->m_pVtable = kVtableFragTypeChild;
@@ -67,7 +67,7 @@ static void PlaceDrawable(uint32_t* pointer, const grcResourceMap* map, void* sh
     phResource_Fixup(pointer, map);
     fragDrawable* drawable = phGuestPtr<fragDrawable>(*pointer);
     phBound* bound = drawable->m_pBound;
-    AnimSkeletonData* const skeletonData = drawable->m_pSkeleton;
+    crSkeletonData* const skeletonData = drawable->m_pSkeleton;
     drawable->m_pBound = nullptr;
     if (keepsSkeletonData) {
         drawable->m_pSkeleton = nullptr;
@@ -89,7 +89,7 @@ static void PlaceDrawable(uint32_t* pointer, const grcResourceMap* map, void* sh
  * Constructor for a child in a resource. If the damaged drawable is another one, both keep the pointer to their
  * skeleton data as it is in the file; without a bound the original loses that pointer.
  */
-void* fragTypeChild_ResourceConstruct(fragTypeChildLayout* child, const grcResourceMap* map, void* shaders) {
+void* fragTypeChild_ResourceConstruct(fragTypeChild* child, const grcResourceMap* map, void* shaders) {
     child->m_pVtable = kVtableFragTypeChild;
     evtSetPointer_ResourceConstruct(&child->m_pContinuousEvents);
     evtSetPointer_ResourceConstruct(&child->m_pCollisionEvents);
@@ -97,8 +97,8 @@ void* fragTypeChild_ResourceConstruct(fragTypeChildLayout* child, const grcResou
     evtPlayer_ResourceConstruct(&child->m_collisionPlayer, map);
     evtPlayer_Init(&child->m_breakPlayer);
     evtPlayer_CopyParameters(&child->m_breakPlayer, evtPlayer_BreakParameters());
-    evtPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<evtSetLayout>(child->m_pCollisionEvents));
-    evtPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<evtSetLayout>(child->m_pBreakEvents));
+    evtPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<evtSet>(child->m_pCollisionEvents));
+    evtPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<evtSet>(child->m_pBreakEvents));
 
     if (child->m_pDamagedDrawable == child->m_pDrawable) {
         if (child->m_pDrawable != 0) {
@@ -126,7 +126,7 @@ static void DeleteDrawable(const uint32_t* pointer) {
 }
 
 /** @ 0x821231A0 | size: 0x14C */
-void fragTypeChild_Destructor(fragTypeChildLayout* child) {
+void fragTypeChild_Destructor(fragTypeChild* child) {
     child->m_pVtable = kVtableFragTypeChild;
     DeleteDrawable(&child->m_pDamagedDrawable);
     DeleteDrawable(&child->m_pDrawable);
@@ -141,7 +141,7 @@ void fragTypeChild_Destructor(fragTypeChildLayout* child) {
 }
 
 /** @ 0x82122E78 | size: 0x4C */
-void* fragTypeChild_Delete(fragTypeChildLayout* child, uint32_t flags) {
+void* fragTypeChild_Delete(fragTypeChild* child, uint32_t flags) {
     fragTypeChild_Destructor(child);
     if ((flags & 1) != 0) {
         rage_free(child);
@@ -158,37 +158,37 @@ static float ReadFloat(const fragLoaderArguments* arguments) {
 }
 
 /** "DisappearsWhenDead" @ 0x82123478 | size: 0x10 */
-void fragTypeChild_LoadDisappearsWhenDead(fragTypeChildLayout* child, const fragLoaderArguments* /*arguments*/) {
-    child->m_flags |= fragTypeChildLayout::kDisappearsWhenDead;
+void fragTypeChild_LoadDisappearsWhenDead(fragTypeChild* child, const fragLoaderArguments* /*arguments*/) {
+    child->m_flags |= fragTypeChild::kDisappearsWhenDead;
 }
 
 /** "MinDamageForce" @ 0x82123488 | size: 0x3C */
-void fragTypeChild_LoadMinDamageForce(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
+void fragTypeChild_LoadMinDamageForce(fragTypeChild* child, const fragLoaderArguments* arguments) {
     child->m_minDamageForce = ReadFloat(arguments);
 }
 
 /** "DamageHealth" @ 0x821234C8 | size: 0x3C */
-void fragTypeChild_LoadDamageHealth(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
+void fragTypeChild_LoadDamageHealth(fragTypeChild* child, const fragLoaderArguments* arguments) {
     child->m_damageHealth = ReadFloat(arguments);
 }
 
 /** "LatchBreak" @ 0x82123508 | size: 0x3C */
-void fragTypeChild_LoadLatchBreak(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
+void fragTypeChild_LoadLatchBreak(fragTypeChild* child, const fragLoaderArguments* arguments) {
     child->m_latchBreak = ReadFloat(arguments);
 }
 
 /** "PristineMass" @ 0x82123548 | size: 0x3C */
-void fragTypeChild_LoadPristineMass(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
+void fragTypeChild_LoadPristineMass(fragTypeChild* child, const fragLoaderArguments* arguments) {
     child->m_pristineMass = ReadFloat(arguments);
 }
 
 /** "DamagedMass" @ 0x82123588 | size: 0x3C */
-void fragTypeChild_LoadDamagedMass(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
+void fragTypeChild_LoadDamagedMass(fragTypeChild* child, const fragLoaderArguments* arguments) {
     child->m_damagedMass = ReadFloat(arguments);
 }
 
 /** "ParentBoneIndex" @ 0x821235C8 | size: 0x3C */
-void fragTypeChild_LoadParentBoneIndex(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
+void fragTypeChild_LoadParentBoneIndex(fragTypeChild* child, const fragLoaderArguments* arguments) {
     child->m_boneIndex =
         static_cast<uint16_t>(phTokenizer_GetInt(phGuestPtr<void>(arguments->m_pTokenizer)));
 }
@@ -196,7 +196,7 @@ void fragTypeChild_LoadParentBoneIndex(fragTypeChildLayout* child, const fragLoa
 /** Reads "{ object }" with the parser. */
 static void LoadEventSet(uint32_t* pointer, const fragLoaderArguments* arguments) {
     fiAsciiTokenizer_CheckToken(phGuestPtr<void>(arguments->m_pTokenizer), "{", true);
-    const auto* tokenizer = phGuestPtr<const rage::fiAsciiTokenizer>(arguments->m_pTokenizer);
+    const auto* tokenizer = phGuestPtr<const rage::fiBaseTokenizer>(arguments->m_pTokenizer);
     void* set = phGuestPtr<void>(*pointer);
     g_parManager->LoadObject(tokenizer->m_pStream, &set);
     *pointer = phGuestAddress(set);
@@ -204,20 +204,20 @@ static void LoadEventSet(uint32_t* pointer, const fragLoaderArguments* arguments
 }
 
 /** "continuousEvents" @ 0x82123608 | size: 0x74 */
-void fragTypeChild_LoadContinuousEvents(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
+void fragTypeChild_LoadContinuousEvents(fragTypeChild* child, const fragLoaderArguments* arguments) {
     LoadEventSet(&child->m_pContinuousEvents, arguments);
 }
 
 /** "collisionEvents" @ 0x82123680 | size: 0x70 */
-void fragTypeChild_LoadCollisionEvents(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
+void fragTypeChild_LoadCollisionEvents(fragTypeChild* child, const fragLoaderArguments* arguments) {
     LoadEventSet(&child->m_pCollisionEvents, arguments);
-    evtPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<evtSetLayout>(child->m_pCollisionEvents));
+    evtPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<evtSet>(child->m_pCollisionEvents));
 }
 
 /** "breakEvents" @ 0x821236F0 | size: 0x70 */
-void fragTypeChild_LoadBreakEvents(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
+void fragTypeChild_LoadBreakEvents(fragTypeChild* child, const fragLoaderArguments* arguments) {
     LoadEventSet(&child->m_pBreakEvents, arguments);
-    evtPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<evtSetLayout>(child->m_pBreakEvents));
+    evtPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<evtSet>(child->m_pBreakEvents));
 }
 
 /** Adds the events of one set to another, which is made if needed. */
@@ -228,11 +228,11 @@ static void CopyEvents(uint32_t* set, uint32_t from) {
     if (*set == 0) {
         *set = phGuestAddress(evtSet_Create());
     }
-    evtSet_CopyFrom(phGuestPtr<evtSetLayout>(*set), phGuestPtr<const evtSetLayout>(from));
+    evtSet_CopyFrom(phGuestPtr<evtSet>(*set), phGuestPtr<const evtSet>(from));
 }
 
 /** @ 0x821232F0 | size: 0x184 */
-void fragTypeChild_CopyTuning(fragTypeChildLayout* child, const fragTypeChildLayout* from) {
+void fragTypeChild_CopyTuning(fragTypeChild* child, const fragTypeChild* from) {
     child->m_minDamageForce = from->m_minDamageForce;
     child->m_damageHealth = from->m_damageHealth;
     child->m_latchBreak = from->m_latchBreak;
@@ -270,8 +270,8 @@ static void RegisterDrawable(rmcTypeFileParser& parser, fragDrawable* drawable) 
 }
 
 /** Reads a child, up to its closing brace. @ 0x82123760 | size: 0x568 */
-fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t groupIndex, uint16_t boneIndex) {
-    fragTypeChildLayout* child = phGuestPtr<fragTypeChildLayout>(phHeap_Allocate(sizeof(fragTypeChildLayout)));
+fragTypeChild* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t groupIndex, uint16_t boneIndex) {
+    fragTypeChild* child = phGuestPtr<fragTypeChild>(phHeap_Allocate(sizeof(fragTypeChild)));
     if (child != nullptr) {
         child = fragTypeChild_Constructor(child, nullptr, nullptr, 100.0f, 1000.0f, 0.8f, -1.0f, -1.0f,
                                           fragTypeGroupLayout::kNone, false, 0);
@@ -295,7 +295,7 @@ fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t 
     fragRegister(parser, "collisionEvents", child, &fragTypeChild_LoadCollisionEvents);
     fragRegister(parser, "breakEvents", child, &fragTypeChild_LoadBreakEvents);
     RegisterDrawable(parser, drawable);
-    parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
+    parser.Parse(*static_cast<fiBaseTokenizer*>(tokenizer), true);
 
     if (child->m_pristineMass < 0.0f) {
         const float mass = fragTypeChild_GetBoundMass(child, drawable);
@@ -308,11 +308,11 @@ fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t 
     }
     if (child->m_pCollisionEvents == 0) {
         child->m_pCollisionEvents = phGuestAddress(evtSet_Create());
-        evtPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<evtSetLayout>(child->m_pCollisionEvents));
+        evtPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<evtSet>(child->m_pCollisionEvents));
     }
     if (child->m_pBreakEvents == 0) {
         child->m_pBreakEvents = phGuestAddress(evtSet_Create());
-        evtPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<evtSetLayout>(child->m_pBreakEvents));
+        evtPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<evtSet>(child->m_pBreakEvents));
     }
     return child;
 }
@@ -322,7 +322,7 @@ fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t 
  * A second damaged drawable is skipped. The mass is computed only if m_pristineMass is below 0, which
  * fragTypeChild_Load never leaves so, unless the file says it of a bound of its own.
  */
-void fragTypeChild_LoadDamaged(fragTypeChildLayout* child, void* tokenizer, void* shaders) {
+void fragTypeChild_LoadDamaged(fragTypeChild* child, void* tokenizer, void* shaders) {
     char brace[0x80];
     brace[0] = '\0';
     phTokenizer_GetToken(tokenizer, brace, sizeof(brace));
@@ -334,7 +334,7 @@ void fragTypeChild_LoadDamaged(fragTypeChildLayout* child, void* tokenizer, void
         drawable->m_pShaders = static_cast<grmShaderGroup*>(shaders);
         RegisterDrawable(parser, drawable);
     }
-    parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
+    parser.Parse(*static_cast<fiBaseTokenizer*>(tokenizer), true);
 
     if (child->m_pristineMass < 0.0f) {
         const float mass =
@@ -373,7 +373,7 @@ static uint16_t FindBoneIndex(void* skeletonData, char* name) {
 }
 
 /** Makes a child for each further bound of the drawable of `child`. Returns their number. */
-static uint8_t SplitBounds(const fragTypeChildLayout* child, uint8_t* childCount, uint32_t* children) {
+static uint8_t SplitBounds(const fragTypeChild* child, uint8_t* childCount, uint32_t* children) {
     fragDrawable* drawable = phGuestPtr<fragDrawable>(child->m_pDrawable);
     if (drawable == nullptr) {
         return 0;
@@ -387,7 +387,7 @@ static uint8_t SplitBounds(const fragTypeChildLayout* child, uint8_t* childCount
         drawable->m_extraBounds[i] = nullptr;
         part->m_boundMatrix = drawable->m_pExtraBoundMatrices[i];
 
-        fragTypeChildLayout* copy = static_cast<fragTypeChildLayout*>(rage_Alloc(sizeof(fragTypeChildLayout)));
+        fragTypeChild* copy = static_cast<fragTypeChild*>(rage_Alloc(sizeof(fragTypeChild)));
         if (copy != nullptr) {
             copy = fragTypeChild_Constructor(copy, part, nullptr, child->m_minDamageForce, child->m_damageHealth,
                                              child->m_latchBreak, child->m_pristineMass, child->m_damagedMass,
@@ -458,14 +458,14 @@ void fragTypeGroup_Load(void* tokenizer, void* skeletonData, void* shaders, uint
             }
             const uint8_t childIndex = *childCount;
             const uint16_t boneIndex = FindBoneIndex(skeletonData, name);
-            fragTypeChildLayout* child = fragTypeChild_Load(tokenizer, shaders, groupIndex, boneIndex);
+            fragTypeChild* child = fragTypeChild_Load(tokenizer, shaders, groupIndex, boneIndex);
             children[childIndex] = phGuestAddress(child);
             (*childCount)++;
             ownChildCount += 1 + SplitBounds(child, childCount, children);
         } else if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "damagedChild", 0)) {
             // For the first child of the group, wherever it stands.
             fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "damagedChild", 1);
-            fragTypeChild_LoadDamaged(phGuestPtr<fragTypeChildLayout>(children[firstChild]), tokenizer, shaders);
+            fragTypeChild_LoadDamaged(phGuestPtr<fragTypeChild>(children[firstChild]), tokenizer, shaders);
         }
     }
     fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "}", 1);
@@ -495,7 +495,7 @@ void fragType_LoadChild(fragTypeLayout* type, const fragLoaderArguments* argumen
 void fragType_LoadGroup(fragTypeLayout* type, const fragLoaderArguments* arguments) {
     const fragDrawable* common = phGuestPtr<fragDrawable>(type->m_pCommonDrawable);
     // The original tests the pointer here, but not for the shaders.
-    AnimSkeletonData* skeletonData = common != nullptr ? common->m_pSkeleton : nullptr;
+    crSkeletonData* skeletonData = common != nullptr ? common->m_pSkeleton : nullptr;
     fragTypeGroup_Load(phGuestPtr<void>(arguments->m_pTokenizer), skeletonData, common->m_pShaders,
                        &type->m_groupCount, phGuestPtr<uint32_t>(type->m_pGroups), &type->m_childCount,
                        phGuestPtr<uint32_t>(type->m_pChildren), fragTypeGroupLayout::kNone);

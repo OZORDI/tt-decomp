@@ -73,8 +73,8 @@ bool gdCSNameData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSNameData::RegisterFields @ 0x8240E7B8 | size: 0x6C */
-void gdCSNameData::RegisterFields() {
+/** gdCSNameData::AddValues @ 0x8240E7B8 | size: 0x6C */
+void gdCSNameData::AddValues() {
     RegisterSerializedField(this, "FileName", &m_fileName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "TriggerMsg", &m_triggerMessage, &g_stringFieldType, 0);
 }
@@ -93,8 +93,8 @@ bool gdCSActionData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionData::RegisterFields @ 0x8240E8D0 | size: 0x1C. Inlined in the actions that have more fields. */
-void gdCSActionData::RegisterFields() {
+/** gdCSActionData::AddValues @ 0x8240E8D0 | size: 0x1C. Inlined in the actions that have more fields. */
+void gdCSActionData::AddValues() {
     RegisterSerializedField(this, "EndDependent", &m_isEndDependent, &g_boolFieldType, 0);
 }
 
@@ -123,8 +123,8 @@ bool gdCutSceneData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCutSceneData::RegisterFields @ 0x8240E9A8 | size: 0x64. A script has no "EndDependent". */
-void gdCutSceneData::RegisterFields() {
+/** gdCutSceneData::AddValues @ 0x8240E9A8 | size: 0x64. A script has no "EndDependent". */
+void gdCutSceneData::AddValues() {
     RegisterSerializedField(this, "SkipMsg", &m_skipMessage, &g_stringFieldType, 0);
     RegisterSerializedField(this, "SkippableBy", &m_skippableBy, &g_xmlType_Int, 0);
 }
@@ -163,9 +163,9 @@ bool gdCSActionLoopData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionLoopData::RegisterFields @ 0x8240EB80 | size: 0x64 */
-void gdCSActionLoopData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionLoopData::AddValues @ 0x8240EB80 | size: 0x64 */
+void gdCSActionLoopData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "NumTimes", &m_numTimes, &g_xmlType_Int, 0);
 }
 
@@ -272,9 +272,9 @@ bool gdCSActionIfData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionIfData::RegisterFields @ 0x8240ECB0 | size: 0xD0 */
-void gdCSActionIfData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionIfData::AddValues @ 0x8240ECB0 | size: 0xD0 */
+void gdCSActionIfData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "Condition", &m_conditionName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "PlayerID", &m_playerId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Percent", &m_percent, &g_xmlType_Int, 0);
@@ -296,9 +296,9 @@ bool gdCSActionWaitData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionWaitData::RegisterFields @ 0x8240F150 | size: 0x64 */
-void gdCSActionWaitData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionWaitData::AddValues @ 0x8240F150 | size: 0x64 */
+void gdCSActionWaitData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "Time", &m_time, &g_floatFieldType, 0);
 }
 
@@ -329,9 +329,9 @@ bool gdCSActionCamAnimData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionCamAnimData::RegisterFields @ 0x8240F210 | size: 0x8C */
-void gdCSActionCamAnimData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionCamAnimData::AddValues @ 0x8240F210 | size: 0x8C */
+void gdCSActionCamAnimData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "FileName", &m_fileName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "NoRepeat", &m_isNoRepeat, &g_boolFieldType, 0);
 }
@@ -366,9 +366,9 @@ bool gdCSActionCharAnimData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionCharAnimData::RegisterFields @ 0x8240F368 | size: 0xE4 */
-void gdCSActionCharAnimData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionCharAnimData::AddValues @ 0x8240F368 | size: 0xE4 */
+void gdCSActionCharAnimData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "PlayerID", &m_playerId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "FileName", &m_fileName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "UseCamera", &m_isCameraUsed, &g_boolFieldType, 0);
@@ -398,9 +398,9 @@ bool gdCSActionCharVisibleData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionCharVisibleData::RegisterFields @ 0x8240F530 | size: 0x8C */
-void gdCSActionCharVisibleData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionCharVisibleData::AddValues @ 0x8240F530 | size: 0x8C */
+void gdCSActionCharVisibleData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "PlayerID", &m_playerId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Visible", &m_isVisible, &g_boolFieldType, 0);
 }
@@ -451,9 +451,9 @@ bool gdCSActionPlayAudioData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionPlayAudioData::RegisterFields @ 0x8240F660 | size: 0x8C */
-void gdCSActionPlayAudioData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionPlayAudioData::AddValues @ 0x8240F660 | size: 0x8C */
+void gdCSActionPlayAudioData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "AudioEventType", &m_audioEventTypeName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AudioEvent", &m_audioEventName, &g_stringFieldType, 0);
 }
@@ -485,9 +485,9 @@ bool gdCSActionLvlAnimData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionLvlAnimData::RegisterFields @ 0x8240F870 | size: 0x64 */
-void gdCSActionLvlAnimData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionLvlAnimData::AddValues @ 0x8240F870 | size: 0x64 */
+void gdCSActionLvlAnimData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "AnimName", &m_animName, &g_stringFieldType, 0);
 }
 
@@ -518,9 +518,9 @@ bool gdCSActionLvlAmbAnimData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionLvlAmbAnimData::RegisterFields @ 0x8240FA08 | size: 0x94 */
-void gdCSActionLvlAmbAnimData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionLvlAmbAnimData::AddValues @ 0x8240FA08 | size: 0x94 */
+void gdCSActionLvlAmbAnimData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "AmbName", &m_ambName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_animName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Immediate", &m_isImmediate, &g_boolFieldType, 0);
@@ -556,9 +556,9 @@ bool gdCSActionCharAmbAnimData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionCharAmbAnimData::RegisterFields @ 0x8240FC10 | size: 0xB4 */
-void gdCSActionCharAmbAnimData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionCharAmbAnimData::AddValues @ 0x8240FC10 | size: 0xB4 */
+void gdCSActionCharAmbAnimData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "PlayerID", &m_playerId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "AmbName", &m_ambName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_animName, &g_stringFieldType, 0);
@@ -575,9 +575,9 @@ bool gdCSActionShowAllAmbientsData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionShowAllAmbientsData::RegisterFields @ 0x8240FDE8 | size: 0x6C */
-void gdCSActionShowAllAmbientsData::RegisterFields() {
-    gdCSActionData::RegisterFields();
+/** gdCSActionShowAllAmbientsData::AddValues @ 0x8240FDE8 | size: 0x6C */
+void gdCSActionShowAllAmbientsData::AddValues() {
+    gdCSActionData::AddValues();
     RegisterSerializedField(this, "Show", &m_isShown, &g_boolFieldType, 0);
 }
 

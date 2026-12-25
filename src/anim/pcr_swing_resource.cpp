@@ -34,7 +34,7 @@ template <class T> void AppendEntries(const atArray<T*>& entries, xmlNode* paren
 
 /** pcrSwingBlend::pcrSwingBlend @ 0x820DC428 | size: 0xBC */
 pcrSwingBlend::pcrSwingBlend(const rage::ResourceMap& map) {
-    for (AnimClip*& clip : m_clips) {
+    for (crAnimation*& clip : m_clips) {
         Relocate(clip, map);
     }
 }

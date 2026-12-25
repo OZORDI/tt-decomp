@@ -15,7 +15,7 @@ namespace rage {
  * the plain value. The writers do not change the byte order. GetToken is the one of the base
  * class.
  */
-class fiBinTokenizer : public fiAsciiTokenizer {
+class fiBinTokenizer : public fiBaseTokenizer {
 public:
     bool  IsBinary() const override { return true; }                    // [0]  @ 0x8210CBD0
     int   GetByte() override;                                           // [2]  @ 0x822E6D18
@@ -67,7 +67,7 @@ struct fiTokenizerPair {
     fiBinTokenizer   m_binary;      // +0xA4
 
     /** Reads the first line and starts the tokenizer that fits; text if it is not known. @ 0x822E7110 */
-    fiAsciiTokenizer* Start(const char* pFileName, fiStreamBuf* pStream);
+    fiBaseTokenizer* Start(const char* pFileName, fiStream* pStream);
 };
 
 } // namespace rage

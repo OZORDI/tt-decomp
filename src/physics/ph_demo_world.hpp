@@ -12,7 +12,10 @@
 #include "ph_update_object.hpp"
 #include "ph_world.hpp"
 
+namespace rage {
 class dcamPolarCam;
+}
+using rage::dcamPolarCam;
 
 /** phDemoWorld  [vtable @ 0x82056E40] */
 class phDemoWorld {

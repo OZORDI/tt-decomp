@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Reads and writes the engine's text formats (tuning files, archetypes, skeletons)
- * through a fiStreamBuf. Here are the typed readers and the writer; GetToken is in
+ * through a fiStream. Here are the typed readers and the writer; GetToken is in
  * fiAsciiTokenizerState.cpp.
  */
 
@@ -41,8 +41,8 @@ bool IsBlank(int character) {
 // Token access
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** fiAsciiTokenizer::SkipLine @ 0x822E5C00 | size: 0xC8 */
-void fiAsciiTokenizer::SkipLine() {
+/** fiBaseTokenizer::SkipLine @ 0x822E5C00 | size: 0xC8 */
+void fiBaseTokenizer::SkipLine() {
     int character;
     do {
         character = ReadChar();
@@ -50,7 +50,7 @@ void fiAsciiTokenizer::SkipLine() {
 }
 
 /** ExpectToken @ 0x822E58A8 | size: 0x60 */
-void fiAsciiTokenizer::ExpectToken(const char* expected) {
+void fiBaseTokenizer::ExpectToken(const char* expected) {
     char token[64];
     token[0] = '\0';
     if (GetToken(token, sizeof(token)) != 0) {
@@ -65,7 +65,7 @@ void fiAsciiTokenizer::ExpectToken(const char* expected) {
  * semicolon is not. The line feed that ends a line is not counted twice, unlike
  * in GetToken, and the lookahead character is not used.
  */
-int fiAsciiTokenizer::ReadLine(char* out, int outSize, int /*delimiter*/, bool skipsBlanks) {
+int fiBaseTokenizer::ReadLine(char* out, int outSize, int /*delimiter*/, bool skipsBlanks) {
     int length = 0;
     bool isAtStart = true;
     while (length < outSize - 1) {
@@ -295,11 +295,11 @@ void fiAsciiTokenizer::ExpectVector2(const char* name, float out[2]) {
 /** WriteBlockOpen @ 0x822E67A0 | size: 0x88. Indent, "{", new line, one level deeper. */
 void fiAsciiTokenizer::WriteBlockOpen() {
     for (int tabs = m_indentDepth; tabs != 0; --tabs) {
-        fiStreamBuf_WriteByte(m_pStream, '\t');
+        fiStream_WriteByte(m_pStream, '\t');
     }
-    fiStreamBuf_WriteByte(m_pStream, '{');
-    fiStreamBuf_WriteByte(m_pStream, '\r');
-    fiStreamBuf_WriteByte(m_pStream, '\n');
+    fiStream_WriteByte(m_pStream, '{');
+    fiStream_WriteByte(m_pStream, '\r');
+    fiStream_WriteByte(m_pStream, '\n');
     ++m_indentDepth;
 }
 
@@ -307,18 +307,18 @@ void fiAsciiTokenizer::WriteBlockOpen() {
 void fiAsciiTokenizer::WriteBlockClose() {
     --m_indentDepth;
     for (int tabs = m_indentDepth; tabs != 0; --tabs) {
-        fiStreamBuf_WriteByte(m_pStream, '\t');
+        fiStream_WriteByte(m_pStream, '\t');
     }
-    fiStreamBuf_WriteByte(m_pStream, '}');
-    fiStreamBuf_WriteByte(m_pStream, '\r');
-    fiStreamBuf_WriteByte(m_pStream, '\n');
+    fiStream_WriteByte(m_pStream, '}');
+    fiStream_WriteByte(m_pStream, '\r');
+    fiStream_WriteByte(m_pStream, '\n');
 }
 
 /** WriteIndent @ 0x822E68A8 | size: 0x80. Does nothing if this line is already indented. */
 void fiAsciiTokenizer::WriteIndent() {
     if (m_lineState != kIndented) {
         for (int tabs = m_indentDepth; tabs != 0; --tabs) {
-            fiStreamBuf_WriteByte(m_pStream, '\t');
+            fiStream_WriteByte(m_pStream, '\t');
         }
     }
     m_lineState = kIndented;
@@ -327,8 +327,8 @@ void fiAsciiTokenizer::WriteIndent() {
 /** WriteNewLine @ 0x822E6928 | size: 0x70. Does nothing at the start of a line. */
 void fiAsciiTokenizer::WriteNewLine() {
     if (m_lineState != kLineStart) {
-        fiStreamBuf_WriteByte(m_pStream, '\r');
-        fiStreamBuf_WriteByte(m_pStream, '\n');
+        fiStream_WriteByte(m_pStream, '\r');
+        fiStream_WriteByte(m_pStream, '\n');
     }
     m_lineState = kLineStart;
 }
@@ -340,7 +340,7 @@ void fiAsciiTokenizer::SetIndentDepth(int delta) {
 
 // Shared tail of the value writers (inlined in each of them in the original).
 bool fiAsciiTokenizer::WriteText(const char* text, int length) {
-    return fiStreamBuf_Write(m_pStream, text, length) == length;
+    return fiStream_Write(m_pStream, text, length) == length;
 }
 
 /** WriteVector4 @ 0x822E6C58 | size: 0xA8. The only writer that uses plain %g. */
@@ -398,9 +398,9 @@ bool fiAsciiTokenizer::WriteStringPadded(const char* text, unsigned tabCount) {
     while (text[length] != '\0') {
         ++length;
     }
-    const int written = fiStreamBuf_Write(m_pStream, text, length);
+    const int written = fiStream_Write(m_pStream, text, length);
     for (unsigned tab = tabCount; tab != 0; --tab) {
-        fiStreamBuf_WriteByte(m_pStream, '\t');
+        fiStream_WriteByte(m_pStream, '\t');
     }
     return written == length;
 }
@@ -410,8 +410,8 @@ bool fiAsciiTokenizer::WriteString(const char* text) {
     return WriteStringPadded(text, 0);
 }
 
-/** fiAsciiTokenizer::Print @ 0x822E5D48 | size: 0x80 — the text may have up to 511 characters, which is not checked. */
-bool fiAsciiTokenizer::Print(const char* format, ...) {
+/** fiBaseTokenizer::Print @ 0x822E5D48 | size: 0x80 — the text may have up to 511 characters, which is not checked. */
+bool fiBaseTokenizer::Print(const char* format, ...) {
     m_lineState = kMidLine;
     char text[512];
     va_list arguments;
@@ -421,8 +421,8 @@ bool fiAsciiTokenizer::Print(const char* format, ...) {
     return WriteStringPadded(text, 0);
 }
 
-/** fiAsciiTokenizer::PrintLine @ 0x822E5DC8 | size: 0xB0 — Print with the tabs before it and the end of the line. */
-bool fiAsciiTokenizer::PrintLine(const char* format, ...) {
+/** fiBaseTokenizer::PrintLine @ 0x822E5DC8 | size: 0xB0 — Print with the tabs before it and the end of the line. */
+bool fiBaseTokenizer::PrintLine(const char* format, ...) {
     WriteIndent();
     char text[512];
     va_list arguments;

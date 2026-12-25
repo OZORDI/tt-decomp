@@ -16,7 +16,7 @@ extern "C" {
 #endif
 
 enum {
-    kThreadCurrentHeap = 1,     /* addresses of a rageAllocator, see rage/rage_allocator.h */
+    kThreadCurrentHeap = 1,     /* addresses of a sysMemAllocator, see rage/rage_allocator.h */
     kThreadBaseHeap = 2,
     kThreadBlockWords = 5       /* the other words belong to phHeapSelection in physics/ph_heap.hpp */
 };

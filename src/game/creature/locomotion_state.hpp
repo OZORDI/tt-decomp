@@ -21,7 +21,7 @@
 #include <vector>
 
 namespace rage {
-class fiAsciiTokenizer;
+class fiBaseTokenizer;
 class mfMotionClipRAGE;
 class mfRegisteredPlayback;
 class mfRegistrationCurveData;
@@ -75,11 +75,11 @@ struct LocomotionState {
     virtual ~LocomotionState();                 // [0]  @ 0x820DF648
     virtual void  Start(const float* world);    // [1]  @ 0x8212B088
     virtual void  ClearClips();                 // [2]  @ 0x820DF908
-    virtual bool  Load(rage::fiAsciiTokenizer* tokenizer);  // [3] @ 0x820DF918
+    virtual bool  Load(rage::fiBaseTokenizer* tokenizer);  // [3] @ 0x820DF918
     virtual void  Update(float timeStep);       // [4]  @ 0x820DFBB8
     virtual void  Stop();                       // [5]  @ 0x820DFEB8
     virtual void  BlendFrom(LocomotionState* from, float duration, float phase);  // [6] @ 0x820DFD60
-    virtual bool  Evaluate(AnimFrame* frame);   // [7]  @ 0x820DFC50
+    virtual bool  Evaluate(crAnimFrame* frame);   // [7]  @ 0x820DFC50
     virtual bool  GetRootMatrix(float* matrix);       // [8]  @ 0x820DFDE0
     virtual bool  GetLoopRootMatrix(float* matrix);   // [9]  @ 0x820DFE48
     virtual float GetTimeRemaining() { return 0.0f; }  // [10]
@@ -92,25 +92,25 @@ struct LocomotionState {
     virtual void  OnHeadingChanged() {}         // [16]  called after m_heading or m_magnitude is set
 
     /** Mixes the pose of m_blendFrom into a frame. Expanded inline. */
-    void BlendOutgoingPose(AnimFrame* frame);
+    void BlendOutgoingPose(crAnimFrame* frame);
 
     /** Overwrites the bones below m_firstOverlayBone with the overlay clip's first frame. */
-    void ApplyOverlay(AnimFrame* frame);        // @ 0x820DFC78
+    void ApplyOverlay(crAnimFrame* frame);        // @ 0x820DFC78
 
     uint8_t          m_paddingAtStart[0x0C];  // +0x04
     uint32_t         m_kind;              // +0x10  Kind, used when a resource is loaded
     int32_t          m_index;             // +0x14  its place in LocomotionBlender::m_states
     LocomotionBlender* m_owner;           // +0x18
-    AnimFrame*       m_frame;             // +0x1C
-    AnimFrame*       m_blendFrame;        // +0x20  pose of m_blendFrom, and scratch space
+    crAnimFrame*       m_frame;             // +0x1C
+    crAnimFrame*       m_blendFrame;        // +0x20  pose of m_blendFrom, and scratch space
     bool             m_earlyRoot;         // +0x24
     bool             m_looping;           // +0x25
     bool             m_fullMagnitude;     // +0x26
     float            m_speedup;           // +0x28
     float            m_rateScale;         // +0x2C
-    AnimClip*        m_overlayClip;       // +0x30
-    AnimBone*        m_firstOverlayBone;  // +0x34
-    AnimBone*        m_lastOverlayBone;   // +0x38
+    crAnimation*        m_overlayClip;       // +0x30
+    crBoneData*        m_firstOverlayBone;  // +0x34
+    crBoneData*        m_lastOverlayBone;   // +0x38
     LocomotionState* m_blendFrom;         // +0x3C  state being blended out
     float            m_blendTimeLeft;     // +0x40
     float            m_blendDuration;     // +0x44
@@ -124,7 +124,7 @@ struct LocomotionState {
 /** Plays clips picked by speed and stance (vtable @ 0x8202E1A4). */
 struct LocomotionStateAnim : LocomotionState {
     struct ClipChoice {
-        AnimClip* m_clip = nullptr;   // +0x00
+        crAnimation* m_clip = nullptr;   // +0x00
         int32_t   m_speedIndex = 0;   // +0x04
         int32_t   m_stanceIndex = 0;  // +0x08
         float     m_weight = 1.0f;    // +0x0C
@@ -133,7 +133,7 @@ struct LocomotionStateAnim : LocomotionState {
         ~ClipChoice() {}  // the original stores the count in front of an array, as for a type with a destructor
 
         /** Reads weight, stance, speed and clip name. @ 0x820E0190 */
-        bool Load(const LocomotionState* state, rage::fiAsciiTokenizer* tokenizer);
+        bool Load(const LocomotionState* state, rage::fiBaseTokenizer* tokenizer);
     };
 
     struct ClipList {
@@ -155,24 +155,24 @@ struct LocomotionStateAnim : LocomotionState {
     ~LocomotionStateAnim() override;                 // [0]  @ 0x820DFF20
     void  Start(const float* world) override;        // [1]  @ 0x820E0048
     void  ClearClips() override;                     // [2]  @ 0x820E0178
-    bool  Load(rage::fiAsciiTokenizer* tokenizer) override;  // [3] @ 0x820E02D8
+    bool  Load(rage::fiBaseTokenizer* tokenizer) override;  // [3] @ 0x820E02D8
     void  Update(float timeStep) override;           // [4]  @ 0x820E05F8
     void  Stop() override;                           // [5]  @ 0x820E0EE8
     void  BlendFrom(LocomotionState* from, float duration, float phase) override;  // [6] @ 0x820E0C10
-    bool  Evaluate(AnimFrame* frame) override;       // [7]  @ 0x820E0A10
+    bool  Evaluate(crAnimFrame* frame) override;       // [7]  @ 0x820E0A10
     bool  GetLoopRootMatrix(float* matrix) override;  // [9]  @ 0x820E0DF8
     float GetTimeRemaining() override;               // [10] @ 0x820E0FB0
     float GetDuration() override;                    // [11] @ 0x820E0FD0
     bool  IsPlayingAlternative() override;           // [15] @ 0x820DF208
 
     /** Weighted random choice among the clips for a speed and stance. @ 0x820E1178 */
-    AnimClip* SelectClip(const ClipList* list, int speedIndex, int stanceIndex);
+    crAnimation* SelectClip(const ClipList* list, int speedIndex, int stanceIndex);
 
     /** Sets m_moverMatrix so that the current clip's root lands on world. @ 0x820E0FE8 */
     void PlaceMover(const float* world);
 
     /** Root matrix of a clip; nullptr and a negative time mean the current ones. @ 0x820E10D8 */
-    void GetClipRootMatrix(float* matrix, float time, const AnimClip* clip);
+    void GetClipRootMatrix(float* matrix, float time, const crAnimation* clip);
 
     float RandomAlternativeDelay() const;
 
@@ -183,8 +183,8 @@ struct LocomotionStateAnim : LocomotionState {
     float     m_time;                  // +0xB8
     alignas(16) float m_startMatrix[16];       // +0xC0   m_moverMatrix when the base clip began
     alignas(16) float m_moverMatrix[16];       // +0x100  takes clip space to world space
-    AnimClip* m_clip;                  // +0x140
-    AnimClip* m_startClip;             // +0x144
+    crAnimation* m_clip;                  // +0x140
+    crAnimation* m_startClip;             // +0x144
     bool      m_playingBase;           // +0x148
     float     m_alternativeDelay;      // +0x14C  time left before an alternative may start
 };
@@ -232,10 +232,10 @@ struct LocomotionStateMf : LocomotionState {
     ~LocomotionStateMf() override;                   // [0]  @ 0x820E1310
     void  Start(const float* world) override;        // [1]  @ 0x820E1570
     void  ClearClips() override;                     // [2]  @ 0x820E15D8
-    bool  Load(rage::fiAsciiTokenizer* tokenizer) override;  // [3] @ 0x820E16C0
+    bool  Load(rage::fiBaseTokenizer* tokenizer) override;  // [3] @ 0x820E16C0
     void  Update(float timeStep) override;           // [4]  @ 0x820E2120
     void  BlendFrom(LocomotionState* from, float duration, float phase) override;  // [6] @ 0x820E23A8
-    bool  Evaluate(AnimFrame* frame) override;       // [7]  @ 0x820E2218
+    bool  Evaluate(crAnimFrame* frame) override;       // [7]  @ 0x820E2218
     bool  GetLoopRootMatrix(float* matrix) override;  // [9]  @ 0x820E2598
     float GetTimeRemaining() override;               // [10] @ 0x820E2658
     float GetDuration() override;                    // [11] @ 0x820E26C8

@@ -13,8 +13,12 @@
 #include "graphics/grc_effect.hpp"
 #include "graphics/grc_texture.hpp"
 
+namespace rage {
 class grmShader;
 class grmShaderGroup;
+}
+using rage::grmShader;
+using rage::grmShaderGroup;
 
 /** [vtable @ 0x820342F0] */
 class pongPostEffects {

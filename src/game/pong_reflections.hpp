@@ -8,7 +8,10 @@
 
 #include "rage/misc/rage_cm_types.hpp"
 
+namespace rage {
 class grcRenderTarget;
+}
+using rage::grcRenderTarget;
 
 struct pongReflections {
     /** Creates g_animState. @ 0x8213E420 */

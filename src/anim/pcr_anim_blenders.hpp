@@ -34,24 +34,24 @@ struct pcrEmoteBlender : rage::datBase {
     virtual void SetPlayerIndex(int32_t playerIndex);         // [2]  @ 0x820CB8D0
     virtual void Reset();                                     // [3]  @ 0x820DB518
     virtual void Update();                                    // [4]  @ 0x820DB520
-    virtual bool Start(const AnimClip* clip, float* outMotion, float startTime);  // [5]  @ 0x820DB620
+    virtual bool Start(const crAnimation* clip, float* outMotion, float startTime);  // [5]  @ 0x820DB620
     virtual bool IsStopped() const;                           // [6]  @ 0x820CB8D8
     virtual bool HasClip() const;                             // [7]  @ 0x820DB5F8
-    virtual bool SamplePose(const AnimFrame* frame);          // [8]  @ 0x820CB908
+    virtual bool SamplePose(const crAnimFrame* frame);          // [8]  @ 0x820CB908
     virtual bool GetTime(float* outTime, float* outDuration) const;  // [9]  @ 0x820DB6E8
     virtual void ApplyMotion(float* outMotion);               // [10] @ 0x820DB728
 };
 
 /** One clip that can be played after a point (vtable @ 0x8202EB64), read from XML. */
 struct pcrEmoteData : xmlDataNode {
-    AnimClip* m_clip = nullptr;  // +0x10  XML "AnimName"
+    crAnimation* m_clip = nullptr;  // +0x10  XML "AnimName"
     float     m_emotion = 0.0f;  // +0x14  XML "Emotion": above zero happy, below zero not
 
     pcrEmoteData() = default;
     explicit pcrEmoteData(const rage::ResourceMap& map);  // always inlined
     ~pcrEmoteData() override;                     // [0]  @ 0x820EB8E8
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB9E8
-    void RegisterFields() override;               // [21] @ 0x820EBA30
+    void AddValues() override;               // [21] @ 0x820EBA30
     const char* GetTypeName() const override;     // [22] @ 0x820EB948
 };
 
@@ -86,7 +86,7 @@ struct pcrPostPointBlender : pcrEmoteBlender {
     void Attach(pongCreature* creature, const void* source) override;  // [1]  @ 0x820DDD78
     void Reset() override;                                    // [3]  @ 0x820DDE28
     void Update() override;                                   // [4]  @ 0x820DDE48
-    bool Start(const AnimClip* clip, float* outMotion, float startTime) override;  // [5]  @ 0x820DDE60
+    bool Start(const crAnimation* clip, float* outMotion, float startTime) override;  // [5]  @ 0x820DDE60
     bool IsStopped() const override;                          // [6]  @ 0x820DDFF8
     bool HasClip() const override;                            // [7]  @ 0x820DDFB0
 

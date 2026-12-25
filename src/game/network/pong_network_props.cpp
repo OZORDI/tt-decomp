@@ -34,8 +34,8 @@ bool plrPropMgr::IsType(uint32_t typeId) const {
     return typeId == kOwnType || typeId == kBaseType;
 }
 
-/** plrPropMgr::RegisterFields @ 0x823D4730 | size: 0x6C */
-void plrPropMgr::RegisterFields() {
+/** plrPropMgr::AddValues @ 0x823D4730 | size: 0x6C */
+void plrPropMgr::AddValues() {
     RegisterSerializedField(this, "BallBufferSize", &m_ballBufferSize, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "PaddleBufferSize", &m_paddleBufferSize, &g_xmlType_Int, 0);
 }

@@ -33,8 +33,8 @@ float GetNow() {
 }
 
 /** The recorded pose of a player. @ 0x821CD9E8 | size: 0xBC (was LocomotionStateAnim_D9E8_fw) */
-void SampleClip(int32_t side, int32_t frame, int32_t clip, const AnimFrame* pPose) {
-    const AnimClip* const pClip = g_pReplayMgr->m_pClips[side][clip];
+void SampleClip(int32_t side, int32_t frame, int32_t clip, const crAnimFrame* pPose) {
+    const crAnimation* const pClip = g_pReplayMgr->m_pClips[side][clip];
     float part = 0.0f;
     if (pClip->m_frameCount > 1) {
         part = static_cast<float>(frame) / static_cast<float>(pClip->m_frameCount - 1);
@@ -49,7 +49,7 @@ void SampleClip(int32_t side, int32_t frame, int32_t clip, const AnimFrame* pPos
 void BlendSamples(replayPlayerSample* pResult, float weight, const replayPlayerSample& first,
                   const replayPlayerSample& second) {
     const int32_t side = first.m_side;
-    AnimFrame* const pPoses = g_pReplayMgr->m_poses[side];
+    crAnimFrame* const pPoses = g_pReplayMgr->m_poses[side];
     if (g_isReplayInterpolationDisabled) {
         const replayPlayerSample& nearest = weight < 0.5f ? first : second;
         SampleClip(side, nearest.m_frame, nearest.m_clip, &pPoses[0]);

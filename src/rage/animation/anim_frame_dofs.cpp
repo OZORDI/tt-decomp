@@ -17,21 +17,21 @@
 
 namespace {
 
-uint32_t DofKey(const AnimDof* dof) {
+uint32_t DofKey(const crAnimDof* dof) {
     return (static_cast<uint32_t>(dof->m_type) << 16) | dof->m_id;
 }
 
 /**
  * NewDof @ 0x8224A880 | size: 0xE8
  */
-AnimDof* NewDof(uint8_t kind) {
+crAnimDof* NewDof(uint8_t kind) {
     switch (kind) {
         case kAnimDofVector:
-            return new AnimDofVector3;
+            return new crAnimDofVector3;
         case kAnimDofQuaternion:
-            return new AnimDofQuaternion;
+            return new crAnimDofQuaternion;
         case kAnimDofFloat:
-            return new AnimDofFloat;
+            return new crAnimDofFloat;
         default:
             return nullptr;
     }
@@ -42,19 +42,19 @@ AnimDof* NewDof(uint8_t kind) {
  *
  * Gives a dof that was loaded as a resource its class. The values stay.
  */
-void RestoreDof(AnimDof* dof, uint8_t kind) {
+void RestoreDof(crAnimDof* dof, uint8_t kind) {
     if (dof == nullptr) {
         return;
     }
     switch (kind) {
         case kAnimDofVector:
-            new (dof) AnimDofVector3;
+            new (dof) crAnimDofVector3;
             break;
         case kAnimDofQuaternion:
-            new (dof) AnimDofQuaternion;
+            new (dof) crAnimDofQuaternion;
             break;
         case kAnimDofFloat:
-            new (dof) AnimDofFloat;
+            new (dof) crAnimDofFloat;
             break;
         default:
             break;
@@ -62,13 +62,13 @@ void RestoreDof(AnimDof* dof, uint8_t kind) {
 }
 
 /** Makes room for more dofs without adding one. */
-void ReserveDofs(AnimFrame* frame, uint16_t growBy) {
+void ReserveDofs(crAnimFrame* frame, uint16_t growBy) {
     frame->m_dofs.Append(growBy);
     --frame->m_dofs.m_count;
 }
 
 /** Empties a frame and gives it memory for a number of dofs. */
-void ResetDofs(AnimFrame* frame, int capacity) {
+void ResetDofs(crAnimFrame* frame, int capacity) {
     if (frame->m_dofs.m_count == 0) {
         ReserveDofs(frame, static_cast<uint16_t>(capacity));
         return;
@@ -83,8 +83,8 @@ void ResetDofs(AnimFrame* frame, int capacity) {
 }
 
 /** Adds a dof at the end of the list. */
-void AppendDof(AnimFrame* frame, int kind, uint8_t type, uint16_t id) {
-    AnimDof* dof = frame->CreateDof(kind);
+void AppendDof(crAnimFrame* frame, int kind, uint8_t type, uint16_t id) {
+    crAnimDof* dof = frame->CreateDof(kind);
     dof->m_type = type;
     dof->m_id = id;
     frame->m_dofs.Append(1) = dof;
@@ -98,7 +98,7 @@ void AppendDof(AnimFrame* frame, int kind, uint8_t type, uint16_t id) {
  * Constructor of a pointer in the list: restores the dof if the list is part
  * of a resource that is being loaded, and clears the pointer otherwise.
  */
-static void PlaceDof(AnimDof*& dof) {
+static void PlaceDof(crAnimDof*& dof) {
     if (!rage::ResourceMap::IsLoading(dof)) {
         dof = nullptr;
         return;
@@ -107,8 +107,8 @@ static void PlaceDof(AnimDof*& dof) {
     dof->RestoreInPlace(*rage::ResourceMap::GetCurrent());
 }
 
-static AnimDof** NewDofPointers(int count) {
-    AnimDof** const elements = new AnimDof*[count];
+static crAnimDof** NewDofPointers(int count) {
+    crAnimDof** const elements = new crAnimDof*[count];
     for (int i = 0; i < count; ++i) {
         PlaceDof(elements[i]);
     }
@@ -124,10 +124,10 @@ void AnimDofList::Allocate(int capacity) {
 /**
  * AnimDofList::Append @ 0x8224DE98 | size: 0x128
  */
-AnimDof*& AnimDofList::Append(uint16_t growBy) {
+crAnimDof*& AnimDofList::Append(uint16_t growBy) {
     if (m_count == m_capacity) {
         m_capacity = static_cast<uint16_t>(m_capacity + growBy);
-        AnimDof** elements = NewDofPointers(m_capacity);
+        crAnimDof** elements = NewDofPointers(m_capacity);
         for (uint16_t i = 0; i < m_count; ++i) {
             elements[i] = m_elements[i];
         }
@@ -138,19 +138,19 @@ AnimDof*& AnimDofList::Append(uint16_t growBy) {
 }
 
 /**
- * AnimFrame::AnimFrame(other) @ 0x8224AA68 | size: 0x94
+ * crAnimFrame::crAnimFrame(other) @ 0x8224AA68 | size: 0x94
  */
-AnimFrame::AnimFrame(const AnimFrame& other) {
+crAnimFrame::crAnimFrame(const crAnimFrame& other) {
     AnimFrame_InitFromFrame(this, &other);
     AnimFrame_Blend(this, &other, nullptr, nullptr, nullptr, 0.0f, AnimDof_CopyCallback, 0);
 }
 
 /**
- * AnimFrame::AnimFrame(map) @ 0x8224AB00 | size: 0xD4
+ * crAnimFrame::crAnimFrame(map) @ 0x8224AB00 | size: 0xD4
  *
  * The other members keep the values that were loaded.
  */
-AnimFrame::AnimFrame(const rage::ResourceMap& map)
+crAnimFrame::crAnimFrame(const rage::ResourceMap& map)
     : m_reservedBeforeDofs(m_reservedBeforeDofs), m_dofs(m_dofs) {
     rage::Relocate(m_dofs.m_elements, map);
     for (int i = 0; i < m_dofs.m_count; ++i) {
@@ -160,29 +160,29 @@ AnimFrame::AnimFrame(const rage::ResourceMap& map)
 }
 
 /**
- * AnimFrame::~AnimFrame @ 0x8224ABD8 | size: 0x4C
+ * crAnimFrame::~crAnimFrame @ 0x8224ABD8 | size: 0x4C
  */
-AnimFrame::~AnimFrame() {
+crAnimFrame::~crAnimFrame() {
     AnimFrame_Clear(this);
     if (m_dofs.m_capacity != 0) {
         delete[] m_dofs.m_elements;
     }
 }
 
-/** AnimFrame::CreateDof @ 0x8224C0F8 | size: 0x8 */
-AnimDof* AnimFrame::CreateDof(int kind) {
+/** crAnimFrame::CreateDof @ 0x8224C0F8 | size: 0x8 */
+crAnimDof* crAnimFrame::CreateDof(int kind) {
     return NewDof(static_cast<uint8_t>(kind));
 }
 
-/** AnimFrame::DeleteDof @ 0x8224C100 | size: 0x24 */
-void AnimFrame::DeleteDof(AnimDof* dof) {
+/** crAnimFrame::DeleteDof @ 0x8224C100 | size: 0x24 */
+void crAnimFrame::DeleteDof(crAnimDof* dof) {
     delete dof;
 }
 
 /**
  * AnimFrame_InitFromFrame @ 0x8224ACA0 | size: 0xBC
  */
-void AnimFrame_InitFromFrame(AnimFrame* frame, const AnimFrame* other) {
+void AnimFrame_InitFromFrame(crAnimFrame* frame, const crAnimFrame* other) {
     if (frame->m_dofs.m_count != 0) {
         AnimFrame_Clear(frame);
     }
@@ -195,7 +195,7 @@ void AnimFrame_InitFromFrame(AnimFrame* frame, const AnimFrame* other) {
         frame->m_dofs.m_capacity = 0;
     }
     for (int i = 0; i < count; ++i) {
-        const AnimDof* dof = other->m_dofs[i];
+        const crAnimDof* dof = other->m_dofs[i];
         AppendDof(frame, dof->GetKind(), dof->m_type, dof->m_id);
     }
 }
@@ -203,10 +203,10 @@ void AnimFrame_InitFromFrame(AnimFrame* frame, const AnimFrame* other) {
 /**
  * AnimFrame_InitFromSkeleton @ 0x8224AD60 | size: 0x468
  */
-void AnimFrame_InitFromSkeleton(AnimFrame* frame, const AnimSkeletonData* skeleton) {
+void AnimFrame_InitFromSkeleton(crAnimFrame* frame, const crSkeletonData* skeleton) {
     const int boneCount = skeleton->m_boneCount;
     uint16_t dofCount = 0;
-    const AnimBone* bone = skeleton->m_bones;
+    const crBoneData* bone = skeleton->m_bones;
     for (int i = 0; i < boneCount; ++i, ++bone) {
         if (bone != nullptr) {
             if (bone->m_rotationAxisCount != 0) {
@@ -222,7 +222,7 @@ void AnimFrame_InitFromSkeleton(AnimFrame* frame, const AnimSkeletonData* skelet
     // Without ids of their own the bones are numbered by index, and the list is already sorted.
     bool isSorted = true;
     uint16_t id;
-    if ((skeleton->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0) {
+    if ((skeleton->m_flags & crSkeletonData::kRootTranslationOnly) != 0) {
         AppendDof(frame, kAnimDofVector, kAnimDofTranslation, 0);
         for (int i = 0; i < boneCount; ++i) {
             AnimSkeletonData_GetBoneId(skeleton, static_cast<uint16_t>(i), &id);
@@ -258,7 +258,7 @@ void AnimFrame_InitFromSkeleton(AnimFrame* frame, const AnimSkeletonData* skelet
 /**
  * AnimFrame_InitMover @ 0x8224B1C8 | size: 0x13C
  */
-void AnimFrame_InitMover(AnimFrame* frame) {
+void AnimFrame_InitMover(crAnimFrame* frame) {
     ResetDofs(frame, 2);
     AppendDof(frame, kAnimDofVector, kAnimDofMoverTranslation, 0);
     AppendDof(frame, kAnimDofQuaternion, kAnimDofMoverRotation, 0);
@@ -267,7 +267,7 @@ void AnimFrame_InitMover(AnimFrame* frame) {
 /**
  * AnimFrame_InitPair @ 0x8224B308 | size: 0xEC
  */
-void AnimFrame_InitPair(AnimFrame* frame, int /*unused*/, const uint8_t* types, const uint16_t* ids,
+void AnimFrame_InitPair(crAnimFrame* frame, int /*unused*/, const uint8_t* types, const uint16_t* ids,
                         const uint8_t* kinds) {
     ResetDofs(frame, 2);
     for (int i = 0; i < 2; ++i) {
@@ -279,7 +279,7 @@ void AnimFrame_InitPair(AnimFrame* frame, int /*unused*/, const uint8_t* types, 
 /**
  * AnimFrame_InitFromClip @ 0x8224B3F8 | size: 0x100
  */
-void AnimFrame_InitFromClip(AnimFrame* frame, const AnimClip* clip) {
+void AnimFrame_InitFromClip(crAnimFrame* frame, const crAnimation* clip) {
     const int count = clip->m_tracks.GetCount();
     ResetDofs(frame, count);
     for (int i = 0; i < count; ++i) {
@@ -291,7 +291,7 @@ void AnimFrame_InitFromClip(AnimFrame* frame, const AnimClip* clip) {
 /**
  * AnimFrame_Read @ 0x8224B4F8 | size: 0x1F8
  */
-void AnimFrame_Read(AnimFrame* frame, fiStreamBuf* stream, int valueCount, uint32_t flags) {
+void AnimFrame_Read(crAnimFrame* frame, fiStream* stream, int valueCount, uint32_t flags) {
     const bool hasMover = (flags & kFileFrameHasMover) != 0;
     // Three numbers each: a rotation for every bone and the mover, and one translation or two.
     const int rotationCount = valueCount / 3 - (hasMover ? 1 : 0) - 1;
@@ -301,9 +301,9 @@ void AnimFrame_Read(AnimFrame* frame, fiStreamBuf* stream, int valueCount, uint3
         const uint16_t id = isMover ? 0 : i;
         float values[3];
 
-        rage::fiStreamBuf_ReadInts(stream, values, 3);
+        rage::fiStream_ReadInts(stream, values, 3);
         if (i == 0 || isMover) {
-            AnimDof* translation = frame->CreateDof(kAnimDofVector);
+            crAnimDof* translation = frame->CreateDof(kAnimDofVector);
             translation->m_type = isMover ? kAnimDofMoverTranslation : kAnimDofTranslation;
             translation->m_id = id;
             alignas(16) float position[4];
@@ -312,10 +312,10 @@ void AnimFrame_Read(AnimFrame* frame, fiStreamBuf* stream, int valueCount, uint3
             position[2] = values[2];
             translation->SetVector(position);
             AnimFrame_InsertDof(frame, translation);
-            rage::fiStreamBuf_ReadInts(stream, values, 3);
+            rage::fiStream_ReadInts(stream, values, 3);
         }
 
-        AnimDof* rotation = frame->CreateDof(kAnimDofQuaternion);
+        crAnimDof* rotation = frame->CreateDof(kAnimDofQuaternion);
         rotation->m_type = isMover ? kAnimDofMoverRotation : kAnimDofRotation;
         rotation->m_id = id;
         alignas(16) float eulers[4];
@@ -332,15 +332,15 @@ void AnimFrame_Read(AnimFrame* frame, fiStreamBuf* stream, int valueCount, uint3
 
     if ((flags & kFileFrameHasExtra) != 0) {
         float extra;
-        rage::fiStreamBuf_ReadInts(stream, &extra, 1);
+        rage::fiStream_ReadInts(stream, &extra, 1);
     }
 }
 
 /**
  * AnimFrame_AddDof @ 0x8224BD18 | size: 0x80
  */
-bool AnimFrame_AddDof(AnimFrame* frame, uint8_t type, uint16_t /*unused*/, int kind) {
-    AnimDof* dof = frame->CreateDof(kind);
+bool AnimFrame_AddDof(crAnimFrame* frame, uint8_t type, uint16_t /*unused*/, int kind) {
+    crAnimDof* dof = frame->CreateDof(kind);
     dof->m_type = type;
     dof->m_id = 0;
     if (AnimFrame_InsertDof(frame, dof)) {
@@ -353,7 +353,7 @@ bool AnimFrame_AddDof(AnimFrame* frame, uint8_t type, uint16_t /*unused*/, int k
 /**
  * AnimFrame_InsertDof @ 0x8224BD98 | size: 0x15C
  */
-bool AnimFrame_InsertDof(AnimFrame* frame, AnimDof* dof) {
+bool AnimFrame_InsertDof(crAnimFrame* frame, crAnimDof* dof) {
     const uint32_t key = DofKey(dof);
     int low = 0;
     int high = frame->m_dofs.m_count - 1;
@@ -382,7 +382,7 @@ bool AnimFrame_InsertDof(AnimFrame* frame, AnimDof* dof) {
 /**
  * AnimFrame_SortDofs @ 0x8224BF98 | size: 0x15C
  */
-void AnimFrame_SortDofs(AnimFrame* frame, bool /*unused*/) {
+void AnimFrame_SortDofs(crAnimFrame* frame, bool /*unused*/) {
     int count = frame->m_dofs.m_count;
     if (count <= 1) {
         return;

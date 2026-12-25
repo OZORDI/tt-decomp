@@ -7,8 +7,12 @@
 #include "graphics/fxl_effect.hpp"
 #include "graphics/grc_texture.hpp"
 
+namespace rage {
 class grmShader;
 class grmShaderGroup;
+}
+using rage::grmShader;
+using rage::grmShaderGroup;
 
 struct fxBallTrailShader {
     /** @ 0x82381010 */

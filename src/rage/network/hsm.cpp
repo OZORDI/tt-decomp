@@ -85,7 +85,7 @@ hsmContext::~hsmContext() {
 }
 
 /** hsmContext::Start @ 0x823ED720 | size: 0x68 */
-void hsmContext::Start(rageAllocator* allocator, hsmStateBase* root) {
+void hsmContext::Start(sysMemAllocator* allocator, hsmStateBase* root) {
     Shutdown();
     m_pRoot = root;
     m_timeoutTime = 0;

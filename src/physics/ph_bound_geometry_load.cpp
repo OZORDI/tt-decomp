@@ -367,7 +367,7 @@ bool phBoundGeometry::Load(void* tokenizer, int version) {
  */
 bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
     rage::fiAsciiTokenizer tokenizer;    // constructor @ 0x820C2DF0, inlined elsewhere
-    fiStreamBuf* stream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, name, "bnd", 0, 1));
+    fiStream* stream = static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, name, "bnd", 0, 1));
     if (stream == nullptr) {
         return false;
     }
@@ -380,12 +380,12 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         phTokenizer_SkipToken(&tokenizer, "type:");
         phTokenizer_GetToken(&tokenizer, type, 30);
         const bool loaded = _stricmp(type, "GEOMETRY") == 0 && Load(&tokenizer, 110);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
         return loaded;
     }
     if (strcmp(version, "1.01") != 0) {
         rage_DebugLog("phBoundGeometry:LoadAscii - Bad file version number: %s", version);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
         return false;
     }
 
@@ -395,7 +395,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
             rage_DebugLog("phBoundGeometry:LoadAscii - found zero vertices in %s.bnd.", name);
         }
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
         return false;
     }
     phTokenizer_SkipToken(&tokenizer, "materials:");
@@ -408,7 +408,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         if (ph_WarnsAboutBounds()) {
             rage_DebugLog("phBoundGeometry:LoadAscii - found zero polygons in %s.bnd.", name);
         }
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
         return false;
     }
 
@@ -437,7 +437,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         phTokenizer_GetToken(&tokenizer, type, static_cast<int>(sizeof type));
         const bool isQuad = strcmp(type, "quad") == 0;
         if (!isQuad && strcmp(type, "tri") != 0) {
-            fiStreamBuf_Close(stream);
+            fiStream_Close(stream);
             rage_DebugLog("phBoundGeom:Load()- Expecting 'tri' or 'quad'; found '%s'", type);
             return false;
         }
@@ -459,7 +459,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
             i--;
         }
     }
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
 
     FindNeighbors(name);
     RecalculateExtents();

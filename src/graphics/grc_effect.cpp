@@ -81,7 +81,7 @@ bool grcEffect::Init(const char* pName) {
         rage_strReplace(&m_pName, path);
     }
 
-    fiStreamBuf* const pStream = fiStream_Open(m_pName, true);
+    fiStream* const pStream = fiStream_Open(m_pName, true);
     if (pStream == nullptr) {
         return false;
     }
@@ -89,8 +89,8 @@ bool grcEffect::Init(const char* pName) {
 
     const int32_t size = pStream->m_pDevice->Size(pStream->m_handle);
     uint8_t* const pData = new uint8_t[size];
-    fiStreamBuf_Read(pStream, pData, size);
-    fiStreamBuf_Close(pStream);
+    fiStream_Read(pStream, pData, size);
+    fiStream_Close(pStream);
 
     FXLEffect* pEffect = nullptr;
     FXLCreateEffect(g_pD3DDevice, pData, s_pPool, &pEffect);
