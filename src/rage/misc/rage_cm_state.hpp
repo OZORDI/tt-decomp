@@ -213,7 +213,7 @@ public:
 class cmPreviousValueOperator : public cmRefreshableOperator {
 public:
     cmValue* m_pPrevious = nullptr;   // +0x20  has the input's type; not freed either
-    bool     m_isFirstUpdate = true;  // +0x24
+    bool     m_isFirstUpdate;         // +0x24  set by Start
 
     void Start() override;          // @ 0x82278018
     void AllocateState() override;  // @ 0x82278168
@@ -222,6 +222,7 @@ public:
 /** cmChanged — true on an update where a (int, bool or pointer) differs from the last one. vtable @ 0x820567F4 */
 class cmChanged : public cmPreviousValueOperator {
 public:
+    cmChanged() { m_isFirstUpdate = true; }
     void Update() override;         // @ 0x82277EF0
     void RegisterPorts() override;  // @ 0x822778B8
 };
@@ -229,6 +230,7 @@ public:
 /** cmTurnsOn — true on an update where the bool a became true. vtable @ 0x8205684C */
 class cmTurnsOn : public cmPreviousValueOperator {
 public:
+    cmTurnsOn() { m_isFirstUpdate = true; }
     void Update() override;         // @ 0x82278068
     void RegisterPorts() override;  // @ 0x82277948
 };
@@ -236,6 +238,7 @@ public:
 /** cmTurnsOff — true on an update where the bool a became false. vtable @ 0x820568A4 */
 class cmTurnsOff : public cmPreviousValueOperator {
 public:
+    cmTurnsOff() { m_isFirstUpdate = true; }
     void Update() override;         // @ 0x822780E0
     void RegisterPorts() override;  // @ 0x82277948
 };
@@ -318,7 +321,7 @@ public:
  */
 class cmPauseApproach : public cmApproachOperator {
 public:
-    float m_pauseLeft = 0.0f;  // +0x30
+    float m_pauseLeft;  // +0x30  set by Start
 
     void Start() override;          // @ 0x822791B8
     void RegisterPorts() override;  // @ 0x82262B98

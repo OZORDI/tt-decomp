@@ -515,8 +515,8 @@ public:
 // vtable @ 0x82054CA4
 class cmDevArg : public cmBoolSource {
 public:
-    const char* m_pName = nullptr;                          // +0x0C
-    uint32_t    m_reservedAfterName = 0;                    // +0x10  never read, purpose unknown
+    const char* m_pName;                                    // +0x0C  only set for the operators of a compiled bank
+    uint32_t    m_reservedAfterName;                        // +0x10  neither set nor read, purpose unknown
 
     void EvaluateBool(bool* pOut) override;                 // @ 0x8227ACE8
 };
