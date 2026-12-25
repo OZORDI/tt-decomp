@@ -17,6 +17,7 @@
 #include "rage/debug_log.h"
 #include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -203,10 +204,9 @@ vec3 pcrSwingBlend::GetMotion(float fromPhase, float toPhase) const {
             WarnNoMover(clip);
             return result;
         }
-        float* out = &result.x;
-        for (int i = 0; i < 4; i++) {
-            out[i] = (motion.m_translation[i] - out[i]) * weight + out[i];
-        }
+        const float* const next = motion.m_translation;
+        const vec3 change = {next[0] - result.x, next[1] - result.y, next[2] - result.z, next[3] - result.w};
+        result = rage::AddScaled(result, change, weight);
     }
     return result;
 }

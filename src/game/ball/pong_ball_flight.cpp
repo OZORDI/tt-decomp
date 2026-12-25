@@ -20,6 +20,7 @@
 #include "game/match/event_targets.hpp"
 #include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -57,9 +58,6 @@ const pongBallInstance* Ball() {
     return *g_gameBallStatePtr;
 }
 
-vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
-    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a.w + b.w * scale };
-}
 vec3 Scaled(const vec3& v, float scale) {
     return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
 }
@@ -93,8 +91,8 @@ void CheckNet(pongShotFlight* flight, const vec3& now, const vec3& before, float
 /** Moves the ball by one step and returns its acceleration. */
 vec3 Step(const pongShot* shot, vec3* position, vec3* velocity, const vec3* spin, float time) {
     const vec3 acceleration = shot->GetAcceleration(velocity, spin);
-    *velocity = AddScaled(*velocity, acceleration, time);
-    *position = AddScaled(*position, *velocity, time);
+    *velocity = rage::AddScaled(*velocity, acceleration, time);
+    *position = rage::AddScaled(*position, *velocity, time);
     return acceleration;
 }
 
@@ -178,10 +176,10 @@ vec3 pongShot::GetAcceleration(const vec3* velocity, const vec3* spin) const {
     if (speedSquared > kTinyNumber) {
         const float drag =  // @ 0x825C75FC, 0x825C8078
             m_hit.m_swingType == pongBallHitData::SWING_ITZ_FULL ? 0.011f : 0.01f;
-        result = AddScaled(result, *velocity, -(sqrtf(speedSquared) * drag));
+        result = rage::SubtractScaled(result, *velocity, sqrtf(speedSquared) * drag);
     }
     const float gravityFactor = archetype->GetGravityFactor();
-    return AddScaled(result, *reinterpret_cast<const vec3*>(g_gravity), gravityFactor);
+    return rage::AddScaled(result, *reinterpret_cast<const vec3*>(g_gravity), gravityFactor);
 }
 
 /**
@@ -201,21 +199,21 @@ void pongShot::Bounce(const vec3* normal, vec3* position, vec3* velocity, vec3* 
     const float approach = -rage::DotProduct3(contact, *normal);
     if (approach > 0.0f) {
         const vec3  into        = Scaled(*normal, -approach);
-        const vec3  sliding     = AddScaled(contact, into, -1.0f);
+        const vec3  sliding     = rage::AddScaled(contact, into, -1.0f);
         const float slideSquared = rage::DotProduct3(sliding, sliding);
         const float limit       = approach * friction * (approach * friction);
         impulse = Scaled(into, -(restitution + 1.0f));
         if (slideSquared * 0.16f <= limit && limit > kTinyNumber) {
-            impulse = AddScaled(impulse, sliding, -((restitution + 1.0f) * 0.4f));  // @ 0x825C9A40
+            impulse = rage::SubtractScaled(impulse, sliding, (restitution + 1.0f) * 0.4f);  // @ 0x825C9A40
         } else {
             const float inverse = slideSquared == 0.0f ? 0.0f : 1.0f / sqrtf(slideSquared);
-            impulse = AddScaled(impulse, sliding, inverse * approach * friction * -2.0f);
+            impulse = rage::AddScaled(impulse, sliding, inverse * approach * friction * -2.0f);
         }
         spinChange = rage::CrossProduct(Scaled(*normal, -(1.5f / radius)), impulse);  // @ 0x825C9C8C
     }
-    *velocity = AddScaled(*velocity, impulse, 1.0f);
-    *spin     = AddScaled(*spin, spinChange, 1.0f);
-    *position = AddScaled(*position, *normal, 0.002f);
+    *velocity = rage::AddScaled(*velocity, impulse, 1.0f);
+    *spin     = rage::AddScaled(*spin, spinChange, 1.0f);
+    *position = rage::AddScaled(*position, *normal, 0.002f);
 }
 
 /** CheckNet, for a flight that may be missing. phBoundCapsule_4010_2h @ 0x82284010 | size: 0x68 */
@@ -285,7 +283,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
     }
     // Back to the moment when the ball touched the table.
     const float late = moving.y < -1e-6f ? (position.y - restHeight) / moving.y : 0.0f;
-    position = AddScaled(position, moving, -late);
+    position = rage::SubtractScaled(position, moving, late);
     if (!isServe) {
         *outEnd = position;
         return;
@@ -298,7 +296,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
                               && std::fabs(position.z) <= now->m_extentZ * 0.5f - kSmallMargin
                               && std::fabs(position.x) <= now->m_extentX * 0.5f - kSmallMargin;
     }
-    moving = AddScaled(moving, acceleration, -late);
+    moving = rage::SubtractScaled(moving, acceleration, late);
     const rage::phMaterial* const material = rage::phInst_GetBound(Ball())->GetMaterial(0);
     alignas(16) static const vec3 kUp = { 0.0f, 1.0f, 0.0f, 0.0f };  // @ 0x825CB7A0
     Bounce(&kUp, &position, &moving, &turning, radius,
@@ -315,7 +313,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
             flight->m_peakHeight = flight->m_peakHeight - position.y >= 0.0f ? flight->m_peakHeight : position.y;
         }
     }
-    *outEnd = AddScaled(position, moving, -((position.y - restHeight) / moving.y));
+    *outEnd = rage::SubtractScaled(position, moving, (position.y - restHeight) / moving.y);
 }
 
 // ── Velocity for a target ───────────────────────────────────────────────────

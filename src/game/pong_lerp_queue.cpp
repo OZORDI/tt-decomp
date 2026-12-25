@@ -11,6 +11,7 @@
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
@@ -352,10 +353,10 @@ void replayBallSample_Interpolate(replayBallSample* result, float t, const repla
     const vec3 from = start->m_position, to = end->m_position;
     result->m_time    = Mix(start->m_time, end->m_time, t);
     result->m_position = {
-        from.x + (to.x - from.x) * t,
-        from.y + (to.y - from.y) * t,
-        from.z + (to.z - from.z) * t,
-        from.w + (to.w - from.w) * t,
+        from.x + rage::RoundedProduct(to.x - from.x, t),
+        from.y + rage::RoundedProduct(to.y - from.y, t),
+        from.z + rage::RoundedProduct(to.z - from.z, t),
+        from.w + rage::RoundedProduct(to.w - from.w, t),
     };
     result->m_angularVelocity = end->m_angularVelocity;
 
@@ -413,8 +414,7 @@ void replayBallSample_InterpolateWithBounce(replayBallSample* result, float t, c
         result->m_angularVelocity = combine(start->m_angularVelocity, end->m_angularVelocity, mix);
     }
     result->m_position = combine(start->m_position, speed, [=](float position, float v) {
-        const float step = v * elapsed;
-        return step + position;
+        return rage::RoundedProduct(v, elapsed) + position;
     });
 }
 

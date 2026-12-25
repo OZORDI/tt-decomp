@@ -11,6 +11,7 @@
 #include "anim_library.hpp"
 #include "game/data/xml_enum_types.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <new>
 
@@ -76,10 +77,7 @@ void pcrServeData::RegisterFields() {
 vec3 pcrServeData::GetBallContactPosition(int32_t blend) const {
     const pcrSwingBlend* mixture = m_blends[blend];
     const float distance = BallRadius() + kRacketThickness;
-    const vec3& point  = mixture->m_contactPoint;
-    const vec3& normal = mixture->m_contactNormal;
-    return {__builtin_fmaf(normal.x, distance, point.x), __builtin_fmaf(normal.y, distance, point.y),
-            __builtin_fmaf(normal.z, distance, point.z), __builtin_fmaf(normal.w, distance, point.w)};
+    return rage::AddScaled(mixture->m_contactPoint, mixture->m_contactNormal, distance);
 }
 
 // ── pcrServeBlender ─────────────────────────────────────────────────────────

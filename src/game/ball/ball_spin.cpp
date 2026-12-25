@@ -25,6 +25,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/dat_parser.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
@@ -82,7 +83,8 @@ phMat44* AsMatrix(vec3* rows) {
 
 /** origin + direction * distance */
 vec3 PointOn(const vec3& origin, const vec3& direction, float distance) {
-    return {direction.x * distance + origin.x, direction.y * distance + origin.y, direction.z * distance + origin.z, 0.0f};
+    return {rage::RoundedProduct(direction.x, distance) + origin.x, rage::RoundedProduct(direction.y, distance) + origin.y,
+            rage::RoundedProduct(direction.z, distance) + origin.z, 0.0f};
 }
 
 /** Turns the axes of a matrix around a direction. */
@@ -426,9 +428,9 @@ void fxBallSpinTex::DrawArc(const phMat44* matrix, const vec3* axis, const float
         Matrix_FromAxisAngle(&rotation, &axis->x, place * 1.75f);    // @ 0x825C9D60
         const vec3& middle = rows[1];
         const phVec4 (&turn)[4] = rotation.row;
-        const vec3 direction = {middle.x * turn[0].x + middle.y * turn[1].x + middle.z * turn[2].x,
-                                middle.x * turn[0].y + middle.y * turn[1].y + middle.z * turn[2].y,
-                                middle.x * turn[0].z + middle.y * turn[1].z + middle.z * turn[2].z, 0.0f};
+        const vec3 direction = {rage::DotProduct3(middle, vec3{turn[0].x, turn[1].x, turn[2].x}),
+                                rage::DotProduct3(middle, vec3{turn[0].y, turn[1].y, turn[2].y}),
+                                rage::DotProduct3(middle, vec3{turn[0].z, turn[1].z, turn[2].z}), 0.0f};
         const vec3 point = PointOn(rows[3], direction, radius);
         float pointColor[4] = {color[0], color[1], color[2], color[3]};
         if (point.z < m_frameMatrices[g_phFrameCounter][3].z)

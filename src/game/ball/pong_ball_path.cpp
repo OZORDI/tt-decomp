@@ -24,6 +24,7 @@
 #include "rage/math/dot_product.hpp"
 #include "rage/math/normalize.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/sys_param.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/event_targets.hpp"
@@ -74,9 +75,6 @@ pongBallInstance* CastBall() {
     return dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(Ball()));
 }
 
-vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
-    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a.w + b.w * scale };
-}
 vec3 Scaled(const vec3& v, float scale) {
     return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
 }
@@ -156,11 +154,11 @@ void ballPredict_Step(gdBallPredictSample* sample, int32_t queue) {
     float stepTime   = 1.0f / static_cast<float>(static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f));
     float sampleTime = State()->m_sampleTime;
     const bool wasNegative = std::signbit(velocity.z);
-    velocity = AddScaled(velocity, acceleration, stepTime);
+    velocity = rage::AddScaled(velocity, acceleration, stepTime);
     if (std::signbit(velocity.z) != wasNegative)
         velocity.z = 0.0f;
-    alignas(16) vec3 end = AddScaled(sample->m_position, velocity, stepTime);
-    alignas(16) vec3 way = AddScaled(end, sample->m_position, -1.0f);
+    alignas(16) vec3 end = rage::AddScaled(sample->m_position, velocity, stepTime);
+    alignas(16) vec3 way = rage::AddScaled(end, sample->m_position, -1.0f);
 
     const lvlTableTop& top = *static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTableTop;
     void* const tableInst  = GuestPtr<void>(GuestPtr<phDemoObject>(top.m_pObject)->m_pInstance);
@@ -190,14 +188,14 @@ void ballPredict_Step(gdBallPredictSample* sample, int32_t queue) {
     bool isNet   = false;
     if (length > 0.0f) {
         const pongTableDims* const table = TableDims();
-        alignas(16) vec3 start = AddScaled(end, way, -1.0f);
+        alignas(16) vec3 start = rage::AddScaled(end, way, -1.0f);
         const float limit = table->m_extentZ * 0.5f + radius + kFloorMargin;
         if (std::fabs(start.z) < limit || !(std::fabs(end.z) >= limit)) {
             const float surface = table->m_surfaceY;
             const float rest    = radius + surface;
             if (sample->m_isNetHit && way.y < 0.0f && end.y < rest && start.y > surface && start.y < rest + kProbeMargin) {
                 start.y = rest + kProbeMargin;  // the net has pushed the ball into the table
-                way     = AddScaled(end, start, -1.0f);
+                way     = rage::AddScaled(end, start, -1.0f);
                 length  = Length(way);
             }
             if (tableBound->TestMovingSphere(reinterpret_cast<const phVec4*>(&start),
@@ -223,8 +221,8 @@ void ballPredict_Step(gdBallPredictSample* sample, int32_t queue) {
                     if (waySquared > kTinyLength) {  // back to the contact
                         const float part = 1.0f - (kProbeMargin / sqrtf(waySquared) + 1.0f) * (1.0f - hit.m_t);
                         const float back = (1.0f - part) * stepTime;
-                        end      = AddScaled(end, velocity, -back);
-                        velocity = AddScaled(velocity, acceleration, -back);
+                        end      = rage::SubtractScaled(end, velocity, back);
+                        velocity = rage::SubtractScaled(velocity, acceleration, back);
                     }
                     CurrentShot()->Bounce(&hitNormal, &end, &velocity, &spin, radius, friction, restitution);
                     const float used = stepTime - (1.0f - ClampToRange(hit.m_t, 0.0f, 1.0f)) * stepTime;
@@ -292,7 +290,7 @@ void ballPredict_SlowStart(const vec3* paddleVelocity, int32_t /*unused*/) {
             ease = share < 1.0f ? static_cast<float>(sin(share * 1.5707964f)) : 1.0f;
         const gdBallPredictSample& before = ring.At(i - 1);
         gdBallPredictSample&       sample = ring.At(i);
-        const float byPaddle = Length(AddScaled(sample.m_position, before.m_position, -1.0f)) / paddleSpeed;
+        const float byPaddle = Length(rage::AddScaled(sample.m_position, before.m_position, -1.0f)) / paddleSpeed;
         const float time     = sample.m_time;
         sample.m_time = before.m_time + ((time - lastTime - byPaddle) * ease + byPaddle);
         lastTime = time;

@@ -21,6 +21,7 @@
 #include "rage/math/dot_product.hpp"
 #include "rage/math/normalize.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
@@ -282,18 +283,19 @@ bool pongShadowMap::ClipBounds(pongShadowBounds& bounds, const cmMatrix34& camer
                   0.0f);
 
     PointRange range;
+    cmVec4 visiblePoints[kMaxPoints];
     int pointCount = 0;
     for (const int (&face)[4] : s_faces) {
         cmVec4 points[4];
         for (int i = 0; i < 4; ++i) {
             points[i] = corners[face[i]];
         }
-        cmVec4 visiblePoints[kMaxPoints];
         int visibleCount = 0;
         ClipPolygon(4, points, &visibleCount, visiblePoints, planes, pDirection);
         pointCount += visibleCount;
         for (int i = 0; i < visibleCount; ++i) {
-            range.Add(TransformPoint(visiblePoints[i], camera));
+            visiblePoints[i] = TransformPoint(visiblePoints[i], camera);
+            range.Add(visiblePoints[i]);
         }
     }
     if (pointCount == 0) {
@@ -466,7 +468,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
         const cmVec4* const spine = pMatrices[bones[6]].m_aRows;
         cmVec4(*const more)[2] = &lines[kBoneLines];
         more[0][0] = head[3] + neck[1] * 0.12f - spine[2] * 0.1f;
-        more[0][1] = head[3] + neck[1] * 0.06f + spine[2] * 0.08f;
+        more[0][1] = rage::AddScaled(head[3] + neck[1] * 0.06f, spine[2], 0.08f);
         const cmVec4 hips = pelvis[3] + pelvis[2] * 0.07f - pelvis[1] * 0.15f;
         more[1][0] = hips + pelvis[0] * 0.1f;
         more[1][1] = hips - pelvis[0] * 0.1f;
@@ -487,6 +489,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
         const cmMatrix34 cameraCopy = view;
         grcInvert(view, cameraCopy);
 
+        int visibleCount = 0;    // not set in the original, but ClipLine always writes it
         for (const cmVec4 (&line)[2] : lines) {
             if (!isSelfShadow) {
                 range.Add(line[0]);
@@ -496,7 +499,6 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
             }
             const cmVec4 points[2] = {TransformPoint(line[0], view), TransformPoint(line[1], view)};
             cmVec4 visible[kMaxPoints];
-            int visibleCount = 0;
             ClipLine(2, points, &visibleCount, visible, planes, pDirection);
             if (visibleCount == 0) {
                 continue;
@@ -555,7 +557,9 @@ void pongShadowMap::ProjectBounds(const pongShadowBounds& bounds, const pongShad
     for (const cmVec4& corner : corners) {
         const cmVec4 direction = rage::NormalizeAsVectorUnit(corner - light);
         const float distance = -1.0f / direction.y * height;
-        range.Add({std::fmaf(direction.x, distance, light.x), limits.y, std::fmaf(direction.z, distance, light.z), 0.0f});
+        cmVec4 point = rage::AddScaled(light, direction, distance);
+        point.y = limits.y;
+        range.Add(point);
     }
     range.m_max.x = Select(range.m_max.x - limits.x, limits.x, range.m_max.x);
     range.m_max.z = Select(range.m_max.z - limits.z, limits.z, range.m_max.z);
