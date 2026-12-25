@@ -825,6 +825,7 @@ set(LIBRARY_SOURCES
     src/xdk/xact/xact_engine.cpp
     src/xdk/xact/xact_memory_wave_bank.cpp
     src/xdk/xact/xact_notifications.cpp
+    src/xdk/xact/xact_parameter_event.cpp
     src/xdk/xact/xact_play_event.cpp
     src/xdk/xact/xact_rpc_curve.cpp
     src/xdk/xact/xact_settings.cpp

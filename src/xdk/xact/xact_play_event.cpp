@@ -60,6 +60,8 @@ WaveInstance* InstanceOf(PlayEvent* event) {
     return CallSlot<WaveInstance*>(event, kPlayEventGetWaveInstance);
 }
 
+}  // namespace
+
 /** PitchToCents @ 0x82452278 | size: 0x58 — a signed number, but the original gives back the 16 bits without the sign. */
 uint16_t PitchToCents(float pitch) {
     if (pitch >= 2.0f) {
@@ -70,8 +72,6 @@ uint16_t PitchToCents(float pitch) {
     }
     return static_cast<uint16_t>(static_cast<int32_t>(pitch * 1200.0f));
 }
-
-}  // namespace
 
 // ── every event ─────────────────────────────────────────────────────────────
 
