@@ -47,12 +47,12 @@ public:
     rage::audControl3d* m_pCalloutControl;        // +0x08  from the pool of the audio manager
     rage::audControl*   m_apEmoteControls[2];     // +0x0C  one per player
     // Positions are numbers of fans from 1. The numbers of the cues also start at 1.
-    randomOrder         m_calloutPositions;       // +0x14
-    randomOrder         m_boredomPositions;       // +0x28
-    randomOrder         m_boredomCues;            // +0x3C
-    randomOrder         m_hecklePositions;        // +0x50
-    randomOrder         m_heckleCues;             // +0x64
-    randomOrder         m_fanDirections;          // +0x78  numbers from 0
+    aRandomizer         m_calloutPositions;       // +0x14
+    aRandomizer         m_boredomPositions;       // +0x28
+    aRandomizer         m_boredomCues;            // +0x3C
+    aRandomizer         m_hecklePositions;        // +0x50
+    aRandomizer         m_heckleCues;             // +0x64
+    aRandomizer         m_fanDirections;          // +0x78  numbers from 0
     bool                m_isBoredomCallout;       // +0x8C  the last callout was one out of boredom
     int32_t             m_lastBoredomPosition;    // +0x90
     Fan*                m_pFans;                  // +0x94

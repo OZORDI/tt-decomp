@@ -37,7 +37,7 @@ constexpr parMemberStructData parStructMember(const char* name, int flags = 0) {
 
 /** Gives an atArray its elements. */
 template <class T> void parResizeArray(void* array, uint32_t count) {
-    static_cast<atArray<T>*>(array)->Resize(static_cast<uint16_t>(count));
+    static_cast<atArray<T>*>(array)->Resize(count);
 }
 
 /** An atArray. */

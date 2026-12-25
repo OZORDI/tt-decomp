@@ -14,8 +14,6 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
 
-namespace pongnet {
-
 namespace {
 
 constexpr int32_t BitOf(netGamerValue value) { return static_cast<int32_t>(value >> 16); }
@@ -273,5 +271,3 @@ bool IsMatchSessionMember(Gamer* gamer) {
     const rage::snSession* const session = GetSession(0);
     return session != nullptr && session->GetOnlineSession().IsMember(gamer->GetId());
 }
-
-} // namespace pongnet

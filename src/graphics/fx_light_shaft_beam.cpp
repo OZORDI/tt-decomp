@@ -107,8 +107,17 @@ void RotateAxes(cmMatrix34& matrix, const cmMatrix34& rotation) {
     }
 }
 
+/** One lane of a transformed point. The vector unit of the console rounds only the sum, so the products stay doubles. */
+float TransformLane(const cmVec4& point, float x, float y, float z, float offset) {
+    return static_cast<float>(static_cast<double>(point.x) * x + static_cast<double>(point.y) * y +
+                              static_cast<double>(point.z) * z + offset);
+}
+
 cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
-    return matrix.m_aRows[0] * point.x + matrix.m_aRows[1] * point.y + matrix.m_aRows[2] * point.z + matrix.m_aRows[3];
+    const cmVec4* const rows = matrix.m_aRows;
+    return {TransformLane(point, rows[0].x, rows[1].x, rows[2].x, rows[3].x),
+            TransformLane(point, rows[0].y, rows[1].y, rows[2].y, rows[3].y),
+            TransformLane(point, rows[0].z, rows[1].z, rows[2].z, rows[3].z)};
 }
 
 /** Matrix of something at `position` whose -z axis points along `direction`. */

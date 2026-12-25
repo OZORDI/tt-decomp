@@ -10,7 +10,7 @@ class hudTrainingPopUp;
 class pongTrainingUIState;
 
 /** [vtable @ 0x8205E6D4, message sink 0x8205E73C] 0x24 bytes */
-class pongTrainingUIContext : public pongContextBase, public pongMessageSink {
+class pongTrainingUIContext : public pongContextBase, public msgMsgSink {
 public:
     explicit pongTrainingUIContext(pongTrainingUIState* state) : m_pState(state) {}     // expanded inline
     ~pongTrainingUIContext() override;              // [0]  @ 0x82307080; second base @ 0x823078A0

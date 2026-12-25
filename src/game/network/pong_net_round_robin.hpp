@@ -13,8 +13,6 @@
 
 class Gamer;
 
-namespace pongnet {
-
 /**
  * PongNetRoundRobinCoordinator — vtable @ 0x8206D56C, 0x70 bytes
  * A tournament of four to eight players, who are all in the first session. Several
@@ -68,6 +66,7 @@ private:
     void StartRound();
     void AnnounceWinner();
     bool CanWriteStats() const;
+    bool CanWriteQuitterStats() const;
 
     /** Waits for an answer of players of the first session. @ 0x823A3940 */
     void UpdateInternalRequest(uint32_t now);
@@ -101,5 +100,3 @@ private:
     int32_t            m_nextMatch = -1;                       // +0x68
     bool               m_isFinalized = false;                  // +0x6C
 };
-
-} // namespace pongnet

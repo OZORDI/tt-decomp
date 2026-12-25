@@ -394,7 +394,7 @@ uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 void*    g_ballTuning = NULL;     // @ 0x8271A300  gdBallFudgeMgr
 void* g_pMatchHud = NULL;         // @ 0x82606610
 float g_spinTilt = 0.0f;          // @ 0x82606498
-float g_unk825C8104 = -3.40282347e+38f;  // @ 0x825C8104
+float g_reservedLowestValue = -3.40282347e+38f;  // @ 0x825C8104  set again by pongPlayer_Reset, never read
 uint8_t g_isServeMeterRunning = 0;  // @ 0x8260642F
 int32_t g_postHitVelocityCalls = 0;  // @ 0x82606580
 int32_t g_flashLockCount = 0;     // @ 0x8271A834
@@ -420,7 +420,7 @@ int32_t g_mouseY = 0;                                       // @ 0x825F3138
 // phContactGroups* of the simulator that is current; null without one.
 void* g_phContactGroupsPtr = NULL;  // @ 0x825F5BD4
 
-uint8_t g_unk8260656C = 0;                                     // @ 0x8260656C  set by phDemoWorld::InitPhysics
+uint8_t g_isPhysicsInitialized = 0;                            // @ 0x8260656C  set by phDemoWorld::InitPhysics; no reader found
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8

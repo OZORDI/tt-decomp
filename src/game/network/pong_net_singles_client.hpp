@@ -80,11 +80,11 @@ public:
     static bool IsConnected(SinglesNetworkClient* client, int connection);
 
     alignas(16) int32_t           m_connection = kNoConnection;   // +0x03E0  to the other player
-    pongnet::NetSpectators<4>     m_spectators;                // +0x03E4
+    NetSpectators<4>     m_spectators;                // +0x03E4
     NetStateSync                  m_stateSync;                 // +0x0408
     NetDataQuery                  m_dataQuery;                 // +0x0450
-    alignas(16) pongnet::NetDataRequestQueue  m_dataRequests;  // +0x0690
-    alignas(16) pongnet::NetSpectatorSyncList m_spectatorSyncs;   // +0x0D60
+    alignas(16) NetDataRequestQueue  m_dataRequests;  // +0x0690
+    alignas(16) NetSpectatorSyncList m_spectatorSyncs;   // +0x0D60
     netDataBlock                  m_playerPositions;           // +0x0E10  see StorePlayerPositions
     bool                          m_isLoadingQueried = false;  // +0x100E
     bool                          m_isLoadingQuerySent = false;   // +0x100F  an answer is missing
@@ -136,7 +136,7 @@ private:
     bool OnMatchEvent(const pongGameEvent& event);
     void SendBallHit(const pongGameEvent& event);
     void SendReplayEmote(const pongGameEvent& event);
-    void SendReplayScore(const ReplayEmoteMessage& emote);     // inlined in the original
+    void SendReplayScore(int8_t emotePlayer, bool isEmoteChosen, bool isReplayChosen);  // inlined in the original
     void EndRallyLater();
     /** Events that only spectators need. True if it is one of them. @ 0x82396828 */
     bool OnSpectatorEvent(const pongGameEvent& event);
@@ -182,15 +182,11 @@ private:
     static void GetConnection(SinglesNetworkClient* client, int32_t* connection);   // @ 0x823966A0
 };
 
-namespace pongnet {
-
 /** Number of the player that an index of the player manager stands for, see FindPlayer. */
 uint8_t NetworkIndex(int playerIndex);
 
 /** Removes the first message of its type that waits in the clock, after using it if asked to. */
 void RemovePendingReadyToServe(NetTimedMessageSortedQueue* clock, bool use);   // @ 0x823999F8
-
-} // namespace pongnet
 
 template <class Message>
 void SinglesNetworkClient::SendToPeer(Message& message, int flags) {
@@ -200,7 +196,7 @@ void SinglesNetworkClient::SendToPeer(Message& message, int flags) {
 template <class Message>
 void SinglesNetworkClient::SendToSpectators(Message& message, int flags) {
     for (int i = 0; i < m_spectators.m_count; ++i) {
-        const int connection = pongnet::GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
+        const int connection = GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
         if (m_spectators.IsReady(connection)) {
             Send(connection, message, flags);
         }

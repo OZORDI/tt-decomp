@@ -113,7 +113,7 @@ cmBlockBank::~cmBlockBank() {
         delete pEntry;
     }
     m_blocks.Reset();
-    m_unk10 = 0;
+    m_reservedAfterBlocks = 0;
 }
 
 /** cmBlockBank::Begin @ 0x822776C8 | size: 0x5C */

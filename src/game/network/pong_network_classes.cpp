@@ -18,14 +18,13 @@
 #include "game/match/pong_context.hpp"
 #include "rage/time_manager.hpp"
 
-using pongnet::GetConnections;
 using rage::netBitBuffer;
 
 
 namespace {
 
-constexpr int kTimeMessageFlags = pongnet::kSendNow;
-constexpr int kStateSyncFlags = pongnet::kSendReliable | pongnet::kSendNow;
+constexpr int kTimeMessageFlags = kSendImmediately;
+constexpr int kStateSyncFlags = kSendReliable | kSendImmediately;
 
 /** Seconds in one direction from two round trip times in milliseconds. */
 float OneWaySeconds(uint32_t ownPing, uint32_t otherPing) {
@@ -34,7 +33,7 @@ float OneWaySeconds(uint32_t ownPing, uint32_t otherPing) {
 
 /** Own frame rate divided by that of the game, limited to 0..1. */
 float GetFrameRatio() {
-    const float ratio = pongnet::GetMainClock()->m_pUnsleptFrameTime->m_frameRate / g_timeManager.m_frameRate;
+    const float ratio = GetMainClock()->m_pUnsleptFrameTime->m_frameRate / g_timeManager.m_frameRate;
     if (!(ratio >= 0.0f)) {
         return 0.0f;
     }
@@ -43,7 +42,7 @@ float GetFrameRatio() {
 
 /** Time of the main clock, to be sent back by the receiver. */
 netClockTime GetRequestTime() {
-    const float now = pongnet::GetMainClock()->GetTime();
+    const float now = GetMainClock()->GetTime();
     const auto seconds = static_cast<int32_t>(now);
     return {seconds, now - static_cast<float>(seconds)};
 }
@@ -130,11 +129,10 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
     float waitTime = 0.0f;
     Message_ReadArguments(reinterpret_cast<const pongMessage*>(&event), "iif", &connection,
                           &syncState, &waitTime);
-    if (connection == kNoConnection) {
-        return true;
-    }
-
     if (event.m_id == msgNet::kRequestSyncState) {
+        if (connection == kNoConnection) {
+            return true;
+        }
         StateSyncRequestMessage* message = StateSyncRequestMessage::Allocate();
         message->m_pingMs = GetPing(connection);
         message->m_waitTime = waitTime;
@@ -145,7 +143,9 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
         StateSyncMessage* message = StateSyncMessage::Allocate();
         message->m_waitTime = waitTime;
         message->m_syncState = static_cast<int16_t>(syncState);
-        SendMessage(connection, *message, kStateSyncFlags);
+        if (connection != kNoConnection) {
+            SendMessage(connection, *message, kStateSyncFlags);
+        }
         message->ReturnToPool();
     }
     return true;
@@ -153,7 +153,7 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
 
 /** LogicNetworkClient::OnMessageBase @ 0x8239ABD8 | size: 0x168 */
 int LogicNetworkClient::OnMessageBase(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& buffer) {
-    const int32_t type = buffer.GetHeaderValue14();
+    const int32_t type = buffer.GetMessageType();
     if (type == MatchTimeSyncRequestMessage::s_type.m_id) {
         OnMatchTimeSyncRequest(buffer, connection);
     } else if (type == MatchTimeSyncRequestMessageEx::s_type.m_id) {
@@ -188,15 +188,15 @@ void LogicNetworkClient::RequestMatchTimeSync(int connection) {
         if (connection != kNoConnection) {
             SendMessage(connection, *message, kTimeMessageFlags);
         }
-        pongnet::GetClock()->m_timeSinceSync = 0.0f;
+        GetClock()->m_timeSinceSync = 0.0f;
         message->ReturnToPool();
-    } else if (m_state == kState3) {
+    } else if (m_state == kSpectator) {
         MatchTimeSyncRequestMessage* message = MatchTimeSyncRequestMessage::Allocate();
         message->m_requestTime = GetRequestTime();
         if (connection != kNoConnection) {
             SendMessage(connection, *message, kTimeMessageFlags);
         }
-        pongnet::GetClock()->m_timeSinceSync = 0.0f;
+        GetClock()->m_timeSinceSync = 0.0f;
         message->ReturnToPool();
     }
 }
@@ -206,7 +206,7 @@ static void SendMatchTime(NetworkClient& client, int connection, const netClockT
     MatchTimeSyncMessage* answer = MatchTimeSyncMessage::Allocate();
     answer->m_requestTime = requestTime;
     answer->m_frameRate = GetFrameRatio();
-    answer->m_senderTime = pongnet::GetClock()->GetClockTime();
+    answer->m_senderTime = GetClock()->GetClockTime();
     answer->m_pingMs = ping;
     client.SendMessage(connection, *answer, kTimeMessageFlags);
     answer->ReturnToPool();
@@ -230,7 +230,7 @@ void LogicNetworkClient::OnMatchTimeSyncRequestEx(netBitBuffer& buffer, int conn
     }
     MatchTimeSyncRequestMessageEx* request = MatchTimeSyncRequestMessageEx::Allocate();
     request->Read(buffer);
-    pongnet::NetTimer* mainClock = pongnet::GetMainClock();
+    NetTimer* mainClock = GetMainClock();
     mainClock->m_peer.m_otherFrameRate = request->m_frameRate;
     mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), request->m_pingMs);
     SendMatchTime(*this, connection, request->m_requestTime, GetPing(connection));
@@ -246,7 +246,7 @@ void LogicNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connection) {
     message->Read(buffer);
     message->Print();
 
-    pongnet::NetTimer* mainClock = pongnet::GetMainClock();
+    NetTimer* mainClock = GetMainClock();
     const netClockTime now = mainClock->GetClockTime();
     mainClock->m_peer.m_otherFrameRate = message->m_frameRate;
     mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), message->m_pingMs);
@@ -290,7 +290,7 @@ void LogicNetworkClient::SendForceMatchTimeSync(int connection) {
         return;
     }
     ForceMatchTimeSyncMessage* message = ForceMatchTimeSyncMessage::Allocate();
-    const pongnet::NetMatchTimer* clock = pongnet::GetClock();
+    const NetMatchTimer* clock = GetClock();
     message->m_senderTime = {clock->m_seconds, clock->m_fraction};
     message->m_pingMs = GetPing(connection);
     SendMessage(connection, *message, kTimeMessageFlags);
@@ -306,33 +306,33 @@ void LogicNetworkClient::SetDelayedMatchTime(bool force, const netClockTime& tim
 
 /** LogicNetworkClient::SetMatchTime @ 0x8239B000 | size: 0x30 */
 void LogicNetworkClient::SetMatchTime(bool force, const netClockTime& time) {
-    if (m_state == kClient || m_state == kState3) {
-        pongnet::PongNet::Get()->SyncMatchTimer(pongnet::kMatchClock, force, time);
+    if (m_state == kClient || m_state == kSpectator) {
+        PongNet::Get()->SyncMatchTimer(kMatchClock, force, time);
     }
 }
 
 /** LogicNetworkClient::ResetMatchTime @ 0x8239B080 | size: 0x4C */
 void LogicNetworkClient::ResetMatchTime() {
-    pongnet::GetClock()->Reset();
+    GetClock()->Reset();
     m_roundTripTimes.Reset();
 }
 
 /** LogicNetworkClient::LockMatchTime @ 0x8239AF80 | size: 0x18 */
 void LogicNetworkClient::LockMatchTime() {
-    pongnet::GetClock()->m_isLocked = true;
+    GetClock()->m_isLocked = true;
 }
 
 /** LogicNetworkClient::UnlockMatchTime @ 0x8239AF98 | size: 0x18 */
 void LogicNetworkClient::UnlockMatchTime() {
-    pongnet::GetClock()->m_isLocked = false;
+    GetClock()->m_isLocked = false;
 }
 
 /** LogicNetworkClient::GetFrameMatchTime @ 0x8239AFB0 | size: 0x30 */
 float LogicNetworkClient::GetFrameMatchTime() const {
-    return pongnet::GetFrameTime();
+    return GetFrameTime();
 }
 
 /** LogicNetworkClient::GetMatchTime @ 0x8239AFE0 | size: 0x1C */
 float LogicNetworkClient::GetMatchTime() const {
-    return pongnet::GetClock()->GetTime();
+    return GetClock()->GetTime();
 }

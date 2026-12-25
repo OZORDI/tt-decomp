@@ -17,19 +17,19 @@ struct pgStreamerRequest;
 struct DiskCache {
     bool m_isRunning;           // +0x00
     bool m_isSuspendDisabled;   // +0x01  true: Suspend and Resume do nothing
-    bool m_unk02;               // +0x02
-    bool m_unk03;               // +0x03  the same
+    bool m_reservedAfterSuspendDisabled;    // +0x02  purpose unknown, like the other reserved ones
+    bool m_isSwitchingDisabled; // +0x03  the same; named by its use
     bool m_isPaused;            // +0x04  until Resume is called without a disc read
     bool m_isDiscInUse;         // +0x05  by the streamer
-    uint8_t m_unk06[6];         // +0x06
+    uint8_t m_reservedAfterDiscInUse[6];    // +0x06
     bool m_isEnabled;           // +0x0C
-    uint8_t m_unk0D[0x13];      // +0x0D
+    uint8_t m_reservedAfterEnabled[0x13];   // +0x0D
     uint32_t m_threadId;        // +0x20  0xFFFFFFFF: none
     void* m_threadSemaphore;    // +0x24  held by the thread when it must not stop
-    void* m_unk28;              // +0x28
+    void* m_reservedAfterThreadSemaphore;   // +0x28
     void* m_discSemaphore;      // +0x2C
     void* m_lock;               // +0x30
-    uint8_t m_unk34[0x3C];      // +0x34
+    uint8_t m_reservedAfterLock[0x3C];      // +0x34
     char m_folder[0x80];        // +0x70  size not known
 
     /** Stops the thread while the disc is read. @ 0x822E8058 */

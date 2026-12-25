@@ -42,7 +42,7 @@ void rmcTypeFileParser::RegisterLoader(const char* pSection, const char* pEntity
     if (pFound == nullptr) {
         pFound = &m_sections[m_sectionCount++];
         strcpy(pFound->m_name, name);
-        pFound->m_unk80 = false;
+        pFound->m_isPresenceIgnored = false;
         pFound->m_bIsInFile = false;
     }
     Entity& entity = pFound->m_entities[pFound->m_entityCount++];
@@ -75,7 +75,7 @@ bool rmcTypeFileParser::Parse(rage::fiAsciiTokenizer& tokenizer, bool isInBraces
         int depth = accepts("{") ? 1 : 0;
 
         if (pSection != nullptr) {
-            pSection->m_bIsInFile = !pSection->m_unk80;
+            pSection->m_bIsInFile = !pSection->m_isPresenceIgnored;
             // Without braces a section has one entity.
             bool hasEntity = false;
             while (!isNext("}") && !(depth == 0 && hasEntity) && tokenizer.GetToken(token, sizeof(token)) != 0) {

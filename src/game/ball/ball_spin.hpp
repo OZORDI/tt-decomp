@@ -88,7 +88,7 @@ extern fxBallSpinDataMgr* g_ballSpinLooks;    // @ 0x8271A7F8
 extern grcTexture* g_pBallTrailTexture;       // @ 0x82606694  "ball_trail"
 
 /** [vtables @ 0x8206B3B0, 0x8206B3D0 (+0x10)] */
-class fxBallSpin : public pongRenderable, public pongMessageSink {
+class fxBallSpin : public pongRenderable, public msgMsgSink {
 public:
     fxBallSpin() { Clear(); }
 

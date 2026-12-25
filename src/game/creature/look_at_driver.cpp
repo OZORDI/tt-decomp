@@ -6,6 +6,8 @@
 #include "look_at_driver.hpp"
 
 #include "rage/animation/anim_math.hpp"
+#include "rage/animation/ik_parts.hpp"
+#include "rage/animation/ik_solver.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
@@ -116,13 +118,13 @@ static void RelocateMotion(const rage::ResourceMap& map, LookAtMotion*& motion) 
 /** pongSkelLookAtDriver(map), expanded inline in 0x820C9D98. */
 pongSkelLookAtDriver::pongSkelLookAtDriver(const rage::ResourceMap& map) : m_body(map) {
     RelocateMotion(map, m_motion);
-    rage::Relocate(m_rig, map);
-    rage::Relocate(m_joint, map);
+    rage::Relocate(m_ikSolvers, map);
+    rage::Relocate(m_ikBody, map);
 }
 
 bool pongSkelLookAtDriver::HasAllBones() const {
     AnimBone* const* const bones = m_body.m_bones;
-    return bones[BONE_1] != nullptr && bones[BONE_NECK] != nullptr && bones[BONE_HEAD] != nullptr &&
+    return bones[BONE_BELOW_NECK] != nullptr && bones[BONE_NECK] != nullptr && bones[BONE_HEAD] != nullptr &&
            bones[BONE_EYE_A] != nullptr && bones[BONE_EYE_B] != nullptr;
 }
 
@@ -266,7 +268,7 @@ void LookAtMotion::UpdateState(LookAtTarget* target) {
         case STATE_FOLLOW:
             m_state = STATE_HOLD;
             break;
-        case STATE_UNK2:
+        case STATE_REST_ONCE:
             if (target->m_isNew) {
                 target->m_isNew = false;
             }
@@ -303,7 +305,7 @@ void LookAtHead::UpdateState() {
     } else if (motion == LookAtMotion::STATE_START) {
         m_state = STATE_START;
     } else if (m_state == STATE_START) {
-        m_state = motion == LookAtMotion::STATE_UNK2 ? STATE_REST : STATE_FOLLOW;
+        m_state = motion == LookAtMotion::STATE_REST_ONCE ? STATE_REST : STATE_FOLLOW;
     } else if (m_state == STATE_HOLD && motion == LookAtMotion::STATE_FADING_OUT) {
         m_state = STATE_FADED_OUT;
     }
@@ -390,34 +392,35 @@ void LookAtHead::Update(const LookAtTarget* target) {
         position = neck.row[3] - LimitDirection(neck, direction, room);
     }
 
-    LookAtRig* const rig = m_driver->m_rig;
-    LookAtRigPart& turned = rig->m_parts[1];
-    const float rigWeight = m_driver->m_rigWeight;
-    turned.m_weight = m_driver->GetWeight() * rigWeight;
-    turned.m_target = position;
-    turned.m_flags |= LookAtRigPart::HAS_TARGET;
+    // The solvers are in the order of crIKBodyHumanoid::GetPart. The spine is left alone.
+    rage::crIKSolverSet* const solvers = m_driver->m_ikSolvers;
+    rage::crIKSolverSet::Element& head = solvers->m_elements[1];
+    const float headWeight = m_driver->m_headWeight;
+    head.m_target.m_weight = m_driver->GetWeight() * headWeight;
+    head.m_target.m_position = position;
+    head.m_target.m_flags |= rage::crIKTarget::kHasPosition;
 
-    LookAtRigPart& first = rig->m_parts[0];
-    first.m_weight = 0.0f;
-    first.m_target = position;
-    first.m_flags |= LookAtRigPart::HAS_TARGET;
+    rage::crIKSolverSet::Element& spine = solvers->m_elements[0];
+    spine.m_target.m_weight = 0.0f;
+    spine.m_target.m_position = position;
+    spine.m_target.m_flags |= rage::crIKTarget::kHasPosition;
 
-    LookAtJoint* const joint = m_driver->m_joint;
-    joint->m_unk64 = m_driver->m_jointUnk64;
-    joint->m_unk68 = m_driver->m_jointUnk68;
-    joint->m_unk24 = m_driver->m_jointUnk24;
-    joint->m_unk28 = m_driver->m_jointUnk28;
+    rage::crIKBodyHumanoid* const body = m_driver->m_ikBody;
+    body->m_head.m_reservedAfterHeadBone = m_driver->m_headReserved;
+    body->m_head.m_maxSpeed = m_driver->m_headMaxSpeed;
+    body->m_spine.m_reservedAfterPelvisBone = m_driver->m_spineReserved;
+    body->m_spine.m_maxSpeed = m_driver->m_spineMaxSpeed;
 
-    turned.m_solver->m_hasNewTarget = true;
-    turned.m_solver->m_rotation = {0.0f, 0.0f, 0.0f, 1.0f};  // @ 0x825CB840
-    turned.m_solver->m_offset = {0.0f, 0.055f, 0.0f, 0.0f};  // the fourth lane is not set in the original
-    first.m_solver->m_hasNewTarget = true;
+    head.m_solver->m_hasLimits = true;
+    // The identity at 0x825CB840. The fourth lane of the translation is not set in the original.
+    head.m_solver->m_effector = {{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.055f, 0.0f, 0.0f}};
+    spine.m_solver->m_hasLimits = true;
 
     const float timeStep = g_cm_frameTime;
-    for (int i = 0, count = rig->m_partCount; i < count; ++i) {
-        LookAtRigPart* const part = &rig->m_parts[i];
-        if (part->m_solver != nullptr) {
-            part->m_solver->Solve(rig->m_owner, rig->m_sources->Get(i), part, timeStep);
+    for (int i = 0, count = solvers->m_elements.GetCount(); i < count; ++i) {
+        rage::crIKSolverSet::Element& element = solvers->m_elements[i];
+        if (element.m_solver != nullptr) {
+            element.m_solver->Solve(solvers->m_skeleton, solvers->m_body->GetPart(i), &element.m_target, timeStep);
         }
     }
 }

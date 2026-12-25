@@ -19,10 +19,12 @@ template <class T> void PlaceElement(T& element) {
 template <class T> class atArray {
 public:
     atArray() : m_data(nullptr), m_count(0), m_capacity(0) {}
-    explicit atArray(uint16_t capacity)
-        : m_data(capacity != 0 ? new T[capacity] : nullptr), m_count(0), m_capacity(capacity) {}
-    /** For an array in a loaded resource: only moves the pointer. */
-    template <class ResourceMap> explicit atArray(const ResourceMap& map) {
+    explicit atArray(uint32_t capacity)
+        : m_data(capacity != 0 ? new T[capacity] : nullptr), m_count(0), m_capacity(static_cast<uint16_t>(capacity)) {}
+    /** For an array in a loaded resource: only moves the pointer. A number is always a capacity. */
+    template <class ResourceMap,
+              class = decltype(static_cast<const ResourceMap*>(nullptr)->Fixup(*static_cast<T**>(nullptr)))>
+    explicit atArray(const ResourceMap& map) {
         map.Fixup(m_data);
     }
     /** Also places the elements. The original passes true and does not use it. */
@@ -75,18 +77,21 @@ public:
     /** Adds an element, which the caller fills. There must be room for it. */
     T& Append() { return m_data[m_count++]; }
 
-    /** Gets memory for an array without any. */
-    void Create(uint16_t capacity) {
+    /**
+     * Gets memory for an array without any. As in Resize and the constructor, the memory is for all 32 bits of the
+     * number and the array keeps the lower 16. The signedness is not visible in the original.
+     */
+    void Create(uint32_t capacity) {
         m_data = capacity != 0 ? new T[capacity] : nullptr;
-        m_capacity = capacity;
+        m_capacity = static_cast<uint16_t>(capacity);
     }
 
     /** Sets the number of elements. An array without memory gets it, another one must have room. */
-    void Resize(uint16_t count) {
+    void Resize(uint32_t count) {
         if (m_capacity == 0) {
             Create(count);
         }
-        m_count = count;
+        m_count = static_cast<uint16_t>(count);
     }
 
     void Swap(atArray& other) {

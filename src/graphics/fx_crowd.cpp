@@ -35,7 +35,7 @@ float RandomPart() {
 }
 
 /** 0x8238C070 | size: 0x78 (was game_C070) */
-void RestoreOrder(const rage::ResourceMap& map, randomOrder*& pOrder) {
+void RestoreOrder(const rage::ResourceMap& map, aRandomizer*& pOrder) {
     rage::Relocate(pOrder, map);
     if (pOrder != nullptr) {
         rage::Relocate(pOrder->m_pItems, map);
