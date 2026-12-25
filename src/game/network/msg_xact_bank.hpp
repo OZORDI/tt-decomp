@@ -191,7 +191,7 @@ struct WaveInstance {
     uint8_t                  m_flags;            // +0x18
     GuestPtr<WaveBank>       m_pBank;            // +0x1C
     int32_t                  m_state;            // +0x20
-    GuestPtr<void>           m_pVoice;           // +0x24  object of the audio renderer
+    GuestPtr<struct Voice>   m_pVoice;           // +0x24  see xdk/xact/xact_voice.hpp
     GuestPtr<ScheduledEvent> m_pPlayEvent;       // +0x28
     uint16_t                 m_waveIndex;        // +0x2C
     int32_t                  m_hasEnded;         // +0x30  set by interrupt code after the last packet

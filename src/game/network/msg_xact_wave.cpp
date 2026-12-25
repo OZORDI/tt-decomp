@@ -227,8 +227,7 @@ void WaveBank::UpdateStreaming() {
         return;
     }
     using GetOverlappedResultFn = int32_t (*)(uint32_t, void*, uint32_t*, int32_t);
-    const auto getOverlappedResult = reinterpret_cast<GetOverlappedResultFn>(
-        static_cast<uintptr_t>(m_pEngine->m_pGetOverlappedResult));
+    const auto getOverlappedResult = FunctionFromGuest<GetOverlappedResultFn>(m_pEngine->m_pGetOverlappedResult);
     uint32_t bytesRead = 0;
     if (getOverlappedResult(m_fileHandle, m_overlapped, &bytesRead, 0) != 0) {
         CallSlot(this, kSlotOnFileRead);
