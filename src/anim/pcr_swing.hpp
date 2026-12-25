@@ -17,6 +17,7 @@
 #include "rage/const_string.hpp"
 #include "rage/data/dat_base.hpp"
 
+#include <cstddef>
 #include <cstdint>
 
 struct EmotePath;
@@ -417,6 +418,7 @@ struct SwingBallPath {
     float    m_reservedAfterFlag = 0.0f;  // +0x794  purpose unknown
     float    m_reservedBeforeValues = 2.0f;  // +0x798  purpose unknown
     float    m_reservedValues[4] = {};  // +0x79C  purpose unknown
+    uint8_t  m_paddingAfterValues[4];  // +0x7AC  the samples are aligned to 16 bytes
     gdBallPredictSample m_reservedSamples[3];  // +0x7B0  cleared once; nothing that uses them has been found
 
     SwingBallPath();                                                       // @ 0x820E8830
@@ -424,6 +426,7 @@ struct SwingBallPath {
     /** Finds the samples in a box, or the nearest one; returns their number. @ 0x820E8B50 */
     int FindInBox(const vec3* lower, const vec3* upper, int32_t* outFirst, int32_t* outLast) const;
 };
+static_assert(offsetof(SwingBallPath, m_reservedSamples) == 0x7B0, "SwingBallPath layout");
 
 /** Conditions of XML "ActivationCategory". @ 0x820D45A0 */
 bool pcrActivationCategory_IsActive(int32_t playerIndex, int32_t category);
