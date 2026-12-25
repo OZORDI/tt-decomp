@@ -66,8 +66,8 @@ void crIKSolverBase::Place(crIKSolverBase*& solver) {
         solver = nullptr;
         return;
     }
+    ResourceMap::GetCurrent()->Fixup(solver);
     const ResourceMap& map = *ResourceMap::GetCurrent();
-    map.Fixup(solver);
     switch (solver->m_kind) {
         case kSimpleSpine:
             new (solver) crIKSolverSimpleSpine(map);
