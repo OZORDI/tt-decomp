@@ -100,10 +100,25 @@ private:
 
     template <class Message>
     void SendToAll(Message& message, int flags);               // the other player and the spectators
-    void SendToSpectators(PongNetMessage& message, int flags); // those that have the match data
-    void SendToPeer(PongNetMessage& message, int flags);       // if there is a connection
+    /**
+     * SinglesNetworkClient::SendToSpectators<ServeReadyMessage> @ 0x82397358 | size: 0xB4
+     *
+     * Sends to the spectators that have the match data. The other copies:
+     *   0x82397528  ServeAbortMessage           0x823985B0  SkipReplayMessage
+     *   0x823976F8  PlayerUpdateMessage         0x82398900  InternalMessageRelay
+     *   0x823978D0  PlayerMovementMessage       0x82398AD0  UserRequestReplayMessage
+     *   0x82397AA0  PlayerStopMessage           0x82398DB0  ScoreMessage
+     *   0x82397C70  ServeStartedMessage         0x82399198  ServeUnlockMessage
+     *   0x82397E38  SwingStartedMessage         0x82398000  JunkSwingStartedMessage
+     *   0x823981C8  SignalReadyToServeMessage
+     */
+    template <class Message>
+    void SendToSpectators(Message& message, int flags);
+    template <class Message>
+    void SendToPeer(Message& message, int flags);              // if there is a connection
     /** Sends a message and calls the function when the other machine has it. */
-    void SendWithAcknowledgement(PongNetMessage& message, void* onAcknowledged);
+    template <class Message>
+    void SendWithAcknowledgement(Message& message, void* onAcknowledged);
     void ForgetStreams();                                      // inlined in the original
     void ResetHits();                                          // inlined in the original
 
@@ -176,3 +191,18 @@ uint8_t NetworkIndex(int playerIndex);
 void RemovePendingReadyToServe(NetTimedMessageSortedQueue* clock, bool use);   // @ 0x823999F8
 
 } // namespace pongnet
+
+template <class Message>
+void SinglesNetworkClient::SendToPeer(Message& message, int flags) {
+    Send(m_connection, message, flags);
+}
+
+template <class Message>
+void SinglesNetworkClient::SendToSpectators(Message& message, int flags) {
+    for (int i = 0; i < m_spectators.m_count; ++i) {
+        const int connection = pongnet::GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
+        if (m_spectators.IsReady(connection)) {
+            Send(connection, message, flags);
+        }
+    }
+}
