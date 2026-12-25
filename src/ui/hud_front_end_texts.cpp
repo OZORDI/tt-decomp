@@ -5,13 +5,6 @@
 
 #include "hud_front_end.hpp"
 
-/** Gives a variable of the movie a text of the current language. */
-template <uint32_t kSize>
-void hudFrontEnd::SetText(const char* variable, const char* stringId, char (&buffer)[kSize]) {
-    CopyLocalizedText(stringId, buffer, kSize);
-    GetFlashContext()->SetString(variable, buffer);
-}
-
 /** hudFrontEnd::LoadTexts @ 0x82325C88 | size: 0x348C */
 void hudFrontEnd::LoadTexts() {
     if (GetFlashContext() == nullptr) {

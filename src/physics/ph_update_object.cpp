@@ -25,7 +25,6 @@ extern void* g_pDrawBucketManager;  // @ 0x826064F4
 extern void Matrix_PostMultiply(void* matrix, void* transform);         // matrix = matrix * transform @ 0x820C3AD8
 
 struct pongDrawBucketManager;
-void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
 
 namespace {
 
@@ -130,7 +129,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     m_sortKey = sortKey;
     m_lod = lodLevel;
     const uint32_t bucketMask = drawable->GetBucketMask(lodLevel);
-    pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), this, bucketMask);
+    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(this, bucketMask);
 }
 
 /** phDemoObject::DrawShadow @ 0x8227D898 | size: 0xC8 — draws into the shadow map, enlarged by `scale` */

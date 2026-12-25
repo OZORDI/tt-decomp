@@ -440,8 +440,8 @@ void phVerletCloth_Construct(phVerletCloth* cloth) {
     cloth->m_instBrakeShare = 0.1f;
     cloth->m_compressWeight = 0.25f;
     cloth->m_firstFree = 0;
-    cloth->m_iterations = 15;
-    cloth->m_iterationsPerCollision = 2;
+    cloth->m_nIterations = 15;
+    cloth->m_nIterationsPerCollision = 2;
     cloth->m_iterationsPerSecondEdges = 6;
     // The fourth lanes of the friction vectors stay unset.
     cloth->m_slowFriction.x = cloth->m_slowFriction.y = cloth->m_slowFriction.z = 0.65f;

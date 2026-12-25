@@ -140,9 +140,3 @@ void ClearSerializedFields() {
     g_serializedFields.m_count = 0;
     g_serializedFields.m_capacity = 0;
 }
-
-/** The same function for classes that do not derive from xmlDataNode yet. */
-extern "C" void xmlNodeStruct_Initialize(void* node) {
-    (void)node;
-    ClearSerializedFields();
-}

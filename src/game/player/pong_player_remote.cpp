@@ -235,8 +235,7 @@ void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
         }
     }
     if (present & 0x40) {
-        const bool isStarted = block.Take<bool>();
-        pongSync_SetFlag(&player->m_isServeStarted, &isStarted);
+        player->m_isServeStarted.Set(block.Take<bool>());
     }
     pongPlayer_SetNetDirtyTracking(player, wasTracking);
     block.m_readPosition = -1;
@@ -343,29 +342,29 @@ void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider) 
     rage::phLevel_Current()->UpdateLocation(GetBall(player)->m_levelIndex);
 }
 
-/** pongPlayer_EnterServeMode @ 0x82192668 | size: 0x1B0 */
-void pongPlayer_EnterServeMode(pongPlayer* player) {
-    rage::phCollider* collider = FindActiveBall(player);
+/** pongPlayer::EnterServeMode @ 0x82192668 | size: 0x1B0 */
+void pongPlayer::EnterServeMode() {
+    rage::phCollider* collider = FindActiveBall(this);
     if (collider == nullptr) {
         if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count > 0) {
             gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "pongPlayer::EnterServeMode");
         }
-        collider = ActivateBall(player);
+        collider = ActivateBall(this);
     }
-    const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
-    if ((controlMode == gdGameData::CONTROL_HUMAN && !pongPlayer_IsInAIBattle(player))
+    const int32_t controlMode = MatchSlots()->m_controlModes[m_inputSlotIdx];
+    if ((controlMode == gdGameData::CONTROL_HUMAN && !pongPlayer_IsInAIBattle(this))
             || controlMode == gdGameData::CONTROL_REMOTE) {
-        pongPlayer_PlaceBallInHand(player, collider);
-        pongPlayer_SetPlayMode(player, PLAY_MODE_SERVE);
+        pongPlayer_PlaceBallInHand(this, collider);
+        pongPlayer_SetPlayMode(this, PLAY_MODE_SERVE);
         return;
     }
-    if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player)) {
+    if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(this)) {
         return;
     }
-    if (player->m_pActionState->m_pServePlan->m_timeLeft <= 0.0f && (player->m_playMode == PLAY_MODE_SERVE || player->m_playMode == PLAY_MODE_WAITING)) {
+    if (m_pActionState->m_pServePlan->m_timeLeft <= 0.0f && (m_playMode == PLAY_MODE_SERVE || m_playMode == PLAY_MODE_WAITING)) {
         return;
     }
-    pongPlayer_SetPlayMode(player, PLAY_MODE_SERVE);
+    pongPlayer_SetPlayMode(this, PLAY_MODE_SERVE);
 }
 
 /**

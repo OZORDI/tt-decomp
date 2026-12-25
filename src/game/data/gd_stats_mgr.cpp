@@ -330,7 +330,7 @@ void gdStatsMgr::GetLines(int gamer, int firstLine, hudListLine* lines, int coun
             line.m_columns[column].m_type = item.m_columns[column].m_type;
         }
 
-        if (item.m_group < 0 || item.m_value < 0) {
+        if (item.m_groupIndex < 0 || item.m_itemIndex < 0) {
             for (int column = 0; column < listItemData::kColumns; ++column) {
                 if (item.m_columns[column].m_pText != nullptr) {
                     CopyLocalizedText(item.m_columns[column].m_pText, line.m_columns[column].m_text,
@@ -343,18 +343,18 @@ void gdStatsMgr::GetLines(int gamer, int firstLine, hudListLine* lines, int coun
         // The first column has the name of the value, the last one the value.
         char textName[0x20];
         bool hasValue = true;
-        switch (item.m_group) {
+        switch (item.m_groupIndex) {
         case GROUP_OFFLINE_CPU:         // the names are those of GROUP_OFFLINE_HUMAN
-            snprintf(textName, sizeof(textName), "stat_%d_%d", GROUP_OFFLINE_HUMAN, item.m_value);
+            snprintf(textName, sizeof(textName), "stat_%d_%d", GROUP_OFFLINE_HUMAN, item.m_itemIndex);
             break;
         case GROUP_OFFLINE_CIRCUIT:
             snprintf(textName, sizeof(textName), "stat_%d_%d", GROUP_OFFLINE_CIRCUIT,
-                     item.m_value % gdStatsOfflineCircuit::VALUES_PER_CIRCUIT);
+                     item.m_itemIndex % gdStatsOfflineCircuit::VALUES_PER_CIRCUIT);
             break;
         case GROUP_OFFLINE_CHARACTER:
             if (const char* text = item.m_columns[0].m_pText) {
                 // The heading of a character
-                const int character = GetCharacters(gamer)->GetCharacter(item.m_value);
+                const int character = GetCharacters(gamer)->GetCharacter(item.m_itemIndex);
                 const char* const name = g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_modelNames[0][0];
                 if (g_pUnlockMgr->IsLocked(gamer, kUnlockGroupCharacters, name)) {
                     text = "stxt_label_locked";
@@ -363,17 +363,17 @@ void gdStatsMgr::GetLines(int gamer, int firstLine, hudListLine* lines, int coun
                 hasValue = false;
             } else {
                 snprintf(textName, sizeof(textName), "stat_%d_%d", GROUP_OFFLINE_CHARACTER,
-                         item.m_value % gdStatsOfflineCharacter::VALUES_PER_CHARACTER);
+                         item.m_itemIndex % gdStatsOfflineCharacter::VALUES_PER_CHARACTER);
             }
             break;
         default:
-            snprintf(textName, sizeof(textName), "stat_%d_%d", item.m_group, item.m_value);
+            snprintf(textName, sizeof(textName), "stat_%d_%d", item.m_groupIndex, item.m_itemIndex);
             break;
         }
         CopyLocalizedText(textName, line.m_columns[0].m_text, sizeof(line.m_columns[0].m_text));
         if (hasValue) {
             hudListLine::Column& column = line.m_columns[listItemData::kColumns - 1];
-            m_groups[gamer][item.m_group]->GetText(column.m_text, sizeof(column.m_text), item.m_value);
+            m_groups[gamer][item.m_groupIndex]->GetText(column.m_text, sizeof(column.m_text), item.m_itemIndex);
         }
     }
 }

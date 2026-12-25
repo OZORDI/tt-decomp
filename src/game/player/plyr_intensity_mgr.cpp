@@ -459,7 +459,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     const gdCharIntensityFactors& factors = Factors(this, player);
     const float farDistance = factors.m_farShotDist * factors.m_farShotDist;
     const vec3& position = reinterpret_cast<const vec3&>(ball->GetLastMatrix()->row[3]);
-    if (farDistance <= DotRoundedOnce(position, position))
+    if (farDistance <= rage::DotProduct3(position, position))
         PostEvent(msgIntensity::kFarShot, target);
 
     alignas(16) vec3 across;  // the fourth component is not set
@@ -779,7 +779,7 @@ float WeighIntensities(const plyrIntensityMgr* manager, int32_t player, float po
     const float game = 1.0f / g_maxGameIntensity
                      * ClampToRange(manager->m_gameIntensity[player], 0.0f, g_maxGameIntensity);
     const float match = ClampToRange(manager->m_matchIntensity, 0.0f, g_maxMatchIntensity) / g_maxMatchIntensity;
-    return __builtin_fmaf(point, pointFactor, game * gameFactor) + match * matchFactor;
+    return point * pointFactor + game * gameFactor + match * matchFactor;
 }
 
 }  // namespace

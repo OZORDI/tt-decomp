@@ -1,0 +1,62 @@
+# Converting the files of the game
+
+The program on macOS and iOS does not read the files of the console. Everything is converted once, before the game runs, on the machine of a user who has the files of the game. The scripts here do that. What they write belongs into `converted/`, which git ignores. Never publish it: it is still the game.
+
+## What is needed
+
+- The files of the game in `gamefiles/`: the folders `assets` and `movies`
+- Python 3.11 with numpy and pyelftools, and clang from Xcode
+- `ffmpeg` and `ffprobe` for the movies, as separate programs; nothing of them goes into the game
+- For the shaders: `docs/apple/SHADERS.md`
+
+## How to run
+
+| Command, in the folder of the project | Writes |
+|-|-|
+| `python3 -m tools.assets.convert` | `converted/assets/`: models, levels, tables, Flash movies |
+| `python3 -m tools.assets.movies` | `converted/movies/vN/`: the movies |
+| `python3 -m tools.assets.shader_library` | `converted/shaders/`: one library for each of macOS, iOS and the simulator |
+
+Words behind `convert` and `movies` choose files by a part of their path. `--check` reads each result back and compares it with the original, `--list` only shows what there is. Files that have not changed are left alone. If one file fails, its name is printed, the others go on and the old result stays.
+
+Each result holds the version of its converter, and the archives also hold a digest of the layout of every class in them. The program refuses other ones and says which command to run. After a change to a class that is in the files, build the program and convert again.
+
+## What there is
+
+| Kind | Files | Converted to | State |
+|-|-|-|-|
+| Resource files (`.xeck`) | 278 | the same objects as the host's compiler lays them out, textures without tiles | levels, tables, Flash movies |
+| Effects (`.fxc`) | 119 | Metal libraries; the lists of parameters stay as they are | done |
+| Movies (`.bik`) | 69 | HEVC with lossless sound in QuickTime files | done |
+| Sound banks (`.xwb`, `.xsb`, `.xgs`) | 199 | | missing |
+| Loose textures (`.dds`, `.png`) | 17 | | missing |
+| Models, skeletons, bounds, animations and text | about 1,500 | read as they are, by the game's own code | nothing to do |
+
+Missing among the resource files: 55 characters and 55 of low detail, 76 portraits, 15 ambients, 11 props, 8 crowds. A file whose kind is not known yet is left out of the archive, so that the game says that it is missing.
+
+## The files here
+
+| File | What it does |
+|-|-|
+| `rpf.py` | reads the archives, also those inside others |
+| `types.cpp`, `layout.py` | the classes in the files, and their layouts on the console and on the host out of the debug information of two compilers |
+| `rules.py` | what each pointer leads to, how long the arrays are, and which class an object has; each entry with the address in the original |
+| `resource.py` | walks through a resource file from its first object |
+| `image.py` | writes the same objects for the host |
+| `texture.py` | takes textures out of their tiles |
+| `store.py` | the converted archives: pieces that are equal are stored once |
+| `check.py`, `check_damage.py` | compare a result with the original through the game's own headers; the second one proves that the first finds damage |
+| `check_tiles.py` | compares the order of the tiles with the original's own function |
+| `shader_library.py`, `shaders/` | the shaders |
+| `movies.py` | the movies |
+
+## Lossy steps
+
+Only the picture of the movies: HEVC at quality 85. `movies --check` prints the difference for each file. Everything else keeps its values.
+
+## What the checks cannot prove
+
+- That the headers describe the console's classes rightly. A wrong member of a plain kind would be converted wrongly in the same way on both sides. The `static_assert`s of the headers and the tests of the game's code stand for that.
+- That a rule in `rules.py` has the right length for an array if it is too short: the rest shows up only as bytes that nothing leads to, which `python3 -m tools.assets.resource` lists.
+- That something is drawn rightly. That needs eyes.
+- That a pointer which is null on purpose is never needed. `--check` lists all of them as LEFT OUT.

@@ -16,7 +16,7 @@ using namespace pongGuest;
 namespace {
 
 pongBallHitData* ShotOf(void* header) {
-    return reinterpret_cast<pongBallHitData*>(static_cast<uint8_t*>(header) + 0x30);
+    return &static_cast<pongShot*>(header)->m_hit;
 }
 
 /** Speeds of serves by the kind of swing. */

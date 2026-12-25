@@ -50,13 +50,13 @@ uint32_t XamInputGetState(uint32_t dwUserIndex, uint32_t dwFlags, XINPUT_STATE* 
 }
 
 uint32_t XamInputSetState(uint32_t dwUserIndex, uint32_t dwFlags,
-                          const XINPUT_VIBRATION* pVibration, uint32_t dwUnk6, uint32_t dwUnk7,
-                          uint32_t dwUnk8)
+                          const XINPUT_VIBRATION* pVibration, uint32_t dwReserved1, uint32_t dwReserved2,
+                          uint32_t dwReserved3)
 {
     (void)dwFlags;
-    (void)dwUnk6;
-    (void)dwUnk7;
-    (void)dwUnk8;
+    (void)dwReserved1;
+    (void)dwReserved2;
+    (void)dwReserved3;
 
     if (dwUserIndex >= kUserCount ||
         !hostInput_SetRumble(dwUserIndex, pVibration->wLeftMotorSpeed, pVibration->wRightMotorSpeed)) {

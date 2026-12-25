@@ -97,9 +97,9 @@ bool listItemData::IsType(uint32_t typeId) const {
 
 /** listItemData::AddValues @ 0x82218340 | size: 0x100 */
 void listItemData::AddValues() {
-    RegisterSerializedField(this, "GroupIndex", &m_group, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "ItemIndex", &m_value, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "SubItemIndex", &m_subItem, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "GroupIndex", &m_groupIndex, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "ItemIndex", &m_itemIndex, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "SubItemIndex", &m_subItemIndex, &g_xmlType_Int, 0);
     for (int i = 0; i < kColumns; ++i) {
         char name[0x20];
         snprintf(name, sizeof(name), "Text%d", i);

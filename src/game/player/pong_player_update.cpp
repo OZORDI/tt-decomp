@@ -85,7 +85,7 @@ int MessageForPlayer(int firstId, const pongPlayer* player) {
 
 float Distance(const float* a, const float* b) {
     const vec3 way = { a[0] - b[0], a[1] - b[1], a[2] - b[2], 0.0f };
-    return rage::RefinedLength(DotRoundedOnce(way, way));
+    return rage::RefinedLength(rage::DotProduct3(way, way));
 }
 
 }  // namespace
@@ -153,7 +153,7 @@ void pongPlayer::Update2() {
         return;
     }
     if (m_isSwingPending)
-        pongPlayer_StartSwing(this);
+        StartSwing();
     m_creature->UpdateMesh();
     pongPlayer_SendMovement(this);
     pongPlayer_UpdateAttachments(this);
@@ -240,7 +240,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
     if (player->m_playMode == PLAY_MODE_WAITING) {
         const pcrServeBlender* const serve = creature->m_blender->m_serveBlender;
         const int32_t contactFrame = serve->m_serve->m_contactFrame;
-        const float hitTime = __builtin_fmaf(static_cast<float>(contactFrame), kSecondsPerClipFrame, serve->m_startTime);
+        const float hitTime = static_cast<float>(contactFrame) * kSecondsPerClipFrame + serve->m_startTime;
         if (hitTime <= now)
             PostGameMessage(MessageForPlayer(3, player), 0xC0, 0, nullptr);
     }
@@ -294,7 +294,7 @@ void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive) {
 
     if (player->m_isIntensityRising) {
         if (player->m_intensity < target) {
-            player->m_intensity = __builtin_fmaf(rate, kStep, player->m_intensity);
+            player->m_intensity += rate * kStep;
             player->m_intensityGhost = player->m_intensity;
         } else {
             player->m_intensity = target;
@@ -306,7 +306,7 @@ void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive) {
     }
     if (player->m_isIntensityFalling) {
         if (player->m_intensity > target) {
-            player->m_intensity = -__builtin_fmaf(rate, kStep, -player->m_intensity);
+            player->m_intensity -= rate * kStep;
             player->m_intensityGhost = player->m_intensity;
         } else {
             player->m_intensity = target;
@@ -318,13 +318,13 @@ void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive) {
     }
     if (target > player->m_settledIntensity) {
         if (player->m_intensity < player->m_intensityGhost) {
-            player->m_intensity = __builtin_fmaf(rate, kStep, player->m_intensity);
+            player->m_intensity += rate * kStep;
         } else {
             player->m_intensity = player->m_intensityGhost;
             player->m_settledIntensity = player->m_intensityGhost;
         }
     } else if (player->m_intensityGhost > player->m_intensity) {
-        player->m_intensityGhost = -__builtin_fmaf(rate, kStep, -player->m_intensityGhost);
+        player->m_intensityGhost -= rate * kStep;
     } else {
         player->m_intensityGhost = player->m_intensity;
         player->m_settledIntensity = player->m_intensity;
@@ -469,18 +469,18 @@ void pongPlayer_UpdateOnFire(pongPlayer* player) {
     const float target = g_pGameData->m_onFire[player->m_inputSlotIdx][2].m_isSet ? 1.0f : 0.0f;
     float value = player->m_onFireAmount;
     if (value < target) {
-        value = __builtin_fmaf(g_timeManager.m_realFrameTime, 10.0f, value);
+        value += g_timeManager.m_realFrameTime * 10.0f;
         if (value > target)
             value = target;
     } else if (value > target) {
-        value = -__builtin_fmaf(g_timeManager.m_realFrameTime, 10.0f, -value);
+        value -= g_timeManager.m_realFrameTime * 10.0f;
         if (value < target)
             value = target;
     }
     player->m_onFireAmount = ClampToRange(value, 0.0f, 1.0f);
 
     const int lightGroup =
-        pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHARACTER : gdLevelData::LIGHTS_NEAR_CHARACTER;
+        pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHAR : gdLevelData::LIGHTS_NEAR_CHAR;
     const int32_t level =
         GameShell()->m_bClearColor ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
     g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_onFireAmount);

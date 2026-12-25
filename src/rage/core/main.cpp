@@ -308,28 +308,24 @@ int rage_main_stub(void* argumentCountWord, void* argumentsPointer) {
     sysParam::Parse(argumentCount, arguments);
 
     sysMemAllocator* const heap = rage_GetThreadAllocator();
-    if (heap != nullptr) {
-        if (s_breakOnAllocOption.IsSet()) {
-            int allocId;
-            s_breakOnAllocOption.Get(allocId);
-            heap->vtable->SetBreakAllocId(heap, static_cast<uint32_t>(allocId));
-        }
-        heap->vtable->BeginLayer(heap);
-        if (s_logMemoryOption.IsSet()) {
-            heap->vtable->BeginLogging(heap, GetPath(s_logMemoryOption, "c:/logmemory.csv"),
-                                       s_logAllocStackOption.IsSet());
-        }
+    if (s_breakOnAllocOption.IsSet()) {
+        int allocId;
+        s_breakOnAllocOption.Get(allocId);
+        heap->vtable->SetBreakAllocId(heap, static_cast<uint32_t>(allocId));
+    }
+    heap->vtable->BeginLayer(heap);
+    if (s_logMemoryOption.IsSet()) {
+        heap->vtable->BeginLogging(heap, GetPath(s_logMemoryOption, "c:/logmemory.csv"),
+                                   s_logAllocStackOption.IsSet());
     }
 
     const int result = RunGame();
 
-    if (heap != nullptr) {
-        if (s_logMemoryOption.IsSet()) {
-            heap->vtable->EndLogging(heap);
-        }
-        heap->vtable->EndLayer(heap, "Main()",
-                               s_dumpLeaksOption.IsSet() ? GetPath(s_dumpLeaksOption, "c:/leaks.txt") : nullptr);
+    if (s_logMemoryOption.IsSet()) {
+        heap->vtable->EndLogging(heap);
     }
+    heap->vtable->EndLayer(heap, "Main()",
+                           s_dumpLeaksOption.IsSet() ? GetPath(s_dumpLeaksOption, "c:/leaks.txt") : nullptr);
 
     if (--s_mainDepth == 0) {
         xWSACleanup();

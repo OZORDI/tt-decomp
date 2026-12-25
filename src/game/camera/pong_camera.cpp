@@ -315,7 +315,7 @@ void pongCameraMgr::ApplyShot(const camShot* pShot) {
     }
     m_focusTarget = pCamera->m_dofTrackingType;
     pEffects->m_depthOfField.f[0] =
-        m_focusTarget != DOF_TRACK_NONE ? GetFocusDistance() : pCamera->m_dofFocalPlaneDistance;
+        m_focusTarget != DOF_TRACK_NONE ? GetFocusDistance() : pCamera->m_dofFocalPlaneDist;
     pEffects->m_depthOfField.f[1] = 1000.0f; // @ 0x8202D16C
     pEffects->m_depthOfField.f[2] = pCamera->m_dofFalloffRange;
     pEffects->m_depthOfField.f[3] = pCamera->m_dofBlurMax;

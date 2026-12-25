@@ -37,7 +37,6 @@ extern bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHit
 extern const char* pongNet_GetTimeText(void* self);            // @ 0x82391510  text of the network time
 extern bool SwingPlan_CanHitBall(void* plan);                 // @ 0x820D6AA0
 
-namespace rage { void ReleaseSingleton(void* object); }                         // @ 0x821A9420  rage::xmlNode destructor body
 
 namespace {
 
@@ -117,7 +116,7 @@ gdBallPredictData* gdBallPredictData::CopyFrom(const gdBallPredictData& other) {
     m_hasRest   = other.m_hasRest;
     m_fudgeTime = other.m_fudgeTime;
     m_outcome   = other.m_outcome;
-    reinterpret_cast<pongBallHitData*>(m_hit)->CopyFrom(*reinterpret_cast<const pongBallHitData*>(other.m_hit));
+    m_hit = other.m_hit;
     for (int i = 0; i < kMaxBounces; ++i)
         m_bounces[i] = other.m_bounces[i];
     m_bounceCount     = other.m_bounceCount;
@@ -132,15 +131,12 @@ gdBallPredictData::gdBallPredictData() {
     m_initialVelocity.x = m_initialVelocity.y = m_initialVelocity.z = 0.0f;
     m_fudgeTime = -1.0f;
     m_hasRest = 0;
-    reinterpret_cast<pongBallHitData*>(m_hit)->Construct();
     m_bounceCount = 0;
     m_hasBounces = 0;
     m_onSampleExpired = netCallback();
 }
 
-gdBallPredictData::~gdBallPredictData() {
-    rage::ReleaseSingleton(m_hit);
-}
+gdBallPredictData::~gdBallPredictData() = default;
 
 /** gdBallPredictData::Reset @ 0x821D7750 | size: 0xF0. `caller` is only logged. */
 void gdBallPredictData::Reset(const char* caller) {
@@ -644,7 +640,7 @@ void BallFudge_Copy(int32_t from, int32_t to) {
 bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended) {
     gdBallPredictManager* const state = g_pBallPredictManager;
     // The hit that the corrected path was made from.
-    const auto& known = *reinterpret_cast<const netBallHitData*>(Path(1)->m_hit + 0x10);
+    const auto& known = Path(1)->m_hit.SentData();
     if (known.UpdateCount() == hit.UpdateCount() || netBallHitData_IsEqual(&hit, &known)) {
         return false;
     }
@@ -682,7 +678,7 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
 
     const bool isLaunched = reinterpret_cast<pongShot*>(this)->Launch(hitTime, true, false, false);
     BallFudge_Copy(0, 1);
-    ballPredict_Advance(1, true);
+    ballPredict::Advance(1, true);
     if (isBlended) {
         gdBallPredictManager_BlendToTarget(g_pBallPredictManager);
     }
@@ -690,12 +686,12 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
 }
 
 /**
- * SwingPlan::FudgeBall @ 0x820D6B90 | size: 0x18C
+ * SwingPlan::DoBallFudge @ 0x820D6B90 | size: 0x18C
  *
  * Moves the ball so that it touches the racket of this plan: its center comes
  * to lie one radius off the face that is turned to the net.
  */
-void SwingPlan::FudgeBall() {
+void SwingPlan::DoBallFudge() {
     if (!SwingPlan_CanHitBall(this)) {
         rage_DebugLog("DoBallFudge - skipping");
         return;
@@ -722,7 +718,7 @@ void SwingPlan::FudgeBall() {
 
 /** pcrSwingSolver::FudgeBall @ 0x820D95E0 | size: 0x150. Keeps the contact for the replay too. */
 void pcrSwingSolver::FudgeBall() {
-    m_plan.FudgeBall();
+    m_plan.DoBallFudge();
     if (!SwingPlan_CanHitBall(&m_plan))
         return;
     gdReplayMgr* const replay = g_pReplayMgr;

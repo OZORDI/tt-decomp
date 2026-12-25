@@ -107,13 +107,15 @@ int32_t pongBlender::SelectSwing(const uint32_t* swingFlags, float strength, boo
     if (reselect)
         m_swingSelectResult = 1;
 
-    if (IsSwinging() || IsServing()) {
-        rage_DebugLog("Can't start swing because we're already swinging or serving");
-        return m_swingSelectResult = 3;
-    }
-    if (IsJunkSwinging()) {
-        rage_DebugLog("Can't start swing because we're junk swinging");
-        return m_swingSelectResult = 4;
+    if (IsSwinging() || IsServing() || IsJunkSwinging()) {
+        if (IsSwinging() || IsServing()) {
+            rage_DebugLog("Can't start swing because we're already swinging or serving");
+            m_swingSelectResult = 3;
+        } else if (IsJunkSwinging()) {
+            rage_DebugLog("Can't start swing because we're junk swinging");
+            m_swingSelectResult = 4;
+        }
+        return m_swingSelectResult;
     }
 
     if (reselect) {

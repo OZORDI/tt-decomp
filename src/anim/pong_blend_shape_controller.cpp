@@ -42,7 +42,7 @@ const gdBlendTargetName* FindTarget(const xmlNode* targets, int model, int geome
             continue;
         }
         const gdBlendTargetName* const entry = static_cast<const gdBlendTargetName*>(node);
-        if (entry->m_isEnabled && entry->m_modelIndex == model && entry->m_geometryIndex == geometry &&
+        if (entry->m_enable && entry->m_modelIndex == model && entry->m_geometryIndex == geometry &&
             entry->m_targetIndex == target) {
             return entry;
         }
@@ -107,15 +107,15 @@ void pongBlendShapeController::UpdateBlendShape(int playerIndex, AnimSkeleton* s
                     if (!node->IsType(TYPE_BTGT_BONE_NAME)) {
                         continue;
                     }
-                    if (target->m_blendFunction != 0) {
-                        rage_DebugLog(complaint, kBlendFunctionNames[target->m_blendFunction]);
+                    if (target->m_blendFcn != 0) {
+                        rage_DebugLog(complaint, kBlendFunctionNames[target->m_blendFcn]);
                         continue;
                     }
                     const gdBTgtBoneName* const bone = static_cast<const gdBTgtBoneName*>(node);
                     sum += static_cast<float>(bone->m_weight) * CalcBoneValue(bone, skeleton);
                 }
-                if (target->m_blendFunction != 0) {
-                    rage_DebugLog(complaint, kBlendFunctionNames[target->m_blendFunction]);
+                if (target->m_blendFcn != 0) {
+                    rage_DebugLog(complaint, kBlendFunctionNames[target->m_blendFcn]);
                 } else if (target->m_totalWeight > 0) {
                     weights[k] = sum / static_cast<float>(target->m_totalWeight);
                 }
@@ -138,9 +138,9 @@ float pongBlendShapeController::CalcBoneValue(const gdBTgtBoneName* bone, const 
 
     float values[3] = { 0.0f, 0.0f, 0.0f };
     int totalWeight = 0;
-    if (bone->m_interpFunction != 0) {
+    if (bone->m_interpFcn != 0) {
         rage_DebugLog("pongBlendShapeController::CalcBoneValue() - interpolation function '%s' not supported",
-                      kInterpFunctionNames[bone->m_interpFunction]);
+                      kInterpFunctionNames[bone->m_interpFcn]);
     } else {
         for (int axis = 0; axis < 3; ++axis) {
             if (bone->m_radians[axis].m_a != kNoAngleLimit) {
@@ -151,9 +151,9 @@ float pongBlendShapeController::CalcBoneValue(const gdBTgtBoneName* bone, const 
         }
     }
 
-    if (bone->m_averageFunction != 0) {
+    if (bone->m_avgFcn != 0) {
         rage_DebugLog("pongBlendShapeController::CalcBoneValue() - average function '%s' not supported",
-                      kAverageFunctionNames[bone->m_averageFunction]);
+                      kAverageFunctionNames[bone->m_avgFcn]);
         return 0.0f;
     }
     if (totalWeight <= 0) {

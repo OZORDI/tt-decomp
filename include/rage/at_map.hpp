@@ -202,12 +202,18 @@ public:
     /** The map must not have any yet. */
     void AllocateBuckets(uint16_t bucketCount = 11) {
         m_bucketCount = bucketCount;
-        m_buckets = new Entry*[m_bucketCount]();
+        m_buckets = new Entry*[m_bucketCount];
+        for (uint32_t i = 0; i < m_bucketCount; ++i) {  // no check for a failed allocation, as in the original
+            m_buckets[i] = nullptr;
+        }
     }
 
     /** Moves the entries to a new array of buckets. */
     void Rehash(uint16_t bucketCount) {
-        Entry** const buckets = new Entry*[bucketCount]();
+        Entry** const buckets = new Entry*[bucketCount];
+        for (uint32_t i = 0; i < bucketCount; ++i) {
+            buckets[i] = nullptr;
+        }
         for (uint32_t i = 0; i < m_bucketCount; ++i) {
             for (Entry* entry = m_buckets[i]; entry != nullptr;) {
                 Entry* const next = entry->m_next;

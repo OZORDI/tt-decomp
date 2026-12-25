@@ -52,7 +52,13 @@ void cmReporter::SetDefault(const cmNodePort& port) {
     m_value.m_dim = static_cast<uint8_t>(port.GetDim());
 }
 
+}  // namespace rage
+
 // ── Reporters ────────────────────────────────────────────────────────────────────────────────────────────────────────
+//
+// These classes are global in the original.
+
+using namespace rage;
 
 /** cmNoneReporter — the default value, whatever is reported. vtable @ 0x820564FC */
 class cmNoneReporter : public cmReporter {
@@ -140,12 +146,13 @@ class cmMaxReporter : public cmReporter {
 };
 
 /**
- * cmNearestToReporter — the report nearest to a target. vtable @ 0x820565EC, 0x80 bytes
+ * cmTargetReporter — the report nearest to a target, 0x80 bytes. The common part of the next two classes: the original
+ * has it only once too, but both of its classes derive from cmReporter itself.
  *
  * The target is meant to be the default value. Nothing gives m_target a type, though, so it keeps what it had at first:
  * 0 here. The original clears only the first word, y and z of a vector are what the memory held before.
  */
-class cmNearestToReporter : public cmReporter {
+class cmTargetReporter : public cmReporter {
     void Reset() override;                              // @ 0x82274110
     void Report(const cmNodePort& port) override;       // @ 0x82274138
 
@@ -153,8 +160,11 @@ class cmNearestToReporter : public cmReporter {
     bool    m_hasTarget = false;                        // +0x70  not set by the constructor of the original
 };
 
+/** cmNearestToReporter — vtable @ 0x820565EC */
+class cmNearestToReporter : public cmTargetReporter {};
+
 /** cmFurthestFromReporter — vtable @ 0x82056604. Does the same as cmNearestToReporter in the original too. */
-class cmFurthestFromReporter : public cmNearestToReporter {};
+class cmFurthestFromReporter : public cmTargetReporter {};
 
 /** cmSumReporter::Report @ 0x82273C00 | size: 0xB0 */
 void cmSumReporter::Report(const cmNodePort& port) {
@@ -275,14 +285,14 @@ void cmMaxReporter::Report(const cmNodePort& port) {
     }
 }
 
-/** cmNearestToReporter::Reset @ 0x82274110 | size: 0x28 */
-void cmNearestToReporter::Reset() {
+/** cmTargetReporter::Reset @ 0x82274110 | size: 0x28 */
+void cmTargetReporter::Reset() {
     cmReporter::Reset();
     m_hasTarget = false;
 }
 
-/** cmNearestToReporter::Report @ 0x82274138 | size: 0x178 */
-void cmNearestToReporter::Report(const cmNodePort& port) {
+/** cmTargetReporter::Report @ 0x82274138 | size: 0x178 */
+void cmTargetReporter::Report(const cmNodePort& port) {
     if (!m_hasTarget) {
         m_target.SetFromPort(m_default);
         m_hasTarget = true;
@@ -320,6 +330,8 @@ void cmNearestToReporter::Report(const cmNodePort& port) {
             break;
     }
 }
+
+namespace rage {
 
 // ── Construction ─────────────────────────────────────────────────────────────────────────────────────────────────────
 

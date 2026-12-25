@@ -4,6 +4,7 @@
  */
 #include "rage_cm_math.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -326,7 +327,7 @@ void cmLerp::EvaluateVector(cmVec4* pOut) {
     } else {
         const cmVec4 to = m_aPorts[2].GetVector();
         const cmVec4 from = m_aPorts[1].GetVector();
-        *pOut = cmMulAdd(from, to - from, weight);
+        *pOut = AddScaled(from, to - from, weight);
     }
 }
 

@@ -161,8 +161,8 @@ void fxAmbient::AddToBuckets() {
         if (m_pDrawable->IsVisible(matrix, *camera->m_pViewport, lod, &distance) != 0) {
             m_sortKey = distance;
             m_lod     = lod;
-            pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager),
-                                    static_cast<pongRenderable*>(this), m_pDrawable->GetBucketMask(lod));
+            static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+                    static_cast<pongRenderable*>(this), m_pDrawable->GetBucketMask(lod));
         }
     }
     if (m_pNext != nullptr) {

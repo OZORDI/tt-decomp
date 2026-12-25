@@ -39,7 +39,7 @@ struct plrPropMgr : sgNode {
     void Reset() override;                          // [25] @ 0x823D4860
 
     /** Loads the paddle of a character for a player, unless he has it already. @ 0x823D4930 */
-    void LoadPaddle(int slot, int character);
+    void StartLoadPaddle(int slot, int character);
     /** File of the paddle of a character. @ 0x823D48A0 */
     void GetPaddleName(int character, const char** outName) const;
 };
