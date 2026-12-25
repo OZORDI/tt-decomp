@@ -6,6 +6,7 @@
  * of the game, and the build one of host_shaders.metal. A pipeline state combines two shaders with the vertex format, the
  * formats of the targets and the blending; it is made at its first use.
  */
+#include "platform/host_files.h"
 #include "platform/platform.h"
 
 #if TT_PLATFORM_APPLE
@@ -109,6 +110,9 @@ void Load() {
     }
     std::fprintf(stderr, "[host] Nothing will be drawn. Run in the folder of the project: "
                          "python3 -m tools.assets.shader_library\n");
+    if (hostFiles_HasArchives()) {
+        std::_Exit(2);    // the stand-in files have no shaders of the game
+    }
 }
 
 id<MTLFunction> GetFunction(uint32_t number, uint32_t constant) {

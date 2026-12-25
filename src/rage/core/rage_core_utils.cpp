@@ -13,6 +13,7 @@
 #include <string>
 #endif
 
+#include "platform/host_files.h"
 #include "platform/host_heap.h"
 #include "rage/debug_log.h"
 
@@ -72,6 +73,7 @@ extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
 extern "C" int __crt_main_entry(int argc, char** argv);     // @ 0x820C0128, src/crt/entry.c
 
 int main(int argc, char** argv) {
+    argv[0] = const_cast<char*>(hostFiles_GetProgramName(argv[0]));
     return __crt_main_entry(argc, argv);
 }
 

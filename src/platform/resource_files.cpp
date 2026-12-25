@@ -17,6 +17,7 @@
 #include <cstring>
 
 #include "platform/host_address.h"
+#include "platform/host_files.h"
 #include "platform/host_log.h"
 #include "rage/fiStreamBuf.h"
 #include "rage/swf_definitions.hpp"
@@ -214,6 +215,9 @@ bool hostResource_Reload(fiStream* stream, const pgResourceHeader& header) {
 }
 
 void hostResource_ReportMissing(const char* name) {
+    if (!hostFiles_HasArchives()) {
+        return;    // the stand-in files do not have everything
+    }
     std::fprintf(stderr, "[host] the resource file %s is missing: it has not been converted, or its kind is not known yet. Run in the "
                          "folder of the project: python3 -m tools.assets.convert\n", name);
     std::_Exit(2);
