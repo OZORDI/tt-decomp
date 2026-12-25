@@ -19,6 +19,7 @@
 #include "cutscene_internal.hpp"
 #include "rage/at_map.hpp"
 #include "rage/data/xml_field_types.hpp"
+#include "rage/math/random.hpp"
 
 extern void* g_pIntensityMgr;           // @ 0x8271A308
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
@@ -112,7 +113,7 @@ Shot* PickRandomShot(xmlArray<Shot*>& shots, xmlArray<bool>& isUsed, bool noRepe
         }
     }
 
-    int32_t remaining = NextRandom() % totalWeight;
+    int32_t remaining = g_random.GetInt() % totalWeight;
     for (int i = 0; i < shots.m_count; ++i) {
         if (qualifies(i)) {
             remaining -= shots[i]->m_weight;
@@ -514,7 +515,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
         return m_anims[0];
     }
 
-    int32_t remaining = NextRandom() % totalWeight;
+    int32_t remaining = g_random.GetInt() % totalWeight;
     for (int i = 0; i < m_anims.m_count; ++i) {
         if (!qualifies(i)) {
             continue;

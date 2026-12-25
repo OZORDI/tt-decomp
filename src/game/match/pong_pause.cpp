@@ -18,6 +18,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/misc/pong_save_file.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 extern int g_pauseMenuVersion;                  // @ 0x82606510  "PauseMenu" in versions.xml
 extern int32_t g_pausingPlayer;                 // @ 0x825C478C
@@ -118,7 +119,7 @@ void pongPauseContext::Process(const pongMessage* message) {
         return;
     }
     int controller = 0;
-    Message_ReadArguments(message, "i", &controller);
+    message->ReadArguments("i", &controller);
     int32_t& vibration = m_pHud->m_gameSelection[hudPause::OPTION_VIBRATION];
     vibration = g_pOptionsData->m_profiles[controller].m_bVibration;
 

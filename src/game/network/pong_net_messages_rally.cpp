@@ -5,6 +5,7 @@
 #include "anim/pcr_serve_blender.hpp"
 #include "game/player/pong_blender.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/locomotion_controller.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
@@ -110,7 +111,7 @@ void HitDataMessage::Set(uint8_t playerIndex) {
     m_playerIndex = playerIndex;
     m_time = GetClock()->GetTime();
     pongPlayer* player = FindPlayer(m_playerIndex);
-    m_hit = PlayerHitRecord(player).m_hit;
+    m_hit = GetShot(player).m_hit.SentData();
 
     float hitTime = 0.0f;
     pongPlayer_GetHitTime(player, &hitTime);
@@ -141,7 +142,7 @@ bool HitDataMessage::CanUse() const {
     }
 
     pongPlayer* player = FindPlayer(m_playerIndex);
-    const netBallHitData& known = PlayerHitRecord(player).m_hit;
+    const netBallHitData& known = GetShot(player).m_hit.SentData();
     if (known.RallyCount() > m_hit.RallyCount()) {
         rage_DebugLog("rejecting hit data message:\nrally count <message(%d), game(%d)>",
                       m_hit.RallyCount(), known.RallyCount());
@@ -167,14 +168,14 @@ bool HitDataMessage::CanUse() const {
 void HitDataMessage::Use() {
     pongPlayer* player = FindPlayer(m_playerIndex);
     const int playerIndex = PlayerIndex(player);
-    netPlayerHitRecord& record = PlayerHitRecord(player);
-    record.SetHit(m_hit);
+    pongBallHit& shot = GetShot(player);
+    shot.SetHit(m_hit);
 
     if (m_hit.IsFinalized()) {
         if (!m_hit.IsServe()) {
             PostEvent(msgNet::kReceivedSwingFinalized, EventPlayer(playerIndex) | kEventSendNow);
         }
-        record.m_swingState = 2;
+        shot.m_hit.m_swingState = 2;
     } else if (m_hit.UpdateCount() > 0 && !m_hit.IsServe()) {
         PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEventSendNow);
     }
@@ -219,7 +220,7 @@ void HitMessage::Use() {
         const float now = clock->GetTime();
         const float tolerance = GetHitTimeTolerance();
         float hitTime = HitTimingOf(player).m_receivedEstimates.m_average.m_average;
-        if (!PlayerHitRecord(player).m_hit.IsFinalized()) {
+        if (!GetShot(player).m_hit.SentData().IsFinalized()) {
             hitTime += tolerance * 2.0f;
         }
         if (now <= hitTime) {
@@ -273,7 +274,7 @@ void BallHitMessage::Set(uint8_t playerIndex, float time) {
     m_playerIndex = playerIndex;
     m_gameCount = static_cast<uint8_t>(MatchGameCount());
     pongPlayer* player = FindPlayer(playerIndex);
-    m_rallyCount = PlayerHitRecord(player).m_hit.RallyCount();
+    m_rallyCount = GetShot(player).m_hit.SentData().RallyCount();
     m_servesThisGame = static_cast<int16_t>(MatchServesThisGame());
 }
 
@@ -293,7 +294,7 @@ bool BallHitMessage::CanUse() const {
         return false;
     }
     pongPlayer* player = FindPlayer(m_playerIndex);
-    const uint16_t knownRallyCount = PlayerHitRecord(player).m_hit.RallyCount();
+    const uint16_t knownRallyCount = GetShot(player).m_hit.SentData().RallyCount();
     if (knownRallyCount > m_rallyCount) {
         rage_DebugLog("rejecting BallHitMessage:\nrally count <message(%d), game(%d)>",
                       m_rallyCount, knownRallyCount);
@@ -328,19 +329,19 @@ void SpectatorBallHitMessage::Write(Buffer& buffer) {
 void SpectatorBallHitMessage::Set(uint8_t playerIndex, float time) {
     m_time = time;
     m_playerIndex = playerIndex;
-    m_hit = PlayerHitRecord(FindPlayer(playerIndex)).m_hit;
+    m_hit = GetShot(FindPlayer(playerIndex)).m_hit.SentData();
 }
 
 /** SpectatorBallHitMessage::Use @ 0x823B6950 | size: 0x1AC */
 void SpectatorBallHitMessage::Use() {
     pongPlayer* player = FindPlayer(m_playerIndex);
     const int playerIndex = PlayerIndex(player);
-    netPlayerHitRecord& record = PlayerHitRecord(player);
-    record.SetHit(m_hit);
+    pongBallHit& shot = GetShot(player);
+    shot.SetHit(m_hit);
     if (!m_hit.IsServe()) {
         PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEventSendNow);
         PostEvent(msgNet::kReceivedSwingFinalized, EventPlayer(playerIndex) | kEventSendNow);
-        record.m_swingState = 2;
+        shot.m_hit.m_swingState = 2;
     }
 
     const float late = GetClock()->GetTime() - m_time;
@@ -502,7 +503,7 @@ void ServeStartedMessage::Set(uint8_t playerIndex) {
     if (PlayerRemoteFlag(player) == 1) {
         rage_DebugLog("RemotePlayer cannot send ServeStartedMessage");
     }
-    m_hit = PlayerHitRecord(player).m_hit;
+    m_hit = GetShot(player).m_hit.SentData();
     m_time = GetFrameTime();
 
     const float* position = PlayerPosition(player);
@@ -522,7 +523,7 @@ void ServeStartedMessage::Use() {
     if (PlayerRemoteFlag(player) == 0) {
         rage_DebugLog("RemotePlayer cannot send ServeStartedMessage");
     }
-    PlayerHitRecord(player).SetHit(m_hit);
+    GetShot(player).SetHit(m_hit);
 
     GetPlayerState(player)->m_serveBlender->m_blend = m_transformIndex;
 

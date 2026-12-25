@@ -14,9 +14,9 @@
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/network/pong_gamer_settings.hpp"
-#include "game/random_order.hpp"
 #include "graphics/color.hpp"
 #include "hud_internal.hpp"
+#include "rage/math/random.hpp"
 
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
 
@@ -223,7 +223,7 @@ void hudFrontEnd::ResolveRandomCharacter(int player) {
         return;
     }
     do {
-        m_characterEntries[player] = NextRandom() % (m_characters.GetCount() - 1);
+        m_characterEntries[player] = g_random.GetInt() % (m_characters.GetCount() - 1);
     } while (m_characters[m_characterEntries[player]].m_bLocked);
     g_pGameData->CalculateVariation(player, m_characters[m_characterEntries[player]].m_index, 1,
                                  gdGameData::VARIATION_RANDOM);
@@ -235,7 +235,7 @@ void hudFrontEnd::ResolveRandomLevel() {
     const bool isRandom = m_levelEntry >= m_levels.GetCount() - 1;
     if (isRandom) {
         do {
-            m_levelEntry = NextRandom() % (m_levels.GetCount() - 1);
+            m_levelEntry = g_random.GetInt() % (m_levels.GetCount() - 1);
         } while (m_levels[m_levelEntry].m_bLocked);
     }
     g_pGameData->m_level = m_levels[m_levelEntry].m_index;

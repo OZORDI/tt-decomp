@@ -11,6 +11,7 @@
 #include "../../ui/hud.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 extern int g_dialogMenuVersion;             // @ 0x82606514  "DialogMenu" in versions.xml
 extern hudDialog* g_pHudDialog;             // @ 0x82606628
@@ -90,7 +91,7 @@ void pongDialogContext::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgUI::kUserSignedIn:
     case msgUI::kUserSignedOut:
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         if (m_pHud != nullptr && m_pHud->m_page.m_controller == controller) {
             const int type = m_pHud->m_page.m_type;
             close = type == 1 || type == 3 || type == 5 || type == 8;
@@ -102,7 +103,7 @@ void pongDialogContext::Process(const pongMessage* message) {
         break;
 
     case msgUI::kUserSignedOffline:
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         if (m_pHud != nullptr && m_pHud->m_page.m_controller == controller) {
             const int dialogId = m_pHud->m_page.m_dialogId;
             const int type = m_pHud->m_page.m_type;
@@ -118,7 +119,7 @@ void pongDialogContext::Process(const pongMessage* message) {
         if (m_pHud != nullptr) {
             int32_t type;
             int32_t dialogId;
-            Message_ReadArguments(message, "ii", &type, &dialogId);
+            message->ReadArguments("ii", &type, &dialogId);
             close = m_pHud->m_page.m_type == type && m_pHud->m_page.m_dialogId == dialogId;
         }
         break;
