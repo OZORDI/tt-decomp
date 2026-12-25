@@ -21,6 +21,7 @@
 #include "replay_data.hpp"
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
+#include "rage/time_manager.hpp"
 #include "graphics/draw_frames.h"
 
 extern "C" {
@@ -43,7 +44,6 @@ extern void* g_pCamShotMgr;              // @ 0x8271A318  camShotMgr
 extern void* g_pShotDataMgr;             // @ 0x8271A314  gdShotDataMgr
 extern void* g_pLogicalClipDataMgr;      // @ 0x8271A380  gdLogicalClipDataMgr
 extern pongShell* g_pShell;              // @ 0x825EAB30
-extern float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
 sysParam g_optionNoReplayTimeWarp("noreplaytimewarp");  // @ 0x825CA9B4
 extern uint8_t g_isFinishedShotLeft;             // @ 0x82606419  set once the shot that is over has been left
 extern const char* g_lastCameraCondition;         // @ 0x82606420  the condition that was just used, or null
@@ -496,7 +496,7 @@ void pongCineCamMgr::StartInline() {
 
 /** pongCineCamMgr::UpdateState @ 0x82167180 | size: 0x3D4 */
 void pongCineCamMgr::UpdateState() {
-    const float time = g_frameTimer[5];
+    const float time = g_timeManager.m_time;
     pongCamGovernor* const pInline = m_pGovernors[kInlineGovernor];
 
     switch (m_state) {
@@ -597,7 +597,7 @@ void pongCineCamMgr::FindReplayStart(float* pTime) {
     pongCamGovernor* const pGovernor = m_pGovernors[kReplayGovernor];
     const gdCameraDef* const pRoot = GetClipData()->FindDef("ReplayTestRoot");
     const gdPatternSet* const pPattern = FindPattern(pRoot->m_pEntryCondition);
-    EventQuery query = {*pTime, g_frameTimer[2]};
+    EventQuery query = {*pTime, g_timeManager.m_frameTime};
     if (pPattern->Test(&query, GetReplay()->m_pTimeline)) {
         *pTime = query.time;
         pGovernor->m_pRootState = pGovernor->m_ppStates[pRoot->m_index];

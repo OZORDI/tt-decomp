@@ -12,9 +12,9 @@
 #include "anim/clip_player.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "rage/time_manager.hpp"
 
 extern uint8_t g_isReplayInterpolationDisabled;  // @ 0x8260648C  samples are not blended
-extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  not changed by slow motion
 
 void PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
@@ -210,7 +210,7 @@ void gdReplayMgr::EnterState(State state) {
 /** gdReplayMgr::UpdateTime @ 0x821CC908 | size: 0x2C8 (was pongLerpQueue_C908_g) */
 void gdReplayMgr::UpdateTime() {
     m_previousTime = m_time;
-    m_time += gdReplayMgr_GetPlaybackSpeed(this) / g_frameTimer[3];
+    m_time += gdReplayMgr_GetPlaybackSpeed(this) / g_timeManager.m_frameRate;
 
     if (HasSegments()) {
         const replaySegment& segment = (*m_pSegments)[m_segment];

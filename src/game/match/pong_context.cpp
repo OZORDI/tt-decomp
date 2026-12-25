@@ -326,7 +326,7 @@ void Message_ReadArguments(const pongMessage* message, const char* format, ...) 
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** pongStateBase::Create @ 0x82222D48 | size: 0x1C */
-void pongStateBase::Create(void* machine, void* argument) {
+void pongStateBase::Create(pongnet::StateMachine* machine, void* argument) {
     m_pMachine = machine;
     onCreate(argument);
 }
