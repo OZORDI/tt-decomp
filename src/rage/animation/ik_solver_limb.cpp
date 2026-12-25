@@ -402,9 +402,9 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
     offsets->m_toAppendage = offsets->m_toAppendage * stretch;
 
     if ((target->m_flags & crIKTarget::kHasRotation) != 0) {
-        alignas(16) phVec4 parent;
-        Quat_Multiply(&parent.x, &upper.x, &lower.x);
-        rotations->m_appendage = Product(Conjugate(parent), target->m_rotation);
+        phVec4& appendage = rotations->m_appendage;
+        Quat_Multiply(&appendage.x, &upper.x, &lower.x);
+        appendage = Product(Conjugate(appendage), target->m_rotation);
     }
     return kSolved;
 }
@@ -494,9 +494,8 @@ uint8_t crIKSolverIterativeLimb::SolveRotations(const crIKTarget* target, Rotati
     last.m_lower = lower;
 
     if ((target->m_flags & crIKTarget::kHasRotation) != 0) {
-        alignas(16) phVec4 parent;
-        Quat_Multiply(&parent.x, &upper.x, &lower.x);
-        appendage = Product(Conjugate(parent), target->m_rotation);
+        Quat_Multiply(&appendage.x, &upper.x, &lower.x);
+        appendage = Product(Conjugate(appendage), target->m_rotation);
         if (m_hasLimits) {
             Quat_ClampEulers(&appendage.x, &limits->m_appendageLow.x, &limits->m_appendageHigh.x);
         }
