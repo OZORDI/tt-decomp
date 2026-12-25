@@ -121,7 +121,7 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
     g_postHitVelocityCalls = 0;
     ComputePostHitVelocity(ball, &aim, speed, spin, false, outVelocity, false, false,
                            isBehindTarget ? -0.09817477f : 1.5707964f, nullptr);
-    if (m_hit.m_swingType == 6 || m_hit.m_swingType == 11)
+    if (m_hit.m_swingType == pongBallHitData::SWING_SPECIAL || m_hit.m_swingType == pongBallHitData::SWING_ITZ_MAX)
         return true;
 
     const vec3  flat = { outVelocity->x, 0.0f, outVelocity->z, outVelocity->w };

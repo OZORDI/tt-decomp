@@ -13,8 +13,8 @@ grmShaderPreset* g_shaderPresetArray = nullptr;
 uint32_t         g_shaderPresetCapacity = 0;
 int32_t          g_shaderPresetCount = 0;
 const char*      g_shaderPresetFolder = nullptr;
-int32_t          g_unk8260636C = 0;
-int32_t          g_unk82606370 = 0;
+int32_t          g_shaderPresetReserved = 0;
+int32_t          g_shaderPresetReservedLast = 0;
 
 /** grmShaderPreset::~grmShaderPreset @ 0x820F5710 | size: 0x88. The deleting destructor is at 0x820F5CE8. */
 grmShaderPreset::~grmShaderPreset() {
@@ -31,8 +31,8 @@ void grmShaderPreset::Allocate(uint32_t count) {
     for (uint32_t i = 0; i < count; ++i) {
         g_shaderPresetArray[i].m_index = static_cast<int32_t>(i);
     }
-    g_unk8260636C = 0;
-    g_unk82606370 = 0;
+    g_shaderPresetReserved = 0;
+    g_shaderPresetReservedLast = 0;
 }
 
 void grmShaderPreset::Release() {

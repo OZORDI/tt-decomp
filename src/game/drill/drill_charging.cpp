@@ -4,6 +4,7 @@
  */
 #include "game/drill/drill_internal.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/match/event_targets.hpp"
 
 struct pongPlayer;
 extern bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);  // @ 0x82194648
@@ -141,9 +142,9 @@ void pongDrillCharging::IncreaseNumSuccesses(int count) {
 
     const bool reachedFullCharge = previousFullCharges < m_fullCharges;
     if (reachedFullCharge) {
-        PostGameMessagef(msgPlyr::kFocusMeterCharged, kSendNow | 1, "i", 0);
+        PostGameMessagef(msgPlyr::kFocusMeterCharged, kEventSendNow | 1, "i", 0);
     }
-    PostGameMessagef(msgTraining::kTrySuccessful, kSendNow, "i", reachedFullCharge ? 0 : 1);
+    PostGameMessagef(msgTraining::kTrySuccessful, kEventSendNow, "i", reachedFullCharge ? 0 : 1);
 }
 
 /** pongDrillCharging::UpdateRating @ 0x8210FED8 | size: 0x184 */

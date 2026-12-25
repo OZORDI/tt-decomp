@@ -3,9 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * FloatAverager and FrameTimeEstimate are names from the RTTI. Both only have a
- * destructor in their vtable and it does nothing. In FloatAverager the vtable is
- * kept as a plain word: the layout then matches the original and the class can
- * also be used on an averager inside an object that is still accessed by offset.
+ * destructor in their vtable and it does nothing.
  */
 #pragma once
 
@@ -25,6 +23,7 @@ template <int Capacity, int ResumInterval = 1000>
 class FloatAverager {
 public:
     FloatAverager();
+    virtual ~FloatAverager() {}     // [0] the only one, see the addresses above
 
     void  Reset();                  // 20 samples: @ 0x821A76E8, 10: @ 0x823CD290
     void  AddSample(float sample);  // 20 samples: @ 0x821A77A8, 60: @ 0x823D3CD0,
@@ -32,7 +31,6 @@ public:
     int   GetCount() const;         // 20 samples: @ 0x821A7A48
     bool  IsEmpty() const { return m_newest == -1 && m_oldest == -1; }
 
-    uint32_t m_vtable = 0;               // +0x00  not used here. Only an empty destructor: 120 samples @ 0x821A7AA0, 20 @ 0x821A7AE8
     int16_t  m_newest = -1;              // +0x04  index of the last sample, -1 if there is none
     int16_t  m_oldest = -1;              // +0x06
     uint16_t m_samplesSinceResum = 0;    // +0x08
@@ -51,19 +49,20 @@ private:
                                          // 20: inlined
 };
 
-static_assert(sizeof(FloatAverager<20>) == 0xC4, "FloatAverager is overlaid on guest memory");
-static_assert(sizeof(FloatAverager<60>) == 0x204, "FloatAverager is overlaid on guest memory");
+static_assert(sizeof(void*) != 4 || sizeof(FloatAverager<20>) == 0xC4, "FloatAverager layout");
+static_assert(sizeof(void*) != 4 || sizeof(FloatAverager<60>) == 0x204, "FloatAverager layout");
 
 /**
  * The 20-sample averager of LogicNetworkClient, which holds clock differences.
- * It has its own constructor and functions but no RTTI of its own, so the name
- * of this class is made up.
+ * It has its own constructor and functions but no vtable of its own, so it
+ * contains the averager, and the name of this class is made up.
  */
-class TimeDifferenceHistory : public FloatAverager<20> {
+class TimeDifferenceHistory {
 public:
     TimeDifferenceHistory();                           // @ 0x823D2E88
 
     void  Reset();                                     // @ 0x823D2F28
+    void  AddSample(float sample) { m_differences.AddSample(sample); }
     float GetWeightedAverage() const;                  // @ 0x823D3088
 
 private:
@@ -71,6 +70,8 @@ private:
 
     void SetWeights(const float (&weights)[kCapacity]);        // @ 0x823D2FC0
     static void NormalizeWeights(uint32_t count, float* weights);   // @ 0x823D3320
+
+    FloatAverager<kCapacity> m_differences;            // +0x00
 };
 
 /** FrameTimeEstimate — vtable @ 0x82071660, 0x218 bytes */

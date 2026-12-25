@@ -11,6 +11,7 @@
 #include "../../ui/hud.hpp"
 #include "ui/movies.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/match/event_targets.hpp"
 
 
 extern int g_creditsScreenVersion;                  // @ 0x82606520  "CreditsScreen" in versions.xml
@@ -137,7 +138,7 @@ void pongCreditsState::Init() {
 
 /** pongCreditsState::onEnterState @ 0x8230A150 | size: 0x114 */
 void pongCreditsState::onEnterState(int previousState) {
-    SendContextMessage(msgGame::kEnterCredits, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kEnterCredits, kEventSendNow, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 1;
     }
@@ -165,7 +166,7 @@ void pongCreditsState::onEnterState(int previousState) {
 
 /** pongCreditsState::onExitState @ 0x8230A268 | size: 0xA4 */
 void pongCreditsState::onExitState(int nextState) {
-    SendContextMessage(msgGame::kExitCredits, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kExitCredits, kEventSendNow, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 0;
     }

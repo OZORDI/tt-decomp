@@ -105,7 +105,7 @@ public:
 
     int32_t m_activePanel;              // +0x0060
     interactiveState* m_pPanels[PANEL_COUNT];   // +0x0064
-    bool m_unk70;                       // +0x0070  cleared by OnEnter
+    bool m_reservedFlag;                // +0x0070  cleared by OnEnter; purpose unknown
     void* m_hUpdateAudio;               // +0x0074  event: the loading thread has to update the sounds
     void* m_hPortraitsLoaded;           // +0x0078  event
     bool m_bFirstEnter;                 // +0x007C

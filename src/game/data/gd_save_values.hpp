@@ -38,7 +38,7 @@ struct gdTourneySaveValues {
 };
 
 /** rage::atSingleton<gdTourneySaveData>, object at *0x8271A348  [vtable @ 0x82041760, sink @ 0x82041778], 0x1F8 bytes */
-class gdTourneySaveData : public mcFileSegment, public pongMessageSink {
+class gdTourneySaveData : public mcFileSegment, public msgMsgSink {
 public:
     enum { kProfileCount = 4 };
 
@@ -69,7 +69,7 @@ struct gdTrainingSaveValues {
 };
 
 /** rage::atSingleton<gdTrainingSaveData>, object at *0x8271A35C  [sink vtable @ 0x8203CFCC], 0xC8 bytes */
-class gdTrainingSaveData : public mcFileSegment, public pongMessageSink {
+class gdTrainingSaveData : public mcFileSegment, public msgMsgSink {
 public:
     enum { kProfileCount = 4 };
 

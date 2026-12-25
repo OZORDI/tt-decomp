@@ -163,7 +163,7 @@ swfFONT::~swfFONT() {
 
 /** swfFONT::Glyph::Draw @ 0x82403D90 | size: 0x290 */
 void swfFONT::Glyph::Draw(float x, float y, float scale) const {
-    enum : int32_t { kEnd = 0, kLine = 1, kMove = 2, kUnk3 = 3, kUnk4 = 4, kUnk5 = 5 };
+    enum : int32_t { kEnd = 0, kLine = 1, kMove = 2, kReservedAfterMove = 3, kReservedBetween = 4, kReservedLast = 5 };
 
     float penX = x;
     float penY = y;
@@ -185,9 +185,9 @@ void swfFONT::Glyph::Draw(float x, float y, float scale) const {
             penY = arguments[1].m_coordinate + y;
             word += 3;
             break;
-        case kUnk3:
-        case kUnk4:
-        case kUnk5:
+        case kReservedAfterMove:
+        case kReservedBetween:
+        case kReservedLast:
             word += 2;
             break;
         default:

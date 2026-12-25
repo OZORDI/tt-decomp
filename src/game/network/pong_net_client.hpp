@@ -33,7 +33,7 @@ public:
         kNone = 0,
         kHost = 1,      // has the right time from the start; the name is a conclusion from that
         kClient = 2,    // asks the host for the time with MatchTimeSyncRequestMessageEx
-        kState3 = 3,    // asks for the time with MatchTimeSyncRequestMessage
+        kSpectator = 3, // asks for the time with MatchTimeSyncRequestMessage; named by its use
     };
 
     /** Result of OnMessage. */

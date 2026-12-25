@@ -136,7 +136,7 @@ private:
     bool OnMatchEvent(const pongGameEvent& event);
     void SendBallHit(const pongGameEvent& event);
     void SendReplayEmote(const pongGameEvent& event);
-    void SendReplayScore(const ReplayEmoteMessage& emote);     // inlined in the original
+    void SendReplayScore(int8_t emotePlayer, bool isEmoteChosen, bool isReplayChosen);  // inlined in the original
     void EndRallyLater();
     /** Events that only spectators need. True if it is one of them. @ 0x82396828 */
     bool OnSpectatorEvent(const pongGameEvent& event);

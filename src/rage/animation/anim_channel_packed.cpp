@@ -202,7 +202,7 @@ bool AnimChannelCurveFloat::FitSegments(const float* values, int first, int last
 void AnimCurveSegment::operator=(const AnimCurveSegment& other) {
     m_lastFrame = other.m_lastFrame;
     m_degree = other.m_degree;
-    m_unk03 = other.m_unk03;
+    m_reservedAfterDegree = other.m_reservedAfterDegree;
     m_coefficients = new float[m_degree + 1];
     for (int i = 0; i <= m_degree; ++i) {
         m_coefficients[i] = other.m_coefficients[i];
@@ -226,7 +226,7 @@ void AnimCurveSegment::Serialize(AnimArchive& archive) {
 /** AnimChannelCurveFloat::AnimChannelCurveFloat(map) @ 0x82246740 | size: 0xB8 */
 AnimChannelCurveFloat::AnimChannelCurveFloat(const rage::ResourceMap& map)
     : AnimChannel(map), m_segments(map), m_scale(m_scale), m_offset(m_offset) {
-    m_unk04 = 0;
+    m_reservedBeforeType = 0;
     m_type = 0;
     for (int i = 0; i < m_segments.GetCount(); ++i) {
         rage::Relocate(m_segments[i].m_coefficients, map);

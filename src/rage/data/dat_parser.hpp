@@ -87,15 +87,15 @@ private:
 
     friend class datParserRecord;
 
-    char             m_name[0x40];                      // +0x04
-    std::int32_t     m_recordCount = 0;                 // +0x44
-    [[maybe_unused]] std::int32_t m_unk48;            // +0x48  nothing sets it
-    datParserRecord* m_pFirstRecord = nullptr;          // +0x4C
-    [[maybe_unused]] void* m_unk50 = nullptr;                 // +0x50
-    datParserRecord  m_records[kPooledRecordCount];     // +0x54
-    std::int32_t     m_pooledRecordCount = 0;           // +0x1654
-    std::int32_t     m_indent = 0;                      // +0x1658  spaces in front of each line
-    [[maybe_unused]] bool m_unk165C = false;                 // +0x165C
+    char             m_name[0x40];                             // +0x04
+    std::int32_t     m_recordCount = 0;                        // +0x44
+    [[maybe_unused]] std::int32_t m_reservedAfterRecordCount;  // +0x48  nothing sets it, purpose unknown
+    datParserRecord* m_pFirstRecord = nullptr;                 // +0x4C
+    [[maybe_unused]] void* m_pReserved = nullptr;              // +0x50  purpose unknown
+    datParserRecord  m_records[kPooledRecordCount];            // +0x54
+    std::int32_t     m_pooledRecordCount = 0;                  // +0x1654
+    std::int32_t     m_indent = 0;                             // +0x1658  spaces in front of each line
+    [[maybe_unused]] bool m_reservedFlag = false;              // +0x165C  purpose unknown
 };
 
 } // namespace rage

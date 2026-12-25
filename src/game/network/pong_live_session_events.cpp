@@ -282,7 +282,7 @@ void pongLiveManager::HostSpectatorSession() {
     properties.Set(properties.m_spectators, pongMatchProperties::FIELD_SPECTATORS, 0);
     properties.Set(properties.m_gameType, pongMatchProperties::FIELD_GAME_TYPE, pongMatchProperties::GAME_TYPE_STANDARD);
 
-    PostEvent(msgNet::kLocalGamerJoingingSpectatorSession, EventTargetUnlessState8());
+    PostEvent(msgNet::kLocalGamerJoingingSpectatorSession, SendNowUnlessLoading());
     GetNetSession(kSpectatorSession)
         ->HostCreate(user, rage::rlSession::kOnline, kPublicSlots, properties.m_maxPlayers.m_value,
                      reinterpret_cast<const rage::rlSchema&>(properties), kFlags);
@@ -353,7 +353,7 @@ void pongLiveManager::OnGamerAdded(rage::snSession* session, const rage::snNotif
     rage_DebugLog("NOTIFY_GAMER_ADDED: %s peerIndex = %d connection = %d charId = %d,%d state = %d to %s session", gamer->GetName(),
                   GetSessionNumber(gamer, index), FindGamerConnection(gamer), character, variation, state,
                   kSessionNames[index]);
-    PostGameMessagef(msgNet::kGamerAdded, kEvent80, "ii", index, number);
+    PostGameMessagef(msgNet::kGamerAdded, kEventToEveryone, "ii", index, number);
 }
 
 /** Expanded inline in the original. */
@@ -408,7 +408,7 @@ void pongLiveManager::OnGamerRemoved(rage::snSession* session, const rage::snNot
     rage_DebugLog("Host quit -- starting a 'clean' host migration");
     ElectNewHost(session);
     if (IsGameRunning()) {
-        PostEvent(msgNet::kHostQuit, kEvent80);
+        PostEvent(msgNet::kHostQuit, kEventToEveryone);
     }
 }
 
@@ -578,13 +578,13 @@ void pongLiveManager::OnGamerEvent(rage::rlGamer* gamer, rage::rlGamer::NotifyCo
     case rage::rlGamer::kSignedIn:
         m_needsProfile[controller] = true;
         m_needsAchievements[controller] = true;
-        PostEvent(msgUI::kUserSignedIn, kEvent80, controller);
+        PostEvent(msgUI::kUserSignedIn, kEventToEveryone, controller);
         break;
     case rage::rlGamer::kSignedOut:
-        PostEvent(msgUI::kUserSignedOut, kEvent80, controller);
+        PostEvent(msgUI::kUserSignedOut, kEventToEveryone, controller);
         break;
     case rage::rlGamer::kSignedOffline:
-        PostEvent(msgUI::kUserSignedOffline, kEvent80, controller);
+        PostEvent(msgUI::kUserSignedOffline, kEventToEveryone, controller);
         if (gamer == GetLocalGamer()) {
             g_pVoice->RemoveAllTalkers();
             SetGamerStep(GetLocalGamer(), 0);
@@ -601,7 +601,7 @@ void pongLiveManager::OnGamerEvent(rage::rlGamer* gamer, rage::rlGamer::NotifyCo
         m_joinRequest.m_session = *static_cast<const rage::rlSessionInfo*>(argument);
         m_joinRequest.m_controller = controller;
         m_joinRequest.m_isInvite = code == rage::rlGamer::kInvitedToGame;
-        PostEvent(msgUI::kJoinFromHudRequested, kEvent80);
+        PostEvent(msgUI::kJoinFromHudRequested, kEventToEveryone);
         break;
     default:
         break;

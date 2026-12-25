@@ -13,7 +13,7 @@ class pongFrontendLive;
 struct pongFrontendState;
 
 /** Leaderboard screen inside the front end.  [vtable @ 0x820629B4, sink vtable @ 0x82062A1C] */
-class pongLeaderboardContext : public pongContextBase, public pongMessageSink {
+class pongLeaderboardContext : public pongContextBase, public msgMsgSink {
 public:
     pongLeaderboardContext() { RegisterMessageSink(this); }     // expanded inline
     ~pongLeaderboardContext() override;             // [0]  @ 0x82322EC8  m_pHud is not freed; second base @ 0x82323230
@@ -29,7 +29,7 @@ public:
 };
 
 /** Statistics screen, also of the pause menu, 0x7C bytes.  [vtable @ 0x82062914, sink vtable @ 0x82062978] */
-class pongStatsContext : public pongContextBase, public pongMessageSink {
+class pongStatsContext : public pongContextBase, public msgMsgSink {
 public:
     pongStatsContext() {                            // expanded inline
         m_title[0] = '\0';
@@ -67,7 +67,7 @@ private:
 };
 
 /** [vtable @ 0x8205F7E4, sink vtable @ 0x8205F848] 0x184 bytes. */
-class pongFrontendContext : public pongContextBase, public pongMessageSink {
+class pongFrontendContext : public pongContextBase, public msgMsgSink {
 public:
     explicit pongFrontendContext(pongFrontendState* state);     // @ 0x8230D020
     ~pongFrontendContext() override;                // [0]  @ 0x8230D110; second base @ 0x82310EB8

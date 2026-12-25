@@ -265,7 +265,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
  * computer lets ChooseShot have the last word.
  */
 void aiPlayer::PrepareShot() {
-    m_pPlayer->m_pSwingTracker->ResetTrackingState();
+    m_pPlayer->m_pShotTarget->ResetTrackingState();
     m_pSpin->Clear();
     m_aimNearEdgeFactor = 1.0f;
     m_serveMeterTarget = 90.0f;

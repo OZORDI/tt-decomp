@@ -115,7 +115,7 @@ void PongNetExhibitionCoordinator::Update() {
     PongNetGameModeCoordinator::Update();
 
     const bool isWatching = g_pLiveManager->IsLocalGamerWatching();
-    if (m_sessions[isWatching ? kSpectatorSession : kMatchSession].m_state != SessionEntry::kNotified6) {
+    if (m_sessions[isWatching ? kSpectatorSession : kMatchSession].m_state != SessionEntry::kJoined) {
         return;
     }
     if (isWatching) {
@@ -214,7 +214,7 @@ bool PongNetExhibitionCoordinator::OnEvent(const pongGameEvent& event) {
 /** PongNetExhibitionCoordinator::OnMessage @ 0x823A5598 | size: 0x328 */
 int PongNetExhibitionCoordinator::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
     constexpr int kHeaderBits = 0x30;
-    const int32_t type = buffer.GetHeaderValue14();
+    const int32_t type = buffer.GetMessageType();
     if (PongNetGameModeCoordinator::OnMessage(from, connection, buffer) == kHandled) {
         return kHandled;
     }
@@ -290,7 +290,7 @@ void PongNetExhibitionCoordinator::OnForfeit(ForfeitMatchMessage& message, bool 
         if (IsMatchOver()) {
             rage_DebugLog("opponent quit -- but not signalling forfeit because match already ended");
         } else {
-            PostEvent(msgNet::kOpponentForfeit, kEvent80);
+            PostEvent(msgNet::kOpponentForfeit, kEventToEveryone);
         }
     }
     FinalizeMatch(quitter == kFirstPlayer ? kSecondPlayer : kFirstPlayer);
@@ -300,7 +300,7 @@ void PongNetExhibitionCoordinator::OnForfeit(ForfeitMatchMessage& message, bool 
 void PongNetExhibitionCoordinator::OnSpectatorForfeit(Gamer* gamer) {
     PongNetGameModeCoordinator::OnSpectatorForfeit(gamer);
     if (!IsMatchOver()) {
-        PostEvent(msgNet::kOpponentForfeitSpectatorMode, EventTargetUnlessState8(), static_cast<int32_t>(FindGamerConnection(gamer)));
+        PostEvent(msgNet::kOpponentForfeitSpectatorMode, SendNowUnlessLoading(), static_cast<int32_t>(FindGamerConnection(gamer)));
     }
 }
 

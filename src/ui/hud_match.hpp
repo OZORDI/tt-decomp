@@ -58,7 +58,7 @@ private:
  * [vtables @ 0x8205C75C, 0x8205C784 (+0x04), 0x8205C794 (+0x60)], 0x1230 bytes.
  * Shows the movie "Pong_HUD_001".
  */
-class hudHUD : public hudFlashBase, public pongMessageSink {
+class hudHUD : public hudFlashBase, public msgMsgSink {
 public:
     enum { kPlayerCount = 2, kTextSize = 0x20, kLongTextSize = 0x40 };
 
@@ -114,7 +114,7 @@ public:
     rage::snSession::Notifier::NotifyHandler m_matchHandler;       // +0x0064  events of the first session
     rage::snSession::Notifier::NotifyHandler m_spectatorHandler;   // +0x007C  and of the second one
     rage::snConnectionManager::MessageHandler m_messageHandler;    // +0x0094
-    int32_t m_unkAC;                            // +0x00AC  0
+    int32_t m_reservedBeforeServer;             // +0x00AC  0; purpose unknown
     int32_t m_server;                           // +0x00B0  the player who serves, -1 at first
     float m_skipDelay;                          // +0x00B4  seconds until the page after a game goes on by itself
     int32_t m_challenger;                       // +0x00B8  controller that wants to join, -1 for none
@@ -137,15 +137,15 @@ public:
     bool m_bDeuce;                              // +0x00F1
     float m_serveMeterX;                        // +0x00F4
     float m_serveMeterY;                        // +0x00F8
-    bool m_unkFC;                               // +0x00FC  not read here
-    float m_unk100;                             // +0x0100  0
+    bool m_isServerNearCamera;                  // +0x00FC  not read here; named by what it is set to
+    float m_reservedBeforeNames;                // +0x0100  0; purpose unknown
     char m_playerNames[kPlayerCount][kTextSize];    // +0x0104
     char m_texts[LINE_COUNT][kTextSize];        // +0x0144  a long text takes more than one
     char m_roundText[kTextSize];                // +0x0D04
     char m_winnerText[kTextSize];               // +0x0D24
     char m_tourneyWinnerName[kTextSize];        // +0x0D44
     char m_roundNumberText[kTextSize];          // +0x0D64
-    float m_unkD84;                             // +0x0D84  0
+    float m_reservedBeforePulses;               // +0x0D84  0; purpose unknown
     float m_pulsePhases[kPlayerCount];          // +0x0D88
     float m_focusPulsePhases[kPlayerCount];     // +0x0D90
     void* m_pReplayBar;                         // +0x0D98  one byte, owned
@@ -157,9 +157,9 @@ public:
     int32_t m_unlockController;                 // +0x0DAC  who has unlocked something, -1 for nobody
     int32_t m_round;                            // +0x0DB0  of an online tournament
     int32_t m_roundDelay;                       // +0x0DB4  frames until the results of the round are shown
-    bool m_unkDB8;                              // +0x0DB8
+    bool m_reservedFlag;                        // +0x0DB8  purpose unknown
     int32_t m_savedResults;                     // +0x0DBC  what to go back to after the page of a game
-    uint8_t m_unkDC0[0x80];                     // +0x0DC0
+    uint8_t m_reservedTexts[0x80];              // +0x0DC0  purpose unknown
     char m_onlineNames[kPlayerCount][kLongTextSize];    // +0x0E40
     char m_promptA[kLongTextSize];              // +0x0EC0
     char m_promptB[kLongTextSize];              // +0x0F00
@@ -181,7 +181,7 @@ public:
     uint8_t m_bTimeIsUp : 1;                    // +0x1228  bit 7
     uint8_t m_bWaitingShown : 1;                //          bit 6
     uint8_t m_bSpectatorsChanged : 1;           //          bit 5
-    uint8_t m_unk1228 : 5;
+    uint8_t m_reservedBits : 5;  // purpose unknown
     int32_t m_waitingText;                      // +0x122C  a WaitingText
 
 private:

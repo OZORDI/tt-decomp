@@ -22,23 +22,28 @@ pongBallHitData* ShotOf(void* header) {
 /** Speeds of serves by the kind of swing. */
 float ServeSpeed(int32_t swingType) {
     switch (swingType) {
-    case 8:
-    case 9:  return 3.5f;   // @ 0x825C75B0
-    case 10: return 3.2f;   // @ 0x825C75D0
+    case pongBallHitData::SWING_ITZ_SLAM:
+    case pongBallHitData::SWING_ITZ_PARTIAL: return 3.5f;   // @ 0x825C75B0
+    case pongBallHitData::SWING_ITZ_FULL:    return 3.2f;   // @ 0x825C75D0
     default: return 3.3f;   // @ 0x825C7560
     }
 }
 float FastServeSpeed(int32_t swingType) {
-    return swingType == 8 || swingType == 9 || swingType == 10 ? 8.0f : 8.3f;  // @ 0x825C7564
+    switch (swingType) {
+    case pongBallHitData::SWING_ITZ_SLAM:
+    case pongBallHitData::SWING_ITZ_PARTIAL:
+    case pongBallHitData::SWING_ITZ_FULL: return 8.0f;
+    default:                              return 8.3f;  // @ 0x825C7564
+    }
 }
 
-/** Speeds of other shots: types 7 to 9 (firstTypes), type 10 (lastType), the rest. */
-float ByKind(int32_t swingType, float firstTypes, float lastType, float other) {
+/** Speeds of other shots: slams and partial focus, full focus, the rest. */
+float ByKind(int32_t swingType, float slamOrPartial, float full, float other) {
     switch (swingType) {
-    case 7:
-    case 8:
-    case 9:  return firstTypes;
-    case 10: return lastType;
+    case pongBallHitData::SWING_SLAM:
+    case pongBallHitData::SWING_ITZ_SLAM:
+    case pongBallHitData::SWING_ITZ_PARTIAL: return slamOrPartial;
+    case pongBallHitData::SWING_ITZ_FULL:    return full;
     default: return other;
     }
 }
@@ -115,17 +120,17 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
         const vec3 way = { ball.x - aim.x, ball.y - aim.y, ball.z - aim.z, 0.0f };
         const float squared = way.x * way.x + way.y * way.y + way.z * way.z;
         const int32_t type = shot->m_swingType;
-        if (type == 3) {
+        if (type == pongBallHitData::SWING_SOFT) {
             const float distance = ClampToRange(squared * 0.1f * (squared * 0.1f), 0.0f, 1.0f);
             const float scale = __builtin_fmaf(distance, 0.475000024f, 0.524999976f);
             slowest = scale * 5.5f;    // @ 0x825C758C
             fastest = scale * 7.5f;    // @ 0x825C75E8
             MatchSlots()->m_gamePace[0] = 0.0f;
             MatchSlots()->m_gamePace[1] = 0.0f;
-        } else if (type == 6) {
+        } else if (type == pongBallHitData::SWING_SPECIAL) {
             slowest = 16.0f;           // @ 0x825C75A0
             fastest = 19.0f;           // @ 0x825C75A4
-        } else if (type == 11) {
+        } else if (type == pongBallHitData::SWING_ITZ_MAX) {
             slowest = 19.0f;
             fastest = 22.0f;           // @ 0x825C75AC
         } else if (spin > 0.0f) {
@@ -164,10 +169,11 @@ void pongShot_UpdateElasticity(void* header, float meter, int32_t level) {
     pongBallHitData* const shot = ShotOf(header);
     if (shot->m_kickPitchOffset > 5) {
         shot->m_elasticity = 0.95f;
-    } else if (shot->m_swingType == 3) {
+    } else if (shot->m_swingType == pongBallHitData::SWING_SOFT) {
         const float amount = ClampToRange(__builtin_fmaf(static_cast<float>(level), 0.3333f, meter), 0.0f, 1.0f);
         shot->m_elasticity = __builtin_fmaf(amount, -0.100000024f, 0.875f);
-    } else if (shot->m_swingType == 6 || shot->m_swingType == 11) {
+    } else if (shot->m_swingType == pongBallHitData::SWING_SPECIAL ||
+               shot->m_swingType == pongBallHitData::SWING_ITZ_MAX) {
         shot->m_elasticity = 0.85f;
     } else {
         shot->m_elasticity = shot->m_flags & pongBallHitData::kFlagServe ? 1.0f : 0.9f;

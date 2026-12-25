@@ -17,6 +17,7 @@
 #include "game/data/gd_net_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/table_dims.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -180,7 +181,8 @@ vec3 pongShot::GetAcceleration(const vec3* velocity, const vec3* spin) const {
     const rage::phArchetype* const archetype = Ball()->Archetype();
     const float speedSquared = Dot(*velocity, *velocity);
     if (speedSquared > kTinyNumber) {
-        const float drag = m_hit.m_swingType == 10 ? 0.011f : 0.01f;  // @ 0x825C75FC, 0x825C8078
+        const float drag =  // @ 0x825C75FC, 0x825C8078
+            m_hit.m_swingType == pongBallHitData::SWING_ITZ_FULL ? 0.011f : 0.01f;
         result = AddScaled(result, *velocity, -(sqrtf(speedSquared) * drag));
     }
     const float gravityFactor = archetype->GetGravityFactor();
@@ -627,18 +629,18 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
  * original takes the positive part of X twice, so 22 and 23 are never sent.
  */
 void pongShot::PostSpinMessage() const {
-    const int   flags = SlotMask(m_slot) | 0x40;
+    const int   flags = SlotMask(m_slot) | kEventSendNow;
     const float x = m_hit.m_spinAxis.x;
     const float y = m_hit.m_spinAxis.y;
     const float positiveX = x > 0.0f ? x : 0.0f;
     const float negativeX = x >= 0.0f ? 0.0f : -x;
     int message;
     switch (m_hit.m_swingType) {
-    case 8:  message = positiveX > negativeX ? 28 : 27; break;
-    case 9:  message = positiveX > negativeX ? 30 : 29; break;
-    case 10: message = positiveX > negativeX ? 32 : 31; break;
+    case pongBallHitData::SWING_ITZ_SLAM:    message = positiveX > negativeX ? 28 : 27; break;
+    case pongBallHitData::SWING_ITZ_PARTIAL: message = positiveX > negativeX ? 30 : 29; break;
+    case pongBallHitData::SWING_ITZ_FULL:    message = positiveX > negativeX ? 32 : 31; break;
     default: {
-        if (m_hit.m_swingType == 3)
+        if (m_hit.m_swingType == pongBallHitData::SWING_SOFT)
             PostGameMessage(21, flags, 0, nullptr);
         const float left  = y > 0.0f ? y : 0.0f;
         const float right = y >= 0.0f ? 0.0f : -y;

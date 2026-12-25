@@ -7,6 +7,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/event_targets.hpp"
 
 namespace {
 
@@ -83,7 +84,7 @@ void pongDrillMovement::Update(float seconds) {
         }
     } else if (g_pTableTargets->Contains(m_pMovementConfig->m_detectRadius, PlayerPosition())) {
         m_numSuccesses++;
-        PostGameMessagef(msgTraining::kTrySuccessful, kSendNow, "i", 1);
+        PostGameMessagef(msgTraining::kTrySuccessful, kEventSendNow, "i", 1);
         m_targetHitTimer = m_pMovementConfig->m_targetHitTime;
         if (m_targetHitTimer <= 0.0f) {
             IncreaseNumTries(1);

@@ -67,14 +67,14 @@ void crAnimPlayer::Init() {
     m_phase = 0.0f;
     m_previousPhase = 0.0f;
     m_rate = 1.0f;
-    m_unk7C = 0.0f;
-    m_unk80 = 1.0f;
-    m_unk84 = 0.0f;
+    m_reservedAfterRate = 0.0f;
+    m_reservedInitiallyOne = 1.0f;
+    m_reservedBeforeRateScale = 0.0f;
     m_rateScale = 1.0f;
-    m_unk8C = 0;
-    m_unk8E = 0xFFFF;
-    m_unk90 = 0xFFFF;
-    m_unk92 = 0xFFFF;
+    m_reservedAfterRateScale = 0;
+    m_reservedIds[0] = 0xFFFF;
+    m_reservedIds[1] = 0xFFFF;
+    m_reservedIds[2] = 0xFFFF;
     m_targetRateScale = 0.0f;
     m_rampSpeed = 0.0f;
 }
@@ -88,7 +88,7 @@ crAnimPlayer::crAnimPlayer(const ResourceMap& map) {
     m_onStop = netCallback();
     m_onStopped = Functor0(&DoNothing);
     m_onNextClip = Functor0(&DoNothing);
-    m_flags &= ~kUnk0800;
+    m_flags &= ~kHasStopCallback;
 
     switch (m_mode) {
     case kModeNone:
@@ -97,7 +97,7 @@ crAnimPlayer::crAnimPlayer(const ResourceMap& map) {
         Relocate(m_clip, map);
         Relocate(m_nextClip, map);
         break;
-    case kModeUnk2:
+    case kModeReserved:
         Relocate(m_clip, map);
         break;
     case kModeGroup:
@@ -107,9 +107,9 @@ crAnimPlayer::crAnimPlayer(const ResourceMap& map) {
         rage_DebugLog("unknown play type set, resource is probably bad");
         break;
     }
-    Relocate(m_unk4C, map);
-    Relocate(m_unk74, map);
-    Relocate(m_unk94, map);
+    Relocate(m_reservedAfterFlags, map);
+    Relocate(m_reservedBeforeRate, map);
+    Relocate(m_reservedBeforeTargetRateScale, map);
 }
 
 /** crAnimPlayer::Play @ 0x8224CDF0 | size: 0xB4 */
@@ -152,7 +152,7 @@ float crAnimPlayer::GetPhaseStep() const {
  */
 void crAnimPlayer::Update() {
     m_previousPhase = m_phase;
-    m_unkA0 = 0;
+    m_reservedAfterRampSpeed = 0;
     m_flags &= ~kReachedEnd;
 
     if (!(m_flags & kPlaying) || (m_flags & kPaused)) {
@@ -193,12 +193,12 @@ void crAnimPlayer::Update() {
 
         if (m_phase >= 1.0f && m_nextClip != nullptr) {
             m_phase = static_cast<float>(fmod(m_phase, 1.0));
-            m_unk84 = 0.0f;
-            if (m_flags & kUnk2000) {
-                m_flags &= ~kUnk2000;
+            m_reservedBeforeRateScale = 0.0f;
+            if (m_flags & kKeepsReserved) {
+                m_flags &= ~kKeepsReserved;
             } else {
-                m_unk7C = 0.0f;
-                m_unk80 = 1.0f;
+                m_reservedAfterRate = 0.0f;
+                m_reservedInitiallyOne = 1.0f;
             }
 
             const float oldRate = m_rate;
@@ -221,8 +221,8 @@ void crAnimPlayer::Update() {
             m_flags |= kReachedEnd;
             if (m_flags & kLoop) {
                 m_phase = static_cast<float>(fmod(m_phase, 1.0));
-                m_unk7C = 0.0f;
-                m_unk84 = 0.0f;
+                m_reservedAfterRate = 0.0f;
+                m_reservedBeforeRateScale = 0.0f;
             } else if (m_flags & kHoldAtEnd) {
                 m_phase = kAlmostOne;
             } else if (m_flags & kPingPong) {
@@ -266,8 +266,8 @@ void crAnimPlayer::Stop() {
     }
     m_flags &= ~kPlaying;
 
-    if (m_flags & kUnk0800) {
-        m_flags &= ~kUnk0800;
+    if (m_flags & kHasStopCallback) {
+        m_flags &= ~kHasStopCallback;
         m_onStop.Invoke(nullptr);
         m_onStop = netCallback();
     }

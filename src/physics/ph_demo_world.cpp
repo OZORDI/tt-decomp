@@ -35,7 +35,7 @@ extern float g_kTicksPerSec;                                       // @ 0x8202D9
 void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
 
 extern void*        g_physicsSystem;        // @ 0x82606568  the current phDemoWorld
-extern uint8_t      g_unk8260656C;          // @ 0x8260656C
+extern uint8_t      g_isPhysicsInitialized;          // @ 0x8260656C
 extern void*        g_phContactGroupsPtr;   // @ 0x825F5BD4
 extern void*        g_pHudOverlay;          // @ 0x825EBAA0  the current cameraViewport
 sysParam g_optionRealTime("realTime");  // @ 0x825CBA20
@@ -115,8 +115,8 @@ bool IsInLevel(const phDemoObject* object) {
 /** phDemoWorld::InitPhysics (game_E308) @ 0x8227E308 | size: 0x58 — what all worlds share */
 void phDemoWorld::InitPhysics() {
     rage::phArchetypeMgr::Create();
-    g_timeManager.m_unk31 = 1;
-    g_unk8260656C = 1;
+    g_timeManager.m_reservedAfterFirstFrame = 1;
+    g_isPhysicsInitialized = 1;
     g_physicsSystem = nullptr;
     phOctree_AllocateSearch();
 }
