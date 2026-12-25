@@ -47,17 +47,17 @@ inline const fragTuning* Tuning() {
     return static_cast<const fragTuning*>(g_pFragTuning);
 }
 
-inline const fragTypeLayout* GetType(const fragInst* inst) {
+inline const fragType* GetType(const fragInst* inst) {
     const uint32_t type =
         inst->m_pTypeStub != 0 ? phGuestPtr<const fragTypeStub>(inst->m_pTypeStub)->m_pType : inst->m_pType;
-    return phGuestPtr<const fragTypeLayout>(type);
+    return phGuestPtr<const fragType>(type);
 }
 
-inline const fragTypeChild* GetChild(const fragTypeLayout* type, int index) {
+inline const fragTypeChild* GetChild(const fragType* type, int index) {
     return phGuestPtr<const fragTypeChild>(phGuestPtr<const uint32_t>(type->m_pChildren)[index]);
 }
 
-inline const fragTypeGroupLayout* GetGroup(const fragTypeLayout* type, int index) {
+inline const fragTypeGroupLayout* GetGroup(const fragType* type, int index) {
     return phGuestPtr<const fragTypeGroupLayout>(phGuestPtr<const uint32_t>(type->m_pGroups)[index]);
 }
 

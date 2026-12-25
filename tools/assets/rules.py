@@ -109,7 +109,7 @@ POINTERS = {
                                "m_pReservedAtEnd": "text"},
     "pongPlayerShaderParams": {"m_pPositiveSource": "AnimLocalBone", "m_pNegativeSource": "AnimLocalBone"},
     # The creature 0x820C8138 and its type 0x820C30F8
-    "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragTypeLayout",
+    "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragType",
                          "m_pSkeletonData": "crSkeletonData"},
     "pongCreature": {"m_skinMatrices": "f32[16 * of(m_skeleton, 'AnimSkeleton')['m_boneCount']]", "m_pReservedMemory": "LookAtWanderer",
                      "m_blendShapeController": "u8[4]", "m_pClothObjects": "none[m_clothObjectCapacity]"},
@@ -124,8 +124,8 @@ POINTERS = {
                 "m_maxDistances": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]",
                 "m_pullFactors": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]"},
     # The breakable type 0x8211BD60, its children 0x82122EC8. The constructor empties the players of events.
-    "rage::fragInst": {"m_pType": "rage::fragTypeLayout", "m_pTypeStub": "none", "m_pCacheEntry": "none"},
-    "rage::fragTypeLayout": {
+    "rage::fragInst": {"m_pType": "rage::fragType", "m_pTypeStub": "none", "m_pCacheEntry": "none"},
+    "rage::fragType": {
         "m_pVtable": "none", "m_pName": "text", "m_pCommonDrawable": "rage::fragDrawable", "m_pWholeChild": "rage::fragTypeChild",
         "m_pGroupNames": "@text[m_groupCount]", "m_pGroups": "@rage::fragTypeGroupLayout[m_groupCount]",
         "m_pChildren": "@rage::fragTypeChild[m_childCount]", "m_pArchetype": "rage::phArchetype",

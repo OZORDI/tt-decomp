@@ -140,7 +140,7 @@ struct ResourceClasses {
     rage::mfHierarchyRAGE* m_76;
     LookAtWanderer* m_77;
     ClipPlayer* m_78;
-    rage::fragTypeLayout* m_80;
+    rage::fragType* m_80;
     rage::fragTypeChild* m_81;
     rage::fragTypeGroupLayout* m_82;
     rage::fragDrawable* m_83;

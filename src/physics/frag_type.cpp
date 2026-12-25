@@ -62,8 +62,8 @@ void SetDamping(phVec4* damping, float value) {
 }
 
 /** Allocates like operator new, and constructs. */
-fragTypeLayout* ConstructAt(uint32_t memory) {
-    return memory != 0 ? fragType_Constructor(phGuestPtr<fragTypeLayout>(memory)) : nullptr;
+fragType* ConstructAt(uint32_t memory) {
+    return memory != 0 ? fragType_Constructor(phGuestPtr<fragType>(memory)) : nullptr;
 }
 
 }  // namespace
@@ -73,7 +73,7 @@ fragTypeLayout* ConstructAt(uint32_t memory) {
 // =============================================================================
 
 /** @ 0x8211BB30 | size: 0x1DC. m_damageRegions stays as it is. */
-fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
+fragType* fragType_Constructor(fragType* type) {
     type->m_pVtable = kVtableFragType;
     type->m_minMoveForce = 0.0f;
     type->m_minAngInertia = 0.0f;
@@ -106,7 +106,7 @@ fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
     type->m_pSkeletons[1] = 0;
     type->m_entityClass = 0;
     type->m_becomeRope = 0;
-    type->m_artAssetId = fragTypeLayout::kNoArtAsset;
+    type->m_artAssetId = fragType::kNoArtAsset;
     type->m_attachBottomEnd = 0;
     if (g_pEventTypes != 0) {
         evtPlayer_CopyParameters(&type->m_collisionPlayer, evtPlayer_CollisionParameters());
@@ -127,7 +127,7 @@ fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
 }
 
 /** @ 0x8211C5A0 | size: 0x428 */
-void fragType_Destructor(fragTypeLayout* type) {
+void fragType_Destructor(fragType* type) {
     type->m_pVtable = kVtableFragType;
     rage_free(phGuestPtr(type->m_pSelfCollisionB));
     rage_free(phGuestPtr(type->m_pSelfCollisionA));
@@ -168,7 +168,7 @@ void fragType_Destructor(fragTypeLayout* type) {
 }
 
 /** @ 0x8211BD10 | size: 0x50 */
-void* fragType_Delete(fragTypeLayout* type, uint32_t flags) {
+void* fragType_Delete(fragType* type, uint32_t flags) {
     fragType_Destructor(type);
     if ((flags & 1) != 0) {
         rage_free(type);
@@ -212,7 +212,7 @@ bool fragBone_GetTurnAxes(const fragBoneLayout* bone, bool* x, bool* y, bool* z)
 }
 
 /** @ 0x8211C508 | size: 0x94 */
-void fragType_WasLoaded(fragTypeLayout* type, void* holder) {
+void fragType_WasLoaded(fragType* type, void* holder) {
     const fragTypeStub* typeStub =
         static_cast<const fragTypeStub*>(rage_DynamicCast(holder, 0, g_pgAssetBaseTypeDescriptor, g_fragTypeStubTypeDescriptor, 0));
     phArchetypeDamp* archetype = phGuestPtr<phArchetypeDamp>(type->m_pArchetype);
@@ -233,7 +233,7 @@ void fragType_WasLoaded(fragTypeLayout* type, void* holder) {
  * The capacity becomes the next power of two above the count, which is 0 for more than 127. The original does not
  * free the old arrays.
  */
-void fragType_SetSelfCollisionCount(fragTypeLayout* type, uint8_t count) {
+void fragType_SetSelfCollisionCount(fragType* type, uint8_t count) {
     if (count > type->m_selfCollisionCapacity) {
         uint32_t mask = count;
         mask |= mask >> 1;
@@ -284,7 +284,7 @@ void fragType_SortGroups(const uint32_t* groups, uint32_t* sorted, uint8_t group
 }
 
 /** The group with this name, or null. One that begins with the whole other name fits as well. */
-static const fragTypeGroupLayout* FindGroup(const fragTypeLayout* type, const char* name, int firstTry) {
+static const fragTypeGroupLayout* FindGroup(const fragType* type, const char* name, int firstTry) {
     char key[0x30];
     phNormalizePath(key, name, kGroupNameSize);
     const size_t keyLength = strlen(key);
@@ -305,7 +305,7 @@ static const fragTypeGroupLayout* FindGroup(const fragTypeLayout* type, const ch
 }
 
 /** @ 0x8211B750 | size: 0x3E0 */
-void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
+void fragType_ApplyTuning(fragType* type, const fragType* tuning) {
     const char* name = phGuestPtr<const char>(type->m_pName);
     if (tuning->m_childCount != type->m_childCount || tuning->m_groupCount != type->m_groupCount) {
         rage_DebugLog("Tuning data for fragment type %s might be wrong, the hierarchy has changed.", name);
@@ -364,7 +364,7 @@ void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
     type->m_becomeRope = tuning->m_becomeRope;
     type->m_attachBottomEnd = tuning->m_attachBottomEnd;
     type->m_artAssetId = tuning->m_artAssetId;
-    const uint8_t cloneFlag = fragTypeLayout::kCloneBoundPartsInCache;
+    const uint8_t cloneFlag = fragType::kCloneBoundPartsInCache;
     type->m_flags = static_cast<uint8_t>((type->m_flags & ~cloneFlag) | (tuning->m_flags & cloneFlag));
 
     const int pairCount = tuning->m_selfCollisionCount;
@@ -376,15 +376,15 @@ void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
 }
 
 /** @ 0x8211B500 | size: 0x24C. The tuning data are a type of their own, which only lives here. */
-fragTypeLayout* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const char* name) {
-    fragTypeLayout* tuning = nullptr;
+fragType* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const char* name) {
+    fragType* tuning = nullptr;
     if (tuneTokenizer != nullptr) {
         phBaseHeapScope baseHeap;
-        tuning = ConstructAt(AddressOf(rage_Alloc(sizeof(fragTypeLayout))));
+        tuning = ConstructAt(AddressOf(rage_Alloc(sizeof(fragType))));
         fragType_Load(tuning, tuneTokenizer, name, false);
     }
 
-    fragTypeLayout* type = ConstructAt(phHeap_Allocate(sizeof(fragTypeLayout)));
+    fragType* type = ConstructAt(phHeap_Allocate(sizeof(fragType)));
     const uint32_t ownName = phHeap_Allocate(static_cast<uint32_t>(strlen(name) + 1));
     strcpy(phGuestPtr<char>(ownName), name);
     type->m_pName = ownName;
@@ -403,7 +403,7 @@ fragTypeLayout* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const c
  * @ 0x82118990 | size: 0x220
  * The name must have a folder. The tuning data are in a file with the last part of the folder as its name.
  */
-fragTypeLayout* fragType_LoadByName(const char* name) {
+fragType* fragType_LoadByName(const char* name) {
     fiStream* stream = fiStream_OpenAll(&g_assetManager, name, "type", 1, true);
     char folder[0x100];
     phNormalizePath(folder, name, sizeof(folder));
@@ -436,13 +436,18 @@ fragTypeLayout* fragType_LoadByName(const char* name) {
     char path[0x100];
     fiAssetManager_RemoveFileName(path, sizeof(path), name);
     fiAssetManager_PushFolder(&g_assetManager, path);
-    fragTypeLayout* type = fragType_LoadFiles(&tokenizer, tuneStream != nullptr ? &tuneTokenizer : nullptr, folder);
+    fragType* type = fragType_LoadFiles(&tokenizer, tuneStream != nullptr ? &tuneTokenizer : nullptr, folder);
     g_assetManager.m_folderDepth--;
     if (tuneStream != nullptr) {
         fiStream_Close(tuneStream);
     }
     fiStream_Close(stream);
     return type;
+}
+
+/** fragType::HasJointFrames @ 0x820C5378 | size: 0x20 */
+bool fragType::HasJointFrames() const {
+    return (m_flags & kHasJointFrames) != 0;
 }
 
 }  // namespace rage
