@@ -97,7 +97,7 @@ void Matrix_InvertOrthonormal(float* out, const float* matrix) {
         out[row + 4] = y;
         const float z = matrix[row * 4 + 2];
         out[row + 8] = z;
-        out[row + 12] = -(y * translationY + x * translationX + z * translationZ);
+        out[row + 12] = -(RoundedProduct(x, translationX) + y * translationY + z * translationZ);
     }
 }
 
@@ -639,7 +639,7 @@ void Quat_Slerp(float* out, float t, const float* a, const float* b) {
         return;
     }
 
-    const float step = halfAngle * t;
+    const float step = RoundedProduct(halfAngle, t);
     const float invSine = 1.0f / sine;
     const float weightA = (float)sin((double)(halfAngle - step)) * invSine;
     const float weightB = (float)sin((double)step) * invSine;
@@ -657,7 +657,7 @@ void Quat_SlerpInPlace(float* a, float t, const float* b) {
     if (sine == 0.0f) {
         return;
     }
-    const float step = halfAngle * t;
+    const float step = RoundedProduct(halfAngle, t);
     const float invSine = 1.0f / sine;
     const float weightA = (float)sin((double)(halfAngle - step)) * invSine;
     const float weightB = (float)sin((double)step) * invSine;
