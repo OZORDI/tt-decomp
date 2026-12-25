@@ -202,7 +202,7 @@ private:
     bool IsOver();
     void Finish(bool isSwipeWanted);                                    // @ 0x8238F558
 
-    float m_startTime;                  // +0x0C  set by OnEnter, not by the constructor
+    float m_startTime = 0.0f;           // +0x0C
 };
 
 /** Vtable @ 0x8206BD3C */
