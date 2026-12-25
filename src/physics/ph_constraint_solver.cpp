@@ -104,7 +104,8 @@ void phConstraint_SolveContact(const float* inverse, float friction, const float
 
     // Cone equation a*t*t + 2*b*t + c = 0 for the way from `slide` to `stick`
     const float difference = stick0 - slide;
-    const float a = (difference * difference * frictionSq - stick1 * stick1) - stick2 * stick2;
+    // fnmsubs: -0 when both sides are equal, and `a` is a divisor below.
+    const float a = -std::fma(stick2, stick2, -(difference * difference * frictionSq - stick1 * stick1));
     const float b = difference * slide * frictionSq;
     const float c = slide * slide * frictionSq;
     const float discriminant = b * b - a * c;
