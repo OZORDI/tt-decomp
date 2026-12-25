@@ -19,7 +19,6 @@
 #include "rage/time_manager.hpp"
 
 using pongnet::GetConnections;
-using pongnet::SendMessage;
 using rage::netBitBuffer;
 
 
@@ -203,13 +202,13 @@ void LogicNetworkClient::RequestMatchTimeSync(int connection) {
 }
 
 /** Answers a request with the match time. Shared by the two functions below. */
-static void SendMatchTime(int connection, const netClockTime& requestTime, uint16_t ping) {
+static void SendMatchTime(NetworkClient& client, int connection, const netClockTime& requestTime, uint16_t ping) {
     MatchTimeSyncMessage* answer = MatchTimeSyncMessage::Allocate();
     answer->m_requestTime = requestTime;
     answer->m_frameRate = GetFrameRatio();
     answer->m_senderTime = pongnet::GetClock()->GetClockTime();
     answer->m_pingMs = ping;
-    SendMessage(connection, *answer, kTimeMessageFlags);
+    client.SendMessage(connection, *answer, kTimeMessageFlags);
     answer->ReturnToPool();
 }
 
@@ -220,7 +219,7 @@ void LogicNetworkClient::OnMatchTimeSyncRequest(netBitBuffer& buffer, int connec
     }
     MatchTimeSyncRequestMessage* request = MatchTimeSyncRequestMessage::Allocate();
     request->Read(buffer);
-    SendMatchTime(connection, request->m_requestTime, GetPing(connection));
+    SendMatchTime(*this, connection, request->m_requestTime, GetPing(connection));
     request->ReturnToPool();
 }
 
@@ -234,7 +233,7 @@ void LogicNetworkClient::OnMatchTimeSyncRequestEx(netBitBuffer& buffer, int conn
     pongnet::NetTimer* mainClock = pongnet::GetMainClock();
     mainClock->m_peer.m_otherFrameRate = request->m_frameRate;
     mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), request->m_pingMs);
-    SendMatchTime(connection, request->m_requestTime, GetPing(connection));
+    SendMatchTime(*this, connection, request->m_requestTime, GetPing(connection));
     request->ReturnToPool();
 }
 

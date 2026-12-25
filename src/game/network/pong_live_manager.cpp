@@ -126,10 +126,10 @@ void pongLiveManager::SessionManager::Shutdown() {
 }
 
 /** pongLiveManager::pongLiveManager @ 0x823AA128 | size: 0xD18 */
-pongLiveManager::pongLiveManager() = default;
+pongLiveManager::pongLiveManager() {}
 
 /** pongLiveManager::~pongLiveManager [vtable slot 0] @ 0x823AAE40, body @ 0x823AAF98 | size: 0x608 */
-pongLiveManager::~pongLiveManager() = default;
+pongLiveManager::~pongLiveManager() {}
 
 void pongLiveManager::ResetSessions() {
     for (int i = 0; i < rage::snSessionManager::kSessionCount; ++i) {
