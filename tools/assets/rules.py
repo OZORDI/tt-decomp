@@ -37,8 +37,8 @@ POINTERS = {
     "cvCurve<>": {"m_points": "=[m_pointCount]"},
     "cvCurveNurbs<>": {"m_knotSpans": "=[m_knotCount]", "m_knots": "=[m_knotCount]", "m_factors": "f32[m_knotCount - 7]"},   # 0x82230D38
     "rage::phBoundPolyhedron": {"m_pVertices": "phVec4[m_vertexCount]", "m_pWorldVertices": "phVec4[m_vertexCount]",
-                                "m_pPolygons": "phPolygonLayout[m_polygonCount]",
-                                "m_pWorldPolygons": "phPolygonLayout[m_polygonCount]",
+                                "m_pPolygons": "phPolygonLayout[m_NumPolygons]",
+                                "m_pWorldPolygons": "phPolygonLayout[m_NumPolygons]",
                                 "m_pListedPolygons": "none", "m_pListedVertices": "none"},
     "rage::phBoundGeometry": {"m_pMaterials": "u32[m_materialCount]"},
     "rage::phBoundGeomCullable": {"m_pTree": "phPolytree"},
@@ -193,6 +193,10 @@ SIZES = {"D3DResource": 0x28}
 # Classes that end with a text of any length: the object goes on behind the end of the class.
 TAILS = {"rage::swfFONT": "m_name"}
 
+# The host's library keeps these in another form, so they are empty there, which is all bits zero. The only ones in the files are
+# the names in rage::mfMotionClip, which no code reads.
+EMPTY_ON_HOST = ("std::string",)
+
 # Classes whose memory is taken with the size in the file, which may become larger: rage_LoadBuild. Others have a fixed buffer.
 GROWING = ("rage::swfFILE",)
 
@@ -235,8 +239,23 @@ def without_member(classes):
     wanted += [(owner, None) for owner in [*SIZES, *GROWING]]
     for owner, (field, names) in CLASSES.items():
         wanted += [(owner, None if field.isdigit() else field.split()[0]), *((name, None) for name in names.values())]
-    everything = set().union(*members.values())
-    wanted_words = {word for rule in POINTERS.values() for text in rule.values() for word in re.findall(r"\bm_\w+", text)}
-    return sorted(wanted_words - everything) + [
+
+    def all_of(name):
+        """With the members of the bases."""
+        found = set()
+        for other in [n for n in classes if n == name or n.partition("<")[0] + "<>" == name]:
+            for m in classes[other]["members"]:
+                found |= all_of(m["type"][1]) if m["name"] in ("(base)", "") else {m["name"], (m["name"], m["type"][-1])}
+        return found
+    for owner, rule in POINTERS.items():
+        own = all_of(owner)
+        for member, text in rule.items():
+            count = re.sub(r"'[^']*'", "", text.partition("[")[2])
+            # The elements of a phClothArray are counted by itself.
+            own_words = set() if (member, "rage::phClothArray") in own else set(re.findall(r"\bm_\w+", count))
+            others = set(re.findall(r"'(m_\w+)'", text))
+            wanted += [(owner, word) for word in own_words if word not in own and word not in members.get(owner, ())]
+            wanted += [(owner, word) for word in others if word not in set().union(*members.values())]
+    return [
             f"{owner}.{member}" if member else owner for owner, member in wanted
             if owner not in members or member and member not in members[owner]]

@@ -240,12 +240,12 @@ void LocomotionController::StartAction(float duration, float heading, float from
 /** LocomotionController::UpdateAction @ 0x820E45A0 | size: 0x189C */
 void LocomotionController::UpdateAction(float timeStep, const LocomotionInput* input) {
     const LocomotionSpeedSettings& settings = Settings();
-    const LocomotionRates& own = settings.m_actions[m_action].m_rates[0];
-    const LocomotionRates& any = settings.m_actions[kLocomotionAnyAction].m_rates[0];
+    const atArray<float>& own = settings.m_actions[m_action].m_rates;
+    const atArray<float>& any = settings.m_actions[kLocomotionAnyAction].m_rates;
 
-    const float turn = (own.m_turn >= 0.0f ? own.m_turn : any.m_turn) * kDegreesToRadians;
-    const float speedUp = own.m_speedUp >= 0.0f ? own.m_speedUp : any.m_speedUp;
-    const float slowDown = own.m_slowDown >= 0.0f ? own.m_slowDown : any.m_slowDown;
+    const float turn = (own[kLocomotionTurn] >= 0.0f ? own[kLocomotionTurn] : any[kLocomotionTurn]) * kDegreesToRadians;
+    const float speedUp = own[kLocomotionSpeedUp] >= 0.0f ? own[kLocomotionSpeedUp] : any[kLocomotionSpeedUp];
+    const float slowDown = own[kLocomotionSlowDown] >= 0.0f ? own[kLocomotionSlowDown] : any[kLocomotionSlowDown];
     const ActionUpdate update = {*input, m_blender.m_state, timeStep, turn * timeStep, speedUp, slowDown};
 
     // The original does not use the result of this call.

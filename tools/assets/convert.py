@@ -105,7 +105,7 @@ class Converter:
             else:                                               # as it is; the game's code reads it in its own byte order
                 pieces, classes = [(0, stored)], {}
                 record = {"stored": entry.stored, "size": entry.size}
-        except (ValueError, IndexError, KeyError, struct.error) as e:
+        except (ValueError, IndexError, KeyError, NameError, struct.error) as e:
             self.failed.append(f"{path}: {type(e).__name__} {e}")
             return None
         record |= {"source": source, "converter": VERSION, "rules": RULES, "classes": classes,
