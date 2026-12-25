@@ -10,6 +10,7 @@
 
 #include <math.h>
 
+#include "rage/math/dot_product.hpp"
 #include "rage/math/rounded_product.hpp"
 
 namespace rage {
@@ -38,6 +39,21 @@ inline float RefinedInverseRoot(float squared) {
     const float estimate = EstimatedInverseRoot(squared);
     const float error = -fmaf(squared, estimate * estimate, -1.0f);
     return fmaf(error, 0.5f * estimate, estimate);
+}
+
+/** The same in the fourth lane, where the original's constants 1 and 0.5 are 0: the plain estimate, NaN for infinity. */
+inline float RefinedInverseRootFourthLane(float squared) {
+    const float estimate = EstimatedInverseRoot(squared);
+    const float error = -(squared * (estimate * estimate));
+    return fmaf(error, 0.0f, estimate);
+}
+
+/** v / length(v). A vector without length stays as it is. */
+template <typename Vector>
+inline Vector RefinedNormalized(const Vector& v) {
+    const float squared = DotProduct3(v, v);
+    const float scale = RefinedInverseRoot(squared);
+    return {v.x * scale, v.y * scale, v.z * scale, v.w * RefinedInverseRootFourthLane(squared)};
 }
 
 /** The length of a vector from its square. NaN if the square is infinite. */

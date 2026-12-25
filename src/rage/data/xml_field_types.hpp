@@ -53,10 +53,20 @@ extern const xmlNodeStructVector4  g_vector4FieldType;  // @ 0x825CAFA0
 extern const xmlNodeStructMatrix34 g_matrixFieldType;   // @ 0x825CAFA4
 
 // Lists of numbers. The field is an array: {elements, u16 count, u16 capacity}.
-XML_FIELD_TYPE(xmlNodeStructIntArray);  // [vtable @ 0x82028D4C]
-XML_FIELD_TYPE(xmlNodeStructCharArray); // [vtable @ 0x8203F1FC]
+/** rage::xmlNodeStruct::xmlNodeStructArray<T>  [vtables @ 0x82028D4C for int, 0x8203F1FC for char] */
+template <typename T>
+class xmlNodeStructArray final : public xmlFieldType {
+public:
+    constexpr xmlNodeStructArray() = default;
+    bool Load(void* field, const char* text) const override;
+    void Save(char* text, const void* field) const override;
+};
+template <> bool xmlNodeStructArray<int>::Load(void* field, const char* text) const;
+template <> void xmlNodeStructArray<int>::Save(char* text, const void* field) const;
+template <> bool xmlNodeStructArray<char>::Load(void* field, const char* text) const;
+template <> void xmlNodeStructArray<char>::Save(char* text, const void* field) const;
 
-extern const xmlNodeStructCharArray g_charArrayFieldType;   // @ 0x8271ACC8
+extern const xmlNodeStructArray<char> g_charArrayFieldType; // @ 0x8271ACC8
 
 // The text of a list of numbers: words separated by spaces, the first one the
 // number of elements.

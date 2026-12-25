@@ -22,9 +22,9 @@ struct fxBallTrailShader {
 
     grmShaderGroup* m_pShaders;          // +0x00
     grmShader*      m_pShader;           // +0x04  "pong_itztrail"
-    FXLHANDLE       m_frameTextureVar;   // +0x08  "FbDlTex"
-    FXLHANDLE       m_screenSizeVar;     // +0x0C  "screenRes"
-    FXLHANDLE       m_bumpTextureVar;    // +0x10  "BumpDlTex"
+    FXLHANDLE       m_fbDlTexVar;   // +0x08  "FbDlTex"
+    FXLHANDLE       m_screenResVar;     // +0x0C  "screenRes"
+    FXLHANDLE       m_bumpDlTexVar;    // +0x10  "BumpDlTex"
     grcTexture*     m_pBumpTexture;      // +0x14
     grcTexture*     m_pTrailTexture;     // +0x18
 };

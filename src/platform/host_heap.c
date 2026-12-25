@@ -59,37 +59,67 @@ void hostAddress_Fail(const void* pointer)
     abort();
 }
 
+enum {
+    kArenaSize = 0x30000000    /* the console has 0x20000000; pointers have twice the size here */
+};
+
+#if TT_PLATFORM_APPLE
+
+/*
+ * An empty segment of the program. The system puts it into memory together with the program, before any library runs, so
+ * it always has its full size and is in the range of host_address.h. A search for free room at the start is not enough:
+ * the system's own malloc() takes a few pages at a random address, sometimes in the middle of the only free range.
+ */
+__attribute__((section("__HEAP,__heap,zerofill"), aligned(kPageSize))) static uint8_t s_reserved[kArenaSize];
+
+/** The pages cost nothing until they are used. */
+static void CreateArena(void)
+{
+    /* A mapping of its own in the same place, because Metal wants memory from mmap for buffers without a copy. */
+    void* const memory = mmap(s_reserved, sizeof(s_reserved), PROT_READ | PROT_WRITE,
+                              MAP_PRIVATE | MAP_ANON | MAP_NORESERVE | MAP_FIXED, -1, 0);
+    if (memory == MAP_FAILED) {
+        perror("[host] The memory for the heap");
+        abort();
+    }
+    (void)HostAddress(s_reserved);    /* these end the program if the segment is not in the range */
+    (void)HostAddress(s_reserved + sizeof(s_reserved) - 1);
+    s_arena = s_reserved;
+    s_arenaEnd = s_arena + sizeof(s_reserved);
+    s_runs = (FreeRun*)s_arena;
+    s_runs->m_pNext = NULL;
+    s_runs->m_size = sizeof(s_reserved);
+}
+
+#else
+
 /** Takes the address range for the heap. The pages cost nothing until they are used. */
 static void CreateArena(void)
 {
-#if TT_PLATFORM_APPLE
-    const uint64_t first = 0x110000000u, last = 0x16E000000u;   /* between the program and the first stack */
-#else
     const uint64_t first = 0x10000000u, last = 0xF0000000u;
-#endif
     const uint64_t step = 0x2000000;
-    for (size_t size = 0x30000000; size >= 0x8000000; size /= 2) {
-        for (uint64_t hint = first; hint + size <= last; hint += step) {
-            void* const memory = mmap((void*)(uintptr_t)hint, size, PROT_READ | PROT_WRITE,
-                                      MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
-            if (memory == MAP_FAILED) {
-                continue;
-            }
-            const uint64_t address = (uint64_t)(uintptr_t)memory;
-            if (address >= first && address + size <= last) {
-                s_arena = (uint8_t*)memory;
-                s_arenaEnd = s_arena + size;
-                s_runs = (FreeRun*)memory;
-                s_runs->m_pNext = NULL;
-                s_runs->m_size = size;
-                return;
-            }
-            munmap(memory, size);
+    for (uint64_t hint = first; hint + kArenaSize <= last; hint += step) {
+        void* const memory = mmap((void*)(uintptr_t)hint, kArenaSize, PROT_READ | PROT_WRITE,
+                                  MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
+        if (memory == MAP_FAILED) {
+            continue;
         }
+        const uint64_t address = (uint64_t)(uintptr_t)memory;
+        if (address >= first && address + kArenaSize <= last) {
+            s_arena = (uint8_t*)memory;
+            s_arenaEnd = s_arena + kArenaSize;
+            s_runs = (FreeRun*)memory;
+            s_runs->m_pNext = NULL;
+            s_runs->m_size = kArenaSize;
+            return;
+        }
+        munmap(memory, kArenaSize);
     }
-    fprintf(stderr, "[host] There is no room for the heap in the 32-bit address range.\n");
+    fprintf(stderr, "[host] There is no room for the heap of %d MB in the 32-bit address range.\n", kArenaSize >> 20);
     abort();
 }
+
+#endif
 
 static void* TakeRun(size_t size)
 {
@@ -213,6 +243,17 @@ void* hostHeap_AllocateZeroed(size_t size, size_t alignment)
         memset(memory, 0, size);
     }
     return memory;
+}
+
+void hostHeap_GetRange(void** start, size_t* size)
+{
+    pthread_mutex_lock(&s_mutex);
+    if (s_arena == NULL) {
+        CreateArena();
+    }
+    pthread_mutex_unlock(&s_mutex);
+    *start = s_arena;
+    *size = (size_t)(s_arenaEnd - s_arena);
 }
 
 static int IsInArena(const void* memory)

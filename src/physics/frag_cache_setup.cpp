@@ -293,11 +293,11 @@ void fragCacheEntry::StartContinuousEvents() {
 // ── Collisions of the object with itself ────────────────────────────────────
 
 /** Adds a pair of parts. Inlined in the original. */
-static void SetPartsCanCollide(phArticulatedCollider* collider, int partA, int partB) {
+inline void phArticulatedCollider::SetPartsCanCollide(int partA, int partB) {
     int count = 0;
-    while (count < collider->m_selfCollisionA.m_count && collider->m_selfCollisionA[count] != -1) {
-        const int a = collider->m_selfCollisionA[count];
-        const int b = collider->m_selfCollisionB[count];
+    while (count < m_selfCollisionA.m_count && m_selfCollisionA[count] != -1) {
+        const int a = m_selfCollisionA[count];
+        const int b = m_selfCollisionB[count];
         if ((a == partA && b == partB) || (a == partB && b == partA)) {
             rage_DebugLog("Redundant collision requested in phArticulatedCollider::SetPartsCanCollide");
             return;
@@ -305,9 +305,9 @@ static void SetPartsCanCollide(phArticulatedCollider* collider, int partA, int p
         count++;
     }
     // There is no test whether the arrays are full.
-    collider->m_selfCollisionA[count] = partA;
-    collider->m_selfCollisionB[count] = partB;
-    collider->m_hasSelfCollision = 1;
+    m_selfCollisionA[count] = partA;
+    m_selfCollisionB[count] = partB;
+    m_hasSelfCollision = 1;
 }
 
 /** fragCacheEntry::SetSelfCollision @ 0x8212A558 | size: 0x1A8 */
@@ -330,7 +330,7 @@ void fragCacheEntry::SetSelfCollision() {
         for (int childA = 0; childA < a->m_childCount; childA++) {
             // The original has the count of the first group here too.
             for (int childB = 0; childB < a->m_childCount; childB++) {
-                SetPartsCanCollide(collider, a->m_firstChild + childA, b->m_firstChild + childB);
+                collider->SetPartsCanCollide(a->m_firstChild + childA, b->m_firstChild + childB);
             }
         }
     }

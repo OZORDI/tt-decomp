@@ -75,7 +75,7 @@ bool pongNarrator::PlayEntry(rage::audBankEntry* pEntry) {
 
     m_pPendingEntry = pEntry;
     if (m_pControl->IsActive()) {
-        const float delay = g_pAudioTuning->m_narratorLineTimer;
+        const float delay = g_pAudioTuning->m_narratorLineTimerSeconds;
         const float variation = delay * kVariation;
         m_delay = variation * 2.0f * NextRandomFraction() + (delay - variation);
     }

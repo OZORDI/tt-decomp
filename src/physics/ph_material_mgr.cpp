@@ -63,14 +63,14 @@ void LoadEffect(rage::fiBaseTokenizer& tokenizer, const char* label, int16_t& ef
 void pongSurface::Load(rage::fiBaseTokenizer& tokenizer) {
     rage::phSurface::Load(tokenizer);
     LoadEffect(tokenizer, "effect:", m_effect);
-    LoadEffect(tokenizer, "SndFx:", m_soundEffect);
+    LoadEffect(tokenizer, "SndFx:", m_sndFx);
 }
 
 /** pongSurface::Save @ 0x82243F78 | size: 0xC8 */
 void pongSurface::Save(rage::fiBaseTokenizer& tokenizer) const {
     rage::phSurface::Save(tokenizer);
     SaveInt(tokenizer, "\teffect: ", m_effect);
-    SaveInt(tokenizer, "\tSndFx: ", m_soundEffect);
+    SaveInt(tokenizer, "\tSndFx: ", m_sndFx);
 }
 
 namespace rage {
@@ -199,7 +199,7 @@ void phMaterialMgrImpl::Destroy() {
     g_pMaterialMgr = nullptr;
 }
 
-/** Makes room for a number of materials besides the default one. The array is created @ 0x8222A838 */
+/** Makes room for a number of materials besides the default one. */
 void phMaterialMgrImpl::Reserve(int count) {
     m_byName.Rehash(atHashMap_ChooseBucketCount(static_cast<uint16_t>(count)));
     m_materials.Create(count);

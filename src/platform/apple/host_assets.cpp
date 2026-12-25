@@ -28,7 +28,8 @@
 namespace {
 
 constexpr uint32_t kFormat = 1;             // FORMAT in store.py
-constexpr uint32_t kConverterVersion = 1;   // VERSION in convert.py
+constexpr uint32_t kConverterVersion = 2;   // VERSION in convert.py
+constexpr uint32_t kMovieVersion = 1;       // VERSION in movies.py
 constexpr uint64_t kZeros = ~0ull;
 
 struct Layout {
@@ -67,14 +68,14 @@ std::string GetFolder() {
 }
 
 /** Says once for each reason why the files cannot be used. */
-hostAssetResult Refuse(const char* path, const std::string& reason) {
+hostAssetResult Refuse(const char* path, const std::string& reason, const char* pModule = "convert") {
     static std::mutex lock;
     static std::string last;
     const std::lock_guard<std::mutex> guard(lock);
     if (reason != last) {
         last = reason;
-        std::fprintf(stderr, "[host] %s cannot be used: %s. Run in the folder of the project: python3 -m tools.assets.convert\n",
-                     path, reason.c_str());
+        std::fprintf(stderr, "[host] %s cannot be used: %s. Run in the folder of the project: python3 -m tools.assets.%s\n",
+                     path, reason.c_str(), pModule);
     }
     return HOST_ASSET_REFUSED;
 }
@@ -183,9 +184,33 @@ static std::string Load(hostAsset& asset, const std::string& folder) {
     return end == asset.m_size ? "" : "its map is damaged";
 }
 
+/** A movie: the game asks for NAME.bik and gets NAME.mov, which only src/platform/movies.cpp reads. */
+static hostAssetResult OpenMovie(const char* path, hostAsset** ppAsset) {
+    const char* const pSlash = std::strrchr(path, '/');
+    std::string name = pSlash != nullptr ? pSlash + 1 : path;
+    name.resize(name.size() - 4);
+    for (char& c : name) {
+        c = c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
+    }
+    auto asset = std::make_unique<hostAsset>();
+    asset->m_path = GetFolder() + "/../movies/v" + std::to_string(kMovieVersion) + "/" + name + ".mov";
+    asset->m_store = open(asset->m_path.c_str(), O_RDONLY | O_CLOEXEC);
+    struct stat status;
+    if (asset->m_store < 0 || fstat(asset->m_store, &status) != 0) {
+        return Refuse(path, "it has not been converted", "movies");
+    }
+    asset->m_size = static_cast<uint64_t>(status.st_size);
+    asset->m_pieces.push_back({0, asset->m_size, 0});
+    *ppAsset = asset.release();
+    return HOST_ASSET_OPENED;
+}
+
 hostAssetResult hostAsset_Open(const char* path, hostAsset** ppAsset) {
     *ppAsset = nullptr;
     const size_t length = std::strlen(path);
+    if (length > 4 && strcasecmp(path + length - 4, ".bik") == 0) {
+        return OpenMovie(path, ppAsset);
+    }
     if (length < 4 || strcasecmp(path + length - 4, ".rpf") != 0) {
         return HOST_ASSET_ORIGINAL;
     }

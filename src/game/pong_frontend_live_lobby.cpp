@@ -449,7 +449,7 @@ void pongFrontendLive::UpdateLevel() {
     const int count = g_pLevelDataManager->m_levelCount;
     const auto isLocked = [](const char* name) { return g_pUnlockMgr->IsLockedForAll(GROUP_LEVELS, name); };
     const auto canBeChosen = [&isLocked](int number) {
-        const char* const name = g_pLevelDataManager->GetLevel(number)->m_pName;
+        const char* const name = g_pLevelDataManager->GetLevel(number)->m_pLevelName;
         const bool isSelectable = g_pLevelDataManager->GetLevel(number)->m_bIsSelectable;
         return !isLocked(name) && isSelectable;
     };
@@ -464,7 +464,7 @@ void pongFrontendLive::UpdateLevel() {
     }
     m_pMovie->SetInt("lobbyNextLevel", 0);
 
-    if (isHost && isLocked(g_pLevelDataManager->GetLevel(level)->m_pName)) {
+    if (isHost && isLocked(g_pLevelDataManager->GetLevel(level)->m_pLevelName)) {
         level = kDefaultLevel;
     }
     if (level != g_pGameData->m_level) {
@@ -477,7 +477,7 @@ void pongFrontendLive::UpdateLevel() {
     }
 
     char text[0x40];
-    std::sprintf(text, "stxt_%s", g_pLevelDataManager->GetLevel(level)->m_pName);
+    std::sprintf(text, "stxt_%s", g_pLevelDataManager->GetLevel(level)->m_pLevelName);
     CopyLocalizedText(text, m_levelName, kTextSize);
     m_pMovie->SetString("onlineLevelName", m_levelName);
     m_pMovie->SetInt("GLOBAL_ONLINE_LEVEL_ID", level);

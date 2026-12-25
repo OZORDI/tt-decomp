@@ -7,8 +7,8 @@
 
 namespace rage {
 
-/** rlQosQuery::Start @ 0x82426BA0 | size: 0xF4 */
-bool rlQosQuery::Start(const XNADDR& address, const XSESSION_INFO& session) {
+/** rlQos::Start @ 0x82426BA0 | size: 0xF4 */
+bool rlQos::Start(const XNADDR& address, const XSESSION_INFO& session) {
     constexpr uint32_t kProbeCount = 8;
     constexpr uint32_t kProbeBitsPerSecond = 0x4000;
 
@@ -22,14 +22,14 @@ bool rlQosQuery::Start(const XNADDR& address, const XSESSION_INFO& session) {
                          kProbeBitsPerSecond, 0, nullptr, &m_pResults) == 0;
 }
 
-/** rlQosQuery::Update @ 0x82426C98 | size: 0xCC */
-void rlQosQuery::Update() {
+/** rlQos::Update @ 0x82426C98 | size: 0xCC */
+void rlQos::Update() {
     if (m_pResults == nullptr || m_pResults->cxnqosPending != 0) {
         return;
     }
     const XNQOSINFO& info = m_pResults->axnqosinfo[0];
     if ((info.bFlags & XNET_XNQOSINFO_COMPLETE) != 0 && info.cProbesRecv != 0) {
-        const Report report = {info.wRttMinInMsecs, info.wRttMedInMsecs, info.dwUpBitsPerSec,
+        const QosResult report = {info.wRttMinInMsecs, info.wRttMedInMsecs, info.dwUpBitsPerSec,
                                info.dwDnBitsPerSec};
         rage_DebugLog("QOS query succeeded");
         m_notifier.Notify(this, kSucceeded, &report);

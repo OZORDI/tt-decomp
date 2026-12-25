@@ -119,6 +119,8 @@ public:
 
     void Link();
     void Unlink();  // @ 0x821624C8
+    /** Name from its debug text. @ 0x82162218 */
+    void SetVolume(float volume);
 
     // Inlined in the original.
     void SetReverbVolume(float volume) {

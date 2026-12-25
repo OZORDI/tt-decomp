@@ -100,13 +100,23 @@ typedef struct XSESSION_SEARCHRESULT_HEADER {
 } XSESSION_SEARCHRESULT_HEADER;
 
 #pragma pack(push, 4)
-/** A friend of a user, as far as it is known here. */
+/** A friend of a user, with the names of the public headers. The game reads only the first two. */
 typedef struct XONLINE_FRIEND {
     uint64_t xuid;               /* +0x00 */
     char szGamertag[16];         /* +0x08 */
-    uint8_t unk18[0xAC];         /* +0x18 */
+    uint32_t dwFriendState;      /* +0x18 */
+    XNKID sessionID;             /* +0x1C  where he plays */
+    uint32_t dwTitleID;          /* +0x24 */
+    uint32_t ftUserTime[2];      /* +0x28  FILETIME */
+    XNKID xnkidInvite;           /* +0x30 */
+    uint32_t gameinviteTime[2];  /* +0x38  FILETIME */
+    uint32_t cchRichPresence;    /* +0x40 */
+    uint16_t wszRichPresence[64]; /* +0x44 */
 } XONLINE_FRIEND;
 #pragma pack(pop)
+#ifdef __cplusplus
+static_assert(sizeof(XONLINE_FRIEND) == 0xC4, "a friend");
+#endif
 
 typedef struct XUSER_ACHIEVEMENT {
     uint32_t dwUserIndex;        /* +0x00 */

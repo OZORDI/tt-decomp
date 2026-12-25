@@ -43,7 +43,7 @@ struct pongAudioTuning {
     float   m_ballDelayLowcutHz;         // +0x08C
     float   m_ballReverbSends[6];        // +0x090  soft, medium, hard, smash, net, cheat
     float   m_narratorCommentProbability;  // +0x0A8  that he comments on the same progress again
-    float   m_narratorLineTimer;         // +0x0AC  seconds between two cues, at random up to 20 % more or less
+    float   m_narratorLineTimerSeconds;         // +0x0AC  seconds between two cues, at random up to 20 % more or less
     float   m_crowdLpfOutputWet;         // +0x0B0  of the first two focus effects
     float   m_crowdLpfOutputDry;         // +0x0B4
     float   m_ambienceLpfOutputWet;      // +0x0B8
@@ -53,29 +53,29 @@ struct pongAudioTuning {
     float   m_crowdLpfResonance;         // +0x0C8  of the first two focus effects without focus
     float   m_musicLpfResonance;         // +0x0CC
     float   m_musicLpfFudgeFactorHz;     // +0x0D0  the last focus effect cuts off this much lower
-    float   m_announcerLineTimer;        // +0x0D4  seconds between two cues, at random up to 20 % more or less
-    float   m_announcerShortScoreProbability;  // +0x0D8  that the announcer says the score after a point
-    float   m_announcerReverseShortScoreProbability;  // +0x0DC  that the announcer says the score from both views
+    float   m_announcerLineTimerSeconds;        // +0x0D4  seconds between two cues, at random up to 20 % more or less
+    float   m_announcerShortScoreProb;  // +0x0D8  that the announcer says the score after a point
+    float   m_announcerReverseShortScoreProb;  // +0x0DC  that the announcer says the score from both views
     float   m_fanCalloutTimer[2];        // +0x0E0  limits of a random interval between two callouts of fans, seconds
     float   m_fanCalloutProbabilities[5];  // +0x0E8  of a fan's callout, for five steps of the progress of the match
     float   m_emoteCalloutDelay[2];      // +0x0FC  the same after the start of a scene
     float   m_emoteReverbVolume;         // +0x104
     float   m_antCamCalloutDelay[2];     // +0x108  likewise
-    float   m_fanCalloutLookatDelay;     // +0x110  seconds from a fan's callout to the message about it
+    float   m_fanCalloutLookatDelaySeconds;     // +0x110  seconds from a fan's callout to the message about it
     float   m_announcerBoredomProbability;  // +0x114  that it is the announcer who is bored
     float   m_boredomCalloutProbability; // +0x118
-    float   m_boredomCalloutTimer;       // +0x11C  seconds without a hit
+    float   m_boredomCalloutTimerSeconds;       // +0x11C  seconds without a hit
     float   m_fanResponseProbability;    // +0x120  of the answer to a fan's callout out of boredom
     float   m_fanHeckleProbability;      // +0x124
     float   m_fanHeckleRegionalModifier; // +0x128  the more fans of the opponent, the less probable
     float   m_fanNoizTimer[2];           // +0x12C  between two noises of the level, seconds
     float   m_noizSpecialTimer[2];       // +0x134  the same, minutes
     float   m_noizSuperTimer[2];         // +0x13C  the same, minutes
-    float   m_cheerPriorityDecay;        // +0x144  seconds until any reaction of the crowd may replace the last one
-    float   m_cheerEndingThreshold;      // +0x148  seconds before the end of a cue at which the crowd stops moving
-    float   m_shortCheerStopTime;        // +0x14C  the same from the start of a cue that is not longer than that
-    float   m_crowdSilenceTimer;         // +0x150  seconds until a silent crowd makes a noise
-    float   m_crowdPrescienceDelay;      // +0x154  seconds
+    float   m_cheerPriorityDecaySeconds;        // +0x144  seconds until any reaction of the crowd may replace the last one
+    float   m_cheerEndingThresholdSeconds;      // +0x148  seconds before the end of a cue at which the crowd stops moving
+    float   m_shortCheerStopTimeSeconds;        // +0x14C  the same from the start of a cue that is not longer than that
+    float   m_crowdSilenceTimerSeconds;         // +0x150  seconds until a silent crowd makes a noise
+    float   m_crowdPrescienceDelaySeconds;      // +0x154  seconds
     float   m_slomoDuckingRate;          // +0x158  all rates are volume per second
     float   m_slomoUnduckingRate;        // +0x15C
     float   m_emoteSpeechDuckingFactor;  // +0x160  music and crowd, see pongControlGroup::UpdateFades

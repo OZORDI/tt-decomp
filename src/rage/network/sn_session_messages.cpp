@@ -12,7 +12,7 @@ namespace rage {
 
 /** To all other consoles, but not to the one of a remote gamer. */
 void snSession::BroadcastAbout(const snGamer& gamer, netBitBuffer& message) {
-    const rlPeerAddress address = gamer.GetAddress();
+    const rlPeerDescriptor address = gamer.GetAddress();
     const bool isRemote = gamer.IsRemote();
     m_pConnections->Broadcast(message, isRemote ? &address : nullptr, isRemote ? 1 : 0,
                               snConnectionManager::kReliable);
@@ -49,7 +49,7 @@ void snSession::SendArbRegisterReply(bool hasSucceeded) {
 // ── received messages ───────────────────────────────────────────────────────
 
 /** snSession::HandleMessage @ 0x823E76E0 | size: 0x808, called by 0x823EB130 */
-uint32_t snSession::HandleMessage(const rlPeerAddress& from, int connection, netBitBuffer& message) {
+uint32_t snSession::HandleMessage(const rlPeerDescriptor& from, int connection, netBitBuffer& message) {
     const uint32_t id = message.GetMessageType();
     if (IsMessage(id, g_netNotifyDropMessageType)) {
         if (m_pConnections->IsConnected(from, this)) {
@@ -76,7 +76,7 @@ uint32_t snSession::HandleMessage(const rlPeerAddress& from, int connection, net
 }
 
 /** Messages that the host gets. */
-uint32_t snSession::HandleGuestMessage(uint32_t id, const rlPeerAddress& from, netBitBuffer& message) {
+uint32_t snSession::HandleGuestMessage(uint32_t id, const rlPeerDescriptor& from, netBitBuffer& message) {
     if (IsMessage(id, g_snNetMsgConfigRequestType)) {
         return HandleConfigRequest(from, message);
     }
@@ -99,7 +99,7 @@ uint32_t snSession::HandleGuestMessage(uint32_t id, const rlPeerAddress& from, n
 }
 
 /** Another console wants to know more about the session. It has no connection yet. */
-uint32_t snSession::HandleConfigRequest(const rlPeerAddress& from, netBitBuffer& message) {
+uint32_t snSession::HandleConfigRequest(const rlPeerDescriptor& from, netBitBuffer& message) {
     uint64_t requestId = 0;   // the original does not initialise it
     rlSessionInfo info;
     if (message.ReadU64(&requestId)) {

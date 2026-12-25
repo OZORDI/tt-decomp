@@ -133,18 +133,18 @@ public:
     grcRenderTarget*  m_pReservedBeforeSelfShadow;  // +0x3DC  never created and not initialised
     grcRenderTarget*  m_pSelfShadow[kRowCount][kLightCount];    // +0x3E0
     uint32_t          m_reservedBeforeTextureVar;  // +0x400  purpose unknown
-    FXLHANDLE         m_textureVar;          // +0x404
-    FXLHANDLE         m_depthVar;            // +0x408
-    FXLHANDLE         m_depth2Var;           // +0x40C
-    FXLHANDLE         m_depthLinearVar;      // +0x410
-    FXLHANDLE         m_depth2LinearVar;     // +0x414
+    FXLHANDLE         m_shadowTextureVar;          // +0x404
+    FXLHANDLE         m_shadowDepthTextureVar;            // +0x408
+    FXLHANDLE         m_shadowDepth2TextureVar;           // +0x40C
+    FXLHANDLE         m_shadowDepthLinearTextureVar;      // +0x410
+    FXLHANDLE         m_shadowDepth2LinearTextureVar;     // +0x414
     uint32_t          m_reservedAfterDepthVars;  // +0x418  purpose unknown
-    FXLHANDLE         m_miscVar;             // +0x41C  z = depth bias, w = height of the plane, negative
-    FXLHANDLE         m_colorVar;            // +0x420
-    FXLHANDLE         m_compositeVar;        // +0x424
+    FXLHANDLE         m_shadowmapMiscVar;             // +0x41C  z = depth bias, w = height of the plane, negative
+    FXLHANDLE         m_shadowmapShadowColorVar;            // +0x420
+    FXLHANDLE         m_shadowmapLightCompositMatrixVar;        // +0x424
     uint32_t          m_reservedAfterCompositeVar;  // +0x428  purpose unknown
-    FXLHANDLE         m_poissonVar;          // +0x42C
-    FXLHANDLE         m_intensityScaleVar;   // +0x430
+    FXLHANDLE         m_shadowPoissonVar;          // +0x42C
+    FXLHANDLE         m_intensityMapScaleVar;   // +0x430
     float             m_playerAlpha[kPlayerCount];    // +0x434  used while g_pShell shows its own level
     bool              m_bCastsShadow[kPlayerCount + 1][kFrameCount];    // +0x43C  players and ball, for each frame
     bool              m_bLeavesFloor;        // +0x442  a shadow ends outside of the inner part of the floor
