@@ -174,6 +174,8 @@ struct ResourceClasses {
     decltype(sizeof(cvCurveNurbs<VectorN<90>>)) m_95;
     decltype(sizeof(cvCurveNurbsWM<Vector2WM>)) m_96;
     decltype(sizeof(cvCurveNurbsWM<Vector3WM>)) m_97;
+    decltype(sizeof(cvCurveNurbsWM<VectorN<30>>)) m_104;
+    decltype(sizeof(cvCurveNurbsWM<VectorN<90>>)) m_105;
     decltype(sizeof(rage::atMap<const char*, pongAnimationInfo*>::Entry)) m_93;
     decltype(sizeof(rage::ResourceOwner<grbBlendShape>)) m_91;
     decltype(sizeof(rage::ResourceOwner<rage::crAnimChannel>)) m_102;

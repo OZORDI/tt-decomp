@@ -30,7 +30,7 @@ from .store import Store
 
 VERSION = 2             # to be raised when a change of the converter changes what it writes; the game wants the same number
 MARK = 0x54544356       # "TTCV" at +0x10 of a converted resource file, a word that the game does not read
-LIMIT = 0x7FFFFFFF      # the game seeks with signed 32-bit numbers
+LIMIT = 0xFFFFFFFF      # the game keeps the places of the files in 32 bits
 
 # The class of the first object, by the path of the file
 ROOTS = [
@@ -73,7 +73,7 @@ class Converter:
         image = Image(Resource(data, self.console, root_of(path)), self.host)
         if image.problems:
             raise ValueError("; ".join(f"{text} ({n})" for text, n in image.problems.most_common(3)))
-        if image.size > len(data) and root_of(path) not in rules.GROWING:
+        if not rules.may_have_size(root_of(path), image.size, len(data)):
             raise ValueError(f"the converted file has {image.size} bytes, the original {len(data)}: the game's buffer may be too small")
         if self.check:
             from .check import Check
@@ -105,7 +105,7 @@ class Converter:
             else:                                               # as it is; the game's code reads it in its own byte order
                 pieces, classes = [(0, stored)], {}
                 record = {"stored": entry.stored, "size": entry.size}
-        except (ValueError, IndexError, KeyError, struct.error) as e:
+        except (ValueError, IndexError, KeyError, NameError, struct.error) as e:
             self.failed.append(f"{path}: {type(e).__name__} {e}")
             return None
         record |= {"source": source, "converter": VERSION, "rules": RULES, "classes": classes,
@@ -164,7 +164,7 @@ class Converter:
         self.folder = {}
         size, pieces, classes, files = self.archive(Archive.open(path), name)
         if size > LIMIT:
-            raise ValueError(f"{name} would have {size} bytes; the game cannot seek behind {LIMIT}")
+            raise ValueError(f"{name} would have {size} bytes; the last place that the game can name is {LIMIT}")
         self.store.save()                                       # the pieces must be there before the map
         self.store.map(name, VERSION, size, [(at, length, place) for at, length, _, place in pieces],
                        {n: h[0] for n, h in classes.items()})

@@ -1,0 +1,167 @@
+/**
+ * host_scene.cpp — include/platform/host_scene.hpp and host_display.hpp for macOS and iOS
+ * Rockstar Presents Table Tennis
+ *
+ * Not part of the original game. Takes what the effects need out of the objects of the game; metal_effects.mm draws them.
+ */
+#include "platform/platform.h"
+
+#if TT_PLATFORM_APPLE
+
+#include "game/camera/camera_viewport.hpp"
+#include "graphics/grc_texture.hpp"
+#include "platform/apple/graphics_settings.hpp"
+#include "platform/apple/metal_effects.hpp"
+#include "platform/host_display.hpp"
+#include "platform/host_scene.hpp"
+#include "rage/swf_internal.hpp"
+
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <cstdint>
+#include <initializer_list>
+
+extern int32_t g_screenWidth;               // @ 0x825C9014
+extern int32_t g_screenHeight;              // @ 0x825C9018
+
+namespace {
+
+constexpr float kOriginalRatio = 16.0f / 9.0f;
+
+metal::effects::Camera       s_camera{};
+metal::effects::DepthOfField s_depthOfField{};
+
+bool IsSetTo(graphics::Setting setting, int value) {
+    return graphics::Get(setting) == value;
+}
+
+}  // namespace
+
+float hostDisplay_GetAspectRatio(float aspectRatio) {
+    return aspectRatio / kOriginalRatio * metal::effects::GetCurrentRatio();
+}
+
+float hostDisplay_GetFieldOfView(float fieldOfView) {
+    const float ratio = metal::effects::GetCurrentRatio();
+    if (ratio >= kOriginalRatio) {
+        return fieldOfView;
+    }
+    constexpr float kHalfDegree = 3.14159265f / 360.0f;
+    return std::atan(std::tan(fieldOfView * kHalfDegree) * kOriginalRatio / ratio) / kHalfDegree;
+}
+
+void hostDisplay_SetFit(hostPictureFit fit) {
+    metal::effects::SetFit(fit);
+}
+
+void hostDisplay_BeginFlashObject(rage::swfOBJECT& object, const rage::swfDRAWSTATE& state) {
+    constexpr float kTwip = 0.05f;
+    constexpr float kTolerance = 4.0f;    // pixels
+    const rage::swfRECT* const pBounds = object.GetBounds();
+    if (pBounds == nullptr) {
+        return;
+    }
+    const rage::swfMATRIX& matrix = state.m_worldMatrix;
+    float left = FLT_MAX;
+    float top = FLT_MAX;
+    float right = -FLT_MAX;
+    float bottom = -FLT_MAX;
+    for (const int32_t cornerX : {pBounds->m_left, pBounds->m_right}) {
+        for (const int32_t cornerY : {pBounds->m_top, pBounds->m_bottom}) {
+            const float x = static_cast<float>(cornerX) * kTwip;
+            const float y = static_cast<float>(cornerY) * kTwip;
+            const float screenX = (matrix.m_a * x + matrix.m_c * y + matrix.m_x) * g_swfScreenScaleX;
+            const float screenY = (matrix.m_b * x + matrix.m_d * y + matrix.m_y) * g_swfScreenScaleY;
+            left = std::min(left, screenX);
+            top = std::min(top, screenY);
+            right = std::max(right, screenX);
+            bottom = std::max(bottom, screenY);
+        }
+    }
+    const float width = static_cast<float>(g_screenWidth);
+    const float height = static_cast<float>(g_screenHeight);
+    if (right <= 0.0f || bottom <= 0.0f || left >= width || top >= height) {
+        metal::effects::SetFit(kHostFitClipped);
+        return;
+    }
+    const bool isTurned = matrix.m_b != 0.0f || matrix.m_c != 0.0f;
+    if (!isTurned && left <= kTolerance && top <= kTolerance && right >= width - kTolerance &&
+        bottom >= height - kTolerance) {
+        metal::effects::SetFit(kHostFitStretch);
+    }
+}
+
+void hostDisplay_EndFlashObject() {
+    metal::effects::SetFit(kHostFitInside);
+}
+
+void hostScene_Begin(const cameraViewport& camera) {
+    metal::effects::Camera& to = s_camera;
+    for (int row = 0; row < 4; ++row) {
+        for (int column = 0; column < 4; ++column) {
+            float sum = 0.0f;
+            for (int i = 0; i < 4; ++i) {
+                sum += camera.m_view.m[row][i] * camera.m_projection.m[i][column];
+            }
+            to.m_viewProjection[row][column] = sum;
+        }
+    }
+    const auto copy = [](float (&target)[3], const auto& source) {
+        target[0] = source.x;
+        target[1] = source.y;
+        target[2] = source.z;
+    };
+    copy(to.m_direction, camera.m_camera.m_aRows[2]);
+    copy(to.m_position, camera.m_camera.m_aRows[3]);
+    to.m_near = camera.m_nearClip;
+    to.m_far = camera.m_farClip;
+    to.m_depthScale = -camera.m_projection.m[2][2];
+    to.m_depthOffset = -camera.m_projection.m[3][2];
+    to.m_fieldOfView = camera.m_fieldOfView;
+    to.m_aspectRatio = camera.GetAspectRatio();
+    metal::effects::BeginScene(to);
+}
+
+void hostScene_End(grcRenderTarget* pCourt) {
+    metal::effects::EndScene(pCourt->GetTexturePtr());
+}
+
+void hostScene_SetSteady(bool isSteady) {
+    metal::effects::SetSteady(isSteady);
+}
+
+void hostScene_KeepPicture() {
+    metal::effects::KeepPicture();
+}
+
+bool hostScene_ReplacesMotionBlur() {
+    return !IsSetTo(graphics::kMotionBlur, graphics::kEffectOriginal);
+}
+
+bool hostScene_BeginVelocities(hostMovingThings things, float blurScale) {
+    return metal::effects::BeginVelocities(things, blurScale);
+}
+
+void hostScene_EndVelocities() {
+    metal::effects::EndVelocities();
+}
+
+float hostScene_TakeDepthOfField(float focus, float inverseRange, float largest) {
+    s_depthOfField = {focus, inverseRange, largest};
+    return IsSetTo(graphics::kDepthOfField, graphics::kEffectOriginal) ? largest : 0.0f;
+}
+
+bool hostScene_ReplacesBloom() {
+    return !IsSetTo(graphics::kBloom, graphics::kEffectOriginal);
+}
+
+void hostScene_DrawLens(grcRenderTarget* pCourt, grcRenderTarget* pDepth, bool hasBloom) {
+    const bool hasDepthOfField =
+        IsSetTo(graphics::kDepthOfField, graphics::kEffectModern) && s_depthOfField.m_largest > 0.0f;
+    metal::effects::DrawLens(pCourt->GetTexturePtr(), pDepth->GetTexturePtr(), s_camera,
+                             hasDepthOfField ? &s_depthOfField : nullptr,
+                             hasBloom && IsSetTo(graphics::kBloom, graphics::kEffectModern));
+}
+
+#endif  // TT_PLATFORM_APPLE
