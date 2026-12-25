@@ -175,7 +175,7 @@ bool IsLoopInState8(bool includePrevious) {
 
 /** The manager sees the players through a class of its own. */
 static pongPlayer* PlayerOfSlot(int slot) {
-    return reinterpret_cast<pongPlayer*>(GetPlayerManager()->m_pPlayers[slot]);
+    return GetPlayerManager()->m_pPlayers[slot];
 }
 
 /** The two players have the numbers 0 and 1 in m_networkIndex; 0 is the home player. */
@@ -213,7 +213,7 @@ netPlayerHitRecord& PlayerHitRecord(const pongPlayer* player) {
 }
 
 pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
-    return static_cast<pongRemotePlayer*>(player->m_pMessageHandler);
+    return player->m_pMessageHandler;
 }
 
 pongCreature* GetCreature(pongPlayer* player) {

@@ -4,6 +4,9 @@
  */
 
 #include "ai_player.hpp"
+#include "anim/pcr_swing.hpp"
+#include "game/network/pong_net_clock.hpp"
+#include "game/network/pong_net.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "pong_blender.hpp"
 #include "plyr_intensity_mgr.hpp"
@@ -15,7 +18,6 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
-#include "rage/grc_setup_types.h"
 #include "game/data/gd_game_data.hpp"
 
 #include <cmath>
@@ -25,11 +27,9 @@ extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by 
 using namespace pongGuest;
 
 extern void* g_pIntensityMgr;   // @ 0x8271A308
-extern void* g_pPongNet;        // @ 0x8271A328
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the time from the button press to the end of the swing
 extern uint8_t g_isServeMeterRunning;  // @ 0x8260642F
 
-extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);   // @ 0x820CE000 (was pongPlayer_E000_g)  gdBallPredictSample or null
 extern const char* pongNet_GetTimeText(void* pongNet);                // @ 0x82391510  the network time as text
 extern "C" float g_audRealFrameTime;                               // @ 0x825CAF0C  not changed by slow motion
 
@@ -38,7 +38,6 @@ namespace {
 
 constexpr float kStickHoldTime  = 0.65f;            // @ 0x825C8110
 constexpr float kMeterScale     = 0.001f;           // the meter goes up to 1000
-constexpr float kSecondsPerTick = 2.0050125e-08f;   // of the time base
 
 constexpr uint16_t kFlagHasHit      = 0x4000;       // the swing has a point of contact
 constexpr uint16_t kFlagFinal       = 0x8000;
@@ -104,25 +103,20 @@ void pongPlayer_StartSwing(pongPlayer* player) {
         return;
     }
 
-    const int64_t ticks = static_cast<int64_t>(
-        __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
-    HitTiming(player)->m_startSwingDelay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kSecondsPerTick);
+    player->m_hitTiming.m_startSwingDelay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
     rage_DebugLog("pongPlayer::StartSwing() %s", pongNet_GetTimeText(g_pPongNet));
     pongPlayer_RememberStick(player);
     PostGameMessage(msgNet::kStartCharging, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
-    const gdBallPredictSample* hit = static_cast<gdBallPredictSample*>(
-        pongBlender_GetPlannedContact(reinterpret_cast<pongPlayer*>(player->m_creature->m_blender)));
+    const gdBallPredictSample* hit = player->m_creature->m_blender->GetPlannedContact();
     if (hit) {
         shot->m_flags |= kFlagHasHit;
         if (hit->IsHittable() && player->CanHitBall()) {
             shot->m_hitElapsedTime = hit->m_time;
             shot->m_ballPos = hit->m_position;
-            vec3 velocity;
-            shot->m_paddleVelocity = *pongBlender_GetPaddleVelocity(&velocity, player->m_creature->m_blender);
-            const void* swing = player->m_creature->m_blender->m_pSelectedSolver;
-            if (swing)
-                shot->m_isSpecialtySwing = (FieldAt<uint8_t>(swing, 0x158) & 0x10) != 0;
+            shot->m_paddleVelocity = player->m_creature->m_blender->GetPaddleVelocity();
+            if (const pcrSwingSolver* const swing = player->m_creature->m_blender->m_selectedSolver)
+                shot->m_isSpecialtySwing = (swing->m_plan.m_flags & SwingPlan::kSpecialty) != 0;
         }
     }
     if (shot->m_isSpecialtySwing && shot->m_swingType < kFirstMeterSwing) {
@@ -135,8 +129,8 @@ void pongPlayer_StartSwing(pongPlayer* player) {
         pongPlayer* aiOwner = ai->m_pPlayer;
         ai->m_isSwingPressed = 0;
         if (aiOwner) {
-            aiOwner->m_isItzActivated = 0;
-            aiOwner->m_isSoftShot = 0;
+            aiOwner->m_swingLogic.m_isItzActivated = 0;
+            aiOwner->m_swingLogic.m_isSoftShot = 0;
         }
     }
 
@@ -194,15 +188,14 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     const float speed = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
     entry->m_finalSpeed = SpeedFactor(pace) * speed;
 
-    alignas(16) vec3 paddleVelocity;
-    shot->m_paddleVelocity = *pongBlender_GetPaddleVelocity(&paddleVelocity, player->m_creature->m_blender);
+    shot->m_paddleVelocity = player->m_creature->m_blender->GetPaddleVelocity();
     shot->m_flags = (shot->m_flags & 0x7000) | kFlagFinal | kFlagCounted;
     shot->Lock();
     PostGameMessage(msgPlyr::kBallHitDataDone, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
     player->m_unk18C9 = 0;
-    player->m_isItzActivated = 0;
-    player->m_isSoftShot = 0;
+    player->m_swingLogic.m_isItzActivated = 0;
+    player->m_swingLogic.m_isSoftShot = 0;
     ClearButtonStrengths(player);
     LogAnticipation(player);
     player->m_isAutoServing = 0;
@@ -242,7 +235,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
 
     gdGameData* const slots = MatchSlots();
     float force = ClampToRange(gdGameData_GetHitForce(slots, player->m_inputSlotIdx, 0.0f, player->m_intensityGhost,
-                                                      player->m_focusLevel) + shot->m_forceIncrease, 0.0f, 1.0f);
+                                                      player->m_swingLogic.m_focusLevel.m_value) + shot->m_forceIncrease, 0.0f, 1.0f);
     float speed = shot->m_postHitSpeed;
     if (slots->m_bXboxLive || slots->m_systemLinkRole)
         pongShot_LimitSpeed(&g_playerShots[player->m_inputSlotIdx], &speed, &force);
@@ -258,8 +251,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
         shot->m_flags = (shot->m_flags & 0xF000) | kFlagCounted;
 
     bool hasHit = false;
-    const gdBallPredictSample* hit = static_cast<gdBallPredictSample*>(
-        pongBlender_GetPlannedContact(reinterpret_cast<pongPlayer*>(player->m_creature->m_blender)));
+    const gdBallPredictSample* hit = player->m_creature->m_blender->GetPlannedContact();
     if (hit) {
         shot->m_flags |= kFlagHasHit;
         if (hit->IsHittable() && player->CanHitBall()) {
@@ -276,9 +268,9 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     if (hasHit)
         PostGameMessage(msgPlyr::kBallHitDataDone, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
-    plrSwingLogic* const record = SwingLogic(player);
-    player->m_isItzActivated = 0;
-    player->m_isSoftShot = 0;
+    plrSwingLogic* const record = &player->m_swingLogic;
+    player->m_swingLogic.m_isItzActivated = 0;
+    player->m_swingLogic.m_isSoftShot = 0;
     player->m_spinCost = 0.0f;
     ClearButtonStrengths(player);
     record->m_focusMeterTarget = WholePart(record->m_focusMeterGhost.m_value);
@@ -508,17 +500,17 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
 
     const int32_t slot = player->m_inputSlotIdx;
     if (!IsZoneOfGroup(hitZone) || IsOnFire(slot)) {
-        if (ShotEntry(slot)->m_swingType == 3 && player->m_focusMeter * kMeterScale <= 0.0f && player->m_focusLevel < 1)
+        if (ShotEntry(slot)->m_swingType == 3 && player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f && player->m_swingLogic.m_focusLevel.m_value < 1)
             player->m_isSpinBlocked = 1;
         return;
     }
-    if (player->m_focusMeter * kMeterScale > 0.9999f) {
+    if (player->m_swingLogic.m_focusMeter.m_value * kMeterScale > 0.9999f) {
         player->m_isSpinBlocked = 1;
         return;
     }
 
     const pongPlayer* opponent = GetOpponent(player);
-    const int32_t difference = opponent ? player->m_focusLevel - opponent->m_focusLevel : 0;
+    const int32_t difference = opponent ? player->m_swingLogic.m_focusLevel.m_value - opponent->m_swingLogic.m_focusLevel.m_value : 0;
     float price = 180.0f;                   // @ 0x825C8130
     if (difference == -1)
         price = 170.0f;                     // @ 0x825C8134
@@ -529,13 +521,13 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
     else if (difference == 2)
         price = 220.0f;                     // @ 0x825C8118
 
-    const float left = WholePart(player->m_focusMeter) - price;
+    const float left = WholePart(player->m_swingLogic.m_focusMeter.m_value) - price;
     if (left < 0.0f) {
-        player->m_missingFocus = std::fabs(left);
+        player->m_swingLogic.m_missingFocus = std::fabs(left);
         price = std::fabs(price - std::fabs(left));
     }
-    SwingLogic(player)->LowerFocusMeter(price);
-    SwingLogic(player)->SettleGhost(true);
+    player->m_swingLogic.LowerFocusMeter(price);
+    player->m_swingLogic.SettleGhost(true);
     player->m_isSpinBlocked = 1;
 }
 

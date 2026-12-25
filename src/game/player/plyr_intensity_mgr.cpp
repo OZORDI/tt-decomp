@@ -99,7 +99,7 @@ const gdCharIntensityFactors& Factors(const plyrIntensityMgr* manager, int32_t p
 }
 
 pongPlayer* PlayerOfSlot(int32_t slot) {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
+    return plrPlayerMgr::GetPlayer(slot);
 }
 
 pongBallInstance* GetBall() {
@@ -211,7 +211,7 @@ void plyrIntensityMgr::Reset() {
  * or a cut scene.
  */
 void plyrIntensityMgr::Update() {
-    if (MatchSlots()->m_trainingType > 0 || static_cast<const pongShell*>(g_pShell)->m_bClearColor)
+    if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bClearColor)
         return;
 
     if (g_pReplayMgr->m_state == gdReplayMgr::kRecording && !g_pCutScenePlayer->m_isPlaying &&
@@ -294,7 +294,7 @@ float plyrIntensityMgr::GetMatchProgress() const {
 
 /** plyrIntensityMgr::Process [1] @ 0x8219C528 | size: 0x88 (was atSingleton_rtti_92D4_1) */
 void plyrIntensityMgr::Process(const pongMessage* message) {
-    if (MatchSlots()->m_trainingType > 0 || static_cast<const pongShell*>(g_pShell)->m_bClearColor)
+    if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bClearColor)
         return;
     DetectEvents(message);
     ApplyEvent(message);
