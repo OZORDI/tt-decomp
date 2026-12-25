@@ -2,7 +2,7 @@
  * xam_shims.c - XAM and Win32 imports for the host
  * Rockstar Presents Table Tennis (Xbox 360)
  *
- * Input and users are in input.c, networking in network.c.
+ * Input is in input.c, users in user.c, networking in network.c.
  */
 
 #include "xam/input.h"
@@ -79,22 +79,7 @@ uint32_t XamShowMessageBoxUIEx(uint32_t user, const uint16_t* title,
     return ERROR_SUCCESS;
 }
 
-/* ── Content and other titles ────────────────────────────────────────────── */
-
-/** XamEnumerate. Not implemented: no enumerator can be created. @ 0x825861FC */
-uint32_t XamEnumerate(void* enumerator, uint32_t flags, void* buffer, uint32_t bufferSize,
-                      uint32_t* itemCount, void* overlapped)
-{
-    (void)enumerator;
-    (void)flags;
-    (void)buffer;
-    (void)bufferSize;
-    (void)overlapped;
-    if (itemCount != NULL) {
-        *itemCount = 0;
-    }
-    return 6;           /* ERROR_INVALID_HANDLE */
-}
+/* ── Other titles ────────────────────────────────────────────────────────── */
 
 /** XamLoaderLaunchTitle. The host cannot start another title: this one ends. @ 0x8258620C */
 void XamLoaderLaunchTitle(const char* path, uint32_t flags)

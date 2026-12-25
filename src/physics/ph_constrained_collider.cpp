@@ -68,7 +68,7 @@ void Constrain(phVec4* v, int32_t freedom, const phVec4& axis) {
     } else if (freedom == phConstrainedCollider::FREEDOM_ALONG_AXIS) {
         *v = axis * phDot3(*v, axis);
     } else if (freedom == phConstrainedCollider::FREEDOM_ACROSS_AXIS) {
-        *v = *v - axis * phDot3(*v, axis);
+        *v = phSubtractScaled(*v, axis, phDot3(*v, axis));
     }
 }
 
@@ -77,9 +77,11 @@ void Constrain(phVec4* v, int32_t freedom, const phVec4& axis) {
  * the first three components of conjugate(rest) * rotation.
  */
 phVec4 AxisFromRest(const float* rotation, const float* rest) {
-    alignas(16) const phVec4 a = {rotation[0], rotation[1], rotation[2], 0.0f};
-    alignas(16) const phVec4 b = {rest[0], rest[1], rest[2], 0.0f};
-    return a * rest[3] - b * rotation[3] + phCross3(a, b);
+    const float x = rotation[0], y = rotation[1], z = rotation[2], w = rotation[3];
+    const float restX = rest[0], restY = rest[1], restZ = rest[2], restW = rest[3];
+    return {restW * x - phProduct(w, restX) - z * restY + y * restZ,
+            y * restW - (restZ * x + phProduct(restY, w)) + z * restX,
+            z * restW - (restX * y + phProduct(restZ, w)) + restY * x, 0.0f};
 }
 
 /** Angle between two unit vectors. */
@@ -223,7 +225,7 @@ void phConstrainedCollider::ConstrainVelocity() {
     if (m_pushFreedom == FREEDOM_ALONG_AXIS) {
         m_velocity = m_pushAxis * phDot3(m_velocity, m_pushAxis);
     } else {
-        m_velocity = m_velocity - m_pushAxis * phDot3(m_velocity, m_pushAxis);
+        m_velocity = phSubtractScaled(m_velocity, m_pushAxis, phDot3(m_velocity, m_pushAxis));
     }
     m_momentum = m_velocity * m_mass;
 }
@@ -241,7 +243,7 @@ void phConstrainedCollider::ConstrainAngVelocity() {
     if (m_turnFreedom == FREEDOM_ALONG_AXIS) {
         m_angVelocity = m_turnAxis * phDot3(m_angVelocity, m_turnAxis);
     } else {
-        m_angVelocity = m_angVelocity - m_turnAxis * phDot3(m_angVelocity, m_turnAxis);
+        m_angVelocity = phSubtractScaled(m_angVelocity, m_turnAxis, phDot3(m_angVelocity, m_turnAxis));
     }
     m_angMomentum = phToWorld(m_matrix, phScale(m_angInertia, phToLocal(m_matrix, m_angVelocity)));
 }
@@ -262,11 +264,11 @@ void phConstrainedCollider::KeepPositionInLimits() {
     if (!FindPositionError(this, &back, &depth)) {
         return;
     }
-    m_matrix.row[3] = back * depth + m_matrix.row[3];
+    m_matrix.row[3] = phAddScaled(m_matrix.row[3], back, depth);
 
     const float speed = -phDot3(m_velocity, back);
     if (speed > 0.0f) {
-        alignas(16) const phVec4 velocity = back * ((m_pushRestitution + 1.0f) * speed) + m_velocity;
+        alignas(16) const phVec4 velocity = phAddScaled(m_velocity, back, (m_pushRestitution + 1.0f) * speed);
         SetVelocity(&velocity);
     }
 }
@@ -362,7 +364,7 @@ void phConstrainedCollider::BounceTurn(const phVec4* axis) {
     Quat_RotateVectorInverse(m_restRotation, &m_angVelocity.x, &local.x);
     const float speed = -phDot3(local, *axis);
     if (speed > 0.0f) {
-        alignas(16) const phVec4 angVelocity = *axis * ((m_turnRestitution + 1.0f) * speed) + m_angVelocity;
+        alignas(16) const phVec4 angVelocity = phAddScaled(m_angVelocity, *axis, (m_turnRestitution + 1.0f) * speed);
         SetAngVelocity(&angVelocity);
     }
 }
@@ -376,6 +378,11 @@ void phConstrainedCollider::KeepRotationInLimits() {
             if (m_turnFreedom == FREEDOM_ALL) {
                 Quat_FromMatrix(rotation, &m_matrix.row[0].x);
                 angle = Quat_AngleBetween(rotation, m_restRotation);
+                if (angle > m_maxAngle.x) {
+                    // The original works both out a second time.
+                    Quat_FromMatrix(rotation, &m_matrix.row[0].x);
+                    angle = Quat_AngleBetween(rotation, m_restRotation);
+                }
             } else {
                 angle = GetAngleFromRest(rotation);
             }

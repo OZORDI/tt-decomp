@@ -29,7 +29,6 @@ const xmlNodeStructVector2   g_vec2FieldType;       // @ 0x825CAF98
 const xmlNodeStructVector3   g_vectorFieldType;     // @ 0x825CAF9C
 const xmlNodeStructVector4   g_vector4FieldType;    // @ 0x825CAFA0
 const xmlNodeStructMatrix34  g_matrixFieldType;     // @ 0x825CAFA4
-const xmlNodeStructArray<int>  g_intArrayFieldType;   // @ 0x8271B0D0
 const xmlNodeStructArray<char> g_charArrayFieldType;  // @ 0x8271ACC8
 TT_SAME_OBJECT(g_xmlType_Int, g_enumFieldType);
 TT_SAME_OBJECT(g_vector2FieldType, g_vec2FieldType);
