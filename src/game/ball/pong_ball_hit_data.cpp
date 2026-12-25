@@ -11,6 +11,8 @@
 #include "rage/data/serialized_fields.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_network_io.hpp"
+#include "game/player/pong_player_internal.hpp"
+#include "game/table_dims.hpp"
 #include "pong_ball.hpp"
 #include "rage/math/refined_estimate.hpp"
 
@@ -26,6 +28,7 @@ extern void* g_pActiveCamera;        // @ 0x8271A32C
 extern float g_spinTilt;             // @ 0x82606498  angle about X given to every spin, 0 in the image
 
 extern "C" void xmlNodeStruct_BaseInitialize(void* node);  // @ 0x821A8988
+float SafeAcos(float x);                 // @ 0x8227DD20
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
 extern void Vector_RotateX(float* vec, float angle);       // @ 0x8223AB00
 
@@ -254,14 +257,21 @@ static vec3 CrossInAllLanes(const vec3& a, const vec3& b) {
  *
  * X of the spin becomes a rotation about the horizontal axis across the way
  * from the ball to its target; it turns the same way for both players. Y
- * stays. The original also computes the angle between that way and the long axis
- * of the table, and does not use it.
+ * stays.
  */
 void pongBallHitData::TurnAlongShot(vec3* spin) const {
     vec3 axis = {m_worldTargetPos.x - m_ballPos.x, 0.0f, m_worldTargetPos.z - m_ballPos.z,
                  m_worldTargetPos.w - m_ballPos.w};
     const float scale = rage::RefinedInverseRoot(axis.x * axis.x + axis.z * axis.z);
     const vec3 way = {axis.x * scale, axis.y * scale, axis.z * scale, axis.w * scale};
+
+    // The angle to the long axis of the table. The original asks for it and does not use the answer.
+    const pongTableDims& table = *TableDims();
+    const float quarter = table.m_extentZ * 0.25f;  // @ 0x825C8080
+    const vec3 alongTable = {0.0f, table.m_surfaceY - table.m_surfaceY, -quarter - quarter, 0.0f};
+    const float tableScale = rage::RefinedInverseRoot(alongTable.y * alongTable.y + alongTable.z * alongTable.z);
+    SafeAcos(way.x * (alongTable.x * tableScale) + way.y * (alongTable.y * tableScale) +
+             way.z * (alongTable.z * tableScale));
 
     axis.x = 0.0f;
     axis.y = 1.0f;
