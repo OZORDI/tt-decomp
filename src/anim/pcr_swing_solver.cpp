@@ -111,14 +111,6 @@ float MirroredX(const pcrSwingSolver* solver) {
     return MatchSlots()->m_bFarSide[solver->m_playerIndex] == 0 ? -x : x;
 }
 
-/** Row vector times matrix. */
-void TransformPoint(vec3* point, const vec3* m) {
-    const float x = point->x, y = point->y, z = point->z;
-    point->x = __builtin_fmaf(m[0].x, x, __builtin_fmaf(m[1].x, y, m[2].x * z)) + m[3].x;
-    point->y = __builtin_fmaf(m[2].y, z, __builtin_fmaf(m[0].y, x, m[1].y * y)) + m[3].y;
-    point->z = __builtin_fmaf(m[2].z, z, __builtin_fmaf(m[0].z, x, m[1].z * y)) + m[3].z;
-}
-
 /** Stick direction along an axis is more than 45 degrees worth. */
 bool StickPoints(int32_t playerIndex, float axisX, float axisZ) {
     const float x = g_swingStick[playerIndex][0];
@@ -398,8 +390,13 @@ void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
 
         m_count = end - m_first;
         for (int32_t i = 0; i < m_count; ++i) {
-            m_positions[i] = ball->m_queue.m_ring.At(m_first + i).m_position;
-            TransformPoint(&m_positions[i], toCreature);
+            vec3& position = m_positions[i];
+            position = ball->m_queue.m_ring.At(m_first + i).m_position;
+            const float x = position.x, y = position.y, z = position.z;
+            const vec3* const m = toCreature;
+            position.x = __builtin_fmaf(m[0].x, x, __builtin_fmaf(m[2].x, z, m[1].x * y)) + m[3].x;
+            position.y = __builtin_fmaf(m[0].y, x, __builtin_fmaf(m[2].y, z, m[1].y * y)) + m[3].y;
+            position.z = __builtin_fmaf(m[1].z, y, __builtin_fmaf(m[0].z, x, m[2].z * z)) + m[3].z;
         }
     }
     m_frame = g_frameNumber;
@@ -957,8 +954,11 @@ void pcrSwingSolver::GetPlayerArea(const vec3* toCreature, vec3* outLower, vec3*
 }
 
 /** TransformPointInPlace @ 0x820D7DE0 | size: 0x84 */
-vec3* TransformPointInPlace(vec3* point, const vec3* matrix) {
-    TransformPoint(point, matrix);
+vec3* TransformPointInPlace(vec3* point, const vec3* m) {
+    const float x = point->x, y = point->y, z = point->z;
+    point->x = __builtin_fmaf(m[0].x, x, __builtin_fmaf(m[1].x, y, m[2].x * z)) + m[3].x;
+    point->y = __builtin_fmaf(m[2].y, z, __builtin_fmaf(m[0].y, x, m[1].y * y)) + m[3].y;
+    point->z = __builtin_fmaf(m[2].z, z, __builtin_fmaf(m[0].z, x, m[1].z * y)) + m[3].z;
     return point;
 }
 
