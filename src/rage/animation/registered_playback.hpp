@@ -64,7 +64,7 @@ public:
     mfMatrix                                  m_masterRoot;          // +0x0E0  root of the master clip
     std::vector<mfMatrix>                     m_clipMatrices;        // +0x120  one per clip: the displacements of its rounds so far
     float                                     m_nextU = 0.0f;        // +0x12C  position for the next update
-    float                                     m_leftTime = 0.0f;     // +0x130  the part of the last step after the end
+    float                                     m_leftTime;            // +0x130  the part of the last step after the end; not set by the constructor
     mfName                                    m_label;               // +0x134  for debug output
 
 private:

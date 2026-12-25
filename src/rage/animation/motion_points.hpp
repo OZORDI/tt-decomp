@@ -31,6 +31,18 @@ struct alignas(16) mfMatrix {
     operator float*() { return m_values; }
     operator const float*() const { return m_values; }
 
+    /** Leaves the last number of the three axes as it is. Inlined in the original. */
+    void SetIdentity() {
+        for (int row = 0; row < 3; ++row) {
+            for (int column = 0; column < 3; ++column) {
+                m_values[4 * row + column] = row == column ? 1.0f : 0.0f;
+            }
+        }
+        for (int column = 0; column < 4; ++column) {
+            m_values[12 + column] = 0.0f;
+        }
+    }
+
     float m_values[16];
 };
 
