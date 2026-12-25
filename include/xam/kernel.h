@@ -205,6 +205,18 @@ void* MmAllocatePhysicalMemoryEx(uint32_t dwFlags, uint32_t dwSize, uint32_t dwP
 void MmFreePhysicalMemory(uint32_t dwFlags, void* pAddress);           /* @ 0x8258635C */
 /** Fails on the host, where nothing comes from NtAllocateVirtualMemory. @ 0x82585EAC */
 NTSTATUS NtFreeVirtualMemory(void** ppAddress, uint32_t* pdwSize, uint32_t dwFreeType, int32_t bDebugMemory);
+/** Pages have 4 KB. */
+typedef struct MM_STATISTICS {
+    uint32_t Length;                            /* +0x00 */
+    uint32_t TotalPhysicalPages;                /* +0x04 */
+    uint32_t KernelPages;                       /* +0x08 */
+    uint32_t TitleAvailablePages;               /* +0x0C */
+    uint32_t TitleTotalVirtualMemoryBytes;      /* +0x10 */
+    uint32_t TitleReservedVirtualMemoryBytes;   /* +0x14 */
+    uint32_t OtherPages[20];                    /* +0x18  not used here */
+} MM_STATISTICS;
+/** On the host the numbers are those of the game's heap, not of the machine. @ 0x825865FC */
+NTSTATUS MmQueryStatistics(MM_STATISTICS* pStatistics);
 /** Size of a block from MmAllocatePhysicalMemoryEx, else 0. @ 0x8258661C */
 uint32_t MmQueryAllocationSize(void* pAddress);
 /** The host has one address space: returns the address. @ 0x8258630C */

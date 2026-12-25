@@ -83,7 +83,7 @@ swfSPRITE::~swfSPRITE() {
 void swfSPRITE::Execute(swfINSTANCE* instance) {
     m_pInstance = instance;
     if (instance->m_bPlaying) {
-        instance->FireEvent(swfINSTANCE::kEventEnterFrame);
+        instance->FireEvent(swfINSTANCE::kEventEnterFrame, "CLIP_FRAME");
         for (swfCMD* command = m_pFrames[instance->m_frame].m_pCommands; command != nullptr;
              command = command->m_pNext) {
             command->Execute(instance);

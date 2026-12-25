@@ -329,7 +329,7 @@ public:
     int GetAvailableSpectatorIndex(Gamer* gamer) const;   // @ 0x823AD300
     /** Nobody has the number, or he has left. Inlined in the original. */
     bool IsNumberFree(int session, int number) const {
-        const Gamer* const gamer = m_sessions[session].m_pGamers[number];
+        const Gamer* const gamer = GetSessionGamer(session, number);
         return gamer == nullptr || !gamer->m_sessions[session].m_isMember;
     }
 

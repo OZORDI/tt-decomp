@@ -21,6 +21,8 @@
 #include "game/data/gd_game_data.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "graphics/draw_frames.h"
 
 #include <cmath>
@@ -35,7 +37,6 @@ extern bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHit
 extern const char* pongNet_GetTimeText(void* self);            // @ 0x82391510  text of the network time
 extern bool SwingPlan_CanHitBall(void* plan);                 // @ 0x820D6AA0
 
-namespace rage { void ReleaseSingleton(void* object); }                         // @ 0x821A9420  rage::xmlNode destructor body
 
 namespace {
 
@@ -115,7 +116,7 @@ gdBallPredictData* gdBallPredictData::CopyFrom(const gdBallPredictData& other) {
     m_hasRest   = other.m_hasRest;
     m_fudgeTime = other.m_fudgeTime;
     m_outcome   = other.m_outcome;
-    reinterpret_cast<pongBallHitData*>(m_hit)->CopyFrom(*reinterpret_cast<const pongBallHitData*>(other.m_hit));
+    m_hit = other.m_hit;
     for (int i = 0; i < kMaxBounces; ++i)
         m_bounces[i] = other.m_bounces[i];
     m_bounceCount     = other.m_bounceCount;
@@ -130,15 +131,12 @@ gdBallPredictData::gdBallPredictData() {
     m_initialVelocity.x = m_initialVelocity.y = m_initialVelocity.z = 0.0f;
     m_fudgeTime = -1.0f;
     m_hasRest = 0;
-    reinterpret_cast<pongBallHitData*>(m_hit)->Construct();
     m_bounceCount = 0;
     m_hasBounces = 0;
     m_onSampleExpired = netCallback();
 }
 
-gdBallPredictData::~gdBallPredictData() {
-    rage::ReleaseSingleton(m_hit);
-}
+gdBallPredictData::~gdBallPredictData() = default;
 
 /** gdBallPredictData::Reset @ 0x821D7750 | size: 0xF0. `caller` is only logged. */
 void gdBallPredictData::Reset(const char* caller) {
@@ -554,9 +552,9 @@ void BallFudge_MovePositions(gdBallPredictSample* contact, const vec3* position,
     for (int32_t i = bounce + 1; i <= index; ++i) {
         gdBallPredictSample& sample = ring.At(i);
         const float t = i == index ? 1.0f : (sample.m_time - startTime) / (endTime - startTime);
-        sample.m_position.x += offset.x * t;
-        sample.m_position.y += offset.y * t;
-        sample.m_position.z += offset.z * t;
+        sample.m_position.x += rage::RoundedProduct(offset.x, t);
+        sample.m_position.y += rage::RoundedProduct(offset.y, t);
+        sample.m_position.z += rage::RoundedProduct(offset.z, t);
         if (i > 0) {
             const gdBallPredictSample& previous = ring.At(i - 1);
             const float rate = rage::RefinedReciprocal(sample.m_time - previous.m_time);
@@ -642,7 +640,7 @@ void BallFudge_Copy(int32_t from, int32_t to) {
 bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended) {
     gdBallPredictManager* const state = g_pBallPredictManager;
     // The hit that the corrected path was made from.
-    const auto& known = *reinterpret_cast<const netBallHitData*>(Path(1)->m_hit + 0x10);
+    const auto& known = Path(1)->m_hit.SentData();
     if (known.UpdateCount() == hit.UpdateCount() || netBallHitData_IsEqual(&hit, &known)) {
         return false;
     }
@@ -703,8 +701,7 @@ void SwingPlan::DoBallFudge() {
     if (std::signbit(origin.z) == std::signbit(normal.z))
         normal = { -normal.x, -normal.y, -normal.z };
     const float distance = BallRadius() + kRacketThickness;
-    const vec3 position = { origin.x + normal.x * distance, origin.y + normal.y * distance,
-                            origin.z + normal.z * distance };
+    const vec3 position = rage::AddScaled(origin, normal, distance);
 
     int32_t index = -1;
     if (!Path(1)->FindNearestHittableSample(&m_snapshot, &index)) {

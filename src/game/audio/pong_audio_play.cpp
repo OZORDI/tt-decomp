@@ -14,6 +14,7 @@
 #include "pong_audio_manager.hpp"
 #include "graphics/draw_frames.h"
 #include "rage/debug_log.h"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -27,11 +28,6 @@ rage::audMatrix g_audListenerMatrix;                              // @ 0x8261988
 
 static constexpr float kPlayer3dMinimumDistance = 150.0f;
 static constexpr float kPlayer3dMaximumDistance = 151.0f;
-
-static rage::audVector AddScaled(const rage::audVector& base, const rage::audVector& direction, float scale) {
-    return {direction.x * scale + base.x, direction.y * scale + base.y, direction.z * scale + base.z,
-            direction.w * scale + base.w};
-}
 
 static const pongAudioManager* GetManager() {
     return static_cast<const pongAudioManager*>(g_pAudioManager);
@@ -60,13 +56,14 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
     if (g_gameLogicType != GAME_LOGIC_SPECTATOR && !g_forceSpectator.IsSet()) {
         const rage::audVector& backwards = listener.m_aAxes[2];
         if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
-            listener.m_position = AddScaled(cameraPosition, backwards, 1.0f);
+            listener.m_position = rage::AddScaled(cameraPosition, backwards, 1.0f);
         } else if (static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides) {
             const rage::audVector& mouth = GetAudioPlayer(GetPlayerAtCamera())->m_mouth;
-            const rage::audVector offset = AddScaled(mouth, cameraPosition, -1.0f);
-            listener.m_position = AddScaled(cameraPosition, offset, m_listenerShift);
+            const rage::audVector offset = {mouth.x - cameraPosition.x, mouth.y - cameraPosition.y,
+                                            mouth.z - cameraPosition.z, mouth.w - cameraPosition.w};
+            listener.m_position = rage::AddScaled(cameraPosition, offset, m_listenerShift);
         } else {
-            listener.m_position = AddScaled(cameraPosition, backwards, 2.0f);
+            listener.m_position = rage::AddScaled(cameraPosition, backwards, 2.0f);
         }
     }
     g_audListenerMatrix = listener;

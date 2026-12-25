@@ -25,6 +25,8 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/rage_allocator.h"
+#include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 
 extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
@@ -292,7 +294,8 @@ void lvlTable::Update() {
 
     // The spheres that push the cloths grow with the speed of the ball.
     const phVec4 ballVelocity = GetBallVelocity();
-    const float speed = std::sqrt(phDot3(ballVelocity, ballVelocity));
+    const float speed =
+        rage::RefinedLength(phSumProducts(ballVelocity, ballVelocity.x, ballVelocity.y, ballVelocity.z));
     const float ballSpeed = speed >= kMaxBallSpeed ? kMaxBallSpeed : speed;
     for (int i = 0; i < CLOTH_COUNT; ++i) {
         if (m_pCloths[i] == 0 || !m_usesClothNet) {
@@ -366,7 +369,7 @@ void lvlTable::SetShaderVars(float timeStep) {
     phVec4 hit = m_hitPosition - center;
     hit.z = 0.0f;
     const float progress = net.m_netImpactTowardsCenterRate * m_timeSinceHit;
-    hit = hit + (phVec4{} - hit) * (progress > 1.0f ? 1.0f : progress);
+    hit = rage::AddScaled(hit, phVec4{} - hit, progress > 1.0f ? 1.0f : progress);
 
     const float size[2]  = {upper.x - lower.x, upper.y - lower.y};
     const float halfX    = size[0] * 0.5f;
@@ -464,7 +467,7 @@ void lvlTable::UpdateFreeCloth(int index, pongBallInstance& ball, const phVec4& 
     const float radius = GetRadius(ball);
     const phMat44& matrix = ::GetMatrix(ball);
     phMat44 lastMatrix = matrix;
-    lastMatrix.row[3] = matrix.row[3] - ballVelocity * g_cm_frameTime;
+    lastMatrix.row[3] = rage::SubtractScaled(matrix.row[3], ballVelocity, g_cm_frameTime);
     phGuestPtr<rage::phInst>(*phGuestPtr<uint32_t>(m_instances.m_pElements))->m_matrix = matrix;
     MoveSphere(matrix, lastMatrix);
     SetSphereRadius((ballSpeed * 0.375f + 2.0f) * radius);

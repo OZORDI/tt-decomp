@@ -30,13 +30,16 @@ inline phVec4 ToCapsuleFrame(const Capsule* capsule, const phVec4& point) {
     return capsule->m_hasCentroidOffset ? point - capsule->m_centroidOffset : point;
 }
 
-/** Unit normal at a point on the surface of the given part. */
+/**
+ * Unit normal at a point on the surface of the given part. On the side the original does not set the fourth lane: it
+ * is `sideW`, what the caller had in the place of the result, scaled with the others.
+ */
 template <class Capsule>
-inline phVec4 phCapsule_NormalAt(const Capsule* capsule, const phVec4* local, int part) {
+inline phVec4 phCapsule_NormalAt(const Capsule* capsule, const phVec4* local, int part, float sideW = 0.0f) {
     phVec4 away = *local;
     if (part == 2) {
         away.y = 0.0f;
-        away.w = 0.0f;  // not set in the original
+        away.w = sideW;
     } else if (part == 1) {
         away.y -= capsule->m_length.x * 0.5f;
     } else {
@@ -113,7 +116,7 @@ inline int phCapsule_ClipSegment(const Capsule* capsule, const phVec4* start, co
     float nearY;
     float farY;
     if (horizontalSq > 1e-6f) {
-        const float radiusSq = radius * radius;
+        const float radiusSq = phProduct(radius, radius);
         const float cross = fmaf(start->z, delta.x, -(start->x * delta.z));
         if (cross * cross > radiusSq * horizontalSq) {
             return 0;
@@ -349,7 +352,7 @@ inline bool phCapsule_TestMovingSphere(Capsule* capsule, const phVec4* start, co
             return false;
         }
         const phVec4 contact = phAddScaled(from, *travel, t);
-        normal = capsule->GetNormalAt(&contact, crossedPart);
+        normal = phCapsule_NormalAt(capsule, &contact, crossedPart, to.w);
         if (!(phDot3(normal, *travel) <= 0.0f)) {
             return false;
         }

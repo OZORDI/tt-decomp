@@ -21,6 +21,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
@@ -65,14 +66,10 @@ float RandomSigned() {
     return static_cast<float>(NextRandom() & 0x7FFFFF) * 2.38418579e-07f - 1.0f;
 }
 
-cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
-}
-
-/** Zero stays zero. */
-cmVec4 Normalized(const cmVec4& v) {
-    const float square = rage::cmDot3(v, v);
-    return square != 0.0f ? v * (1.0f / std::sqrt(square)) : cmVec4{};
+/** The unit vector that is upright on both, or zero if they are parallel. */
+cmVec4 NormalizedCross(const cmVec4& a, const cmVec4& b) {
+    const phVec4 normal = phNormalize3(phCross3({a.x, a.y, a.z, a.w}, {b.x, b.y, b.z, b.w}));
+    return {normal.x, normal.y, normal.z, normal.w};
 }
 
 cameraMatrix44 MakeIdentity44() {
@@ -420,7 +417,7 @@ void fxLightShaft::Draw() {
     m_world.m_aRows[2] = m_world.m_aRows[2] * -1.0f;
     m_world.m_aRows[0] = m_world.m_aRows[0] * -1.0f;
     const cmVec4& position = m_world.m_aRows[3];
-    m_projection.Set(position, position + m_world.m_aRows[2] * 3.0f, cmVec4{}, m_pTune->m_spotlightWidth,
+    m_projection.Set(position, rage::AddScaled(position, m_world.m_aRows[2], 3.0f), cmVec4{}, m_pTune->m_spotlightWidth,
                      m_pTune->m_spotlightHeight, kNearClip, kFarClip, m_pTune->m_ortho);
     UpdateCorners();
     UpdateBounds();
@@ -439,8 +436,8 @@ void fxLightShaft::Draw() {
         axisZ = m_camera.m_aRows[2];
     } else {
         axisY = kUpY;
-        axisX = Normalized(Cross(axisY, m_camera.m_aRows[2]));
-        axisZ = Normalized(Cross(axisX, axisY));
+        axisX = NormalizedCross(axisY, m_camera.m_aRows[2]);
+        axisZ = NormalizedCross(axisX, axisY);
     }
     const cmVec4 size = m_boundsMax - m_boundsMin;
     cmMatrix34 plane = {{axisX * size.x, axisY * size.y, axisZ * size.z, m_center}};

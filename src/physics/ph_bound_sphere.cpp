@@ -22,7 +22,7 @@ int phIntersectSegmentSphere(const phVec4* start, const phVec4* delta, float rad
     const float startSq = phDot3(*start, *start);
     const float along = phDot3(*start, *delta);
     const float lengthSq = phDot3(*delta, *delta);
-    const float discriminant = (radiusSq - startSq) * lengthSq + along * along;
+    const float discriminant = fmaf(radiusSq - startSq, lengthSq, along * along);
     if (discriminant < 0.0f) {
         return 0;
     }
@@ -157,7 +157,7 @@ bool phBoundSphere::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
         return false;
     }
     if (hit != nullptr) {
-        const phVec4 travelled = delta * t;
+        const phVec4 travelled = phRoundedScale(delta, t);
         hit->m_t = t;
         hit->m_part = 0;
         hit->m_feature = 2;
@@ -176,7 +176,7 @@ bool phBoundSphere::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
 /** One crossing of a segment with the sphere. `start` is relative to the center. */
 static void WriteCrossing(const phBoundSphere* sphere, const phSegment* segment, const phVec4& start,
                           const phVec4& delta, float t, uint8_t startsOutside, phSegmentHit* hit) {
-    const phVec4 travelled = delta * t;
+    const phVec4 travelled = phRoundedScale(delta, t);
     phSegmentHit_SetCommon(hit, t, 0.0f, 0, sphere->m_materialId, startsOutside);
     hit->m_position = segment->start + travelled;
     hit->m_normal = phNormalize3(start + travelled);
@@ -278,14 +278,14 @@ bool phBoundSphere::TestWorldSphereVec(const phVec4* center, phVec4* outPosition
     }
 
     phVec4 normal = {0.0f, 1.0f, 0.0f, 0.0f};  // @ 0x825CB7A0
-    float distance = 0.0f;
+    phVec4 distance = phSplat(0.0f);
     if (distanceSq > 1e-12f) {
-        distance = phLengthFromSquare(distanceSq);
-        normal = phDivide3(relative, distance);
+        distance = phLengthsFromSquare(distanceSq);
+        normal = phDivide3(relative, distance.x);
     }
-    *outDepth = reach - phSplat(distance);
+    *outDepth = reach - distance;
     *outNormal = normal;
-    const phVec4 above = phSplat(distance) - m_radius;
+    const phVec4 above = distance - m_radius;
     *outPosition = {-fmaf(normal.x, above.x, -center->x), -fmaf(normal.y, above.y, -center->y),
                     -fmaf(normal.z, above.z, -center->z), -fmaf(normal.w, above.w, -center->w)};
     return true;
@@ -347,7 +347,7 @@ bool phBoundSphere::TestMovingSphere(const phVec4* start, const phVec4* travel, 
                 nearest = phAddScaled(from, *travel, t);
                 distanceSq = phDot3(nearest, nearest);
             }
-            const float halfChordSq = reach * reach - distanceSq;
+            const float halfChordSq = phProduct(reach, reach) - distanceSq;
             const float halfChord = halfChordSq > 1e-6f ? sqrtf(halfChordSq) : 0.0f;
             depth = halfChord - fmaf(t, travelLength, -travelLength);
             if (depth > travelLength || depth < 0.0f) {
@@ -432,13 +432,13 @@ bool phBoundSphere::FindImpactsToSphere(phImpactListLayout* impacts) {
         const phVec4 start = localCenter - travel;
         if (TestMovingSphere(&start, &travel, otherRadius, sqrtf(travelSq), &hit, true)) {
             const phVec4 direction = phNormalize3(travel);
-            positionB = direction * hit.m_depth + hit.m_position;
+            positionB = phAddScaled(hit.m_position, direction, hit.m_depth);
             hit.m_depth = -(phDot3(direction, hit.m_normal) * hit.m_depth);
             found = true;
         }
     }
     if (!found && TestSphere(&localCenter, otherRadius, &hit)) {
-        positionB = hit.m_position - hit.m_normal * hit.m_depth;
+        positionB = phSubtractScaled(hit.m_position, hit.m_normal, hit.m_depth);
         found = true;
     }
     if (!found) {

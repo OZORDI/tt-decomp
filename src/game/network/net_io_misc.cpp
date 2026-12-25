@@ -4,7 +4,6 @@
  */
 #include <cstdint>
 
-#include "game/pong_network_io.hpp"
 #include "rage/debug_log.h"
 
 /**

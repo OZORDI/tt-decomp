@@ -183,7 +183,7 @@ void phMorphGeometry::Update() {
         const int vertex = phGuestPtr<const int32_t>(m_pMovingVertices)[i];
         phVec4 position = {};
         for (int target = 0; target < m_targetCount; target++) {
-            position = position + TargetVertex(this, target, vertex) * weights[target];
+            position = position + phRoundedScale(TargetVertex(this, target, vertex), weights[target]);
         }
         phGuestPtr<phVec4>(m_pVertices)[vertex] = position;
     }

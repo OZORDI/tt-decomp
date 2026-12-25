@@ -256,10 +256,10 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
             break;
 
         case msgBall::kCollideNet: {
-            // The original looks at a copy of all flags.
-            const uint32_t outcome = g_pBallPredictManager->GetCorrectedPath()->Outcome();
+            const rage::BitSet outcome = g_pBallPredictManager->GetCorrectedPath()->m_outcome;
+            const uint32_t flags = outcome.m_pWords[0];
             const bool isOver =
-                (outcome & gdBallPredictData::kOutcomeKnown) && !(outcome & gdBallPredictData::kOutcomeNet);
+                (flags & gdBallPredictData::kOutcomeKnown) && !(flags & gdBallPredictData::kOutcomeNet);
             AddEvent()->SetNetCollide(m_lastHitter, isOver);
             break;
         }

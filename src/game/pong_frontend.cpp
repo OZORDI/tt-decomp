@@ -254,14 +254,9 @@ void pongFrontendContext::Load() {
     }
     rage_DebugLog("Front end loaded");
 
-    LoadSettings();
-    m_pLive = new pongFrontendLive;
-}
-
-void pongFrontendContext::LoadSettings() {
     static const char kFileName[] = "settings.xml";
-
-    m_settingsTree.AddNodeType("Settings", CreateSettings);
+    const frontendData nodeType{};  // only for the name of its type
+    m_settingsTree.AddNodeType(nodeType.GetTypeName(), CreateSettings);
     rage_DebugLog("Loading frontend settings...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/frontend");
     m_settingsTree.Load(kFileName, 0, 1);
@@ -276,6 +271,7 @@ void pongFrontendContext::LoadSettings() {
         }
     }
     rage_DebugLog("Frontend settings load done...");
+    m_pLive = new pongFrontendLive;
 }
 
 /** pongFrontendContext::Restart @ 0x8230D770 | size: 0x1E8 */

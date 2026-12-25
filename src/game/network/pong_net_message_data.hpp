@@ -56,7 +56,7 @@ extern const char* const kSwingTypeNames[12];    // @ 0x825C766C  by swing type
  * network messages.
  */
 struct alignas(16) netPlayerHitRecord {
-    uint8_t m_skippedBeforeHit[0x40];  // +0x000
+    uint8_t m_skippedBeforeHit[0x30 + 4 * sizeof(void*)];  // +0x000  with the links of the node of pongBallHitData
     netBallHitData m_hit;            // +0x040
     int32_t m_swingState;            // +0x100  set to 2 when a remote hit is final
     bool    m_isLocked;              // +0x104
@@ -76,7 +76,7 @@ struct alignas(16) netPlayerHitRecord {
      */
     bool MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended);
 };
-static_assert(sizeof(netPlayerHitRecord) == 0x1A0, "wrong netPlayerHitRecord layout");
+static_assert(sizeof(void*) != 4 || sizeof(netPlayerHitRecord) == 0x1A0, "wrong netPlayerHitRecord layout");
 
 /** Clock value split into whole and fractional seconds. */
 struct netClockTime {
@@ -222,4 +222,6 @@ struct netPlayerCache {
     void Read(rage::netBitBuffer& buffer);          // inlined in the original
     void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
     void CopyFrom(const netPlayerCache& other);     // @ 0x823B3540
+    /** The player with this id, null without one. @ 0x822F97B8 */
+    const netCachedPlayer* Find(const char* gamerId) const;
 };

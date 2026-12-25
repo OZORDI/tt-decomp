@@ -40,7 +40,7 @@ template <class Row> inline void PassWithoutAxis(const Row* in, const phVec4* ax
     phVec4* target = reinterpret_cast<phVec4*>(out);
     const float amount = -((phDot3(axis[1], source[0]) + phDot3(axis[0], source[1])) * factor);
     for (int i = 0; i < 2; i++) {
-        target[i] = (add ? target[i] + source[i] : source[i]) + along[i] * amount;
+        target[i] = phAddScaled(add ? target[i] + source[i] : source[i], along[i], amount);
     }
 }
 

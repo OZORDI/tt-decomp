@@ -360,13 +360,13 @@ struct swfFILLSTYLE {
     /** White. */
     swfFILLSTYLE()
         : m_type(0), m_color(0xFFFFFFFF), m_textureMatrix{1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
-          m_pTexture(nullptr), m_pGradient(nullptr) {}
+          m_pBitmap(nullptr), m_pGradient(nullptr) {}
     explicit swfFILLSTYLE(const datResourceMap& map);               // @ 0x82407298
 
     uint8_t m_type;                             // +0x00
     uint32_t m_color;                           // +0x04
     swfMATRIX m_textureMatrix;                  // +0x08
-    grcTexture* m_pTexture;                     // +0x20
+    swfBITMAP* m_pBitmap;                       // +0x20  null: only the color
     swfGRADIENT* m_pGradient;                   // +0x24
 };
 

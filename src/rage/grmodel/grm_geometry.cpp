@@ -11,6 +11,7 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_texture.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/mesh/msh_mesh.hpp"
 #include "rage/rage_allocator.h"
 
@@ -338,13 +339,10 @@ void grmGeometry::SkinOnCpu(const float (*pMatrices)[16], int matrixCount) {
 // The original joins a product and a sum into one instruction only in the steps below that say so.
 #pragma clang fp contract(off)
 
-/** c - a * b, rounded once. */
-static inline float SubtractProduct(float c, float a, float b) { return -__builtin_fmaf(a, b, -c); }
-
 /** The fourth component is only a rounding error. */
 static inline grcVector4 Cross(const grcVector4& a, const grcVector4& b) {
-    return {SubtractProduct(a.y * b.z, a.z, b.y), SubtractProduct(a.z * b.x, a.x, b.z),
-            SubtractProduct(a.x * b.y, a.y, b.x), SubtractProduct(a.w * b.w, a.w, b.w)};
+    const grcVector4 products = {a.y * b.z, a.z * b.x, a.x * b.y, a.w * b.w};
+    return rage::SubtractScaled(products, grcVector4{a.z, a.x, a.y, a.w}, grcVector4{b.y, b.z, b.x, b.w});
 }
 
 /** Rounded once, like the instruction of the console. */
@@ -358,10 +356,11 @@ static inline float Dot(const grcVector4& a, const grcVector4& b) {
  * becomes nearly 0. If the divisor is 0, nothing of the result is a number.
  */
 static inline grcVector4 Divide(const grcVector4& v, float divisor) {
-    const float estimate = 1.0f / divisor;
-    const float scale = rage::RefinedReciprocal(divisor);
-    const float scaleW = __builtin_fmaf(estimate, estimate * -divisor, estimate);
-    return {v.x * scale, v.y * scale, v.z * scale, v.w * scaleW};
+    const float reciprocal = 1.0f / divisor;
+    const grcVector4 estimate = {reciprocal, reciprocal, reciprocal, reciprocal};
+    const grcVector4 error = rage::SubtractScaled(grcVector4{1.0f, 1.0f, 1.0f, 0.0f}, estimate, divisor);
+    const grcVector4 scale = rage::AddScaled(estimate, estimate, error);
+    return {v.x * scale.x, v.y * scale.y, v.z * scale.z, v.w * scale.w};
 }
 
 /** A null vector stays as it is. The fourth component is multiplied by the estimate alone. */

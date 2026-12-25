@@ -352,8 +352,9 @@ bool PongNetRoundRobinCoordinator::OnEvent(const pongGameEvent& event) {
         return true;
     case msgNet::kTourneyFinished:
         if (IsHost()) {
+            const int32_t winner = event.GetArgument();
             const PooledMessage<TournamentCompleteMessage> message;
-            message->m_winner = static_cast<int8_t>(event.GetArgument());
+            message->m_winner = static_cast<int8_t>(winner);
             SendToOtherSessionMembers(*message);
         }
         return true;

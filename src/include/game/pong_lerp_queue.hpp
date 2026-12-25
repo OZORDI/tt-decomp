@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "game/ball/pong_ball_hit_data.hpp"
 #include "game/player/pong_player.hpp"
 #include "game/network/pong_network_helpers.hpp"
 #include "platform/layout.h"
@@ -194,9 +195,9 @@ struct gdBallPredictData {
     uint8_t       m_paddingAfterRest[3];  // +0x2601
     float         m_fudgeTime;   // +0x2604  contact time set by Fudge*, -1 for none
     /** The kOutcome flags of the shot and when they are decided, see ballPredict::FindOutcome. */
-    pongnet_misc::TimedBitSet m_outcome;  // +0x2608
+    TimedBitSet m_outcome;  // +0x2608
     uint8_t       m_paddingBeforeHit[0xC];  // +0x2614
-    uint8_t       m_hit[0x170];  // +0x2620  pongBallHitData
+    pongBallHitData m_hit;       // +0x2620
     pongPredictedBounce m_bounces[kMaxBounces];  // +0x2790
     int32_t       m_bounceCount; // +0x27E0
     uint8_t       m_hasBounces;  // +0x27E4  m_bounces has been filled
@@ -295,6 +296,7 @@ public:
     ~gdBallPredictManager() override;      // [0] @ 0x821D3218, deleting form 0x821D31C8
                                            // and, for atSingleton<gdBallPredictManager>, 0x821CA530
 
+    /** The path that the ball is led to. */
     gdBallPredictData* GetTargetPath() const { return m_pPaths[kTargetPath]; }
     gdBallPredictData* GetCorrectedPath() const { return m_pPaths[kCorrectedPath]; }
 
@@ -321,7 +323,7 @@ void SlowStart(const vec3* paddleVelocity, int32_t unused);  // @ 0x82289738
 void FindOutcome(int32_t unused);                            // @ 0x82289A08
 void FindFault(int32_t unused);                              // @ 0x82289B10
 void FindSecondBounce(int32_t unused);                       // @ 0x82289E90
-void FindShortBall(int32_t unused, pongnet_misc::TimedBitSet* outcome, int32_t first);  // @ 0x8228A4E8
+void FindShortBall(int32_t unused, TimedBitSet* outcome, int32_t first);  // @ 0x8228A4E8
 /** What comes next: 0 nothing, 1 and 2 a bounce on the positive or negative side, 3 a fall. @ 0x8228A688 */
 void Extrapolate(gdBallPredictSample* sample, int32_t* outEvent);
 /** Drops the samples that are due and adds as many at the end. @ 0x82287930 */

@@ -74,8 +74,7 @@ gdBallPredictData* GetBallPrediction() {
 }
 
 netBallHitData& GetPredictedHit() {
-    constexpr int kDataOfHit = 0x10;
-    return *reinterpret_cast<netBallHitData*>(GetBallPrediction()->m_hit + kDataOfHit);
+    return GetBallPrediction()->m_hit.SentData();
 }
 
 float GetGameTime() {
