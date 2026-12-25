@@ -136,7 +136,7 @@ struct phLevelBase {
                               uint32_t includeFlags, uint8_t stateFlags) = 0;  // [24]
     virtual bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit, const phInst* ignored,
                             uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags) = 0;  // [25]
-    virtual bool TestCapsule(phVec4 start, phVec4 end, float radius, phSegmentHit* hit,
+    virtual bool TestCapsule(const phVec4& start, const phVec4& end, float radius, phSegmentHit* hit,
                              const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
                              uint8_t stateFlags, uint8_t boundFlag) = 0;  // [26]
     virtual bool TestInstance(phInst* instance, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
@@ -196,7 +196,7 @@ struct alignas(16) phLevelNew : phLevelBase {
                       uint32_t includeFlags, uint8_t stateFlags) override;  // [24] @ 0x822C7E78
     bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit, const phInst* ignored,
                     uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags) override;  // [25] @ 0x822C8880
-    bool TestCapsule(phVec4 start, phVec4 end, float radius, phSegmentHit* hit,
+    bool TestCapsule(const phVec4& start, const phVec4& end, float radius, phSegmentHit* hit,
                      const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags,
                      uint8_t boundFlag) override;                         // [26] @ 0x822C5030
     bool TestInstance(phInst* instance, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
@@ -232,7 +232,7 @@ struct alignas(16) phLevelNew : phLevelBase {
     uint16_t NextInstance(const phLevelIterator* iterator);               // @ 0x822C7158
     uint16_t FirstInstance(phLevelIterator* iterator, uint32_t node);     // @ 0x822C7220
 
-    bool FindDeepestCapsuleHit(phVec4 start, phVec4 direction, float length, float radius,
+    bool FindDeepestCapsuleHit(const phVec4& start, const phVec4& direction, float length, float radius,
                                phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
                                uint8_t stateFlags, uint8_t boundFlag);    // @ 0x822C82B8
 
