@@ -419,6 +419,18 @@ NTSTATUS NtWriteFile(HANDLE FileHandle, HANDLE Event, void* ApcRoutine, void* Ap
     return TransferFile(FileHandle, Event, IoStatusBlock, NULL, Buffer, Length, ByteOffset);
 }
 
+bool hostFiles_GetPathOfHandle(uint32_t handle, char* path, uint32_t size)
+{
+    void* object;
+    const HostFile* const file = (const HostFile*)KernelObject_GetFile((HANDLE)(uintptr_t)handle, &object);
+    if (file == NULL) {
+        return false;
+    }
+    snprintf(path, size, "%s", file->m_pAsset != NULL ? hostAsset_GetPath(file->m_pAsset) : file->m_path);
+    ObDereferenceObject(object);
+    return true;
+}
+
 NTSTATUS NtFlushBuffersFile(HANDLE FileHandle, IO_STATUS_BLOCK* IoStatusBlock)
 {
     void* object;

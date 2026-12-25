@@ -842,12 +842,14 @@ if(APPLE)
         src/platform/apple/metal_textures.mm
         src/platform/apple/host_audio.mm
         src/platform/apple/host_input.mm
+        src/platform/apple/host_movies.mm
         # On macOS until src/platform/apple has its own:
         src/platform/desktop/host_files.c
     )
     set_source_files_properties(
         src/platform/apple/host_audio.mm
         src/platform/apple/host_input.mm
+        src/platform/apple/host_movies.mm
         src/platform/apple/host_window.mm
         src/platform/apple/metal_pipelines.mm
         src/platform/apple/metal_renderer.mm
@@ -901,6 +903,7 @@ else()
         src/platform/desktop/host_audio_sdl.c
         src/platform/desktop/host_files.c
         src/platform/desktop/host_input_sdl.c
+        src/platform/desktop/host_movies.cpp
         src/platform/desktop/host_renderer.cpp
         src/platform/desktop/host_window.cpp
     )

@@ -2,16 +2,23 @@
  * movies.cpp — the two movie libraries for the host
  * Rockstar Presents Table Tennis
  *
- * Not decompiled: replaces Bink and XMedia (see docs/LIBRARY_CODE.md). There is no decoder. Opening a movie fails, which
- * the game handles, and so the functions that need an open movie are never called.
+ * Not decompiled: replaces Bink and XMedia (see docs/LIBRARY_CODE.md). The pictures come from platform/host_movies.hpp. If a
+ * movie cannot be opened the game goes on without it, and the functions that need an open movie are not called.
  */
 
+#include "platform/host_files.h"
 #include "platform/host_log.h"
+#include "platform/host_movies.hpp"
 #include "ui/bink_player.hpp"
 
 namespace {
 constexpr int32_t kNotImplemented = static_cast<int32_t>(0x80004001);    // E_NOTIMPL
-}
+
+struct Movie : BINK {
+    hostMovie*        m_pSource;
+    BINKFRAMEBUFFERS* m_pFrameBuffers;      // belong to the game
+};
+}  // namespace
 
 struct XMVPlayer;
 struct XMVVideoDescriptor;
@@ -37,46 +44,78 @@ int32_t BinkSetSoundSystem(BINKSNDOPEN /*open*/, void* /*param*/) {
 /** @ 0x8259C998 */
 void BinkSetSoundTrack(uint32_t /*trackCount*/, uint32_t* /*trackIds*/) {}
 
-/** Null: the movie cannot be opened. @ 0x8259CCE8 */
-BINK* BinkOpen(const char* /*nameOrHandle*/, uint32_t /*flags*/) {
-    HOST_NOT_IMPLEMENTED("Bink movies");
-    return nullptr;
+/** The movie is a file of the game that has been opened, see kBinkOpenFlags in bink_player.cpp. @ 0x8259CCE8 */
+BINK* BinkOpen(const char* handle, uint32_t /*flags*/) {
+    char path[1024];
+    if (!hostFiles_GetPathOfHandle(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(handle)), path, sizeof(path))) {
+        return nullptr;
+    }
+    hostMovieInfo info{};
+    hostMovie* const source = hostMovie_Open(path, info);
+    if (source == nullptr) {
+        return nullptr;
+    }
+    Movie* const movie = new Movie{};
+    movie->m_pSource = source;
+    movie->Width = info.m_width;
+    movie->Height = info.m_height;
+    movie->Frames = info.m_frameCount;
+    movie->FrameNum = 1;
+    movie->FrameRate = info.m_frameRate;
+    movie->NumTracks = static_cast<int32_t>(info.m_soundTrackCount);
+    if (movie->NumTracks != 0) {
+        HOST_NOT_IMPLEMENTED("sound of movies");
+    }
+    return movie;
 }
 
 /** @ 0x8259CBF0 */
-void BinkGetFrameBuffersInfo(BINK* /*bink*/, BINKFRAMEBUFFERS* /*frameBuffers*/) {
-    HOST_NOT_IMPLEMENTED("Bink movies");
+void BinkGetFrameBuffersInfo(BINK* bink, BINKFRAMEBUFFERS* frameBuffers) {
+    *frameBuffers = {};
+    frameBuffers->TotalFrames = BINKFRAMEBUFFERS::MAX_FRAMES;
+    frameBuffers->YABufferWidth = bink->Width;
+    frameBuffers->YABufferHeight = bink->Height;
+    frameBuffers->cRcBBufferWidth = bink->Width / 2;
+    frameBuffers->cRcBBufferHeight = bink->Height / 2;
+    for (BINKPLANE (&planes)[BINK_PLANE_COUNT] : frameBuffers->Frames) {
+        planes[BINK_PLANE_Y].Allocate = planes[BINK_PLANE_CR].Allocate = planes[BINK_PLANE_CB].Allocate = 1;
+    }
 }
 
 /** @ 0x8259CCD8 */
-void BinkRegisterFrameBuffers(BINK* /*bink*/, BINKFRAMEBUFFERS* /*frameBuffers*/) {
-    HOST_NOT_IMPLEMENTED("Bink movies");
+void BinkRegisterFrameBuffers(BINK* bink, BINKFRAMEBUFFERS* frameBuffers) {
+    static_cast<Movie*>(bink)->m_pFrameBuffers = frameBuffers;
 }
 
 /** @ 0x8259DF80 */
-void BinkSetMixBins(BINK* /*bink*/, uint32_t /*trackId*/, uint32_t* /*mixBins*/, uint32_t /*count*/) {
-    HOST_NOT_IMPLEMENTED("Bink movies");
-}
+void BinkSetMixBins(BINK* /*bink*/, uint32_t /*trackId*/, uint32_t* /*mixBins*/, uint32_t /*count*/) {}
 
 /** @ 0x8259DEF0 */
-void BinkSetVolume(BINK* /*bink*/, uint32_t /*trackId*/, int32_t /*volume*/) {
-    HOST_NOT_IMPLEMENTED("Bink movies");
-}
+void BinkSetVolume(BINK* /*bink*/, uint32_t /*trackId*/, int32_t /*volume*/) {}
 
-/** @ 0x8259E1D0 */
-int32_t BinkDoFrame(BINK* /*bink*/) {
-    HOST_NOT_IMPLEMENTED("Bink movies");
+/** Writes the next picture into the other frame buffer. @ 0x8259E1D0 */
+int32_t BinkDoFrame(BINK* bink) {
+    BINKFRAMEBUFFERS& buffers = *static_cast<Movie*>(bink)->m_pFrameBuffers;
+    buffers.FrameNum = buffers.FrameNum + 1 < buffers.TotalFrames ? buffers.FrameNum + 1 : 0;
+    const BINKPLANE* const planes = buffers.Frames[buffers.FrameNum];
+    hostMovie_ReadFrame(static_cast<Movie*>(bink)->m_pSource,
+                        {static_cast<uint8_t*>(planes[BINK_PLANE_Y].Buffer), planes[BINK_PLANE_Y].BufferPitch,
+                         static_cast<uint8_t*>(planes[BINK_PLANE_CR].Buffer), planes[BINK_PLANE_CR].BufferPitch,
+                         static_cast<uint8_t*>(planes[BINK_PLANE_CB].Buffer), planes[BINK_PLANE_CB].BufferPitch});
     return 0;
 }
 
 /** @ 0x8259E770 */
-void BinkNextFrame(BINK* /*bink*/) {
-    HOST_NOT_IMPLEMENTED("Bink movies");
+void BinkNextFrame(BINK* bink) {
+    bink->LastFrameNum = bink->FrameNum;
+    bink->FrameNum = bink->FrameNum < bink->Frames ? bink->FrameNum + 1 : 1;
 }
 
 /** @ 0x8259E930 */
-void BinkClose(BINK* /*bink*/) {
-    HOST_NOT_IMPLEMENTED("Bink movies");
+void BinkClose(BINK* bink) {
+    Movie* const movie = static_cast<Movie*>(bink);
+    hostMovie_Close(movie->m_pSource);
+    delete movie;
 }
 
 // ── XMedia; the names of the symbols are those in src/ui/movie_players.cpp ───────────────────────────────────────────
