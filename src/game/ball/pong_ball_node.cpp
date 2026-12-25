@@ -34,7 +34,6 @@
 #include "rage/math/dot_product.hpp"
 #include "rage/math/normalize.hpp"
 #include "rage/math/refined_estimate.hpp"
-#include "rage/math/rounded_product.hpp"
 #include "rage/rage_allocator.h"
 
 #include <algorithm>
@@ -311,13 +310,10 @@ void gmBallNode::Update() {
 
     auto* instance = GuestPtr<pongBallInstance>(m_pInstance);
     const float perSecond = rage::RefinedReciprocal(g_cm_frameTime);
-    // The step of the refinement starts from 0 in the unused fourth lane, which takes the estimate away.
-    const float estimate = 1.0f / g_cm_frameTime;
-    const float unusedLane = estimate - estimate * rage::RoundedProduct(estimate, g_cm_frameTime);
     const vec3& now  = instance->Position();
     const vec3& last = m_lastMatrix[3];
     m_velocity = { (now.x - last.x) * perSecond, (now.y - last.y) * perSecond,
-                   (now.z - last.z) * perSecond, (now.w - last.w) * unusedLane };
+                   (now.z - last.z) * perSecond, (now.w - last.w) * rage::RefinedReciprocalFourthLane(g_cm_frameTime) };
     for (int row = 0; row < 3; ++row)
         m_lastMatrix[row] = instance->Rows()[row];
     m_lastMatrix[3] = instance->Position();
@@ -524,8 +520,8 @@ void gmBallNode::SpinMatrix(float time, const vec3* angularVelocity, vec3* matri
     if (!(squared > 1.1754944e-38f))
         return;
     const float angle   = sqrtf(squared);
-    const float inverse = 1.0f / angle;
-    alignas(16) const vec3 axis = { turn.x * inverse, turn.y * inverse, turn.z * inverse, turn.w * inverse };
+    const float inverse = rage::RefinedReciprocal(angle);
+    alignas(16) const vec3 axis = { turn.x * inverse, turn.y * inverse, turn.z * inverse, turn.w * rage::RefinedReciprocalFourthLane(angle) };
     alignas(16) phMat44 rotation;
     Matrix_FromUnitAxisAngle(&rotation, &axis.x, angle);
     Matrix_MultiplyColumns(AsMatrix(matrix), &rotation);
