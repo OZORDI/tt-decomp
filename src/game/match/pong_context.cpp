@@ -77,7 +77,7 @@ bool pongContextBase::ApplyRequestedState() {
 }
 
 /** pongContextBase::Activate @ 0x82412C18 | size: 0x84 */
-bool pongContextBase::Activate() {
+bool pongContextBase::Activate(void* /*argument*/) {
     if (m_state != INACTIVE || !OnActivate()) {
         return false;
     }
@@ -330,11 +330,6 @@ void Message_ReadArguments(const pongMessage* message, const char* format, ...) 
 void pongStateBase::Create(void* machine, void* argument) {
     m_pMachine = machine;
     onCreate(argument);
-}
-
-/** Slot 7 of the screens @ 0x823057E8 (0x8230CC88 for the dialog state) */
-void pongStateBase::ActivateContext(pongContextBase* context) {
-    context->Activate();
 }
 
 const char* fsmMachine_GetStateName(void* machine, uint32_t stateIndex) {

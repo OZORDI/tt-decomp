@@ -5,7 +5,6 @@
 
 #include "pong_creature_inst.hpp"
 
-#include "globals.h"
 #include "physics/frag_cache.hpp"
 #include "physics/frag_manager.hpp"
 #include "physics/ph_archetype.hpp"

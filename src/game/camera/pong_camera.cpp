@@ -56,9 +56,6 @@ extern uint8_t  g_cameraSideFlag1;           // @ 0x826064CE
 extern uint8_t  g_isFinishedShotLeft;                // @ 0x82606419  set when a transition follows a finished shot
 extern const char* g_lastCameraCondition;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
 
-static const rage::cmMatrix34 kIdentity = {
-    {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}};    // @ 0x825CB800
-
 static pongCameraMgr* GetCameraManager() {
     return static_cast<pongCameraMgr*>(g_pCameraMgr);
 }
@@ -170,8 +167,8 @@ void pongCameraMgr::Initialize() {
 
     m_currentCamera = kMatchCamera;
     m_pView->SetCamera(m_pCameras[kMatchCamera], camViewCS::Callback{});
-    m_pCameras[kMatchCamera]->m_matrix = kIdentity;
-    m_pCameras[kCharacterCamera]->m_matrix = kIdentity;
+    m_pCameras[kMatchCamera]->m_matrix = g_identityMatrix;
+    m_pCameras[kCharacterCamera]->m_matrix = g_identityMatrix;
     GetActiveCamera()->m_pMatrix = &m_pView->m_pCamera->m_matrix;
     RegisterMessageSink(this, kMessageGroups);
 

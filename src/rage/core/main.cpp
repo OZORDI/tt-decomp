@@ -15,7 +15,6 @@
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/match/render_thread.hpp"
-#include "globals.h"
 #include "graphics/grc_setup.hpp"
 #include "rage/archives.hpp"
 #include "rage/dirty_disc.hpp"

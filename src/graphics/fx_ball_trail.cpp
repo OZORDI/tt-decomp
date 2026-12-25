@@ -21,6 +21,7 @@
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "graphics/color.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -30,7 +31,6 @@ using namespace pongGuest;
 
 extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
-extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
 extern uint8_t  g_cheatStates[];                   // @ 0x825C5EC8  the cheats; [0x10] no effects of the ball
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
 
@@ -320,8 +320,7 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
     const int frame = g_phFrameCounter;
     if (m_frameCounts[frame] < 2)
         return;
-    const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrix);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_SetTexture(0, 0, g_pNoneTexture);
     grcSetState(grcsBlendSet, grcbsAdd);
     grcSetState(7, 0);
