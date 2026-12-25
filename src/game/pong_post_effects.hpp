@@ -126,11 +126,11 @@ public:
     float       m_middleGray;                     // +0x09C
     float       m_adaptationTime;                 // +0x0A0
     float       m_bloomIntensity;                 // +0x0A4
-    uint32_t    m_unk0A8[2];                      // +0x0A8
+    uint32_t    m_pad0A8[2];                      // +0x0A8
     FXLConstant m_colorCorrect;                   // +0x0B0
     FXLConstant m_constAdd;                       // +0x0C0
     float       m_saturation;                     // +0x0D0
-    uint32_t    m_unk0D4[3];                      // +0x0D4
+    uint32_t    m_pad0D4[3];                      // +0x0D4
     FXLConstant m_radialBlurScale;                // +0x0E0
     float       m_gaussDeviation;                 // +0x0F0
     float       m_contrast;                       // +0x0F4

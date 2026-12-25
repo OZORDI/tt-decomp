@@ -151,8 +151,8 @@ void pongControlGroup::RequestSlowMotionFades() {
     if (scene >= 2 || !g_audIsSlowMotion) {
         return;
     }
-    const float rate = g_pAudioTuning->m_slowMotionFadeRate;
-    const float returnRate = g_pAudioTuning->m_slowMotionReturnRate;
+    const float rate = g_pAudioTuning->m_slomoDuckingRate;
+    const float returnRate = g_pAudioTuning->m_slomoUnduckingRate;
     switch (m_id) {
         case kPongGroupAmbience:
         case kPongGroupRoomTone:
@@ -180,8 +180,8 @@ void pongControlGroup::RequestFocusFades() {
     if (!s_isFocusActive) {
         return;
     }
-    const float rate = g_pAudioTuning->m_focusFadeRate;
-    const float returnRate = g_pAudioTuning->m_focusReturnRate;
+    const float rate = g_pAudioTuning->m_rallyFilterSweepRateDown;
+    const float returnRate = g_pAudioTuning->m_rallyFilterSweepRateUp;
     switch (m_id) {
         case kPongGroupSpeech:
         case kPongGroupCallout:
@@ -210,20 +210,20 @@ void pongControlGroup::UpdateFades(bool onlyContinue) {
         const pongAudioTuning& tuning = *g_pAudioTuning;
         RequestFocusFades();
         if (m_id == kPongGroupUi && static_cast<const pongAudioManager*>(g_pAudioManager)->m_isLoading) {
-            m_masterFade.Request(tuning.m_loadingUiVolume, tuning.m_loadingUiFadeRate, tuning.m_loadingUiReturnRate);
+            m_masterFade.Request(tuning.m_uiLoadingDuckingFactor, tuning.m_uiLoadingDuckingRate, tuning.m_uiLoadingUnduckingRate);
         }
         RequestSlowMotionFades();
         if ((m_id == kPongGroupMusic || m_id == kPongGroupCrowd) && g_audIsPostPointMix && g_audIsEmoteActive) {
-            m_masterFade.Request(tuning.m_postPointVolume, tuning.m_postPointFadeRate, tuning.m_postPointReturnRate);
+            m_masterFade.Request(tuning.m_emoteSpeechDuckingFactor, tuning.m_emoteSpeechDuckingRate, tuning.m_emoteSpeechUnduckingRate);
         }
         if (m_id == kPongGroupRallyEffects && g_audIsReplayMix) {
-            m_masterFade.Request(tuning.m_replayRallyVolume, tuning.m_replayRallyFadeRate, tuning.m_replayRallyReturnRate);
+            m_masterFade.Request(tuning.m_rallyFxDuckingFactor, tuning.m_rallyFxDuckingRate, tuning.m_rallyFxUnduckingRate);
         }
         if (m_id == kPongGroupAmbience && g_audIsGameMix && !g_audIsLevelUnlockable) {
-            m_masterFade.Request(tuning.m_gameAmbienceVolume, tuning.m_gameAmbienceFadeRate, tuning.m_gameAmbienceReturnRate);
+            m_masterFade.Request(tuning.m_ambIngameDuckingFactor, tuning.m_ambIngameDuckingRate, tuning.m_ambIngameUnduckingRate);
         }
         if (m_id == kPongGroupFootwork && !GetIntensityMgr()->m_isPointRunning) {
-            m_masterFade.Request(tuning.m_footworkVolume, tuning.m_replayRallyFadeRate, 4.0f);
+            m_masterFade.Request(tuning.m_introFootworkDuckingFactor, tuning.m_rallyFxDuckingRate, 4.0f);
         }
         m_masterFade.Return();
         m_directFade.Return();

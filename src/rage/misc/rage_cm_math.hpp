@@ -463,7 +463,8 @@ public:
 
 // element b of the pointer array that a points to
 // vtable @ 0x82054DAC
-// The original has room for one port only: the second one lies on the port count and behind the end of the object.
+// Known difference: the original's creator (0x8226A608) allocates 0x18 bytes, room for one port only, so that its second
+// port lies on the port count and behind the end of the object. Ours has 0x20 bytes, with room for both.
 class cmSelectPointerFromArray : public cmNaryOperator<2> {
 public:
     void EvaluatePointer(void** ppOut) override;            // @ 0x8227B028 (was GetPointer)

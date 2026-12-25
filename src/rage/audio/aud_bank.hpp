@@ -31,8 +31,8 @@ public:
     int32_t     m_numOwners = 0;    // +0x0C  successful audBankMgr::AddBank calls
     int32_t     m_bank = -1;        // +0x10  number in the driver, -1 when not resident
     int32_t     m_numEntries = 0;   // +0x14
-    int32_t     m_packetSize = 0;   // +0x18  bytes that a stream reads at once
-    int32_t     m_lineCount = 0;    // +0x1C  number of lines that the description file has after m_packetSize
+    int32_t     m_bufferSize = 0;   // +0x18  bytes that a stream reads at once; BUFFERSIZE in the .td file
+    int32_t     m_numWaveBankRefs = 0;  // +0x1C  WAVEBANKREFS in the .td file, which then names them
     atString    m_name;             // +0x20
     atMap<atString, audBankEntry*> m_entries;  // +0x28
 };
@@ -50,7 +50,7 @@ public:
     audBankEntry* FindEntry(const char* pName) const;                    // @ 0x82162FF8
 
     uint64_t m_usedBanks = 0;  // +0x08  one bit for each bank number of the driver
-    uint32_t m_unk10 = 0;      // +0x10
+    uint32_t m_bucketCount = 0;  // +0x10  of m_banks; nothing reads it
     atMap<atString, audBank*> m_banks;  // +0x14
 
 private:

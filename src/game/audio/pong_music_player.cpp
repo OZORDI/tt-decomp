@@ -143,7 +143,7 @@ void pongMusicPlayer::Play(pongMusicType type, int32_t character) {
     }
     if (type != kPongMusicReplay && type != kPongMusicReplayEnd) {
         audControl_SetGroup(pControl, pManager->m_pMusicGroup);
-        pControl->SetEffect(g_pAudioTuning->m_focusEffects[5]);
+        pControl->SetEffect(g_pAudioTuning->m_lpfIndices[5]);
     }
     pControl->m_panTable = type == kPongMusicReplayEnd ? 6 : 5;
 

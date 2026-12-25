@@ -42,17 +42,17 @@ struct CCalSample : CCalObject {
     static constexpr int32_t kSampleBegin = 1;            // origin of MoveTo
     static constexpr uint32_t kSampleHeaderSize = 8;      // the presentation time
 
-    virtual void vfn_9() = 0;
-    virtual void vfn_10() = 0;
-    virtual void vfn_11() = 0;
-    virtual void vfn_12() = 0;
-    virtual void vfn_13() = 0;
+    virtual void vfn_9() = 0;                             // [9]  returns 0
+    virtual void vfn_10() = 0;                            // [10] not implemented (E_NOTIMPL)
+    virtual void vfn_11() = 0;                            // [11] returns 4
+    virtual int32_t Shutdown() = 0;                       // [12] frees the buffer
+    virtual int32_t MoveBy(int64_t bytes) = 0;            // [13]
     virtual void MoveTo(int32_t origin) = 0;              // [14] 1 = the beginning, 3 = the end
-    virtual void vfn_15() = 0;
-    virtual void vfn_16() = 0;
-    virtual void vfn_17() = 0;
+    virtual int32_t Read(void* dst, uint32_t bytes, uint32_t* outBytes) = 0;  // [15]
+    virtual int32_t Write(const void* src, uint32_t bytes, uint32_t* outBytes) = 0;  // [16]
+    virtual void vfn_17() = 0;                            // [17] returns 0
     virtual int32_t Skip(uint32_t bytes) = 0;             // [18] moves the position on
-    virtual void vfn_19() = 0;
+    virtual void* GetBuffer() = 0;                        // [19] its beginning
     virtual const void* GetData() = 0;                    // [20] at the position
     virtual uint32_t GetCapacity() = 0;                   // [21] bytes, including an 8-byte header
     virtual uint32_t GetSize() = 0;                       // [22] bytes, including an 8-byte header

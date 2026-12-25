@@ -136,8 +136,9 @@ public:
     int32_t                    m_isActive;            // +0x60  not set by the constructor
     pongnet::netRemoteMove     m_move;                // +0x70
     pongnet::netRemoteServe    m_serve;               // +0x160
-    bool                       m_unk168;              // +0x168
-    bool                       m_unk169;              // +0x169  cleared when the clock passes +0x1724 of the player
+    // Set by ServeStartedMessage if its sender was not in the inner idle; then no kServeStartedResponse is posted.
+    bool                       m_isServeResponseSuppressed;  // +0x168
+    bool                       m_unk169;              // +0x169  cleared when the clock passes +0x1724 of the player; never set
     bool                       m_isSwingStarted;      // +0x16A  a serve or swing was started
     bool                       m_isMoveEnabled;       // +0x16B
 

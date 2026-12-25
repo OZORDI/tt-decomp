@@ -271,7 +271,7 @@ void gdGameData::Reset() {
     }
     m_minGamePaceDelta = 0.0f;
     m_gamePaceFactor = 2.0f;
-    m_unk128 = 0;
+    m_minRallyDepthDifferential = 0;
     m_gamePaceNormalBias = 0.0f;
     m_bTimedPoints = false;
     m_timeLimit = 0.0f;

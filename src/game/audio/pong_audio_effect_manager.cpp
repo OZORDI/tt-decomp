@@ -48,21 +48,21 @@ bool IsEnabled() {
 pongAudioEffectManager::pongAudioEffectManager() {
     const pongAudioTuning& tuning = *g_pAudioTuning;
     for (int32_t i = 0; i < kNumFocusEffects; ++i) {
-        m_focusEffects[i] = tuning.m_focusEffects[i];
+        m_focusEffects[i] = tuning.m_lpfIndices[i];
     }
     if (!IsEnabled()) {
         return;
     }
 
     BypassFocusFilters();
-    SetEffectParameter(m_focusEffects[0], kFocusResonance, tuning.m_focusResonance);
-    SetEffectParameter(m_focusEffects[1], kFocusResonance, tuning.m_focusResonance);
-    SetEffectParameter(m_focusEffects[5], kFocusResonance, tuning.m_focusResonance5);
-    rage::audDriver_SetEffectLevels(m_focusEffects[0], tuning.m_focusLevel01, tuning.m_focusReverbLevel01);
-    rage::audDriver_SetEffectLevels(m_focusEffects[1], tuning.m_focusLevel01, tuning.m_focusReverbLevel01);
-    rage::audDriver_SetEffectLevels(m_focusEffects[2], tuning.m_focusLevel23, tuning.m_focusReverbLevel23);
-    rage::audDriver_SetEffectLevels(m_focusEffects[3], tuning.m_focusLevel23, tuning.m_focusReverbLevel23);
-    rage::audDriver_SetEffectLevels(m_focusEffects[4], tuning.m_focusLevel4, tuning.m_focusReverbLevel4);
+    SetEffectParameter(m_focusEffects[0], kFocusResonance, tuning.m_crowdLpfResonance);
+    SetEffectParameter(m_focusEffects[1], kFocusResonance, tuning.m_crowdLpfResonance);
+    SetEffectParameter(m_focusEffects[5], kFocusResonance, tuning.m_musicLpfResonance);
+    rage::audDriver_SetEffectLevels(m_focusEffects[0], tuning.m_crowdLpfOutputDry, tuning.m_crowdLpfOutputWet);
+    rage::audDriver_SetEffectLevels(m_focusEffects[1], tuning.m_crowdLpfOutputDry, tuning.m_crowdLpfOutputWet);
+    rage::audDriver_SetEffectLevels(m_focusEffects[2], tuning.m_ambienceLpfOutputDry, tuning.m_ambienceLpfOutputWet);
+    rage::audDriver_SetEffectLevels(m_focusEffects[3], tuning.m_ambienceLpfOutputDry, tuning.m_ambienceLpfOutputWet);
+    rage::audDriver_SetEffectLevels(m_focusEffects[4], tuning.m_roomtoneLpfOutputDry, tuning.m_roomtoneLpfOutputWet);
     rage::audDriver_SetEffectLevels(m_focusEffects[5], 1.0f, 0.0f);
     m_isBypassed = true;
 }
@@ -88,28 +88,28 @@ void pongAudioEffectManager::InitSounds() {
 /** pongAudioEffectManager::SetAnnouncerEffect @ 0x821B7818 | size: 0x104 */
 void pongAudioEffectManager::SetAnnouncerEffect() {
     const pongAudioTuning& tuning = *g_pAudioTuning;
-    const int32_t effect = tuning.m_announcerEffect;
+    const int32_t effect = tuning.m_announcerDelayFxIndex;
     if (IsEnabled()) {
-        SetEffectParameter(effect, 5, tuning.m_announcerParameter5);
-        SetEffectParameter(effect, 2, tuning.m_announcerParameter2);
-        SetEffectParameter(effect, 6, tuning.m_announcerParameter6);
-        SetEffectParameter(effect, 14, tuning.m_announcerParameter14);
-        SetEffectParameter(effect, 15, tuning.m_announcerParameter15);
-        rage::audDriver_SetEffectLevels(effect, tuning.m_announcerLevel, tuning.m_announcerReverbLevel);
+        SetEffectParameter(effect, 5, tuning.m_announcerDelayTime);
+        SetEffectParameter(effect, 2, tuning.m_announcerDelayGain);
+        SetEffectParameter(effect, 6, tuning.m_announcerDelayFeedback);
+        SetEffectParameter(effect, 14, tuning.m_announcerDelayHighcutHz);
+        SetEffectParameter(effect, 15, tuning.m_announcerDelayLowcutHz);
+        rage::audDriver_SetEffectLevels(effect, tuning.m_announcerDelayOutputDry, tuning.m_announcerDelayOutputWet);
     }
 }
 
 /** pongAudioEffectManager::SetVoiceEffect @ 0x821B7920 | size: 0x104 */
 void pongAudioEffectManager::SetVoiceEffect() {
     const pongAudioTuning& tuning = *g_pAudioTuning;
-    const int32_t effect = tuning.m_voiceEffect;
+    const int32_t effect = tuning.m_ballDelayFxIndex;
     if (IsEnabled()) {
-        SetEffectParameter(effect, 5, tuning.m_voiceParameter5);
-        SetEffectParameter(effect, 2, tuning.m_voiceParameter2);
-        SetEffectParameter(effect, 6, tuning.m_voiceParameter6);
-        SetEffectParameter(effect, 14, tuning.m_voiceParameter14);
-        SetEffectParameter(effect, 15, tuning.m_voiceParameter15);
-        rage::audDriver_SetEffectLevels(effect, tuning.m_voiceLevel, tuning.m_voiceReverbLevel);
+        SetEffectParameter(effect, 5, tuning.m_ballDelayTime);
+        SetEffectParameter(effect, 2, tuning.m_ballDelayGain);
+        SetEffectParameter(effect, 6, tuning.m_ballDelayFeedback);
+        SetEffectParameter(effect, 14, tuning.m_ballDelayHighcutHz);
+        SetEffectParameter(effect, 15, tuning.m_ballDelayLowcutHz);
+        rage::audDriver_SetEffectLevels(effect, tuning.m_ballDelayOutputDry, tuning.m_ballDelayOutputWet);
     }
 }
 
@@ -127,8 +127,8 @@ void pongAudioEffectManager::Update() {
             for (const int32_t effect : m_focusEffects) {
                 SetEffectParameter(effect, kFocusCutoff, kOpenCutoff);
             }
-            SetEffectParameter(m_focusEffects[0], kFocusResonance, tuning.m_focusResonance);
-            SetEffectParameter(m_focusEffects[1], kFocusResonance, tuning.m_focusResonance);
+            SetEffectParameter(m_focusEffects[0], kFocusResonance, tuning.m_crowdLpfResonance);
+            SetEffectParameter(m_focusEffects[1], kFocusResonance, tuning.m_crowdLpfResonance);
             for (const int32_t effect : m_focusEffects) {
                 rage::audDriver_EnableEffect(effect, true);
             }
@@ -138,22 +138,22 @@ void pongAudioEffectManager::Update() {
     }
 
     m_openingTarget = m_isFocusActive ? 1.0f - focus : 1.0f;
-    const float rate = m_isFocusActive ? tuning.m_focusFadeRate : tuning.m_focusReturnRate;
+    const float rate = m_isFocusActive ? tuning.m_rallyFilterSweepRateDown : tuning.m_rallyFilterSweepRateUp;
     if (std::fabs(m_opening - m_openingTarget) > kOpeningStep) {
         Float_Approach(&m_opening, m_openingTarget, rate, g_audRealFrameTime);
         m_opening = LimitToUnit(m_opening);
 
-        const float cutoff = (kOpenCutoff - tuning.m_focusCutoff) * m_opening + tuning.m_focusCutoff;
-        const float threshold = tuning.m_focusResonanceThreshold;
+        const float cutoff = (kOpenCutoff - tuning.m_rallyFilterCutoffFrequency) * m_opening + tuning.m_rallyFilterCutoffFrequency;
+        const float threshold = tuning.m_rallyFilterResReductionStart;
         const float resonance =
             m_opening > threshold
-                ? tuning.m_focusResonance
-                : (tuning.m_focusResonance - kLowestResonance) * (1.0f / threshold) * m_opening + kLowestResonance;
+                ? tuning.m_crowdLpfResonance
+                : (tuning.m_crowdLpfResonance - kLowestResonance) * (1.0f / threshold) * m_opening + kLowestResonance;
         if (isEnabled) {
             for (int32_t i = 0; i < kNumFocusEffects - 1; ++i) {
                 SetEffectParameter(m_focusEffects[i], kFocusCutoff, cutoff);
             }
-            SetEffectParameter(m_focusEffects[5], kFocusCutoff, cutoff - tuning.m_focusCutoffOffset5);
+            SetEffectParameter(m_focusEffects[5], kFocusCutoff, cutoff - tuning.m_musicLpfFudgeFactorHz);
             SetEffectParameter(m_focusEffects[0], kFocusResonance, resonance);
             SetEffectParameter(m_focusEffects[1], kFocusResonance, resonance);
         }
@@ -208,12 +208,12 @@ void pongAudioEffectManager::SetMasteringEffect() {
         return;
     }
     const pongAudioTuning& tuning = *g_pAudioTuning;
-    SetEffectParameter(kMasteringEffect, 8, static_cast<float>(tuning.m_masteringParameter8[m_masteringOption]));
-    SetEffectParameter(kMasteringEffect, 2, tuning.m_masteringParameter2[m_masteringOption]);
-    SetEffectParameter(kMasteringEffect, 15, tuning.m_masteringParameter15[m_masteringOption]);
-    SetEffectParameter(kMasteringEffect, 14, tuning.m_masteringParameter14[m_masteringOption]);
-    SetEffectParameter(kMasteringEffect, 4, tuning.m_masteringParameter4[m_masteringOption]);
-    SetEffectParameter(kMasteringEffect, 3, tuning.m_masteringParameter3[m_masteringOption]);
-    SetEffectParameter(kMasteringEffect, 16, tuning.m_masteringParameter16[m_masteringOption]);
-    rage::audDriver_EnableEffect(kMasteringEffect, tuning.m_isMasteringEnabled[m_masteringOption]);
+    SetEffectParameter(kMasteringEffect, 8, static_cast<float>(tuning.m_speakerCompensationFilterMode[m_masteringOption]));
+    SetEffectParameter(kMasteringEffect, 2, tuning.m_speakerCompensationGain[m_masteringOption]);
+    SetEffectParameter(kMasteringEffect, 15, tuning.m_speakerCompensationFreqLow[m_masteringOption]);
+    SetEffectParameter(kMasteringEffect, 14, tuning.m_speakerCompensationFreqHigh[m_masteringOption]);
+    SetEffectParameter(kMasteringEffect, 4, tuning.m_speakerCompensationGainLow[m_masteringOption]);
+    SetEffectParameter(kMasteringEffect, 3, tuning.m_speakerCompensationGainHigh[m_masteringOption]);
+    SetEffectParameter(kMasteringEffect, 16, tuning.m_speakerCompensationSlope[m_masteringOption]);
+    rage::audDriver_EnableEffect(kMasteringEffect, tuning.m_isSpeakerCompensationEnabled[m_masteringOption]);
 }

@@ -73,7 +73,7 @@ public:
     float                       m_distances[kLodCount];      // +0x40  up to where a level is used
     uint32_t                    m_bucketMasks[kLodCount];    // +0x50  bit n = has a shader in bucket n; all = unknown
     float                       m_radius;                    // +0x60
-    float                       m_unk64[3];                  // +0x64  0
+    float                       m_pad64[3];                  // +0x64  0
 
 private:
     /** @ 0x8225D318 */

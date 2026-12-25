@@ -175,7 +175,7 @@ struct phSegment {
 /** One hit written by the segment tests (virtual slot 19). */
 struct phSegmentHit {
     uint32_t m_pInstance;      // +0x00  phInst, set by the tests of the level; else 0
-    uint8_t  m_unk04[12];      // +0x04
+    uint8_t  m_pad04[12];      // +0x04
     phVec4   m_position;       // +0x10
     phVec4   m_normal;         // +0x20
     float    m_t;              // +0x30  0 at the segment start, 1 at its end
@@ -187,7 +187,7 @@ struct phSegmentHit {
     uint8_t  m_startsOutside;  // +0x44  1 if the probe started outside the surface
     uint8_t  m_unk45;          // +0x45
     uint16_t m_compositePart;  // +0x46  component of a composite, else 0
-    uint8_t  m_unk48[8];       // +0x48
+    uint8_t  m_pad48[8];       // +0x48
 };
 PH_CHECK_OFFSET(phSegmentHit, m_t, 0x30);
 PH_CHECK_OFFSET(phSegmentHit, m_compositePart, 0x46);
@@ -224,7 +224,7 @@ inline void phSegmentHit_SetCommon(phSegmentHit* hit, float t, float depth, uint
 struct phBoundSegmentQuery {
     int32_t  m_segmentCount;   // +0x00
     uint32_t m_pSegments;      // +0x04  phSegment* []
-    uint8_t  m_unk08[8];       // +0x08
+    uint8_t  m_pad08[8];       // +0x08
     phVec4   m_boundCenter;    // +0x10  world space
     phVec4   m_boxCenter;      // +0x20  of a box around all segments, world space
     phMat44  m_box;            // +0x30  its axes, and half the size of its box in row 3

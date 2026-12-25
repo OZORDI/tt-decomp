@@ -134,7 +134,7 @@ void* g_pHudDialog = NULL;  // @ 0x82606628
 void* g_pStatsContext = NULL;  // @ 0x8260662C
 uint8_t g_bServeMeterLeft = 0;  // @ 0x8261A4D7
 void* g_pAudioManager = NULL;    // @ 0x82606410  sound manager
-uint32_t g_assetManager[0x608 / 4] = {0};  // @ 0x825D0080  fiAssetManager: 4 roots and 8 folders of 0x80 bytes, folder depth, number of roots
+uint32_t g_assetManager[0x608 / 4] = {[0x604 / 4] = 1};  // @ 0x825D0080  fiAssetManager: 4 roots and 8 folders of 0x80 bytes, folder depth, number of roots
 TT_ALIGN16 uint32_t g_zeroVector[4] = {0};  // @ 0x8261A0C0
 
 // ============================================================================

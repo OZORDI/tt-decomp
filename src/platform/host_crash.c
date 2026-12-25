@@ -6,7 +6,9 @@
  * output. Then the program ends with the same signal as without this file.
  */
 
-#if !defined(_WIN32)
+#include "platform/platform.h"
+
+#if !TT_PLATFORM_XBOX360 && !defined(_WIN32)
 
 #include <execinfo.h>
 #include <signal.h>
@@ -19,7 +21,7 @@
 static void Report(int signalNumber, siginfo_t* info, void* context)
 {
     const void* instruction = NULL;
-#if defined(__APPLE__) && defined(__arm64__)
+#if TT_PLATFORM_APPLE && defined(__arm64__)
     instruction = (const void*)(uintptr_t)((const ucontext_t*)context)->uc_mcontext->__ss.__pc;
 #else
     (void)context;

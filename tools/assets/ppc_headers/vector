@@ -1,0 +1,14 @@
+#pragma once
+#include <initializer_list>
+#include <iterator>
+#include <new>
+#include <utility>
+#include <stddef.h>
+// Minimal, with the layout of the original's std::vector: begin, end, end of the storage (push_back 0x82234190, growth 0x82234210; readers 0x820E3148, 0x820E2718).
+namespace std{template<class T>class vector{T*b=nullptr;T*e=nullptr;T*z=nullptr;void take(size_t m){size_t n=size();T*q=static_cast<T*>(::operator new(m*sizeof(T)));for(size_t i=0;i<n;++i){new(q+i)T(static_cast<T&&>(b[i]));b[i].~T();}if(b)::operator delete(b);b=q;e=q+n;z=q+m;}
+void grow(size_t k){if(k>capacity()){size_t n=size(),x=k-n;take(n+(n>x?n:x));}}   // new room: size + max(size, elements to add), 0x82234210
+public:using value_type=T;using iterator=T*;using const_iterator=const T*;vector(){}explicit vector(size_t k){resize(k);}vector(size_t k,const T&v){resize(k,v);}vector(initializer_list<T>l){for(auto&x:l)push_back(x);}template<class I,class=decltype(*I())>vector(I f,I l){for(;f!=l;++f)push_back(*f);}
+vector(const vector&o){grow(o.size());for(auto&x:o)new(e++)T(x);}vector(vector&&o){swap(o);}~vector(){for(T*p=b;p!=e;++p)p->~T();if(b)::operator delete(b);}vector&operator=(const vector&o){if(this!=&o){clear();grow(o.size());for(auto&x:o)new(e++)T(x);}return*this;}vector&operator=(vector&&o){swap(o);return*this;}
+void swap(vector&o){T*q=b;b=o.b;o.b=q;q=e;e=o.e;o.e=q;q=z;z=o.z;o.z=q;}void reserve(size_t k){if(k>capacity())take(k);}void resize(size_t k){grow(k);while(size()<k)new(e++)T();while(size()>k)(--e)->~T();}void resize(size_t k,const T&v){if(size()<k){T t(v);grow(k);while(size()<k)new(e++)T(t);}while(size()>k)(--e)->~T();}void clear(){while(e!=b)(--e)->~T();}void push_back(const T&v){T t(v);grow(size()+1);new(e++)T(static_cast<T&&>(t));}void push_back(T&&v){T t(static_cast<T&&>(v));grow(size()+1);new(e++)T(static_cast<T&&>(t));}template<class...A>T&emplace_back(A&&...a){grow(size()+1);return*new(e++)T(static_cast<A&&>(a)...);}void pop_back(){(--e)->~T();}
+template<class I>void assign(I f,I l){clear();for(;f!=l;++f)push_back(*f);}T*erase(const T*p){size_t i=p-b,n=size();for(size_t j=i+1;j<n;++j)b[j-1]=static_cast<T&&>(b[j]);pop_back();return b+i;}
+T*begin(){return b;}T*end(){return e;}const T*begin()const{return b;}const T*end()const{return e;}T*data(){return b;}const T*data()const{return b;}size_t size()const{return e-b;}size_t capacity()const{return z-b;}bool empty()const{return e==b;}T&operator[](size_t i){return b[i];}const T&operator[](size_t i)const{return b[i];}T&back(){return e[-1];}const T&back()const{return e[-1];}T&front(){return*b;}const T&front()const{return*b;}};}
