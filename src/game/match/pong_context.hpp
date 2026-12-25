@@ -11,14 +11,14 @@
  *   rage::datBase > ctxContextSwitchable > ctxTransitionContext > ctxContext >
  *     pongContextBase
  *   rage::datBase > fsmState > shStateBase > pongStateBase
- * The intermediate classes add nothing that could be told apart, so each chain
- * is one class here.
+ * The intermediate classes of the contexts add nothing that could be told apart,
+ * so that chain is one class here.
  */
 #pragma once
 
 #include <cstdint>
 
-class fsmMachine;
+#include "game/network/pong_net_state_machine.hpp"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Contexts
@@ -194,26 +194,14 @@ void Message_ReadArguments(const pongMessage* message, const char* format, ...);
 // States
 // ─────────────────────────────────────────────────────────────────────────────
 
-class pongStateBase {
+/** A state of the shell. */
+class shStateBase : public fsmState {
 public:
-    virtual ~pongStateBase() {}                     // [0]
-    virtual void Create(fsmMachine* machine, void* argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
-    virtual void Destroy() { onDestroy(); }         // [2]  @ 0x82222D68
-    virtual void Reset() { onReset(); }             // [3]  @ 0x82222D78
-    virtual void Update() { onUpdate(); }           // [4]  @ 0x82222D88
-    virtual void Enter(int previousState) { onEnterState(previousState); }  // [5]  @ 0x82228BD8
-    virtual void Exit(int nextState) { onExitState(nextState); }        // [6]  @ 0x82494130
-    virtual void onCreate(void* argument) = 0;        // [7]
-    virtual void onDestroy() = 0;                   // [8]
-    virtual void onReset() {}                       // [9]
-    virtual void onUpdate() {}                      // [10]
-    virtual void onEnterState(int previousState) = 0;  // [11]
-    virtual void onExitState(int nextState) = 0;    // [12]
-    virtual const char* GetName() const = 0;        // [13]
     virtual void Init() = 0;                        // [14]  creates the context
+};
 
-    fsmMachine* m_pMachine = nullptr;    // +0x04  that owns the state
-
+/** A state of this game. It adds no function to the table. */
+class pongStateBase : public shStateBase {
 protected:
     // Slots 7 and 8 of the screens, which all have a context.
     static void ActivateContext(pongContextBase* context) { context->Activate(); }
