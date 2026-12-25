@@ -107,7 +107,13 @@ The normal build has neither a team nor the entitlement, because macOS does not 
 
 Not tried, because it needs steps 1 to 4: a real sign-in, the real panel, a restricted account, and the signed builds themselves.
 
-Apple's pages that this follows: [Authenticating a player](https://developer.apple.com/documentation/gamekit/authenticating-a-player), [Initializing and configuring Game Center](https://developer.apple.com/documentation/gamekit/initializing-and-configuring-game-center), [gamePlayerID](https://developer.apple.com/documentation/gamekit/gkplayer/gameplayerid), [GKDialogController](https://developer.apple.com/documentation/gamekit/gkdialogcontroller), [Human Interface Guidelines, Game Center](https://developer.apple.com/design/human-interface-guidelines/game-center), [the entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.game-center).
+### Proposal for matches over the internet, not started
+
+`GKMatch` could take the place of Xbox Live's sessions, without a server of our own. The game's session calls (`src/xam/session.c`) would become a `GKMatchRequest` for 2 players, with the kind of match as `playerGroup`; `chooseBestHostingPlayer` names the host. The game's own network code stays: `src/xam/network.c` gives each `GKPlayer` a made-up address and sends its UDP packets with `sendData` in the mode without repetition. Open are the size of the packets, spectators, ranked matches (leaderboards) and speech: `GKVoiceChat` is deprecated, so the game's own voice packets would have to be used. It needs the membership and two accounts for the first test. Apple's pages: [GKMatch](https://developer.apple.com/documentation/gamekit/gkmatch), [GKMatchRequest](https://developer.apple.com/documentation/gamekit/gkmatchrequest).
+
+### Apple's pages
+
+This follows [Authenticating a player](https://developer.apple.com/documentation/gamekit/authenticating-a-player), [Initializing and configuring Game Center](https://developer.apple.com/documentation/gamekit/initializing-and-configuring-game-center), [gamePlayerID](https://developer.apple.com/documentation/gamekit/gkplayer/gameplayerid), [GKDialogController](https://developer.apple.com/documentation/gamekit/gkdialogcontroller), [Human Interface Guidelines, Game Center](https://developer.apple.com/design/human-interface-guidelines/game-center), [the entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.game-center).
 
 ## Memory
 

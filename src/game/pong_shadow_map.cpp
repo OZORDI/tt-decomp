@@ -34,6 +34,8 @@
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
 #include "game/data/gd_level_data.hpp"
@@ -268,18 +270,17 @@ void pongShadowMap::LoadLevel(int level) {
             }
             skipFloat("SelfShadowBlur:");
         } else {
-            // The original stores all seven bounds, though there is room for four: the last three go to the start of
-            // the next level. Here they are dropped.
-            pongShadowBounds dropped;
+            // As in the original there is room for four bounds only: the last three would go to the start of the next
+            // level. No file of the game has this old form.
+            pongShadowBounds* const pBounds = settings.m_bounds;
             settings.m_boundsCount = 3;
             settings.m_casterCount = 3;
             for (int i = 0; i < pongShadowLevel::kMaxCasters; ++i) {
                 readVector3("LightPosition:", settings.m_casters[i].m_camera.m_aRows[3]);
                 readVector4("ShadowColor:", settings.m_casters[i].m_color);
                 skipFloat("ShadowBlur:");
-                pongShadowBounds& bounds = i < pongShadowLevel::kMaxBounds ? settings.m_bounds[i] : dropped;
-                readVector3("BoundOffset:", bounds.m_offset);
-                readVector3("BoundSize:", bounds.m_size);
+                readVector3("BoundOffset:", pBounds[i].m_offset);
+                readVector3("BoundSize:", pBounds[i].m_size);
             }
         }
         if (settings.m_casterCount < pongShadowLevel::kMaxCasters) {
@@ -440,7 +441,7 @@ void pongShadowMap::UpdateNearestPlayer() {
             const Matrix34& matrix = *g_pGameData->m_pPlayerMatrices[player];
             const cmVec4 offset =
                 matrix.m_aRows[3] - pongCameraMgr_GetViewport(g_pCameraMgr)->m_camera.m_aRows[3];
-            distances[player] = std::sqrt(cmDot3(offset, offset));
+            distances[player] = rage::RefinedLength(rage::DotProduct3(offset, offset));
         }
     }
     m_nearestPlayer = distances[1] < distances[0] ? 1 : 0;
@@ -549,15 +550,15 @@ void pongShadowMap::GenerateShadowMaps() {
         g_pGrmOverrideShader = nullptr;
     } else {
         s_resolveFlags.m_color = 0xFFFFFFFF;
-        const auto clear = [](grcRenderTarget* pColor, grcRenderTarget* pDepth) {
+        const auto clear = [](grcRenderTarget* pColor, grcRenderTarget* pDepth, bool isDepth) {
             g_pGrcTextureFactory->LockRenderTarget(0, pColor, pDepth, 0, true);
-            grcClear(pColor != nullptr, 0xFFFFFFFF, pDepth != nullptr, 1.0f, 0);
+            grcClear(!isDepth, 0xFFFFFFFF, isDepth, 1.0f, 0);
             g_pGrcTextureFactory->UnlockRenderTarget(0, nullptr);
         };
-        clear(m_pTable, nullptr);
-        clear(m_pFloor, nullptr);
-        clear(nullptr, m_pSelfShadow[0][1]);
-        clear(nullptr, m_pSelfShadow[1][0]);
+        clear(m_pTable, nullptr, false);
+        clear(m_pFloor, nullptr, false);
+        clear(nullptr, m_pSelfShadow[0][1], true);
+        clear(nullptr, m_pSelfShadow[1][0], true);
         m_selfShadowCount = 2;
         m_nearestPlayer = -1;
     }
