@@ -23,7 +23,7 @@ bool assetVersions::IsType(uint32_t typeId) const {
 /** assetVersions::RegisterFields @ 0x82227D30 | size: 0x2B8 */
 void assetVersions::RegisterFields() {
     RegisterSerializedField(this, "Level", &m_level, &g_enumFieldType, 0);
-    RegisterSerializedField(this, "LvlAmbient", &m_levelAmbient, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "LvlAmbient", &m_lvlAmbient, &g_enumFieldType, 0);
     RegisterSerializedField(this, "CharAmbient", &m_charAmbient, &g_enumFieldType, 0);
     RegisterSerializedField(this, "FrontEnd", &m_frontEnd, &g_enumFieldType, 0);
     RegisterSerializedField(this, "PauseMenu", &m_pauseMenu, &g_enumFieldType, 0);
@@ -92,7 +92,7 @@ bool assetVersionsCharSpecific::IsType(uint32_t typeId) const {
 void assetVersionsCharSpecific::RegisterFields() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Version", &m_version, &g_enumFieldType, 0);
-    RegisterSerializedField(this, "LowResVer", &m_lowResVersion, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "LowResVer", &m_lowResVer, &g_enumFieldType, 0);
 }
 
 /** assetVersionsCharSpecific::GetTypeName @ 0x82228410 | size: 0xC */

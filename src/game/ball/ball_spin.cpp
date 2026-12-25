@@ -143,14 +143,14 @@ fxBallSpinLineData::fxBallSpinLineData() {
     m_hasFixedDirection = 0;
     m_fixedDirection    = kSpinTop;
     m_maxAngVel         = 15.707964f;
-    m_arcCount          = 1;
+    m_numArcs          = 1;
     m_lineSpread        = 0.01f;
     m_primaryAngle      = 1.5707964f;
     m_radMin            = 0.2f;
     m_radMax            = 0.2f;
     m_spawnRate         = 0.1f;
     m_lifeTime          = 0.5f;
-    m_lineCount         = 3;
+    m_numLines         = 3;
     m_secondaryAngle    = 6.2831855f;
     for (float (&color)[4] : m_colors) {
         color[0] = 0.0f;
@@ -164,8 +164,8 @@ fxBallSpinLineData::fxBallSpinLineData() {
 void fxBallSpinLineData::RegisterFields(rage::datParser* parser) {
     fxBallSpinData::RegisterFields(parser);
     parser->AddValue(6, "MaxAngVel", &m_maxAngVel);
-    parser->AddValue(5, "NumArcs", &m_arcCount);
-    parser->AddValue(5, "NumLines", &m_lineCount);
+    parser->AddValue(5, "NumArcs", &m_numArcs);
+    parser->AddValue(5, "NumLines", &m_numLines);
     parser->AddValue(6, "LineSpread", &m_lineSpread);
     parser->AddValue(6, "PrimaryAngle", &m_primaryAngle);
     parser->AddValue(6, "SecondaryAngle", &m_secondaryAngle);
@@ -175,7 +175,7 @@ void fxBallSpinLineData::RegisterFields(rage::datParser* parser) {
 void fxBallSpinTexData::RegisterFields(rage::datParser* parser) {
     fxBallSpinData::RegisterFields(parser);
     parser->AddValue(6, "MaxAngVel", &m_maxAngVel);
-    parser->AddValue(5, "NumArcs", &m_arcCount);
+    parser->AddValue(5, "NumArcs", &m_numArcs);
     parser->AddValue(6, "LineSpread", &m_lineSpread);
     parser->AddValue(6, "PrimaryAngle", &m_primaryAngle);
 }
@@ -353,7 +353,7 @@ void fxBallSpinTex::Update() {
         while (m_orbitAngle >= kFullTurn)
             m_orbitAngle -= kFullTurn;
         Turn(orbit, orbit[2], m_orbitAngle);
-        m_lineCount = m_pData->m_lineCount;
+        m_lineCount = m_pData->m_numLines;
     }
 
     // The original tests the address of m_isShown here, not its values, so this never fades out.
@@ -367,7 +367,7 @@ void fxBallSpinTex::Render(int bucket) {
     const uint32_t frame = g_phFrameCounter;
     if (!m_isShown[frame] || m_frameFade[frame] <= 0.01f || bucket == 3 || Ball() == nullptr)
         return;
-    if (FullSpin() <= 0.0f || m_pData->m_arcCount <= 0)
+    if (FullSpin() <= 0.0f || m_pData->m_numArcs <= 0)
         return;
     const vec3 velocity = m_frameVelocities[frame];
     const vec3 spin     = m_frameAngularVelocities[frame];
@@ -383,7 +383,7 @@ void fxBallSpinTex::Render(int bucket) {
 
     const float radius   = __builtin_fmaf(m_spinAmount, 0.6667f, 0.3333f) * (m_pData->m_radius + ballRadius);
     const float stepAngle = m_pData->m_primaryAngle * (1.0f / 30.0f);
-    const float arcAngle = kFullTurn / static_cast<float>(m_pData->m_arcCount);
+    const float arcAngle = kFullTurn / static_cast<float>(m_pData->m_numArcs);
     float color[4];
     const int direction = m_pData->GetDirection(&spin, &velocity);
     for (int i = 0; i < 4; ++i)
@@ -400,7 +400,7 @@ void fxBallSpinTex::Render(int bucket) {
     grcState_FlushIfNeeded();
     g_grcSpriteFrames = g_grcGridFrames[0];
     grcBindTexture(g_pBallTrailTexture);
-    for (int arc = 0; arc < m_pData->m_arcCount; ++arc) {
+    for (int arc = 0; arc < m_pData->m_numArcs; ++arc) {
         alignas(16) vec3 matrix[4];
         for (int row = 0; row < 4; ++row)
             matrix[row] = m_OrbitMtx[frame][row];

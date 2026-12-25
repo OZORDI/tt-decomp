@@ -391,7 +391,7 @@ bool gdUnlockMgr::UpdateItem(int event, int controller, int player, gdUnlockItem
         return false;
     }
 
-    const int requiredCount = item->m_requiredRuleCount;
+    const int requiredCount = item->m_numRequired;
     const int ruleCount = item->m_rules.m_count;
     int fulfilledCount = 0;
     for (int i = 0; i < ruleCount && fulfilledCount < requiredCount; ++i) {

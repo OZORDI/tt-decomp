@@ -54,8 +54,8 @@ struct pcrSwingBlend : xmlDataNode {
     uint8_t   m_paddingAfterWeights[8];  // +0x28
     vec3      m_contactPoint;           // +0x30  XML ContactPoint, relative to the creature
     vec3      m_contactNormal;          // +0x40  XML ContactNormal
-    vec3      m_postHitPaddleVelocity;  // +0x50  XML PostHitPaddleVel
-    vec3      m_totalMoverTranslation;  // +0x60  XML TotalMoverTrans
+    vec3      m_postHitPaddleVel;  // +0x50  XML PostHitPaddleVel
+    vec3      m_totalMoverTrans;  // +0x60  XML TotalMoverTrans
 
     pcrSwingBlend() { Clear(); }
     explicit pcrSwingBlend(const rage::ResourceMap& map);  // @ 0x820DC428
@@ -132,8 +132,8 @@ struct pcrSwingSpace : xmlDataNode {
     atArray<AnimClip*>        m_clips;       // +0x14  XML AnimList
     atArray<pcrSwingBlend*>   m_blends;      // +0x1C
     int32_t  m_mixedCount;                   // +0x24  blends of fewer than three clips
-    float    m_maxDistanceBehind;            // +0x28  XML MaxDistBehind
-    float    m_maxDistanceInFront;           // +0x2C  XML MaxDistInFront
+    float    m_maxDistBehind;            // +0x28  XML MaxDistBehind
+    float    m_maxDistInFront;           // +0x2C  XML MaxDistInFront
     vec3     m_lower;                        // +0x30  box around the contact points
     vec3     m_upper;                        // +0x40
 
@@ -171,8 +171,8 @@ struct pcrSwingSet : xmlDataNode {
     uint8_t  m_bOrderTriStrip;         // +0x51  XML OrderTriStrip
     uint8_t  m_bShortAndLow;           // +0x52  the name starts with "ShortAndLow"
     uint8_t  m_bForwardLunge;          // +0x53  the name starts with "ForwardLunge"
-    int32_t  m_specialty;              // +0x54  XML IsSpecialty, see MatchesSpecialty
-    uint8_t  m_bDisableIfSpecialtyFails;  // +0x58  XML DisableIfSpecialtyCheckFails
+    int32_t  m_isSpecialty;              // +0x54  XML IsSpecialty, see MatchesSpecialty
+    uint8_t  m_bDisableIfSpecialtyCheckFails;  // +0x58  XML DisableIfSpecialtyCheckFails
     uint8_t  m_bAllowFallbackFromITZ;  // +0x59  XML AllowFallbackFromITZ
     uint8_t  m_bAllowFallbackFromSoft;  // +0x5A  XML AllowFallbackFromSoft
     uint8_t  m_paddingAfterFallbacks;  // +0x5B
@@ -211,8 +211,8 @@ struct pcrSwingMissRange : xmlDataNode {
 struct pcrSwingMissRangeHeading : pcrSwingMissRange {
     float m_minAngle;                // +0x14  XML MinAngle
     float m_maxAngle;                // +0x18  XML MaxAngle
-    float m_minDistance;             // +0x1C  XML MinDist
-    float m_maxDistance;             // +0x20  XML MaxDist
+    float m_minDist;             // +0x1C  XML MinDist
+    float m_maxDist;             // +0x20  XML MaxDist
     uint8_t m_paddingAfterMaxDistance[0x0C];  // +0x24
     vec3  m_creatureMatrix[4];       // +0x30  set by Prepare, as are the next two
     float m_minDistanceSquared;      // +0x70
@@ -245,8 +245,8 @@ struct pcrSwingMissRangeSphere : pcrSwingMissRange {
 struct pcrSwingMissData : xmlDataNode {
     AnimClip*  m_clip;               // +0x10  XML AnimName
     EmotePath* m_path;               // +0x14  points on the ground that the clip passes
-    float      m_minStartX;          // +0x18  XML MinStartPosX
-    float      m_maxStartX;          // +0x1C  XML MaxStartPosX
+    float      m_minStartPosX;          // +0x18  XML MinStartPosX
+    float      m_maxStartPosX;          // +0x1C  XML MaxStartPosX
     int32_t    m_contactFrame;       // +0x20  XML ContactFrame
     int32_t    m_maxFramesBefore;    // +0x24  XML MaxFramesBefore
     int32_t    m_maxFramesAfter;     // +0x28  XML MaxFramesAfter

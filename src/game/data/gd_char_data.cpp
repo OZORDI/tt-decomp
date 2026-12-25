@@ -230,8 +230,8 @@ void gdAudData::RegisterFields() {
     RegisterSerializedField(this, "IntroMusic", &m_pIntroMusic, &g_stringFieldType, 0);
     RegisterSerializedField(this, "PaddleSound", &m_paddleSound, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "UseNewVO", &m_bUseNewVO, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "DoUpperBodyFoley", &m_bUpperBodyFoley, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "DoLowerBodyFoley", &m_bLowerBodyFoley, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "DoUpperBodyFoley", &m_bDoUpperBodyFoley, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "DoLowerBodyFoley", &m_bDoLowerBodyFoley, &g_boolFieldType, 0);
     RegisterSerializedField(this, "HasFirstNameChant", &m_bHasFirstNameChant, &g_boolFieldType, 0);
     RegisterSerializedField(this, "HasCountryChant", &m_bHasCountryChant, &g_boolFieldType, 0);
     RegisterSerializedField(this, "HasNewFans", &m_bHasNewFans, &g_boolFieldType, 0);

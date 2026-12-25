@@ -95,7 +95,7 @@ void gdCrAttachmentData::RegisterFields() {
     RegisterSerializedField(this, "BoneName", &m_boneName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Eulers", &m_eulers, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "Offset", &m_offset, &g_vectorFieldType, 0);
-    RegisterSerializedField(this, "LocalDotBone", &m_isLocalToBone, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "LocalDotBone", &m_localDotBone, &g_boolFieldType, 0);
 }
 
 /** gdCrAttachmentData::GetTypeName @ 0x821D0638 | size: 0xC */
@@ -125,7 +125,7 @@ void gdCrAttachmentData::GetBoneMatrix(phMat44* outMatrix, const AnimSkeleton* s
 /**
  * gdCrAttachmentData::GetPropMatrix @ 0x821D0880 | size: 0x1AC
  *
- * With m_isLocalToBone the rotation and offset are applied before the bone's
+ * With m_localDotBone the rotation and offset are applied before the bone's
  * matrix as one transform. Otherwise the prop turns and moves along the axes
  * of the bone, one after the other.
  */
@@ -134,7 +134,7 @@ void gdCrAttachmentData::GetPropMatrix(phMat44* outMatrix, const AnimSkeleton* s
     SetIdentity(&bone);
     GetBoneMatrix(&bone, skeleton);
 
-    if (m_isLocalToBone) {
+    if (m_localDotBone) {
         for (int i = 0; i < 3; ++i) {
             outMatrix->row[i].x = i == 0 ? 1.0f : 0.0f;
             outMatrix->row[i].y = i == 1 ? 1.0f : 0.0f;

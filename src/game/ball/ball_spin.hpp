@@ -36,14 +36,14 @@ struct fxBallSpinData {
     uint8_t m_hasFixedDirection;                    // +0xB0
     int32_t m_fixedDirection;                       // +0xB4
     alignas(16) float m_maxAngVel;                  // +0xC0  "MaxAngVel"  of the arcs, radians per second
-    int32_t m_arcCount;                             // +0xC4  "NumArcs"
+    int32_t m_numArcs;                             // +0xC4  "NumArcs"
     float   m_lineSpread;                           // +0xC8  "LineSpread"
     float   m_primaryAngle;                         // +0xCC  "PrimaryAngle"  length of an arc
     float   m_radMin;                               // +0xD0  "m_radMin"
     float   m_radMax;                               // +0xD4  "m_radMax"
     float   m_spawnRate;                            // +0xD8  "m_spawnRate"
     float   m_lifeTime;                             // +0xDC  "m_lifeTime"
-    int32_t m_lineCount;                            // +0xE0  "NumLines"
+    int32_t m_numLines;                            // +0xE0  "NumLines"
     float   m_secondaryAngle;                       // +0xE4  "SecondaryAngle"
 };
 static_assert(sizeof(void*) != 4 || sizeof(fxBallSpinData) == 0xF0, "fxBallSpinData layout");

@@ -22,8 +22,8 @@ const float kLargestChange = 1000.0f;
 void gdITZData::PostLoadProperties() {
     m_baseHitDelta = Clamp(m_baseHitDelta, -kLargestChange, kLargestChange);
     m_baseLosePointDelta = Clamp(m_baseLosePointDelta, -kLargestChange, kLargestChange);
-    m_baseSwingCost = Clamp(m_baseSwingCost, 0.0f, kLargestChange);
-    m_partialMultiplier = Clamp(m_partialMultiplier, 0.0f, 1.0f);
+    m_baseITZSwingCost = Clamp(m_baseITZSwingCost, 0.0f, kLargestChange);
+    m_partialITZMultiplier = Clamp(m_partialITZMultiplier, 0.0f, 1.0f);
     xmlDataNode::PostLoadProperties();
 }
 
@@ -36,9 +36,9 @@ bool gdITZData::IsType(uint32_t typeId) const {
 void gdITZData::RegisterFields() {
     RegisterSerializedField(this, "BaseHitDelta", &m_baseHitDelta, &g_floatFieldType, 0);
     RegisterSerializedField(this, "BaseLosePointDelta", &m_baseLosePointDelta, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "BaseITZSwingCost", &m_baseSwingCost, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "BaseMaxITZSwingCost", &m_baseMaxSwingCost, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "PartialITZMultiplier", &m_partialMultiplier, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "BaseITZSwingCost", &m_baseITZSwingCost, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "BaseMaxITZSwingCost", &m_baseMaxITZSwingCost, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "PartialITZMultiplier", &m_partialITZMultiplier, &g_floatFieldType, 0);
 }
 
 void gdITZDataMgr::Load() {

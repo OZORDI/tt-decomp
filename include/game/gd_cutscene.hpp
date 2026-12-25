@@ -27,7 +27,7 @@ struct gdCSCharCamShotName : public xmlDataNode {
     const char* GetTypeName() const override;       // [22] @ 0x8240C468
 
     int32_t m_weight = 1;                   // +0x10  "Weight"
-    bool    m_isEnabled = true;             // +0x14  "Enable"
+    bool    m_enable = true;             // +0x14  "Enable"
     char*   m_shotNamePosZ = nullptr;       // +0x18  "ShotNamePosZ"
     char*   m_shotNameNegZ = nullptr;       // +0x1C  "ShotNameNegZ"
     int32_t m_shotPosZ = 0;                 // +0x20  positions in the "CutScene" shot set
@@ -58,7 +58,7 @@ struct gdCSCamAnimShotName : public xmlDataNode {
     const char* GetTypeName() const override;       // [22] @ 0x8240DC08
 
     int32_t m_weight = 1;                   // +0x10  "Weight"
-    bool    m_isEnabled = true;             // +0x14  "Enable"
+    bool    m_enable = true;             // +0x14  "Enable"
     char*   m_shotName = nullptr;           // +0x18  "ShotName"
     float   m_timeOffset = 0.0f;            // +0x1C  "TimeOffset"
     int32_t m_shot = 0;                     // +0x20  position in the "CutScene" shot set
@@ -123,14 +123,14 @@ struct gdCSCharAnimData : public xmlDataNode {
     gdCSCharCamShotName* FindRandShot(bool noRepeat);
 
     char*   m_fileName = nullptr;           // +0x10  "FileName"
-    bool    m_isEnabled = true;             // +0x14  "Enable"
+    bool    m_enable = true;             // +0x14  "Enable"
     alignas(16) float m_position[4];        // +0x20  "Position"
     float   m_orientation[4];               // +0x30  "Orientation", degrees about x, y and z
     float   m_timeOffset = 0.0f;            // +0x40  "TimeOffset"
     int32_t m_weight = 1;                   // +0x44  "Weight"
     float   m_emoteMin = -1.0f;             // +0x48  "EmoteMin"  only used while the emotion of the
     float   m_emoteMax = 1.0f;              // +0x4C  "EmoteMax"  character is in this range
-    bool    m_isEmotionIgnored = false;     // +0x50  "IgnoreEmotion"
+    bool    m_ignoreEmotion = false;     // +0x50  "IgnoreEmotion"
     xmlArray<gdCSCharCamShotName*> m_shots;        // +0x54
     xmlArray<bool> m_isShotUsed;                   // +0x5C
 };
@@ -204,7 +204,7 @@ struct gdCSNameData : public xmlDataNode {
     const char* GetTypeName() const override;       // [22] @ 0x8240E720
 
     char*    m_fileName = nullptr;          // +0x10  "FileName"
-    char*    m_triggerMessage = nullptr;    // +0x14  "TriggerMsg"
+    char*    m_triggerMsg = nullptr;    // +0x14  "TriggerMsg"
     uint16_t m_triggerMessageId = 0;        // +0x18
 };
 
@@ -233,7 +233,7 @@ struct gdCutSceneData : public gdCSActionData {
     void RegisterFields() override;                 // [21] @ 0x8240E9A8
     const char* GetTypeName() const override;       // [22] @ 0x82347030
 
-    char*    m_skipMessage = nullptr;       // +0x14  "SkipMsg"
+    char*    m_skipMsg = nullptr;       // +0x14  "SkipMsg"
     int32_t  m_skippableBy = -1;            // +0x18  "SkippableBy"  player index, -1: any
     uint16_t m_skipMessageId = 0;           // +0x1C
 };
@@ -351,7 +351,7 @@ struct gdCSActionCharAnimData : public gdCSActionData {
 
     int32_t m_playerId = -1;                // +0x14  "PlayerID"
     char*   m_fileName = nullptr;           // +0x18  "FileName"
-    bool    m_isCameraUsed = true;          // +0x1C  "UseCamera"
+    bool    m_useCamera = true;          // +0x1C  "UseCamera"
     bool    m_isNoRepeatAnim = true;        // +0x1D  "NoRepeatAnim"
     bool    m_isNoRepeatCam = true;         // +0x1E  "NoRepeatCam"
 };
@@ -443,5 +443,5 @@ struct gdCSActionShowAllAmbientsData : public gdCSActionData {
     const char* GetTypeName() const override;       // [22] @ 0x82347910
 
     // The original compiler does not use the tail padding of the base class.
-    alignas(4) bool m_isShown = true;       // +0x14  "Show"
+    alignas(4) bool m_show = true;       // +0x14  "Show"
 };

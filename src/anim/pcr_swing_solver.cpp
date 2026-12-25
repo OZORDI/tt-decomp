@@ -275,8 +275,8 @@ void SwingPlan::CopyFrom(const SwingPlan& source) {
 /** SwingPlan::ReadFrom @ 0x820D74F8 | size: 0x190 (was SinglesNetworkClient_74F8_h) */
 void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
     buffer->ReadBytes(m_clips.m_weights, sizeof(m_clips.m_weights));
-    for (vec3* vector : {&m_clips.m_contactPoint, &m_clips.m_contactNormal, &m_clips.m_postHitPaddleVelocity,
-                         &m_clips.m_totalMoverTranslation})
+    for (vec3* vector : {&m_clips.m_contactPoint, &m_clips.m_contactNormal, &m_clips.m_postHitPaddleVel,
+                         &m_clips.m_totalMoverTrans})
         ReadVector3FromNetwork(buffer, vector);
     m_snapshot.ReadFrom(buffer);
     ReadVector3FromNetwork(buffer, &m_contactPosition);
@@ -559,7 +559,7 @@ bool pcrSwingSpace::FindForPoint(const vec3* point, SwingPlan* plan, float* outD
     float nearestDistance = 0.0f;
     for (int i = 0; i < m_blends.GetCount(); ++i) {
         const pcrSwingBlend* blend = m_blends[i];
-        if (LeavesRectangle(blend->m_totalMoverTranslation, areaLower, areaUpper))
+        if (LeavesRectangle(blend->m_totalMoverTrans, areaLower, areaUpper))
             continue;
         if (avoidTable && IsInsideCourtBox(&blend->m_contactPoint))
             continue;
@@ -585,7 +585,7 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
     float nearestDistance = 0.0f;
     for (int i = 0; i < m_blends.GetCount(); ++i) {
         const pcrSwingBlend* blend = m_blends[i];
-        if (LeavesRectangle(blend->m_totalMoverTranslation, areaLower, areaUpper))
+        if (LeavesRectangle(blend->m_totalMoverTrans, areaLower, areaUpper))
             continue;
         if (avoidTable && IsInsideCourtBox(&blend->m_contactPoint))
             continue;
@@ -667,7 +667,7 @@ bool pcrSwingSet::MatchesSpecialty(const uint32_t* swingFlags) const {
     const uint32_t flags = *swingFlags;
     const bool soft = flags & 0x08, side = flags & 0x10;
     const bool either = (flags & 0x20) || (flags & 0x40);
-    switch (m_specialty) {
+    switch (m_isSpecialty) {
     case 1:  return soft && !side && !either;
     case 2:  return !soft && side && !either;
     case 3:  return !soft && !side && either;
@@ -688,7 +688,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
                                  bool fromITZ, bool fromSoft) const {
     if (!pcrActivationCategory_IsActive(m_playerIndex, set->m_activationCategory))
         return false;
-    if ((*swingFlags & 0x1) && set->m_specialty != 0 && set->m_bDisableIfSpecialtyFails
+    if ((*swingFlags & 0x1) && set->m_isSpecialty != 0 && set->m_bDisableIfSpecialtyCheckFails
         && !set->MatchesSpecialty(swingFlags))
         return false;
     if (m_isItz)

@@ -10,17 +10,17 @@
 /** How the net of a table moves; m_pAssetName is the name of the table.  [vtable @ 0x820424CC], 0x90 bytes */
 struct gdNetData : public gdAssetData {
     uint8_t m_pad1C[4];                             // +0x1C  alignment
-    float m_constraints[4] = {0.0f, 0.001f, 0.0f, 0.01f};   // +0x20  "NetConstraints": low X, low Y, high X, high Y
-    vec3 m_upperLeft;                               // +0x30  "NetUpperLeft"
-    vec3 m_lowerRight;                              // +0x40  "NetLowerRight"
-    vec3 m_initialDampVector;                       // +0x50  "NetInitialDampVector"
-    float m_looseSize[2] = {1.0f, 1.0f};            // +0x60  "NetLooseSize"
-    float m_impactTowardsCenterRate = 0.1f;         // +0x68  "NetImpactTowardsCenterRate"
-    float m_initialImpact = 0.7f;                   // +0x6C  "NetInitialImpact"
-    float m_swingFrequency = 15.0f;                 // +0x70  "NetSwingFrequency"
-    float m_dampening = 0.6f;                       // +0x74  "NetDampening"
-    float m_ballFriction = 0.2f;                    // +0x78  "NetBallFriction"
-    float m_ballElasticity = 0.25f;                 // +0x7C  "NetBallElasticity"
+    float m_netConstraints[4] = {0.0f, 0.001f, 0.0f, 0.01f};   // +0x20  "NetConstraints": low X, low Y, high X, high Y
+    vec3 m_netUpperLeft;                               // +0x30  "NetUpperLeft"
+    vec3 m_netLowerRight;                              // +0x40  "NetLowerRight"
+    vec3 m_netInitialDampVector;                       // +0x50  "NetInitialDampVector"
+    float m_netLooseSize[2] = {1.0f, 1.0f};            // +0x60  "NetLooseSize"
+    float m_netImpactTowardsCenterRate = 0.1f;         // +0x68  "NetImpactTowardsCenterRate"
+    float m_netInitialImpact = 0.7f;                   // +0x6C  "NetInitialImpact"
+    float m_netSwingFrequency = 15.0f;                 // +0x70  "NetSwingFrequency"
+    float m_netDampening = 0.6f;                       // +0x74  "NetDampening"
+    float m_netBallFriction = 0.2f;                    // +0x78  "NetBallFriction"
+    float m_netBallElasticity = 0.25f;                 // +0x7C  "NetBallElasticity"
     float m_clearance = 0.05f;                      // +0x80  not in the file
     float m_bigBallClearance = 0.2f;                // +0x84  not in the file
 

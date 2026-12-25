@@ -658,11 +658,11 @@ void audMsgSink::OnAudioMessage(const pongMessage& message) {
             char aSound[0x20];
             snprintf(aSound, sizeof(aSound), "HUD:%s", ReadString(message));
             if (message.m_id == msgAudio::kFoleyUpper) {
-                if (GetAudioCharacter(player)->m_pAudio->m_bUpperBodyFoley) {
+                if (GetAudioCharacter(player)->m_pAudio->m_bDoUpperBodyFoley) {
                     manager.PlayPlayerSound(aSound, player, manager.m_pFoleyGroup, kPongSoundUpperBody, 1.0f);
                 }
             } else if (message.m_id == msgAudio::kFoleyLower) {
-                if (GetAudioCharacter(player)->m_pAudio->m_bLowerBodyFoley) {
+                if (GetAudioCharacter(player)->m_pAudio->m_bDoLowerBodyFoley) {
                     manager.PlayPlayerSound(aSound, player, manager.m_pFoleyGroup, kPongSoundCreature, 1.0f);
                 }
             } else {

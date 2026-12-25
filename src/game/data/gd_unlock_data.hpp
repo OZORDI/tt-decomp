@@ -65,7 +65,7 @@ struct gdUnlockItemData : public xmlDataNode {
     };
 
     char* m_pName = nullptr;            // +0x10  "Name", owned, at most 31 characters
-    int32_t m_requiredRuleCount = 1;    // +0x14  "NumRequired"
+    int32_t m_numRequired = 1;    // +0x14  "NumRequired"
     int32_t m_dialogId = 0;             // +0x18  "DialogID"
     int32_t m_achievementId = -1;       // +0x1C  "AchievementID"
     int32_t m_gamerPictureId = -1;      // +0x20  "GamerPictureID"

@@ -95,8 +95,8 @@ void pcrSwingBlend::RegisterFields() {
     RegisterSerializedField(this, "W2", &m_weights[2], &g_floatFieldType, 0);
     RegisterSerializedField(this, "ContactPoint", &m_contactPoint, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "ContactNormal", &m_contactNormal, &g_vectorFieldType, 0);
-    RegisterSerializedField(this, "PostHitPaddleVel", &m_postHitPaddleVelocity, &g_vectorFieldType, 0);
-    RegisterSerializedField(this, "TotalMoverTrans", &m_totalMoverTranslation, &g_vectorFieldType, 0);
+    RegisterSerializedField(this, "PostHitPaddleVel", &m_postHitPaddleVel, &g_vectorFieldType, 0);
+    RegisterSerializedField(this, "TotalMoverTrans", &m_totalMoverTrans, &g_vectorFieldType, 0);
 }
 
 /** pcrSwingBlend::GetTypeName @ 0x820DC270 | size: 0xC */
@@ -112,8 +112,8 @@ pcrSwingBlend& pcrSwingBlend::operator=(const pcrSwingBlend& other) {
     }
     m_contactPoint = other.m_contactPoint;
     m_contactNormal = other.m_contactNormal;
-    m_postHitPaddleVelocity = other.m_postHitPaddleVelocity;
-    m_totalMoverTranslation = other.m_totalMoverTranslation;
+    m_postHitPaddleVel = other.m_postHitPaddleVel;
+    m_totalMoverTrans = other.m_totalMoverTrans;
     return *this;
 }
 
@@ -129,8 +129,8 @@ void pcrSwingBlend::Clear() {
     }
     m_contactPoint = {};
     m_contactNormal = {};
-    m_postHitPaddleVelocity = {};
-    m_totalMoverTranslation = {};
+    m_postHitPaddleVel = {};
+    m_totalMoverTrans = {};
 }
 
 /** pcrSwingBlend::CountClips @ 0x820DBA60 | size: 0x3C */
@@ -262,7 +262,7 @@ bool pcrSwingBlend::Sample(float fromPhase, float toPhase, AnimFrame* frame, Ani
 void pcrSwingBlend::WriteTo(rage::netBitBuffer* buffer) const {
     buffer->AppendBytes(m_weights, sizeof(m_weights));
     for (const vec3* vector :
-         {&m_contactPoint, &m_contactNormal, &m_postHitPaddleVelocity, &m_totalMoverTranslation}) {
+         {&m_contactPoint, &m_contactNormal, &m_postHitPaddleVel, &m_totalMoverTrans}) {
         buffer->AppendFloat(vector->x);
         buffer->AppendFloat(vector->y);
         buffer->AppendFloat(vector->z);
@@ -369,8 +369,8 @@ bool pcrSwingSpace::IsType(uint32_t typeId) const {
 /** pcrSwingSpace::RegisterFields @ 0x820E9CE8 | size: 0x90 */
 void pcrSwingSpace::RegisterFields() {
     RegisterSerializedField(this, "AnimList", &m_clips, &g_clipArrayFieldType, 0);
-    RegisterSerializedField(this, "MaxDistBehind", &m_maxDistanceBehind, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "MaxDistInFront", &m_maxDistanceInFront, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "MaxDistBehind", &m_maxDistBehind, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "MaxDistInFront", &m_maxDistInFront, &g_floatFieldType, 0);
 }
 
 /** pcrSwingSpace::GetTypeName @ 0x820E9C90 | size: 0xC */
@@ -499,8 +499,8 @@ void pcrSwingSet::RegisterFields() {
     RegisterSerializedField(this, "OrderTriStrip", &m_bOrderTriStrip, &g_boolFieldType, 0);
     RegisterSerializedField(this, "AllowFallbackFromITZ", &m_bAllowFallbackFromITZ, &g_boolFieldType, 0);
     RegisterSerializedField(this, "AllowFallbackFromSoft", &m_bAllowFallbackFromSoft, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "IsSpecialty", &m_specialty, &g_specialtyFieldType, 0);
-    RegisterSerializedField(this, "DisableIfSpecialtyCheckFails", &m_bDisableIfSpecialtyFails, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "IsSpecialty", &m_isSpecialty, &g_specialtyFieldType, 0);
+    RegisterSerializedField(this, "DisableIfSpecialtyCheckFails", &m_bDisableIfSpecialtyCheckFails, &g_boolFieldType, 0);
     RegisterSerializedField(this, "EntryPose", &m_entryPose, &g_entryPoseFieldType, 0);
 }
 
@@ -521,8 +521,8 @@ bool pcrSwingMissRangeHeading::IsType(uint32_t typeId) const {
 
 /** pcrSwingMissRangeHeading::RegisterFields @ 0x820EC528 | size: 0xA8 */
 void pcrSwingMissRangeHeading::RegisterFields() {
-    RegisterSerializedField(this, "MinDist", &m_minDistance, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "MaxDist", &m_maxDistance, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "MinDist", &m_minDist, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "MaxDist", &m_maxDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MinAngle", &m_minAngle, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxAngle", &m_maxAngle, &g_floatFieldType, 0);
 }
@@ -536,8 +536,8 @@ const char* pcrSwingMissRangeHeading::GetTypeName() const {
 void pcrSwingMissRangeHeading::Prepare(const vec3* creatureMatrix) {
     for (int row = 0; row < 4; ++row)
         m_creatureMatrix[row] = creatureMatrix[row];
-    m_minDistanceSquared = m_minDistance * m_minDistance;
-    m_maxDistanceSquared = m_maxDistance * m_maxDistance;
+    m_minDistanceSquared = m_minDist * m_minDist;
+    m_maxDistanceSquared = m_maxDist * m_maxDist;
 }
 
 /**
@@ -612,8 +612,8 @@ bool pcrSwingMissData::IsType(uint32_t typeId) const {
 /** pcrSwingMissData::RegisterFields @ 0x820E82B0 | size: 0x148 */
 void pcrSwingMissData::RegisterFields() {
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
-    RegisterSerializedField(this, "MinStartPosX", &m_minStartX, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "MaxStartPosX", &m_maxStartX, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "MinStartPosX", &m_minStartPosX, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "MaxStartPosX", &m_maxStartPosX, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "MaxFramesBefore", &m_maxFramesBefore, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "MaxFramesAfter", &m_maxFramesAfter, &g_xmlType_Int, 0);
@@ -678,9 +678,9 @@ bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int3
  */
 bool pcrSwingMissData::IsStartBlocked(const vec3* creatureMatrix) const {
     const vec3& position = creatureMatrix[3];
-    if (m_minStartX > -4.0f || m_maxStartX < g_missSideLimit) {
+    if (m_minStartPosX > -4.0f || m_maxStartPosX < g_missSideLimit) {
         const float x = position.z < 0.0f ? -position.x : position.x;
-        if (x < m_minStartX || x > m_maxStartX)
+        if (x < m_minStartPosX || x > m_maxStartPosX)
             return true;
     }
     return !m_path->IsInside(&creatureMatrix->x, g_pMotionRangeMgr->m_pFirst);

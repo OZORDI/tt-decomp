@@ -222,7 +222,7 @@ bool gdUnlockItemData::IsType(uint32_t typeId) const {
 /** gdUnlockItemData::RegisterFields @ 0x8221C3C8 | size: 0x100 */
 void gdUnlockItemData::RegisterFields() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "NumRequired", &m_requiredRuleCount, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "NumRequired", &m_numRequired, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "DialogID", &m_dialogId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "AchievementID", &m_achievementId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "GamerPictureID", &m_gamerPictureId, &g_xmlType_Int, 0);

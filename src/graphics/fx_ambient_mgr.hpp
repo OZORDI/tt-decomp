@@ -72,13 +72,13 @@ public:
     fxLvlAnimSet*       m_pLevelAnimations = nullptr;       // +0x1C  belongs to the level
     fxCharacterAmbient* m_pCharacterAmbients[2] = {};       // +0x20  lists, by player
     int32_t             m_level = -1;                       // +0x28  the loaded one
-    float               m_ambientBufferSize = 0.0f;         // +0x2C  "LvlAmbBufferSize", in MB
+    float               m_lvlAmbBufferSize = 0.0f;         // +0x2C  "LvlAmbBufferSize", in MB
     void*               m_pAmbientBuffer = nullptr;         // +0x30
     int32_t             m_ambientVersion;                   // +0x34  of the resource file
-    float               m_crowdBufferSize = 0.0f;           // +0x38  "CrowdAmbBufferSize"
+    float               m_crowdAmbBufferSize = 0.0f;           // +0x38  "CrowdAmbBufferSize"
     void*               m_pCrowdBuffer = nullptr;           // +0x3C
     int32_t             m_crowdVersion;                     // +0x40
-    float               m_characterBufferSize = 0.0f;       // +0x44  "AmbientBufferSize"
+    float               m_ambientBufferSize = 0.0f;       // +0x44  "AmbientBufferSize"
     void*               m_pCharacterBuffer = nullptr;       // +0x48  only if the size is not 0
     uint32_t            m_reservedAfterCharacterBuffer[4] = {};  // +0x4C  only cleared, purpose unknown
     uint32_t            m_visiblePieces = ~0u;               // +0x5C  of the level, a bit for each

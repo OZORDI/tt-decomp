@@ -19,7 +19,7 @@ struct assetVersions : xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C5864;  // address of the static that identifies the class
 
     uint32_t m_level = 0;                // +0x10  "Level"
-    uint32_t m_levelAmbient = 0;         // +0x14  "LvlAmbient"
+    uint32_t m_lvlAmbient = 0;         // +0x14  "LvlAmbient"
     uint32_t m_charAmbient = 0;          // +0x18  "CharAmbient"
     uint32_t m_frontEnd = 0;             // +0x1C  "FrontEnd"
     uint32_t m_pauseMenu = 0;            // +0x20  "PauseMenu"
@@ -96,7 +96,7 @@ struct assetVersionsCharSpecific : xmlDataNode {
 
     char* m_pName = nullptr;          // +0x10  "Name"; owned
     uint32_t m_version = 0;              // +0x14  "Version"
-    uint32_t m_lowResVersion = 0;        // +0x18  "LowResVer"
+    uint32_t m_lowResVer = 0;        // +0x18  "LowResVer"
 
     ~assetVersionsCharSpecific() override;  // [0]  @ 0x82228360
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x822283C8

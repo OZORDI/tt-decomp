@@ -25,7 +25,7 @@ struct gdCrAttachmentData : xmlDataNode {
     vec3     m_eulers;               // +0x20  XML Eulers
     vec3     m_offset;               // +0x30  XML Offset
     uint16_t m_boneId = 0;           // +0x40
-    uint8_t  m_isLocalToBone = 0;    // +0x42  XML LocalDotBone
+    uint8_t  m_localDotBone = 0;    // +0x42  XML LocalDotBone
     uint8_t  m_pad43[13];            // +0x43
 
     static xmlDataNode* Create();                 // @ 0x821D0648

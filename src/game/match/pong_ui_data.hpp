@@ -24,7 +24,7 @@ struct fontData : public xmlDataNode {
     int32_t m_indent = 0;           // +0x18  "Indent", pixels
     int32_t m_scale = 100;          // +0x1C  "Scale", percent
     int32_t m_color = 0xFFFFFF;     // +0x20  "Color"
-    int32_t m_defaultAlignment = 0; // +0x24  "DefaultAlign", for the cells without one
+    int32_t m_defaultAlign = 0; // +0x24  "DefaultAlign", for the cells without one
 
     ~fontData() override;                           // [0]  @ 0x821D05D8, shared code
     void PostLoadProperties() override;             // [2]  @ 0x8240BDF0
@@ -40,8 +40,8 @@ struct cellData : public xmlDataNode {
     float m_width = 0.0f;           // +0x10  pixels, measured by hudCredits::LayOut
     char* m_pText = nullptr;        // +0x14  "Text", owned
     char* m_pFontName = nullptr;    // +0x18  "Font", owned
-    int32_t m_alignment = -1;       // +0x1C  "Align", 0 left, 1 center, 2 right
-    bool m_bIsStringId = false;     // +0x20  "StringTableizeMe"
+    int32_t m_align = -1;       // +0x1C  "Align", 0 left, 1 center, 2 right
+    bool m_bStringTableizeMe = false;     // +0x20  "StringTableizeMe"
     fontData* m_pFont = nullptr;    // +0x24  found by hudCredits::LayOut
 
     ~cellData() override;                           // [0]  @ 0x8240F9A0

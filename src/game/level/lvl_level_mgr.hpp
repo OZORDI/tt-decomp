@@ -28,7 +28,7 @@ struct lvlLevelMgr : sgNode, msgMsgSink {
     int32_t      m_currentLevel = -1;                   // +0x14  number of the level of the match, -1 = none
     float        m_levelBufferSize = 0.0f;              // +0x18  "LevelBufferSize", in MB
     void*        m_pLevelBuffer = nullptr;              // +0x1C
-    float        m_frontEndBufferSize = 0.0f;           // +0x20  "FELvlBufferSize"
+    float        m_feLvlBufferSize = 0.0f;           // +0x20  "FELvlBufferSize"
     void*        m_pFrontEndBuffer = nullptr;           // +0x24
     float        m_tableBufferSize = 0.0f;              // +0x28  "TableBufferSize"
     void*        m_pTableBuffer = nullptr;              // +0x2C

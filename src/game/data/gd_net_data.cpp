@@ -40,15 +40,15 @@ void CollectAssets(gdAssetDataFile& file, uint32_t typeId) {
 
 /** gdNetData::gdNetData @ 0x821EFEC8 | size: 0xFC */
 gdNetData::gdNetData() {
-    m_upperLeft.x = 0.886f;
-    m_upperLeft.y = 0.915f;
-    m_upperLeft.z = 0.0f;
-    m_lowerRight.x = -0.886f;
-    m_lowerRight.y = 0.755f;
-    m_lowerRight.z = 0.0f;
-    m_initialDampVector.x = 0.1f;
-    m_initialDampVector.y = 0.1f;
-    m_initialDampVector.z = 1.0f;
+    m_netUpperLeft.x = 0.886f;
+    m_netUpperLeft.y = 0.915f;
+    m_netUpperLeft.z = 0.0f;
+    m_netLowerRight.x = -0.886f;
+    m_netLowerRight.y = 0.755f;
+    m_netLowerRight.z = 0.0f;
+    m_netInitialDampVector.x = 0.1f;
+    m_netInitialDampVector.y = 0.1f;
+    m_netInitialDampVector.z = 1.0f;
 }
 
 /** gdNetData::IsType @ 0x821EFFC8 | size: 0x58 */
@@ -64,17 +64,17 @@ const char* gdNetData::GetTypeName() const {
 /** gdNetData::RegisterFields @ 0x821F0098 | size: 0x168 */
 void gdNetData::RegisterFields() {
     gdAssetData::RegisterFields();
-    RegisterSerializedField(this, "NetConstraints", m_constraints, &g_vector4FieldType, 0);
-    RegisterSerializedField(this, "NetUpperLeft", &m_upperLeft, &g_vectorFieldType, 0);
-    RegisterSerializedField(this, "NetLowerRight", &m_lowerRight, &g_vectorFieldType, 0);
-    RegisterSerializedField(this, "NetInitialImpact", &m_initialImpact, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "NetSwingFrequency", &m_swingFrequency, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "NetInitialDampVector", &m_initialDampVector, &g_vectorFieldType, 0);
-    RegisterSerializedField(this, "NetLooseSize", m_looseSize, &g_vec2FieldType, 0);
-    RegisterSerializedField(this, "NetImpactTowardsCenterRate", &m_impactTowardsCenterRate, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "NetDampening", &m_dampening, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "NetBallFriction", &m_ballFriction, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "NetBallElasticity", &m_ballElasticity, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "NetConstraints", m_netConstraints, &g_vector4FieldType, 0);
+    RegisterSerializedField(this, "NetUpperLeft", &m_netUpperLeft, &g_vectorFieldType, 0);
+    RegisterSerializedField(this, "NetLowerRight", &m_netLowerRight, &g_vectorFieldType, 0);
+    RegisterSerializedField(this, "NetInitialImpact", &m_netInitialImpact, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "NetSwingFrequency", &m_netSwingFrequency, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "NetInitialDampVector", &m_netInitialDampVector, &g_vectorFieldType, 0);
+    RegisterSerializedField(this, "NetLooseSize", m_netLooseSize, &g_vec2FieldType, 0);
+    RegisterSerializedField(this, "NetImpactTowardsCenterRate", &m_netImpactTowardsCenterRate, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "NetDampening", &m_netDampening, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "NetBallFriction", &m_netBallFriction, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "NetBallElasticity", &m_netBallElasticity, &g_floatFieldType, 0);
 }
 
 /** gdNetDataFile::AddNodeTypes @ 0x821F0260 | size: 0x78 */

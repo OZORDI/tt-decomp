@@ -350,7 +350,7 @@ void pongDrillSoftShot::SetUpBallSpin(pongBallHitData* pShot) {
 
     bool useSpin = false;
     if (m_spinShotsLeft > 0) {
-        if (m_sameShotCount >= config.m_maxSameShotInARow) {
+        if (m_sameShotCount >= config.m_maxSameShotInARoll) {
             useSpin = m_previousSpinGoal == SPIN_NONE;
         } else {
             useSpin = m_spinShotsLeft >= triesLeft || RandomFraction() < 0.5f;

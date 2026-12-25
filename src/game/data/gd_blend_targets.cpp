@@ -63,8 +63,8 @@ void gdBTgtBoneName::RegisterFields() {
     RegisterSerializedField(this, "WeightY", &m_axisWeights[1], &g_xmlType_Int, 0);
     RegisterSerializedField(this, "WeightZ", &m_axisWeights[2], &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "InterpFcn", &m_interpFunction, &g_interpFunctionFieldType, 0);
-    RegisterSerializedField(this, "AvgFcn", &m_averageFunction, &g_averageFunctionFieldType, 0);
+    RegisterSerializedField(this, "InterpFcn", &m_interpFcn, &g_interpFunctionFieldType, 0);
+    RegisterSerializedField(this, "AvgFcn", &m_avgFcn, &g_averageFunctionFieldType, 0);
 }
 
 /** gdBTgtBoneName::GetTypeName @ 0x821D4BA8 | size: 0xC */
@@ -108,8 +108,8 @@ bool gdBlendTargetName::IsType(uint32_t typeId) const {
 /** gdBlendTargetName::RegisterFields @ 0x821D4860 | size: 0x84 */
 void gdBlendTargetName::RegisterFields() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "BlendFcn", &m_blendFunction, &g_blendFunctionFieldType, 0);
-    RegisterSerializedField(this, "Enable", &m_isEnabled, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "BlendFcn", &m_blendFcn, &g_blendFunctionFieldType, 0);
+    RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
 }
 
 /** gdBlendTargetName::GetTypeName @ 0x821D47A8 | size: 0xC */

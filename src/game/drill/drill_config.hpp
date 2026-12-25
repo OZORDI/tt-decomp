@@ -122,7 +122,7 @@ struct gdDrillPlacementData : public gdTrainingDrillData {
 /** [vtable 0x820411FC], 0x74 bytes */
 struct gdDrillSoftShotData : public gdTrainingDrillData {
     int32_t m_numSpinShots = 5;                 // +0x60
-    int32_t m_maxSameShotInARow = 3;            // +0x64
+    int32_t m_maxSameShotInARoll = 3;            // +0x64
     float   m_minPrimarySpin = 0.9f;            // +0x68
     float   m_maxSecondaryTopBackSpin = 0.1f;   // +0x6C
     float   m_maxSecondaryLeftRightSpin = 0.0f; // +0x70

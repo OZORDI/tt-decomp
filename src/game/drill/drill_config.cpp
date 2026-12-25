@@ -287,9 +287,9 @@ void gdDrillSoftShotData::PostLoadProperties() {
     } else if (m_numSpinShots > m_totalNumTries) {
         rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'NumSpinShots' cannot be greater than 'TotalNumTries'");
     }
-    if (m_maxSameShotInARow < 0) {
+    if (m_maxSameShotInARoll < 0) {
         rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSameShotInARoll' cannot be negative");
-    } else if (m_maxSameShotInARow > m_totalNumTries) {
+    } else if (m_maxSameShotInARoll > m_totalNumTries) {
         rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSameShotInARoll' cannot be greater than 'TotalNumTries'");
     }
     if (m_minPrimarySpin < 0.0f) {
@@ -323,7 +323,7 @@ const char* gdDrillSoftShotData::GetTypeName() const {
 void gdDrillSoftShotData::RegisterFields() {
     gdTrainingDrillData::RegisterFields();
     RegisterSerializedField(this, "NumSpinShots", &m_numSpinShots, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "MaxSameShotInARoll", &m_maxSameShotInARow, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "MaxSameShotInARoll", &m_maxSameShotInARoll, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "MinPrimarySpin", &m_minPrimarySpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxSecondaryTopBackSpin", &m_maxSecondaryTopBackSpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxSecondaryLeftRightSpin", &m_maxSecondaryLeftRightSpin, &g_floatFieldType, 0);

@@ -164,7 +164,7 @@ const char* lvlLevelMgr::GetTypeName() const {
 /** lvlLevelMgr::RegisterFields @ 0x8223FE28 | size: 0x88 */
 void lvlLevelMgr::RegisterFields() {
     RegisterSerializationField(this, "LevelBufferSize", &m_levelBufferSize, &g_floatFieldType, 0);
-    RegisterSerializationField(this, "FELvlBufferSize", &m_frontEndBufferSize, &g_floatFieldType, 0);
+    RegisterSerializationField(this, "FELvlBufferSize", &m_feLvlBufferSize, &g_floatFieldType, 0);
     RegisterSerializationField(this, "TableBufferSize", &m_tableBufferSize, &g_floatFieldType, 0);
 }
 
@@ -182,7 +182,7 @@ void lvlLevelMgr::Initialize() {
     g_textureRegistry.Insert("__framebuffer", g_pRefraction->m_pTarget);
 
     m_pLevelBuffer    = rage_AllocateResourceMemory(ToBytes(m_levelBufferSize));
-    m_pFrontEndBuffer = rage_AllocateResourceMemory(ToBytes(m_frontEndBufferSize));
+    m_pFrontEndBuffer = rage_AllocateResourceMemory(ToBytes(m_feLvlBufferSize));
     m_pTableBuffer    = rage_AllocateResourceMemory(ToBytes(m_tableBufferSize));
 
     LoadFrontEndLevel();
@@ -324,7 +324,7 @@ void lvlLevelMgr::LoadFrontEndLevel() {
     const int32_t version = g_levelVersion + kFirstVersion;
     uint32_t fileBase;
     uint32_t size;
-    void* const memory = rage_ReloadBuild(m_pFrontEndBuffer, ToBytes(m_frontEndBufferSize), path, version,
+    void* const memory = rage_ReloadBuild(m_pFrontEndBuffer, ToBytes(m_feLvlBufferSize), path, version,
                                              &fileBase, &size);
     if (memory != nullptr) {
         const rage::ResourceMap map(memory, fileBase, size);

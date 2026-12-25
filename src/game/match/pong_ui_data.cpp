@@ -46,9 +46,9 @@ void fontData::PostLoadProperties() {
     if (m_pFontName == nullptr) {
         rage_DebugLog("You must specify a name for each font");
     }
-    if (m_defaultAlignment < 0 || m_defaultAlignment >= xmlNodeStructAlignmentType::kCount) {
-        rage_DebugLog("Invalid alignment found: %d, using default: %d", m_defaultAlignment, 0);
-        m_defaultAlignment = 0;
+    if (m_defaultAlign < 0 || m_defaultAlign >= xmlNodeStructAlignmentType::kCount) {
+        rage_DebugLog("Invalid alignment found: %d, using default: %d", m_defaultAlign, 0);
+        m_defaultAlign = 0;
     }
     if (m_face < 0 || m_face >= xmlNodeStructFaceType::kCount) {
         rage_DebugLog("Invalid face type found: %d, using default: %d", m_face, 0);
@@ -73,7 +73,7 @@ void fontData::RegisterFields() {
     RegisterSerializedField(this, "Indent", &m_indent, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Scale", &m_scale, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Color", &m_color, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "DefaultAlign", &m_defaultAlignment, &g_alignmentFieldType, 0);
+    RegisterSerializedField(this, "DefaultAlign", &m_defaultAlign, &g_alignmentFieldType, 0);
 }
 
 /** fontData::GetTypeName @ 0x8231F1F8 | size: 0xC */
@@ -93,7 +93,7 @@ cellData::~cellData() {
 
 /** cellData::PostLoadProperties @ 0x8240BFB0 | size: 0xC0 — drops the line feeds; the movie wants only 0x0D. */
 void cellData::PostLoadProperties() {
-    if (m_pText != nullptr && !m_bIsStringId) {
+    if (m_pText != nullptr && !m_bStringTableizeMe) {
         const int size = static_cast<int>(strlen(m_pText)) + 1;
         char* const text = new char[size];
         char* end = text;
@@ -119,8 +119,8 @@ bool cellData::IsType(uint32_t typeId) const {
 void cellData::RegisterFields() {
     RegisterSerializedField(this, "Text", &m_pText, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Font", &m_pFontName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "Align", &m_alignment, &g_alignmentFieldType, 0);
-    RegisterSerializedField(this, "StringTableizeMe", &m_bIsStringId, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "Align", &m_align, &g_alignmentFieldType, 0);
+    RegisterSerializedField(this, "StringTableizeMe", &m_bStringTableizeMe, &g_boolFieldType, 0);
 }
 
 /** cellData::GetTypeName @ 0x8231F2A8 | size: 0xC */

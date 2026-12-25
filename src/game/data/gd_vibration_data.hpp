@@ -31,7 +31,7 @@ struct gdVibSample : public xmlDataNode {
 
 /** Strength of one motor over time.  [vtable @ 0x8204A16C], 0x1C bytes */
 struct gdVibActuator : public xmlDataNode {
-    int32_t m_motor = VIB_MOTOR_COUNT;      // +0x10  "Type", a gdVibMotor
+    int32_t m_type = VIB_MOTOR_COUNT;      // +0x10  "Type", a gdVibMotor
     xmlArray<gdVibSample*> m_samples;       // +0x14  in the order of their times
 
     ~gdVibActuator() override {}                    // [0]  @ 0x8220E940

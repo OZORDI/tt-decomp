@@ -216,8 +216,8 @@ void ballPredict_Step(gdBallPredictSample* sample, int32_t queue) {
                 } else if (hit.m_compositePart == 1) {  // the net
                     isNet = true;
                     const gdNetData* const net = TableDims()->m_pNet;
-                    friction    = net->m_ballFriction;
-                    restitution = net->m_ballElasticity;
+                    friction    = net->m_netBallFriction;
+                    restitution = net->m_netBallElasticity;
                     LogNetContact(sample->m_position, start, way, radius, length);
                 }
                 if (isTable || isNet) {

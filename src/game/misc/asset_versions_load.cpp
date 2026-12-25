@@ -24,7 +24,7 @@ namespace {
 
 void UseAssetVersions(const assetVersions& versions) {
     g_levelVersion = versions.m_level;
-    g_ambientVersion = versions.m_levelAmbient;
+    g_ambientVersion = versions.m_lvlAmbient;
     g_ambientCharVersion = versions.m_charAmbient;
     g_frontEndVersion = versions.m_frontEnd;
     g_pauseMenuVersion = versions.m_pauseMenu;
@@ -59,7 +59,7 @@ void UseCharacterVersions(const assetVersionsChar& versions) {
         // As in the original there is no check for more than kMaxCharacterVersions.
         snprintf(g_characterVersionNames[g_characterVersionCount], kCharacterVersionNameSize, "%s", character->m_pName);
         g_characterVersions[g_characterVersionCount][0] = character->m_version;
-        g_characterVersions[g_characterVersionCount][1] = character->m_lowResVersion;
+        g_characterVersions[g_characterVersionCount][1] = character->m_lowResVer;
         ++g_characterVersionCount;
     }
     rage_DebugLog("got character asset version numbers:");
