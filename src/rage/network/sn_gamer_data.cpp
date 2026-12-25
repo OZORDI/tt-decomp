@@ -47,7 +47,7 @@ snGamerData::snGamerData() : netBitBuffer{} {
 }
 
 /** snGamerData::snGamerData @ 0x823EC008 | size: 0x60. The copy of the buffer has its bits on the heap. */
-snGamerData::snGamerData(const snGamerData& other) : netBitBuffer(other) {
+snGamerData::snGamerData(const snGamerData& other) {
     InitCopy(&other);
     std::memcpy(m_storage, other.m_storage, sizeof(m_storage));
 }

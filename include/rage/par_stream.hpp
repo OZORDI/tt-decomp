@@ -114,8 +114,8 @@ public:
     bool IsLeaf() const { return m_isLeaf; }
 
 private:
-    int ReadChar();
-    void UnreadChar(int character);
+    int GetChar();
+    void UngetChar(int character);
     void Unread(const char* text, int length);                              // @ 0x82419428
     int ReadTextChar();                                                     // @ 0x824195A8
     bool Match(const char* text, bool consume);                             // @ 0x824197B8

@@ -6,6 +6,12 @@
 #include <cstdlib>
 #include <cstring>
 
+#if defined(_MSC_VER)
+#include <malloc.h>
+#else
+#define alloca __builtin_alloca
+#endif
+
 #include "rage/par_stream.hpp"
 #include "rage/par_tree.hpp"
 
@@ -48,15 +54,15 @@ bool IsSpace(int character) {
 
 } // namespace
 
-/** Inlined by the original. Characters from UnreadChar are signed, so 0xFF looks like the end of the file. */
-int parStreamInXml::ReadChar() {
+/** Inlined by the original. Characters from UngetChar are signed, so 0xFF looks like the end of the file. */
+int parStreamInXml::GetChar() {
     if (m_unreadCount > 0) {
         return static_cast<signed char>(m_unread[--m_unreadCount]);
     }
     return fiStreamBuf_ReadByte(m_stream);
 }
 
-void parStreamInXml::UnreadChar(int character) {
+void parStreamInXml::UngetChar(int character) {
     m_unread[m_unreadCount++] = static_cast<char>(character);
 }
 
@@ -66,7 +72,7 @@ void parStreamInXml::Unread(const char* text, int length) {
         length = static_cast<int>(strlen(text));
     }
     for (int i = length - 1; i >= 0; --i) {
-        UnreadChar(text[i]);
+        UngetChar(text[i]);
     }
 }
 
@@ -75,7 +81,7 @@ void parStreamInXml::ReadHeader(uint32_t magic) {
     char bytes[sizeof(magic)];
     memcpy(bytes, &magic, sizeof(bytes));
     for (int i = sizeof(bytes) - 1; i >= 0; --i) {
-        UnreadChar(bytes[i]);
+        UngetChar(bytes[i]);
     }
 }
 
@@ -86,14 +92,14 @@ void parStreamInXml::ReadHeader(uint32_t magic) {
  * is. Unknown entities become '?'.
  */
 int parStreamInXml::ReadTextChar() {
-    const int character = ReadChar();
+    const int character = GetChar();
     if (character != '&') {
         return character;
     }
 
     char name[8];
     int length = 0;
-    for (int letter = ReadChar(); letter >= 'a' && letter <= 'z'; letter = ReadChar()) {
+    for (int letter = GetChar(); letter >= 'a' && letter <= 'z'; letter = GetChar()) {
         if (length < 7) {
             name[length++] = static_cast<char>(letter);
         }
@@ -119,9 +125,9 @@ int parStreamInXml::ReadTextChar() {
 bool parStreamInXml::Match(const char* text, bool consume) {
     int count = 0;
     for (; text[count] != '\0'; ++count) {
-        const int character = ReadChar();
+        const int character = GetChar();
         if (character != text[count]) {
-            UnreadChar(character);
+            UngetChar(character);
             Unread(text, count);
             return false;
         }
@@ -151,7 +157,7 @@ bool parStreamInXml::ReadPattern(const char* pattern, char* word) {
                 ReadWord(word);
                 break;
             default:
-                ReadChar();
+                GetChar();
                 break;
         }
     }
@@ -160,9 +166,9 @@ bool parStreamInXml::ReadPattern(const char* pattern, char* word) {
 
 /** rage::parStreamInXml::MatchChar @ 0x82419890 | size: 0x90 — another character is not consumed. */
 bool parStreamInXml::MatchChar(char character, bool consume) {
-    const int next = ReadChar();
+    const int next = GetChar();
     if (next != character || !consume) {
-        UnreadChar(next);
+        UngetChar(next);
     }
     return next == character;
 }
@@ -170,14 +176,14 @@ bool parStreamInXml::MatchChar(char character, bool consume) {
 /** rage::parStreamInXml::ReadWord @ 0x824199E8 | size: 0x150 — returns the length, which has no limit. */
 int parStreamInXml::ReadWord(char* word) {
     int length = 0;
-    int character = ReadChar();
+    int character = GetChar();
     while (IsNameCharacter(character)) {
         word[length++] = static_cast<char>(character);
-        character = ReadChar();
+        character = GetChar();
     }
     word[length] = '\0';
     if (character >= 0) {
-        UnreadChar(character);
+        UngetChar(character);
     }
     return length;
 }
@@ -185,7 +191,7 @@ int parStreamInXml::ReadWord(char* word) {
 /** rage::parStreamInXml::SkipPast @ 0x82419B38 | size: 0xE0 — never returns if the text is not in the file. */
 void parStreamInXml::SkipPast(const char* text) {
     do {
-        while (ReadChar() != text[0]) {
+        while (GetChar() != text[0]) {
         }
     } while (!Match(text + 1, true));
 }
@@ -201,14 +207,14 @@ int parStreamInXml::SkipSpace(bool skipComments, char* buffer, int size) {
     int count = buffer != nullptr ? 0 : size - 2;
     bool isSpace = true;
     while (isSpace && count < size - 1) {
-        const int character = ReadChar();
+        const int character = GetChar();
         if (skipComments && character == '<') {
             if (Match("!--", true)) {
                 SkipPast("-->");
             } else if (MatchChar('!', true)) {
                 int depth = 1;
                 do {
-                    const int next = ReadChar();
+                    const int next = GetChar();
                     if (next == '<') {
                         ++depth;
                     } else if (next == '>') {
@@ -218,11 +224,11 @@ int parStreamInXml::SkipSpace(bool skipComments, char* buffer, int size) {
             } else if (MatchChar('?', true)) {
                 SkipPast("?>");
             } else {
-                UnreadChar('<');
+                UngetChar('<');
                 isSpace = false;
             }
         } else if (!IsSpace(character)) {
-            UnreadChar(character);
+            UngetChar(character);
             isSpace = false;
         } else if (buffer != nullptr) {
             buffer[count++] = static_cast<char>(character);
@@ -255,14 +261,14 @@ int parStreamInXml::ReadBase64(char* buffer, int size) {
     while (count < size) {
         SkipSpace(false, nullptr, -1);
         char digits[4];
-        digits[0] = static_cast<char>(ReadChar());
+        digits[0] = static_cast<char>(GetChar());
         if (digits[0] == '<') {
             m_hasMoreData = false;
-            UnreadChar('<');
+            UngetChar('<');
             return count;
         }
         for (int i = 1; i < 4; ++i) {
-            digits[i] = static_cast<char>(ReadChar());
+            digits[i] = static_cast<char>(GetChar());
         }
 
         uint8_t values[4];
@@ -315,14 +321,14 @@ int parStreamInXml::ReadUtf16(uint16_t* buffer, int count) {
     for (; i < count; ++i) {
         const int character = ReadTextChar();
         if (character == '<') {
-            UnreadChar('<');
+            UngetChar('<');
             m_hasMoreData = false;
             break;
         }
 
         const uint8_t first = static_cast<uint8_t>(character);
-        const uint8_t second = first >= 0xC0 ? static_cast<uint8_t>(ReadChar()) : 0;
-        const uint8_t third = first >= 0xE0 ? static_cast<uint8_t>(ReadChar()) : 0;
+        const uint8_t second = first >= 0xC0 ? static_cast<uint8_t>(GetChar()) : 0;
+        const uint8_t third = first >= 0xE0 ? static_cast<uint8_t>(GetChar()) : 0;
         if (first < 0x80) {
             buffer[i] = first;
         } else if ((first & 0xE0) == 0xC0) {
@@ -372,7 +378,7 @@ int parStreamInXml::ReadDataBlock(char* buffer, int size, Content content) {
             }
             buffer[count] = '\0';
             if (character == '<') {
-                UnreadChar('<');
+                UngetChar('<');
                 m_hasMoreData = false;
             }
             return count;
@@ -454,14 +460,16 @@ bool parStreamInXml::ReadTag(parElement& element) {
             m_content = FindContent(text);
         }
         if (strcmp(attributeName, "v") == 0) {
-            const char* minor = text;
+            const char* minorText = text;
             for (char* character = text; *character != '\0'; ++character) {
                 if (*character == '.') {
                     *character = '\0';
-                    minor = character + 1;
+                    minorText = character + 1;
                 }
             }
-            element.m_version = parVersion(atoi(text), atoi(minor));
+            const int major = atoi(text);
+            const int minor = atoi(minorText);
+            element.m_version = parVersion(major, minor);
         } else {
             element.AddAttribute(attributeName, text, true, true);
         }
@@ -547,7 +555,7 @@ void parStreamInXml::SkipElement() {
             int character = ' ';
             do {
                 previous = character;
-                character = ReadChar();
+                character = GetChar();
             } while (character != '>');
             if (previous != '/') {
                 ++depth;
@@ -564,27 +572,27 @@ void parStreamInXml::SkipElement() {
  */
 void parStreamInXml::ReadWithCallbacks() {
     char word[0x40];
-    const int first = ReadChar();
+    const int first = GetChar();
     if (first == 0xEF) {
         ReadPattern("\xBB\xBF", word);
     } else {
-        UnreadChar(first);
+        UngetChar(first);
     }
 
-    char* const buffer = new char[m_blockSize];     // on the stack in the original
+    char* const buffer = static_cast<char*>(alloca(m_blockSize));
     int depth = 0;
     bool isAtEnd = false;
     while (!isAtEnd) {
         char space[0x400];
         const int spaceSize = SkipSpace(true, space, sizeof(space));
-        const int character = ReadChar();
+        const int character = GetChar();
         if (character == END_OF_FILE) {
             break;
         }
 
         if (character != '<') {
             // White space before data belongs to it.
-            UnreadChar(character);
+            UngetChar(character);
             Unread(space, spaceSize - 1);
             m_isAfterBegin = false;
             m_hasMoreData = true;
@@ -596,7 +604,7 @@ void parStreamInXml::ReadWithCallbacks() {
             continue;
         }
 
-        const int next = ReadChar();
+        const int next = GetChar();
         if (next == '/') {
             ReadPattern("sws>", word);
             --depth;
@@ -607,8 +615,8 @@ void parStreamInXml::ReadWithCallbacks() {
             continue;
         }
 
-        UnreadChar(next);
-        UnreadChar('<');
+        UngetChar(next);
+        UngetChar('<');
         parElement element;
         if (ReadTag(element)) {
             SkipSpace(true, nullptr, -1);
@@ -622,7 +630,6 @@ void parStreamInXml::ReadWithCallbacks() {
         }
         m_isAfterData = false;
     }
-    delete[] buffer;
 }
 
 } // namespace rage

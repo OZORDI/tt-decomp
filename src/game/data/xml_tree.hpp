@@ -73,4 +73,10 @@ struct XmlTree {
     void AddNodeType(const char* name) {
         AddNodeType(name, CreateXmlNode<Node>);
     }
+
+    /** Registers the class of `node` under the name that it returns. The loaders of the original do it this way. */
+    template <typename Node>
+    void AddNodeType(const Node& node) {
+        AddNodeType(node.GetName(), CreateXmlNode<Node>);
+    }
 };
