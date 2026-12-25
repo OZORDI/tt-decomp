@@ -65,7 +65,7 @@ bool gmLogicSpectator::stateBase::IsNextServePending() const {
 /** gmLogicSpectator::statePreInit::OnEnter @ 0x8238DAA8 | size: 0x48 */
 void gmLogicSpectator::statePreInit::OnEnter(int previousState) {
     stateBase::OnEnter(previousState);
-    SetNextState(kInit);
+    m_pLogic->SetNextState(kInit);
     s_isLet = false;
 }
 
@@ -77,7 +77,7 @@ void gmLogicSpectator::stateInit::OnEnter(int previousState) {
         rage_DebugLog("MRB- Spectator match dead on arrival? Host cxn is invalid. Quitting match.");
         m_pLogic->Quit();
     } else if (GetClient()->m_isSpectating) {
-        SetNextState(kPreMatch);
+        m_pLogic->SetNextState(kPreMatch);
     }
 }
 
@@ -87,7 +87,7 @@ void gmLogicSpectator::stateInit::OnUpdate() {
         SendUpdateScoreCard();
         m_pLogic->AskAboutPeer(m_pLogic->m_forfeitWinner);
     } else if (m_pLogic->IsConnected() && GetClient()->m_isSpectating) {
-        SetNextState(kPreMatch);
+        m_pLogic->SetNextState(kPreMatch);
     }
 }
 
@@ -104,7 +104,7 @@ void gmLogicSpectator::statePreMatch::OnEnter(int previousState) {
     }
     if (GetClient() != nullptr) {
         const bool hasMatchData = GetClient()->m_matchDataSync.m_state == netMatchDataSync::kReceived;
-        SetNextState(hasMatchData ? kPreGame : kPreGameSync);
+        m_pLogic->SetNextState(hasMatchData ? kPreGame : kPreGameSync);
     }
 }
 
@@ -136,7 +136,7 @@ void gmLogicSpectator::statePreGame::OnEnter(int previousState) {
     }
     GetReplay()->m_requestedState = gdReplayMgr::kStopped;
     GetScore()->m_isPointOver = false;
-    SetNextState(kPreServe);
+    m_pLogic->SetNextState(kPreServe);
 }
 
 // ── statePreGameSync ────────────────────────────────────────────────────────
@@ -277,7 +277,7 @@ void gmLogicSpectator::stateServeToss::OnMessage(const pongMessage* message) {
     const int32_t hitter = GetScore()->m_hitter;
     if (IsOwnPaddle(id, hitter)) {
         Send(msgBall::kEnableCollideTable, kSendLater);
-        SetNextState(kServeHit);
+        m_pLogic->SetNextState(kServeHit);
         Send(msgBall::kDisableCollidePaddles, kSendLater);
     } else if (IsRemotePaddle(id, 1, 0)) {
         m_pLogic->CatchUp(PlayerOfPaddle(id));
@@ -368,7 +368,7 @@ void gmLogicSpectator::stateReturnHit::OnMessage(const pongMessage* message) {
 void gmLogicSpectator::stateScoring::OnEnter(int previousState) {
     stateBase::OnEnter(previousState);
     m_pLogic->AwardPoint();
-    SetNextState(kPostPoint);
+    m_pLogic->SetNextState(kPostPoint);
 }
 
 /** Expanded inline in the original. */

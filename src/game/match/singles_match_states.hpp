@@ -143,7 +143,7 @@ class gmLogicSinglesMatch::statePreServeSpectatorSyncState final : public stateB
 public:
     using stateBase::stateBase;
     void OnUpdate() override;                                           // [10] @ 0x82107AB8
-    void OnEnter(int /*previousState*/) override { stateBase::OnEnter(0); }     // [11] @ 0x82107A90
+    void OnEnter(int previousState) override { stateBase::OnEnter(previousState); }     // [11] @ 0x82107A90
     const char* GetName() const override { return "PreServeSpectatorSyncState"; }   // [13] @ 0x82107B90
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x82107A98
         return nextState == kPreServeSync || nextState == kPreServe;
