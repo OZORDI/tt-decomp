@@ -121,11 +121,15 @@ void cmApproachOperator::RegisterPorts() {
 void cmPowerApproach::Update() {
     const float timeStep = cmGetTimeStep();
     if (m_pState->m_dim == CM_DIM_VECTOR) {
+        cmVec4 current = m_pState->m_vector;
         const cmVec4 target = m_aPorts[1].GetVector();
-        StepPower(&m_pState->m_vector, target, m_aPorts[2].GetFloat(), timeStep);
+        StepPower(&current, target, m_aPorts[2].GetFloat(), timeStep);
+        m_pState->m_vector = current;
     } else if (m_pState->m_dim == CM_DIM_FLOAT) {
+        float current = m_pState->m_float;
         const float target = m_aPorts[1].GetFloat();
-        StepPower(&m_pState->m_float, target, m_aPorts[2].GetFloat(), timeStep);
+        StepPower(&current, target, m_aPorts[2].GetFloat(), timeStep);
+        m_pState->m_float = current;
     }
 }
 
