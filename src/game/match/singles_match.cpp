@@ -30,7 +30,7 @@ extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
 extern void* g_pActiveCamera;                   // @ 0x8271A32C
 
 /** The setting that gdInputData::ApplyLayout gets. */
-int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);                     // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
+int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);                     // @ 0x821E7CC0
 
 using namespace matchLogic;
 

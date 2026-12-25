@@ -41,7 +41,7 @@ extern uint8_t g_isLet;                         // @ 0x826063A2  the serve is re
 
 void PostGameMessage(int messageId, int targets, int count, void* arguments);   // @ 0x8225E6E0
 void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
-void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
+void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860
 
 namespace matchLogic {
 
