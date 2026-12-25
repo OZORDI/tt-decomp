@@ -21,8 +21,8 @@ struct gdNetData : public gdAssetData {
     float m_dampening = 0.6f;                       // +0x74  "NetDampening"
     float m_ballFriction = 0.2f;                    // +0x78  "NetBallFriction"
     float m_ballElasticity = 0.25f;                 // +0x7C  "NetBallElasticity"
-    float m_unk80 = 0.05f;                          // +0x80  not in the file
-    float m_unk84 = 0.2f;                           // +0x84  not in the file
+    float m_clearance = 0.05f;                      // +0x80  not in the file
+    float m_bigBallClearance = 0.2f;                // +0x84  not in the file
 
     gdNetData();                                    //      @ 0x821EFEC8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821EFFC8

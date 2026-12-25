@@ -40,14 +40,14 @@ public:
                                                uint32_t modeCount) = 0;                     // [5]
     virtual int32_t StopRemoteProcessingModes(uint64_t xuid, const XHV_PROCESSING_MODE* modes,
                                               uint32_t modeCount) = 0;                      // [6]
-    virtual int32_t vfn_07() = 0;
+    virtual int32_t SetMaxDecodePackets(uint32_t packetCount) = 0;                          // [7]
     virtual int32_t RegisterLocalTalker(uint32_t userIndex) = 0;                            // [8]
     virtual int32_t UnregisterLocalTalker(uint32_t userIndex) = 0;                          // [9]
     virtual int32_t RegisterRemoteTalker(uint64_t xuid, const void* effects, const void* pairEffects,
                                          const void* outputEffects) = 0;                    // [10]
     virtual int32_t UnregisterRemoteTalker(uint64_t xuid) = 0;                              // [11]
-    virtual int32_t vfn_12() = 0;
-    virtual int32_t vfn_13() = 0;
+    virtual int32_t GetRemoteTalkers(uint32_t* count, uint64_t* xuids) = 0;                 // [12]
+    virtual int32_t IsHeadsetPresent(uint32_t userIndex) = 0;                               // [13]
     virtual int32_t IsLocalTalking(uint32_t userIndex) = 0;                                 // [14]
     virtual int32_t IsRemoteTalking(uint64_t xuid) = 0;                                     // [15]
     virtual int32_t vfn_16() = 0;

@@ -58,9 +58,9 @@ public:
     }
 
     // The game does not call these.
-    int32_t vfn_07() override { return kNotImplemented; }
-    int32_t vfn_12() override { return kNotImplemented; }
-    int32_t vfn_13() override { return kNotImplemented; }
+    int32_t SetMaxDecodePackets(uint32_t) override { return kNotImplemented; }
+    int32_t GetRemoteTalkers(uint32_t*, uint64_t*) override { return kNotImplemented; }
+    int32_t IsHeadsetPresent(uint32_t) override { return kNotImplemented; }
     int32_t vfn_16() override { return kNotImplemented; }
     int32_t vfn_17() override { return kNotImplemented; }
 

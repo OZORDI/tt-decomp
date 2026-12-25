@@ -97,7 +97,7 @@ inline phCollider* phLevel_GetCollider(const phLevelBase* level, uint32_t levelI
 /** Function with an optional object; m_pInvoke(functor, arguments...) calls it. */
 struct phFunctor {
     uint32_t m_pFunction;         // +0x00
-    uint32_t m_unk04;             // +0x04
+    uint32_t m_functionRest;      // +0x04  room for a pointer to a member function
     uint32_t m_pObject;           // +0x08
     uint32_t m_pInvoke;           // +0x0C
 };
@@ -110,7 +110,7 @@ template <class R, class... Args> R phFunctor_InvokeFunction(const phFunctor* fu
     return reinterpret_cast<R (*)(Args...)>(phGuestPtr(functor->m_pFunction))(args...);
 }
 
-/** Functor of a plain function. The original leaves m_unk04 as it is. */
+/** Functor of a plain function. The original leaves m_functionRest as it is. */
 template <class R, class... Args> phFunctor phMakeFunctor(R (*function)(Args...)) {
     return {phGuestAddress(reinterpret_cast<const void*>(function)), 0, 0,
             phGuestAddress(reinterpret_cast<const void*>(&phFunctor_InvokeFunction<R, Args...>))};
