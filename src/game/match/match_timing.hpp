@@ -17,6 +17,8 @@ public:
         static constexpr uint8_t kIsTimeWarp = 0x40;
         static constexpr int32_t kNoPriority = 3;
 
+        SpeedRequest() { Clear(); }
+        /** The other bits of m_flags are never set. */
         void Clear() {
             m_speed = 0.0f;
             m_priority = kNoPriority;
@@ -29,9 +31,22 @@ public:
         uint8_t m_flags;                // +0x08
     };
 
+    pongMatchTiming() : m_unk38(0) { Clear(); }     // expanded inline in 0x821CA188
+    /** Takes back all requests and sets all times to 0. Expanded inline in the original. */
+    void Clear() {
+        for (SpeedRequest& request : m_requests) {
+            request.Clear();
+        }
+        m_elapsedTime = 0.0f;
+        m_realTime = 0.0f;
+        m_isTimeWarp = false;
+        m_time = 0.0f;
+        m_lastTime = 0.0f;
+    }
+    /** Also resets the clock of the frames. */
     void Reset();                       // @ 0x821DFF48
     /** Sets the speed of the game, and advances all clocks. */
-    void Update() __asm__("_pongMatchTiming_Update");       // @ 0x821DFDF0
+    void Update();                      // @ 0x821DFDF0
 
     SpeedRequest m_requests[kSpeedRequestCount];    // +0x00
     bool  m_isTimeWarp;                 // +0x24
@@ -42,8 +57,8 @@ public:
     int32_t m_unk38;                    // +0x38  not 0: pongPlayer_GetHitTime rounds up to whole frames
 };
 
-extern void* g_pongMatchTiming;         // @ 0x8271A2E8
+extern pongMatchTiming* g_pongMatchTiming;      // @ 0x8271A2E8
 
 inline pongMatchTiming* GetMatchTiming() {
-    return static_cast<pongMatchTiming*>(g_pongMatchTiming);
+    return g_pongMatchTiming;
 }

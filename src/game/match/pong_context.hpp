@@ -45,7 +45,7 @@ public:
     virtual bool IsVisible() const;             // [1]  @ 0x82412DA0
     virtual void RequestState(int state);       // [2]  @ 0x82412DD0
     virtual bool ApplyRequestedState();         // [3]  @ 0x82412E50
-    virtual bool Activate();                    // [4]  @ 0x82412C18
+    virtual bool Activate(void* argument = nullptr);    // [4]  @ 0x82412C18  every caller passes null
     virtual bool Deactivate();                  // [5]  @ 0x82412CA0
     virtual void ResetToReady();                // [6]  @ 0x82412F98
     virtual void Update();                      // [7]  @ 0x82412FC0
@@ -214,7 +214,7 @@ public:
 
 protected:
     // Slots 7 and 8 of the screens, which all have a context.
-    static void ActivateContext(pongContextBase* context);
+    static void ActivateContext(pongContextBase* context) { context->Activate(); }
     template <class Context>
     static void DestroyContext(Context*& context) {
         if (context != nullptr) {

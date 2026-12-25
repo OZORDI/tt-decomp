@@ -150,8 +150,11 @@ void dcamPolarCam::UpdateMatrix() {
         position = position + *m_pTrackPosition;
         if (m_isTargetTurning) {
             position = position - m_target;
-            position = position + (m_matrix.m_aRows[0] * m_target.x + m_matrix.m_aRows[1] * m_target.y +
-                                   m_matrix.m_aRows[2] * m_target.z);
+            const cmVec4* const pAxes = m_matrix.m_aRows;
+            const float x = m_target.x * pAxes[0].x + m_target.y * pAxes[1].x + m_target.z * pAxes[2].x;
+            const float y = m_target.x * pAxes[0].y + m_target.y * pAxes[1].y + m_target.z * pAxes[2].y;
+            const float z = m_target.x * pAxes[0].z + m_target.y * pAxes[1].z + m_target.z * pAxes[2].z;
+            position = position + cmVec4{x, y, z, x};     // the w of a position has no meaning; it gets x here
         }
     }
 

@@ -19,6 +19,7 @@
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "graphics/color.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
 
@@ -27,7 +28,6 @@ using namespace pongGuest;
 struct fiAssetManager;
 
 extern void*    g_pHudOverlay;              // @ 0x825EBAA0  the current cameraViewport
-extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
 extern uint32_t g_assetManager[];           // @ 0x825D0080  the depth of its folder stack is at +0x600
 extern uint32_t g_prngState[2];             // @ 0x825CA2C8
 
@@ -67,7 +67,7 @@ gdBallPredictData* BallPrediction() {
 /** Angular speed of a ball with the full spin of the last shot. */
 float FullSpin() {
     const pongBallHitData* const shot = ShotEntry(g_currentInputSlot);
-    const bool isServe = (FieldAt<uint16_t>(shot, 0xC6) & 0x1000) != 0;
+    const bool isServe = (shot->m_flags & pongBallHitData::kFlagServe) != 0;
     return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinDirection(), shot->m_swingType, isServe) * kFullTurn;
 }
 
@@ -307,8 +307,7 @@ void fxBallSplash2D::Render(int) {
         return;
     const bool isTopspin = (velocity.z > 0.0f && spin.x > 0.0f) || (velocity.z < 0.0f && spin.x < 0.0f);
 
-    const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrix);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     for (int i = 0; i < kMarkCount; ++i) {
         const Mark& mark = m_frameMarks[frame][i];
         if (!mark.m_isActive)
