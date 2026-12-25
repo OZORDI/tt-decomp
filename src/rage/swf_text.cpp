@@ -8,6 +8,7 @@
 
 #include "rage/swf_internal.hpp"
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
