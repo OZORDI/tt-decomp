@@ -512,7 +512,7 @@ void gmLogicSinglesMatch::CountHit() {
 /** Lets the computer play better or worse after the point. */
 static void TellComebackLogic(int32_t pointsWon0, int32_t pointsWon1) {
     const int32_t* const total = GetScore()->m_totalPoints;
-    if (g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_ONE_PLAYER) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_1P) {
         if (const gdaiComeBackLogic* const pLogic =
                 g_pAIDataMgr->m_comeBackLogics.m_ppNodes[0]) {
             pLogic->OnScoreChanged(total[0], total[1], total[0] + pointsWon0, total[1] + pointsWon1);
@@ -568,7 +568,7 @@ void gmLogicSinglesMatch::AwardPoint() {
             g_pGameData->ResetOnFire(player);
         }
     } else {
-        if (IsMidGame(this, pScore->m_pointWinner)) {
+        if (MidGame(this, pScore->m_pointWinner)) {
             Send(msgGame::kMidGame, kEventToEveryone);
         }
         if (GetScore()->IsDeuce()) {

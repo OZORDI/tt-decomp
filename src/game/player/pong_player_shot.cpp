@@ -222,21 +222,21 @@ pongPlayer* PlayerOfSlot(int32_t slot) {
 
 }  // namespace
 
-/** pongPlayer_StartServe @ 0x82193190 | size: 0x104. The clip of the serve calls pongPlayer_Serve. */
-void pongPlayer_StartServe(pongPlayer* player) {
+/** pongPlayer::StartServe @ 0x82193190 | size: 0x104. The clip of the serve calls pongPlayer_Serve. */
+void pongPlayer::StartServe() {
     rage_DebugLog("pongPlayer::StartServe() %s", FormatCurrentTime());
     if (g_pGameData->IsOnlineMatch()) {
-        player->m_serveLockTime = FLT_MAX;
-        player->m_serveLockReason = 2;
+        m_serveLockTime = FLT_MAX;
+        m_serveLockReason = 2;
     }
-    const netCallback onServe{player, reinterpret_cast<void*>(&pongPlayer_Serve), nullptr, netCallback::kPlain};
-    const netCallback isLocked{player, reinterpret_cast<void*>(&pongPlayer_IsServeLocked), nullptr, netCallback::kWithEvent};
-    player->m_creature->StartServe(&onServe, &isLocked);
+    const netCallback onServe{this, reinterpret_cast<void*>(&pongPlayer_Serve), nullptr, netCallback::kPlain};
+    const netCallback isLocked{this, reinterpret_cast<void*>(&pongPlayer_IsServeLocked), nullptr, netCallback::kWithEvent};
+    m_creature->StartServe(&onServe, &isLocked);
 
-    player->m_reservedServeFlag = 1;
-    PostGameMessage(msgNet::kServeStarted, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
-    ShotHeader(player->m_inputSlotIdx)->m_isServeReady = 0;
-    ShotHeader(player->m_inputSlotIdx)->m_isServeWanted = 0;
+    m_reservedServeFlag = 1;
+    PostGameMessage(msgNet::kServeStarted, PlayerMessageFlags(m_inputSlotIdx), 0, nullptr);
+    ShotHeader(m_inputSlotIdx)->m_isServeReady = 0;
+    ShotHeader(m_inputSlotIdx)->m_isServeWanted = 0;
 }
 
 /**
@@ -263,44 +263,44 @@ void pongPlayer_SendApex(pongPlayer* player, float) {
                      static_cast<double>(position.z));
 }
 
-/** pongPlayer_HitBall @ 0x821981D0 | size: 0x2E8 */
-void pongPlayer_HitBall(pongPlayer* player) {
+/** pongPlayer::HitBall @ 0x821981D0 | size: 0x2E8 */
+void pongPlayer::HitBall() {
     const float now = PongNet::Get()->m_pClocks[kMatchClock]->GetTime();
-    rage_DebugLog("%s plyrID = %d %s", "pongPlayer::HitBall", player->m_inputSlotIdx,
+    rage_DebugLog("%s plyrID = %d %s", "pongPlayer::HitBall", m_inputSlotIdx,
                   FormatTime(now));
 
-    player->m_hitTiming.m_hitDelay.AddSample(PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
+    m_hitTiming.m_hitDelay.AddSample(PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
 
     float hitTimeError = 0.0f;
-    const int32_t slot = player->m_inputSlotIdx;
+    const int32_t slot = m_inputSlotIdx;
     if (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe) {
         PostGameMessage(msgGame::kServeHit, LocalPlayerMessageFlags(slot), 0, nullptr);
     } else {
-        uint32_t isLocal = player->m_isRemote == 0;
+        uint32_t isLocal = m_isRemote == 0;
         PostGameMessage(msgBall::kHitBall, PlayerMessageFlags(slot), 1, &isLocal);
-        ShotEntry(player->m_inputSlotIdx)->m_swingState = 3;
-        const float expected = player->m_hitTiming.m_estimates.m_average.m_average;
-        player->m_hitTiming.OnHit(now);
+        ShotEntry(m_inputSlotIdx)->m_swingState = 3;
+        const float expected = m_hitTiming.m_estimates.m_average.m_average;
+        m_hitTiming.OnHit(now);
         hitTimeError = now - expected;
     }
 
-    if (player->m_pMessageHandler->IsActive())
-        player->m_pMessageHandler->m_isSwingStarted = false;
-    player->m_reservedHitFlag = 1;
-    player->m_hasHitBall = 1;
-    player->m_reservedHitWord = 0;
-    ShotHeader(player->m_inputSlotIdx)->OnHit();
-    pongPlayer_SendApex(player, hitTimeError);
-    if (IsComputerControlled(player))
-        player->m_pActionState->m_pSpin->Clear();
+    if (m_pMessageHandler->IsActive())
+        m_pMessageHandler->m_isSwingStarted = false;
+    m_reservedHitFlag = 1;
+    m_hasHitBall = 1;
+    m_reservedHitWord = 0;
+    ShotHeader(m_inputSlotIdx)->OnHit();
+    pongPlayer_SendApex(this, hitTimeError);
+    if (IsComputerControlled(this))
+        m_pActionState->m_pSpin->Clear();
 
     if (!g_isSwingTimingLogged)
         return;
-    player->m_hitLogTime = GetMatchTiming()->m_time;
-    rage_DebugLog("Player ID %d just hit the ball at time %f sec", player->m_inputSlotIdx,
-                  static_cast<double>(player->m_hitLogTime));
-    rage_DebugLog("The elapsed time between anticipation and hit for player%d is %f ms", player->m_inputSlotIdx,
-                  static_cast<double>(std::fabs(player->m_anticipationTime - player->m_hitLogTime) * 1000.0f));
+    m_hitLogTime = GetMatchTiming()->m_time;
+    rage_DebugLog("Player ID %d just hit the ball at time %f sec", m_inputSlotIdx,
+                  static_cast<double>(m_hitLogTime));
+    rage_DebugLog("The elapsed time between anticipation and hit for player%d is %f ms", m_inputSlotIdx,
+                  static_cast<double>(std::fabs(m_anticipationTime - m_hitLogTime) * 1000.0f));
     rage_DebugLog("The ellapsed time between player0 and player1 anticipations is %f ms",
                   static_cast<double>(std::fabs(PlayerOfSlot(0)->m_anticipationTime - PlayerOfSlot(1)->m_anticipationTime)
                                        * 1000.0f));

@@ -307,7 +307,7 @@ void hudHUD::OnEnter() {
     SetGames(0, 0);
 
     constexpr int kOnlineTournamentGames = 4;
-    movie->SetInt("gamesPerMatch", g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT
+    movie->SetInt("gamesPerMatch", g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT
                                        ? kOnlineTournamentGames
                                        : g_pGameData->m_gamesToWin);
     movie->SetInt("SPECTATOR_MODE", m_spectatorMode != SPECTATOR_NONE ? 1 : 0);
@@ -331,7 +331,7 @@ void hudHUD::OnEnter() {
     m_bMetersCutOut = false;
     m_winner = -1;
     m_bTourneyFinished = false;
-    if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT) {
         UpdateRound(false);
     }
     ShowReplayButton(false);
@@ -527,7 +527,7 @@ void hudHUD::OnReplay() {
 
 /** Offers a replay after a moment, unless one is coming anyway. Expanded inline in the original. */
 void hudHUD::OnPointOver() {
-    const bool isWatching = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT
+    const bool isWatching = g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT
                             || g_gameLogicType == GAME_LOGIC_SPECTATOR;
     const gdReplayMgr* const replay = g_pReplayMgr;
     const bool isReplayWanted = replay->m_isReplayDue || replay->m_isReplayRequested;

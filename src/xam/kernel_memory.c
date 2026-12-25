@@ -7,6 +7,7 @@
 
 #include <pthread.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "platform/host_heap.h"
 
@@ -96,6 +97,19 @@ uint32_t MmQueryAllocationSize(void* pAddress)
     }
     pthread_mutex_unlock(&s_blocksMutex);
     return size;
+}
+
+NTSTATUS MmQueryStatistics(MM_STATISTICS* pStatistics)
+{
+    const uint32_t kPageShift = 12;
+    const uint32_t total = hostHeap_GetTotal();
+    memset(pStatistics, 0, sizeof(*pStatistics));
+    pStatistics->Length = sizeof(*pStatistics);
+    pStatistics->TotalPhysicalPages = total >> kPageShift;
+    pStatistics->TitleAvailablePages = hostHeap_GetAvailable() >> kPageShift;
+    pStatistics->TitleTotalVirtualMemoryBytes = total;
+    pStatistics->TitleReservedVirtualMemoryBytes = total - hostHeap_GetAvailable();
+    return 0;
 }
 
 uint64_t MmGetPhysicalAddress(void* BaseAddress)

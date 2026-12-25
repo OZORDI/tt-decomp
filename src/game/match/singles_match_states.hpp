@@ -23,7 +23,7 @@ inline bool IsEarlyRemotePaddle(uint16_t message, int32_t hitter) {
             g_pGameData->m_controlModes[1] == gdGameData::CONTROL_REMOTE);
 }
 
-inline bool IsTournament() { return g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT; }
+inline bool IsTournament() { return g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P; }
 /** The local player is always the first one in a tournament. */
 inline bool IsTournamentMatchWon() { return IsTournament() && GetScore()->m_games[0] > GetScore()->m_games[1]; }
 

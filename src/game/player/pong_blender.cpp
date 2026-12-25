@@ -211,7 +211,7 @@ vec3 pongBlender::GetPaddleVelocity() const {
 
     if (isSwinging) {
         const SwingPlan& plan = m_selectedSolver->m_plan;
-        velocity = plan.m_clips.m_postHitPaddleVelocity;
+        velocity = plan.m_clips.m_postHitPaddleVel;
         if (plan.m_timeUntilStart >= 0.0f && !m_swingBlender->m_hasAnticipation) {
             const float speed = static_cast<float>(plan.m_contactFrame) * kFrameTime
                               / (m_swingBlender->m_contactTime - m_swingBlender->m_startTime);
@@ -223,7 +223,7 @@ vec3 pongBlender::GetPaddleVelocity() const {
     } else if (IsServing()) {
         const pcrSwingBlend* const clips = m_serveBlender->m_serve->m_blends[m_serveBlender->m_blend];
         if (clips)
-            velocity = clips->m_postHitPaddleVelocity;
+            velocity = clips->m_postHitPaddleVel;
     }
     if (!MatchSlots()->m_bFarSide[m_playerIndex])
         Vector_RotateY(&velocity.x, kPi);

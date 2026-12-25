@@ -5,6 +5,7 @@
 #include "rage_cm_math.hpp"
 
 #include "physics/ph_segment_tests.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <cmath>
 
@@ -25,7 +26,7 @@ static void SetXYZ(cmVec4* pOut, float x, float y, float z) {
 }
 
 static float DotXZ(const cmVec4& a, const cmVec4& b) {
-    return a.x * b.x + a.z * b.z;
+    return a.z * b.z + a.x * b.x;    // the order decides which product is fused
 }
 
 /** The y component of a × b: its sign tells on which side of b the vector a lies, seen from above. */
@@ -33,14 +34,16 @@ static float CrossY(const cmVec4& a, const cmVec4& b) {
     return a.z * b.x - a.x * b.z;
 }
 
-static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
-    // All four lanes take the same steps: the first product is rounded, the second is not, and w keeps the rounding error.
-    return {__builtin_fmaf(-a.z, b.y, a.y * b.z), __builtin_fmaf(-a.x, b.z, a.z * b.x),
-            __builtin_fmaf(-a.y, b.x, a.x * b.y), __builtin_fmaf(-a.w, b.w, a.w * b.w)};
-}
-
 static cmVec4 Multiply(const cmVec4& a, const cmVec4& b) {
     return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
+}
+
+static cmVec4 YZXW(const cmVec4& v) { return {v.y, v.z, v.x, v.w}; }
+static cmVec4 ZXYW(const cmVec4& v) { return {v.z, v.x, v.y, v.w}; }
+
+// All four lanes take the same steps, so w keeps the rounding error of the first product.
+static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
+    return SubtractScaled(Multiply(YZXW(a), ZXYW(b)), ZXYW(a), YZXW(b));
 }
 
 // ── Port signatures ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -171,7 +174,7 @@ void cmScale::EvaluateVector(cmVec4* pOut) {
 // ── Lengths ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 static float LengthXZ(const cmVec4& v) {
-    return std::sqrt(v.x * v.x + v.z * v.z);
+    return std::sqrt(DotXZ(v, v));
 }
 
 /** cmNormal::EvaluateVector @ 0x8227A1A8 */
@@ -209,7 +212,7 @@ void cmDist2::EvaluateFloat(float* pOut) {
 /** cmFlatDist2::EvaluateFloat @ 0x8227A508 */
 void cmFlatDist2::EvaluateFloat(float* pOut) {
     const cmVec4 difference = m_aPorts[0].GetVector() - m_aPorts[1].GetVector();
-    *pOut = difference.x * difference.x + difference.z * difference.z;
+    *pOut = DotXZ(difference, difference);
 }
 
 // ── Angles and rotation ───────────────────────────────────────────────────────────────────────────────────────────────

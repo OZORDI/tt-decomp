@@ -5,6 +5,7 @@
 
 #include "rage/sys_thread.h"
 
+#include "platform/host_thread.h"
 #include "xam/xapi.h"
 
 namespace {
@@ -13,24 +14,16 @@ namespace {
 struct ThreadStart {
     void (*m_function)(void*);      // +0x00
     void* m_parameter;              // +0x04
-    void* m_allocator;              // +0x08  the starting thread's allocator
+    uint32_t m_allocator;           // +0x08  the starting thread's allocator
     void* m_isFree;                 // +0x0C  semaphore for this structure
 };
 ThreadStart s_start;                // @ 0x825EBCFC
 
-/** The allocator words of the thread's data: current and alternate. The host has one heap. */
-#if defined(__powerpc__)
-void** GetThreadAllocators() {
-    char** threadData;
-    __asm__("mr %0,13" : "=r"(threadData));
-    return reinterpret_cast<void**>(*threadData + 4);
+/** A new thread starts with the current allocator of the one that makes it. */
+uint32_t GetAllocator() { return rage_GetThreadBlock()[kThreadCurrentHeap]; }
+void SetAllocator(uint32_t allocator) {
+    rage_GetThreadBlock()[kThreadCurrentHeap] = rage_GetThreadBlock()[kThreadBaseHeap] = allocator;
 }
-void* GetAllocator() { return GetThreadAllocators()[0]; }
-void SetAllocator(void* allocator) { GetThreadAllocators()[0] = GetThreadAllocators()[1] = allocator; }
-#else
-void* GetAllocator() { return nullptr; }
-void SetAllocator(void*) {}
-#endif
 
 /** @ 0x82187F60 | size: 0x70 */
 uint32_t RunThread(void* argument) {

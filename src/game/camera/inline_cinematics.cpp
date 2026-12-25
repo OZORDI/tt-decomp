@@ -24,6 +24,7 @@
 #include "replay_data.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
@@ -117,15 +118,15 @@ const pongBallHitData& GetLastHit(int player) {
 
 /** Low balls and those over or beside the table are played with special animations. */
 bool IsAwkwardHitZone(int32_t hitZone) {
-    return hitZone == HIT_ZONE_JUST_IN_TIME_BACKHAND || hitZone == HIT_ZONE_JUST_IN_TIME_FOREHAND ||
-           hitZone == HIT_ZONE_OVER_TABLE_BACKHAND || hitZone == HIT_ZONE_OVER_TABLE_FOREHAND ||
-           hitZone == HIT_ZONE_BACKHAND_LOW || hitZone == HIT_ZONE_FOREHAND_LOW;
+    return hitZone == HIT_ZONE_BH_JIT || hitZone == HIT_ZONE_FH_JIT ||
+           hitZone == HIT_ZONE_BH_OTT || hitZone == HIT_ZONE_FH_OTT ||
+           hitZone == HIT_ZONE_BH_SCOOP || hitZone == HIT_ZONE_FH_SCOOP;
 }
 bool IsForehand(int32_t hitZone) {
-    return hitZone >= HIT_ZONE_FOREHAND && hitZone <= HIT_ZONE_JUST_IN_TIME_FOREHAND;
+    return hitZone >= HIT_ZONE_FH && hitZone <= HIT_ZONE_FH_JIT;
 }
 bool IsBackhand(int32_t hitZone) {
-    return hitZone >= HIT_ZONE_BACKHAND && hitZone <= HIT_ZONE_JUST_IN_TIME_BACKHAND;
+    return hitZone >= HIT_ZONE_BH && hitZone <= HIT_ZONE_BH_JIT;
 }
 
 gdBallPredictData* GetBallPath() {
@@ -595,7 +596,7 @@ bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool
     toTable.x = 0.0f;
     toTable.y = 0.0f;
     toTable.z = toTable.z < 0.0f ? 1.0f : -1.0f;
-    cmVec4 position = matrix.m_aRows[3] + toTable * kReach;
+    cmVec4 position = rage::AddScaled(matrix.m_aRows[3], toTable, kReach);
 
     int32_t index = -1;
     const gdBallPredictSample* const pSample = GetBallPath()->FindNearestToPlane(
@@ -731,8 +732,8 @@ bool pongInlineCinematics::HandleSwing(const pongMessage* pMessage) {
             return true;
         }
 
-        const bool isLunge = hitZone == HIT_ZONE_FOREHAND_LUNGE_FAR || hitZone == HIT_ZONE_BACKHAND_LUNGE_FAR ||
-                             hitZone == HIT_ZONE_FOREHAND_LUNGE || hitZone == HIT_ZONE_BACKHAND_LUNGE;
+        const bool isLunge = hitZone == HIT_ZONE_FH_LUNGE_FAR || hitZone == HIT_ZONE_BH_LUNGE_FAR ||
+                             hitZone == HIT_ZONE_FH_LUNGE || hitZone == HIT_ZONE_BH_LUNGE;
         const bool isBack = IsBackhand(hitZone);
         if (swingType == kSoftSwing || (!isBack && !IsForehand(hitZone))) {
             return true;

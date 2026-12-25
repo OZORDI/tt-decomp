@@ -6,7 +6,7 @@
 
 extern "C" void sysMemSimpleAllocator_Constructor(void* heap, std::uint32_t heapSize,
                                                   std::uint32_t reservedOption);   // @ 0x82186CA8
-void* rage_Alloc(std::uint32_t size);
+extern "C" void* rage_Alloc(std::uint32_t byteCount);  // @ 0x820DEC88, operator new
 
 namespace rage {
 

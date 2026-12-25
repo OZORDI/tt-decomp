@@ -310,7 +310,7 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
         m_lobbyState = LOBBY_AFTER_MATCH;
         PrepareScreens();
         m_screen = 0;
-        ShowScreen(0);
+        PopulatePostLobbyScreen(0);
         break;
 
     default:
@@ -460,7 +460,7 @@ void pongFrontendLive::JoinFromHud(const rage::rlSessionInfo& session, int contr
     m_pMovie->SetInt("onlineMode", iONLINE_STANDARD);
     m_pMovie->SetInt("iCurrChooseModeSel", iEXHIBITION_MODE);
     m_pMovie->SetInt("numberPlayersOnline", kLobbySize);
-    g_pGameData->m_gameType = gdGameData::GAME_ONLINE_EXHIBITION;
+    g_pGameData->m_gameType = gdGameData::GAME_NET_EXHIBITION;
     m_pMovie->SetInt("onlineSpectate", 0);
 
     SetGamerRole(GetMenuGamer(), kRolePlayer);

@@ -79,7 +79,7 @@ swfSPRITE::~swfSPRITE() {
 void swfSPRITE::Execute(swfINSTANCE* instance) {
     m_pInstance = instance;
     if (instance->m_bPlaying) {
-        instance->FireEvent(swfINSTANCE::kEventEnterFrame);
+        instance->FireEvent(swfINSTANCE::kEventEnterFrame, "CLIP_FRAME");
         for (swfCMD* command = m_pFrames[instance->m_frame].m_pCommands; command != nullptr;
              command = command->m_pNext) {
             command->Execute(instance);
@@ -107,8 +107,8 @@ void swfSPRITE::Execute(swfINSTANCE* instance) {
 
 // ─── Characters ──────────────────────────────────────────────────────────────
 
-/** swfOBJECT::Construct @ 0x824037F8 | size: 0x178 */
-void swfOBJECT::Construct(const datResourceMap& map, swfOBJECT* image) {
+/** swfOBJECT::Fixup @ 0x824037F8 | size: 0x178; name from its debug text */
+void swfOBJECT::Fixup(const datResourceMap& map, swfOBJECT* image) {
     switch (image->m_type) {
     case kShape:
         new (image) swfSHAPE(map);
@@ -176,7 +176,7 @@ swfFILE::swfFILE(const datResourceMap& map) : swfSPRITE(map), m_exports(map) {
     for (int i = 1; i < m_objectCount; ++i) {
         if (m_ppObjects[i] != nullptr) {
             map.Fix(m_ppObjects[i]);
-            swfOBJECT::Construct(map, m_ppObjects[i]);
+            swfOBJECT::Fixup(map, m_ppObjects[i]);
         }
     }
     swfForgetNames();

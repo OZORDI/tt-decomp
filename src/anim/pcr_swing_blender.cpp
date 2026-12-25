@@ -136,7 +136,7 @@ void pcrSwingBlender::Start(const SwingPlan* plan, const vec3* targetPosition) {
     if (plan->m_flags & SwingPlan::kAbort) {
         PostGameMessage(msgPlyr::kSwingAbort, (playerBit & 0x7F) | kEventToEveryone, 0, nullptr);
     } else if (plan->m_flags & SwingPlan::kMiss) {
-        const bool isBackhand = plan->m_hitZone >= HIT_ZONE_BACKHAND && plan->m_hitZone <= HIT_ZONE_BACKHAND + 7;
+        const bool isBackhand = plan->m_hitZone >= HIT_ZONE_BH && plan->m_hitZone <= HIT_ZONE_BH + 7;
         PostGameMessagef(msgPlyr::kSwingMiss, (playerBit & 0x7F) | kEventToEveryone, "i", isBackhand ? 1 : 0);
     }
 }
