@@ -17,6 +17,8 @@
 #include "game/data/gd_net_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/table_dims.hpp"
+#include "rage/math/cross_product.hpp"
+#include "rage/math/dot_product.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -54,14 +56,6 @@ const pongBallInstance* Ball() {
     return *g_gameBallStatePtr;
 }
 
-float Dot(const vec3& a, const vec3& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-/** As the vector unit does it: the second product is not rounded, so the unused fourth component is not always 0. */
-vec3 Cross(const vec3& a, const vec3& b) {
-    return { __builtin_fmaf(-a.z, b.y, a.y * b.z), __builtin_fmaf(-a.x, b.z, a.z * b.x),
-             __builtin_fmaf(-a.y, b.x, a.x * b.y), __builtin_fmaf(-a.w, b.w, a.w * b.w) };
-}
 vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
     return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a.w + b.w * scale };
 }
@@ -170,7 +164,7 @@ struct ShotTableLifetime {
 
 /** pongShot::GetAcceleration @ 0x822832D0 | size: 0x188 */
 vec3 pongShot::GetAcceleration(const vec3* velocity, const vec3* spin) const {
-    vec3 result = Cross(*spin, *velocity);
+    vec3 result = rage::CrossProduct(*spin, *velocity);
     // A ball that flies more across the table than along it is not bent.
     if (std::fabs(velocity->x) >= std::fabs(velocity->z) * static_cast<float>(tan(1.0471975430846214))) {
         result.x = 0.0f;
@@ -179,7 +173,7 @@ vec3 pongShot::GetAcceleration(const vec3* velocity, const vec3* spin) const {
     result = Scaled(result, 0.004f);  // @ 0x825C75F0
 
     const rage::phArchetype* const archetype = Ball()->Archetype();
-    const float speedSquared = Dot(*velocity, *velocity);
+    const float speedSquared = rage::DotProduct3(*velocity, *velocity);
     if (speedSquared > kTinyNumber) {
         const float drag = m_hit.m_swingType == 10 ? 0.011f : 0.01f;  // @ 0x825C75FC, 0x825C8078
         result = AddScaled(result, *velocity, -(sqrtf(speedSquared) * drag));
@@ -199,12 +193,14 @@ void pongShot::Bounce(const vec3* normal, vec3* position, vec3* velocity, vec3* 
                       float friction, float restitution) const {
     vec3 impulse = {};
     vec3 spinChange = {};
-    const vec3  contact  = AddScaled(*velocity, Cross(*spin, *normal), -radius);
-    const float approach = -Dot(contact, *normal);
+    const vec3  turning  = Scaled(rage::CrossProduct(*spin, *normal), -radius);  // rounded before the sum
+    const vec3  contact  = { velocity->x + turning.x, velocity->y + turning.y, velocity->z + turning.z,
+                             velocity->w + turning.w };
+    const float approach = -rage::DotProduct3(contact, *normal);
     if (approach > 0.0f) {
         const vec3  into        = Scaled(*normal, -approach);
         const vec3  sliding     = AddScaled(contact, into, -1.0f);
-        const float slideSquared = Dot(sliding, sliding);
+        const float slideSquared = rage::DotProduct3(sliding, sliding);
         const float limit       = approach * friction * (approach * friction);
         impulse = Scaled(into, -(restitution + 1.0f));
         if (slideSquared * 0.16f <= limit && limit > kTinyNumber) {
@@ -213,7 +209,7 @@ void pongShot::Bounce(const vec3* normal, vec3* position, vec3* velocity, vec3* 
             const float inverse = slideSquared == 0.0f ? 0.0f : 1.0f / sqrtf(slideSquared);
             impulse = AddScaled(impulse, sliding, inverse * approach * friction * -2.0f);
         }
-        spinChange = Cross(Scaled(*normal, -(1.5f / radius)), impulse);  // @ 0x825C9C8C
+        spinChange = rage::CrossProduct(Scaled(*normal, -(1.5f / radius)), impulse);  // @ 0x825C9C8C
     }
     *velocity = AddScaled(*velocity, impulse, 1.0f);
     *spin     = AddScaled(*spin, spinChange, 1.0f);
@@ -355,7 +351,7 @@ bool pongShot::ComputePostHitVelocity(const vec3* ball, const vec3* target, floa
     if (!isServe && candidate == nullptr) {
         const float aimY = isDirect ? target->y : target->y + 1.0f;
         const vec3  way  = { ball->x - target->x, ball->y - aimY, ball->z - target->z, 0.0f };
-        const float squared = Dot(way, way);
+        const float squared = rage::DotProduct3(way, way);
         const float length  = squared == 0.0f ? 0.0f : squared * (1.0f / sqrtf(squared));
         const float direct  = static_cast<float>(asin((aimY - ball->y) / length));
         pitch = direct - maxPitch >= 0.0f ? maxPitch : direct;

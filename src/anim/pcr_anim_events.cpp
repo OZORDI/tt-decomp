@@ -53,7 +53,8 @@ bool pcrAnimEvent::IsType(uint32_t typeId) const {
 
 /** pcrAnimEvent::RegisterFields @ 0x820DE820 | size: 0x88 */
 void pcrAnimEvent::RegisterFields() {
-    RegisterSerializedField(this, "Frames", &m_frames, &g_intArrayFieldType, 0);
+    static const xmlNodeStructIntArray s_intArrayType;  // @ 0x8271B0D0
+    RegisterSerializedField(this, "Frames", &m_frames, &s_intArrayType, 0);
 }
 
 /**

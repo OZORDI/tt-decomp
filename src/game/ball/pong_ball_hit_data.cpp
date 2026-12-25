@@ -225,9 +225,10 @@ void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity
     Vector_RotateX(&outVelocity->x, g_spinTilt);
 
     if (!(shot->m_ballPos.z > 0.0f)) {
-        outVelocity->x = -outVelocity->x;
-        outVelocity->y = -outVelocity->y;
-        outVelocity->z = -outVelocity->z;
+        outVelocity->x = 0.0f - outVelocity->x;  // from the null vector @ 0x82606750
+        outVelocity->y = 0.0f - outVelocity->y;
+        outVelocity->z = 0.0f - outVelocity->z;
+        outVelocity->w = 0.0f - outVelocity->w;
     }
     if (!static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)))
         outVelocity->y = -outVelocity->y;

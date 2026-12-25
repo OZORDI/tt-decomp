@@ -56,7 +56,6 @@ extern const xmlNodeStructMatrix34 g_matrixFieldType;   // @ 0x825CAFA4
 XML_FIELD_TYPE(xmlNodeStructIntArray);  // [vtable @ 0x82028D4C]
 XML_FIELD_TYPE(xmlNodeStructCharArray); // [vtable @ 0x8203F1FC]
 
-extern const xmlNodeStructIntArray  g_intArrayFieldType;    // @ 0x8271B0D0
 extern const xmlNodeStructCharArray g_charArrayFieldType;   // @ 0x8271ACC8
 
 // The text of a list of numbers: words separated by spaces, the first one the
