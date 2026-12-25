@@ -6,6 +6,13 @@ decompiled. The host versions are in src/platform and nowhere else. Many of them
 
 The declarations with the exact arguments are in the files named in the tables.
 
+## Results that can differ in the last bit
+
+The build joins a * b + c into one operation that rounds once (`-ffp-contract=fast`), as the original's compiler did. It does
+not always choose the same places: where the original rounds a product first, ours can join it after inlining. A float can
+therefore differ from the console in its last bit. Places where that is known and matters use `rage::RoundedProduct`
+(src/rage/math/rounded_product.hpp). The tester of the decompilation compiles without inlining and does not show it.
+
 ## Names that the host must supply
 
 ### Direct3D (D3D9LTCG) and shader effects, declared in src/graphics/d3d_device.hpp

@@ -5,13 +5,12 @@
 
 #include "gd_level_data.hpp"
 
-#include <cmath>
-
 #include "game/camera/inline_cinematics.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 
@@ -81,8 +80,7 @@ private:
 
 /** A vector without a length stays as it is. */
 FXLConstant Normalized(const vec3& v) {
-    const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
-    const float scale = lengthSquared != 0.0f ? 1.0f / std::sqrt(lengthSquared) : 0.0f;
+    const float scale = rage::RefinedInverseRoot(v.x * v.x + v.y * v.y + v.z * v.z);
     return {{v.x * scale, v.y * scale, v.z * scale, v.w * scale}};
 }
 
