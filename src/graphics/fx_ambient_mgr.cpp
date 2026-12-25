@@ -263,7 +263,7 @@ void fxAmbientMgr::Draw() {
 
 // ── Messages ────────────────────────────────────────────────────────────────
 
-/** fxAmbientMgr::Process @ 0x8237E518 | size: 0x114 (was fxAmbientMgr_rtti_A980_1) */
+/** fxAmbientMgr::Process @ 0x8237E518 | size: 0x114 */
 void fxAmbientMgr::Process(const pongMessage* pMessage) {
     if (pMessage->m_id == msgGame::kEnterPreGame) {
         for (int player = 0; player < 2; ++player) {
@@ -278,7 +278,7 @@ void fxAmbientMgr::Process(const pongMessage* pMessage) {
     }
 }
 
-/** fxAmbientMgr::ShowPoint @ 0x8237EBC8 | size: 0x160 (was pg_EBC8_h) */
+/** fxAmbientMgr::ShowPoint @ 0x8237EBC8 | size: 0x160 */
 void fxAmbientMgr::ShowPoint(const pongMessage* pMessage) {
     const char* const pJudge = g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pJudgeName;
     if (pJudge == nullptr) {
@@ -303,7 +303,7 @@ void fxAmbientMgr::ShowPoint(const pongMessage* pMessage) {
 
 // ── Loading ─────────────────────────────────────────────────────────────────
 
-/** fxAmbientMgr::LoadLevel @ 0x8237E630 | size: 0x158 (was ke_E630) */
+/** fxAmbientMgr::LoadLevel @ 0x8237E630 | size: 0x158 */
 void fxAmbientMgr::LoadLevel() {
     const gdLevelData* const pLevel = g_pLevelDataManager->GetLevel(g_pGameData->m_level);
     const gdLevelData* const pPrevious = m_level >= 0 ? g_pLevelDataManager->GetLevel(m_level) : nullptr;
@@ -331,7 +331,7 @@ void fxAmbientMgr::LoadLevel() {
     }
 }
 
-/** fxAmbientMgr::LoadAllAmbients @ 0x8237E788 | size: 0x88 (was pg_E788_g) */
+/** fxAmbientMgr::LoadAllAmbients @ 0x8237E788 | size: 0x88 */
 void fxAmbientMgr::LoadAllAmbients() {
     fiAssetManager_PushFolder(&g_assetManager, kAmbientFolder);
     for (int i = 0; i < g_pLevelDataManager->m_levelCount; ++i) {
@@ -342,7 +342,7 @@ void fxAmbientMgr::LoadAllAmbients() {
     --g_assetManager.m_folderDepth;
 }
 
-/** fxAmbientMgr::LoadAmbients @ 0x8237E9F0 | size: 0x108 (was ke_E9F0) */
+/** fxAmbientMgr::LoadAmbients @ 0x8237E9F0 | size: 0x108 */
 void fxAmbientMgr::LoadAmbients(const gdLevelData& level) {
     const int32_t version = g_ambientVersion + kFirstVersion;
     if (m_pAmbients != nullptr) {
@@ -357,7 +357,7 @@ void fxAmbientMgr::LoadAmbients(const gdLevelData& level) {
     m_ambientVersion = version;
 }
 
-/** fxAmbientMgr::LoadCrowd @ 0x8237ED28 | size: 0x1C4 (was ke_ED28) */
+/** fxAmbientMgr::LoadCrowd @ 0x8237ED28 | size: 0x1C4 */
 void fxAmbientMgr::LoadCrowd(const gdLevelData& level) {
     if (!level.m_bHasCrowd) {
         return;
@@ -381,7 +381,7 @@ void fxAmbientMgr::LoadCrowd(const gdLevelData& level) {
     m_crowdVersion = version;
 }
 
-/** fxAmbientMgr::PrepareMatch @ 0x8237EAF8 | size: 0xD0 (was pg_EAF8_g) */
+/** fxAmbientMgr::PrepareMatch @ 0x8237EAF8 | size: 0xD0 */
 void fxAmbientMgr::PrepareMatch() {
     if (m_pCrowd != nullptr) {
         m_pCrowd->ChooseSpectators();
@@ -403,13 +403,13 @@ void fxAmbientMgr::PrepareMatch() {
 
 // ── Requests ────────────────────────────────────────────────────────────────
 
-/** fxAmbientMgr::PlayAnimation @ 0x8237E8E8 | size: 0x70 (was util_E8E8) */
+/** fxAmbientMgr::PlayAnimation @ 0x8237E8E8 | size: 0x70 */
 bool fxAmbientMgr::PlayAnimation(const char* pName, const char* pAnimation, bool isImmediate) {
     fxAmbient* const pAmbient = FindByName(m_pAmbients, pName);
     return pAmbient != nullptr && pAmbient->Play(pAnimation, isImmediate);
 }
 
-/** fxAmbientMgr::RestartLevelAnimation @ 0x8237E810 | size: 0xD8 (was fxAmbientMgr_E810_2hr) */
+/** fxAmbientMgr::RestartLevelAnimation @ 0x8237E810 | size: 0xD8 */
 bool fxAmbientMgr::RestartLevelAnimation(const char* pAnimation) {
     for (fxLvlAnim* pEntry = m_pLevelAnimations->m_pFirst; pEntry != nullptr; pEntry = pEntry->m_pNext) {
         if (pEntry->m_pAnimation != nullptr && std::strcmp(pAnimation, pEntry->m_pAnimation->m_pClip->m_name) == 0) {
@@ -423,7 +423,7 @@ bool fxAmbientMgr::RestartLevelAnimation(const char* pAnimation) {
     return false;
 }
 
-/** fxAmbientMgr::ShowAll @ 0x8237E958 | size: 0x94 (was fxAmbientMgr_E958_p39) */
+/** fxAmbientMgr::ShowAll @ 0x8237E958 | size: 0x94 */
 void fxAmbientMgr::ShowAll(bool isShown, bool isForced) {
     if (!isForced && g_noAmbientsOption.IsSet()) {
         return;

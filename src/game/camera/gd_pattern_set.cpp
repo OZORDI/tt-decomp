@@ -64,7 +64,7 @@ static void DoNothing() {}
 static void InvokeCallback(gdPatternCallback* pCallback) { pCallback->m_pfnFunction(); }
 
 /** MakePatternCondition @ 0x821F3498 | size: 0x68 */
-gdPatternCondition MakePatternCondition(CameraConditionFn* pCondition) {
+gdPatternCondition MakePatternCondition(CameraConditionFn* pCondition, const char* /*pName*/) {
     gdPatternCondition condition;
     condition.m_pCondition = pCondition;
     condition.m_pReservedFunction = DoNothing;
