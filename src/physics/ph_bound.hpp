@@ -546,7 +546,7 @@ struct phBoundGeomCullable : phBoundGeometry {
     phBoundGeomCullable() = default;
     explicit phBoundGeomCullable(const ResourceMap& map) : phBoundGeometry(map) {}
 
-    // [0] @ 0x822BB2D8, made by the compiler.
+    ~phBoundGeomCullable() override;                                                               // [0]
     bool CanBecomeActive() const override { return false; }                                         // [26] shared
 
     uint32_t m_pTree;     // +0xB0  phPolytree

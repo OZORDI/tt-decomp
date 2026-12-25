@@ -48,6 +48,9 @@ phBoundGeometry::~phBoundGeometry() {
     rage_free(phGuestPtr<void>(m_pWorldPolygons));
 }
 
+/** @ 0x822BB2D8 | size: 0x5C, the deleting destructor. The original has the destructor itself only in there. */
+phBoundGeomCullable::~phBoundGeomCullable() {}
+
 /** Size of an array; as large as possible if it does not fit in 32 bits. */
 static uint32_t ArraySize(uint32_t count, uint32_t elementSize) {
     return count > 0xFFFFFFFFu / elementSize ? 0xFFFFFFFFu : count * elementSize;
@@ -140,7 +143,7 @@ const rage::phMaterial* phBoundGeometry::GetMaterial(int index) const {
 
 /** Slot 14 @ 0x82293BE8 | size: 0x60. The material of one polygon. */
 const rage::phMaterial* phBoundGeometry::GetMaterialFromPartIndex(int partIndex, int component) const {
-    return GetMaterial(GetMaterialIndexFromPartIndex(partIndex, component));
+    return phBoundGeometry::GetMaterial(GetMaterialIndexFromPartIndex(partIndex, component));
 }
 
 /**
