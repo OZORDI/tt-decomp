@@ -552,7 +552,7 @@ bool phBoundRibbon::AddImpactsFromCuts(phMeshCut* /* cuts */, phImpactListLayout
 }
 
 /** Slot 31 @ 0x822A1198 | size: 0x98 */
-bool phBoundRibbon::FindImpactsToGeometry(phImpactListLayout* list) {
+bool phBoundRibbon::FindImpactsToPoly(phImpactListLayout* list) {
     phBoundPolyhedron* mesh = phGuestPtr<phBoundPolyhedron>(list->m_pBound[1]);
     const phMat44* matrix = phGuestPtr<const phMat44>(list->m_pMatrix[1]);
     int32_t count;

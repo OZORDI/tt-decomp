@@ -88,11 +88,11 @@ bool phBoundPolyhedron::FindImpactsToSphere(phImpactListLayout* impacts) {
 
 /** Slot 30 @ 0x822AD8C8 | size: 0x10. A box is tested like any other mesh. */
 bool phBoundPolyhedron::FindImpactsToBox(phImpactListLayout* impacts) {
-    return FindImpactsToGeometry(impacts);
+    return FindImpactsToPoly(impacts);
 }
 
 /** Slot 31 @ 0x822B29B0 | size: 0xA0 */
-bool phBoundPolyhedron::FindImpactsToGeometry(phImpactListLayout* impacts) {
+bool phBoundPolyhedron::FindImpactsToPoly(phImpactListLayout* impacts) {
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
     const phVec4 separation = matrixB->row[3] - matrixA->row[3];

@@ -265,7 +265,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     }
     SkipEdges(tokenizer, g_loadEdgeCount, edgesHaveNormals);
     for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
-        int corners[4];     // only LoadVersion looks at them
+        int corners[4];     // only Load looks at them
         if (!ReadPolygon(this, tokenizer, i, corners)) {
             return false;
         }
@@ -293,7 +293,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
  *
  * The same format as Load_v110. Polygons without an area are left out.
  */
-bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
+bool phBoundGeometry::Load(void* tokenizer, int version) {
     if (version != 110) {
         return false;
     }
@@ -379,7 +379,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         char type[32];
         phTokenizer_SkipToken(&tokenizer, "type:");
         phTokenizer_GetToken(&tokenizer, type, 30);
-        const bool loaded = _stricmp(type, "GEOMETRY") == 0 && LoadVersion(&tokenizer, 110);
+        const bool loaded = _stricmp(type, "GEOMETRY") == 0 && Load(&tokenizer, 110);
         fiStreamBuf_Close(stream);
         return loaded;
     }

@@ -518,6 +518,6 @@ bool phBoundOTGrid::FindImpactsToCapsule(phImpactListLayout* list) {
 }
 
 /** Slot 31 @ 0x8229C280 | size: 0x2E8 */
-bool phBoundOTGrid::FindImpactsToGeometry(phImpactListLayout* list) {
-    return FindImpactsWithCells(this, list, [list](phBoundOctree* cell) { return cell->FindImpactsToGeometry(list); });
+bool phBoundOTGrid::FindImpactsToPoly(phImpactListLayout* list) {
+    return FindImpactsWithCells(this, list, [list](phBoundOctree* cell) { return cell->FindImpactsToPoly(list); });
 }
