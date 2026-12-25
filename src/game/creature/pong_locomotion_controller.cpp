@@ -127,8 +127,10 @@ void pongLocomotionController::SteerToStopTarget(float timeStep) {
         SetMoverVelocity(0.0f, 0.0f);
     } else {
         const float time = isLastStep ? timeStep : Max(m_stopTime * 0.5f, timeStep);
-        rage::cmVec4 velocity =
-            (m_stopTarget - rage::cmVec4{position[0], position[1], position[2], position[3]}) * rage::RefinedReciprocal(time);
+        const rage::cmVec4 way = m_stopTarget - rage::cmVec4{position[0], position[1], position[2], position[3]};
+        const float perSecond = rage::RefinedReciprocal(time);
+        rage::cmVec4 velocity = {way.x * perSecond, way.y * perSecond, way.z * perSecond,
+                                 way.w * rage::RefinedReciprocalFourthLane(time)};
         if (position[2] < 0.0f) {
             Vector_RotateY(&velocity.x, kPi);
         }

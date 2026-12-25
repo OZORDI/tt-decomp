@@ -78,12 +78,6 @@ private:
     char m_group[0x10];
 };
 
-/** A vector without a length stays as it is. */
-FXLConstant Normalized(const vec3& v) {
-    const float scale = rage::RefinedInverseRoot(v.x * v.x + v.y * v.y + v.z * v.z);
-    return {{v.x * scale, v.y * scale, v.z * scale, v.w * scale}};
-}
-
 }  // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -271,7 +265,7 @@ gdLevelData::gdLevelData() : m_version(g_levelVersion + 0x90) {
             settings.m_intensities[light] = 1.0f;
             settings.m_falloffs[light] = 10.0f;
             settings.m_bIsPoint[light] = true;
-            settings.m_isNegative[light] = false;
+            settings.m_isNegative[light] = 0;
         }
         settings.m_ambient = {{0.25f, 0.25f, 0.25f, 0.25f}};
         settings.m_ambientPosX = {{0.07f, 0.07f, 0.07f, 1.0f}};
@@ -394,7 +388,8 @@ void gdLevelData::SetUpLights() {
         const LightSettings& settings = m_lightSettings[group];
         for (int i = 0; i < kLightCount; ++i) {
             grcLight& light = m_lights[group].m_lights[i];
-            light.m_direction = Normalized(settings.m_directions[i]);
+            const vec3 direction = rage::RefinedNormalized(settings.m_directions[i]);
+            light.m_direction = {{direction.x, direction.y, direction.z, direction.w}};
             const vec3& position = settings.m_positions[i];
             light.m_position = {{position.x, position.y, position.z, position.w}};
             light.m_intensity = settings.m_intensities[i];
@@ -402,7 +397,7 @@ void gdLevelData::SetUpLights() {
             const vec3& color = settings.m_colors[i];
             light.m_color = {{color.x, color.y, color.z, color.w}};
             light.m_type = settings.m_bIsPoint[i] ? grcLight::kPoint : grcLight::kDirectional;
-            light.m_isNegative = settings.m_isNegative[i];
+            light.m_isNegative = settings.m_isNegative[i] != 0;
         }
         m_lights[group].m_ambient = settings.m_ambient;
     }

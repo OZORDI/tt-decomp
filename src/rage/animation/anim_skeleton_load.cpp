@@ -485,7 +485,8 @@ void FinishLoading(crSkeletonData* data) {
 /** The number of bones is in front of them, for AnimSkeletonData_Release. */
 crBoneData* NewBones(uint32_t count) {
     constexpr size_t kHeaderSize = 16;
-    void* const memory = operator new[](kHeaderSize + count * sizeof(crBoneData));
+    constexpr uint32_t kMaxCount = (UINT32_MAX - kHeaderSize) / sizeof(crBoneData);
+    void* const memory = operator new[](count > kMaxCount ? SIZE_MAX : kHeaderSize + count * sizeof(crBoneData));
     if (memory == nullptr) {
         return nullptr;
     }

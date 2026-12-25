@@ -115,7 +115,8 @@ void gmLogicSinglesMatch::statePreGame::onEnterState(int /*previousState*/) {
 void gmLogicSinglesMatch::stateAnticipationCam::onEnterState(int /*previousState*/) {
     stateBase::onEnterState(0);
     Send(msgGame::kEnterAnticipationCam, kEventSendNow);
-    if (m_pLogic->ChooseAnticipationPlayer() != kNobody) {
+    const AnticipationPlayer chosen = m_pLogic->ChooseAnticipationPlayer();
+    if (chosen == kFirstPlayer || chosen == kSecondPlayer) {
         // The original asks for the player and does not use the answer: nobody is ever chosen below.
         const plrPlayerMgr* const pPlayers = static_cast<const plrPlayerMgr*>(g_pPlayerMgr);
         pongPlayer_IsServing(

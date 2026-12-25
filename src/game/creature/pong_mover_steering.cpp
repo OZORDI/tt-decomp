@@ -81,8 +81,7 @@ vec3* pongMover_CalcVelocityTo(vec3* out, const pongMover* mover, const vec3* fr
     out->x = out->y = out->z = 0.0f;
     const float distance = sqrtf(way.x * way.x + way.z * way.z);
     const float timeLeft = mover->m_timeLeft;
-    const float inverseLength = rage::RefinedInverseRoot(way.x * way.x + way.y * way.y + way.z * way.z);
-    *out = { way.x * inverseLength, way.y * inverseLength, way.z * inverseLength, way.w * inverseLength };
+    *out = rage::RefinedNormalized(way);
 
     float share;
     if (distance / timeLeft > pongMover_GetMaxSpeed(mover)) {
