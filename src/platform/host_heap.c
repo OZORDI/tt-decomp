@@ -62,7 +62,7 @@ void hostAddress_Fail(const void* pointer)
 /** Takes the address range for the heap. The pages cost nothing until they are used. */
 static void CreateArena(void)
 {
-#if defined(__APPLE__)
+#if TT_PLATFORM_APPLE
     const uint64_t first = 0x110000000u, last = 0x16E000000u;   /* between the program and the first stack */
 #else
     const uint64_t first = 0x10000000u, last = 0xF0000000u;
