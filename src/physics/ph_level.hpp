@@ -26,17 +26,17 @@ const uint32_t kOutsideTree = 0x1FFF;     // node number of an instance outside 
 struct phLevelNode {
     float    m_largestRadius;     // +0x00 — of the instances in this node and below it
     uint8_t  m_stateFlags;        // +0x04 — bit n: this node or one below has an instance of phLevelState n
-    uint8_t  m_unk05;             // +0x05
+    uint8_t  m_reservedAfterStateFlags;  // +0x05 — only cleared, purpose unknown
     uint16_t m_children[8];       // +0x06 — by octant: bit 0 is +x, bit 1 +y, bit 2 +z
     uint16_t m_parent;            // +0x16
     uint8_t  m_childCount;        // +0x18
     uint8_t  m_instanceCount;     // +0x19
     uint16_t m_firstInstance;     // +0x1A — level index
-    uint8_t  _pad1C[4];
+    uint8_t  m_paddingAfterFirstInstance[4];
     phVec4   m_center;            // +0x20
     float    m_halfWidth;         // +0x30
     uint32_t m_smallCounts;       // +0x34 — 4 bits per octant: instances that would fit into a child
-    uint8_t  _pad38[8];
+    uint8_t  m_paddingAfterSmallCounts[8];
 
     /** Radius up to which an instance fits into a child. */
     float ChildHalfWidth() const { return m_halfWidth * 0.5f; }
@@ -78,7 +78,7 @@ struct alignas(16) phLevelIterator {
     };
     float    m_length;            // +0x20 — of a capsule
     float    m_capsuleRadius;     // +0x24
-    uint8_t  _pad28[8];
+    uint8_t  m_paddingAfterCapsuleRadius[8];
     int32_t  m_shape;             // +0x30 — phLevelShape; any other value accepts everything
     uint32_t m_typeFlags;         // +0x34 — accepted types
     uint32_t m_includeFlags;      // +0x38 — at least one must be included by the instance
@@ -143,7 +143,7 @@ struct phLevelBase {
                               uint32_t includeFlags, uint8_t stateFlags) = 0;  // [27]
     virtual uint16_t FirstNear(phLevelIterator* iterator) = 0;            // [28]
     virtual uint16_t NextNear(phLevelIterator* iterator) = 0;             // [29]
-    virtual void Unknown30() {}                                           // [30] @ 0x8240E6D0, shared code; no call is known
+    virtual void OnReservedAfterNextNear() {}                                           // [30] @ 0x8240E6D0, shared code; never called, purpose unknown
 
     void InitStates();  // @ 0x822DE328
 
@@ -152,7 +152,7 @@ struct phLevelBase {
 
     int32_t  m_sphereTests = 0;      // +0x04 — phDemoWorld::Simulate prints both
     int32_t  m_sphereHits = 0;       // +0x08
-    uint8_t  m_unk0C = 0;            // +0x0C
+    uint8_t  m_reservedAfterSphereHits = 0;  // +0x0C — only cleared, purpose unknown
     uint8_t  m_isFrozen = 0;         // +0x0D — between slots 17 and 18
     uint16_t m_maxInstances = 0;     // +0x0E
     uint16_t m_maxActive = 0;        // +0x10
@@ -238,7 +238,7 @@ struct alignas(16) phLevelNew : phLevelBase {
 
     int32_t  m_nextActive;            // +0x24 — position of slots 15 and 16
     uint8_t  m_keepNodes = 0;         // +0x28 — do not split or merge nodes
-    uint8_t  _pad29[7];
+    uint8_t  m_paddingAfterKeepNodes[7];
     phVec4   m_min = {};              // +0x30
     phVec4   m_max = {};              // +0x40
     float    m_halfWidth = 0.0f;      // +0x50 — of the root

@@ -127,7 +127,7 @@ void phLevelNew::Init() {
             phLevelNode& node = nodes[i];
             node.m_largestRadius = 0.0f;
             node.m_stateFlags = 0;
-            node.m_unk05 = 0;
+            node.m_reservedAfterStateFlags = 0;
             for (uint16_t& child : node.m_children) {
                 child = kNoLevelIndex;
             }

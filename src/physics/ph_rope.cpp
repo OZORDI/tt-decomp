@@ -114,10 +114,10 @@ void phRope::Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, fl
     m_pVertices = phGuestPtr<phRopeVertex>(phHeap_Allocate(phHeap_ArraySize(m_vertexCount, sizeof(phRopeVertex))));
     m_pEdgeOfPart = phGuestPtr<int32_t>(phHeap_Allocate(phHeap_ArraySize(m_edgeCount, sizeof(int32_t))));
 
-    m_unkB0 = 64.0f;
+    m_reservedAfterEdgeCount = 64.0f;
     m_damping = 4.0f;
     m_drag = 0.07f;
-    m_unkB8 = 0.0f;
+    m_reservedAfterDamping = 0.0f;
     m_stiffness = 6000.0f;
 
     int32_t parts[kMaxParts];
@@ -210,7 +210,7 @@ void phRope::Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, fl
         phRopeVertex& vertex = vertices[edge.m_vertex[0]];
         vertex.m_restMass = (half + previousHalf) * m_density;
         vertex.m_totalForce = kZero;
-        vertex.m_unk0D0 = kZero;
+        vertex.m_reservedAfterTotalForce = kZero;
         previousHalf = half;
         last = index;
         index = edge.m_next;
@@ -218,7 +218,7 @@ void phRope::Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, fl
     phRopeVertex& end = vertices[edges[last].m_vertex[1]];
     end.m_restMass = m_density * previousHalf;
     end.m_totalForce = kZero;
-    end.m_unk0D0 = kZero;
+    end.m_reservedAfterTotalForce = kZero;
 
     Reset();
 }
@@ -229,7 +229,7 @@ void phRope::Reset() {
         phRopeVertex& vertex = m_pVertices[i];
         vertex.m_velocity = kZero;
         vertex.m_totalForce = kZero;
-        vertex.m_unk0D0 = kZero;
+        vertex.m_reservedAfterTotalForce = kZero;
         vertex.m_outsideForce = kZero;
         vertex.m_position = vertex.m_restPosition;
         vertex.m_force = kZero;
@@ -245,10 +245,10 @@ void phRope::Reset() {
     for (int32_t i = 0; i < m_edgeCount; i++) {
         phRopeEdge& edge = m_pEdges[i];
         edge.m_side = edge.m_restSide;
-        edge.m_unk20 = 0.0f;
-        edge.m_unk24 = 0.0f;
+        edge.m_reservedAfterRestSide = 0.0f;
+        edge.m_reservedBeforeLengths = 0.0f;
         edge.m_length = edge.m_restLength;
-        edge.m_unk28 = edge.m_restLength;
+        edge.m_reservedLength = edge.m_restLength;
         edge.m_vertex[0] = edge.m_restVertex[0];
         edge.m_vertex[1] = edge.m_restVertex[1];
         edge.m_previous = edge.m_restPrevious;

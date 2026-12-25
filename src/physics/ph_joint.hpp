@@ -79,13 +79,13 @@ struct phJoint {
     /** Neither stiff nor driven to a speed. */
     virtual bool  IsFree() const;                                                                        // [33] @ 0x82126C80
 
-    uint8_t  _pad04[0x0C];  // +0x004
+    uint8_t  m_paddingAtStart[0x0C];  // +0x004
     float    m_stiffness;   // +0x010  1: moves as one with the parent, 0: free
     int32_t  m_drive;       // +0x014  phJointDrive
     uint32_t m_pParent;     // +0x018  phArticulatedLink
     uint32_t m_pChild;      // +0x01C  phArticulatedLink
     uint8_t  m_type;        // +0x020  0: one axis, 1: three axes. Not set by the base constructor
-    uint8_t  _pad21[0x0F];
+    uint8_t  m_paddingAfterType[0x0F];
     phSpatialMatrix m_parentInertia;   // +0x030  of the parent and all that hangs on it, without the child
     phSpatialMatrix m_childInertia;    // +0x0F0  of the child and all that hangs on it, without the parent
     phSpatialVector m_motionToParent;  // +0x1B0  PassMotionToParent of the child's motion
@@ -142,7 +142,7 @@ struct phJoint1Dof : phJoint {
     float   m_angle;             // +0x2E0
     float   m_speed;             // +0x2E4
     int32_t m_limitSide;         // +0x2E8  1: at the upper limit, -1: at the lower one, 0: at none
-    uint8_t _pad2EC[4];
+    uint8_t m_paddingAfterLimitSide[4];
     phSpatialVector m_axis;      // +0x2F0  motion of the child for unit speed, in world space
     float   m_angleGain;         // +0x310
     float   m_speedGain;         // +0x314
@@ -150,7 +150,7 @@ struct phJoint1Dof : phJoint {
     float   m_targetSpeed;       // +0x31C
     float   m_maxDrive;          // +0x320  largest and smallest drive torque
     float   m_minDrive;          // +0x324
-    uint8_t _pad328[8];
+    uint8_t m_paddingAfterMinDrive[8];
     phLinkForce m_childAxisForce;   // +0x330  m_childInertia * m_axis
     phLinkForce m_parentAxisForce;  // +0x350  m_parentInertia * m_axis
     float   m_childAxisInertia;  // +0x370  m_axis . m_childAxisForce
@@ -234,7 +234,7 @@ struct phJoint3Dof : phJoint {
     float   m_twistSpeed;          // +0x300
     float   m_swingAngle;          // +0x304
     float   m_twistAngle;          // +0x308
-    uint8_t _pad30C[4];
+    uint8_t m_paddingAfterTwistAngle[4];
     phVec4  m_angleGain;           // +0x310
     phVec4  m_speedGain;           // +0x320
     phVec4  m_targetAngles;        // +0x330
@@ -245,7 +245,7 @@ struct phJoint3Dof : phJoint {
     phVec4  m_twistAxis;           // +0x380  half way between them
     phVec4  m_sideAxis;            // +0x390  normal to the other two
     float   m_twistAxisScale;      // +0x3A0  2 / |sum of the third axes|: twist speed per speed about m_twistAxis
-    uint8_t _pad3A4[0x0C];
+    uint8_t m_paddingAfterTwistAxisScale[0x0C];
     phMat44 m_worldFrame;          // +0x3B0  the parent's joint frame in world space
     phVec4  m_anchor;              // +0x3F0  position relative to the collider
     phSpatialMatrix m_parentInertiaAtAnchor;  // +0x400
@@ -257,7 +257,7 @@ struct phJoint3Dof : phJoint {
     float   m_stiffnessInertia;    // +0x680  added to the angular inertias
     float   m_swingResponse;       // +0x684  FLT_MAX: not known
     float   m_twistResponse;       // +0x688
-    uint8_t _pad68C[4];
+    uint8_t m_paddingAfterTwistResponse[4];
 
     void  PlaceChild() override;                                                     // [0] @ 0x822551C8
     float GetResponse(int axis) override;                                            // [1] @ 0x822526C8

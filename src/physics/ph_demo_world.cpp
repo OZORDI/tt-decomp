@@ -13,13 +13,14 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "game/camera/dcam_polar_cam.hpp"
+#include "game/screen_capture.hpp"
 #include "graphics/grc_font.hpp"
 #include "rage/at_pool.hpp"
 #include "rage/debug_log.h"
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
-#include "game/match/match_timing.hpp"
 #include "rage/time_manager.hpp"
+#include "game/match/match_timing.hpp"
 
 #include <new>
 #if !defined(__PPC__)
@@ -76,11 +77,7 @@ uint64_t ReadTicks() {
 }
 
 float GetDisplayRefreshRate() {
-    struct {
-        uint8_t m_unk00[0x14];
-        float   m_refreshRate;  // +0x14
-        uint8_t m_unk18[0x18];
-    } videoMode;
+    XVideoMode videoMode;
     XGetVideoMode(&videoMode);
     return videoMode.m_refreshRate;
 }
@@ -129,37 +126,37 @@ void phDemoWorld::InitPhysics() {
 phDemoWorld::phDemoWorld() {
     m_frameEndTicks = ReadTicks();
     m_showsHelp = 0;
-    m_unk70 = 1;
-    m_unk6E = 1;
-    m_unk6F = 1;
+    m_reservedFlags[4] = 1;
+    m_reservedFlags[2] = 1;
+    m_reservedFlags[3] = 1;
     m_canReset = 1;
-    m_unk64 = 2;
+    m_reservedBeforeHidesStats = 2;
     m_isPaused = 0;
     m_usesCamera = 1;
-    m_unk6A = 0;
-    m_unk68 = 0;
+    m_suppressesStats = 0;
+    m_hidesStats = 0;
     SetFrameRate(GetDisplayRefreshRate());
 
     m_waitsForFrameTime = 1;
     m_pObjects = 0;
     m_pUpdateObjects = 0;
-    m_unkCC = 8.0f;
+    m_reservedNumbers[0] = 8.0f;
     m_maxObjects = -1;
     m_objectCount = -1;
     m_maxUpdateObjects = -1;
     m_updateObjectCount = -1;
-    m_unkD0 = 30.0f;
-    m_unkE0 = 0;
-    m_unkE4[0] = 0;
-    m_unkE4[1] = 0;
-    m_unkD4 = 1.54f;
-    m_unkE4[2] = 0;
+    m_reservedNumbers[1] = 30.0f;
+    m_reservedFlagAfterNumbers = 0;
+    m_reservedWords[0] = 0;
+    m_reservedWords[1] = 0;
+    m_reservedNumbers[2] = 1.54f;
+    m_pReservedMemory = 0;
     m_showsStats = 1;
-    m_unk6C = 1;
-    m_unk6D = 1;
-    m_unkD8 = 1.15f;
+    m_reservedFlags[0] = 1;
+    m_reservedFlags[1] = 1;
+    m_reservedNumbers[3] = 1.15f;
     m_collideTimeCount = 0;
-    m_unkDC = 1.0f;
+    m_reservedNumbers[4] = 1.0f;
     m_collideTime = 0.0f;
 }
 
@@ -213,7 +210,7 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
 
 /** phDemoWorld::SetFrameRate (game_E7B0) @ 0x8227E7B0 | size: 0x60 */
 void phDemoWorld::SetFrameRate(float framesPerSecond) {
-    m_unk74 = framesPerSecond;
+    m_reservedFrameRate = framesPerSecond;
     m_frameRate = framesPerSecond;
     m_timeWarp = 1.0f;
     m_clockFrameTime = 1.0f / framesPerSecond;
@@ -279,8 +276,8 @@ phDemoWorld::~phDemoWorld() {
         m_isCurrent = 0;
         g_physicsSystem = nullptr;
     }
-    rage_free(phGuestPtr(m_unkE4[2]));
-    m_unkE4[2] = 0;
+    rage_free(phGuestPtr(m_pReservedMemory));
+    m_pReservedMemory = 0;
     g_phConstraintSolver.Destruct();
 
     Level()->Shutdown();
@@ -431,7 +428,7 @@ void phDemoWorld::DrawStats() {
     if (!m_showsStats) {
         return;
     }
-    if (!m_unk6A && !m_unk68) {
+    if (!m_suppressesStats && !m_hidesStats) {
         const float x = 5.0f;
         const float lineHeight = 10.0f;
         const auto draw = [](float left, float y, const char* text) {
