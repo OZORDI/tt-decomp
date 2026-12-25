@@ -14,7 +14,7 @@
 
 extern "C" float g_hitVectorFlip[4];  // @ 0x82606750  zero
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1  references are only counted when this is set
-void FixupResourcePointer(void* reference);  // @ 0x82121B00 (was snListNode_Init), relocates one pointer; leaves it alone outside a resource
+void FixupResourcePointer(void* reference);  // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
 
 namespace rage {
 
@@ -50,7 +50,7 @@ phInst::~phInst() {
     m_pArchetype = 0;
 }
 
-/** phInst::SetArchetype @ 0x822C9030 (was pongCreatureInst_9030_g) | size: 0x70 */
+/** phInst::SetArchetype @ 0x822C9030 | size: 0x70 */
 void phInst::SetArchetype(phArchetype* archetype) {
     if (archetype != nullptr && g_phBoundRefCounting != 0) {
         archetype->m_refCount++;

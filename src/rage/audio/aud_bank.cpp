@@ -157,7 +157,8 @@ bool audBank::LoadBank(bool /*unused1*/, int32_t /*unused2*/, int32_t streamBuff
     } while (IsLoading() && elapsed < kPollTimeout);
 
     if (!IsLoaded()) {
-        RemoveUser(false);  // The original logs "timeout".
+        rage_DebugLog("audBank::LoadBank %s timeout", m_name.c_str());
+        RemoveUser(false);
         return false;
     }
     return true;
@@ -166,8 +167,7 @@ bool audBank::LoadBank(bool /*unused1*/, int32_t /*unused2*/, int32_t streamBuff
 /**
  * audBank::RemoveUser @ 0x82164AB0 | size: 0x294
  *
- * Unloads the bank after the last user and optionally waits, up to 60 seconds, until the driver has finished. The
- * original logs a message when that takes longer or when the bank is still loading.
+ * Unloads the bank after the last user and optionally waits, up to 60 seconds, until the driver has finished.
  */
 void audBank::RemoveUser(bool wait) {
     if (--m_numUsers != 0 || m_bank < 0) {
@@ -187,7 +187,12 @@ void audBank::RemoveUser(bool wait) {
                     elapsed += kPollInterval;
                     FlushDriver();
                 } while (IsLoaded() && elapsed < kPollTimeout);
+                if (IsLoaded()) {
+                    rage_DebugLog("audBank::RemoveUser: %s - timed out trying to unload!", m_name.c_str());
+                }
             }
+        } else if (IsLoading()) {
+            rage_DebugLog("audBank::RemoveUser %s - trying to remove before loaded.", m_name.c_str());
         }
         SetEntryBank(-1);
     }

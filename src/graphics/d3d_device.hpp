@@ -75,7 +75,7 @@ struct D3DPixelShader {
 };
 
 struct D3DVertexDeclaration {
-    uint32_t m_unk00;
+    uint32_t m_elementCount;   // named by its use on the host
     int32_t  m_refCount;  // +0x04
 };
 

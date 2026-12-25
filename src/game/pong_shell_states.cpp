@@ -231,12 +231,6 @@ void pongShell::CreateGraphics() {
     }
 }
 
-/** Stores a state of the game. pongStateBase has the slots of fsmState, but is declared as a class of its own.
- *  TODO: derive it from fsmState. */
-static fsmState* AsState(pongStateBase* state) {
-    return reinterpret_cast<fsmState*>(state);
-}
-
 /** CreateMemcardControl @ 0x822BF6C8 | size: 0xD8 */
 static void CreateMemcardControl() {
     g_pMemcardControl = new atSingleton<mcMemcardControl>;
@@ -247,20 +241,20 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     m_stateCount = GAME_STATE_COUNT;
     m_pStates = new fsmState*[GAME_STATE_COUNT];
     // The first two have a function of their own, 0x822BC1B8.
-    m_pStates[GAME_STATE_INIT] = AsState(new shInit);
-    m_pStates[GAME_STATE_END] = AsState(new shEnd);
-    m_pStates[GAME_STATE_BOOT] = AsState(new pongBootState);
-    m_pStates[GAME_STATE_LOGOS] = AsState(new pongLogosState);
-    m_pStates[GAME_STATE_LEGALS] = AsState(new pongLegalsState);
-    m_pStates[GAME_STATE_ATTRACT] = AsState(new pongAttractState);
-    m_pStates[GAME_STATE_FRONTEND] = AsState(new pongFrontendState);
-    m_pStates[GAME_STATE_CHAR_VIEW] = AsState(new pongCharViewState);
-    m_pStates[GAME_STATE_LOADING] = AsState(new pongLoadingState);
-    m_pStates[GAME_STATE_GAME] = AsState(new pongGameState);
-    m_pStates[GAME_STATE_PAUSE] = AsState(new pongPauseState);
-    m_pStates[GAME_STATE_CREDITS] = AsState(new pongCreditsState);
-    m_pStates[GAME_STATE_DIALOG] = AsState(new pongDialogState);
-    m_pStates[GAME_STATE_TRAINING_UI] = AsState(new pongTrainingUIState);
+    m_pStates[GAME_STATE_INIT] = new shInit;
+    m_pStates[GAME_STATE_END] = new shEnd;
+    m_pStates[GAME_STATE_BOOT] = new pongBootState;
+    m_pStates[GAME_STATE_LOGOS] = new pongLogosState;
+    m_pStates[GAME_STATE_LEGALS] = new pongLegalsState;
+    m_pStates[GAME_STATE_ATTRACT] = new pongAttractState;
+    m_pStates[GAME_STATE_FRONTEND] = new pongFrontendState;
+    m_pStates[GAME_STATE_CHAR_VIEW] = new pongCharViewState;
+    m_pStates[GAME_STATE_LOADING] = new pongLoadingState;
+    m_pStates[GAME_STATE_GAME] = new pongGameState;
+    m_pStates[GAME_STATE_PAUSE] = new pongPauseState;
+    m_pStates[GAME_STATE_CREDITS] = new pongCreditsState;
+    m_pStates[GAME_STATE_DIALOG] = new pongDialogState;
+    m_pStates[GAME_STATE_TRAINING_UI] = new pongTrainingUIState;
 
     g_pGameData->Load();
     pongScreenCaptureMgr::Create();
@@ -344,7 +338,7 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
     g_pPongNet = net;
     net->Init();
     for (int32_t i = 0; i < m_stateCount; ++i) {
-        reinterpret_cast<pongStateBase*>(m_pStates[i])->Init();
+        static_cast<shStateBase*>(m_pStates[i])->Init();
     }
 
     g_pCharEmotionManager = new gdCharEmotionManager;
@@ -357,7 +351,7 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
     g_pDialogManager = new dialogManager;
     RegisterMessageSink(g_pDialogManager);
     LoadDialogData(g_pDialogManager);
-    pongHelpTipMgr::Create();
+    helpTipsManager::Create();
     g_pHelpTipsManager->Init();
     g_pHelpTipsManager->Load();
 

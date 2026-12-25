@@ -380,6 +380,9 @@ void pongDrillSoftShot::SetUpBallSpin(pongBallHitData* pShot) {
             spin[1] = m_spinGoal == SPIN_Y_NEGATIVE ? -primary : primary;
             spin[0] = RandomInRange(-maxTopBack, maxTopBack);
             break;
+        default:
+            rage_DebugLog("pongDrillSoftShot::SetUpBallHitData() - unknown spin type [%d]", m_spinGoal);
+            break;
         }
     }
     m_previousSpinGoal = m_spinGoal;

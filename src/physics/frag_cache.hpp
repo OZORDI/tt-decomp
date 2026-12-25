@@ -11,6 +11,7 @@
 #pragma once
 
 #include "frag_heap.hpp"
+#include "platform/layout.h"
 #include "ph_archetype.hpp"
 #include "ph_inst.hpp"
 #include "ph_bound_layout.hpp"
@@ -140,7 +141,7 @@ private:
     void PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLayout* group, uint32_t partInst);
 };
 PH_CHECK_OFFSET32(fragInst, m_viewCenter, 0x70);
-static_assert(sizeof(void*) != 4 || sizeof(fragInst) == 0xD0, "fragInst");
+TT_ASSERT_SIZE(fragInst, 0xD0);
 
 /** rage::fragTypeStub, which stands for a type that may not be loaded; only what is used here. */
 struct fragTypeStubLayout {
@@ -287,7 +288,7 @@ struct fragCacheEntry {
     void SetSelfCollision();                                                    // @ 0x8212A558
     void StartContinuousEvents();                                               // @ 0x8212AAF0
 };
-static_assert(sizeof(void*) != 4 || sizeof(fragCacheEntry) == 0x210, "fragCacheEntry");
+TT_ASSERT_SIZE(fragCacheEntry, 0x210);
 
 /** Counts per key; each slot has a list. */
 struct fragCacheMap {

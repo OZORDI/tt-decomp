@@ -46,7 +46,38 @@ void UseAssetVersions(const assetVersions& versions) {
     g_shellHudVersion = versions.m_shellHud;
     g_controllerHudVersion = versions.m_controllerHud;
     g_unlocksHudVersion = versions.m_unlocksHud;
-    // The original prints all of them: "got asset version numbers: ..."
+    // The comma in front of the last line makes that line the first argument, so that every number is shown one line
+    // too low.
+    rage_DebugLog("got asset version numbers:\n"
+                  "          levels: %d\n"
+                  "  level ambients: %d\n"
+                  "   char ambients: %d\n"
+                  "        frontend: %d\n"
+                  "      pause menu: %d\n"
+                  "     dialog menu: %d\n"
+                  "             hud: %d\n"
+                  "  loading screen: %d\n"
+                  "   credit screen: %d\n"
+                  "     leaderboard: %d\n"
+                  "     boot screen: %d\n"
+                  "    legal screen: %d\n"
+                  "          paddle: %d\n"
+                  "  crowd ambients: %d\n"
+                  "  instance crowd: %d\n"
+                  "     char viewer: %d\n"
+                  "  training popup: %d\n"
+                  "    training hud: %d\n"
+                  "   sub title hud: %d\n"
+                  "        list hud: %d\n"
+                  "       shell hud: %d\n"
+                  "  controller hud: %d\n",
+                  "     unlocks hud: %d\n",
+                  versions.m_level, versions.m_levelAmbient, versions.m_charAmbient, versions.m_frontEnd,
+                  versions.m_pauseMenu, versions.m_dialogMenu, versions.m_hud, versions.m_loadingScreen,
+                  versions.m_creditsScreen, versions.m_leaderboard, versions.m_bootScreen, versions.m_legalScreen,
+                  versions.m_propPaddle, versions.m_crowdAmbient, versions.m_instCrowdAmbient, versions.m_charViewMenu,
+                  versions.m_trainingPopUp, versions.m_trainingHud, versions.m_subTitleHud, versions.m_listHud,
+                  versions.m_shellHud, versions.m_controllerHud, versions.m_unlocksHud);
 }
 
 void UseCharacterVersions(const assetVersionsChar& versions) {

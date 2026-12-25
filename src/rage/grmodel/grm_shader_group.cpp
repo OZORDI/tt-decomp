@@ -202,13 +202,13 @@ void grmShaderGroup::Load(rage::fiAsciiTokenizer& tokenizer) {
     }
 
     const int count = tokenizer.MatchIntField("Shaders");
-    m_shaders.Create(static_cast<uint16_t>(count));
+    m_shaders.Create(count);
     for (int i = 0; i < count; ++i) {
         PlaceShader(m_shaders[i]);
     }
     if (s_keepsSources) {
-        m_sources.Create(static_cast<uint16_t>(count));
-        m_varTexts.Create(static_cast<uint16_t>(count));
+        m_sources.Create(count);
+        m_varTexts.Create(count);
     }
     tokenizer.SkipToken("{");
     const int version = fiAsciiTokenizer_CheckToken(&tokenizer, "Vers:", true) ? tokenizer.GetInt() : 0;

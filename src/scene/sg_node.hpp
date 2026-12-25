@@ -5,6 +5,7 @@
 #pragma once
 
 #include "game/data/xml_data_node.hpp"
+#include "platform/layout.h"
 
 /** Type ids of the scene graph's classes, see xml_data_node.hpp. */
 enum : uint32_t {
@@ -37,4 +38,4 @@ public:
     virtual void Draw() {}                              // [29]
     virtual void DrawDebug() {}                         // [30]
 };
-static_assert(sizeof(void*) != 4 || sizeof(sgNode) == 0x10, "sgNode");
+TT_ASSERT_SIZE(sgNode, 0x10);

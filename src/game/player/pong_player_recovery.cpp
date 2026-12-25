@@ -37,7 +37,7 @@ vec3 AddVec(const vec3& a, const vec3& b) {
 }  // namespace
 
 /**
- * pcrServeBlender::Reset @ 0x820DCD20 | size: 0x98 (was game_CD20)
+ * pcrServeBlender::Reset @ 0x820DCD20 | size: 0x98
  *
  * No serve: phases at 1 (over), no clip, zero positions and no callback that
  * locks.
@@ -60,7 +60,7 @@ void pcrServeBlender::Reset() {
 }
 
 /**
- * pcrServeBlender::Start @ 0x820DD060 | size: 0x160 (was game_D060)
+ * pcrServeBlender::Start @ 0x820DD060 | size: 0x160
  *
  * Does nothing while a serve runs or waits. The serve is the last one of the
  * main list, or of the alternate list when useAlternate is set. Messages 0x1004
@@ -92,13 +92,13 @@ void pcrServeBlender::Start(const vec3* position, bool startClip, bool useAltern
     PostGameMessage(msgPlyr::kServeReady, SlotMask(static_cast<uint32_t>(m_playerIndex)) | 0x40, 0, nullptr);
 }
 
-/** pcrServeBlender::GetBlendOutPhase @ 0x820DD238 | size: 0x60 (was pongPlayer_D238_g). 1 when there is no serve. */
+/** pcrServeBlender::GetBlendOutPhase @ 0x820DD238 | size: 0x60. 1 when there is no serve. */
 float pcrServeBlender::GetBlendOutPhase() const {
     return m_serve ? m_serve->GetPhase(m_serve->m_blendOutFrame) : 1.0f;
 }
 
 /**
- * pcrServeBlender::IsAnticipating @ 0x820DD298 | size: 0xEC (was pongPlayer_IsWithinTimingWindow)
+ * pcrServeBlender::IsAnticipating @ 0x820DD298 | size: 0xEC
  *
  * True from the ReleaseFrame of the running serve up to its AnticipationFrame.
  * False without a serve, or when it is over and none waits.
@@ -112,7 +112,7 @@ bool pcrServeBlender::IsAnticipating() const {
         && m_serve->GetPhase(m_serve->m_releaseFrame) <= m_phase;
 }
 
-/** pcrServeBlender::IsLocked @ 0x820DD388 | size: 0x60 (was game_D388). Asks the callback; false when there is none. */
+/** pcrServeBlender::IsLocked @ 0x820DD388 | size: 0x60. Asks the callback; false when there is none. */
 bool pcrServeBlender::IsLocked() const {
     if (m_isLockedCallback.m_kind == netCallback::kNone)
         return false;
@@ -123,7 +123,7 @@ bool pcrServeBlender::IsLocked() const {
 }
 
 /**
- * pcrServeBlender::Update @ 0x820DCDB8 | size: 0x2A8 (was LocomotionStateAnim_CDB8_g)
+ * pcrServeBlender::Update @ 0x820DCDB8 | size: 0x2A8
  *
  * Starts a serve that was held back, once its callback allows it. Then moves
  * the clip on by one step: samples its pose, finds the movement of the step
@@ -175,7 +175,7 @@ void pcrServeBlender::Update(bool startClip, bool useAlternate) {
 }
 
 /**
- * pcrServeBlender::FillPlayback @ 0x820DD3E8 | size: 0x180 (was game_D3E8)
+ * pcrServeBlender::FillPlayback @ 0x820DD3E8 | size: 0x180
  *
  * When the serve ends, when its ContactFrame is due, and where the player
  * stands at the end and at that frame.
@@ -194,7 +194,7 @@ void pcrServeBlender::FillPlayback() const {
 }
 
 /**
- * pongCreature::IsHoldingBall @ 0x820C7890 | size: 0x100 (was IsActionComplete)
+ * pongCreature::IsHoldingBall @ 0x820C7890 | size: 0x100
  *
  * True in the play modes 2 and 3, before a serve. Otherwise true while a serve
  * has not reached its ReleaseFrame, at which the ball leaves the hand.

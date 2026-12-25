@@ -126,10 +126,9 @@ private:
 };
 static_assert(sizeof(void*) != 4 || sizeof(fxBallSpin) == 0x110, "fxBallSpin layout");
 
-/** Arcs made of small pictures. [vtables @ 0x820572A8, 0x820572CC (+0x10)] */
-class fxBallSpinTex : public fxBallSpin {
+/** The arcs around the ball. The binary has no table of this class; the messages of Update name it. */
+class fxBallSpinLines : public fxBallSpin {
 public:
-    void Render(int bucket) override;    // [0] @ 0x82389248
     void Reset() override;             // [3] @ 0x82388C58
     void Update() override;            // [5] @ 0x82388D70
     /** An arc around `axis` with the middle in the direction of row 1 of `matrix`. Not called. [6] @ 0x82389740 */
@@ -139,5 +138,11 @@ public:
     float   m_orbitAngle;              // +0x190  radians
     float   m_spinAmount;              // +0x194  0 to 1, square of the part of the full spin
     int32_t m_lineCount;               // +0x198
+};
+
+/** Arcs made of small pictures. [vtables @ 0x820572A8, 0x820572CC (+0x10)] */
+class fxBallSpinTex : public fxBallSpinLines {
+public:
+    void Render(int bucket) override;    // [0] @ 0x82389248
 };
 static_assert(sizeof(void*) != 4 || sizeof(fxBallSpinTex) == 0x1A0, "fxBallSpinTex layout");

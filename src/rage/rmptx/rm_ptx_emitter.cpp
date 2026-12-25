@@ -98,7 +98,11 @@ bool rmPtxEmitter::Load(const char* pName) {
         CopyFrom(*pKnown);
         return true;
     }
-    // The original also makes sure that the shader group, which is a global object, is not null.
+    grmShaderGroup* const pShaderGroup = &g_rmPtxShaderGroup;
+    if (pShaderGroup == nullptr) {
+        rage_DebugLog("[rmPtxEmitter] NULL shader group passed, emitter cannot be loaded");
+        return false;
+    }
     fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pName, "rmptxemitter", 0, true);
     if (pStream == nullptr) {
         return false;
@@ -114,12 +118,12 @@ bool rmPtxEmitter::Load(const char* pName) {
         return false;    // leaves the file open, as in the original
     }
     const int entryCount = tokenizer.MatchIntField("");
-    m_entries.Create(static_cast<uint16_t>(entryCount));
+    m_entries.Create(entryCount);
     for (int i = 0; i < entryCount; ++i) {
         char birthName[256];
         while (tokenizer.ReadLine(birthName, 255, '\n', true) == 0) {
         }
-        rmPtxBirth* const pBirth = rmPtxBirth::Create(birthName, &g_rmPtxShaderGroup);
+        rmPtxBirth* const pBirth = rmPtxBirth::Create(birthName, pShaderGroup);
         if (pBirth == nullptr) {
             continue;
         }

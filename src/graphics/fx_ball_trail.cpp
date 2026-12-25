@@ -116,7 +116,7 @@ void fxTrailData::RegisterFields(rage::datParser* parser) {
     parser->AddValue(1, "drawAsVolume", &m_drawAsVolume);
 }
 
-/** fxBallTrailData::fxBallTrailData @ 0x82380A50 | size: 0x11C (was fxTrailData_0A50_wrh) */
+/** fxBallTrailData::fxBallTrailData @ 0x82380A50 | size: 0x11C */
 fxBallTrailData::fxBallTrailData() {
     for (int i = 0; i < kPowerCount; ++i) {
         m_lengths[i]     = 2.0f;
@@ -159,7 +159,7 @@ fxTrailDataMgr::~fxTrailDataMgr() {
         delete data;
 }
 
-/** fxTrailDataMgr::LoadTuning @ 0x82380F38 | size: 0xD8 (was pongHairData_0F38_g) */
+/** fxTrailDataMgr::LoadTuning @ 0x82380F38 | size: 0xD8 */
 void fxTrailDataMgr::LoadTuning() {
     rage::datParser parser("TrailData");
     for (int i = 0; i < kKindCount; ++i)
@@ -315,7 +315,7 @@ inline void fxTrail::DrawStrip(int frame, const float* startColor, const float* 
     }
 }
 
-/** fxTrail::DrawSections @ 0x82381868 | size: 0x8E4 (was hudFlashBase_1868_g) */
+/** fxTrail::DrawSections @ 0x82381868 | size: 0x8E4 */
 void fxTrail::DrawSections(const float* startColor, const float* endColor, int) const {
     const int frame = g_phFrameCounter;
     if (m_frameCounts[frame] < 2)

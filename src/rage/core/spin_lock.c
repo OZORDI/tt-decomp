@@ -4,7 +4,7 @@
  */
 #include "rage/spin_lock.h"
 
-extern void* GetCurrentThreadId(void);      /* @ 0x82566B78 (was _crt_tls_fiber_setup)  GetCurrentThreadId */
+extern void* GetCurrentThreadId(void);      /* @ 0x82566B78  GetCurrentThreadId */
 
 /** sysSpinLock_Enter @ 0x82187D90 | size: 0xB8 */
 void sysSpinLock_Enter(uint32_t* lock)

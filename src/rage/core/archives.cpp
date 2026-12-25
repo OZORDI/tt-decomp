@@ -43,6 +43,16 @@ const struct {
 
 typedef char Path[0x100];
 
+/** Copies as much of a text as there is room for. */
+template <size_t N>
+void CopyText(char (&out)[N], const char* text) {
+    size_t length = 0;
+    for (; length < N - 1 && text[length] != '\0'; ++length) {
+        out[length] = text[length];
+    }
+    out[length] = '\0';
+}
+
 /** Puts names together with backslashes; `folder` may be "". */
 void MakePath(Path& out, const char* root, const char* folder, const char* name) {
     if (folder[0] != '\0') {
@@ -69,10 +79,12 @@ Archive& AddArchive(const char* name) {
     return archive;
 }
 
-void LoadAndMount(Archive& archive, const char* path, const Path& mountPath) {
+/** Also gives the path that the archive is mounted at. */
+void LoadAndMount(Archive& archive, const char* path, const char* folder, Path& mountPath) {
     if (!archive.m_packfile->Load(path)) {
         rage_DebugLog("Cannot load archive '%s'", path);
     }
+    MakeMountPath(mountPath, folder);
     if (!archive.m_packfile->Mount(mountPath)) {
         rage_DebugLog("Cannot mount archive '%s' at '%s'", path, mountPath);
     }
@@ -118,24 +130,21 @@ void MountArchives(const char* mainArchive) {
         return;
     }
     if (g_diskCache != nullptr) {
-        strncpy(g_diskCache->m_folder, kCopyFolder, sizeof(g_diskCache->m_folder) - 1);
-        g_diskCache->m_folder[sizeof(g_diskCache->m_folder) - 1] = '\0';
+        CopyText(g_diskCache->m_folder, kCopyFolder);
     }
 
     for (const auto& entry : kArchives) {
         Path source, copy, mountPath;
         if (entry.m_folder[0] == '\0' && _stricmp(entry.m_archive, "assets.rpf") == 0) {
             snprintf(source, sizeof(source), "%s", mainArchive);
-            copy[0] = '\0';     // not set in the original
         } else {
             MakePath(source, kSourceFolder, entry.m_folder, entry.m_archive);
-            MakePath(copy, kCopyFolder, entry.m_folder, entry.m_archive);
         }
+        MakePath(copy, kCopyFolder, entry.m_folder, entry.m_archive);
         rage_DebugLog("mounting rpf: %s\n  cache path: %s", source, copy);
 
         Archive& archive = AddArchive(entry.m_archive);
-        MakeMountPath(mountPath, entry.m_folder);
-        LoadAndMount(archive, source, mountPath);
+        LoadAndMount(archive, source, entry.m_folder, mountPath);
 
         Path contentsPath;
         snprintf(contentsPath, sizeof(contentsPath), "%s\\contents.txt", mountPath);
@@ -144,10 +153,7 @@ void MountArchives(const char* mainArchive) {
             continue;
         }
         rage::fiAsciiTokenizer tokenizer;
-        tokenizer.m_lineNumber = 1;
-        tokenizer.m_pStream = contents;
-        tokenizer.m_currentChar = ' ';
-        tokenizer.m_lineState = rage::fiAsciiTokenizer::kLineStart;
+        tokenizer.Start("contents", contents);
         Path name;
         while (tokenizer.GetToken(name, sizeof(name)) != 0) {
             // Without a copy, the archive is a file in the ones mounted so far.
@@ -158,8 +164,8 @@ void MountArchives(const char* mainArchive) {
                 strcpy(source, copy);
                 added.m_isCopy = true;
             }
-            MakeMountPath(mountPath, entry.m_folder);
-            LoadAndMount(added, source, mountPath);
+            Path addedMountPath;
+            LoadAndMount(added, source, entry.m_folder, addedMountPath);
         }
         fiStreamBuf_Close(contents);
     }

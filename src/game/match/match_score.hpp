@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "rage/timer.hpp"
+#include "platform/layout.h"
 
 struct netMatchState;
 
@@ -70,10 +71,10 @@ struct MatchScore {
     bool IsLastGameOver() const;
 };
 
-static_assert(offsetof(MatchScore, m_games) == 0x1C || sizeof(void*) != 4, "MatchScore layout");
-static_assert(offsetof(MatchScore, m_matchWinner) == 0x68 || sizeof(void*) != 4, "MatchScore layout");
-static_assert(offsetof(MatchScore, m_bNoMessages) == 0x120 || sizeof(void*) != 4, "MatchScore layout");
-static_assert(sizeof(MatchScore) == 0x130 || sizeof(void*) != 4, "MatchScore layout");
+TT_ASSERT_OFFSET(MatchScore, m_games, 0x1C);
+TT_ASSERT_OFFSET(MatchScore, m_matchWinner, 0x68);
+TT_ASSERT_OFFSET(MatchScore, m_bNoMessages, 0x120);
+TT_ASSERT_SIZE(MatchScore, 0x130);
 
 /**
  * gmLogicSinglesMatch::MidGame @ 0x8238C9F0 | size: 0xFC

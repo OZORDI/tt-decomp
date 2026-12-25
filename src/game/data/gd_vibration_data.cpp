@@ -250,9 +250,9 @@ void gdVibrator::SetMotor(int motor, float magnitude) {
     } else if (magnitude > 1.0f) {
         magnitude = 1.0f;
     }
-    rage::ioPad& pad = g_ioPads[m_controller];
-    pad.m_motorSpeeds[motor] = static_cast<uint16_t>(static_cast<int64_t>(magnitude * 65535.0f));
-    pad.m_bMotorsChanged = true;
+    rage::ioPad& gamepad = g_ioPads[m_controller];
+    gamepad.m_motorSpeeds[motor] = static_cast<uint16_t>(static_cast<int64_t>(magnitude * 65535.0f));
+    gamepad.m_bMotorsChanged = true;
 }
 
 void gdVibrator::Stop() {

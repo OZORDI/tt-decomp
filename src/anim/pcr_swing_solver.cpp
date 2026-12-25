@@ -77,7 +77,7 @@ gdBallPredictData* BallPath() {
 uint32_t BallFlags() {
     return BallPath()->Outcome();
 }
-/** Whether both of these flags of the ball are set. @ 0x820D9C18 | size: 0x58 (was atSingleton_9C18_2hr) */
+/** Whether both of these flags of the ball are set. @ 0x820D9C18 | size: 0x58 */
 bool HasBallFlags1And4() {
     const uint32_t ballFlags = BallFlags();
     return (ballFlags & 0x1) && (ballFlags & 0x4);
@@ -146,7 +146,7 @@ bool IsStickForward(int32_t playerIndex) {
 }
 
 /**
- * pcrActivationCategory_IsActive @ 0x820D45A0 | size: 0x758 (was pcrPostPointBlender_45A0_w)
+ * pcrActivationCategory_IsActive @ 0x820D45A0 | size: 0x758
  *
  * Tests the stick and the input score of a player. Category 1, and players that
  * are not driven by a player record, always pass; categories outside 1 to 13 do
@@ -201,7 +201,7 @@ static char GetCategoryMark(int32_t playerIndex, int32_t category) {
     return pcrActivationCategory_IsActive(playerIndex, category) ? 'X' : ' ';
 }
 
-/** pcrActivationCategory_DrawDebug @ 0x820D4DA0 | size: 0x1D8 (was pcrPostPointBlender_4DA0_2hr) */
+/** pcrActivationCategory_DrawDebug @ 0x820D4DA0 | size: 0x1D8 */
 void pcrActivationCategory_DrawDebug() {
     constexpr float kLineHeight = 12.0f;    // @ 0x82079CA8
     const float x = g_activationCategoriesX;
@@ -221,7 +221,7 @@ void pcrActivationCategory_DrawDebug() {
 
 // ── SwingPlan ───────────────────────────────────────────────────────────────
 
-/** SwingPlan::SwingPlan @ 0x820D69F8 | size: 0xA8 (was ph_ctor_69F8) */
+/** SwingPlan::SwingPlan @ 0x820D69F8 | size: 0xA8 */
 SwingPlan::SwingPlan() {
     m_snapshot.Clear();
     Clear();
@@ -272,7 +272,7 @@ void SwingPlan::CopyFrom(const SwingPlan& source) {
     m_entryPose         = source.m_entryPose;
 }
 
-/** SwingPlan::ReadFrom @ 0x820D74F8 | size: 0x190 (was SinglesNetworkClient_74F8_h) */
+/** SwingPlan::ReadFrom @ 0x820D74F8 | size: 0x190 */
 void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
     buffer->ReadBytes(m_clips.m_weights, sizeof(m_clips.m_weights));
     for (vec3* vector : {&m_clips.m_contactPoint, &m_clips.m_contactNormal, &m_clips.m_postHitPaddleVel,
@@ -290,7 +290,7 @@ void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
         buffer->ReadU8(value, 8);
 }
 
-/** SwingPlan::WriteTo @ 0x820D7688 | size: 0x1A8 (was SinglesNetworkClient_7688_g) */
+/** SwingPlan::WriteTo @ 0x820D7688 | size: 0x1A8 */
 void SwingPlan::WriteTo(rage::netBitBuffer* buffer) const {
     m_clips.WriteTo(buffer);
     m_snapshot.WriteTo(buffer);
@@ -313,7 +313,7 @@ bool SwingPlan::HasSnapshot() const {
 }
 
 /**
- * SwingPlan::IsBetterThan @ 0x820D6F48 | size: 0x40C (was pongPlayer_6F48_g)
+ * SwingPlan::IsBetterThan @ 0x820D6F48 | size: 0x40C
  *
  * A plan that is ready beats one that is not. Among plans that are not ready
  * the first difference decides: a broken-off swing, a ball that bounced only
@@ -355,14 +355,14 @@ bool SwingPlan::IsBetterThan(const SwingPlan* other) const {
 
 // ── SwingBallPath ───────────────────────────────────────────────────────────
 
-/** SwingBallPath::SwingBallPath @ 0x820E8830 | size: 0xC4 (was xam_8830_wrh), expanded in what creates g_swingBallPath */
+/** SwingBallPath::SwingBallPath @ 0x820E8830 | size: 0xC4, expanded in what creates g_swingBallPath */
 SwingBallPath::SwingBallPath() {
     for (gdBallPredictSample& sample : m_reservedSamples)
         sample.Clear();
 }
 
 /**
- * SwingBallPath::Refresh @ 0x820E88F8 | size: 0x258 (was pongPlayer_88F8_wrh)
+ * SwingBallPath::Refresh @ 0x820E88F8 | size: 0x258
  *
  * Takes the samples from the first that bounced once until the next that did
  * not. With flag 2 or 4 of the ball the path starts where the ball no longer
@@ -404,7 +404,7 @@ void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
 }
 
 /**
- * SwingBallPath::FindInBox @ 0x820E8B50 | size: 0x188 (was pongPlayer_8B50_2hr)
+ * SwingBallPath::FindInBox @ 0x820E8B50 | size: 0x188
  *
  * Searches from the last sample back. The indices may hold limits for the
  * search on entry; negative means none. Once a sample lies in the box the
@@ -448,7 +448,7 @@ int SwingBallPath::FindInBox(const vec3* lower, const vec3* upper,
     return *outLast - *outFirst + 1;
 }
 
-/** gdBallPredictData_FindFirstBounced @ 0x821D8990 | size: 0xA0 (was util_8990). -1 if there is none. */
+/** gdBallPredictData_FindFirstBounced @ 0x821D8990 | size: 0xA0. -1 if there is none. */
 int32_t gdBallPredictData_FindFirstBounced(gdBallPredictData* ball) {
     auto& ring = ball->m_queue.m_ring;
     for (int32_t i = 0; i < ring.m_count; ++i) {
@@ -459,7 +459,7 @@ int32_t gdBallPredictData_FindFirstBounced(gdBallPredictData* ball) {
     return -1;
 }
 
-/** gdBallPredictData_FindEndOfBounced @ 0x821D8A30 | size: 0xA0 (was util_8A30). -1 if there is none. */
+/** gdBallPredictData_FindEndOfBounced @ 0x821D8A30 | size: 0xA0. -1 if there is none. */
 int32_t gdBallPredictData_FindEndOfBounced(gdBallPredictData* ball, int32_t first) {
     auto& ring = ball->m_queue.m_ring;
     for (int32_t i = first; i < ring.m_count; ++i) {
@@ -477,7 +477,7 @@ float BallPath_TimeOfFirstBounced() {
     return first < 0 ? MatchTime() : ball->m_queue.m_ring.At(first).m_time;
 }
 
-/** gdBallPredictData_FindNearestIndex @ 0x821D8168 | size: 0x12C (was BallPath_FindNearestIndex). Index of the sample for a time, -1 when empty. */
+/** gdBallPredictData_FindNearestIndex @ 0x821D8168 | size: 0x12C. Index of the sample for a time, -1 when empty. */
 int32_t gdBallPredictData_FindNearestIndex(gdBallPredictData* ball, float time) {
     auto& ring = ball->m_queue.m_ring;
     if (ring.m_count == 0)
@@ -493,7 +493,7 @@ int32_t gdBallPredictData_FindNearestIndex(gdBallPredictData* ball, float time) 
     return t > 0.5f ? second : first;
 }
 
-/** gdBallPredictData_FindNearestDepth @ 0x821D7ED8 | size: 0xFC (was BallPath_FindNearestDepth). Sample whose Z is nearest; the search ends when it recedes. */
+/** gdBallPredictData_FindNearestDepth @ 0x821D7ED8 | size: 0xFC. Sample whose Z is nearest; the search ends when it recedes. */
 gdBallPredictSample* gdBallPredictData_FindNearestDepth(gdBallPredictData* ball, float depth) {
     auto& ring = ball->m_queue.m_ring;
     float   nearestDistance = std::fabs(ring.At(0).m_position.z - depth);
@@ -509,7 +509,7 @@ gdBallPredictSample* gdBallPredictData_FindNearestDepth(gdBallPredictData* ball,
 }
 
 /**
- * TableBox_Update @ 0x820E8CD8 | size: 0x150 (was phBoundCapsule_8CD8_fw)
+ * TableBox_Update @ 0x820E8CD8 | size: 0x150
  *
  * Moves the boxes around the table that IsInsideCourtBox tests into the
  * space of a creature at `position`.
@@ -551,7 +551,7 @@ void TableBox_Update(const vec3* position) {
 
 // ── pcrSwingSpace and pcrSwingSet ───────────────────────────────────────────
 
-/** pcrSwingSpace::FindForPoint @ 0x820E9AB8 | size: 0x1D4 (was pongPlayer_9AB8_fw) */
+/** pcrSwingSpace::FindForPoint @ 0x820E9AB8 | size: 0x1D4 */
 bool pcrSwingSpace::FindForPoint(const vec3* point, SwingPlan* plan, float* outDistanceSquared,
                                  const vec3* areaLower, const vec3* areaUpper,
                                  bool avoidTable) const {
@@ -577,7 +577,7 @@ bool pcrSwingSpace::FindForPoint(const vec3* point, SwingPlan* plan, float* outD
     return true;
 }
 
-/** pcrSwingSpace::FindForPath @ 0x820E9890 | size: 0x224 (was pongPlayer_9890_h) */
+/** pcrSwingSpace::FindForPath @ 0x820E9890 | size: 0x224 */
 bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* plan,
                                 float* outDistanceSquared, const vec3* areaLower,
                                 const vec3* areaUpper, bool avoidTable) const {
@@ -616,7 +616,7 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
 }
 
 /**
- * Segment_ClosestToOrigin @ 0x8223C3B8 | size: 0xA4 (was phBoundCapsule_C3B8_p45)
+ * Segment_ClosestToOrigin @ 0x8223C3B8 | size: 0xA4
  *
  * Point of the segment start..start + path that is nearest to the origin.
  * Returns 1 for the start, 2 for the end and 0 for a point between them.
@@ -678,7 +678,7 @@ bool pcrSwingSet::MatchesSpecialty(const uint32_t* swingFlags) const {
 // ── pcrSwingSolver ──────────────────────────────────────────────────────────
 
 /**
- * pcrSwingSolver::IsSetUsable @ 0x820D97E0 | size: 0x438 (was atSingleton_97E0_h)
+ * pcrSwingSolver::IsSetUsable @ 0x820D97E0 | size: 0x438
  *
  * Whether the stick, the specialty and the place of the creature allow a set.
  * ShortAndLow sets need a place near the middle of the table, SideOfTable sets
@@ -747,7 +747,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
 }
 
 /**
- * pcrSwingSolver::CollectSamples @ 0x820D8D08 | size: 0x714 (was pongPlayer_8D08_fw)
+ * pcrSwingSolver::CollectSamples @ 0x820D8D08 | size: 0x714
  *
  * Copies up to ten ball samples near the contact points of a set, oldest
  * first. If there are more, the box is taken without its margin and the
@@ -800,7 +800,7 @@ int pcrSwingSolver::CollectSamples(const pcrSwingSet* set, gdBallPredictSample* 
 }
 
 /**
- * pcrSwingSolver::PlanWithSet @ 0x820D83C8 | size: 0x4CC (was pongPlayer_83C8_g)
+ * pcrSwingSolver::PlanWithSet @ 0x820D83C8 | size: 0x4CC
  *
  * With one ball sample the set is asked for a blend for that point, otherwise
  * for each step of the path, last one first.
@@ -950,13 +950,13 @@ void pcrSwingSolver::GetPlayerArea(const vec3* toCreature, vec3* outLower, vec3*
         std::swap(*outLower, *outUpper);
 }
 
-/** TransformPointInPlace @ 0x820D7DE0 | size: 0x84 (was util_7DE0) */
+/** TransformPointInPlace @ 0x820D7DE0 | size: 0x84 */
 vec3* TransformPointInPlace(vec3* point, const vec3* matrix) {
     TransformPoint(point, matrix);
     return point;
 }
 
-/** pcrSwingSolver::Select @ 0x820D7F40 | size: 0x488 (was pongPlayer_7F40) */
+/** pcrSwingSolver::Select @ 0x820D7F40 | size: 0x488 */
 bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
                             bool fromITZ, bool fromSoft) {
     m_plan.Clear();

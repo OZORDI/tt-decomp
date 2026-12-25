@@ -14,6 +14,7 @@
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 
@@ -50,7 +51,7 @@ int GetShellCount(int count, const rage::cmMatrix34& matrix) {
     const float x = camera.x - position.x;
     const float y = camera.y - position.y;
     const float z = camera.z - position.z;
-    const float distance = sqrtf(x * x + y * y + z * z);
+    const float distance = rage::RefinedLength(x * x + y * y + z * z);
     if (!(distance > kFullDetailDistance)) {
         return count;
     }
@@ -65,9 +66,9 @@ bool g_hairSharesRegisters = false;    // @ 0x82606335  nothing in the game sets
 
 /** pongHairData::pongHairData @ 0x820D03E8 | size: 0x108 */
 pongHairData::pongHairData(const rage::ResourceMap& map) : parFileIO(map) {
-    m_unk08 = 0;
+    m_reservedAtStart = 0;
     rage::RelocateObject(m_vertices, map);
-    rage::Relocate(m_unkE0, map);
+    rage::Relocate(m_pReservedAfterVertices, map);
 }
 
 /** pongHairData::RegisterFields @ 0x820CFC68 | size: 0x1B4 */

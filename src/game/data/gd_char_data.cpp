@@ -554,7 +554,7 @@ void gdCharDataMgr::Load() {
 /** gdCharDataMgr::FindCharacter @ 0x821D2458 | size: 0xA8 */
 int32_t gdCharDataMgr::FindCharacter(const char* name) const {
     for (int i = 0; i < m_count; ++i) {
-        for (const auto& modelNames : m_ppCharacters[i]->m_pCreature->m_modelNames) {
+        for (const auto& modelNames : m_ppCharacters[i]->m_pCreature->m_modelNames.m_names) {
             for (const char* modelName : modelNames) {
                 if (strcmp(modelName, name) == 0) {
                     return i;

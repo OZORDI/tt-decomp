@@ -136,7 +136,7 @@ struct gdShotSet : public xmlDataNode {
     /** The position of the shot with this name in the set, or -1. @ 0x821DD298 */
     int32_t FindPosition(const char* pShotName) const;
 
-    char*                 m_pName = nullptr;        // +0x10  "Name"
+    ConstString           m_name;                   // +0x10  "Name"
     bool                  m_canUserCycle = false;   // +0x14  "CanUserCycle"
     xmlArray<gdShotName*> m_shotNames;              // +0x18  the children that are gdShotName nodes
     xmlArray<int32_t>     m_shotIndices;            // +0x20  indices into the shot list, -1: no such shot

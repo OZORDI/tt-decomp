@@ -7,6 +7,7 @@
 #include "game/player/pong_player.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "graphics/fx_ball_trail_shader.hpp"
+#include "platform/layout.h"
 
 #include <cstdint>
 
@@ -34,7 +35,7 @@ struct fxTrailData {
     uint8_t m_refractTrail = 0;                              // +0x40  "refractTrail"  shows what is behind it, distorted
     uint8_t m_drawAsVolume = 0;                                  // +0x41  "drawAsVolume"  made of pictures that face the camera
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxTrailData) == 0x50, "fxTrailData layout");
+TT_ASSERT_SIZE(fxTrailData, 0x50);
 
 /** Look of the trail of the ball, whose color tells the spin. [vtable @ 0x8206ACB4] */
 struct fxBallTrailData : fxTrailData {
@@ -52,7 +53,7 @@ struct fxBallTrailData : fxTrailData {
     float   m_alphaScales[kPowerCount];                      // +0x68  "swing_power_alpha_scale_%s"
     alignas(16) float m_spinColors[kSpinCount][4];           // +0x80  "trail_color_%s"
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxBallTrailData) == 0x110, "fxBallTrailData layout");
+TT_ASSERT_SIZE(fxBallTrailData, 0x110);
 
 /** [vtable @ 0x8206ACD0] The object at *0x8271A394 is of a derived class [vtable @ 0x82059228]. */
 class fxTrailDataMgr {
@@ -123,7 +124,7 @@ private:
     void DrawVolume(int frame, const float* startColor, const float* endColor) const;    // inlined
     void DrawStrip(int frame, const float* startColor, const float* endColor) const;     // inlined
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxTrail) == 0xB480, "fxTrail layout");
+TT_ASSERT_SIZE(fxTrail, 0xB480);
 
 /** [vtable @ 0x820571B8] */
 class fxBallTrail : public fxTrail {
@@ -136,4 +137,4 @@ public:
     float m_frameEndColors[2][4];       // +0xB4A0
     bool  m_isShown[2];                 // +0xB4C0
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxBallTrail) == 0xB4D0, "fxBallTrail layout");
+TT_ASSERT_SIZE(fxBallTrail, 0xB4D0);
