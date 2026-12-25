@@ -102,7 +102,7 @@ void pongPlayer::Update1() {
         rage_DebugLog("pongPlayer::Update1() - player is not active");
         return;
     }
-    m_hitTiming.m_delay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
+    m_hitTiming.m_delay.AddSample(PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
     pongPlayer_UpdateServeAndHit(this);
 
     const int32_t controlMode = MatchSlots()->m_controlModes[m_inputSlotIdx];

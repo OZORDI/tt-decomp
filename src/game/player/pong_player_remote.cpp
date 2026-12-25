@@ -35,16 +35,6 @@ void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const cha
 using pongGuest::CallVirtual;
 using pongGuest::FieldAt;
 using pongGuest::ReadGuestPtr;
-using pongnet::Field;
-using pongnet::ToGuest;
-
-namespace {
-
-pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
-    return player->m_pMessageHandler;
-}
-
-}  // namespace
 
 /** pongRemotePlayer_StartJunkSwing @ 0x82195690 | size: 0x98 */
 void pongRemotePlayer_StartJunkSwing(pongPlayer* player, float delay) {
@@ -77,7 +67,7 @@ void pongPlayer_StartRemoteServe(pongPlayer* player, float time, const vec3& pos
     if (!GetRemotePlayer(player)->IsActive()) {
         return;
     }
-    pongnet::LockServe(player, 2);
+    LockServe(player, 2);
     pongRemotePlayer* remotePlayer = GetRemotePlayer(player);
     remotePlayer->m_isSwingStarted = true;
     remotePlayer->StopAt(position, true);
@@ -299,8 +289,8 @@ float pongPlayer_EstimateHitTime(pongHitTiming* timing, float hitTime, int32_t /
         delay = timing->m_delay.m_average;
     }
     const float timeLeft = hitTime - GetMatchTiming()->m_time;
-    const float frameRatio = pongnet::GetMainClock()->m_pFrameTime->m_frameTimeRatio;
-    const float now = pongnet::GetClock()->GetTime();
+    const float frameRatio = GetMainClock()->m_pFrameTime->m_frameTimeRatio;
+    const float now = GetClock()->GetTime();
 
     const float estimate = std::fma(frameRatio, timeLeft, now) + delay;
     record(timing->m_estimates, estimate);
@@ -425,7 +415,7 @@ void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phColl
 /** pongPlayer_Serve @ 0x82193298 | size: 0x208 */
 void pongPlayer_Serve(pongPlayer* player) {
     constexpr float kSecondsPerFrame = 1.0f / 30.0f;
-    rage_DebugLog("pongPlayer::Serve() %s", pongnet::FormatCurrentTime());
+    rage_DebugLog("pongPlayer::Serve() %s", FormatCurrentTime());
     rage::phCollider* ball = pongPlayer_GetBallCollider(player);
     pongPlayer_PlaceBallInHand(player, ball);
 
@@ -454,7 +444,7 @@ void pongPlayer_Serve(pongPlayer* player) {
 
     pongGuest::GuestPtr<rage::phInst>(ball->m_pInstance)->Archetype()->SetGravityFactor(1.0f);
     pongPlayer_ThrowBall(player, ball, timeLeft);
-    pongnet::PostEvent(msgGame::kServeToss, pongnet::EventPlayer(player->m_inputSlotIdx));
+    PostEvent(msgGame::kServeToss, EventPlayer(player->m_inputSlotIdx));
     pongSwingTracker_CorrectServeTarget(player->m_pSwingTracker, ball);
     player->m_isServeReminderDone = 0;
 }

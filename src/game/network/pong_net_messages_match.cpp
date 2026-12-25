@@ -24,10 +24,6 @@ extern "C" {
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 }
 
-using pongnet::PostEvent;
-using pongnet::kEventSendNow;
-using pongnet::kEventToEveryone;
-
 namespace {
 
 bool ReadBool(PongNetMessage::Buffer& buffer) {
@@ -54,7 +50,7 @@ void LoadDataQueryResponse::Write(Buffer& buffer) {
 
 /** LoadDataQueryResponse::Use @ 0x823BE4A8 | size: 0x60 */
 void LoadDataQueryResponse::Use() {
-    pongnet::ApplyMatchSetup(m_setup);
+    ApplyMatchSetup(m_setup);
 }
 
 /** LoadingStateResponseMessage::Read @ 0x823BDAD8 | size: 0x14 */
@@ -117,13 +113,13 @@ void MatchDataSyncResponseMessage::Write(Buffer& buffer) {
 
 /** MatchDataSyncResponseMessage::Use @ 0x823BCCC8 | size: 0xB0 */
 void MatchDataSyncResponseMessage::Use() {
-    MatchScore* match = pongnet::GetMatch();
-    pongnet::MatchStateOf(match) = m_matchState;
+    MatchScore* match = GetMatch();
+    MatchStateOf(match) = m_matchState;
     if (!match->m_bNoMessages) {
         match->SendMessages();
     }
-    if (pongnet::GetNetworkMode() == 2 && pongnet::GetGameLogic() != nullptr) {
-        PostEvent(msgGame::kUpdateScoreCard, pongnet::SendNowUnlessLoading());
+    if (GetNetworkMode() == 2 && GetGameLogic() != nullptr) {
+        PostEvent(msgGame::kUpdateScoreCard, SendNowUnlessLoading());
     }
 }
 
@@ -205,7 +201,7 @@ void MatchStatsMessage::Write(Buffer& buffer) {
 
 /** MatchStatsMessage::SetFromLocalStats @ 0x823BEBE0 | size: 0x13C */
 void MatchStatsMessage::SetFromLocalStats() {
-    m_time = pongnet::GetFrameTime();
+    m_time = GetFrameTime();
     m_data.m_tag = kStatisticCount;
     m_data.m_byteCount = 0;
     m_data.m_readPosition = -1;
@@ -281,7 +277,7 @@ void InternalMessageRelay::Use() {
     const int length = m_event.Take<uint16_t>();
     m_event.m_readPosition = static_cast<int16_t>(m_event.m_readPosition + length);   // format
 
-    const int targets = pongnet::SendNowUnlessLoading();
+    const int targets = SendNowUnlessLoading();
     if (length <= kMaxArguments) {
         int32_t arguments[kMaxArguments] = {};
         for (int index = 0; index < length; ++index) {
@@ -396,8 +392,8 @@ void TournamentCompleteMessage::Write(Buffer& buffer) {
 /** TournamentCompleteMessage::Use @ 0x823BC8C8 | size: 0x98 */
 void TournamentCompleteMessage::Use() {
     rage_DebugLog("**** REACHED THE END OF THE ROUND ROBIN TOURNAMENT ****");
-    if (g_pShell->m_bClearStencil || pongnet::IsGameLoading(false)) {
-        pongnet::GetMatchSettings()->m_quitReason = 4;
+    if (g_pShell->m_bClearStencil || IsGameLoading(false)) {
+        GetMatchSettings()->m_quitReason = 4;
     }
     PostEvent(msgNet::kTourneyFinished, kEventToEveryone, static_cast<int32_t>(m_winner));
 }
@@ -418,8 +414,8 @@ void ForfeitMatchMessage::Write(Buffer& buffer) {
 
 /** TerminateRallyMessage::Use @ 0x823BDDD8 | size: 0x78 */
 void TerminateRallyMessage::Use() {
-    const gmLogic* logic = pongnet::GetGameLogic();
-    if (pongnet::GetNetworkMode() != 0 || logic == nullptr) {
+    const gmLogic* logic = GetGameLogic();
+    if (GetNetworkMode() != 0 || logic == nullptr) {
         return;
     }
     if (logic->m_currentState < 0x11 && logic->m_requestedState < 0x11) {
@@ -452,8 +448,8 @@ void ExitPostGameMessage::Use() {
 
 /** TwoMinuteWarningMessage::Use @ 0x823BEFE0 | size: 0x74 */
 void TwoMinuteWarningMessage::Use() {
-    PostEvent(msgGame::kTwoMinuteWarning, pongnet::SendNowUnlessLoading());
-    if (!pongnet::IsGameLoading(false)) {
+    PostEvent(msgGame::kTwoMinuteWarning, SendNowUnlessLoading());
+    if (!IsGameLoading(false)) {
         PostEvent(msgAudio::kTimerWarning, kEventSendNow);
     }
 }
@@ -480,14 +476,14 @@ void EnteringReplayMessage::Use() {
 /** UserRequestReplayMessage::Read @ 0x823BC400 | size: 0x70 */
 void UserRequestReplayMessage::Read(Buffer& buffer) {
     // The current time stays if the buffer is empty.
-    m_time = pongnet::GetFrameTime();
+    m_time = GetFrameTime();
     ReadTime(buffer);
 }
 
 /** SkipReplayMessage::Read @ 0x823BC400 | size: 0x70 */
 void SkipReplayMessage::Read(Buffer& buffer) {
     // The current time stays if the buffer is empty.
-    m_time = pongnet::GetFrameTime();
+    m_time = GetFrameTime();
     ReadTime(buffer);
 }
 

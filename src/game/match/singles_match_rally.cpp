@@ -177,7 +177,7 @@ void gmLogicSinglesMatch::statePrePreServe::OnEnter(int /*previousState*/) {
         SetNextState(kPreServe);
         return;
     }
-    pongnet::NetPeerTiming& peer = pongnet::GetMainClock()->m_peer;
+    NetPeerTiming& peer = GetMainClock()->m_peer;
     peer.Reset();
     peer.m_isEnabled = true;
     pClient->GetBallOwner().m_isLocked = false;
@@ -199,7 +199,7 @@ void gmLogicSinglesMatch::statePrePreServe::OnUpdate() {
         SetNextState(GetClient() != nullptr ? kPreServeSpectatorSync : kPreServe);
         return;
     }
-    const float limit = m_isFirstServe ? pongnet::GetNetworkTuning()->m_introWaitWarningLimit : kWarningLimit;
+    const float limit = m_isFirstServe ? GetNetworkTuning()->m_introWaitWarningLimit : kWarningLimit;
     if (!m_isWaitShown && GetTimeInState() > limit) {
         Send(msgGame::kWaitingForPeerToFinishIntro, kSendNow);
         m_isWaitShown = true;
@@ -212,13 +212,13 @@ void gmLogicSinglesMatch::statePreServeSpectatorSyncState::OnUpdate() {
         SetNextState(kPreServe);
         return;
     }
-    for (const pongnet::netSpectatorSync* pSync = GetClient()->m_spectatorSyncs.m_pFirst; pSync != nullptr;
+    for (const netSpectatorSync* pSync = GetClient()->m_spectatorSyncs.m_pFirst; pSync != nullptr;
          pSync = pSync->m_pNext) {
         if (pSync->m_startTime != FLT_MAX) {
             return;
         }
     }
-    if (!(GetTimeInState() < pongnet::GetNetworkTuning()->m_maxSpectatorJoinWindow)) {
+    if (!(GetTimeInState() < GetNetworkTuning()->m_maxSpectatorJoinWindow)) {
         SetNextState(kPreServeSync);
     }
 }
@@ -321,7 +321,7 @@ void gmLogicSinglesMatch::stateServeBounce::OnMessage(const pongMessage* message
     } else if (IsOwnBounce(id, hitter) || id == msgBall::kCollideUnknown ||
                id == msgBall::kFallingThroughFloorOfWorld || id == msgBall::kBeyondTableEnd ||
                id == msgBall::kBelowTable) {
-        const uint32_t outcome = pongnet::GetBallPrediction()->Outcome();
+        const uint32_t outcome = GetBallPrediction()->Outcome();
         const bool isMiss = (outcome & gdBallPredictData::kOutcomeKnown) != 0 &&
                             (outcome & gdBallPredictData::kOutcomeFault) != 0;
         if ((id == msgBall::kBeyondTableEnd || id == msgBall::kBelowTable) && !isMiss) {
@@ -385,7 +385,7 @@ void gmLogicSinglesMatch::stateRallyBase::OnUpdate() {
         return;
     }
     const float time = GetTimeInState();
-    const float timeout = pongnet::GetNetworkTuning()->m_ballRollingTimeout;
+    const float timeout = GetNetworkTuning()->m_ballRollingTimeout;
     const bool isOver = time > timeout && time < timeout * 2.0f ? GetClient()->IsHitMissing()
                                                                 : time >= timeout * 2.0f;
     if (isOver) {
@@ -446,16 +446,16 @@ void gmLogicSinglesMatch::stateRallyBase::TryDeclarePoint(const pongMessage* mes
     if (GetClient() == nullptr || !GetClient()->IsHitMissing()) {
         return;
     }
-    const pongnet::NetBallHitManager* const pHits = pongnet::GetBallHitManager();
+    const NetBallHitManager* const pHits = GetBallHitManager();
     const bool isOwner =
         pHits->m_receivedHits.m_count > 0 ? pHits->m_hits.IsLastOf(1) : GetClient()->GetBallOwner().m_isOwner;
     if (!isOwner) {
         const char* const pName = GetMessageName(message->m_id);
-        rage_DebugLog("Ignoring Scoring message %s %s Pending Hit", pName, pongnet::FormatCurrentTime());
+        rage_DebugLog("Ignoring Scoring message %s %s Pending Hit", pName, FormatCurrentTime());
         return;
     }
     const char* const pName = GetMessageName(message->m_id);
-    rage_DebugLog("Going to Scoring because %s %s", pName, pongnet::FormatCurrentTime());
+    rage_DebugLog("Going to Scoring because %s %s", pName, FormatCurrentTime());
 
     const bool isFirstPlayer = GetScore()->m_hitter == 0;
     if (!EndsRally(message, isFirstPlayer)) {

@@ -16,7 +16,7 @@ using namespace pongGuest;
 
 extern const float g_kFloatMinusOne;                         // @ 0x825C5938  -1.0
 
-namespace pongnet { void FormatTime(char* text, float seconds); }        // @ 0x8239BE30
+void FormatTime(char* text, float seconds);        // @ 0x8239BE30
 
 namespace {
 
@@ -32,9 +32,9 @@ pongBallInstance* BallObject() {
  * The time of the match clock as text, for log lines.
  */
 const char* pongNet_GetTimeText(void* self) {
-    pongnet::NetTimedMessageSortedQueue* const clock = static_cast<pongnet::PongNet*>(self)->m_pClocks[pongnet::kMatchClock];
+    NetTimedMessageSortedQueue* const clock = static_cast<PongNet*>(self)->m_pClocks[kMatchClock];
     clock->m_formattedTime = clock->GetTime();
-    pongnet::FormatTime(clock->m_text, clock->m_formattedTime);
+    FormatTime(clock->m_text, clock->m_formattedTime);
     return clock->m_text;
 }
 

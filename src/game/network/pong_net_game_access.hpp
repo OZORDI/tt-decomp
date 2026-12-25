@@ -29,8 +29,6 @@ class Gamer;
 class gdGameData;
 class gmLogic;
 
-namespace pongnet {
-
 class NetBallHitManager;
 
 template <class T>
@@ -162,5 +160,3 @@ const char* FormatClockTime(const netClockTime& time);   // @ 0x8239BF30, static
 inline const char* FormatCurrentTime(ClockIndex index = kMatchClock) {
     return PongNet::Get()->FormatCurrentTime(index);
 }
-
-} // namespace pongnet

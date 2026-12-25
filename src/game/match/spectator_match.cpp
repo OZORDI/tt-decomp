@@ -23,7 +23,7 @@ bool  gmLogicSpectator::s_isLet = false;            // @ 0x82606672
 /** gmLogicSpectator::CreateStates @ 0x8238C230 | size: 0x630 */
 void gmLogicSpectator::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
-    m_pStates = new pongnet::State*[kStateCount];
+    m_pStates = new fsmState*[kStateCount];
     m_pStates[kPreInit] = new statePreInit(this);
     m_pStates[kInit] = new stateInit(this);
     m_pStates[kPreMatch] = new statePreMatch(this);
@@ -47,7 +47,7 @@ void gmLogicSpectator::CreateStates(void* /*argument*/) {
 
 /** gmLogicSpectator::Reset @ 0x8238C860 | size: 0x88 */
 void gmLogicSpectator::Reset() {
-    StateMachine::Reset();
+    fsmMachine::Reset();
     MatchScore* const pScore = GetScore();
     pScore->m_hitter = -1;
     pScore->m_server = -1;
@@ -60,10 +60,10 @@ void gmLogicSpectator::Reset() {
 
 /** gmLogicSpectator::AttachClient @ 0x8238CAF0 | size: 0x90 */
 void gmLogicSpectator::AttachClient() {
-    pongnet::PongNet* const pNet = pongnet::PongNet::Get();
-    const bool isInUse = pNet->m_clientIndex == pongnet::PongNet::kSpectator;
+    PongNet* const pNet = PongNet::Get();
+    const bool isInUse = pNet->m_clientIndex == PongNet::kSpectator;
     m_pClient = static_cast<SpectatorNetworkClient*>(isInUse ? pNet->GetClient()
-                                                             : pNet->SetClient(pongnet::PongNet::kSpectator));
+                                                             : pNet->SetClient(PongNet::kSpectator));
     if (!isInUse || !m_pClient->m_isActive) {
         m_pClient->Start(this, NetworkClient::kSpectator);
     }
@@ -114,7 +114,7 @@ void gmLogicSpectator::Update() {
     if (m_pClient != nullptr) {
         m_pClient->Update();
     }
-    StateMachine::Update();
+    fsmMachine::Update();
 }
 
 /** gmLogicSpectator::OnBeforeUpdate @ 0x8238C0E8 | size: 0xB4 */
@@ -159,8 +159,8 @@ void gmLogicSpectator::Abort() {
 /** Whether this gamer is in a match, according to what the session knows of him. */
 static bool IsLocalGamerInMatch() {
     constexpr int32_t kFirst = 5, kLast = 6;    // of GetGamerStep
-    return pongnet::GetGamerStep(pongnet::GetLocalGamer()) >= kFirst &&
-           pongnet::GetGamerStep(pongnet::GetLocalGamer()) <= kLast;
+    return GetGamerStep(GetLocalGamer()) >= kFirst &&
+           GetGamerStep(GetLocalGamer()) <= kLast;
 }
 
 /** gmLogicSpectator::OnMessage @ 0x8238D660 | size: 0x32C */
@@ -252,7 +252,7 @@ void gmLogicSpectator::CountHit() {
     if (!GetScore()->m_bNoMessages) {
         PostGameMessagef(msgGame::kRallyCount, kSendNow, "i", count);
     }
-    const char* const pTime = pongnet::FormatCurrentTime();
+    const char* const pTime = FormatCurrentTime();
     rage_DebugLog("Spectator Rally Count %d, time %s", GetScore()->m_rallyCount, pTime);
 }
 
@@ -290,8 +290,8 @@ void gmLogicSpectator::ExpireTimer() {
     if (GetScore()->m_isTimeExpired) {
         return;
     }
-    Send(msgGame::kTimeExpired, pongnet::SendNowUnlessLoading());
-    if (!pongnet::IsGameLoading(false)) {
+    Send(msgGame::kTimeExpired, SendNowUnlessLoading());
+    if (!IsGameLoading(false)) {
         Send(msgAudio::kTimerExpired, kSendNow);
     }
     GetScore()->m_isTimeExpired = true;
@@ -436,12 +436,12 @@ void gmLogicSpectator::OnPeerDialogClosed(gmLogicSpectator* logic) {
 
 /** gmLogicSpectator::stateBase::OnEnter @ 0x8238D9A8 | size: 0x70 */
 void gmLogicSpectator::stateBase::OnEnter(int /*previousState*/) {
-    const char* const pTime = pongnet::FormatCurrentTime();
+    const char* const pTime = FormatCurrentTime();
     rage_DebugLog("Entering Spectator state %s, time %s", GetName(), pTime);
 }
 
 /** gmLogicSpectator::stateBase::OnExit @ 0x8238DA18 | size: 0x70 */
 void gmLogicSpectator::stateBase::OnExit(int /*nextState*/) {
-    const char* const pTime = pongnet::FormatCurrentTime();
+    const char* const pTime = FormatCurrentTime();
     rage_DebugLog("Exiting Spectator state %s, time %s", GetName(), pTime);
 }

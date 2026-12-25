@@ -56,7 +56,7 @@ void pongFrontendLive::StartCountdown(float time) {
     m_isCountdownRunning = true;
     pongLiveManager::Gamer* const gamer = GetMenuGamer();
     if (gamer != nullptr && gamer->GetLocalIndex() >= 0 && gamer->m_isShared) {
-        gamer->m_changes |= pongnet::kGamerStatisticsChanged;
+        gamer->m_changes |= kGamerStatisticsChanged;
     }
 }
 
@@ -78,7 +78,7 @@ float pongFrontendLive::GetCountdown() {
     if (!m_isCountdownRunning) {
         return kNoCountdown;
     }
-    const pongnet::PongNet* const net = pongnet::PongNet::Get();
+    const PongNet* const net = PongNet::Get();
     const float now = net->m_pClocks[1]->GetFrameTime();
     if (!(now >= m_countdownStart)) {
         return kNoCountdown;
@@ -96,7 +96,7 @@ float pongFrontendLive::GetCountdown() {
 /** pongFrontendLive::EnterSync @ 0x82301E68 | size: 0xD0 */
 void pongFrontendLive::EnterSync() {
     rage_DebugLog("EnterLobbySync");
-    pongnet::SetGamerStep(GetMenuGamer(), STEP_SYNC);
+    SetGamerStep(GetMenuGamer(), STEP_SYNC);
     g_pLiveManager->CacheGamers();
     EnterLimbo(LOBBY_STARTING);
     GoToPage(PAGE_CONNECTING);
@@ -116,7 +116,7 @@ void pongFrontendLive::UpdateSync() {
     }
     if (AreAllPlayersAt(STEP_SYNC)) {
         rage_DebugLog("EnterLobbyArb");
-        pongnet::SetGamerStep(GetMenuGamer(), STEP_ARBITRATION);
+        SetGamerStep(GetMenuGamer(), STEP_ARBITRATION);
         if (GetCoordinator() != nullptr) {
             GetCoordinator()->StartSession();
         }
@@ -143,7 +143,7 @@ void pongFrontendLive::UpdateArbitration() {
         const bool hasOpponent = opponent != nullptr && opponent->m_sessions[kMatchSession].m_isMember;
         if (hasOpponent && AreAllPlayersAt(STEP_ARBITRATION)) {
             rage_DebugLog("EnterLobbyReady");
-            pongnet::SetGamerStep(GetMenuGamer(), STEP_READY);
+            SetGamerStep(GetMenuGamer(), STEP_READY);
             return;
         }
     }
@@ -210,13 +210,13 @@ void pongFrontendLive::UpdateLobbyState() {
 
 /** pongFrontendLive::UpdateJoining @ 0x823028A8 | size: 0x470 — until the session is open, or cannot be opened */
 void pongFrontendLive::UpdateJoining() {
-    using SessionEntry = pongnet::PongNetGameModeCoordinator::SessionEntry;
+    using SessionEntry = PongNetGameModeCoordinator::SessionEntry;
 
-    const pongnet::PongNetGameModeManager* const modes = GetModes();
-    const bool isProxy = modes->m_mode == pongnet::kProxy;
+    const PongNetGameModeManager* const modes = GetModes();
+    const bool isProxy = modes->m_mode == kProxy;
     const bool isHost = modes->IsHost();
     const bool isWatching = g_pLiveManager->IsLocalGamerWatching();
-    const pongnet::PongNetGameModeCoordinator* const coordinator = modes->m_pCoordinator;
+    const PongNetGameModeCoordinator* const coordinator = modes->m_pCoordinator;
     const int session = isWatching ? kSpectatorSession : kMatchSession;
 
     const bool mustFail = (isHost && g_lobbyCreateFail.IsSet() && HasNetSession(session)) ||
@@ -273,7 +273,7 @@ void pongFrontendLive::UpdateJoining() {
 
 /** pongFrontendLive::UpdateStarting @ 0x82302D18 | size: 0x198 */
 void pongFrontendLive::UpdateStarting() {
-    const int step = pongnet::GetGamerValue(GetMenuGamer(), pongnet::kGamerStep);
+    const int step = GetGamerValue(GetMenuGamer(), kGamerStep);
     switch (step) {
     case STEP_SYNC:
         UpdateSync();

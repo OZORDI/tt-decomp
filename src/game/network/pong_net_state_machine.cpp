@@ -11,29 +11,27 @@
 
 extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-namespace pongnet {
-
 // ─────────────────────────────────────────────────────────────────────────────
-// State, StateMachine
+// fsmState, fsmMachine
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** State::Create @ 0x82222D48 | size: 0x18 */
-void State::Create(StateMachine* machine, void* argument) {
+/** fsmState::Create @ 0x82222D48 | size: 0x18 */
+void fsmState::Create(fsmMachine* machine, void* argument) {
     m_pMachine = machine;
     OnCreate(argument);
 }
 
 /** Frees the array only; Stop() deletes the states. @ 0x822227A8 */
-StateMachine::~StateMachine() {
+fsmMachine::~fsmMachine() {
     delete[] m_pStates;
 }
 
-State* StateMachine::GetCurrentState() const {
+fsmState* fsmMachine::GetCurrentState() const {
     return m_currentState != kNoState ? m_pStates[m_currentState] : nullptr;
 }
 
-/** StateMachine::Start @ 0x82222930 | size: 0x90 */
-void StateMachine::Start(void* argument) {
+/** fsmMachine::Start @ 0x82222930 | size: 0x90 */
+void fsmMachine::Start(void* argument) {
     m_requestedState = kNoState;
     CreateStates(argument);
     for (int i = 0; i < m_stateCount; ++i) {
@@ -42,8 +40,8 @@ void StateMachine::Start(void* argument) {
     Reset();
 }
 
-/** StateMachine::Stop @ 0x822229C0 | size: 0xB4 */
-void StateMachine::Stop() {
+/** fsmMachine::Stop @ 0x822229C0 | size: 0xB4 */
+void fsmMachine::Stop() {
     if (m_stateCount != 0 && m_pStates != nullptr && m_currentState != kNoState) {
         m_pStates[m_currentState]->Exit(kNoState);
     }
@@ -53,8 +51,8 @@ void StateMachine::Stop() {
     DestroyStates();
 }
 
-/** StateMachine::Reset @ 0x82222A78 | size: 0xA4 */
-void StateMachine::Reset() {
+/** fsmMachine::Reset @ 0x82222A78 | size: 0xA4 */
+void fsmMachine::Reset() {
     m_requestedState = kNoState;
     onReset();
     for (int i = 0; i < m_stateCount; ++i) {
@@ -66,31 +64,31 @@ void StateMachine::Reset() {
     }
 }
 
-/** StateMachine::Update @ 0x82222B20 | size: 0x80 */
-void StateMachine::Update() {
+/** fsmMachine::Update @ 0x82222B20 | size: 0x80 */
+void fsmMachine::Update() {
     ApplyTransition();
     OnBeforeUpdate();
     m_pStates[m_currentState]->Update();
     OnAfterUpdate();
 }
 
-/** StateMachine::CanEnter @ 0x82222BA0 | size: 0x50 */
-bool StateMachine::CanEnter(int state) {
+/** fsmMachine::CanEnter @ 0x82222BA0 | size: 0x50 */
+bool fsmMachine::CanEnter(int state) {
     return state > kNoState && onIsStateChangeOK(state);
 }
 
-/** StateMachine::IsValidState @ 0x82222BF0 | size: 0x28 */
-bool StateMachine::IsValidState(int state) const {
+/** fsmMachine::IsValidState @ 0x82222BF0 | size: 0x28 */
+bool fsmMachine::IsValidState(int state) const {
     return state > kNoState && state < m_stateCount;
 }
 
 /**
- * StateMachine::ApplyTransition @ 0x82222C18 | size: 0xAC
+ * fsmMachine::ApplyTransition @ 0x82222C18 | size: 0xAC
  *
  * A state may ask for the next one while it is entered; at most 20 transitions
  * are made in one call.
  */
-void StateMachine::ApplyTransition() {
+void fsmMachine::ApplyTransition() {
     constexpr int kMaxTransitions = 20;
     for (int i = 0; i < kMaxTransitions && m_requestedState != kNoState; ++i) {
         OnTransition();
@@ -102,8 +100,8 @@ void StateMachine::ApplyTransition() {
     }
 }
 
-/** StateMachine::DestroyStates @ 0x82222CC8 | size: 0x80 */
-void StateMachine::DestroyStates() {
+/** fsmMachine::DestroyStates @ 0x82222CC8 | size: 0x80 */
+void fsmMachine::DestroyStates() {
     if (m_pStates == nullptr) {
         return;
     }
@@ -114,13 +112,13 @@ void StateMachine::DestroyStates() {
     m_pStates = nullptr;
 }
 
-/** StateMachine::GetStateName @ 0x822228B8 | size: 0x78 */
-const char* StateMachine::GetStateName(int state) const {
+/** fsmMachine::GetStateName @ 0x822228B8 | size: 0x78 */
+const char* fsmMachine::GetStateName(int state) const {
     return IsValidState(state) ? m_pStates[state]->GetName() : "UNKNOWN";
 }
 
-/** StateMachine::SetNextState @ 0x82222800 | size: 0xB8 */
-void StateMachine::SetNextState(int state) {
+/** fsmMachine::SetNextState @ 0x82222800 | size: 0xB8 */
+void fsmMachine::SetNextState(int state) {
     if (m_requestedState != kNoState) {
         rage_DebugLog("Attempting to set next machine state to %s (%d) when it is already %s (%d)",
                       GetStateName(state), state, GetStateName(m_requestedState), m_requestedState);
@@ -133,8 +131,6 @@ void StateMachine::SetNextState(int state) {
     }
 }
 
-} // namespace pongnet
-
 // ─────────────────────────────────────────────────────────────────────────────
 // NetDataQuery
 // ─────────────────────────────────────────────────────────────────────────────
@@ -143,7 +139,7 @@ namespace {
 
 /** State that knows its machine by its real type (+0x08). */
 template <class Machine>
-class OwnedState : public pongnet::State {
+class OwnedState : public fsmState {
 public:
     explicit OwnedState(Machine* owner) : m_pOwner(owner) {}
 
@@ -198,7 +194,7 @@ public:
 
 /** @ 0x823D1968 | size: 0x60 */
 void QueryStateRequestData::OnEnter(int /*previousState*/) {
-    PostGameMessagef(msgNet::kRequestData, pongnet::kEventSendNow, "i", static_cast<int32_t>(m_pOwner->m_block.m_tag));
+    PostGameMessagef(msgNet::kRequestData, kEventSendNow, "i", static_cast<int32_t>(m_pOwner->m_block.m_tag));
     m_pOwner->m_wasRequested = true;
     m_pOwner->SetNextState(NetDataQuery::kReceiveData);
 }
@@ -229,7 +225,7 @@ NetDataQuery::NetDataQuery() = default;
 /** NetDataQuery::CreateStates @ 0x823D1628 | size: 0x19C */
 void NetDataQuery::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
-    m_pStates = new pongnet::State*[kStateCount];
+    m_pStates = new fsmState*[kStateCount];
     m_pStates[kInit] = new QueryStateInit(this);
     m_pStates[kRequestData] = new QueryStateRequestData(this);
     m_pStates[kReceiveData] = new QueryStateReceiveData(this);
@@ -281,12 +277,12 @@ using SyncState = OwnedState<NetStateSync>;
 
 /** Byte +0x14F of the match settings: a synchronization is running. */
 bool& IsSyncRunning() {
-    return pongnet::GetMatchSettings()->m_bSyncRunning;
+    return GetMatchSettings()->m_bSyncRunning;
 }
 
 /** Byte +0x14D of the match settings, set on the machine that hosts the match. */
 bool IsHost() {
-    return pongnet::GetMatchSettings()->m_bHost != 0;
+    return GetMatchSettings()->m_bHost != 0;
 }
 
 /** NetStateSync::stateInit — vtable @ 0x82071404 */
@@ -363,7 +359,7 @@ public:
     using SyncState::SyncState;
     void OnUpdate() override;                                 // @ 0x823D22E0
     void OnEnter(int /*previousState*/) override {            // @ 0x823D2298
-        m_startTime = pongnet::GetClock()->GetTime();
+        m_startTime = GetClock()->GetTime();
     }
     const char* GetName() const override { return "WaitTime"; }   // @ 0x823D2390
     bool CanTransitionTo(int /*nextState*/) const override { return true; }   // @ 0x8210CBD0
@@ -382,7 +378,7 @@ void SendWhenStateReached(NetStateSync* sync) {
 
 /** @ 0x823D1F90 | size: 0x78 */
 void SyncStateWaitForSyncState::OnEnter(int /*previousState*/) {
-    pongnet::PostEvent(msgNet::kWaitForSyncState, pongnet::kEventSendNow);
+    PostEvent(msgNet::kWaitForSyncState, kEventSendNow);
     IsSyncRunning() = true;
     SendWhenStateReached(m_pOwner);
 }
@@ -396,7 +392,7 @@ void SyncStateWaitForSyncState::OnUpdate() {
 void SendSync(NetStateSync* sync, int event) {
     int32_t connection = 0;     // not set in the original if there is no callback
     sync->m_getConnection.Invoke(&connection);
-    PostGameMessagef(event, pongnet::kEventSendNow, "iif", connection, sync->m_syncState,
+    PostGameMessagef(event, kEventSendNow, "iif", connection, sync->m_syncState,
                      static_cast<double>(sync->GetWaitTime()));
 }
 
@@ -431,10 +427,10 @@ void SyncStateReceiveSyncronization::OnUpdate() {
 
 /** @ 0x823D22E0 | size: 0xB0 */
 void SyncStateWaitTime::OnUpdate() {
-    const float elapsed = pongnet::GetClock()->GetTime() - m_startTime;
+    const float elapsed = GetClock()->GetTime() - m_startTime;
     if (elapsed >= m_pOwner->GetWaitTime()) {
         m_pOwner->Reset();
-        pongnet::PostEvent(msgNet::kStateSynced, pongnet::kEventToEveryone);
+        PostEvent(msgNet::kStateSynced, kEventToEveryone);
         IsSyncRunning() = false;
     }
 }
@@ -444,7 +440,7 @@ void SyncStateWaitTime::OnUpdate() {
 /** NetStateSync::CreateStates @ 0x823D1AD8 | size: 0x294 */
 void NetStateSync::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
-    m_pStates = new pongnet::State*[kStateCount];
+    m_pStates = new fsmState*[kStateCount];
     m_pStates[kInit] = new SyncStateInit(this);
     m_pStates[kWaitForSyncState] = new SyncStateWaitForSyncState(this);
     m_pStates[kEnterState] = new SyncStateEnterState(this);
@@ -473,8 +469,8 @@ bool NetStateSync::StartSync(const netCallback& getCurrentState, const netCallba
     if (m_currentState == kWaitTime) {
         rage_DebugLog("StartBeforeSyncState %s, killing wait time", stateName);
         Reset();
-        pongnet::PostEvent(msgNet::kStateSynced, pongnet::kEventToEveryone);
-        pongnet::GetMatchSettings()->m_bSyncRunning = false;
+        PostEvent(msgNet::kStateSynced, kEventToEveryone);
+        GetMatchSettings()->m_bSyncRunning = false;
     } else if (m_syncMode == 0) {
         rage_DebugLog("StartBeforeSyncState %s", stateName);
         Reset();

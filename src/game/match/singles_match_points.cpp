@@ -117,7 +117,7 @@ void gmLogicSinglesMatch::statePointScoringNet::ResolveScore() {
         rage_DebugLog("our scoring player %d peer scoringPlayer %d", pScore->m_pointWinner, m_peer.m_pointWinner);
         if (pScore->m_pointWinner != m_peer.m_pointWinner && GetClient() != nullptr && m_peer.m_isOwner != 0) {
             // The machine that got the ball last is right.
-            const pongnet::NetBallOwner& own = GetClient()->GetBallOwner();
+            const NetBallOwner& own = GetClient()->GetBallOwner();
             const bool isPeerRight =
                 !own.m_isOwner || own.m_ownerSince < m_peer.m_ownerSince ||
                 (own.m_ownerSince == m_peer.m_ownerSince && GetClient()->m_state != SinglesNetworkClient::kHost);
@@ -188,7 +188,7 @@ void gmLogicSinglesMatch::statePostPoint::OnEnter(int /*previousState*/) {
     if (pClient == nullptr) {
         m_isDecided = true;
     } else {
-        pongnet::GetMainClock()->m_peer.Reset();
+        GetMainClock()->m_peer.Reset();
         m_isDecided = false;
         if ((GetScore()->m_server == 0 && g_isLet) || GetScore()->m_pointWinner == 0) {
             // This machine decides for both.

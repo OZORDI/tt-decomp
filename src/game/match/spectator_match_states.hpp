@@ -25,7 +25,7 @@ protected:
     /** Whether a message of this class waits for its time. */
     template <class Message>
     bool IsPending() const {
-        return pongnet::FindPending<Message>(GetClient()->m_queue) != nullptr;
+        return FindPending<Message>(GetClient()->m_queue) != nullptr;
     }
     /** The next point can begin, so what is shown after a point has to end. */
     bool IsNextServePending() const;

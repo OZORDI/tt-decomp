@@ -57,7 +57,7 @@ gmLogicSinglesMatch::gmLogicSinglesMatch() {
 /** gmLogicSinglesMatch::CreateStates @ 0x82104778 | size: 0xC68 */
 void gmLogicSinglesMatch::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
-    m_pStates = new pongnet::State*[kStateCount];
+    m_pStates = new fsmState*[kStateCount];
     m_pStates[kInit] = new stateInit(this);
     m_pStates[kPreMatchSync] = new statePreMatchSync(this);
     m_pStates[kPreMatch] = new statePreMatch(this);
@@ -108,12 +108,12 @@ void gmLogicSinglesMatch::Release() {
 
 /** gmLogicSinglesMatch::AttachClient @ 0x82105CA0 | size: 0x94 */
 void gmLogicSinglesMatch::AttachClient() {
-    pongnet::PongNet* const pNet = pongnet::PongNet::Get();
-    if (pNet->m_clientIndex == pongnet::PongNet::kSingles && m_pClient != nullptr) {
+    PongNet* const pNet = PongNet::Get();
+    if (pNet->m_clientIndex == PongNet::kSingles && m_pClient != nullptr) {
         m_pClient = static_cast<SinglesNetworkClient*>(pNet->GetClient());
         return;
     }
-    m_pClient = static_cast<SinglesNetworkClient*>(pNet->SetClient(pongnet::PongNet::kSingles));
+    m_pClient = static_cast<SinglesNetworkClient*>(pNet->SetClient(PongNet::kSingles));
     m_pClient->Start(this, g_pGameData->m_bHost ? NetworkClient::kHost : NetworkClient::kClient);
 }
 
@@ -121,7 +121,7 @@ void gmLogicSinglesMatch::AttachClient() {
 void gmLogicSinglesMatch::SendMatchDataIfPossible() {
     if (m_currentState == kPreServeSpectatorSync) {
         const float time = static_cast<stateBase*>(m_pStates[kPreServeSpectatorSync])->GetTimeInState();
-        if (time >= pongnet::GetNetworkTuning()->m_maxSpectatorJoinWindow) {
+        if (time >= GetNetworkTuning()->m_maxSpectatorJoinWindow) {
             return;
         }
     } else if (m_currentState != kPrePreServe) {
@@ -207,7 +207,7 @@ void gmLogicSinglesMatch::OnBeforeUpdate() {
         if (!timer.m_isEnabled && !GetScore()->m_isTimeExpired) {
             bool isStarted = !g_pGameData->IsInOnlineSession();
             if (!isStarted) {
-                pongnet::NetTimedMessageSortedQueue* const pClock = pongnet::PongNet::Get()->m_pClocks[0];
+                NetTimedMessageSortedQueue* const pClock = PongNet::Get()->m_pClocks[0];
                 if (pClock->GetTime() >= kOnlineTimerStart) {
                     isStarted = true;
                     StartMatchTimer(g_pGameData->m_timeLimit - (pClock->GetTime() - kOnlineTimerStart));
@@ -505,7 +505,7 @@ void gmLogicSinglesMatch::CountHit() {
     if (!GetScore()->m_bNoMessages) {
         PostGameMessagef(msgGame::kRallyCount, kSendNow, "i", count);
     }
-    rage_DebugLog("Rally Count %d, time %s", GetScore()->m_rallyCount, pongnet::FormatCurrentTime());
+    rage_DebugLog("Rally Count %d, time %s", GetScore()->m_rallyCount, FormatCurrentTime());
 }
 
 /** Lets the computer play better or worse after the point. */
@@ -594,8 +594,8 @@ void gmLogicSinglesMatch::DecideEmote() {
 /** gmLogicSinglesMatch::stateBase::OnEnter @ 0x82106A60 | size: 0xB8 */
 void gmLogicSinglesMatch::stateBase::OnEnter(int /*previousState*/) {
     if (GetClient() != nullptr) {
-        m_enterTime = pongnet::GetFrameTime();
-        const char* const pTime = pongnet::FormatCurrentTime();
+        m_enterTime = GetFrameTime();
+        const char* const pTime = FormatCurrentTime();
         rage_DebugLog("Entering state %s, time %s", GetName(), pTime);
     }
 }
@@ -604,7 +604,7 @@ void gmLogicSinglesMatch::stateBase::OnEnter(int /*previousState*/) {
 void gmLogicSinglesMatch::stateBase::OnExit(int /*nextState*/) {
     m_enterTime = -1.0f;
     if (GetClient() != nullptr) {
-        const char* const pTime = pongnet::FormatCurrentTime();
+        const char* const pTime = FormatCurrentTime();
         rage_DebugLog("Exiting Singles state %s, time %s", GetName(), pTime);
     }
 }
@@ -612,7 +612,7 @@ void gmLogicSinglesMatch::stateBase::OnExit(int /*nextState*/) {
 /** gmLogicSinglesMatch::stateBase::SetNextState @ 0x82106BB8 | size: 0xF8 */
 void gmLogicSinglesMatch::stateBase::SetNextState(int state) {
     const int32_t requested = m_pMachine->m_requestedState;
-    if (requested == pongnet::StateMachine::kNoState) {
+    if (requested == fsmMachine::kNoState) {
         rage_DebugLog("Setting next state %s", m_pMachine->GetStateName(state));
     } else if (state != kPointScoringSync) {
         const char* const pName = m_pMachine->GetStateName(state);

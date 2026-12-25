@@ -44,7 +44,7 @@ public:
     /** Tells who made the point or the fault, as far as the state knows. */
     virtual void AnnouncePoint() {}                 // [19]
     /** Of the match clock; 0 without a network. @ 0x82106CB0 */
-    float GetTimeInState() const { return GetClient() != nullptr ? pongnet::GetFrameTime() - m_enterTime : 0.0f; }
+    float GetTimeInState() const { return GetClient() != nullptr ? GetFrameTime() - m_enterTime : 0.0f; }
 
 protected:
     SinglesNetworkClient* GetClient() const { return m_pLogic->m_pClient; }

@@ -147,8 +147,8 @@ void pongShell::OnBeforeUpdate() {
     }
     rage::g_audNumListeners = 0;
 
-    pongnet::PongNet::Get()->UpdateClocks();
-    pongnet::PongNet::Get()->Update();
+    PongNet::Get()->UpdateClocks();
+    PongNet::Get()->Update();
     g_pCutScenePlayer->Update();
     g_pMemcardControl->Update();
     g_pSaveFile->Update();
@@ -355,8 +355,8 @@ void pongShell::NextFrame() {
         g_pMotionBlur->m_bDrawsBall = g_activeBallNodePtr->IsVisible();
     }
 
-    if (pongnet::PongNet* const net = pongnet::PongNet::Get(); net != nullptr && g_pGameData->IsOnlineMatch()) {
-        pongnet::NetPeerTiming& timing = net->m_pMainClock->m_peer;
+    if (PongNet* const net = PongNet::Get(); net != nullptr && g_pGameData->IsOnlineMatch()) {
+        NetPeerTiming& timing = net->m_pMainClock->m_peer;
         if (timing.m_isEnabled) {
             timing.DropFrame();
         }

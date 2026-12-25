@@ -58,7 +58,7 @@ sysParam g_showPhysicsStats("stats");       // @ 0x825D177C
 
 namespace {
 
-enum { kSendNow = 0x40, kTargetNetwork = 0x80 };     // see pongnet::EventTarget
+enum { kSendNow = 0x40, kTargetNetwork = 0x80 };     // see EventTarget
 
 const char kIntArgument[] = "i";
 
@@ -375,8 +375,8 @@ void pongGameContext::AskToJoin() {
                                         g_pInputDataMgr->m_activeIndex);
     if (g_pGameData->IsInOnlineSession()) {
         request.m_pausesGame = false;
-        pongnet::PongNetGameModeCoordinator* const coordinator =
-            pongnet::PongNet::Get()->m_pGameModes->m_pCoordinator;
+        PongNetGameModeCoordinator* const coordinator =
+            PongNet::Get()->m_pGameModes->m_pCoordinator;
         if (g_pLiveManager->IsLocalGamerWatching()) {
             request.m_dialogId = DIALOG_JOIN_LEAVES_SPECTATING;
         } else if (coordinator != nullptr && coordinator->IsFinished()) {

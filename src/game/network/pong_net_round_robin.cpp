@@ -32,8 +32,6 @@ extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 using rage::netBitBuffer;
 
-namespace pongnet {
-
 namespace {
 
 constexpr int kMatchSession = 0;
@@ -793,5 +791,3 @@ void PongNetRoundRobinCoordinator::WriteRelativeScoreOf(int player) {
     } while (writer.IsPending());
     rage_DebugLog("Finished writing relative score...");
 }
-
-} // namespace pongnet

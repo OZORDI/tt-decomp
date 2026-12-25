@@ -29,9 +29,6 @@
 #include "rage/sys_param.hpp"
 #include "rage/math/refined_estimate.hpp"
 
-using pongnet::State;
-using pongnet::StateMachine;
-
 void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)  sends its matrices to the device
 void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
@@ -204,7 +201,7 @@ void pongCameraMgr::Reset() {
     }
 
     GetActiveCamera()->m_pMatrix = &m_pView->m_pCamera->m_matrix;
-    static_cast<camShotMgr*>(g_pCamShotMgr)->StateMachine::Reset();
+    static_cast<camShotMgr*>(g_pCamShotMgr)->fsmMachine::Reset();
 }
 
 /** pongCameraMgr::Update @ 0x82166118 | size: 0x168 */
@@ -549,13 +546,13 @@ const char* camShot::GetShotName() const {
 /** camShotMgr::Update @ 0x82165458 | size: 0xC */
 void camShotMgr::Update() {
     m_lastState = m_currentState;
-    StateMachine::Update();
+    fsmMachine::Update();
 }
 
 /** camShotMgr::CreateStates @ 0x82165468 | size: 0xF0 */
 void camShotMgr::CreateStates(void* /*argument*/) {
     m_stateCount = GetShotData()->m_shots.m_count + 1;
-    m_pStates = new State*[m_stateCount];
+    m_pStates = new fsmState*[m_stateCount];
     for (int i = 0; i < m_stateCount; ++i) {
         m_pStates[i] = new camShot;
     }
