@@ -99,7 +99,8 @@ void pongMovieMgr::Load() {
     }
     rage_DebugLog("Loading movie data...");
     XmlTree tree;
-    tree.AddNodeType<gdMovieData>("Movie");  // creator @ 0x82305A88
+    const gdMovieData movie;
+    tree.AddNodeType(movie);    // creator @ 0x82305A88
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/movies");
     tree.Load(kMovieFile, 0, 1);
     --g_assetManager.m_folderDepth;

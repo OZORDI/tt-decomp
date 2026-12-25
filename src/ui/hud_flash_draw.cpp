@@ -16,10 +16,10 @@
 #include "../graphics/grc_texture.hpp"
 #include "../graphics/grc_tiling.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cameraViewport
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 
 bool g_bFlashDrawHasSemaphore = false;          // @ 0x8260660C  g_bNetworkDebugFlag is the one of the game thread
 
@@ -49,8 +49,7 @@ void SetFullScreenViewport() {
     camera->UpdateScreenMatrix();
     camera->SetWindow(0, 0, camera->m_width, camera->m_height);
 
-    const rage::cmMatrix34& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 }
 
 void SetPlayerAlpha(float first, float second) {

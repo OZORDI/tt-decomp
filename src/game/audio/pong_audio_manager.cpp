@@ -344,7 +344,7 @@ void pongAudioManager::Update() {
     if (!g_optionNoDynFx.IsSet()) {
         pEffectManager->Update();
     }
-    const int32_t masteringOption = static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_masteringOption;
+    const int32_t masteringOption = g_pOptionsData->m_values.m_speakers;
     if (masteringOption != pEffectManager->m_masteringOption) {
         pEffectManager->m_masteringOption = masteringOption;
         pEffectManager->SetMasteringEffect();

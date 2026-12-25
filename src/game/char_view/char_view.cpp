@@ -183,8 +183,11 @@ void pongCharViewContext::Load() {
     m_pHud->hudFlashBase::Load(g_charViewScreenVersion + 50);
     rage_DebugLog("Character viewer menu loaded.");
 
-    m_settingsTree.AddNodeType("Settings", CreateSettings);
-    m_settingsTree.AddNodeType("CharSettings", CreateCharSettings);
+    // The two objects only supply the names of their elements.
+    const charViewData settings;
+    m_settingsTree.AddNodeType(settings.GetTypeName(), CreateSettings);
+    const charViewCharData charSettings;
+    m_settingsTree.AddNodeType(charSettings.GetTypeName(), CreateCharSettings);
 
     rage_DebugLog("Loading character viewer settings...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/charviewer");

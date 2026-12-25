@@ -16,7 +16,7 @@ using namespace pongGuest;
 
 uint8_t g_moverStopsAtAreaEdge = 0;  // @ 0x82606326
 
-extern float ph_GetCapsuleRadius(void* object);                 // @ 0x820CB598  here the share of the steering, 0 to 1
+extern float pongMover_GetTargetShare(const pongMover* mover);  // @ 0x820CB598
 extern float pongMover_GetMaxSpeed(const pongMover* mover);     // @ 0x820CB4D0
 
 namespace {
@@ -39,7 +39,7 @@ constexpr float   kStandingResetTime         = 25.0f;  // @ 0x825C9D64  seconds
 void pongMover_UpdateVelocity(void* moverPtr) {
     pongMover* const mover = static_cast<pongMover*>(moverPtr);
     const vec3 position = reinterpret_cast<const vec3&>(mover->m_creature->m_instance->m_matrix.row[3]);
-    FieldAt<vec3>(mover, 0x60) = position;
+    reinterpret_cast<vec3&>(mover->m_previousPosition) = position;
 
     if (mover->m_flags & kFlagHoldsTarget) {
         float& timeLeft = mover->m_timeLeft;
@@ -50,14 +50,14 @@ void pongMover_UpdateVelocity(void* moverPtr) {
 
     const float stickX = mover->m_stickX;
     const float stickZ = mover->m_stickZ;
-    const float stickShare = 1.0f - ph_GetCapsuleRadius(mover);
+    const float stickShare = 1.0f - pongMover_GetTargetShare(mover);
     const float limit = mover->m_topSpeed;
     const float speed = ClampToRange(pongMover_GetMaxSpeed(mover), -limit, limit);
     float x = stickX * speed * stickShare + 0.0f;
     float z = stickZ * speed * stickShare + 0.0f;
 
     const bool usesCallback = (mover->m_flags & kFlagUsesCallback) != 0;
-    const float targetShare = ph_GetCapsuleRadius(mover);
+    const float targetShare = pongMover_GetTargetShare(mover);
     alignas(16) vec3 result;
     const vec3* const toTarget = usesCallback ? pongMover_GetDirectTargetVelocity(&result, mover)
                                               : pongMover_GetTargetVelocity(&result, mover);
@@ -79,10 +79,9 @@ void pongMover_UpdateVelocity(void* moverPtr) {
 
     if (mover->m_isStickIgnored && mover->m_inputX == 0.0f && mover->m_inputZ == 0.0f && mover->m_velocityX == 0.0f
         && mover->m_velocityZ == 0.0f) {
-        float& standingTime = FieldAt<float>(mover, 0x80);
-        standingTime += g_cm_frameTime;
-        if (standingTime > kStandingResetTime) {
-            standingTime = 0.0f;
+        mover->m_stickIgnoredTime += g_cm_frameTime;
+        if (mover->m_stickIgnoredTime > kStandingResetTime) {
+            mover->m_stickIgnoredTime = 0.0f;
             mover->m_isStickIgnored = 0;
         }
     }

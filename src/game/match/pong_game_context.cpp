@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "match_score.hpp"
+#include "match_timing.hpp"
 #include "pong_ladder.hpp"
 #include "pong_message_ids.hpp"
 #include "game/audio/pong_audio_manager.hpp"
@@ -44,7 +45,6 @@
 #include "ui/hud_training.hpp"
 
 extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
-extern void* g_pongMatchTiming;             // @ 0x8271A2E8  the time is at +0x30
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
@@ -94,11 +94,6 @@ bool IsMatchState() {
     return g_pShell->m_bClearStencil || g_pShell->m_currentState == GAME_STATE_LOADING;
 }
 
-template <typename T>
-T& FieldAt(void* object, int offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
-}
-
 ActiveCamera* GetActiveCamera() {
     return static_cast<ActiveCamera*>(g_pActiveCamera);
 }
@@ -124,7 +119,7 @@ void RecordBall(gdReplayMgr* replay) {
     }
 
     alignas(16) replayBallSample point;
-    point.m_time = FieldAt<float>(g_pongMatchTiming, 0x30);
+    point.m_time = g_pongMatchTiming->m_time;
     point.m_simulationTime = 0.0f;
     if (collider != nullptr) {
         std::memcpy(&point.m_position, &collider->m_matrix.row[3], sizeof(point.m_position));

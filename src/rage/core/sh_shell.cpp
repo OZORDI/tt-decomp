@@ -197,10 +197,7 @@ void shShell::Stop() {
     } else {
         grcDevice_shutdown();
     }
-    if (g_parManager != nullptr) {
-        g_parManager->Shutdown();
-        delete g_parManager;
-    }
+    delete g_parManager;
     g_parManager = nullptr;
     for (auto* map = static_cast<atListedStringMap*>(g_threadpool_head); map != nullptr; map = map->m_pNext) {
         map->Clear();

@@ -222,29 +222,41 @@ int PacketStream_CancelPackets(void* stream, GuestAddress* ppInput, GuestAddress
     return 0;
 }
 
+/**
+ * State of the ADPCM coder. The initial value has the numbers of G.726: 32 in all delayed
+ * samples and differences, 544 as scale factor.
+ */
+typedef struct VoiceAdpcmState {
+    uint8_t m_bytes[0x36];
+} VoiceAdpcmState;
+
 typedef struct VoiceMixer {
-    uint32_t     m_unk00;           /* +0x00 */
+    GuestAddress m_pEngine;         /* +0x00  VoiceEngine */
     GuestAddress m_pTalker;         /* +0x04  VoiceTalker */
     GuestAddress m_pData;           /* +0x08  memory of all packets */
     uint32_t     m_packetCount;     /* +0x0C */
     uint32_t     m_startTick;       /* +0x10  milliseconds */
-    uint8_t      m_unk14[0x3C];
-    GuestAddress m_pStreams[4];     /* +0x50  PacketStream; room for 4 at most */
+    uint8_t      m_unk14[4];
+    VoiceAdpcmState m_encoderState; /* +0x18  starts again with each new m_talkNumber */
+    uint8_t      m_pad4E[2];
+    GuestAddress m_pStreams[2];     /* +0x50  PacketStream */
+    GuestAddress m_pStreamNodes[2]; /* +0x58  PacketNode, m_packetCount for each stream */
     GuestAddress m_pNodes;          /* +0x60 */
     PacketList   m_streamLists[2];  /* +0x64  one for each stream */
     PacketList   m_list;            /* +0x74 */
-    uint8_t      m_unk7C[8];
+    GuestAddress m_pStreamPackets[2]; /* +0x7C  0x18 bytes each, one for each of those nodes */
     GuestAddress m_pPackets;        /* +0x84  MixerPacket, one for each node */
     uint32_t     m_streamCount;     /* +0x88 */
-    uint8_t      m_unk8C;           /* +0x8C */
-    uint32_t     m_unk90;           /* +0x90 */
-    uint32_t     m_unk94;           /* +0x94 */
-    uint32_t     m_unk98;           /* +0x98 */
-    uint32_t     m_unk9C;           /* +0x9C */
+    /* What 0x82574498 finds out about each block of samples. */
+    uint8_t      m_talkNumber;      /* +0x8C  one more each time the user begins to talk, and after 30 s of it */
+    uint32_t     m_isTalking;       /* +0x90  IXHVEngine::IsLocalTalking returns it */
+    uint32_t     m_talkThreshold;   /* +0x94  average amplitude above which it is speech: 600, while he talks 300 */
+    uint32_t     m_talkHoldTime;    /* +0x98  ms that a pause may still last, 500 after each word */
+    uint32_t     m_talkTime;        /* +0x9C  ms */
 } VoiceMixer;
 _Static_assert(offsetof(VoiceMixer, m_pStreams) == 0x50, "streams offset");
 _Static_assert(offsetof(VoiceMixer, m_pPackets) == 0x84, "packets offset");
-_Static_assert(offsetof(VoiceMixer, m_unk9C) == 0x9C, "mixer layout");
+_Static_assert(offsetof(VoiceMixer, m_talkTime) == 0x9C, "mixer layout");
 _Static_assert(offsetof(VoiceMixer, m_streamCount) == 0x88, "stream count offset");
 
 /**
@@ -330,24 +342,45 @@ enum { kNoUser = 4 };
 /* How a worker shares a talker with the thread that resets it. */
 enum TalkerState { kIdle = 0, kActive = 1, kInUse = 2, kStopping = 3 };
 
+/** Settings of a user, from his profile and his privileges (0x8256FC50). */
+enum VoiceSettings {
+    kVoiceMuted          = 1 << 0,
+    kVoiceThroughSpeakers = 1 << 1,
+    kVoiceThroughHeadset = 1 << 2,
+    kVoiceVolumeShift    = 8,                  /* 0 to 100 */
+    kVoiceFriendsOnly    = 1 << 16,
+    kVoiceEveryone       = 2 << 16,
+    kVoiceAllowedMask    = 0x000F0000,         /* 0: he may not talk to anybody */
+    kVoiceDefaultSettings = kVoiceEveryone | 100 << kVoiceVolumeShift | kVoiceThroughHeadset,
+};
+
 typedef struct VoiceTalker {
     uint32_t     m_userIndex;       /* +0x00  kNoUser when free */
     GuestAddress m_pMixer;          /* +0x04  VoiceMixer */
     uint32_t     m_voice;           /* +0x08  XVOICE_HANDLE */
-    GuestAddress m_pEffects[5];     /* +0x0C  objects; the true limit is not known */
+    GuestAddress m_pEffects[5];     /* +0x0C  objects; the constructor makes 2 at most */
     uint32_t     m_effectCount;     /* +0x20 */
-    uint8_t      m_unk24[0x24];
+    GuestAddress m_pStreams[2];     /* +0x24  PacketStream */
+    uint32_t     m_streamCount;     /* +0x2C */
+    GuestAddress m_pPacketPool;     /* +0x30  memory of the 5 packets of m_freePackets */
+    PacketList   m_freePackets;     /* +0x34 */
+    uint8_t      m_unk3C[0x0C];
     _Atomic uint32_t m_state;       /* +0x48  TalkerState */
     uint8_t      m_unk4C[8];
-    uint8_t      m_unk54[0x36];     /* +0x54 */
-    uint8_t      m_unk8A[2];
+    VoiceAdpcmState m_decoderState; /* +0x54 */
+    uint8_t      m_pad8A[2];
     uint32_t     m_unk8C;           /* +0x8C  given to each packet of the mixer */
-    uint8_t      m_unk90[4];
-    uint8_t      m_overlapped[0x30];/* +0x94  request in progress; size not known */
-    uint32_t     m_unkC4;           /* +0xC4 */
+    GuestAddress m_pEngine;         /* +0x90  VoiceEngine */
+    uint8_t      m_overlapped[0x1C];/* +0x94  request for the settings */
+    GuestAddress m_pProfileSettings;     /* +0xB0  its result: voice muted, through speakers, volume */
+    uint32_t     m_profileSettingsSize;  /* +0xB4 */
+    float        m_volume;          /* +0xB8  0 to 1 */
+    uint32_t     m_isReadingSettings;    /* +0xBC */
+    uint32_t     m_isHeadsetPresent;     /* +0xC0  IXHVEngine::IsHeadsetPresent returns it */
+    uint32_t     m_voiceSettings;   /* +0xC4  VoiceSettings */
 } VoiceTalker;
 _Static_assert(offsetof(VoiceTalker, m_overlapped) == 0x94, "request offset");
-_Static_assert(offsetof(VoiceTalker, m_unkC4) == 0xC4, "talker layout");
+_Static_assert(offsetof(VoiceTalker, m_voiceSettings) == 0xC4, "talker layout");
 
 /** VoiceTalker_Stop @ 0x82570258 (was xam_0258) | size: 0x118 - stops a talker and frees it. */
 void VoiceTalker_Stop(void* talker)
@@ -478,7 +511,7 @@ void VoiceMixer_SubmitPacket(void* mixer, void* packetNode)
     packet->m_unk14 = talker->m_unk8C;
 
     int32_t result = (int32_t)0x80004005u;
-    if (talker->m_voice != 0 && (talker->m_unkC4 & 0x000F0000u) != 0) {
+    if (talker->m_voice != 0 && (talker->m_voiceSettings & kVoiceAllowedMask) != 0) {
         result = XamVoiceSubmitPacket((XVOICE_HANDLE)(uintptr_t)talker->m_voice, 1, packet);
     }
     if (talker->m_voice == 0 || result < 0) {
@@ -500,20 +533,20 @@ int32_t VoiceMixer_Start(void* mixer)
     for (uint32_t i = 0; i < count; ++i) {
         VoiceMixer_SubmitPacket(self, (PacketNode*)GuestPtr(self->m_pNodes) + i);
     }
-    self->m_unk8C = 0;
-    self->m_unk90 = 0;
-    self->m_unk98 = 0;
-    self->m_unk9C = 0;
-    self->m_unk94 = 600;
+    self->m_talkNumber = 0;
+    self->m_isTalking = 0;
+    self->m_talkHoldTime = 0;
+    self->m_talkTime = 0;
+    self->m_talkThreshold = 600;
     self->m_startTick = GetTickCount();
     return 0;
 }
 
-/* @ 0x82022BC4. Initial value of the talker's m_unk54; the meaning is not known. */
-static const uint8_t kUnk82022BC4[0x36] = {
+/** @ 0x82022BC4 */
+static const VoiceAdpcmState kInitialAdpcmState = {{
     [27] = 0x20, [29] = 0x20, [31] = 0x20, [33] = 0x20, [35] = 0x20, [37] = 0x20,
     [43] = 0x20, [45] = 0x20, [50] = 0x02, [51] = 0x20, [52] = 0x02, [53] = 0x20,
-};
+}};
 
 /** VoiceTalker_Start @ 0x82570968 (was xam_0968) | size: 0xB4 - gives a talker to a user. */
 int32_t VoiceTalker_Start(void* talker, uint32_t userIndex)
@@ -528,9 +561,9 @@ int32_t VoiceTalker_Start(void* talker, uint32_t userIndex)
     if (result >= 0) {
         result = VoiceMixer_Start(GuestPtr(self->m_pMixer));
         self->m_userIndex = userIndex;
-        self->m_unkC4 = 0x00026404;
+        self->m_voiceSettings = kVoiceDefaultSettings;
         atomic_store(&self->m_state, kActive);
-        memcpy(self->m_unk54, kUnk82022BC4, sizeof(self->m_unk54));
+        memcpy(&self->m_decoderState, &kInitialAdpcmState, sizeof(self->m_decoderState));
     }
     if (result < 0 && self->m_voice != 0) {
         XamVoiceClose((XVOICE_HANDLE)(uintptr_t)self->m_voice);
@@ -540,20 +573,27 @@ int32_t VoiceTalker_Start(void* talker, uint32_t userIndex)
 }
 
 typedef struct VoiceEngine {
-    uint8_t      m_unk000[0x0C];
+    uint8_t      m_unk000[4];
+    uint32_t     m_refCount;            /* +0x004 */
+    uint32_t     m_remoteTalkerCount;   /* +0x008  the XHV_INIT_PARAMS begin here */
     uint32_t     m_talkerCount;         /* +0x00C */
-    uint8_t      m_unk010[0x438];
+    uint8_t      m_unk010[0x30];
+    uint32_t     m_pTickVoice;          /* +0x040  XAudio voice; the end of each packet starts the next update */
+    uint8_t      m_tickData[0x400];     /* +0x044  the packet */
+    uint32_t     m_isTickQueued;        /* +0x444  see VoiceEngine_OnTickPlayed */
     GuestAddress m_pFreeTalkers[4];     /* +0x448 */
     GuestAddress m_pUserTalkers[4];     /* +0x458  by user index */
-    uint8_t      m_unk468[0x8C];
-    uint32_t     m_unk4F4;              /* +0x4F4  bit n: a packet of talker n was queued */
+    GuestAddress m_pRemoteTalkers[8];   /* +0x468  m_remoteTalkerCount of them */
+    uint8_t      m_unk488[0x6C];
+    uint32_t     m_dataReadyFlags;      /* +0x4F4  bit n: a packet of talker n was queued; see IXHVEngine */
     RTL_CRITICAL_SECTION m_lock;        /* +0x4F8 */
     uint8_t      m_unk514[0x10];
-    uint32_t     m_unk524;              /* +0x524  set to 1 once a user has a talker */
+    /* +0x524  after a change of the talkers, the sign-ins, the profiles or the friends */
+    uint32_t     m_isSettingsUpdateNeeded;
 } VoiceEngine;
 _Static_assert(offsetof(VoiceEngine, m_pUserTalkers) == 0x458, "user talkers offset");
 _Static_assert(offsetof(VoiceEngine, m_lock) == 0x4F8, "lock offset");
-_Static_assert(offsetof(VoiceEngine, m_unk524) == 0x524, "engine layout");
+_Static_assert(offsetof(VoiceEngine, m_isSettingsUpdateNeeded) == 0x524, "engine layout");
 
 /**
  * VoiceEngine_AddTalker @ 0x8256DFF8 (was xam_DFF8_w) | size: 0xB8
@@ -576,11 +616,22 @@ int32_t VoiceEngine_AddTalker(void* engine, uint32_t userIndex)
         self->m_pFreeTalkers[index] = 0;
         result = VoiceTalker_Start(GuestPtr(self->m_pUserTalkers[userIndex]), userIndex);
         if (result >= 0) {
-            self->m_unk524 = 1;
+            self->m_isSettingsUpdateNeeded = 1;
         }
     }
     RtlLeaveCriticalSection(&self->m_lock);
     return result;
+}
+
+/**
+ * VoiceEngine_OnTickPlayed @ 0x8256DA10 | size: 0x10 (was msgMsgSink_DA10_p46)
+ *
+ * Callback of XAudio for the packet of m_pTickVoice (registered at 0x8256DCA0). The first
+ * word of what it gets is the context, the engine.
+ */
+void VoiceEngine_OnTickPlayed(const GuestAddress* pContext)
+{
+    ((VoiceEngine*)GuestPtr(*pContext))->m_isTickQueued = 0;
 }
 
 /* ── Packets for the engine ──────────────────────────────────────────────── */
@@ -596,7 +647,7 @@ typedef struct VoiceEndpoint {
     uint8_t      m_unk28[4];
     PacketList   m_filling;             /* +0x2C  the stream writes them */
     PacketList   m_sending;             /* +0x34 */
-    uint8_t      m_unk3C;               /* +0x3C  m_unk8C of the mixer */
+    uint8_t      m_talkNumber;          /* +0x3C  that of the mixer */
     uint16_t     m_sequence;            /* +0x3E  number of the next packet */
 } VoiceEndpoint;
 _Static_assert(offsetof(VoiceEndpoint, m_pEngine) == 0x20, "engine offset");
@@ -659,19 +710,19 @@ int VoiceEndpoint_Send(void* endpoint)
         }
 
         const VoiceTalker* const talker = (const VoiceTalker*)GuestPtr(self->m_pTalker);
-        self->m_unk3C = ((const VoiceMixer*)GuestPtr(talker->m_pMixer))->m_unk8C;
+        self->m_talkNumber = ((const VoiceMixer*)GuestPtr(talker->m_pMixer))->m_talkNumber;
         if (self->m_sequence > 0x1000) {
             self->m_sequence = 0;
         }
         /* The header is the word in front of the data. */
         ((uint16_t*)GuestPtr(packet->m_pData))[-1] =
-            (uint16_t)((self->m_unk3C << 12) | (self->m_sequence & 0x0FFF));
+            (uint16_t)((self->m_talkNumber << 12) | (self->m_sequence & 0x0FFF));
         ++self->m_sequence;
 
         packet->m_status = PACKET_PENDING;
         packet->m_completedSize = 0;
         PushBack(&self->m_sending, nodeAddress);
-        ((VoiceEngine*)GuestPtr(self->m_pEngine))->m_unk4F4 |= 1u << talker->m_userIndex;
+        ((VoiceEngine*)GuestPtr(self->m_pEngine))->m_dataReadyFlags |= 1u << talker->m_userIndex;
     }
     return 0;
 }

@@ -402,7 +402,7 @@ uint32_t g_grmMemExportFrame = 0u;  // @ 0x8260634C
 TT_SAME_OBJECT(g_renderClearRingSaved, g_grmMemExportFrame);
 uint32_t g_grmWriteFrame = 0u;  // @ 0x82606348  the frame whose vertices the CPU writes; the next g_grmMemExportFrame
 TT_SAME_OBJECT(g_renderClearRingIdx, g_grmWriteFrame);
-uint32_t g_unk_825B1F70 = 1u;     // @ 0x825B1F70
+uint32_t g_isPoolStateShared = 1u;     // @ 0x825B1F70
 
 // ============================================================================
 // Heaps of a thread, while code replaces them for a short time.
@@ -434,7 +434,6 @@ uint32_t g_pCurveManager = 0;  // @ 0x8260666C
 // ============================================================================
 
 void* g_pGrmOverrideShader = NULL;  // @ 0x82606350  grmShader* that draws everything instead of a model's own
-TT_SAME_OBJECT(g_phShadowAtlasSlot, g_pGrmOverrideShader);
 
 // ============================================================================
 // Events.

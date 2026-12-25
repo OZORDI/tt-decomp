@@ -107,7 +107,7 @@ struct pongAudioTuning {
     bool    m_playsFootSoundsAtRest;     // +0x1D0  also looks at the feet of a player who does not move
     int32_t m_minRollContacts[2];        // +0x1D4
     int32_t m_heckleLeads[4];            // +0x1DC  minimum lead for games to 5, 7, 11 and 21 points
-    // Pairs, one for each value of pongAudioOptionsView::m_masteringOption.
+    // Pairs, one for each value of gdOptionsValues::m_speakers.
     bool    m_unk1EC[2];                 // +0x1EC
     float   m_unk1F0[2];                 // +0x1F0
     float   m_unk1F8[2];                 // +0x1F8

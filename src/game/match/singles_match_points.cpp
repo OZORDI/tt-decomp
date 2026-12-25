@@ -5,6 +5,8 @@
 
 #include "singles_match_states.hpp"
 
+#include <cstring>
+
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/pong_camera_graph.hpp"
 #include "game/data/gd_stats_mgr.hpp"
@@ -104,7 +106,7 @@ void gmLogicSinglesMatch::statePointScoringNet::OnUpdate() {
 /** gmLogicSinglesMatch::statePointScoringNet::OnScoreReceived @ 0x82109F40 | size: 0x28 */
 void gmLogicSinglesMatch::statePointScoringNet::OnScoreReceived(statePointScoringNet* state,
                                                                 const SinglesNetworkClient::ScoreData* data) {
-    state->m_peer = *data;
+    std::memcpy(&state->m_peer, data, sizeof(state->m_peer));
 }
 
 /** gmLogicSinglesMatch::statePointScoringNet::ResolveScore @ 0x82109F68 | size: 0x188 */
@@ -461,7 +463,7 @@ void gmLogicSinglesMatch::stateReplayNegotiation::OnExit(int /*nextState*/) {
 /** gmLogicSinglesMatch::stateReplayNegotiation::OnReplayReceived @ 0x8210AF58 | size: 0x18 */
 void gmLogicSinglesMatch::stateReplayNegotiation::OnReplayReceived(stateReplayNegotiation* state,
                                                                    const SinglesNetworkClient::ReplayData* data) {
-    state->m_peer = *data;
+    std::memcpy(&state->m_peer, data, sizeof(state->m_peer));
 }
 
 /** gmLogicSinglesMatch::stateReplay::OnEnter @ 0x8210AFD0 | size: 0x168 */

@@ -5,6 +5,7 @@
 
 #include "game/match/pong_message_ids.hpp"
 #include "game/pong_frontend.hpp"
+#include "game/pong_post_effects.hpp"
 
 #include "data/player_slots.hpp"
 #include "graphics/fx_light_shaft.hpp"
@@ -27,16 +28,11 @@ namespace {
 
 const int kPollMilliseconds = 15;
 
-template <typename T>
-T& FieldAt(void* object, int offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
-}
-
 // The effects of a match that must not carry over into the menus. Only the
 // first is known: it depends on the "nodof" (depth of field) option.
 void ResetMatchEffects() {
     if (!PARAM_nodof.IsSet()) {
-        FieldAt<uint8_t>(g_renderContext, 0xFC) = 0;
+        static_cast<pongPostEffects*>(g_renderContext)->m_bHasDepthOfField = false;
     }
     g_pLightShaftMgr->m_bEnabled = false;
     g_pLightGlowMgr->m_bEnabled = false;

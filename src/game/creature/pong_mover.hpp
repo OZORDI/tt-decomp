@@ -27,7 +27,7 @@ struct pongMover {
     float         m_posX;                 // +0x10
     float         m_posZ;                 // +0x14
     float         m_timeLeft;             // +0x18  seconds to reach m_posX and m_posZ
-    float         m_unk1C;                // +0x1C  1 while there is such a time
+    float         m_unk1C;                // +0x1C  share of the target in the movement, 0 or 1; the stick has the rest
     float         m_stickX;               // +0x20
     float         m_stickZ;               // +0x24
     float         m_lastStickX;           // +0x28  the last ones that were not 0
@@ -50,7 +50,7 @@ struct pongMover {
     uint8_t       m_pad75[3];             // +0x75
     float         m_speedUpTime;          // +0x78  zeroed by Reset
     float         m_standingTime;         // +0x7C  zeroed by Reset
-    uint8_t       m_pad80[4];             // +0x80
+    float         m_stickIgnoredTime;     // +0x80  seconds without movement while m_isStickIgnored is set
     uint8_t       m_usesSpeedUpAcceleration;  // +0x84  zeroed by Reset
     uint8_t       m_isStickIgnored;       // +0x85  zeroed by Reset
     uint8_t       m_unk86;                // +0x86  zeroed by Reset

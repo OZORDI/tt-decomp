@@ -6,6 +6,12 @@
 #include <algorithm>
 #include <cstring>
 
+#if defined(_MSC_VER)
+#include <malloc.h>
+#else
+#define alloca __builtin_alloca
+#endif
+
 #include "rage/par_stream.hpp"
 #include "rage/par_tree.hpp"
 
@@ -290,7 +296,7 @@ void parStreamInRbf::ReadWithCallbacks() {
                 SkipComment();
                 break;
             case PAR_RBF_DATA: {
-                char* const buffer = new char[m_blockSize];     // on the stack in the original
+                char* const buffer = static_cast<char*>(alloca(m_blockSize));
                 m_dataLeft = ReadInt(m_stream);
                 m_isInData = true;
                 while (m_dataLeft != 0) {
@@ -300,7 +306,6 @@ void parStreamInRbf::ReadWithCallbacks() {
                     m_onData(buffer, size, !isLast);
                 }
                 m_isInData = false;
-                delete[] buffer;
                 break;
             }
             case PAR_RBF_END:
