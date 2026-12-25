@@ -106,7 +106,7 @@ pongBallHitData& pongBallHitData::operator=(const pongBallHitData& other) {
 }
 
 /** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 */
-pongBallHitData::pongBallHitData(const pongBallHitData& other) : xmlDataNode() {
+pongBallHitData::pongBallHitData(const pongBallHitData& other) : rage::xmlNodeStruct() {
     CopyMembers(other);
 }
 
@@ -204,8 +204,8 @@ pongBallHitData::SpinType pongBallHitData::GetSpinType() const {
     return SPIN_TOP;
 }
 
-/** pongBallHitData::Get5938 @ 0x821D5938 | size: 0x5C */
-float pongBallHitData::Get5938() const {
+/** pongBallHitData::GetFastestSpeed @ 0x821D5938 | size: 0x5C */
+float pongBallHitData::GetFastestSpeed() const {
     switch (m_swingType) {
     case 7:
     case 8:
@@ -333,7 +333,7 @@ void pongBallHitData::AddValues() {
     add("Force", &m_force, &g_floatFieldType);
     add("HitForce", &m_hitForce, &g_floatFieldType);
     add("WorldTgtPos", &m_worldTargetPos, &g_vectorFieldType);
-    add("KickPitchOffset", &m_kickPitchOffset, &g_xmlType_Int);
+    add("KickPitchOffset", &m_kickPitchOffset, &g_intFieldType);
     add("BallPos", &m_ballPos, &g_vectorFieldType);
     add("PaddleVel", &m_paddleVelocity, &g_vectorFieldType);
     add("HitElapsedTime", &m_hitElapsedTime, &g_floatFieldType);

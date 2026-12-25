@@ -45,7 +45,8 @@ struct rlSessionDetail {
  */
 class rlSessionFinder {
 public:
-    using Notifier = rlNotifier<rlSessionFinder, int, void>;   // the code is always 0, there is no argument
+    enum NotifyCode : int32_t { kStatusChanged = 0 };   // the value is named as in the readers; there is no argument
+    using Notifier = rlNotifier<rlSessionFinder, void>;
 
     enum State : int32_t { kIdle = 0, kPending = 1, kDone = 2, kFailed = 3 };
 

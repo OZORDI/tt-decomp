@@ -4,13 +4,14 @@
  */
 
 #include "gd_hit_tuning.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
 #include <cmath>
 #include <cstring>
 
-/** Of the hit zones, in the order of xmlNodeStructHitZone. */
+/** Of the hit zones, in the order of pongBallHitData::xmlNodeStructHitZone. */
 static const char* const kHitZoneNames[gdBallFudgeMgr::kHitZoneCount] = {    // @ 0x825C7620
     "Push", "FH", "FH_Lunge", "FH_LungeFar", "FH_Slam", "FH_Scoop", "FH_OTT", "FH_SOT", "FH_JIT", "BH",
     "BH_Lunge", "BH_LungeFar", "BH_Slam", "BH_Scoop", "BH_OTT", "BH_SOT", "BH_JIT", "SoftPush", "SoftMid",
@@ -88,7 +89,7 @@ void gdMotionRange::PostLoadProperties() {
         const float largest = smallerSize * 0.5f;
         m_radius = m_radius - largest >= 0.0f ? largest : m_radius;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdMotionRange::PostLoadChildren @ 0x821DA280 | size: 0x1C. The original only walks through the children. */

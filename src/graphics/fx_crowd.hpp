@@ -16,7 +16,7 @@
 struct pongMessage;
 
 /** fxCrowdArchetype — a spectator, who sits at many places [vtable @ 0x8206B024], 0x24 bytes */
-struct fxCrowdArchetype : xmlDataNode {
+struct fxCrowdArchetype : rage::xmlNodeStruct {
     fxCrowdArchetype() = default;
     /** For an object in a resource file. @ 0x823864D0 */
     explicit fxCrowdArchetype(const rage::ResourceMap& map);

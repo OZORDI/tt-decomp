@@ -22,6 +22,7 @@
 #include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
 #include "pong_camera_graph.hpp"
+#include "rage/at_singleton.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/rage_allocator.h"
@@ -29,6 +30,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "game/match/event_targets.hpp"
+#include "platform/host_display.hpp"
 
 void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80  sends its matrices to the device
 void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
@@ -168,7 +170,7 @@ void pongCameraMgr::Initialize() {
     RegisterMessageSink(this, kMessageGroups);
 
     rage_DebugLog("loading shot tuning files...");
-    camShotMgr* const pShots = new camShotMgr;
+    camShotMgr* const pShots = new atSingleton<camShotMgr>;
     g_pCamShotMgr = pShots;
     pShots->Start(nullptr);
     pShots->LoadTuning();
@@ -395,7 +397,8 @@ void camBaseCS::PostLoad() {
 /** camBaseCS::UpdateViewport @ 0x8216DB10 | size: 0x74 */
 void camBaseCS::UpdateViewport() {
     if (m_pViewport != nullptr) {
-        m_pViewport->SetPerspective(m_fieldOfView, g_pShell->GetDisplayAspectRatio(), m_nearClip, m_farClip);
+        m_pViewport->SetPerspective(hostDisplay_GetFieldOfView(m_fieldOfView), g_pShell->GetDisplayAspectRatio(), m_nearClip,
+                                    m_farClip);
     }
 }
 
@@ -462,7 +465,7 @@ void camViewCS::ApplyToViewport() {
     static_cast<cameraViewport*>(g_pHudOverlay)->SetCameraMatrix(&m_pCamera->m_matrix);
 
     const float aspectRatio = g_pShell->GetDisplayAspectRatio();
-    m_pViewport->SetPerspective(m_pCamera->m_fieldOfView, aspectRatio,
+    m_pViewport->SetPerspective(hostDisplay_GetFieldOfView(m_pCamera->m_fieldOfView), aspectRatio,
                                 m_useGlobalClip ? m_nearClip : m_pCamera->m_nearClip,
                                 m_useGlobalClip ? m_farClip : m_pCamera->m_farClip);
 }

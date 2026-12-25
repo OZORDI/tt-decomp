@@ -23,7 +23,7 @@ class rlGamerProfileReader {
 public:
     enum Status : int32_t { kIdle = 0, kPending = 1, kSucceeded = 2, kFailed = 3 };
     enum NotifyCode : int32_t { kStatusChanged = 0 };
-    using Notifier = rlNotifier<rlGamerProfileReader, NotifyCode, void>;
+    using Notifier = rlNotifier<rlGamerProfileReader, void>;
 
     rlGamerProfileReader() = default;                   // inlined in the original
     ~rlGamerProfileReader();                            // inlined in the original
@@ -59,7 +59,7 @@ class rlGamerProfileWriter {
 public:
     enum Status : int32_t { kIdle = 0, kPending = 1, kSucceeded = 2, kFailed = 3 };
     enum NotifyCode : int32_t { kStatusChanged = 0 };
-    using Notifier = rlNotifier<rlGamerProfileWriter, NotifyCode, void>;
+    using Notifier = rlNotifier<rlGamerProfileWriter, void>;
 
     rlGamerProfileWriter() = default;                   // inlined in the original
     ~rlGamerProfileWriter();                            // inlined in the original

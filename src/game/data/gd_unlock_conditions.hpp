@@ -12,6 +12,7 @@
 
 #include <cstdint>
 
+#include "game/data/xml_enum_types.hpp"
 #include "xml_data_node.hpp"
 
 /** What has just ended when the rules are looked at. */
@@ -61,7 +62,7 @@ enum : uint32_t {
  * such a class: every condition derives from rage::xmlNodeStruct directly and
  * the rules call slot 23 without checking the type.
  */
-struct gdUnlockCondition : public xmlDataNode {
+struct gdUnlockCondition : public rage::xmlNodeStruct {
     void AddValues() override {}               // [21] empty when there are no attributes
     virtual bool IsFulfilled(int event, int player) = 0;    // [23]
 };
@@ -82,6 +83,11 @@ struct gdUnlockConditionWinMatchData : public gdUnlockCondition {
 
 /** The match had these settings; -1 allows any.  [vtable @ 0x8204AFD4] */
 struct gdUnlockConditionSettingsData : public gdUnlockCondition {
+    class xmlNodeStructDifficulty;
+    class xmlNodeStructGameType;
+    class xmlNodeStructPointsPerGame;
+    class xmlNodeStructGamesPerMatch;
+
     bool m_bAllowHigherDifficulty = false;  // +0x10  "AllowHigherDifficulty"
     int32_t m_difficulty = -1;              // +0x14  "Difficulty"
     int32_t m_gameType = -1;                // +0x18  "Game_Type"
@@ -93,6 +99,10 @@ struct gdUnlockConditionSettingsData : public gdUnlockCondition {
     const char* GetTypeName() const override;       // [22] @ 0x822138E0
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x82219678
 };
+XML_ENUM_FIELD_TYPE(gdUnlockConditionSettingsData::xmlNodeStructDifficulty, g_difficultyFieldType, 4);  // @ 0x825CB66C, vtable @ 0x8204CA44
+XML_ENUM_FIELD_TYPE(gdUnlockConditionSettingsData::xmlNodeStructGameType, g_gameTypeFieldType, 6);  // @ 0x825CB670, vtable @ 0x8204CA6C
+XML_ENUM_FIELD_TYPE(gdUnlockConditionSettingsData::xmlNodeStructPointsPerGame, g_pointsPerGameFieldType, 4);  // @ 0x825CB674, vtable @ 0x8204CA94
+XML_ENUM_FIELD_TYPE(gdUnlockConditionSettingsData::xmlNodeStructGamesPerMatch, g_gamesPerMatchFieldType, 3);  // @ 0x825CB678, vtable @ 0x8204CABC
 
 /** Number of matches won against the CPU.  [vtable @ 0x8204B03C] */
 struct gdUnlockConditionCPUMatchWinsData : public gdUnlockCondition {
@@ -140,7 +150,11 @@ struct gdUnlockConditionTourneyTimeData : public gdUnlockCondition {
 
 /** The last hit of the player was of this kind.  [vtable @ 0x8204B1DC] */
 struct gdUnlockConditionFinalHitData : public gdUnlockCondition {
-    /** xmlNodeStructHitType */
+    class xmlNodeStructSpinType;
+    class xmlNodeStructHitType;
+    class xmlNodeStructSwingType;
+
+    /** gdUnlockConditionFinalHitData::xmlNodeStructHitType */
     enum HitType {
         HIT_PUSH = 0,
         HIT_FOREHAND = 1,
@@ -152,7 +166,7 @@ struct gdUnlockConditionFinalHitData : public gdUnlockCondition {
         HIT_SOT = 7,
         HIT_JIT = 8,
     };
-    /** xmlNodeStructUnlockSwingType */
+    /** gdUnlockConditionFinalHitData::xmlNodeStructSwingType */
     enum UnlockSwingType {
         SWING_SOFT = 0,
         SWING_ITZ = 1,
@@ -174,6 +188,9 @@ private:
     bool MatchesHitType(int hit) const;             // @ 0x8221A008
     bool MatchesSwingType(int swing) const;         // expanded inline
 };
+XML_ENUM_FIELD_TYPE(gdUnlockConditionFinalHitData::xmlNodeStructSpinType, g_spinTypeFieldType, 4);  // @ 0x825CB67C, vtable @ 0x8204CAE4
+XML_ENUM_FIELD_TYPE(gdUnlockConditionFinalHitData::xmlNodeStructHitType, g_hitTypeFieldType, 9);  // @ 0x825CB680, vtable @ 0x8204CB0C
+XML_ENUM_FIELD_TYPE(gdUnlockConditionFinalHitData::xmlNodeStructSwingType, g_unlockSwingTypeFieldType, 2);  // @ 0x825CB684, vtable @ 0x8204CB34
 
 /** The ball bounced more than once.  [vtable @ 0x8204B244] */
 struct gdUnlockConditionMultiBounce : public gdUnlockCondition {

@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "platform/resource_files.hpp"
 #include "rage/debug_log.h"
 #include "rage/pgStreamer.hpp"
 
@@ -360,6 +361,7 @@ bool pgFileLoad_Open(const char* name, pgFileLoad* load) {
 /** pgFileLoad_Start @ 0x820F8C38 | size: 0xE0 */
 void* pgFileLoad_Start(const char* name, pgFileLoad* load, void* buffer) {
     if (!pgFileLoad_Open(name, load)) {
+        hostResource_ReportNotStreamed(name);
         return nullptr;
     }
     load->m_doneSemaphore = CreateSemaphoreA(nullptr, 0, 1, nullptr);
