@@ -39,7 +39,7 @@ __attribute__((always_inline)) inline phVec4 Product(const phVec4& a, const phVe
     return {ProductComponent(order.x, a.w, a.x, a.y, a.z, b.w, b.x, b.y, b.z),
             ProductComponent(order.y, a.w, a.y, a.z, a.x, b.w, b.y, b.z, b.x),
             ProductComponent(order.z, a.w, a.z, a.x, a.y, b.w, b.z, b.x, b.y),
-            a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z};
+            a.w * b.w - RoundedProduct(a.x, b.x) - a.y * b.y - a.z * b.z};
 }
 
 }  // namespace rage
