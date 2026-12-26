@@ -1590,8 +1590,12 @@ static void UpdatePictureSize() {
     }
     const CGSize window = s_state.m_layer.drawableSize;
     const hostRect area = GetShownArea(window.width, window.height);
-    const PictureSize size = GetChosenSize({static_cast<uint32_t>(std::max(area.m_right - area.m_left, 1)),
-                                            static_cast<uint32_t>(std::max(area.m_bottom - area.m_top, 1))});
+    constexpr int32_t kLeast = 64;    // MetalFX fails with a few pixels, and nobody sees more in so small a window
+    if (area.m_right - area.m_left < kLeast || area.m_bottom - area.m_top < kLeast) {
+        return;
+    }
+    const PictureSize size = GetChosenSize({static_cast<uint32_t>(area.m_right - area.m_left),
+                                            static_cast<uint32_t>(area.m_bottom - area.m_top)});
     if (size == s_state.m_pictureSize) {
         return;
     }
