@@ -148,7 +148,7 @@ void phContact_ApplyImpulse(const phContact* contact, phCollider* collider, void
             collider->ApplyImpulse(impulse, point, part, nullptr, nullptr);
         }
     } else if (isAngular) {
-        static_cast<phInst*>(instance)->ApplyAngImpulse(impulse, point, part);
+        static_cast<phInst*>(instance)->ApplyAngImpulse(impulse);
     } else {
         static_cast<phInst*>(instance)->ApplyImpulse(impulse, point, part, nullptr);
     }
