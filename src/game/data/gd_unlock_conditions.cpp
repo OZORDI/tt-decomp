@@ -30,7 +30,7 @@ int GetController(int player) {
     return g_pInputDataMgr->m_playerControllers[player];
 }
 
-gdStatsGroup& GetSavedStats(int player, gdStatsMgr::Group group) {
+const gdStatsGroup& GetSavedStats(int player, gdStatsMgr::Group group) {
     return *g_pStatsMgr->GetGroup(GetController(player), group);
 }
 

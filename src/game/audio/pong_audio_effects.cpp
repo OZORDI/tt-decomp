@@ -8,7 +8,9 @@
 
 #include "pong_audio_effects.hpp"
 
+#include "platform/platform.h"
 #include "xam/audio.h"
+#include "rage/math/rounded_product.hpp"
 
 #include <math.h>
 #include <new>
@@ -118,12 +120,6 @@ int32_t CPeakMeterEffect::Process(void* frameBuffer) {
     return kEffectOk;
 }
 
-/** A product that is rounded by itself, because the original uses it twice. */
-static inline float ScaleRounded(float value, float scale) {
-#pragma clang fp contract(off)
-    return value * scale;
-}
-
 /** Part of Process: stores a stereo mix of 5.1 sound as channels 6 and 7, always in the first history row. */
 void CPeakMeterEffect::DownmixToStereo(const float* samples) {
     const float* left = samples;
@@ -135,7 +131,7 @@ void CPeakMeterEffect::DownmixToStereo(const float* samples) {
     float peak[2] = {0.0f, 0.0f};
     float clipCount[2] = {0.0f, 0.0f};
     for (uint32_t i = 0; i < kEffectBlockSamples; i++) {
-        const float middle = ScaleRounded(center[i], 0.75f);
+        const float middle = rage::RoundedProduct(center[i], 0.75f);
         const float mix[2] = {
             (leftRear[i] * 0.5f + left[i]) + middle,
             (rightRear[i] * 0.5f + right[i]) + middle,
@@ -471,7 +467,7 @@ int32_t CCompEffect::SetParameter(uint8_t index, uint32_t, const audEffectParam*
             return kEffectFail;
         }
         m_average = seconds;
-        const float averagedSamples = ScaleRounded(seconds, kSampleRate);
+        const float averagedSamples = rage::RoundedProduct(seconds, kSampleRate);
         m_averageKeep = averagedSamples - 1.0f;
         m_averageScale = 1.0f / averagedSamples;
         break;
@@ -484,19 +480,24 @@ int32_t CCompEffect::SetParameter(uint8_t index, uint32_t, const audEffectParam*
 }
 
 /**
- * CCompEffect_GetSize @ 0x821B1698 | size: 0x10
- *
- * The original reports 0x66C bytes, 16 less than its constructor fills: the last row of
- * the gain table lies outside. Here the whole object is counted.
+ * Size of the block for a CCompEffect. The console's program asks for 0x66C bytes, 16 less than its constructor fills:
+ * the last row of the gain table lies outside. On the other platforms the whole object is counted.
  */
+#if TT_PLATFORM_XBOX360
+static constexpr uint32_t kCompEffectBytes = sizeof(CCompEffect) - sizeof(CCompEffect::m_gainTable[0]);
+#else
+static constexpr uint32_t kCompEffectBytes = sizeof(CCompEffect);
+#endif
+
+/** CCompEffect_GetSize @ 0x821B1698 | size: 0x10 */
 int32_t CCompEffect_GetSize(const audEffectFormat*, uint32_t* size) {
-    *size = sizeof(CCompEffect);
+    *size = kCompEffectBytes;
     return kEffectOk;
 }
 
 /** CCompEffect_Create @ 0x821B16A8 | size: 0x70 */
 int32_t CCompEffect_Create(const audEffectFormat* format, audEffectAllocator* allocator, IXAudioEffect** effect) {
-    void* memory = allocator->Alloc(sizeof(CCompEffect));
+    void* memory = allocator->Alloc(kCompEffectBytes);
     *effect = memory != nullptr ? new (memory) CCompEffect(format->m_context) : nullptr;
     return kEffectOk;
 }
@@ -530,13 +531,13 @@ void CDelayEffect::UpdateCoefficients() {
     constexpr float kTwoPi = 6.28318548f;
     constexpr float kTwiceSampleRate = 96000.0f;
 
-    const float highCut = m_highCutFrequency * kTwoPi;
+    const float highCut = rage::RoundedProduct(m_highCutFrequency, kTwoPi);
     const float highCutScale = 1.0f / (highCut + kTwiceSampleRate);
     m_highCutB0 = highCutScale * highCut;
     m_highCutB1 = highCutScale * highCut;
     m_highCutA1 = (kTwiceSampleRate - highCut) * highCutScale;
 
-    const float lowCut = m_lowCutFrequency * kTwoPi;
+    const float lowCut = rage::RoundedProduct(m_lowCutFrequency, kTwoPi);
     const float lowCutScale = 1.0f / (lowCut + kTwiceSampleRate);
     m_lowCutB0 = lowCutScale * kTwiceSampleRate;
     m_lowCutB1 = -(lowCutScale * kTwiceSampleRate);
