@@ -29,7 +29,6 @@ const rage::xmlNodeStructVector2   g_vector2FieldType;    // @ 0x825CAF98
 const rage::xmlNodeStructVector3   g_vectorFieldType;     // @ 0x825CAF9C
 const rage::xmlNodeStructVector4   g_vector4FieldType;    // @ 0x825CAFA0
 const rage::xmlNodeStructMatrix34  g_matrixFieldType;     // @ 0x825CAFA4
-const rage::xmlNodeStruct::xmlNodeStructArray<char> g_charArrayFieldType;  // @ 0x8271ACC8
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Single values
