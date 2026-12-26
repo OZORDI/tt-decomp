@@ -80,6 +80,7 @@ void pongPostEffects_BeginCallback() {
     }
 
     pongReflections* const pReflections = static_cast<pongReflections*>(g_animState);
+    hostScene_Begin(*pongCameraMgr_GetViewport(g_pCameraMgr));
     if (hasReflections) {
         pReflections->Draw();
     } else {
@@ -89,7 +90,6 @@ void pongPostEffects_BeginCallback() {
     }
 
     pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
-    hostScene_Begin(*pongCameraMgr_GetViewport(g_pCameraMgr));
     hostScene_DrawReflections(*pReflections, hasReflections);
     pEffects->Begin(true, false, false);
     pongCameraMgr_UseViewport(g_pCameraMgr);

@@ -26,10 +26,14 @@ enum hostMovingThings {
 };
 
 #if TT_PLATFORM_APPLE
+/** Before the mirrored scenes, which are as large as the court and then have no blur of the game. */
+void hostScene_Begin(const cameraViewport& camera);
+bool hostScene_ReplacesReflections();
+/** The mirrored scene of the floor or the table is finished, but not copied to its texture yet. */
+void hostScene_KeepMirrored(bool isFloor);
 /** After the mirrored scenes and before the court: draws what they do not need any more. */
 void hostScene_DrawSurroundings(const pongReflections& reflections);
 bool hostScene_ReplacesSurroundings();
-void hostScene_Begin(const cameraViewport& camera);
 /** Puts better pictures in the place of the mirrored scenes. */
 void hostScene_DrawReflections(const pongReflections& reflections, bool isUsed);
 /** The court is finished and copied to its texture. hasLights: the level shows its lamps. */
@@ -61,9 +65,11 @@ void hostScene_EndTrail();
 void hostScene_BeginMenuBlur(grcRenderTarget* pPicture, grcRenderTarget* pBlurred);
 void hostScene_EndMenuBlur(grcRenderTarget* pBlurred);
 #else
+inline void hostScene_Begin(const cameraViewport&) {}
+inline bool hostScene_ReplacesReflections() { return false; }
+inline void hostScene_KeepMirrored(bool) {}
 inline void hostScene_DrawSurroundings(const pongReflections&) {}
 inline bool hostScene_ReplacesSurroundings() { return false; }
-inline void hostScene_Begin(const cameraViewport&) {}
 inline void hostScene_DrawReflections(const pongReflections&, bool) {}
 inline void hostScene_End(grcRenderTarget*, bool) {}
 inline bool hostScene_ReplacesLights() { return false; }

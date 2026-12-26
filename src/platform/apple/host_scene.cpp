@@ -99,6 +99,9 @@ void hostDisplay_EndFlashObject() {
     metal::effects::SetFit(kHostFitInside);
 }
 
+/** Half of its width and length. */
+static constexpr metal::effects::Mirror kTable = {0.763f, 0.7612f, 1.372f};
+
 void hostScene_Begin(const cameraViewport& camera) {
     metal::effects::Camera& to = s_camera;
     for (int row = 0; row < 4; ++row) {
@@ -126,16 +129,22 @@ void hostScene_Begin(const cameraViewport& camera) {
     metal::effects::BeginScene(to);
 }
 
+bool hostScene_ReplacesReflections() {
+    return true;
+}
+
+void hostScene_KeepMirrored(bool isFloor) {
+    metal::effects::KeepMirrored(isFloor, kTable);
+}
+
 void hostScene_DrawReflections(const pongReflections& reflections, bool isUsed) {
-    constexpr metal::effects::Mirror kFloor = {0.0f, 0.0f, 0.0f, 0.0f};
-    constexpr metal::effects::Mirror kTable = {0.763f, 0.7612f, 1.372f, 0.0f};
-    const auto draw = [isUsed](int number, grcRenderTarget* pTarget, metal::effects::Mirror mirror, int blurCount,
-                               float brightness) {
-        mirror.m_brightness = blurCount == 0 ? 1.0f : brightness;    // what is not blurred keeps its brightness
-        metal::effects::DrawReflection(number, pTarget->GetTexturePtr(), mirror, isUsed && blurCount >= 0);
+    // What the game does not blur keeps its brightness.
+    const auto getBrightness = [isUsed](int blurCount, float brightness) {
+        return !isUsed || blurCount < 0 ? 0.0f : blurCount == 0 ? 1.0f : brightness;
     };
-    draw(0, reflections.m_pFloor, kFloor, reflections.m_floorBlurCount, reflections.m_floorBrightness);
-    draw(1, reflections.m_pTable, kTable, reflections.m_tableBlurCount, reflections.m_tableBrightness);
+    metal::effects::DrawReflections(reflections.m_pFloor->GetTexturePtr(), reflections.m_pTable->GetTexturePtr(), kTable,
+                                    getBrightness(reflections.m_floorBlurCount, reflections.m_floorBrightness),
+                                    getBrightness(reflections.m_tableBlurCount, reflections.m_tableBrightness));
 }
 
 bool hostScene_ReplacesSurroundings() {

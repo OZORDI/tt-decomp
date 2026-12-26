@@ -79,10 +79,9 @@ struct Grading {
     float m_saturation, m_contrast;
 };
 
-/** A horizontal mirror. The size is half of it, 0 = without an end. */
+/** The table as a mirror. The floor is one as well, at the height 0 and without an end. */
 struct Mirror {
     float m_height, m_width, m_length;
-    float m_brightness;
 };
 
 /** One side of the surroundings, seen with a right angle. */
@@ -94,8 +93,11 @@ constexpr int kFaces = 5;    // nothing looks up in the mirrored world
 /** What was drawn last is one side of the surroundings. */
 void KeepFace(int number, const Face& face, const float (&position)[3], float depthScale, float depthOffset);
 bool HasFaces();
-/** number: 0 the floor, 1 the table. isUsed: false gives the texture of the game its own picture back. */
-void DrawReflection(int number, D3DResource* pTexture, const Mirror& mirror, bool isUsed);
+/** What was drawn last is the mirrored scene of the floor, or that of the table, which is kept only where the table is. */
+void KeepMirrored(bool isFloor, const Mirror& table);
+/** One picture for both, because each pixel shows only one of them. A brightness of 0 has no reflection. */
+void DrawReflections(D3DResource* pFloor, D3DResource* pTable, const Mirror& table, float floorBrightness,
+                     float tableBrightness);
 
 void BeginScene(const Camera& camera);
 /** pAir: null without lamps and fog. */

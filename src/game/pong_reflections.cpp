@@ -320,11 +320,12 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     s_resolveFlags.m_bClearColor = true;
     s_resolveFlags.m_bClearDepth = false;
     s_resolveFlags.m_color = 0;
+    hostScene_KeepMirrored(isFloor);
     g_pGrcTextureFactory->UnlockRenderTarget(0, &s_resolveFlags);
     m_bIsDrawing = false;
     pongCameraMgr_UseViewport(g_pCameraMgr);
     pongDrawBucket_SetDefaultStates(-1);
-    if (blurCount == 0) {
+    if (blurCount == 0 || hostScene_ReplacesReflections()) {
         return;
     }
 

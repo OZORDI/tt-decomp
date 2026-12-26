@@ -104,6 +104,7 @@ struct SceneTrail {
 
 struct SceneReflectionBlur {
     simd_float2 m_extent;
+    float       m_phase;
 };
 
 /** One side of the surroundings that are drawn for the reflections. */
@@ -118,17 +119,25 @@ struct SceneKeepFace {
     int         m_face;
 };
 
+#define kReflectionMirrored 0        // the mirrored scene of the game
+#define kReflectionImage 1           // the last picture
+#define kReflectionFaces 2           // the surroundings
+
 struct LibertyReflection {
+    simd_float4x4 m_viewProjection, m_lastViewProjection;
     simd_float4x4 m_toWorld;         // as in SceneAir
-    simd_float4x4 m_lastViewProjection;
-    simd_float4   m_camera;
+    simd_float4   m_camera, m_direction;
     simd_float4   m_probe;           // where the surroundings are seen from, in the mirrored world
-    simd_float4   m_plane;           // height; half the width and the length, 0 = no end; brightness
+    simd_float4   m_table;           // height, half the width, half the length
     simd_float2   m_extent;
     simd_float2   m_halfPixel;
-    float         m_depthScale, m_depthOffset;    // of the last picture
+    simd_float2   m_jitter;          // pixels of the scene, and of a smaller picture of it as well
+    simd_float2   m_brightness;      // of the floor, of the table
+    float         m_depthScale, m_depthOffset;
+    float         m_imageDepthScale, m_imageDepthOffset;    // of the last picture
     float         m_phase;
-    int           m_usesFaces;       // else the last picture
+    int           m_source;
+    int           m_isFloor;         // only for libertyKeepMirrored
     SceneFace     m_faces[kFaceCount];
 };
 

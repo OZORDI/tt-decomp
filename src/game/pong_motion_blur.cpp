@@ -314,7 +314,8 @@ void pongMotionBlur::DrawObject(int index) {
     m_pObjects[index]->Draw(m_objectMatrices[index], 0, 0, nullptr);
 }
 
-void pongMotionBlur::DrawCharacter(int index, uint32_t buckets) {
+template <uint32_t kBuckets>
+void pongMotionBlur::DrawCharacter(int index) {
     rmcDrawable& drawable = *m_pCharacters[index];
     SetVariables(m_characterScales[index], 1.0f);
     // The shader finds the previous matrices of the bones behind the current ones.
@@ -322,7 +323,7 @@ void pongMotionBlur::DrawCharacter(int index, uint32_t buckets) {
     pongGetGraphicsManager()->UpdateGroundFog();
     drawable.SetPreviousBoneMatrices(m_previousBones[index], -1);
     if (const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[0]) {
-        pongGraphicsManager::DrawModels(*pModels, *m_pShader, *drawable.m_pShaders, m_pBones[index], buckets);
+        pongGraphicsManager::DrawModels(*pModels, *m_pShader, *drawable.m_pShaders, m_pBones[index], kBuckets);
     }
 }
 
@@ -333,7 +334,7 @@ inline void pongMotionBlur::DrawMovingObjects() {
             DrawObject(i);
         }
         if (m_characterCount > i) {
-            DrawCharacter(i, kBodyBuckets | kHairBuckets);
+            DrawCharacter<kBodyBuckets | kHairBuckets>(i);
         }
     }
 }
@@ -373,7 +374,7 @@ void pongMotionBlur::DrawObjects() {
             DrawObject(i);
         }
         if (m_characterCount > i) {
-            DrawCharacter(i, kBodyBuckets);
+            DrawCharacter<kBodyBuckets>(i);
         }
     }
     if (s_usesAlphaToMask) {

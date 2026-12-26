@@ -76,9 +76,17 @@ The colours, sepia, radial blur and eye adaptation are one last pass (`sceneFini
 
 ## Reflections
 
-The game draws the court a second time, mirrored, for the floor and the table. The levels have pieces for this that stand on their heads below the floor.
+The game draws the court a second time, mirrored, for the floor and the table, in 320 x 180 pixels, and blurs that down to 160 x 90. The levels have pieces for this that stand on their heads below the floor.
 
-SSR follows the mirrored view ray through the last picture. Where it finds nothing, the mirrored scene of the game is shown, so nothing is missing at the edge of the picture. Cubemaps draws the surroundings in five directions, one direction in each picture, and looks them up with the distance of each pixel, so walls and lamps stay in their places. Then only the players and the ball are drawn mirrored. In both ways the reflection gets softer with the distance from the floor.
+Here the mirrored court has the size in which the court itself is rendered, so it follows Resolution and Upscaling. The reflections of floor and table are joined in one picture that has its own depth and movement, and this picture gets the anti-aliasing that is chosen: MetalFX or TAA. Instead of the fixed blur, a reflection gets softer with the distance between the thing and the floor.
+
+SSR follows the mirrored view ray through the last picture. Where it finds nothing, the mirrored scene of the game is shown, so nothing is missing at the edge of the picture. Cubemaps draws the surroundings in five directions, one direction in each picture, and looks them up with the distance of each pixel, so walls and lamps stay in their places. Then only the players and the ball are drawn mirrored. With MetalFX both are computed in half the size and scaled up by it.
+
+An effect file says with an annotation ("ResourceName") which texture of the program belongs to a parameter. `platform/fxl.cpp` has to read these, or the floor and the table do not find their reflections.
+
+## Hair and the net
+
+Both are drawn with "alpha to mask": the console makes a pattern of samples from the alpha value. Here the alpha is tested instead, so that a strand covers only its own pixels in the depth. The movement of the hair is drawn with that of the players; anti-aliasing would smear it otherwise.
 
 ## Soft shadows
 

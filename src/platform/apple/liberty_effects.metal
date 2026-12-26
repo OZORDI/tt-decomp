@@ -546,7 +546,7 @@ static LibertyHit libertyRayMarch(texture2d<float> image, texture2d<float> depth
     const float2 uv = mix(start_uv, end_uv, place);
     if (any(uv < 0.0f) || any(uv > 1.0f)) break;
     const float ray_distance = 1.0f / mix(start_inverse, end_inverse, place);
-    const float scene_distance = c.m_depthOffset / max(c.m_depthScale - depth.sample(nearest, uv).r, 1.0e-6f);
+    const float scene_distance = c.m_imageDepthOffset / max(c.m_imageDepthScale - depth.sample(nearest, uv).r, 1.0e-6f);
     const float difference = ray_distance - scene_distance;
     const float thickness = 0.12f + abs(ray_distance - before_distance) * 1.5f;
     if (difference > 0.005f * ray_distance && difference < thickness) {
@@ -556,7 +556,7 @@ static LibertyHit libertyRayMarch(texture2d<float> image, texture2d<float> depth
         const float middle = 0.5f * (low + high);
         const float2 middle_uv = mix(start_uv, end_uv, middle);
         const float behind = 1.0f / mix(start_inverse, end_inverse, middle) -
-                             c.m_depthOffset / max(c.m_depthScale - depth.sample(nearest, middle_uv).r, 1.0e-6f);
+                             c.m_imageDepthOffset / max(c.m_imageDepthScale - depth.sample(nearest, middle_uv).r, 1.0e-6f);
         if (behind > 0.0f) high = middle; else low = middle;
       }
       const float2 hit_uv = mix(start_uv, end_uv, high);
@@ -602,42 +602,102 @@ static LibertyHit libertySurroundings(texture2d_array<float> faces, float3 origi
   return {found.rgb, 1.0f, t};
 }
 
-// The picture of a mirror at the height of the plane, for the shaders of the game, and how far each pixel has to be blurred.
-kernel void libertyReflection(texture2d<float> mirrored [[texture(0)]], texture2d<float> image [[texture(1)]],
-                              texture2d<float> depth [[texture(2)]], texture2d_array<float> faces [[texture(3)]],
-                              texture2d<float, access::write> result [[texture(4)]],
-                              texture2d<float, access::write> blur [[texture(5)]],
+// Where the camera looks through a pixel at the table or, if that is not there, at the floor.
+struct LibertyMirrorPlace {
+  float3 view;
+  float3 place;
+  float  to_plane;
+  float  height;
+  bool   is_table;
+  bool   is_used;
+};
+
+static LibertyMirrorPlace libertyMirrorPlace(uint2 id, constant LibertyReflection& c) {
+  const float2 uv = (float2(id) + 0.5f - c.m_jitter) / c.m_extent;
+  const float4 far = c.m_toWorld * float4((uv * 2.0f - 1.0f) * float2(1.0f, -1.0f) - c.m_halfPixel, 0.9f, 1.0f);
+  LibertyMirrorPlace result;
+  result.view = normalize(far.xyz / far.w - c.m_camera.xyz);
+  result.is_table = false;
+  result.is_used = false;
+  if (result.view.y > -1.0e-4f) return result;
+  for (int i = 1; i >= 0 && !result.is_used; --i) {
+    result.height = i == 1 ? c.m_table.x : 0.0f;
+    result.to_plane = (result.height - c.m_camera.y) / result.view.y;
+    result.place = c.m_camera.xyz + result.view * result.to_plane;
+    result.is_table = i == 1;
+    result.is_used = result.to_plane > 0.0f && (i == 1 ? all(abs(result.place.xz) < c.m_table.yz + 0.02f) : result.to_plane < 60.0f);
+  }
+  return result;
+}
+
+// One picture with the mirrored scenes of both.
+kernel void libertyKeepMirrored(texture2d<float> color [[texture(0)]], depth2d<float> depth [[texture(1)]],
+                                texture2d<float, access::write> result [[texture(2)]],
+                                texture2d<float, access::write> result_depth [[texture(3)]],
+                                constant LibertyReflection& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+  if (id.x >= result.get_width() || id.y >= result.get_height()) return;
+  if (c.m_isFloor == 0 && !libertyMirrorPlace(id, c).is_table) return;
+  result.write(color.read(id), id);
+  result_depth.write(float4(depth.read(id)), id);
+}
+
+// What the floor and the table show, how far each pixel has to be blurred, and what the anti-aliasing needs: the mirrored
+// world moves on the screen like a real one behind the mirror.
+kernel void libertyReflection(texture2d<float> mirrored [[texture(0)]], texture2d<float> mirrored_depth [[texture(1)]],
+                              texture2d<float> image [[texture(2)]], texture2d<float> image_depth [[texture(3)]],
+                              texture2d_array<float> faces [[texture(4)]],
+                              texture2d<float, access::write> result [[texture(5)]],
+                              texture2d<float, access::write> blur [[texture(6)]],
+                              texture2d<float, access::write> depth [[texture(7)]],
+                              texture2d<float, access::write> last_depth [[texture(8)]],
+                              texture2d<float, access::write> motion [[texture(9)]],
+                              texture2d<float, access::write> unsteady [[texture(10)]],
                               constant LibertyReflection& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
   if (id.x >= result.get_width() || id.y >= result.get_height()) return;
   constexpr sampler linear(filter::linear, address::clamp_to_edge);
+  constexpr sampler nearest(filter::nearest, address::clamp_to_edge);
   const float2 uv = (float2(id) + 0.5f) / c.m_extent;
-  const float4 original = mirrored.sample(linear, uv);
-  const float4 far = c.m_toWorld * float4((uv * 2.0f - 1.0f) * float2(1.0f, -1.0f) - c.m_halfPixel, 0.9f, 1.0f);
-  const float3 view = normalize(far.xyz / far.w - c.m_camera.xyz);
-  const float to_plane = (c.m_plane.x - c.m_camera.y) / (view.y < 0.0f ? min(view.y, -1.0e-4f) : 1.0f);
-  const float3 place = c.m_camera.xyz + view * to_plane;
-  const bool is_outside = c.m_plane.y > 0.0f && any(abs(place.xz) > c.m_plane.yz + 0.05f);
-  if (view.y >= 0.0f || to_plane <= 0.0f || to_plane > 60.0f || is_outside) {
-    result.write(original, id);
+  const LibertyMirrorPlace mirror = libertyMirrorPlace(id, c);
+  const float brightness = mirror.is_table ? c.m_brightness.y : c.m_brightness.x;
+  if (!mirror.is_used || brightness <= 0.0f) {
+    result.write(float4(0.0f), id);
     blur.write(float4(0.0f), id);
+    depth.write(float4(1.0f), id);
+    last_depth.write(float4(1.0f), id);
+    motion.write(float4(0.0f), id);
+    unsteady.write(float4(1.0f), id);
     return;
   }
-  LibertyHit hit;
-  float4 color = original;
-  if (c.m_usesFaces != 0) {
+  const float4 original = mirrored.sample(linear, uv);
+  const float original_depth = mirrored_depth.sample(nearest, uv).r;
+  const float original_distance = c.m_depthOffset / max(c.m_depthScale - original_depth, 1.0e-6f) /
+                                  max(abs(dot(mirror.view, c.m_direction.xyz)), 0.05f);
+  float far = clamp(original_distance - mirror.to_plane, 0.0f, 60.0f);    // behind the mirror
+  float4 color = float4(original.rgb * brightness, original.a);
+  float moving = 0.0f;
+  if (c.m_source == kReflectionFaces) {
     // The surroundings are drawn as they are below the floor; the table is higher, so its mirrored world is too.
-    hit = libertySurroundings(faces, place - float3(0.0f, 2.0f * c.m_plane.x, 0.0f), view, c);
-    color.rgb = original.rgb + hit.color * c.m_plane.w * (1.0f - original.a);
-    hit.confidence = 1.0f - original.a;
-  } else {
+    const LibertyHit hit = libertySurroundings(faces, mirror.place - float3(0.0f, 2.0f * mirror.height, 0.0f), mirror.view, c);
+    color.rgb += hit.color * brightness * (1.0f - original.a);
+    if (original.a < 0.5f) far = hit.distance; else moving = 0.5f;    // a player
+  } else if (c.m_source == kReflectionImage) {
     const float noise = fract(52.9829189f * fract(dot(float2(id) + 5.588238f * c.m_phase, float2(0.06711056f, 0.00583715f))));
-    hit = libertyRayMarch(image, depth, place, float3(view.x, -view.y, view.z), noise, c);
-    color.rgb = mix(original.rgb, hit.color * c.m_plane.w, hit.confidence);
+    const LibertyHit hit = libertyRayMarch(image, image_depth, mirror.place, mirror.view * float3(1.0f, -1.0f, 1.0f), noise, c);
+    color.rgb = mix(color.rgb, hit.color * brightness, hit.confidence);
+    if (hit.confidence > 0.5f) far = hit.distance;
   }
-  // A rough surface scatters more the further the light has come.
-  const float spread = 0.035f * hit.distance / (hit.distance + to_plane) * c.m_extent.y;
   result.write(color, id);
-  blur.write(float4(clamp(spread * hit.confidence, 0.0f, 24.0f)), id);
+  // A rough surface scatters more the further the light has come.
+  const float spread = 0.035f * far / (far + mirror.to_plane) * c.m_extent.y;
+  blur.write(float4(clamp(spread, 0.0f, 24.0f * c.m_extent.y / 1080.0f)), id);
+
+  const float4 behind = float4(mirror.place + mirror.view * far, 1.0f);
+  const float4 now = c.m_viewProjection * behind, last = c.m_lastViewProjection * behind;
+  const float2 movement = last.w > 1.0e-4f ? (last.xy / last.w - now.xy / now.w) * float2(0.5f, -0.5f) * c.m_extent : float2(0.0f);
+  motion.write(float4(movement, 0.0f, 0.0f), id);
+  depth.write(float4(saturate(now.z / now.w)), id);
+  last_depth.write(float4(last.w > 1.0e-4f ? saturate(last.z / last.w) : 1.0f), id);
+  unsteady.write(float4(moving), id);
 }
 
 // ── Auto HDR ─────────────────────────────────────────────────────────────────────────────────────────────────────────

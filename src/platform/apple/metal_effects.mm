@@ -48,6 +48,20 @@ constexpr int kGroupSize = 8;    // of the kernels, in both directions
 constexpr int kMaxBloomLevels = 8;
 constexpr uint32_t kFirstPause = 10 * 60;    // pictures, see CheckSpeed
 
+/** A picture that is made from the last ones. */
+struct Temporal {
+    int            m_current = 0;    // of the pairs
+    bool           m_hasHistory = false, m_triedScaler = false;
+    id<MTLTexture> m_history[2], m_historyDepth[2], m_lock[2];
+    id             m_scaler;         // of MetalFX
+};
+
+/** What it is made from. All textures have the size m_from. */
+struct TemporalInput {
+    id<MTLTexture> m_color, m_depth, m_motion, m_lastDepth, m_unsteady;
+    PictureSize    m_from, m_to;
+};
+
 /** What stays from picture to picture. */
 struct State {
     bool     m_isInScene = false;
@@ -64,9 +78,7 @@ struct State {
     PictureSize    m_sceneSize{}, m_pictureSize{};
     id<MTLTexture> m_velocity, m_velocityDepth;
     id<MTLTexture> m_motion, m_depth, m_lastDepth, m_unsteady;    // pixels of the scene
-    int            m_current = 0;                                 // of the pairs
-    bool           m_hasHistory = false;
-    id<MTLTexture> m_history[2], m_historyDepth[2], m_lock[2];
+    Temporal       m_court, m_mirror;
     id<MTLTexture> m_tiles, m_neighbors, m_blurred;
     id<MTLTexture> m_half[2], m_lens;
     id<MTLTexture> m_bloom[kMaxBloomLevels];
@@ -80,8 +92,9 @@ struct State {
     bool           m_hasExposure = false;
     id<MTLTexture> m_lastColor;                     // of the last picture, half the size
     uint32_t       m_lastColorPicture = 0;
-    id<MTLTexture> m_reflection, m_reflectionBlur;
-    id<MTLTexture> m_reflections[2];
+    id<MTLTexture> m_mirrored, m_mirroredDepth;     // the mirrored scenes of the floor and the table
+    id<MTLTexture> m_reflection, m_reflectionBlur, m_reflectionDepth, m_reflectionLastDepth, m_reflectionMotion;
+    id<MTLTexture> m_reflectionUnsteady, m_reflectionResult;
     id<MTLTexture> m_faces;
     Face           m_faceSides[kFaces];
     float          m_probe[3] = {};
@@ -94,8 +107,8 @@ struct State {
     uint32_t m_pause = 0;                // pictures without generated ones that are left
     uint32_t m_nextPause = kFirstPause;
 
-    bool m_triedScaler = false, m_triedInterpolator = false;
-    id   m_scaler, m_interpolator;    // of MetalFX
+    bool m_triedInterpolator = false;
+    id   m_interpolator;    // of MetalFX
 };
 
 /** Never destroyed: at the end of the program MetalFX cannot take its objects back any more. */
@@ -232,15 +245,16 @@ void ComputeMotion(id<MTLTexture> depth) {
 }
 
 /** Null if MetalFX cannot do it. */
-id<MTLTexture> Scale(id<MTLTexture> color, bool isReset) {
+id<MTLTexture> Scale(Temporal& temporal, const TemporalInput& input, bool isReset) {
 #if TT_HAS_METALFX
-    const PictureSize from = s_state.m_sceneSize;
-    const PictureSize to = s_state.m_pictureSize;
-    id<MTLFXTemporalScaler> scaler = s_state.m_scaler;
+    const PictureSize from = input.m_from;
+    const PictureSize to = input.m_to;
+    id<MTLTexture> const color = input.m_color;
+    id<MTLFXTemporalScaler> scaler = temporal.m_scaler;
     if (scaler == nil || scaler.inputWidth != from.m_width || scaler.inputHeight != from.m_height ||
         scaler.outputWidth != to.m_width || scaler.outputHeight != to.m_height ||
         scaler.colorTextureFormat != color.pixelFormat) {
-        if (s_state.m_triedScaler) {
+        if (temporal.m_triedScaler) {
             return nil;
         }
         MTLFXTemporalScalerDescriptor* const descriptor = [MTLFXTemporalScalerDescriptor new];
@@ -258,23 +272,23 @@ id<MTLTexture> Scale(id<MTLTexture> color, bool isReset) {
             descriptor.reactiveMaskTextureFormat = MTLPixelFormatR8Unorm;
         }
         scaler = [descriptor newTemporalScalerWithDevice:GetDevice()];
-        s_state.m_scaler = scaler;
+        temporal.m_scaler = scaler;
         isReset = true;
         std::fprintf(stderr, "[metal] MetalFX: %u x %u to %u x %u%s\n", from.m_width, from.m_height, to.m_width,
                      to.m_height, scaler == nil ? " is not possible" : "");
         if (scaler == nil) {
-            s_state.m_triedScaler = true;
+            temporal.m_triedScaler = true;
             return nil;
         }
     }
     id<MTLTexture> const result =
-        Prepare(s_state.m_history[0], MTLPixelFormatRGBA16Float, to.m_width, to.m_height);
+        Prepare(temporal.m_history[0], MTLPixelFormatRGBA16Float, to.m_width, to.m_height);
     scaler.colorTexture = color;
-    scaler.depthTexture = s_state.m_depth;
-    scaler.motionTexture = s_state.m_motion;
+    scaler.depthTexture = input.m_depth;
+    scaler.motionTexture = input.m_motion;
     scaler.outputTexture = result;
     if (@available(macOS 14.4, iOS 17.4, *)) {
-        scaler.reactiveMaskTexture = s_state.m_unsteady;
+        scaler.reactiveMaskTexture = input.m_unsteady;
     }
     scaler.inputContentWidth = from.m_width;
     scaler.inputContentHeight = from.m_height;
@@ -287,21 +301,22 @@ id<MTLTexture> Scale(id<MTLTexture> color, bool isReset) {
     [scaler encodeToCommandBuffer:GetCommands()];
     return result;
 #else
-    (void)color;
+    (void)temporal;
+    (void)input;
     (void)isReset;
     return nil;
 #endif
 }
 
 /** With the shader from LibertyRecomp. Only for a scene of the size of the picture. */
-id<MTLTexture> Accumulate(id<MTLTexture> color, bool isReset) {
-    const PictureSize size = s_state.m_sceneSize;
-    const int last = s_state.m_current;
+id<MTLTexture> Accumulate(Temporal& temporal, const TemporalInput& input, bool isReset) {
+    const PictureSize size = input.m_from;
+    const int last = temporal.m_current;
     const int next = 1 - last;
     for (int i = 0; i < 2; ++i) {
-        Prepare(s_state.m_history[i], MTLPixelFormatRGBA16Float, size.m_width, size.m_height);
-        Prepare(s_state.m_historyDepth[i], MTLPixelFormatR32Float, size.m_width, size.m_height);
-        Prepare(s_state.m_lock[i], MTLPixelFormatR8Unorm, size.m_width, size.m_height);
+        Prepare(temporal.m_history[i], MTLPixelFormatRGBA16Float, size.m_width, size.m_height);
+        Prepare(temporal.m_historyDepth[i], MTLPixelFormatR32Float, size.m_width, size.m_height);
+        Prepare(temporal.m_lock[i], MTLPixelFormatR8Unorm, size.m_width, size.m_height);
     }
     LibertyTemporal constants{};
     constants.m_extent = {size.m_width, size.m_height};
@@ -310,12 +325,29 @@ id<MTLTexture> Accumulate(id<MTLTexture> color, bool isReset) {
     constants.m_near = s_state.m_camera.m_near;
     constants.m_far = s_state.m_camera.m_far;
     constants.m_isReset = isReset ? 1 : 0;
-    Run(@"libertyTemporal", {color, s_state.m_depth, s_state.m_motion, s_state.m_unsteady, s_state.m_history[last],
-                             s_state.m_historyDepth[last], s_state.m_history[next], s_state.m_historyDepth[next],
-                             s_state.m_lastDepth, s_state.m_lock[last], s_state.m_lock[next]},
+    Run(@"libertyTemporal", {input.m_color, input.m_depth, input.m_motion, input.m_unsteady, temporal.m_history[last],
+                             temporal.m_historyDepth[last], temporal.m_history[next], temporal.m_historyDepth[next],
+                             input.m_lastDepth, temporal.m_lock[last], temporal.m_lock[next]},
         &constants, sizeof(constants), size);
-    s_state.m_current = next;
-    return s_state.m_history[next];
+    temporal.m_current = next;
+    return temporal.m_history[next];
+}
+
+/** With the anti-aliasing of the settings. The same picture if it can do nothing. */
+id<MTLTexture> Smooth(Temporal& temporal, const TemporalInput& input) {
+    if (!HasAntiAliasing()) {
+        temporal.m_hasHistory = false;
+        return input.m_color;
+    }
+    const bool isReset = s_state.m_isCut || !temporal.m_hasHistory;
+    temporal.m_hasHistory = true;
+    id<MTLTexture> const result = IsSetTo(graphics::kAntiAliasing, graphics::kAntiAliasingMetalFx)
+        ? Scale(temporal, input, isReset) : nil;
+    if (result != nil) {
+        return result;
+    }
+    // The shader has no other size for its result; a smaller picture then stays without smooth edges.
+    return input.m_from == input.m_to ? Accumulate(temporal, input, isReset) : input.m_color;
 }
 
 id<MTLTexture> BlurMotion(id<MTLTexture> color) {
@@ -598,8 +630,10 @@ void BeginScene(const Camera& camera) {
         if (!(scene == s_state.m_sceneSize) || !(picture == s_state.m_pictureSize)) {
             s_state.m_sceneSize = scene;
             s_state.m_pictureSize = picture;
-            s_state.m_hasHistory = false;
-            s_state.m_triedScaler = s_state.m_triedInterpolator = false;
+            for (Temporal* const pTemporal : {&s_state.m_court, &s_state.m_mirror}) {
+                pTemporal->m_hasHistory = pTemporal->m_triedScaler = false;
+            }
+            s_state.m_triedInterpolator = false;
             s_state.m_lastKept = 0;
             s_state.m_pause = 0;
             s_state.m_nextPause = kFirstPause;
@@ -659,51 +693,99 @@ bool HasFaces() {
     return s_state.m_facesDrawn == (1u << kFaces) - 1;
 }
 
-void DrawReflection(int number, D3DResource* pTexture, const Mirror& mirror, bool isUsed) {
+/** The constants for all shaders of the reflections. */
+static LibertyReflection GetReflectionConstants(PictureSize size, const Mirror& table) {
+    const Camera& now = s_state.m_camera;
+    const Camera& last = s_state.m_isCut ? now : s_state.m_lastCamera;
+    LibertyReflection constants{};
+    constants.m_viewProjection = ToMatrix(now.m_viewProjection);
+    constants.m_toWorld = simd_inverse(constants.m_viewProjection);
+    constants.m_lastViewProjection = ToMatrix(last.m_viewProjection);
+    constants.m_camera = ToVector(now.m_position);
+    constants.m_direction = ToVector(now.m_direction);
+    constants.m_table = {table.m_height, table.m_width, table.m_length, 0.0f};
+    constants.m_extent = {static_cast<float>(size.m_width), static_cast<float>(size.m_height)};
+    constants.m_halfPixel = kHalfPixel;
+    constants.m_jitter = {s_state.m_jitter[0], s_state.m_jitter[1]};
+    constants.m_depthScale = now.m_depthScale;
+    constants.m_depthOffset = now.m_depthOffset;
+    constants.m_phase = GetPhase();
+    return constants;
+}
+
+void KeepMirrored(bool isFloor, const Mirror& table) {
     std::lock_guard<std::recursive_mutex> lock(GetMutex());
     @autoreleasepool {
-        Texture* const pMirrored = GetTargetTexture(pTexture);
-        if (pMirrored == nullptr) {
+        id<MTLTexture> color = nil;
+        id<MTLTexture> depth = nil;
+        if (!s_state.m_isInScene || !GetCurrentTargets(color, depth)) {
             return;
         }
-        const bool usesFaces = IsSetTo(graphics::kReflections, graphics::kReflectionsCube);
-        const bool hasSource = usesFaces ? HasFaces() : s_state.m_lastColorPicture + 1 == s_state.m_picture;
-        if (!isUsed || !hasSource || IsSetTo(graphics::kReflections, graphics::kReflectionsOriginal)) {
-            Replace(*pMirrored, nil);
+        const PictureSize size = {static_cast<uint32_t>(color.width), static_cast<uint32_t>(color.height)};
+        LibertyReflection constants = GetReflectionConstants(size, table);
+        constants.m_isFloor = isFloor ? 1 : 0;
+        Run(@"libertyKeepMirrored", {color, depth,
+                                     Prepare(s_state.m_mirrored, MTLPixelFormatRGBA8Unorm, size.m_width, size.m_height),
+                                     Prepare(s_state.m_mirroredDepth, MTLPixelFormatR32Float, size.m_width, size.m_height)},
+            &constants, sizeof(constants), size);
+    }
+}
+
+void DrawReflections(D3DResource* pFloor, D3DResource* pTable, const Mirror& table, float floorBrightness,
+                     float tableBrightness) {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    @autoreleasepool {
+        EndMirroredScenes();
+        const auto replace = [pFloor, pTable](id<MTLTexture> picture) {
+            for (D3DResource* const pTexture : {pFloor, pTable}) {
+                if (Texture* const pTarget = GetTargetTexture(pTexture)) {
+                    Replace(*pTarget, picture);
+                }
+            }
+        };
+        if (!s_state.m_isInScene || s_state.m_mirrored == nil || (floorBrightness <= 0.0f && tableBrightness <= 0.0f)) {
+            s_state.m_mirror.m_hasHistory = false;
+            replace(nil);
             return;
         }
-        EndEncoder();
-        const PictureSize size = {(s_state.m_pictureSize.m_width + 1) / 2, (s_state.m_pictureSize.m_height + 1) / 2};
-        Prepare(s_state.m_reflection, MTLPixelFormatRGBA16Float, size.m_width, size.m_height);
-        Prepare(s_state.m_reflectionBlur, MTLPixelFormatR16Float, size.m_width, size.m_height);
-        Prepare(s_state.m_reflections[number], MTLPixelFormatRGBA16Float, size.m_width, size.m_height);
-        const Camera& now = s_state.m_camera;
+        // The rays need more time than the mirrored scene. MetalFX makes the whole size from half of it.
+        const PictureSize full = s_state.m_sceneSize;
+        const bool usesFaces = IsSetTo(graphics::kReflections, graphics::kReflectionsCube) && HasFaces();
+        const bool usesImage = IsSetTo(graphics::kReflections, graphics::kReflectionsScreen) &&
+                               s_state.m_lastColorPicture + 1 == s_state.m_picture && s_state.m_depth != nil;
+        const bool isHalf = !IsSetTo(graphics::kReflections, graphics::kReflectionsOriginal) &&
+                            IsSetTo(graphics::kAntiAliasing, graphics::kAntiAliasingMetalFx);
+        const PictureSize size = isHalf ? PictureSize{(full.m_width + 1) / 2, (full.m_height + 1) / 2} : full;
+        const auto prepare = [size](id<MTLTexture> __strong& texture, MTLPixelFormat format) {
+            return Prepare(texture, format, size.m_width, size.m_height);
+        };
+        LibertyReflection constants = GetReflectionConstants(size, table);
         const Camera& last = s_state.m_lastCamera;
-        LibertyReflection constants{};
-        constants.m_toWorld = simd_inverse(ToMatrix(now.m_viewProjection));
-        constants.m_lastViewProjection = ToMatrix(last.m_viewProjection);
-        constants.m_camera = ToVector(now.m_position);
+        constants.m_imageDepthScale = last.m_depthScale;
+        constants.m_imageDepthOffset = last.m_depthOffset;
         constants.m_probe = ToVector(s_state.m_probe);
-        constants.m_plane = {mirror.m_height, mirror.m_width, mirror.m_length, mirror.m_brightness};
-        constants.m_extent = {static_cast<float>(size.m_width), static_cast<float>(size.m_height)};
-        constants.m_halfPixel = kHalfPixel;
-        constants.m_depthScale = last.m_depthScale;
-        constants.m_depthOffset = last.m_depthOffset;
-        constants.m_phase = GetPhase();
-        constants.m_usesFaces = usesFaces ? 1 : 0;
+        constants.m_brightness = {floorBrightness, tableBrightness};
+        constants.m_source = usesFaces ? kReflectionFaces : usesImage ? kReflectionImage : kReflectionMirrored;
         for (int i = 0; i < kFaces; ++i) {
             const Face& face = s_state.m_faceSides[i];
             constants.m_faces[i] = {ToVector(face.m_right), ToVector(face.m_up), ToVector(face.m_forward)};
         }
         // Each way needs only its own source, but the shader has a place for all of them.
-        id<MTLTexture> const image = s_state.m_lastColor != nil ? s_state.m_lastColor : pMirrored->m_view;
-        id<MTLTexture> const depth = s_state.m_depth != nil ? s_state.m_depth : pMirrored->m_view;
-        Run(@"libertyReflection", {pMirrored->m_view, image, depth, s_state.m_faces, s_state.m_reflection,
-                                   s_state.m_reflectionBlur}, &constants, sizeof(constants), size);
-        const SceneReflectionBlur blur = {constants.m_extent};
-        Run(@"sceneReflectionBlur", {s_state.m_reflection, s_state.m_reflectionBlur, s_state.m_reflections[number]}, &blur,
-            sizeof(blur), size);
-        Replace(*pMirrored, s_state.m_reflections[number]);
+        id<MTLTexture> const image = usesImage ? s_state.m_lastColor : s_state.m_mirrored;
+        id<MTLTexture> const imageDepth = usesImage ? s_state.m_depth : s_state.m_mirroredDepth;
+        Run(@"libertyReflection", {s_state.m_mirrored, s_state.m_mirroredDepth, image, imageDepth, s_state.m_faces,
+                                   prepare(s_state.m_reflection, MTLPixelFormatRGBA16Float),
+                                   prepare(s_state.m_reflectionBlur, MTLPixelFormatR16Float),
+                                   prepare(s_state.m_reflectionDepth, MTLPixelFormatR32Float),
+                                   prepare(s_state.m_reflectionLastDepth, MTLPixelFormatR32Float),
+                                   prepare(s_state.m_reflectionMotion, MTLPixelFormatRG16Float),
+                                   prepare(s_state.m_reflectionUnsteady, MTLPixelFormatR8Unorm)},
+            &constants, sizeof(constants), size);
+        const SceneReflectionBlur blur = {constants.m_extent, constants.m_phase};
+        Run(@"sceneReflectionBlur", {s_state.m_reflection, s_state.m_reflectionBlur,
+                                     prepare(s_state.m_reflectionResult, MTLPixelFormatRGBA16Float)}, &blur, sizeof(blur), size);
+        replace(Smooth(s_state.m_mirror, {s_state.m_reflectionResult, s_state.m_reflectionDepth, s_state.m_reflectionMotion,
+                                          s_state.m_reflectionLastDepth, s_state.m_reflectionUnsteady, size, full}));
     }
 }
 
@@ -718,7 +800,7 @@ void EndScene(D3DResource* pCourt, const Air* pAir) {
         id<MTLTexture> depth = nil;
         metal::EndScene(color, depth);
         if (color == nil || depth == nil) {
-            s_state.m_hasHistory = false;
+            s_state.m_court.m_hasHistory = false;
             return;
         }
         s_state.m_lastScene = s_state.m_picture;
@@ -726,20 +808,8 @@ void EndScene(D3DResource* pCourt, const Air* pAir) {
 
         id<MTLTexture> const source = color;
         color = LightScene(color, pAir);
-        id<MTLTexture> result = color;
-        if (HasAntiAliasing()) {
-            const bool isReset = s_state.m_isCut || !s_state.m_hasHistory;
-            if (IsSetTo(graphics::kAntiAliasing, graphics::kAntiAliasingMetalFx)) {
-                result = Scale(color, isReset);
-            } else {
-                result = nil;
-            }
-            if (result == nil) {
-                // The shader has no other size for its result; a smaller scene then stays without smooth edges.
-                result = s_state.m_sceneSize == s_state.m_pictureSize ? Accumulate(color, isReset) : color;
-            }
-        }
-        s_state.m_hasHistory = HasAntiAliasing();
+        id<MTLTexture> result = Smooth(s_state.m_court, {color, s_state.m_depth, s_state.m_motion, s_state.m_lastDepth,
+                                                         s_state.m_unsteady, s_state.m_sceneSize, s_state.m_pictureSize});
         if (IsSetTo(graphics::kMotionBlur, graphics::kEffectModern) && !s_state.m_isCut) {
             result = BlurMotion(result);
         }

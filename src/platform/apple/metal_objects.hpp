@@ -137,6 +137,8 @@ uint32_t GetFinishedFence();
 double   GetWorkTime();
 /** Until EndScene the targets of the size of the screen have this size, and everything is moved by the jitter, in pixels. */
 void BeginScene(PictureSize size, float jitterX, float jitterY);
+/** From BeginScene on, for the mirrored scenes: their targets are as large as those of the scene and move with them. */
+void EndMirroredScenes();
 /** Moves nothing while it is steady. */
 void SetSteady(bool isSteady);
 /** What was copied from last. Null if the scene has drawn nothing. */
