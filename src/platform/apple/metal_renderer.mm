@@ -180,6 +180,7 @@ struct State {
     hostPictureFit               m_fit = kHostFitStretch;
     Scene                        m_scene;
     std::vector<TileClear>       m_tileClears;
+    id<MTLTexture>               m_gammaRamp;            // one row, for Show
     bool                         m_hasVelocityPass = false;
     VelocityPass                 m_velocityPass;
     Target                       m_velocity{}, m_velocityDepth{};
@@ -1397,6 +1398,40 @@ static hostRect GetShownArea(double width, double height) {
     return {left, top, left + static_cast<int32_t>(std::lround(shownWidth)), top + static_cast<int32_t>(std::lround(shownHeight))};
 }
 
+static void SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, const uint16_t* pBlue) {
+    constexpr NSUInteger kEntryCount = 256;
+    uint16_t entries[kEntryCount][4];
+    for (NSUInteger i = 0; i < kEntryCount; ++i) {
+        entries[i][0] = pRed[i];
+        entries[i][1] = pGreen[i];
+        entries[i][2] = pBlue[i];
+        entries[i][3] = 0xFFFF;
+    }
+    // A new texture each time: the graphics chip can still be reading the old one.
+    MTLTextureDescriptor* const descriptor =
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Unorm width:kEntryCount height:1
+                                                       mipmapped:NO];
+    s_state.m_gammaRamp = [GetDevice() newTextureWithDescriptor:descriptor];
+    [s_state.m_gammaRamp replaceRegion:MTLRegionMake2D(0, 0, kEntryCount, 1) mipmapLevel:0 withBytes:entries
+                           bytesPerRow:sizeof(entries)];
+}
+
+/** What the console has before the game sets its own: nothing changes. */
+static void SetNeutralGammaRamp() {
+    uint16_t entries[256];
+    for (int i = 0; i < 256; ++i) {
+        entries[i] = static_cast<uint16_t>(i * 0x101);
+    }
+    SetGammaRamp(entries, entries, entries);
+}
+
+void hostRenderer_SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, const uint16_t* pBlue) {
+    std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
+    @autoreleasepool {
+        SetGammaRamp(pRed, pGreen, pBlue);
+    }
+}
+
 /** sources: the picture, and for a generated one its scene and the generated scene. */
 static void Show(id<CAMetalDrawable> drawable, NSArray<id<MTLTexture>>* pSources) {
     const hostRect area = GetShownArea(static_cast<double>(drawable.texture.width),
@@ -1424,6 +1459,11 @@ static void Show(id<CAMetalDrawable> drawable, NSArray<id<MTLTexture>>* pSources
     for (NSUInteger i = 0; i < pSources.count; ++i) {
         [encoder setFragmentTexture:pSources[i] atIndex:i];
     }
+    if (s_state.m_gammaRamp == nil) {
+        SetNeutralGammaRamp();
+    }
+    constexpr NSUInteger kGammaRampTexture = 3;
+    [encoder setFragmentTexture:s_state.m_gammaRamp atIndex:kGammaRampTexture];
     [encoder setFragmentBytes:&show length:sizeof(show) atIndex:0];
     SetArea(encoder, area);
     Cover(encoder, 0.0f);

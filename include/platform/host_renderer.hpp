@@ -67,6 +67,9 @@ void     hostRenderer_SetTiledSize(uint32_t width, uint32_t height);
 /** Shows a texture that was the destination of a resolve, and begins the next frame. */
 void     hostRenderer_Present(D3DResource* pFrontBuffer);
 
+/** The brightness curves of the screen, 256 values each. They change everything that is shown from the next picture on. */
+void     hostRenderer_SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, const uint16_t* pBlue);
+
 /** Number of the picture that was shown last, as in TT_PICTURES. Any thread. */
 uint32_t hostRenderer_GetPictureNumber();
 

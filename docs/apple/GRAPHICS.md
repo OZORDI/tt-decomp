@@ -15,6 +15,8 @@ Options, "Graphics Settings". The page exists only on Apple's systems. It borrow
 
 The multisampling of the game is never used on these systems.
 
+The brightness is in the options of the game, not on this page. The game turns it into a curve for the screen of the console; here the last shader puts the curve on the finished picture (`hostRenderer_SetGammaRamp`). The middle value is not neutral: the game brightens the picture with a gamma of 1.36 there. `TT_PICTURES` saves pictures without the curve.
+
 `TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are resolution, aspect, vsync, aa, upscaling, framegen, motionblur, dof, bloom and pcss; the numbers count from 0 in the order of the table. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
 
 The same file adds the line "Exit Game" to the main menu on macOS. iOS has none, because a program does not end itself there.
