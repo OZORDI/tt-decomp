@@ -221,6 +221,15 @@ void xmlReadInt(const char** text, int* value) {
     }
 }
 
+/** The same for a character, which stands in the text as a number. Always inline in the original. */
+static inline void ReadCharacterCode(const char** text, signed char* value) {
+    char word[16];
+    xmlReadWord(word, text);
+    if (word[0] != '\0') {
+        *value = static_cast<signed char>(atoi(word));
+    }
+}
+
 namespace {
 
 template <typename T>
@@ -299,10 +308,10 @@ bool rage::xmlNodeStruct::xmlNodeStructArray<char>::Load(void* field, const char
     int count = 0;
     xmlReadInt(&text, &count);
     ResetArray(array, count);
-    int value = 0;
+    signed char value = 0;
     for (int i = 0; i < count; ++i) {
-        xmlReadInt(&text, &value);
-        array->m_pElements[array->m_count++] = static_cast<signed char>(value);
+        ReadCharacterCode(&text, &value);
+        array->m_pElements[array->m_count++] = value;
     }
     return true;
 }

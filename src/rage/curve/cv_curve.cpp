@@ -272,12 +272,12 @@ float cvCurveNurbs<T>::CalcSecondWeight(int span, float t, float* derivative) co
     const float to3 = knots[3] - t;
     const float to4 = knots[4] - t;
 
-    // The three parts one after the other: the result depends on where the sums and the squares are rounded.
+    // The three parts one after the other: the result depends on what is rounded before it is added.
     float factor = m_factors[1][span - 1];
     if (derivative != nullptr) {
         *derivative = (rage::RoundedProduct(to3, to3) - from0 * to3 * 2.0f) * factor;
     }
-    float weight = to3 * to3 * factor * from0;
+    float weight = rage::RoundedProduct(to3 * to3 * factor, from0);
 
     factor = m_factors[2][span - 1];
     if (derivative != nullptr) {
@@ -306,7 +306,7 @@ float cvCurveNurbs<T>::CalcThirdWeight(int span, float t, float* derivative) con
     if (derivative != nullptr) {
         *derivative = (to4 * from1 * 2.0f - from1 * from1) * factor;
     }
-    float weight = from1 * from1 * factor * to4;
+    float weight = rage::RoundedProduct(from1 * from1 * factor, to4);
 
     factor = m_factors[5][span - 2];
     if (derivative != nullptr) {
