@@ -29,7 +29,7 @@ Each result holds the version of its converter, and the archives also hold a dig
 | Effects (`.fxc`) | 119 | Metal libraries; the lists of parameters stay as they are | done |
 | Movies (`.bik`) | 69 | HEVC with lossless sound in QuickTime files | done |
 | Sound banks (`.xwb`, `.xsb`, `.xgs`) | 199 | read as they are, by the game's own code, and decoded while they play | nothing to convert; the playing is in work |
-| Loose textures (`.dds`, `.png`) | 17 | | missing |
+| Loose textures (`.dds`) and the picture of saved games (`.png`) | 16 and 1 | read as they are: little-endian, in rows without tiles, BC1, BC3 or 32-bit colours, the levels of detail are in the file | nothing to convert; nothing that we know of reads `icons/hud.dds` |
 | Models, skeletons, bounds, animations and text | about 1,500 | read as they are, by the game's own code | nothing to do |
 
 A file that fails or whose kind is not known yet is left out of the archive and named at the end of the run. The game then says that it is missing: files that it loads at once end the program, files that it streams (characters, levels, portraits) are named once in the log.
