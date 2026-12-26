@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The names of the groups and messages are the original ones, from the tables at 0x825C4960 to 0x825C5830. The letters
- * are the format of the arguments, see Message_ReadArguments. The number of a group is id >> 11.
+ * are the format of the arguments, see pongMessage::ReadArguments. The number of a group is id >> 11.
  */
 #pragma once
 

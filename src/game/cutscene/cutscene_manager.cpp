@@ -14,6 +14,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 
 namespace {
@@ -64,7 +65,7 @@ void pongCutScenePlayer::Process(const pongMessage* message) {
     if (message->m_id == msgCS::kEndCurCutScene) {
         m_isPlaying = false;
         int32_t isFadeWanted = 0;
-        Message_ReadArguments(message, "i", &isFadeWanted);
+        message->ReadArguments("i", &isFadeWanted);
         if (isFadeWanted > 0) {
             StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
         }
@@ -80,8 +81,8 @@ void pongCutScenePlayer::Process(const pongMessage* message) {
 // pongCutSceneManager
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Inlined in the original. */
-pongCutSceneManager::pongCutSceneManager() = default;
+/** Expanded inline in the original. */
+pongCutSceneManager::pongCutSceneManager() {}
 
 /** pongCutSceneManager::~pongCutSceneManager @ 0x823479F8 | size: 0x74 */
 pongCutSceneManager::~pongCutSceneManager() {

@@ -9,6 +9,7 @@
  */
 
 #include "physics/ph_world.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "pong_ball_internal.hpp"
 #include "game/pong_shell.hpp"
@@ -134,24 +135,14 @@ pongBallHit::pongBallHit() = default;
 /** pongBallHit::~pongBallHit @ 0x822824A8 | size: 0x60 (the deleting destructor; it destroys the hit data) */
 pongBallHit::~pongBallHit() = default;
 
-namespace {
+pongBallHit g_playerShots[2];  // @ 0x8261A3D0, built @ 0x8257EB80, destroyed @ 0x82583EC0
 
-/** Constructs and destroys g_playerShots, whose memory is defined in globals_shared.c. */
-struct ShotTableLifetime {
-    /** @ 0x8257EB80 | size: 0x8C, part of the static initialisers */
-    ShotTableLifetime() {
-        for (pongBallHit& shot : g_playerShots)
-            new (&shot) pongBallHit;
-    }
-    /** @ 0x82583EC0 | size: 0x48, called at exit */
-    ~ShotTableLifetime() {
-        // Not through the table, as in the original.
-        g_playerShots[1].pongBallHit::~pongBallHit();
-        g_playerShots[0].pongBallHit::~pongBallHit();
-    }
-} s_shotTableLifetime;
-
-}  // namespace
+/** pongBallHit::SetHit @ 0x82287040 | size: 0x88 */
+void pongBallHit::SetHit(const netBallHitData& hit) {
+    m_hit.Unlock();
+    m_hit.SentData() = hit;
+    m_hit.Lock();
+}
 
 // ── Steps of the flight ─────────────────────────────────────────────────────
 

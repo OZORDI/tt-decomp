@@ -17,20 +17,19 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/player/pong_player.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/pong_message.hpp"
 
 #include <cmath>
 #include <new>
 
 
-extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
 
 extern void*       g_pPlayerMgr;                 // @ 0x82606430
 extern pongBallInstance** g_gameBallStatePtr;    // @ 0x8271A2F4  points to a pointer to the ball
-extern uint8_t     g_ballHitData[];              // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t    g_frameNumber;                // @ 0x825CAEE0  number of the update
-extern uint32_t    g_locomotionRngState[2];      // @ 0x825CA2B8  value, carry
 sysParam g_optionDebugHeadIk("debugheadik");  // @ 0x825C9FBC
 sysParam g_optionDebugHeadXy("debugheadxy");  // @ 0x825C9FD0
 
@@ -43,19 +42,6 @@ namespace {
 constexpr float kDurations[LookAtWanderer::MODE_COUNT][2] = {
     {2.5f, 3.5f}, {0.75f, 1.5f}, {0.75f, 1.5f}, {0.75f, 1.5f}, {1.5f, 2.0f},
 };
-
-/** The next number of the generator. Expanded inline in the original. */
-uint32_t NextRandom() {
-    const uint64_t product = static_cast<uint64_t>(g_locomotionRngState[0]) * 0x5CDCFAA7u + g_locomotionRngState[1];
-    g_locomotionRngState[0] = static_cast<uint32_t>(product);
-    g_locomotionRngState[1] = static_cast<uint32_t>(product >> 32);
-    return g_locomotionRngState[0];
-}
-
-/** From 0 to 1, without 1. */
-float NextRandomFraction() {
-    return static_cast<float>(NextRandom() & 0x7FFFFF) * 1.1920929e-07f;  // @ 0x82079E68
-}
 
 const pongPlayer* GetPlayer(uint32_t playerIndex) {
     return GetMatchPlayer(playerIndex);
@@ -81,7 +67,7 @@ void SetPosition(phMat44* matrix, const phVec4& position) {
 }
 
 bool IsForPlayer(const pongMessage* message, int32_t playerIndex) {
-    return playerIndex == Message_GetPlayerID(const_cast<pongMessage*>(message), 0);
+    return playerIndex == message->GetPlayerID(false);
 }
 
 /**
@@ -120,7 +106,7 @@ void GetMainTarget(phMat44* out, int32_t mode, bool isBallTarget, int32_t player
 
 void LookAtWanderer::ChooseDuration() {
     const float (&range)[2] = kDurations[m_mode];
-    m_timeLeft = (range[1] - range[0]) * NextRandomFraction() + range[0];
+    m_timeLeft = (range[1] - range[0]) * g_motionRandom.GetFloat() + range[0];
 }
 
 void LookAtWanderer::Reset() {
@@ -179,7 +165,7 @@ int32_t LookAtWanderer::ChooseNextMode(int32_t mode) const {
     if (!m_isAllowed) {
         return MODE_MAIN_TARGET;
     }
-    const float random = NextRandomFraction();
+    const float random = g_motionRandom.GetFloat();
     switch (mode) {
     case MODE_MAIN_TARGET:
         if (m_isBallTarget) {
@@ -221,8 +207,8 @@ int32_t LookAtWanderer::ChoosePosition(phVec4* out, int32_t mode) const {
  */
 void LookAtWanderer::ChoosePointAround(phVec4* out, const phMat44* center, float /*width*/, float height) const {
     const float lowest = height * -0.5f;
-    const float x = NextRandomFraction() * 10.0f - 5.0f;
-    const float y = (height * 0.5f - lowest) * NextRandomFraction() + lowest;
+    const float x = g_motionRandom.GetFloat() * 10.0f - 5.0f;
+    const float y = (height * 0.5f - lowest) * g_motionRandom.GetFloat() + lowest;
     *out = phTransformPoint(*center, {x, y, 0.0f, 0.0f});
 }
 
@@ -233,7 +219,7 @@ void LookAtWanderer::ChoosePointAround(phVec4* out, const phMat44* center, float
 /** LookAtReactions::Update @ 0x820D2AA0 | size: 0x2CC */
 void LookAtReactions::Update(pongLookAtController* controller) {
     if ((g_frameNumber & 1) == 0) {
-        g_lookAtPointPlayer = static_cast<int32_t>(NextRandom() & 0x7FFFFFFF) % 2;
+        g_lookAtPointPlayer = g_motionRandom.GetInt() % 2;
     }
 
     const pongPlayer* const player = GetPlayer(m_playerIndex);
@@ -360,8 +346,8 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
 
     case msgPlyr::kSwingAnimSwing:
         if (IsForPlayer(message, m_playerIndex)) {
-            const int hitter = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
-            switch (reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[hitter].m_hit.m_hitZone) {
+            const int hitter = message->GetPlayerID();
+            switch (g_playerShots[hitter].m_hit.m_hitZone) {
             case 2:   // forehand lunge
             case 3:   // forehand far lunge
             case 4:   // forehand slam
@@ -385,7 +371,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
     case msgAudio::kIKFanCallout:
         if (g_lookAtPointPlayer == m_playerIndex && m_mode == MODE_OPPONENT &&
             !g_pGameData->m_onFire[m_playerIndex][2].m_isSet) {
-            Message_ReadArguments(message, "fff", &g_lookAtPoint.x, &g_lookAtPoint.y, &g_lookAtPoint.z);
+            message->ReadArguments("fff", &g_lookAtPoint.x, &g_lookAtPoint.y, &g_lookAtPoint.z);
             g_lookAtPoint.y = 2.0f;
             if (wanderer != nullptr) {
                 wanderer->LookAtPoint();

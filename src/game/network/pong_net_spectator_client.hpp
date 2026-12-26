@@ -55,7 +55,7 @@ public:
     void Update() override;                                    // [2] @ 0x823CA530
     void Reset() override;                                     // [3] @ 0x823CA5E8
     uint32_t GetEventGroups() const override { return 0x80; }  // [4] @ 0x823CA628
-    bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x823CA630
+    bool OnEvent(const pongMessage& event) override;         // [5] @ 0x823CA630
     int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x823CAA48
     void OnMatchTimeSync(rage::datBitBuffer& buffer, int connection) override;        // [7] @ 0x823CC3C8
     bool Start(gmLogic* logic, int state) override;       // [22] @ 0x823CA4C8

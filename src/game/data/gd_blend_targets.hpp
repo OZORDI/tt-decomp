@@ -12,7 +12,10 @@
 #include "xml_data_node.hpp"
 
 struct AnimSkeleton;
-struct BlendShapeDrawable;
+namespace rage {
+class rmcDrawable;
+}
+using rage::rmcDrawable;
 
 enum BlendTargetTypeId : uint32_t {
     TYPE_BLEND_TARGETS     = 0x825C769C,
@@ -77,7 +80,7 @@ struct gdBlendTargetName : rage::xmlNodeStruct {
     const char* GetTypeName() const override;     // [22] @ 0x821D47A8
 
     /** Finds the shape and the bones by their names. @ 0x821D4988 */
-    void ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkeleton* skeleton);
+    void ConnectToModel(const rmcDrawable* drawable, const AnimSkeleton* skeleton);
 };
 XML_ENUM_FIELD_TYPE(gdBlendTargetName::xmlNodeStructBlendFcnType, g_blendFunctionFieldType, 1);  // @ 0x825CB3D4, vtable @ 0x8203E018
 
