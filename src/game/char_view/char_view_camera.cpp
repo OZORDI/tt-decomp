@@ -10,6 +10,7 @@
 
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/camera/cm_cam_actions.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/audio/aud_control_pool.hpp"
@@ -168,7 +169,7 @@ void charViewCS::UpdateValues(float timeStep) {
             m_speeds[i] = LimitSpeed(m_speeds[i], maxSpeed, position, slowZone);
         }
         m_values[i] += m_speeds[i] * timeStep;
-        m_speeds[i] *= settings.m_friction;
+        m_speeds[i] *= hostFrameTime_Keep(settings.m_friction);
     }
 }
 

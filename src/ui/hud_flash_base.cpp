@@ -10,6 +10,7 @@
 #include "flash_setup.hpp"
 #include "hud_internal.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <new>
@@ -20,6 +21,7 @@
 #include "../graphics/grc_texture.hpp"
 #include "game/pong_shell.hpp"
 #include "game/pong_draw_bucket.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/resource_memory.hpp"
@@ -179,9 +181,32 @@ void hudFlashBase::Advance(float seconds) {
     if (m_bUpdateControllers) {
         UpdateControllers();
     }
-    m_pFlashContext->Advance(seconds, true, false);
+    if (hostFrameTime_IsConsoleStep()) {
+        m_pFlashContext->Advance(seconds, true, false);
+    } else {
+        AdvanceByTime(seconds);
+    }
     if (locked) {
         UnlockFlash();
+    }
+}
+
+/**
+ * Not in the original, where a movie runs one frame per picture. With another number of pictures one can bring no frame of the
+ * movie or two, and still each press and release of a button has to be seen by exactly one frame. Until then
+ * UpdateControllers keeps it in the variables of the movie, afterwards SettleButtons turns it into "down" and "up".
+ */
+void hudFlashBase::AdvanceByTime(float seconds) {
+    rage::swfCONTEXT* const movie = m_pFlashContext;
+    const float frameTime = 256.0f / static_cast<float>(movie->m_pFile->m_frameRateFixed);
+    for (float left = seconds; left > frameTime * 0.01f; left -= frameTime) {
+        const float part = std::min(left, frameTime);
+        const float timeBefore = movie->m_time;
+        movie->Advance(part, true, false);
+        const bool hasRunFrame = movie->m_time < timeBefore + part * 0.5f;
+        if (hasRunFrame && m_bUpdateControllers) {
+            SettleButtons();
+        }
     }
 }
 
@@ -305,19 +330,46 @@ void hudFlashBase::UpdateControllerScreen() {
     }
 }
 
+namespace {
+
+/** What a movie is told about a button. */
+enum : int32_t { kUp = 0, kPressed = 1, kReleased = 2, kDown = 3 };
+
+const int32_t kButtons[] = {
+    0x12, 0x13, 0x14, 0x15, 0x02, 0x04, 0x03, 0x0B, 0x1A, 0x1B, 0x00, 0x04, 0x1C, 0x1D,
+};  // @ 0x8202C51C
+constexpr int kButtonCount = static_cast<int>(sizeof(kButtons) / sizeof(kButtons[0]));
+
+bool IsChange(int32_t state) {
+    return state == kPressed || state == kReleased;
+}
+
+}  // namespace
+
+/** Not in the original, see AdvanceByTime. */
+void hudFlashBase::SettleButtons() {
+    const rage::swfVALUE& controllers = *m_pFlashContext->FindVariable("controllers");
+    for (int i = 0; i < 4; ++i) {
+        rage::swfVALUE buttons;
+        GetElement(controllers, i, buttons);
+        for (int k = 0; k < kButtonCount; ++k) {
+            rage::swfVALUE state;
+            GetElement(buttons, k, state);
+            if (IsChange(state.ToInt())) {
+                SetElement(buttons, k, rage::swfVALUE(static_cast<int32_t>(state.ToInt() == kPressed ? kDown : kUp)));
+            }
+        }
+    }
+}
+
 /** hudFlashBase::UpdateControllers @ 0x822EBF88 | size: 0x298 */
 void hudFlashBase::UpdateControllers() {
-    enum : int32_t { kUp = 0, kPressed = 1, kReleased = 2, kDown = 3 };
-    static const int32_t kButtons[] = {
-        0x12, 0x13, 0x14, 0x15, 0x02, 0x04, 0x03, 0x0B, 0x1A, 0x1B, 0x00, 0x04, 0x1C, 0x1D,
-    };  // @ 0x8202C51C
-
     const bool locked = LockFlash();
     const rage::swfVALUE& controllers = *m_pFlashContext->FindVariable("controllers");
     for (int i = 0; i < 4; ++i) {
         rage::swfVALUE buttons;
         GetElement(controllers, i, buttons);
-        for (int k = 0; k < static_cast<int>(sizeof(kButtons) / sizeof(kButtons[0])); ++k) {
+        for (int k = 0; k < kButtonCount; ++k) {
             rage::swfVALUE state(static_cast<int32_t>(kUp));
             if (m_bReportButtons) {
                 const gdInputData& controller = g_pInputDataMgr->m_records[i];
@@ -328,6 +380,13 @@ void hudFlashBase::UpdateControllers() {
                     state = rage::swfVALUE(static_cast<int32_t>(kReleased));
                 } else if (controller.IsButtonDown(button)) {
                     state = rage::swfVALUE(static_cast<int32_t>(kDown));
+                }
+            }
+            if (!hostFrameTime_IsConsoleStep()) {
+                rage::swfVALUE last;
+                GetElement(buttons, k, last);
+                if (IsChange(last.ToInt()) && !IsChange(state.ToInt())) {
+                    continue;    // the movie has not seen it yet
                 }
             }
             SetElement(buttons, k, state);

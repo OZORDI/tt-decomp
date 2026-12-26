@@ -195,7 +195,9 @@ pongShadowMap::~pongShadowMap() {
     ReleaseTarget(m_pReservedBeforeSelfShadow);
     for (int light = 0; light < kLightCount; ++light) {
         for (int row = 0; row < kRowCount; ++row) {
-            ReleaseTarget(m_pSelfShadow[row][light]);
+            if (grcRenderTarget* const pTarget = m_pSelfShadow[row][light]) {
+                pTarget->ReleaseInPlace();
+            }
         }
     }
 }
@@ -370,6 +372,10 @@ void pongShadowMap::CreateTargets() {
 
 /** pongShadowMap::GetSelfShadow @ 0x821453C8 | size: 0x90 */
 grcRenderTarget* pongShadowMap::GetSelfShadow(int player, int light) const {
+    return FindSelfShadow(player, light);
+}
+
+inline grcRenderTarget* pongShadowMap::FindSelfShadow(int player, int light) const {
     grcRenderTarget* const pNone = static_cast<grcRenderTarget*>(static_cast<void*>(g_pNoneTexture));
     if (!m_pLevel->m_casters[pongShadowLevel::GetPlayerCaster(player, light)].m_bEnabled) {
         return pNone;
@@ -951,7 +957,7 @@ void pongShadowMap::SetShaderVars(int set) {
         grcRenderTarget* pTarget = GetSelfShadow(player, 0);
         grcEffect::SetGlobalVar(m_shadowDepthTextureVar, pTarget);
         grcEffect::SetGlobalVar(m_shadowDepthLinearTextureVar, pTarget);
-        grcRenderTarget* const pSecond = GetSelfShadow(player, 1);
+        grcRenderTarget* const pSecond = FindSelfShadow(player, 1);
         grcEffect::SetGlobalVar(m_shadowDepth2TextureVar, pSecond);
         grcEffect::SetGlobalVar(m_shadowDepth2LinearTextureVar, pSecond);
         if (static_cast<void*>(pTarget) == static_cast<void*>(g_pNoneTexture)) {

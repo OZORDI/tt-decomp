@@ -58,6 +58,7 @@ set(SOURCES
     # The host in place of the libraries of the console; nothing here is decompiled
     src/platform/host_clock.c
     src/platform/host_crash.c
+    src/platform/host_frame_time.cpp
     src/platform/host_heap.c
     src/platform/host_text.c
     src/platform/host_thread.c
@@ -868,11 +869,14 @@ if(APPLE)
         src/platform/apple/graphics_settings.mm
         src/platform/apple/host_assets.cpp
         src/platform/apple/host_files.mm
+        src/platform/apple/host_lights.cpp
         src/platform/apple/host_scene.cpp
         src/platform/apple/host_shadows.cpp
+        src/platform/apple/host_surroundings.cpp
         ${TT_WINDOW}
         src/platform/apple/metal_effects.mm
         src/platform/apple/metal_pipelines.mm
+        src/platform/apple/metal_presenter.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
         src/platform/apple/host_audio.mm
@@ -890,6 +894,7 @@ if(APPLE)
         src/platform/apple/host_player.mm
         src/platform/apple/metal_effects.mm
         src/platform/apple/metal_pipelines.mm
+        src/platform/apple/metal_presenter.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
         PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
@@ -905,6 +910,7 @@ if(APPLE)
     set(TT_HOST_SHADERS ${CMAKE_BINARY_DIR}/generated/host_shaders)
     set(TT_HOST_SHADER_SOURCES
         ${CMAKE_SOURCE_DIR}/src/platform/apple/host_shaders.metal
+        ${CMAKE_SOURCE_DIR}/src/platform/apple/interpolate_shaders.metal
         ${CMAKE_SOURCE_DIR}/src/platform/apple/liberty_effects.metal
         ${CMAKE_SOURCE_DIR}/src/platform/apple/scene_shaders.metal)
     add_custom_command(OUTPUT ${TT_HOST_SHADERS}.inc

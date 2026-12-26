@@ -12,6 +12,7 @@
 #include <cmath>
 
 #include "locomotion_controller.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/math/refined_estimate.hpp"
 
 namespace {
@@ -173,7 +174,8 @@ void LocomotionController::UpdateMovement(float timeStep, const LocomotionInput*
     AnimFrame_SetRootTranslation(&m_frame, 0, &poseOffset.x);
 
     // An idle creature is moved to where the animation has it.
-    const float errorTaken = ScaleToFrame(Settings().m_idleErrorTaken, GetFrameTime());
+    const float errorTaken =
+        hostFrameTime_Take(ScaleToFrame(Settings().m_idleErrorTaken, hostFrameTime_PerConsolePicture(GetFrameTime())));
     if (errorTaken > 0.0f && m_action == kLocomotionIdle && input->m_isStopped) {
         const rage::cmVec4 taken = m_error * errorTaken;
         m_position = m_position + taken;
@@ -208,7 +210,7 @@ void LocomotionController::UpdateMovement(float timeStep, const LocomotionInput*
         if (errorKept < 0.0f) {
             Settings().GetCatchUpValues(kLocomotionAnyAction, 0, &errorKept, &errorKept);
         }
-        errorKept = ScaleToFrame(errorKept, GetFrameTime());
+        errorKept = hostFrameTime_Keep(ScaleToFrame(errorKept, hostFrameTime_PerConsolePicture(GetFrameTime())));
 
         // What this frame has already taken away counts.
         const float lastLength = Length(lastError);

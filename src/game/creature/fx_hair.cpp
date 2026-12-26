@@ -10,6 +10,7 @@
 #include "physics/ph_math.hpp"
 #include "physics/ph_rotation.hpp"
 #include "physics/ph_spatial_math.hpp"
+#include "platform/host_frame_time.hpp"
 #include "pong_creature.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -155,7 +156,7 @@ void fxHair::Update() {
         for (int i = 0; i < kPointsPerRing; ++i, ++point) {
             const phVec4 rest = phTransformPoint(m_turnedRootMatrix, m_restPoints[point]);
             phVec4& position = GetPositions(simulation)[point];
-            const phVec4 result = phAddScaled(position, rest - position, segment->m_stiffness);
+            const phVec4 result = phAddScaled(position, rest - position, hostFrameTime_Take(segment->m_stiffness));
             GetLastPositions(simulation)[point] = result;
             position = result;
         }
@@ -167,7 +168,7 @@ void fxHair::Update() {
     // The air slows down what moves across the surface.
     auto* const normals = static_cast<phVec4*>(__builtin_alloca(simulation.m_vertexCount * sizeof(phVec4)));
     phVerletCloth_CalcNormals(m_simulation, normals, m_topology);
-    const float drag = g_timeManager.m_timeScale * kAirDrag;
+    const float drag = hostFrameTime_Take(g_timeManager.m_timeScale * kAirDrag);
     for (int i = m_simulation->m_firstFree; i < simulation.m_vertexCount; ++i) {
         phVec4& position = GetPositions(simulation)[i];
         const phVec4 movement = position - GetLastPositions(simulation)[i];

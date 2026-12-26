@@ -20,6 +20,7 @@
 #include "game/match/gm_logic.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/math/rounded_product.hpp"
 
@@ -127,7 +128,7 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_
     }
 
     m_isOnFire = IsOnFire(slot) ? 1 : 0;
-    if (m_isSettling)
+    if (m_isSettling && hostFrameTime_GetStepCount() != 0)
         StepSettling();
 
     const uint32_t column = m_focusLevel.m_value;
@@ -291,7 +292,7 @@ void plrSwingLogic::StepSettling() {
     bool finished = true;
     if (m_isMeterRising) {
         const int32_t stepped = static_cast<int32_t>(
-            static_cast<uint32_t>(TruncateToInt(m_focusMeter.m_value)) + kCommitStep);
+            static_cast<uint32_t>(TruncateToInt(m_focusMeter.m_value)) + kCommitStep * hostFrameTime_GetStepCount());
         const int32_t limit = TruncateToInt(m_focusMeterTarget);
         finished = stepped >= limit;
         const float value = static_cast<float>(finished ? limit : stepped);
@@ -300,7 +301,7 @@ void plrSwingLogic::StepSettling() {
         const int32_t goal = TruncateToInt(m_focusMeter.m_value);
         m_ghostOverflow = 0.0f;
         const int32_t stepped = static_cast<int32_t>(
-            static_cast<uint32_t>(TruncateToInt(m_focusMeterGhost.m_value)) - kCommitStep);
+            static_cast<uint32_t>(TruncateToInt(m_focusMeterGhost.m_value)) - kCommitStep * hostFrameTime_GetStepCount());
         finished = stepped <= goal;
         const float value = static_cast<float>(finished ? goal : stepped);
         pongSync_SetFloat(&m_focusMeterGhost, &value);

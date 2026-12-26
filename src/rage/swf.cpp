@@ -4,6 +4,7 @@
  */
 
 #include "rage/swf_internal.hpp"
+#include "platform/host_frame_time.hpp"
 
 rage::swfCONTEXT* g_pSwfContext = nullptr;              // @ 0x82602814
 rage::swfFILE* g_pSwfFile = nullptr;                    // @ 0x82602838
@@ -125,7 +126,8 @@ void swfCONTEXT::Advance(float seconds, bool onlyOne, bool updateInput) {
         g_pSwfRoot = nullptr;
         g_pSwfContext = nullptr;
 
-        m_time = onlyOne ? 0.0f : m_time - frameTime;
+        // With pictures of another length than on the console the rest must not get lost.
+        m_time = onlyOne && hostFrameTime_IsConsoleStep() ? 0.0f : m_time - frameTime;
     }
     m_bAdvancing = false;
     Unbind();
