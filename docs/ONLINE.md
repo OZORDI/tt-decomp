@@ -30,7 +30,7 @@ System link needs no server, but both computers have to be in one network. On iO
 
 ## Voice chat
 
-The microphone is open only while somebody of another console is in the session; the system asks for permission the first time. Silence is not sent. The console's codec is not here, so voices are sent as IMA ADPCM with 16000 samples per second, 8 KB per second, inside the game's own packets. A headset is better than loudspeakers: there is no echo cancellation, only a higher threshold while somebody else talks.
+The microphone is open only while somebody of another console is in the session; the system asks for permission the first time. Silence is not sent. When the microphone is taken away, or a call comes in on iOS, recording starts again by itself as soon as there is one. The console's codec is not here, so voices are sent as IMA ADPCM with 16000 samples per second, 8 KB per second, inside the game's own packets. A headset is better than loudspeakers: there is no echo cancellation, only a higher threshold while somebody else talks.
 
 ## Code
 

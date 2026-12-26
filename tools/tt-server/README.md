@@ -28,7 +28,17 @@ It needs CMake, a C++20 compiler and OpenSSL 3. Or with Docker:
 
 ```sh
 docker build -t tt-server tools/tt-server
-docker run -d --restart unless-stopped -p 3074:3074 -p 3074:3074/udp -v tt-server:/data tt-server
+docker run -d --name tt-server --restart unless-stopped -p 3074:3074 -p 3074:3074/udp -v tt-server:/data tt-server
+```
+
+or, in `tools/tt-server`, `docker compose up -d --build`. Options go behind the name of the image, or into `command` of
+`compose.yaml`. Do not change the port with `--port` there, but the first number of `-p`. The accounts are in the volume.
+The server has to be stopped while a password is reset:
+
+```sh
+docker stop tt-server
+docker run --rm -v tt-server:/data tt-server --reset-password PLAYER
+docker start tt-server
 ```
 
 Players need TCP and UDP port 3074 of that computer. In the game, choose to sign in and enter its address,

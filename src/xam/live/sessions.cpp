@@ -295,9 +295,12 @@ struct ArbitrateArguments {
 
 uint32_t Arbitrate(const ArbitrateArguments& arguments, XOVERLAPPED* overlapped) {
     return requests::Start(Queue::kSessions, overlapped, [=, session = GetSession(arguments.session)]() -> Outcome {
+        if (session->m_id.empty()) {
+            return {kErrorFunctionFailed, 0, nullptr};      // only the service can say who takes part
+        }
         const Reply reply =
             Call("POST", "sessions/" + session->m_id + "/arbitrate", {{"nonce", ToHex(arguments.nonce)}});
-        if (session->m_id.empty() || !reply.IsOk()) {
+        if (!reply.IsOk()) {
             return {GetOutcome(reply, "arbitration").m_error, 0, nullptr};
         }
         const json registrants = reply.m_body.value("registrants", json::array());

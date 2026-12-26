@@ -19,6 +19,7 @@ The game awards its 29 achievements (1000 points) itself. On macOS and iOS they 
 
 - It is first written to `unsent_achievements.txt` beside the saved games, and leaves the file when Game Center has accepted it. So it survives a start without a network, without a player or without Game Center.
 - After an error it is sent again after 30 seconds, then after twice the time, up to half an hour; also when a player signs in, and at the next start.
+- When a player signs in, the game first asks Game Center which achievements he has. Only the others are sent, also those that he earned on another computer or before Game Center was switched on.
 - Each one is sent on its own, because GameKit refuses a whole list for one unknown identifier.
 - The file belongs to no player: what is earned while nobody is signed in goes to the next one who signs in to Game Center. That is not necessarily the player of the game's profile.
 - A program without the entitlement does not call GameKit at all on macOS. On iOS GameKit answers with an error. In both cases the game runs as usual and the file keeps the achievements for a later, signed build. The variable `TT_GAME_CENTER` overrides the check, see [PLATFORMS.md](PLATFORMS.md).

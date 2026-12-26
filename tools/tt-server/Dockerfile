@@ -10,4 +10,6 @@ COPY --from=build /build/tt-server /usr/local/bin/tt-server
 USER player
 VOLUME /data
 EXPOSE 3074/tcp 3074/udp
+# The image has no curl; bash can open a connection by itself.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3074"]
 ENTRYPOINT ["tt-server", "--data-dir", "/data"]

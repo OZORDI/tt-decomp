@@ -22,6 +22,7 @@
 #include <thread>
 #include <vector>
 
+#include "platform/host_achievements.h"
 #include "platform/host_http.h"
 #include "platform/host_screens.h"
 #include "xam/live/account_file.hpp"
@@ -204,6 +205,7 @@ void ReadAchievements() {
     }
     if (!ids.empty()) {
         User_AddAchievements(GetXuid(), ids.data(), static_cast<uint32_t>(ids.size()));
+        HostAchievements_Unlock(ids.data(), static_cast<uint32_t>(ids.size()));     // earned on another computer
     }
 }
 

@@ -92,7 +92,7 @@ void AchievementQueue::Add(const uint32_t* pIds, uint32_t count) {
     Send();
 }
 
-void AchievementQueue::SetPlayer(const std::string& player) {
+void AchievementQueue::SetPlayer(const std::string& player, const uint32_t* pKnownIds, uint32_t knownCount) {
     {
         const std::lock_guard lock(m_mutex);
         if (player == m_player) {
@@ -101,6 +101,16 @@ void AchievementQueue::SetPlayer(const std::string& player) {
         m_player = player;
         m_sent.reset();
         m_failureCount = 0;
+        for (uint32_t i = 0; i < knownCount; ++i) {
+            const int index = achievementList_Find(pKnownIds[i]);
+            if (index >= 0) {
+                m_sent.set(static_cast<size_t>(index));
+            }
+        }
+        if ((m_unsent & m_sent).any()) {
+            m_unsent &= ~m_sent;
+            Save();
+        }
     }
     Send();
 }

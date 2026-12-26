@@ -9,6 +9,7 @@
 
 #include <cstdint>
 
+#include "platform/platform.h"
 #include "rage/network/rl_schema.hpp"
 #include "rage/network/rl_stats_reader.hpp"
 
@@ -58,8 +59,14 @@ struct LeaderboardValue {
 template <int Count>
 struct LeaderboardRow {
     int32_t          m_count;             // +0x00
-    uint32_t         m_readMaskHigh;      // +0x04  bit n of the two together: value n was found
-    uint32_t         m_readMaskLow;       // +0x08
+    // +0x04  Bit n of the two together: value n is set. They are the 64-bit number rage::rlSchema::m_setFields.
+#if TT_PLATFORM_XBOX360 || defined(__BIG_ENDIAN__)
+    uint32_t         m_readMaskHigh;
+    uint32_t         m_readMaskLow;
+#else
+    uint32_t         m_readMaskLow;
+    uint32_t         m_readMaskHigh;
+#endif
     LeaderboardValue m_values[Count];     // +0x0C
 };
 #pragma pack(pop)

@@ -56,7 +56,10 @@ public:
             sum += static_cast<float>(sample) * static_cast<float>(sample);
         }
         const float level = std::sqrt(sum / static_cast<float>(samples.size()));
-        m_room += (level - m_room) * (level < m_room ? 0.1f : 0.001f);
+        // While somebody talks the room hardly gets louder, or a long sentence would close the gate. A new noise that
+        // stays, like a fan, does so after about 25 seconds.
+        const float rise = m_hold > 0 ? 0.0002f : 0.001f;
+        m_room += (level - m_room) * (level < m_room ? 0.1f : rise);
         const float limit = std::max(kLeastLevel, m_room * kRatio) * (isVoicePlaying ? kPlayingRatio : 1.0f);
         m_hold = level > limit ? kHoldPackets : std::max(m_hold - 1, 0);
         return m_hold > 0;
@@ -221,7 +224,8 @@ public:
 private:
     /** What of the host is in use. It outlives the engine, because opening a device takes longer than the game can wait. */
     struct Devices {
-        std::mutex m_mutex;                 // for everything here
+        std::atomic<bool> m_wantsMicrophone{false}, m_wantsOutput{false};
+        std::mutex m_mutex;                 // for the next two, and while a device is opened or closed
         bool m_isMicrophoneOpen = false, m_isOutputOpen = false;
     };
 
@@ -248,10 +252,15 @@ private:
             hasRemote = !m_remoteTalkers.empty();
             if (!hasRemote || m_localTalkers == 0) {
                 m_spoken.clear();
+                m_lead.clear();
             }
         }
-        std::thread([devices = s_devices, wantsOutput = hasRemote, wantsMicrophone = hasRemote && m_localTalkers != 0] {
+        s_devices->m_wantsOutput = hasRemote;
+        s_devices->m_wantsMicrophone = hasRemote && m_localTalkers != 0;
+        std::thread([devices = s_devices] {
             const std::lock_guard lock(devices->m_mutex);
+            // The threads can come here in another order than they were started, so each does what is wanted by now.
+            const bool wantsOutput = devices->m_wantsOutput, wantsMicrophone = devices->m_wantsMicrophone;
             if (wantsOutput != devices->m_isOutputOpen) {
                 devices->m_isOutputOpen =
                     wantsOutput && hostAudio_Open(HOST_AUDIO_VOICE, kHostMicrophoneRate, 1, Play, nullptr);
@@ -277,6 +286,7 @@ private:
 
     void AddRecorded(const int16_t* samples, uint32_t count) {
         constexpr size_t kMostPackets = 40;     // half a second, if the game does not fetch them
+        constexpr size_t kLeadPackets = 5;      // 60 ms before the gate opens, or words lose their first sound
 
         const std::lock_guard lock(m_mutex);
         for (uint32_t i = 0; i < count; ++i) {
@@ -286,12 +296,16 @@ private:
             }
             m_recordedCount = 0;
             const Packet packet = m_encoder.Encode(m_recorded);
+            m_lead.push_back(packet);
             if (m_localTalkers != 0 && m_gate.IsOpen(m_recorded, m_isVoicePlaying)) {
                 m_lastSpoken = Clock::now();
-                m_spoken.push_back(packet);
-                if (m_spoken.size() > kMostPackets) {
+                m_spoken.insert(m_spoken.end(), m_lead.begin(), m_lead.end());
+                m_lead.clear();
+                while (m_spoken.size() > kMostPackets) {
                     m_spoken.pop_front();
                 }
+            } else if (m_lead.size() > kLeadPackets) {
+                m_lead.pop_front();
             }
         }
     }
@@ -339,6 +353,7 @@ private:
     std::mutex m_mutex;                         // for the rest
     std::map<uint64_t, RemoteTalker> m_remoteTalkers;
     std::deque<Packet> m_spoken;                // that the game has not fetched yet
+    std::deque<Packet> m_lead;                  // the last ones that were too quiet
     Clock::time_point m_lastSpoken{};
     Samples m_recorded{};
     size_t m_recordedCount = 0;

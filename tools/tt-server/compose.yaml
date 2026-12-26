@@ -1,0 +1,18 @@
+# docker compose up -d --build
+#
+# Options of the server go into `command`, for example: command: ["--name", "Our club", "--signup-code", "a word"]
+services:
+  tt-server:
+    build: .
+    image: tt-server
+    init: true
+    restart: unless-stopped
+    ports:
+      - "3074:3074/tcp"
+      - "3074:3074/udp"
+    volumes:
+      - data:/data
+
+volumes:
+  data:
+    name: tt-server

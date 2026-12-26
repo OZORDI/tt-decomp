@@ -35,7 +35,8 @@ public:
     void Add(const uint32_t* pIds, uint32_t count);
 
     /** Who is signed in to the service, by any name that stays the same for him; empty if nobody is. */
-    void SetPlayer(const std::string& player);
+    /** The service has `pKnownIds` of him already, so they are not sent again. */
+    void SetPlayer(const std::string& player, const uint32_t* pKnownIds = nullptr, uint32_t knownCount = 0);
 
     void OnReported(const Achievement& achievement, bool isAccepted);
     void Retry();
@@ -56,7 +57,7 @@ private:
     std::string m_player;
     Set m_unsent;                                   // what the file holds
     Set m_onTheWay;                                 // part of m_unsent
-    Set m_sent;                                     // to this player, since the program was started
+    Set m_sent;                                     // that the service has of this player, as far as known
     uint32_t m_failureCount = 0;                    // since the last success
     bool m_isRetryPlanned = false;
 };

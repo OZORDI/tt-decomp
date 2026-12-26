@@ -24,9 +24,13 @@ namespace {
 constexpr UInt32 kBufferCount = 4;
 constexpr UInt32 kBufferSamples = kHostMicrophoneRate / 50;     // 20 ms
 
+constexpr int64_t kRestartDelay = NSEC_PER_SEC / 2;     // the system needs a moment to choose another device
+constexpr int64_t kRetryDelay = 5 * NSEC_PER_SEC;
+
 std::mutex s_mutex;                     // for the next two
 AudioQueueRef s_queue = nullptr;
 bool s_isWanted = false;
+std::atomic<uint32_t> s_generation{0};  // changes with every start and end of a queue
 std::atomic<HostMicrophoneHandler> s_handler{nullptr};
 
 void Receive(void*, AudioQueueRef queue, AudioQueueBufferRef buffer, const AudioTimeStamp*, UInt32,
@@ -36,6 +40,24 @@ void Receive(void*, AudioQueueRef queue, AudioQueueBufferRef buffer, const Audio
         handler(static_cast<const int16_t*>(buffer->mAudioData), buffer->mAudioDataByteSize / sizeof(int16_t));
     }
     AudioQueueEnqueueBuffer(queue, buffer, 0, nullptr);
+}
+
+void RestartAfter(int64_t delay);
+
+/** The queue stops by itself when its device is taken away or, on iOS, when a call comes in. */
+void OnRunningChanged(void*, AudioQueueRef queue, AudioQueuePropertyID) {
+    UInt32 isRunning = 0, size = sizeof(isRunning);
+    if (AudioQueueGetProperty(queue, kAudioQueueProperty_IsRunning, &isRunning, &size) == noErr && isRunning == 0) {
+        RestartAfter(kRestartDelay);
+    }
+}
+
+void EndLocked() {
+    ++s_generation;                     // before the queue ends, which calls OnRunningChanged
+    if (s_queue != nullptr) {
+        AudioQueueDispose(s_queue, true);       // waits for the callback
+        s_queue = nullptr;
+    }
 }
 
 bool StartLocked() {
@@ -60,15 +82,29 @@ bool StartLocked() {
     if (status == noErr) {
         status = AudioQueueStart(s_queue, nullptr);
     }
-    if (status != noErr) {
+    if (status == noErr) {
+        ++s_generation;
+        AudioQueueAddPropertyListener(s_queue, kAudioQueueProperty_IsRunning, OnRunningChanged, nullptr);
+    } else {
         std::fprintf(stderr, "[audio] the microphone cannot be used: %d\n", static_cast<int>(status));
-        if (s_queue != nullptr) {
-            AudioQueueDispose(s_queue, true);
-            s_queue = nullptr;
-        }
+        EndLocked();
         audioSession_SetRecording(false);
     }
     return status == noErr;
+}
+
+void RestartAfter(int64_t delay) {
+    const uint32_t generation = s_generation;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        const std::lock_guard lock(s_mutex);
+        if (!s_isWanted || generation != s_generation) {
+            return;                     // closed or started again in the meantime
+        }
+        EndLocked();
+        if (!StartLocked()) {
+            RestartAfter(kRetryDelay);  // no device yet, or the call goes on
+        }
+    });
 }
 
 }  // namespace
@@ -80,7 +116,8 @@ bool hostMicrophone_Open(HostMicrophoneHandler handler) {
         s_isWanted = true;
         switch ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio]) {
         case AVAuthorizationStatusAuthorized:
-            return s_queue != nullptr || StartLocked();
+            s_isWanted = s_queue != nullptr || StartLocked();
+            return s_isWanted;
         case AVAuthorizationStatusNotDetermined:
             [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:^(BOOL isGranted) {
                 const std::lock_guard answerLock(s_mutex);
@@ -100,9 +137,9 @@ void hostMicrophone_Close() {
     s_handler = nullptr;
     const std::lock_guard lock(s_mutex);
     s_isWanted = false;
-    if (s_queue != nullptr) {
-        AudioQueueDispose(s_queue, true);       // waits for the callback
-        s_queue = nullptr;
+    const bool wasOpen = s_queue != nullptr;
+    EndLocked();
+    if (wasOpen) {
         audioSession_SetRecording(false);
     }
 }

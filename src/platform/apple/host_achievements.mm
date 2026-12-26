@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #import <Foundation/Foundation.h>
 #import <GameKit/GameKit.h>
@@ -144,15 +145,42 @@ bool IsSignedForGameCenter() {
 #endif
 }
 
+/** Only tells one player from the next while the program runs; it is neither stored nor printed. */
+std::string GetPlayerName() {
+    const char* const pId = GKLocalPlayer.local.gamePlayerID.UTF8String;
+    return pId != nullptr && *pId != '\0' ? pId : "player";
+}
+
 void ReadLocalPlayer() {
     GKLocalPlayer* const local = GKLocalPlayer.local;
     const bool isSignedIn = local.authenticated;
     if (s_isSignedIn.exchange(isSignedIn) != isSignedIn) {
         std::fprintf(stderr, "[host] Game Center: achievements are %s\n", isSignedIn ? "on" : "off");
     }
-    // The id only tells one player from the next while the program runs; it is neither stored nor printed.
-    const char* const pId = local.gamePlayerID.UTF8String;
-    GetQueue().SetPlayer(!isSignedIn ? "" : pId != nullptr && *pId != '\0' ? pId : "player");
+    if (!isSignedIn) {
+        GetQueue().SetPlayer("");
+        return;
+    }
+    // The game names all achievements at each start. What the player has already is not reported again.
+    const std::string player = GetPlayerName();
+    [GKAchievement loadAchievementsWithCompletionHandler:^(NSArray<GKAchievement*>* achievements, NSError* error) {
+        if (error != nil) {
+            PrintError("the achievements could not be read", error);
+        }
+        std::vector<uint32_t> known;
+        for (GKAchievement* const achievement in achievements) {
+            for (const Achievement& entry : g_achievements) {
+                if (achievement.completed && achievementList_GetIdentifier(entry) == achievement.identifier.UTF8String) {
+                    known.push_back(entry.m_id);
+                }
+            }
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (GKLocalPlayer.local.authenticated && GetPlayerName() == player) {     // or another answer comes
+                GetQueue().SetPlayer(player, known.data(), static_cast<uint32_t>(known.size()));
+            }
+        });
+    }];
 }
 
 void OnAnswer(AppViewController* signIn, NSError* error) {
