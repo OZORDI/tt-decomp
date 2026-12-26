@@ -8,6 +8,7 @@
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
+#include "graphics/grc_texture.hpp"
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 

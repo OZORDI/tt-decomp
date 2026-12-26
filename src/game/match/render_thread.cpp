@@ -6,6 +6,7 @@
 #include "render_thread.hpp"
 
 #include "game/pong_draw_bucket.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/d3d_device.hpp"
 #include "rage/debug_log.h"
 #include "rage/dirty_disc.hpp"
@@ -13,9 +14,6 @@
 #include "rage/time_base.h"
 #include "ui/movies.hpp"
 
-extern "C" {
-extern void* g_pDrawBucketManager;              // @ 0x826064F4
-}
 void grcDevice_AcquireThreadOwnership(void* device);    // @ 0x8235EB30
 void grcDevice_ReleaseThreadOwnership(void* device);    // @ 0x8235EB70
 
@@ -43,7 +41,7 @@ void DrawFromRenderThread() {
 }
 
 void ClearDrawBuckets() {
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->Clear(true);
+    g_pDrawBucketManager->Clear(true);
 }
 
 }  // namespace

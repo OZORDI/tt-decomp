@@ -9,12 +9,12 @@
 
 #include "physics/ph_bound_layout.hpp"
 #include "physics/ph_resource.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 
 // rage::evtParameterListLayout
-extern "C" uint32_t g_collisionEventParameters[5];  // @ 0x82617DC4
-extern "C" uint32_t g_breakEventParameters[5];      // @ 0x82617DB0
+extern uint32_t g_collisionEventParameters[5];  // @ 0x82617DC4
+extern uint32_t g_breakEventParameters[5];  // @ 0x82617DB0
 
 namespace rage {
 
@@ -218,3 +218,5 @@ inline void evtPlayer_Destroy(evtPlayerLayout* player) {
 }
 
 } // namespace rage
+
+extern uint32_t g_pEventTypes;  // @ 0x8271A370  array of the types of events: evtType**, count, capacity

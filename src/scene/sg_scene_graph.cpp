@@ -8,6 +8,8 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
+sgSceneGraph* g_pSceneGraph = nullptr;  // @ 0x8271A820
+
 // ── sgSceneGraph ────────────────────────────────────────────────────────────
 
 /**

@@ -11,12 +11,12 @@
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_vibration_data.hpp"
 #include "rage/math/random.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern float g_swingSlotGridDefault; // @ 0x825CAF7C  step of the target grid, shared by the players
 
 namespace {
 
@@ -69,14 +69,14 @@ void shotTarget::UpdateAim(float strengthX, float strengthY, const void* ball, f
     const gdPlyrLimits* const limits = g_pCharDataMgr->m_pLimits;
     float rate;
     switch (shot->m_swingType) {
-    case pongBallHitData::SWING_ITZ_FULL: rate = limits->m_tgtApproachRateMaxITZ; break;
-    case pongBallHitData::SWING_ITZ_PARTIAL:
-    case pongBallHitData::SWING_ITZ_SLAM: rate = limits->m_tgtApproachRateITZ; break;
+    case pongBallHitData::SWING_ITZ_MAX:     rate = limits->m_tgtApproachRateMaxITZ; break;
+    case pongBallHitData::SWING_ITZ_FULL:
+    case pongBallHitData::SWING_ITZ_PARTIAL: rate = limits->m_tgtApproachRateITZ; break;
     default: rate = limits->m_tgtApproachRate; break;
     }
     rate *= speed;
 
-    const float timeStep = g_cm_frameTime;
+    const float timeStep = g_timeManager.m_frameTime;
     const bool setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)) != 0;
     const pongBallHitData* const entry = ShotEntry(m_pOwner->m_inputSlotIdx);
     const float aimX = entry->m_tableTargetPos[0];
@@ -176,8 +176,8 @@ void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
     const gdPlyrAttr* const attributes =
         static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pAttributes;
     const float resistance = owner->m_accuracy
-        * (swingType == pongBallHitData::SWING_ITZ_FULL ? attributes->m_accuracyMaxITZ
-           : swingType == pongBallHitData::SWING_ITZ_PARTIAL || swingType == pongBallHitData::SWING_ITZ_SLAM
+        * (swingType == pongBallHitData::SWING_ITZ_MAX ? attributes->m_accuracyMaxITZ
+           : swingType == pongBallHitData::SWING_ITZ_FULL || swingType == pongBallHitData::SWING_ITZ_PARTIAL
                ? attributes->m_accuracyITZ : attributes->m_accuracy);
 
     if (!owner->m_isPointOver || (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
@@ -235,11 +235,11 @@ void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
  * the place of the player into account. A serve from beside the table cannot
  * go straight down the line.
  */
-void shotTarget::ApplyAim(const float* playerPosition) {
+void shotTarget::ApplyAim(const vec3& playerPosition) {
     vec3 lower, upper;
     g_pGameData->GetPlayerArea(m_pOwner->m_inputSlotIdx, &lower.x, &upper.x);
     const float center = (upper.x - lower.x) * 0.5f + lower.x;
-    const float sideways = (playerPosition[0] - center) / (std::fabs(lower.x - upper.x) * 0.5f);
+    const float sideways = (playerPosition.x - center) / (std::fabs(lower.x - upper.x) * 0.5f);
 
     pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
     const bool setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)) != 0;
@@ -354,7 +354,7 @@ void pongSwingGrid::MoveTargetOffset(float left, float right, float up, float do
     }
 
     // Which way is left depends on the camera, for a person.
-    const bool isTurned = static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ != 0;
+    const bool isTurned = g_pActiveCamera->m_isCameraPosZ != 0;
     const bool isLeftPositive = m_mode ? (isComputer || !isTurned) : (!isComputer && !isTurned);
     if (isLeftPositive)
         m_targetOffset.x = m_targetOffset.x - right * kStep + left * kStep;
@@ -403,7 +403,7 @@ void pongSwingGrid::MoveByStick(const vec3* kick, int32_t direction, const vec3*
         if (m_isNearEdge && (!isOutside || IsDirectionOutward(direction)))
             g_swingSlotGridDefault = slowed * force * 0.01f;
         else
-            Float_Approach(&g_swingSlotGridDefault, force * 0.01f, 0.25f, g_cm_frameTime);
+            Float_Approach(&g_swingSlotGridDefault, force * 0.01f, 0.25f, g_timeManager.m_frameTime);
         const float step = g_swingSlotGridDefault * force;
         m_stickStep = m_mode ? -step : step;
         if (direction >= 1 && direction <= 8) {

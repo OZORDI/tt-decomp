@@ -8,13 +8,13 @@
 #include <cstring>
 
 #include "game/camera/pong_camera.hpp"
+#include "rage/animation/anim_frame.hpp"
+#include "rage/debug_log.h"
 #include "xml_enum_types.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // debug text, compiled out
-extern void* crAnimation_Construct(const char* name, int openFlag, int unused);   // @ 0x82248F98
+gdShotDataMgr* g_pShotDataMgr = nullptr;  // @ 0x8271A314
 
-extern void* g_pActiveCamera;   // @ 0x8271A32C  ActiveCamera
 
 namespace {
 
@@ -271,7 +271,7 @@ void gdShotDataMgr::Load() {
     }
     rage_DebugLog("Camera shot data load done...");
 
-    ActiveCamera* const pActive = static_cast<ActiveCamera*>(g_pActiveCamera);
+    ActiveCamera* const pActive = g_pActiveCamera;
     const int32_t twoPlayerSet = FindShotSet("TwoPlayer");
     pActive->m_onePlayerShotSet = FindShotSet("OnePlayer");
     pActive->m_twoPlayerShotSet = twoPlayerSet;

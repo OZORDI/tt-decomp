@@ -9,6 +9,8 @@
 
 #include <cstdint>
 
+#include "platform/platform.h"
+
 /**
  * Makes one strip of triangleCount triangles, with an odd number of triangles skipped where the winding needs it.
  * Returns the number of indices. The caller deletes them. The last and the third parameter are not read. @ 0x821358B8
@@ -104,7 +106,7 @@ private:
     bool IsFree(int triangle) const { return triangle != -1 && m_pMarks[triangle] == 0; }
 };
 
-#if defined(__powerpc__)
+#if TT_PLATFORM_XBOX360
 static_assert(sizeof(mshStrip) == 24, "size of mshStrip");
 static_assert(sizeof(mshVertexCache) == 136, "size of mshVertexCache");
 static_assert(sizeof(mshTriangleNeighbors::Entry) == 24, "size of mshTriangleNeighbors::Entry");

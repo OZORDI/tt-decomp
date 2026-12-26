@@ -12,6 +12,7 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "match_logic_common.hpp"
 #include "singles_match.hpp"
+#include "game/data/gd_game_data.hpp"
 
 namespace matchLogic {
 

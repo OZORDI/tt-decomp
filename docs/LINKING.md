@@ -44,20 +44,20 @@ float, because its compiler joins products and sums in other places.
 |XGTileTextureLevel, XGTileVolumeTextureLevel|8243F118, 82447868|the same: tiled order of texels|
 |g_ppVdGlobalDevice, g_ppVdGlobalXamDevice, KeGetCurrentProcessType|82000730, 82000734, 82585E9C|imported from the kernel by the texture code|
 
-src/physics/ph_articulated_collider_state.cpp holds 177 of the Set and Get functions for render and sampler states, taken over
+src/xdk/d3d/d3d_state.cpp holds 177 of the Set and Get functions for render and sampler states, taken over
 from the image under a wrong file name. Nothing in the program calls most of them.
 
 ### Sound
 
 |Function|Address|Declared in|
 |-|-|-|
-|xaudCreateEngine|82460800|src/rage/audio/xaudio_api.cpp|
-|xaudCreateSourceVoiceObject, xaudCreateSubmixVoiceObject, xaudSourceVoice_Start|8246D138, 8246D720, 8246D238|src/rage/audio/xaudio_api.cpp|
-|xaudEffect0_Create, xaudReverb_Create|8245FED0, 82464BF0|src/rage/audio/xaudio_api.cpp, xact2_system.cpp|
+|xaudCreateEngine|82460800|src/xdk/xaudio/xaudio_api.cpp|
+|xaudCreateSourceVoiceObject, xaudCreateSubmixVoiceObject, xaudSourceVoice_Start|8246D138, 8246D720, 8246D238|src/xdk/xaudio/xaudio_api.cpp|
+|xaudEffect0_Create, xaudReverb_Create|8245FED0, 82464BF0|src/xdk/xaudio/xaudio_api.cpp, xact2_system.cpp|
 |x3dInitialize, x3dCalculate|824807A8, 82481920|src/rage/audio/xact2_sound.hpp|
-|msgMsgSink_9110_w: makes the events of a wave|82459110|src/game/network/msg_xact.hpp|
+|msgMsgSink_9110_w: makes the events of a wave|82459110|src/xdk/xact/xact.hpp|
 
-XACT itself (src/game/network/msg_xact*.cpp) is decompiled and tested except for the last function in the table; the event
+XACT itself (src/xdk/xact/*.cpp) is decompiled and tested except for the last function in the table; the event
 classes that it creates (8245A698 to 8245FCD8) are missing. It would be used with any implementation of XAudio below it.
 
 ### Movies
@@ -70,10 +70,10 @@ classes that it creates (8245A698 to 8245FCD8) are missing. It would be used wit
 |XMVPlayer_CreateFromFile (_pongXMVMovie_28B8_h), XMVPlayer_GetVideoDescriptor (_ph_1E38)|824828B8, 82481E38|src/ui/movie_players.cpp|
 |XMVPlayer_Delete (_pongXMVMovie_1D50_h), XMVPlayer_SetRectangle (_rage_1D60)|82481D50, 824A1D60|src/ui/movie_players.cpp|
 |XamOverrideUserMusic (_xam_6710_g), XamRestoreUserMusic (_xam_67E8_g)|82566710, 825667E8|src/ui/movie_players.cpp|
-|CalObject8A48_ResetBase, CCalObject8A48::Shutdown, CalState_Free, CalState_Shutdown|8248BA30 and the ones in the file|src/game/misc/cal_library_misc.cpp|
+|CalObject8A48_ResetBase, CCalObject8A48::Shutdown, CalState_Free, CalState_Shutdown|8248BA30 and the ones in the file|src/xdk/xmv/cal_library_misc.cpp|
 
 The cal_*.cpp files are a part of XMEDIA that was decompiled before it was known to be library code. A host that supplies the
-XMVPlayer functions does not need them. Other files use only two functions of cal_movie_device.cpp, for the owner of the
+XMVPlayer functions does not need them. Other files use only two functions of d3d_device_access.cpp, for the owner of the
 Direct3D device (8235EB30, 8235EB70; render_thread.cpp).
 
 ### System
@@ -81,7 +81,7 @@ Direct3D device (8235EB30, 8235EB70; render_thread.cpp).
 |Function|Address|Declared in|
 |-|-|-|
 |Refresh_7100_w: locks a texture and gives its memory to XAM (import 0x1D7)|82567100|src/ui/console_banner.cpp|
-|xam_ADB0_g: sends voice packets to an XAudio voice|8256ADB0|src/xam/voice_chat.c, itself library code; of it only xam_D760_sp is used (xaudio_api.cpp)|
+|xam_ADB0_g: sends voice packets to an XAudio voice|8256ADB0|src/xdk/xhv/voice_chat.c, itself library code; of it only xam_D760_sp is used (xaudio_api.cpp)|
 
 The kernel, XAM and socket imports have bodies in src/xam and link. How much each of them does is written there.
 
@@ -127,7 +127,7 @@ code asks for. They hold no data of the game.
 ## What the linker does not show
 
 - **Function addresses of the image.** Two are left as numbers: ReadFile and GetOverlappedResult, the default callbacks of XACT
-  (msg_xact_engine_api.cpp). All other callbacks of the game point to functions of the program.
+  (xact_engine_api.cpp). All other callbacks of the game point to functions of the program.
 - **Addresses in 32 bits.** Many structures have the layout of the console, with pointers in `uint32_t` fields, because files are
   loaded in this form. phGuestAddress(), AddressOf() and similar helpers cut a host address to 32 bits, and phGuestPtr(),
   GuestPointer() and others make a pointer of it again. So the memory of the game, its global objects and its functions must lie

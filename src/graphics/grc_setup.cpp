@@ -19,6 +19,7 @@
 #include "rage/time_base.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/rage_string.h"
+#include "graphics/d3d_device.hpp"
 
 extern "C" void*    GetCurrentThreadId(void);                 // @ 0x82566B78  in fact GetCurrentThreadId
 

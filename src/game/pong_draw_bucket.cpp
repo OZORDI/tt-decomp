@@ -15,15 +15,16 @@
 #include "graphics/d3d_device.hpp"
 #include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
+#include "graphics/grc_state.hpp"
 #include "platform/new_memory.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
-extern void* g_pDrawBucketManager;    // @ 0x826064F4  pongDrawBucketManager
-extern float g_gameTime;              // @ 0x825CAECC  seconds
-extern void* g_pHudOverlay;           // @ 0x825EBAA0  the current cameraViewport
+pongDrawBucketManager* g_pDrawBucketManager = nullptr;  // @ 0x826064F4
 
 /** The order in which the buckets are drawn. @ 0x825C5888 */
 static const int s_drawOrder[] = {17, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, -1};
@@ -192,7 +193,7 @@ void pongDrawBucket::Draw(int bucket) {
         }
 
         // Entries without a light group are first given to the sorter, which draws them shader by shader.
-        auto* pManager = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
+        auto* pManager = g_pDrawBucketManager;
         const int passCount = pManager->m_pSorter != nullptr && m_sort == kState ? 2 : 1;
 
         const gdLevelData* const pLevel = pongGetCurrentLevel();
@@ -223,10 +224,10 @@ void pongDrawBucket::Draw(int bucket) {
                     pEntry->Render(bucket);
                 }
             }
-            pManager = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
+            pManager = g_pDrawBucketManager;
             if (pass == 1) {
                 pManager->m_pSorter->Draw();
-                pManager = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
+                pManager = g_pDrawBucketManager;
                 grmShaderSorter::s_pActive = pPreviousSorter;
             }
         }
@@ -327,7 +328,7 @@ void pongDrawBucket_ResetDevice() {
     farAway.m_aRows[3].x = 100.0f;
     farAway.m_aRows[3].y = 100.0f;
     farAway.m_aRows[3].z = 12356.0f;
-    auto* const pViewport = static_cast<cameraViewport*>(g_pHudOverlay);
+    auto* const pViewport = g_pHudOverlay;
     pViewport->SetWorldMatrix(farAway, farAway);
     pViewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_Reset();
@@ -528,7 +529,7 @@ void pongDrawBucketManager::Draw() {
         return;
     }
     if (const FXLHANDLE timeVar = pongGetGraphicsManager()->m_globalShaderTimeVar) {
-        grcEffect::SetGlobalVar(timeVar, g_gameTime);
+        grcEffect::SetGlobalVar(timeVar, g_timeManager.m_time);
     }
     for (int i = 0; i < m_buckets.GetCount(); ++i) {
         m_buckets[s_drawOrder[i]]->Draw(s_drawOrder[i]);

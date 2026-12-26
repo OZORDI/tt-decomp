@@ -8,7 +8,7 @@
 #include "pong_camera.hpp"
 
 namespace rage {
-class crAnimation;
+struct crAnimation;
 }
 using rage::crAnimation;
 namespace rage {

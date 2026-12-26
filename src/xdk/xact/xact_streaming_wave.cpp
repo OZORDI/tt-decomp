@@ -2,7 +2,7 @@
  * xact_streaming_wave.cpp — XACT: a wave that is read from the file while it plays
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from. Two buffers take turns: one plays while
+ * Part of Microsoft's library; see xact.hpp for where the names come from. Two buffers take turns: one plays while
  * the other one is read. A loop needs its first part again at once, so that part stays in a buffer of its own, which
  * all waves with the same number share.
  */

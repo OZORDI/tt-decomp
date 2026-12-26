@@ -124,3 +124,5 @@ struct gdLogicalClipDataMgr : rage::datBase {
     XmlTree                m_tree;                    // +0x04
     xmlArray<gdCameraDef*> m_defs;                  // +0x14
 };
+
+extern gdLogicalClipDataMgr* g_pLogicalClipDataMgr;  // @ 0x8271A380  gdLogicalClipDataMgr: graphs of cameras

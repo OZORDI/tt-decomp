@@ -15,14 +15,12 @@
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/player/player_char_data.hpp"
 #include "game/player/plyr_intensity_mgr.hpp"
 #include "cutscene_internal.hpp"
 #include "rage/at_map.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/math/random.hpp"
-
-extern void* g_pIntensityMgr;           // @ 0x8271A308
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
 
 int32_t g_cutSceneShotSetIndex = -1;    // @ 0x825C46C4
 float g_emotionRangeTolerance = 0.0f;   // @ 0x82715FAC  widens every emotion range; nothing that sets it was found
@@ -409,7 +407,7 @@ const char* gdCSCharAnimNames::GetTypeName() const {
 
 /** gdCSCharAnimNames::FindRandAnimData @ 0x8240D4A8 | size: 0x718 */
 gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepeat) {
-    const float emotion = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_emotion[playerId];
+    const float emotion = g_pIntensityMgr->m_emotion[playerId];
     if (IsCutSceneDebugEnabled()) {
         const gdCharData* const character =
             static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, playerId));

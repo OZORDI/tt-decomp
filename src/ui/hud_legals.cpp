@@ -9,9 +9,9 @@
 #include "hud_internal.hpp"
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
+#include "game/misc/asset_versions.hpp"
 
-extern sysParam g_noBootMovies;             // @ 0x825CBCAC
-extern int g_legalScreenVersion;            // @ 0x8260652C  "LegalScreen" in versions.xml
+extern sysParam PARAM_nobootmovie;          // @ 0x825CBCAC
 
 /** hudLegals::hudLegals @ 0x82309358 */
 hudLegals::hudLegals() : m_pContextCopy(nullptr) {
@@ -65,7 +65,7 @@ void hudLegals::RunFrame(void* argument) {
 
 /** StartLegalsScreen @ 0x822BE180 | size: 0xE8 — method of the game loop, unless -nobootmovie is given. */
 void StartLegalsScreen(pongShell* loop) {
-    if (g_noBootMovies.IsSet()) {
+    if (PARAM_nobootmovie.IsSet()) {
         return;
     }
     if (loop->m_pLegalsScreen == nullptr) {

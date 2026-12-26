@@ -77,11 +77,11 @@ extern "C" {
 extern int32_t  g_grcState[grcsCount];                 // @ 0x825EBBD8  wanted
 extern int32_t  g_grcDeviceState[grcsCount];           // @ 0x825EBB80  sent last
 extern int32_t  g_grcDefaultState[grcsCount];          // @ 0x825C8F58
-extern uint32_t g_grmShaderFx_flushRequired;           // @ 0x825EBB1C  bit n = state n differs
+extern uint32_t g_grmShaderFx_flushRequired;  // @ 0x825EBB1C  bit n = state n differs
 extern grcTextureStage g_grcDefaultTextureStages[kGrcTextureStageCount];  // @ 0x825C8FB0
 extern grcTextureStage g_grcTextureStages[kGrcTextureStageCount];         // @ 0x825EBB20
 extern grcTextureStage g_grcDeviceTextureStages[kGrcTextureStageCount];   // @ 0x825EBAB8
-extern uint32_t g_grmShaderFx_forceResetFlag;          // @ 0x825EBAB4  four bits per stage, one per member
+extern uint32_t g_grmShaderFx_forceResetFlag;  // @ 0x825EBAB4  four bits per stage, one per member
 /** Sets one member of a stage: 0 is the texture, which is all that the game sets. @ 0x820F76F8 */
 void grcState_SetTexture(int stage, int member, void* value);
 }

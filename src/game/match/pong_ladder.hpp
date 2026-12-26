@@ -56,4 +56,4 @@ private:
     void DeleteTrees();                             // expanded inline
 };
 
-extern pongLadder* g_pTournamentData;       // @ 0x8271A334
+extern pongLadder* g_pTournamentData;  // @ 0x8271A334

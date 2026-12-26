@@ -13,6 +13,9 @@
 #include <cstring>
 
 #include "xam/xapi.h"
+#include "rage/swf.hpp"
+
+swfCOMMANDHANDLER g_flashCommandHandler = nullptr;  // @ 0x826066D4
 
 rage::swfVALUE g_swfStack[kSwfStackSize];                       // @ 0x82715C98
 int32_t g_swfStackDepth = 0;                                    // @ 0x82604D1C

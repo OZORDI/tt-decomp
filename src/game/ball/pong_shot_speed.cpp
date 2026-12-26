@@ -1,13 +1,12 @@
 /**
  * pong_shot_speed.cpp — Speed, elasticity and spin power of a shot
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * `header` is the entry of the shot table, 0x30 bytes before the shot.
  */
 
 #include "game/player/pong_player_internal.hpp"
 #include "game/player/player_char_data.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "rage/math/dot_product.hpp"
 
 #include <cmath>
@@ -16,35 +15,31 @@ using namespace pongGuest;
 
 namespace {
 
-pongBallHitData* ShotOf(void* header) {
-    return &static_cast<pongBallHit*>(header)->m_hit;
-}
-
 /** Speeds of serves by the kind of swing. */
 float ServeSpeed(int32_t swingType) {
     switch (swingType) {
-    case pongBallHitData::SWING_ITZ_SLAM:
-    case pongBallHitData::SWING_ITZ_PARTIAL: return 3.5f;   // @ 0x825C75B0
-    case pongBallHitData::SWING_ITZ_FULL:    return 3.2f;   // @ 0x825C75D0
+    case pongBallHitData::SWING_ITZ_PARTIAL:
+    case pongBallHitData::SWING_ITZ_FULL: return 3.5f;   // @ 0x825C75B0
+    case pongBallHitData::SWING_ITZ_MAX:  return 3.2f;   // @ 0x825C75D0
     default: return 3.3f;   // @ 0x825C7560
     }
 }
 float FastServeSpeed(int32_t swingType) {
     switch (swingType) {
-    case pongBallHitData::SWING_ITZ_SLAM:
     case pongBallHitData::SWING_ITZ_PARTIAL:
-    case pongBallHitData::SWING_ITZ_FULL: return 8.0f;
+    case pongBallHitData::SWING_ITZ_FULL:
+    case pongBallHitData::SWING_ITZ_MAX: return 8.0f;
     default:                              return 8.3f;  // @ 0x825C7564
     }
 }
 
-/** Speeds of other shots: slams and partial focus, full focus, the rest. */
-float ByKind(int32_t swingType, float slamOrPartial, float full, float other) {
+/** Speeds of other shots: special ones and focus shots, focus shots at the limit, the rest. */
+float ByKind(int32_t swingType, float specialOrFocus, float full, float other) {
     switch (swingType) {
-    case pongBallHitData::SWING_SLAM:
-    case pongBallHitData::SWING_ITZ_SLAM:
-    case pongBallHitData::SWING_ITZ_PARTIAL: return slamOrPartial;
-    case pongBallHitData::SWING_ITZ_FULL:    return full;
+    case pongBallHitData::SWING_SPECIAL:
+    case pongBallHitData::SWING_ITZ_PARTIAL:
+    case pongBallHitData::SWING_ITZ_FULL: return specialOrFocus;
+    case pongBallHitData::SWING_ITZ_MAX:  return full;
     default: return other;
     }
 }
@@ -60,15 +55,53 @@ const gdPlyrAttr& CharacterStats(int32_t slot) {
 }  // namespace
 
 /**
- * pongBallHit_UpdateSpeed @ 0x822836C8 | size: 0x848
+ * pongBallHit::LimitSpeed @ 0x82283458 | size: 0x270
+ *
+ * Works out how far the ball flies to the end of the table when it passes
+ * over the target, and keeps the shot from getting there in less than
+ * m_fastestBallTravelTime of the match slots. A shot that is too fast loses its force.
+ */
+void pongBallHit::LimitSpeed(float* speed, float* force) {
+    pongBallHitData* const shot = &m_hit;
+    const vec3 target = shot->m_worldTargetPos;
+    const vec3 ball = shot->m_ballPos;
+    const vec3 way = { target.x - ball.x, target.y - ball.y, target.z - ball.z, 0.0f };
+    const vec3 direction = NormalizeOrZero(way);
+
+    const float halfLength = TableDims()->m_extentZ * 0.5f;
+    const float remaining = ClampToRange(halfLength - target.z, 0.0f, halfLength);
+    const float cosine = target.z < 0.0f ? -direction.z : direction.z;
+    const float angle = static_cast<float>(std::acos(static_cast<double>(cosine)));
+    const float extra = static_cast<float>(std::tan(angle)) * remaining;
+
+    const vec3 toEnd = { target.x + direction.x * extra - ball.x, target.y + direction.y * extra - ball.y,
+                         target.z + direction.z * extra - ball.z, 0.0f };
+    const float distance = rage::RefinedLength(rage::DotProduct3(toEnd, toEnd));
+
+    const gdGameData* const slots = MatchSlots();
+    const float shortestTime = slots->m_fastestBallTravelTime;
+    float factor = (slots->m_gamePaceFactor - 1.0f) * std::fabs(*force) + 1.0f;
+    if (g_pGameData->GetGamePaceBias() + *force < 0.0f)
+        factor = factor > 0.0f ? 1.0f / factor : 1.0f;
+    shot->m_pacedSpeed = factor * *speed;
+
+    const float time = 1.0f / (shot->m_pacedSpeed > *speed ? shot->m_pacedSpeed : *speed) * distance;
+    if (time < shortestTime) {
+        *force = 0.0f;
+        shot->m_postHitSpeed = distance / shortestTime;
+    }
+}
+
+/**
+ * pongBallHit::UpdateSpeed @ 0x822836C8 | size: 0x848
  *
  * Works out the speed after the hit from the kind of swing, the spin about X
  * and the way to the target: a slowest and a fastest speed, between which the
  * force of the hit chooses. For a serve the distance chooses.
  * `meter` and `level` are for UpdateElasticity.
  */
-void pongBallHit_UpdateSpeed(void* header, float meter, int32_t level) {
-    pongBallHitData* const shot = ShotOf(header);
+void pongBallHit::UpdateSpeed(float meter, int32_t level) {
+    pongBallHitData* const shot = &m_hit;
     alignas(16) const vec3 target = shot->GetTargetPosition(0);
     const vec3& ball = shot->m_ballPos;
     const float spin = shot->m_spinAxis.x;
@@ -128,10 +161,10 @@ void pongBallHit_UpdateSpeed(void* header, float meter, int32_t level) {
             fastest = scale * 7.5f;    // @ 0x825C75E8
             MatchSlots()->m_gamePace[0] = 0.0f;
             MatchSlots()->m_gamePace[1] = 0.0f;
-        } else if (type == pongBallHitData::SWING_SPECIAL) {
+        } else if (type == pongBallHitData::SWING_SLAM) {
             slowest = 16.0f;           // @ 0x825C75A0
             fastest = 19.0f;           // @ 0x825C75A4
-        } else if (type == pongBallHitData::SWING_ITZ_MAX) {
+        } else if (type == pongBallHitData::SWING_ITZ_SLAM) {
             slowest = 19.0f;
             fastest = 22.0f;           // @ 0x825C75AC
         } else if (spin > 0.0f) {
@@ -162,19 +195,19 @@ void pongBallHit_UpdateSpeed(void* header, float meter, int32_t level) {
     }
 
     shot->m_postHitSpeed = Mix(slowest, fastest, amount);
-    pongBallHit_UpdateElasticity(header, meter, level);
+    UpdateElasticity(meter, level);
 }
 
-/** pongBallHit_UpdateElasticity @ 0x82283F10 | size: 0xFC */
-void pongBallHit_UpdateElasticity(void* header, float meter, int32_t level) {
-    pongBallHitData* const shot = ShotOf(header);
+/** pongBallHit::UpdateElasticity @ 0x82283F10 | size: 0xFC */
+void pongBallHit::UpdateElasticity(float meter, int32_t level) {
+    pongBallHitData* const shot = &m_hit;
     if (shot->m_kickPitchOffset > 5) {
         shot->m_elasticity = 0.95f;
     } else if (shot->m_swingType == pongBallHitData::SWING_SOFT) {
         const float amount = ClampToRange(__builtin_fmaf(static_cast<float>(level), 0.3333f, meter), 0.0f, 1.0f);
         shot->m_elasticity = __builtin_fmaf(amount, -0.100000024f, 0.875f);
-    } else if (shot->m_swingType == pongBallHitData::SWING_SPECIAL ||
-               shot->m_swingType == pongBallHitData::SWING_ITZ_MAX) {
+    } else if (shot->m_swingType == pongBallHitData::SWING_SLAM ||
+               shot->m_swingType == pongBallHitData::SWING_ITZ_SLAM) {
         shot->m_elasticity = 0.85f;
     } else {
         shot->m_elasticity = shot->m_flags & pongBallHitData::kFlagServe ? 1.0f : 0.9f;
@@ -190,7 +223,7 @@ void pongBallHit_UpdateElasticity(void* header, float meter, int32_t level) {
 int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity) {
     const float way = velocity->z > 0.0f ? 1.0f : -1.0f;
     const float x = spin->x * way;
-    const float y = static_cast<int32_t>(static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ) == (way < 0.0f) ? spin->y * -1.0f : spin->y;
+    const float y = static_cast<int32_t>(g_pActiveCamera->m_isCameraPosZ) == (way < 0.0f) ? spin->y * -1.0f : spin->y;
     if (x > 0.0f)
         return y < 0.0f ? 1 : y > 0.0f ? 7 : 0;
     if (x < 0.0f)

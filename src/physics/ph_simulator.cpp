@@ -8,21 +8,22 @@
 
 #include "ph_collider.hpp"
 #include "ph_contact_solver.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_inst_behavior.hpp"
 #include "ph_level.hpp"
 #include "ph_physics.hpp"
 
 #include "game/ball/pong_ball_internal.hpp"
+#include "physics/ph_contact_groups.hpp"
+#include "physics/ph_impact_list.hpp"
+#include "physics/ph_world.hpp"
 #include "rage/at_pool.hpp"
 
-extern void* g_phContactGroupsPtr;      // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
+alignas(16) float g_gravity[4] = {0.0f, -9.8f, 0.0f, 0.0f};  // @ 0x825CBCE0
+rage::phSimulator* g_phSimulatorPtr = nullptr;  // @ 0x825F5BD0
+
 
 struct phImpactListLayout;
-void phImpactList_Constructor(phImpactListLayout* list);  // @ 0x822943E8
-bool phImpactList_SortByBoundType(phImpactListLayout* list);  // @ 0x82294600
-void phImpactList_Reverse(phImpactListLayout* list, int firstImpact);  // @ 0x82294650
 
 namespace rage {
 
@@ -67,7 +68,7 @@ bool Contains(const uint16_t* list, uint32_t count, uint32_t levelIndex) {
 
 /** Position of a collider in the simulator's array, -1 for one of an instance's own. */
 int32_t ColliderIndex(const phSimulator* simulator, const phCollider* collider) {
-    const int32_t offset = static_cast<int32_t>(AddressOf(collider) - simulator->m_pColliders);
+    const int32_t offset = static_cast<int32_t>(phGuestAddress(collider) - simulator->m_pColliders);
     const int32_t index = offset / static_cast<int32_t>(sizeof(phCollider));
     return index >= 0 && index < simulator->m_maxColliders ? index : -1;
 }
@@ -119,13 +120,16 @@ pongImpactList* AsPong(phImpactList* impacts) {
 
 } // namespace rage
 
-extern rage::phImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
+rage::phImpactList g_pairBroadphaseScratch = {  // @ 0x825CBCF0
+    .m_lastMatrix = {
+        {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}},
+        {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}}}};
 
 namespace rage {
 
 // ── Construction ─────────────────────────────────────────────────────────────
 
-/** phSimulator::phSimulator (atSingleton_1328_2h) @ 0x822C1328 | size: 0x174 */
+/** phSimulator::phSimulator @ 0x822C1328 | size: 0x174 */
 phSimulator::phSimulator() {
     m_pLevel = 0;
     m_pContacts = 0;
@@ -152,9 +156,9 @@ phSimulator::phSimulator() {
     m_onImpulses.m_pInvoke = phGuestAddress(reinterpret_cast<const void*>(&phFunctor_InvokeOnImpulses));
 }
 
-/** phSimulator::Init (cmOperatorCtor_1638_w) @ 0x822C1638 | size: 0x360 */
+/** phSimulator::Init @ 0x822C1638 | size: 0x360 */
 void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
-    m_pLevel = AddressOf(level);
+    m_pLevel = phGuestAddress(level);
     m_maxColliders = maxColliders;
 
     // The array has its length in front.
@@ -168,10 +172,10 @@ void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
             new (&colliders[i]) phCollider;
         }
     }
-    m_pColliders = AddressOf(colliders);
+    m_pColliders = phGuestAddress(colliders);
     m_pColliderFlags = phHeap_Allocate(m_maxColliders);
 
-    m_pSleeps = AddressOf(new phSleep[m_maxColliders]);
+    m_pSleeps = phGuestAddress(new phSleep[m_maxColliders]);
     m_pFreeColliders = phHeap_Allocate(phHeap_ArraySize(m_maxColliders, 2));
 
     for (int32_t i = 0; i < m_maxColliders; i++) {
@@ -180,9 +184,9 @@ void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
         phSleep* sleep = phGuestPtr<phSleep>(m_pSleeps) + i;
         collider->m_pInstance = 0;
         collider->Reset();
-        collider->m_pSleep = AddressOf(sleep);
+        collider->m_pSleep = phGuestAddress(sleep);
         phGuestPtr<uint8_t>(m_pColliderFlags)[i] = 0;
-        sleep->m_pCollider = AddressOf(phGuestPtr<phCollider>(m_pColliders) + i);
+        sleep->m_pCollider = phGuestAddress(phGuestPtr<phCollider>(m_pColliders) + i);
         if (sleep->m_pCollider != 0) {
             sleep->m_stillSteps = 13;
             sleep->m_heldSteps = 18;
@@ -203,7 +207,7 @@ void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
     if (contacts != nullptr) {
         contacts = contacts->Construct();
     }
-    m_pContacts = AddressOf(contacts);
+    m_pContacts = phGuestAddress(contacts);
     if (g_phSimulatorPtr == this) {
         g_phContactGroupsPtr = contacts;
     }
@@ -250,7 +254,7 @@ phSimulator::~phSimulator() {
 // ── Instances ────────────────────────────────────────────────────────────────
 
 /**
- * phSimulator::AddInstance (cmOperatorCtor_4660_w) @ 0x822C4660 | size: 0x19C
+ * phSimulator::AddInstance @ 0x822C4660 | size: 0x19C
  *
  * Adds an instance to the level as an active one. Slot 30 of the instance may
  * name a collider of its own, or refuse; then it is added as an inactive one.
@@ -274,7 +278,7 @@ void phSimulator::AddInstance(phInst* instance, uint32_t stays) {
         sleep->m_neverDeactivates = 0;
         sleep->Activate();
         phGuestPtr<uint8_t>(m_pColliderFlags)[index] = (stays & 0xFF) != 0 ? 1 : 0;
-        collider->m_pInstance = AddressOf(added);
+        collider->m_pInstance = phGuestAddress(added);
         collider->ResetFromInstance();
     }
     collider->m_lastMatrix = *added->GetLastMatrix();
@@ -354,7 +358,7 @@ phCollider* phSimulator::Activate(uint16_t levelIndex, uint32_t /*unused*/, uint
     if (collider == nullptr) {
         const uint16_t next = phGuestPtr<uint16_t>(m_pFreeColliders)[m_colliderCount];
         collider = phGuestPtr<phCollider>(m_pColliders) + next;
-        collider->m_pInstance = AddressOf(instance);
+        collider->m_pInstance = phGuestAddress(instance);
         collider->ResetFromInstance();
         collider->m_lastMatrix = *instance->GetLastMatrix();
         m_colliderCount++;
@@ -383,7 +387,7 @@ phCollider* phSimulator::HitInstance(void* hitContext, phInst* instance) {
     if (IsRefused(levelIndex)) {
         return nullptr;
     }
-    return Activate(levelIndex, 0, AddressOf(hitContext), 0, 0);
+    return Activate(levelIndex, 0, phGuestAddress(hitContext), 0, 0);
 }
 
 /** phSimulator::Deactivate (phSimulator_DeactivateInst) @ 0x822C4B60 | size: 0xB4 — takes the collider of an active instance away */
@@ -395,7 +399,7 @@ void phSimulator::Deactivate(uint32_t levelIndex) {
     instance->OnDeactivated();
 }
 
-/** phSimulator::TestInactive (game_1B98_h) @ 0x822C1B98 | size: 0x64 — in the next step; false if that is not possible */
+/** phSimulator::TestInactive @ 0x822C1B98 | size: 0x64 — in the next step; false if that is not possible */
 bool phSimulator::TestInactive(uint16_t levelIndex) {
     if (m_inactiveTestCount >= kMaxTests || phLevel_GetState(Level(), levelIndex) != PH_LEVEL_INACTIVE) {
         return false;
@@ -408,7 +412,7 @@ bool phSimulator::TestInactive(uint16_t levelIndex) {
 void phSimulator::RemoveEntry(const phInstBehavior* entry) {
     uint32_t* entries = phGuestPtr<uint32_t>(m_pEntries);
     for (int i = 0; i < m_entryCount; i++) {
-        if (entries[i] == AddressOf(entry)) {
+        if (entries[i] == phGuestAddress(entry)) {
             entries[i] = entries[--m_entryCount];
             return;
         }
@@ -544,7 +548,7 @@ void phSimulator::PostUpdate(float timeStep) {
 // ── Collision tests ──────────────────────────────────────────────────────────
 
 /**
- * phSimulator::GrowSphere (phBoundCapsule_1288) @ 0x822C1288 | size: 0xA0
+ * phSimulator::GrowSphere @ 0x822C1288 | size: 0xA0
  *
  * Makes the sphere of a moving object contain that of the last step too. The
  * first argument is not used.
@@ -658,20 +662,20 @@ static void TestListed(phSimulator* simulator, const uint32_t* listAddress, cons
     }
 }
 
-/** phSimulator::TestFirstTests (pongBallInstance_2B08_fw) @ 0x822C2B08 | size: 0x310 — the argument is not used */
+/** phSimulator::TestFirstTests @ 0x822C2B08 | size: 0x310 — the argument is not used */
 void phSimulator::TestFirstTests(phImpactList* /*impacts*/) {
     TestListed(this, &m_pFirstTests, reinterpret_cast<const uint32_t*>(&m_firstTestCount), TEST_ACTIVE_AND_INACTIVE);
     m_firstTestCount = 0;
 }
 
-/** phSimulator::TestInactiveTests (pongBallInstance_2E18_fw) @ 0x822C2E18 | size: 0x310 — the argument is not used */
+/** phSimulator::TestInactiveTests @ 0x822C2E18 | size: 0x310 — the argument is not used */
 void phSimulator::TestInactiveTests(phImpactList* /*impacts*/) {
     TestListed(this, &m_pInactiveTests, &m_inactiveTestCount, TEST_ALL);
     m_inactiveTestCount = 0;
 }
 
 /**
- * phSimulator::DoCollision (pongBallInstance_1FA0) @ 0x822C1FA0 | size: 0x740
+ * phSimulator::DoCollision @ 0x822C1FA0 | size: 0x740
  *
  * Finds the impacts between two instances and processes them (slot 6). The name
  * is from a debug string of a function that is called from here. If a callback
@@ -717,10 +721,10 @@ void phSimulator::DoCollision(phInst* a, phInst* b) {
     } else {
         if (colliderA != nullptr) {
             const phInst* instance = phGuestPtr<phInst>(colliderA->m_pInstance);
-            list.m_pCollider[1] = AddressOf(colliderA);
+            list.m_pCollider[1] = phGuestAddress(colliderA);
             list.m_pInst[1] = colliderA->m_pInstance;
             list.m_pBound[1] = static_cast<const phInst*>(instance)->Archetype()->m_pBound;
-            list.m_pMatrix[1] = AddressOf(&instance->m_matrix);
+            list.m_pMatrix[1] = phGuestAddress(&instance->m_matrix);
             list.m_lastMatrix[1] = colliderA->m_lastMatrix;
         } else {
             pongImpactList_SetSecondInstance(&list, a);

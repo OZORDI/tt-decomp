@@ -13,8 +13,10 @@
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/table_dims.hpp"
+#include "physics/ph_rotation.hpp"
 #include "pong_ball.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
 
@@ -24,15 +26,12 @@
 
 // More type descriptors, used by address like those in xml_data_node.hpp.
 
-extern uint8_t g_pongBallHitDataIsServe;  // @ 0x8260648D  receives IsServe while an element is read
+uint8_t g_pongBallHitDataIsServe = 0;  // @ 0x8260648D  receives IsServe while an element is read
 
-extern void* g_pActiveCamera;        // @ 0x8271A32C
-extern float g_spinTilt;             // @ 0x82606498  angle about X given to every spin, 0 in the image
+float g_spinTilt = 0.0f;  // @ 0x82606498  angle about X given to every spin, 0 in the image
 
 float SafeAcos(float x);                 // @ 0x8227DD20
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0
-extern void Vector_RotateX(float* vec, float angle);       // @ 0x8223AB00
-
 
 namespace {
 constexpr float kTwoPi = 6.28318548f;  // @ 0x8202C02C
@@ -208,11 +207,11 @@ pongBallHitData::SpinType pongBallHitData::GetSpinType() const {
 /** pongBallHitData::GetFastestSpeed @ 0x821D5938 | size: 0x5C */
 float pongBallHitData::GetFastestSpeed() const {
     switch (m_swingType) {
-    case 7:
-    case 8:
-    case 9:
+    case SWING_SPECIAL:
+    case SWING_ITZ_PARTIAL:
+    case SWING_ITZ_FULL:
         return 10.0f;  // @ 0x825C8A50
-    case 10:
+    case SWING_ITZ_MAX:
         return 7.5f;   // @ 0x825C75E8
     default:
         return 9.5f;   // @ 0x825C75DC

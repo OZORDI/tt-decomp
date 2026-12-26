@@ -8,7 +8,6 @@
 #include "ph_bound_geometry.hpp"
 #include "ph_bound_load.hpp"
 
-void phCollisionPairArrayInit(void* polygon);  // @ 0x8221FD78, resets one phPolygonLayout
 
 /** Corner positions of a unit cube. @ 0x825CBA60 */
 static const phVec4 kUnitCorners[8] = {
@@ -51,17 +50,17 @@ phBoundBox::phBoundBox(const phVec4& size) : m_size(size), m_materialId(0) {
         m_corners[i] = {size.x * unit.x, size.y * unit.y, size.z * unit.z, size.w * unit.w};
     }
 
-    for (phPolygonLayout& polygon : m_polygons) {
-        phCollisionPairArrayInit(&polygon);
+    for (phPolygon& polygon : m_polygons) {
+        polygon.Reset();
     }
     for (int i = 0; i < 6; i++) {
-        phPolygonLayout& polygon = m_polygons[i];
+        phPolygon& polygon = m_polygons[i];
         for (int edge = 0; edge < 4; edge++) {
             polygon.m_vertex[edge] = kFaceVertices[i][edge];
             polygon.m_neighbor[edge] = kFaceNeighbors[i][edge];
         }
-        phPolygon_ComputeNormalAndArea(&polygon, m_corners);
-        phPolygon_SetMaterialIndex(&polygon, 0);
+        polygon.ComputeNormalAndArea(m_corners);
+        polygon.SetMaterialIndex(0);
     }
 
     phBoundBox::CalculateExtents();
@@ -72,8 +71,8 @@ phBoundBox::phBoundBox(const phVec4& size) : m_size(size), m_materialId(0) {
 
 /** For a box in a resource. The polygons keep their values. */
 phBoundBox::phBoundBox(const rage::ResourceMap& map) : phBoundPolyhedron(map) {
-    for (phPolygonLayout& polygon : m_polygons) {
-        phCollisionPairArrayInit(&polygon);
+    for (phPolygon& polygon : m_polygons) {
+        polygon.Reset();
     }
 }
 
@@ -164,7 +163,7 @@ bool phBoundBox::Load_v110(void* tokenizer) {
         m_corners[i] = corner + m_centroidOffset;
     }
     for (int i = 5; i >= 0; i--) {
-        phPolygon_ComputeNormalAndArea(&m_polygons[i], m_corners);
+        m_polygons[i].ComputeNormalAndArea(m_corners);
     }
     CalculateExtents();
     phBoundLoad_Centroids(this, tokenizer);

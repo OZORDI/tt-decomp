@@ -8,16 +8,13 @@
 #include <cstdarg>
 #include <cstring>
 
-#include "game/network/pong_net_state_machine.hpp"
 #include "rage/debug_log.h"
 
-// Broadcast list. globals.c names the arrays by content.
-extern "C" {
-extern uint32_t g_messageSinkCount;         // @ 0x825F3864  number of sinks
-extern void* g_messageSinks[256];           // @ 0x825F3868  the sinks; the original has 64 slots
-extern uint32_t g_messageSinkGroups[256];   // @ 0x825F3968  a number per sink, meaning unknown
-extern uint8_t g_messageSinkTargets[64];    // @ 0x825F3A68  message groups the sink listens to
-}
+ctxManager* g_pCtxManager = nullptr;  // @ 0x8271A358
+uint32_t g_messageSinkCount = 0;  // @ 0x825F3864
+void* g_messageSinks[256] = {};  // @ 0x825F3868
+uint32_t g_messageSinkGroups[256] = {};  // @ 0x825F3968
+uint8_t g_messageSinkTargets[64] = {};  // @ 0x825F3A68
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ctxContext

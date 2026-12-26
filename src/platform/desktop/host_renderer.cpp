@@ -50,6 +50,10 @@ void hostRenderer_Present(D3DResource* /*pFrontBuffer*/) {
     HOST_NOT_IMPLEMENTED("the picture");
 }
 
+void hostRenderer_SetGammaRamp(const uint16_t* /*pRed*/, const uint16_t* /*pGreen*/, const uint16_t* /*pBlue*/) {
+    HOST_NOT_IMPLEMENTED("brightness curve of the screen");
+}
+
 uint32_t hostRenderer_GetPictureNumber() {
     return 0;
 }

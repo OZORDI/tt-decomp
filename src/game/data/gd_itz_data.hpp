@@ -36,4 +36,4 @@ public:
     gdITZData* m_pData = nullptr;                   // +0x14  the root of the document
 };
 
-extern gdITZDataMgr* g_pITZDataMgr;                 // @ 0x8271A39C
+extern gdITZDataMgr* g_pITZDataMgr;  // @ 0x8271A39C  gdITZDataMgr

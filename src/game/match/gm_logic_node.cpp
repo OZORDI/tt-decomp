@@ -10,6 +10,10 @@
 #include "spectator_match.hpp"
 #include "swing_practice.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/match/gm_logic.hpp"
+
+int32_t g_gameLogicType = -1;  // @ 0x825C9A2C
+gmLogic* g_pGameLogic = nullptr;  // @ 0x8260639C
 
 /** gmLogicNode::IsType @ 0x82101E00 | size: 0x38 */
 bool gmLogicNode::IsType(uint32_t typeId) const {

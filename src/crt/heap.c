@@ -69,12 +69,3 @@ void XMemFreeDefault(void* memory, uint32_t attributes)
     (void)attributes;
     LocalFree(memory);
 }
-
-/**
- * rage_alloc - zeroed memory. Not an original function: 0x820CEC88, which used
- * to be given as its address, is the end of a string assignment.
- */
-void* rage_alloc(uint32_t size)
-{
-    return hostHeap_AllocateZeroed(size, 0);
-}

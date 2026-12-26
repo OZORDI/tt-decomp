@@ -311,7 +311,7 @@ public:
 };
 TT_ASSERT_SIZE(gdBallPredictManager, 0x34);
 
-extern gdBallPredictManager* g_pBallPredictManager;    // @ 0x8271A2F8
+extern gdBallPredictManager* g_pBallPredictManager;  // @ 0x8271A2F8
 
 // The path of the ball after a hit, pong_ball_path.cpp. `queue` is 0 for the target, 1 for the corrected path.
 struct pongBallHitData;

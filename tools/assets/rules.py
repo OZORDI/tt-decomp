@@ -37,8 +37,8 @@ POINTERS = {
     "cvCurve<>": {"m_points": "=[m_pointCount]"},
     "cvCurveNurbs<>": {"m_knotSpans": "=[m_knotCount]", "m_knots": "=[m_knotCount]", "m_factors": "f32[m_knotCount - 7]"},   # 0x82230D38
     "rage::phBoundPolyhedron": {"m_pVertices": "phVec4[m_vertexCount]", "m_pWorldVertices": "phVec4[m_vertexCount]",
-                                "m_pPolygons": "phPolygonLayout[m_NumPolygons]",
-                                "m_pWorldPolygons": "phPolygonLayout[m_NumPolygons]",
+                                "m_pPolygons": "phPolygon[m_NumPolygons]",
+                                "m_pWorldPolygons": "phPolygon[m_NumPolygons]",
                                 "m_pListedPolygons": "none", "m_pListedVertices": "none"},
     "rage::phBoundGeometry": {"m_pMaterials": "u32[m_materialCount]"},
     "rage::phBoundGeomCullable": {"m_pTree": "phPolytree"},

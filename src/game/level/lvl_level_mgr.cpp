@@ -12,16 +12,18 @@
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/misc/asset_versions.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_reflections.hpp"
 #include "game/pong_shell.hpp"
+#include "graphics/grc_device.hpp"
 #include "graphics/grc_texture.hpp"
 #include "lvl_level.hpp"
 #include "lvl_table.hpp"
-#include "physics/ph_field_access.hpp"
 #include "physics/ph_update_object.hpp"
+#include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/endian.hpp"
@@ -30,19 +32,15 @@
 #include "rage/resource_memory.hpp"
 #include "rage/sys_param.hpp"
 
-extern pongShell* g_pShell;                              // @ 0x825EAB30
-extern void* g_animState;                               // @ 0x826063C4  pongReflections
-extern int32_t g_levelVersion;                          // @ 0x826064F8
+lvlLevelMgr* g_pLevelMgr = nullptr;  // @ 0x82606564
 
-/** Binds an XML attribute to a field. @ 0x821A8F58 */
-extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
 
 constexpr int kMaxEdgeModels = 50;
 grmEdgeModel* g_levelEdgeModels[kMaxEdgeModels];        // @ 0x82619C30  each only once; nothing else that uses it is known
 
-sysParam g_noLevelDrawOption("noleveldraw");            // @ 0x825CB930
-sysParam g_noTableDrawOption("notabledraw");            // @ 0x825CB944
-sysParam g_clothNetOption("clothnet");                  // @ 0x825CB958
+sysParam PARAM_noleveldraw("noleveldraw");              // @ 0x825CB930
+sysParam PARAM_notabledraw("notabledraw");              // @ 0x825CB944
+sysParam PARAM_clothnet("clothnet");                    // @ 0x825CB958
 
 namespace {
 
@@ -137,8 +135,8 @@ void AddEdgeModels(const atArray<grmEdgeModel*>& models) {
 
 /** lvlLevelMgr::lvlLevelMgr @ 0x8223FB70 | size: 0x180 */
 lvlLevelMgr::lvlLevelMgr() :
-    m_drawsLevel(!g_noLevelDrawOption.IsSet()), m_drawsTable(!g_noTableDrawOption.IsSet()),
-    m_usesClothNet(g_clothNetOption.IsSet()) {
+    m_drawsLevel(!PARAM_noleveldraw.IsSet()), m_drawsTable(!PARAM_notabledraw.IsSet()),
+    m_usesClothNet(PARAM_clothnet.IsSet()) {
     g_pLevelMgr = this;
     constexpr uint32_t kGameMessages   = 1u << (msgGame::kEnterFrontend >> 11);
     constexpr uint32_t kInlineMessages = 1u << (msgInline::kEnvelopeStart >> 11);
@@ -163,9 +161,9 @@ const char* lvlLevelMgr::GetTypeName() const {
 
 /** lvlLevelMgr::AddValues @ 0x8223FE28 | size: 0x88 */
 void lvlLevelMgr::AddValues() {
-    RegisterSerializationField(this, "LevelBufferSize", &m_levelBufferSize, &g_floatFieldType, 0);
-    RegisterSerializationField(this, "FELvlBufferSize", &m_feLvlBufferSize, &g_floatFieldType, 0);
-    RegisterSerializationField(this, "TableBufferSize", &m_tableBufferSize, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "LevelBufferSize", &m_levelBufferSize, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "FELvlBufferSize", &m_feLvlBufferSize, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "TableBufferSize", &m_tableBufferSize, &g_floatFieldType, 0);
 }
 
 /** lvlLevelMgr::Initialize @ 0x82240010 | size: 0x368 */
@@ -285,7 +283,7 @@ void lvlLevelMgr::ClearTextures() {
 
 /** lvlLevelMgr::SetTextures @ 0x822405A0 | size: 0x80 */
 void lvlLevelMgr::SetTextures(const lvlLevel& level) {
-    const pongReflections& reflections = *static_cast<const pongReflections*>(g_animState);
+    const pongReflections& reflections = *g_animState;
     m_pRefractionMap->SetReference(reflections.m_floorBlurCount > 0 ? reflections.m_pRefraction : reflections.m_pFloor);
     m_pEnvironmentMap->SetReference(level.m_pEnvironmentMap);
     m_pEnvironmentMap2->SetReference(level.m_pEnvironmentMap2);
@@ -470,7 +468,7 @@ void lvlLevelMgr::FinishTable() {
 /** lvlLevelMgr::AddLevel @ 0x82240F40 | size: 0xF0 */
 void lvlLevelMgr::AddLevel() {
     m_pLevel->AppendTo(this);
-    m_drawsLevel = !g_noLevelDrawOption.IsSet();
+    m_drawsLevel = !PARAM_noleveldraw.IsSet();
     if (m_pLevel != nullptr) {
         m_pLevel->SetActive(m_drawsLevel);
     }
@@ -480,7 +478,7 @@ void lvlLevelMgr::AddLevel() {
 void lvlLevelMgr::AddTable() {
     m_pTable->FindShaderVars();
     m_pTable->AppendTo(this);
-    m_drawsTable = !g_noTableDrawOption.IsSet();
+    m_drawsTable = !PARAM_notabledraw.IsSet();
     if (m_pTable != nullptr) {
         m_pTable->SetVisible(m_drawsTable);
         m_pTable->m_usesClothNet = m_usesClothNet;

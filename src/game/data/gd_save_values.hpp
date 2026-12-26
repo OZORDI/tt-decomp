@@ -81,5 +81,5 @@ public:
     gdTrainingSaveValues m_values[kProfileCount];       // +0x08
 };
 
-extern gdTourneySaveData* g_pTourneySaveData;       // @ 0x8271A348
-extern gdTrainingSaveData* g_pTrainingSaveData;     // @ 0x8271A35C
+extern gdTourneySaveData* g_pTourneySaveData;  // @ 0x8271A348  a gdTourneySaveData
+extern gdTrainingSaveData* g_pTrainingSaveData;  // @ 0x8271A35C  a gdTrainingSaveData

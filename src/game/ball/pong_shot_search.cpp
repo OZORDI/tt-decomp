@@ -10,13 +10,14 @@
 #include "game/data/gd_game_data.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <cmath>
 #include <utility>
 
 using namespace pongGuest;
 
-extern int32_t g_postHitVelocityCalls;     // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
+int32_t g_postHitVelocityCalls = 0;  // @ 0x82606580
 extern float   g_extraNetHeight;           // @ 0x826064B8
 
 namespace {
@@ -117,7 +118,7 @@ bool pongBallHit::FindVelocity(const vec3* ball, const vec3* target, const vec3*
     g_postHitVelocityCalls = 0;
     ComputePostHitVelocity(ball, &aim, speed, spin, false, outVelocity, false, false,
                            isBehindTarget ? -0.09817477f : 1.5707964f, nullptr);
-    if (m_hit.m_swingType == pongBallHitData::SWING_SPECIAL || m_hit.m_swingType == pongBallHitData::SWING_ITZ_MAX)
+    if (m_hit.m_swingType == pongBallHitData::SWING_SLAM || m_hit.m_swingType == pongBallHitData::SWING_ITZ_SLAM)
         return true;
 
     const vec3  flat = { outVelocity->x, 0.0f, outVelocity->z, outVelocity->w };
@@ -366,7 +367,7 @@ bool pongBallHit::FindServe(const vec3* ball, const vec3* target, const vec3* sp
             chosen = shortServes.m_sorted[0][0];
             m_hit.m_fixedTarget = shortAim;
             m_hit.UpdateWorldTarget(0);
-            m_hit.m_swingType = 2;
+            m_hit.m_swingType = pongBallHitData::SWING_SOFT_SERVE;
         }
         if (distance > 1.0f || !isFound) {
             for (int32_t i = 0; i < 2 * 32 && !isNearMiss; ++i) {

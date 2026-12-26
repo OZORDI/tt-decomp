@@ -10,11 +10,11 @@
 #include "ph_archetype.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_collider.hpp"
+#include "physics/ph_math.hpp"
 
 #include <float.h>
 #include <math.h>
 
-void phMatrix33_Multiply(float* out, const float* a, const float* b);  // @ 0x820D4F88  out = a * b
 
 namespace rage {
 

@@ -8,11 +8,11 @@
  */
 
 #include "rage/array_alloc.hpp"
+#include "rage/rage_allocator.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 
-extern "C" void* rage_Alloc(std::uint32_t byteCount);    // @ 0x820DEC88
 
 namespace {
 // @ 0x8202E2B8, with the line end

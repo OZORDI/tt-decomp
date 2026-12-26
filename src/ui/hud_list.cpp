@@ -12,6 +12,8 @@
 
 #include "hud_internal.hpp"
 #include "rage/debug_log.h"
+#include "game/pong_shell.hpp"
+#include "rage/time_manager.hpp"
 
 namespace {
 

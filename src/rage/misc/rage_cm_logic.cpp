@@ -8,8 +8,6 @@
 
 namespace rage {
 
-extern bool g_cm_localRestart;  // @ 0x82606563
-
 // ── Port signatures ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmBoolSource::RegisterPorts @ 0x82262278 */

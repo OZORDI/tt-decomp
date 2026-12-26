@@ -29,17 +29,13 @@
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/player/player_char_data.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
 #include "rage/time_manager.hpp"
 
-extern void* g_pPlayerMgr;              // @ 0x82606430
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
 
-/** Two corners of a player's half of the court. */
-extern float pongMover_GetMaxSpeed(const pongMover* mover);                                 // @ 0x820CB4D0  speed of a full input
-extern float ph_Atan2fSafe(float y, float x);                                   // @ 0x820D0550
-extern void Vector_RotateY(float* vector, float angle);                         // @ 0x8223AB70
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);    // @ 0x8225E480
 
 namespace {
 
@@ -373,7 +369,7 @@ int pongLocomotionController::GetSpeedIndex() {
         return 0;
     }
     const pongBallHitData& hit = g_playerShots[player->m_inputSlotIdx].m_hit;
-    const bool isSpecialShot = hit.m_swingType >= 6 && hit.m_swingType <= 11;
+    const bool isSpecialShot = hit.m_swingType >= pongBallHitData::SWING_SLAM && hit.m_swingType <= pongBallHitData::SWING_ITZ_SLAM;
     if (hit.SentData().IsFinalized() && isSpecialShot) {
         return 2;
     }

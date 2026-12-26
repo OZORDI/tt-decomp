@@ -8,6 +8,7 @@
 #pragma once
 
 #include "rage_cm_base.hpp"
+#include "rage/time_manager.hpp"
 
 
 namespace rage {
@@ -158,7 +159,7 @@ public:
 /** cmTimer — common part of the timers of duration a: elapsed / a as a float, elapsed >= a as a bool. */
 class cmTimer : public cmRefreshableOperator {
 public:
-    bool  m_useTimeScale;      // +0x20  false: advance by g_cm_unwarpedFrameTime
+    bool  m_useTimeScale;      // +0x20  false: advance by g_timeManager.m_realFrameTime
     float m_elapsed = 0.0f;    // +0x24
 
     void Start() override;     // @ 0x822785E0

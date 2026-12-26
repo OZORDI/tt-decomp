@@ -12,10 +12,10 @@
 #include "game/match/pong_message_ids.hpp"
 #include "rage/at_singleton.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/pong_shell.hpp"
+#include "graphics/draw_frames.h"
 
-extern int g_shellHudVersion;                   // @ 0x8260654C  "ShellHUD" in versions.xml
-extern int g_controllerHudVersion;              // @ 0x82606550  "ControllerHUD"
-extern int g_unlocksHudVersion;                 // @ 0x82606554  "UnlocksHUD"
 
 pongShellContext* g_pShellContext = nullptr;            // @ 0x8271A7C8
 pongControllerContext* g_pControllerContext = nullptr;  // @ 0x8271A82C

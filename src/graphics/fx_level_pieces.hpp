@@ -10,7 +10,6 @@
 #include "game/pong_shell.hpp"
 #include "physics/ph_update_object.hpp"
 
-extern pongShell* g_pShell;    // @ 0x825EAB30
 
 /** Calls function(pongDrawable&) for each piece of the current level that is visible. Expanded inline in the original. */
 template <class Function>

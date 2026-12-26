@@ -29,15 +29,21 @@
 #include "physics/ph_archetype_internal.hpp"
 #include "physics/ph_world.hpp"
 #include "../audio/pong_audio_manager.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/player/player_char_data.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
+#include "physics/ph_rotation.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/fiAssetManager.hpp"
 
-extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
-extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
-extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
-extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
+extern sysParam PARAM_noplayerdraw;    // @ 0x825C9F28
 
 
 extern "C" {
@@ -45,10 +51,6 @@ void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns t
 }
 
 namespace rage { void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep); }  // @ 0x822C1CB0
-extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);           // @ 0x821C9C00
 
 namespace {
 
@@ -99,7 +101,7 @@ void PlayMusic(const char* name) {
 }
 
 pongCameraMgr* GetCameraManager() {
-    return static_cast<pongCameraMgr*>(g_pCameraMgr);
+    return g_pCameraMgr;
 }
 
 /** The camera of the viewer, which has to be the active one. */
@@ -122,7 +124,7 @@ int StepIndex(int index, int step, int count) {
 
 void SetPlayerShown(pongPlayer* player, bool isShown) {
     player->m_creature->m_isVisible = isShown;
-    if (g_optionNoPlayerDraw.IsSet()) {
+    if (PARAM_noplayerdraw.IsSet()) {
         player->m_creature->m_isVisible = 0;
     }
     player->m_pPaddle->m_isVisible = isShown;
@@ -342,7 +344,7 @@ void pongCharViewContext::Enter() {
     m_pHud->SetArrowsHidden(FindCharacter(1) == m_character);
     m_isUnlockChanged = 0;
 
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kCharacterCamera);
+    g_pCameraMgr->SetCamera(pongCameraMgr::kCharacterCamera);
     charViewCS* const camera = GetCamera();
     camera->m_controller = m_controller;
     if (camera->m_pSettings == nullptr) {
@@ -583,11 +585,10 @@ void pongCharViewContext::UpdateSlotPlayer(int slot) {
 }
 
 /**
- * ref_gdDrillMovementData_B960 @ 0x8230B960 | size: 0x2A0
+ * pongCharViewContext::OnSlotLoaded @ 0x8230B960 | size: 0x2A0
  *
- * Called when a slot has got its character. The project's name for it is wrong.
- * The coarse model starts the timer of the detailed one and the character's
- * music.
+ * Called when a slot has got its character. The coarse model starts the timer
+ * of the detailed one and the character's music.
  */
 void pongCharViewContext::OnSlotLoaded(int slot) {
     m_slotStates[slot] = SLOT_LOADED;
@@ -681,7 +682,7 @@ void pongCharViewState::onEnterState(int previousState) {
         m_pContext->Enter();
         g_pCharEmotionManager->Reset();
         g_pShell->m_bInCharacterView = 1;
-        SendContextMessage(msgGame::kEnterCharViewState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kEnterCharViewState, kEventSendNow, 0, nullptr);
         break;
     case GAME_STATE_DIALOG:
         break;
@@ -698,11 +699,11 @@ void pongCharViewState::onExitState(int nextState) {
     case GAME_STATE_FRONTEND:
         GetContextManager()->RequestPop();
         StopAllCharacterLoad(GetPlayerManager());
-        static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kMatchCamera);
+        g_pCameraMgr->SetCamera(pongCameraMgr::kMatchCamera);
         ResetViewBound(m_pContext, nullptr);
         g_pCharEmotionManager->Reset();
         g_pShell->m_bInCharacterView = 0;
-        SendContextMessage(msgGame::kExitCharViewState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kExitCharViewState, kEventSendNow, 0, nullptr);
         break;
     case GAME_STATE_DIALOG:
         break;

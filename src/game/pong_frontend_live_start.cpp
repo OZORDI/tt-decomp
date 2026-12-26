@@ -17,16 +17,18 @@
 #include "rage/network/rl_gamer.hpp"
 #include "ui/localized_text.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
+#include "xam/xapi.h"
 
-extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 
 // For tests of what happens when something goes wrong.
-sysParam g_lobbyTimer("lobbytimer");                        // @ 0x825D0754  seconds
-sysParam g_lobbyCreateFail("lobbycreatefail");              // @ 0x825D0768
-sysParam g_lobbyJoinFail("lobbyjoinfail");                  // @ 0x825D077C
-sysParam g_lobbySyncFail("lobbysyncfail");                  // @ 0x825D0790
-sysParam g_lobbyArbFail("lobbyarbfail");                    // @ 0x825D07A4
-sysParam g_lobbyReadyFail("lobbyreadyfail");                // @ 0x825D07B8
+sysParam PARAM_lobbytimer("lobbytimer");                    // @ 0x825D0754  seconds
+sysParam PARAM_lobbycreatefail("lobbycreatefail");          // @ 0x825D0768
+sysParam PARAM_lobbyjoinfail("lobbyjoinfail");              // @ 0x825D077C
+sysParam PARAM_lobbysyncfail("lobbysyncfail");              // @ 0x825D0790
+sysParam PARAM_lobbyarbfail("lobbyarbfail");                // @ 0x825D07A4
+sysParam PARAM_lobbyreadyfail("lobbyreadyfail");            // @ 0x825D07B8
 
 using namespace frontendLive;
 
@@ -85,7 +87,7 @@ float pongFrontendLive::GetCountdown() {
         return kNoCountdown;
     }
     float seconds = net->m_pTuning->m_lobbyCountdownSeconds;
-    g_lobbyTimer.Get(seconds);
+    PARAM_lobbytimer.Get(seconds);
     const float left = seconds - (now - m_countdownStart);
     return left > 0.0f ? left : 0.0f;
 }
@@ -106,7 +108,7 @@ void pongFrontendLive::EnterSync() {
 
 /** pongFrontendLive::UpdateSync @ 0x82301F38 | size: 0x168 */
 void pongFrontendLive::UpdateSync() {
-    if (g_lobbySyncFail.IsSet()) {
+    if (PARAM_lobbysyncfail.IsSet()) {
         rage_DebugLog("-lobbysyncfail, forcing peer to drop from session");
         Fail(FAILURE_STARTING);
         return;
@@ -126,7 +128,7 @@ void pongFrontendLive::UpdateSync() {
 
 /** pongFrontendLive::UpdateArbitration @ 0x823020A0 | size: 0x1D8 */
 void pongFrontendLive::UpdateArbitration() {
-    if (g_lobbyArbFail.IsSet()) {
+    if (PARAM_lobbyarbfail.IsSet()) {
         rage_DebugLog("-lobbyarbfail, forcing peer to drop from session");
         Fail(FAILURE_STARTING);
         return;
@@ -156,7 +158,7 @@ void pongFrontendLive::UpdateArbitration() {
 
 /** pongFrontendLive::UpdateReady @ 0x82302278 | size: 0x128 */
 void pongFrontendLive::UpdateReady() {
-    if (g_lobbyReadyFail.IsSet()) {
+    if (PARAM_lobbyreadyfail.IsSet()) {
         rage_DebugLog("-lobbyreadyfail, forcing peer to drop from session");
         Fail(FAILURE_STARTING);
         return;
@@ -220,8 +222,8 @@ void pongFrontendLive::UpdateJoining() {
     const PongNetGameModeCoordinator* const coordinator = modes->m_pCoordinator;
     const int session = isWatching ? kSpectatorSession : kMatchSession;
 
-    const bool mustFail = (isHost && g_lobbyCreateFail.IsSet() && HasNetSession(session)) ||
-                          (!isHost && g_lobbyJoinFail.IsSet() && HasNetSession(session));
+    const bool mustFail = (isHost && PARAM_lobbycreatefail.IsSet() && HasNetSession(session)) ||
+                          (!isHost && PARAM_lobbyjoinfail.IsSet() && HasNetSession(session));
     // Somebody who watches also needs the state of the tournament and that of the match.
     const SessionMessageRequester* const tournament = g_pLiveManager->m_pRequester;
     const bool isTournamentLate = isWatching && tournament->m_status == SessionMessageRequester::kTimedOut;

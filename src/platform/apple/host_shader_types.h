@@ -20,6 +20,11 @@ struct HostShow {
     simd_float2 m_margin;         // columns on the left and rows at the top that the game leaves empty
 };
 
+/** The curve between the finished picture and the screen. */
+struct HostGammaRamp {
+    simd_float4 m_entries[256];
+};
+
 /** The velocity pass: how what moves gets from its place on the screen to the place in the last picture. */
 struct HostVelocity {
     simd_float2 m_factor;         // for the vector from the shader of the game

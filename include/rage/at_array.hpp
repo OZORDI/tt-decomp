@@ -29,6 +29,9 @@ public:
               class = decltype(static_cast<const ResourceMap*>(nullptr)->Fixup(*static_cast<T**>(nullptr)))>
     explicit atArray(const ResourceMap& map) {
         map.Fixup(m_data);
+#if !TT_PLATFORM_XBOX360
+        m_capacity = m_count;    // the converted files have no memory for more elements, so the next one must get some
+#endif
     }
     /** Also places the elements. The original passes true and does not use it. */
     template <class ResourceMap> atArray(const ResourceMap& map, bool /*placesElements*/) : atArray(map) {
@@ -135,3 +138,6 @@ private:
     uint16_t m_count;
     uint16_t m_capacity;
 };
+
+/** atArray<T*>::Append for an array of pointers whose type the caller does not know. Gives the new element. @ 0x822665C0 */
+extern "C" void* atPtrArray_Append(void* array, int growBy);

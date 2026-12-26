@@ -18,7 +18,7 @@
 #include "rage/sys_thread.h"
 #include "xam/xapi.h"
 
-sysParam g_synchronousOption("synchronous");    // @ 0x825CA074
+sysParam PARAM_synchronous("synchronous");      // @ 0x825CA074
 
 namespace {
 
@@ -27,7 +27,7 @@ const uint32_t kPhysicalMemory = 0xE0010000;    // attributes for XMemFree
 const uintptr_t kCancelled = 1;
 const int kMaxFiles = 256;
 
-sysParam s_noDiskCacheOption("nohdcaching");    // @ 0x825CA088
+sysParam PARAM_nohdcaching("nohdcaching");      // @ 0x825CA088
 
 int32_t s_pendingReads;             // @ 0x825EB25C
 /** Never read. */
@@ -217,7 +217,7 @@ void pgStreamer::Init() {
         s_files[i].m_pendingReads = i + 1 != kMaxFiles ? i + 1 : -1;
     }
     s_firstFreeFile = 0;
-    if (!g_synchronousOption.IsSet()) {
+    if (!PARAM_synchronous.IsSet()) {
         rage_RegisterThread(RunStreamer, nullptr, 0x10000, 6, "[RAGE] pgStreamer::Worker", 1, 0);
     }
 }
@@ -229,7 +229,7 @@ int32_t pgStreamer::Open(const char* name, uint32_t* size, bool isCacheable) {
         return -1;
     }
     pgStreamerFile* const file = &s_files[s_firstFreeFile];
-    const bool canCache = !s_noDiskCacheOption.IsSet()
+    const bool canCache = !PARAM_nohdcaching.IsSet()
                        && (g_diskCache == nullptr || g_diskCache->m_isEnabled);
     file->m_isCacheable = canCache && isCacheable;
 
@@ -290,7 +290,7 @@ const pgStreamerRequest* pgStreamer::Read(int32_t file, void* buffer, int32_t of
     CriticalSectionLock lock(s_pendingLock);
     AddPendingReads(&s_files[file], 1);
     lock.Unlock();
-    if (g_synchronousOption.IsSet()) {
+    if (PARAM_synchronous.IsSet()) {
         ProcessRequest(&request);
         return reinterpret_cast<const pgStreamerRequest*>(static_cast<intptr_t>(-1));
     }

@@ -208,4 +208,4 @@ public:
     float m_onFireAmount = 0.0f;        // +0x24  0 to 1
 };
 
-extern gdLevelDataManager* g_pLevelDataManager;     // @ 0x8271A310
+extern gdLevelDataManager* g_pLevelDataManager;  // @ 0x8271A310  levels

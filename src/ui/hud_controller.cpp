@@ -7,6 +7,7 @@
  */
 
 #include "hud_internal.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cstdio>
 

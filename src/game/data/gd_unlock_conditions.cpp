@@ -12,6 +12,10 @@
 #include "../level/lvl_level_mgr.hpp"
 #include "../match/gm_logic.hpp"
 #include "../match/match_score.hpp"
+#include "game/data/gd_save_values.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
 #include "gd_char_data.hpp"
 #include "gd_game_data.hpp"
 #include "gd_level_data.hpp"
@@ -20,9 +24,9 @@
 #include "gd_unlock_internal.hpp"
 #include "gd_unlock_mgr.hpp"
 #include "player_slots.hpp"
+#include "game/ball/pong_ball_hit_data.hpp"
 #include "rage/data/xml_field_types.hpp"
 
-extern void* g_pPlayerMgr;                  // @ 0x82606430
 
 namespace {
 
@@ -414,9 +418,9 @@ bool gdUnlockConditionFinalHitData::MatchesHitType(int hit) const {
 bool gdUnlockConditionFinalHitData::MatchesSwingType(int swing) const {
     switch (m_swingType) {
         case SWING_SOFT:
-            return swing == 3;
+            return swing == pongBallHitData::SWING_SOFT;
         case SWING_ITZ:
-            return swing >= 8;
+            return swing >= pongBallHitData::SWING_ITZ_PARTIAL;
         default:
             return false;
     }

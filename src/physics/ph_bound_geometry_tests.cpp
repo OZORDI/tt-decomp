@@ -9,7 +9,6 @@
 
 #include <cmath>
 
-int phPolygon_VertexCount(const void* polygon);  // @ 0x8221FD58
 
 /** The material slots in the hits hold a polygon's material index; turns it into the id. */
 static void ResolveMaterial(phBoundPolyhedron* bound, phSegmentHit* hit) {
@@ -40,12 +39,12 @@ void phBoundPolyhedron::UpdateWorldSpace(const phMat44* matrix) {
         }
     }
     if (m_pWorldPolygons != 0) {
-        const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(m_pPolygons);
-        phPolygonLayout* worldPolygons = phGuestPtr<phPolygonLayout>(m_pWorldPolygons);
-        const int vertexCount = phPolygonLayout_VertexCount(polygons[0]);  // the first one decides for all
+        const phPolygon* polygons = phGuestPtr<const phPolygon>(m_pPolygons);
+        phPolygon* worldPolygons = phGuestPtr<phPolygon>(m_pWorldPolygons);
+        const int vertexCount = polygons[0].GetVertexCount();  // the first one decides for all
         for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
             *reinterpret_cast<phVec4*>(worldPolygons[i].m_normal) =
-                phRotate(*matrix, phPolygonLayout_Normal(polygons[i]));
+                phRotate(*matrix, polygons[i].GetNormal());
             for (int j = 0; j < vertexCount; j++) {
                 worldPolygons[i].m_vertex[j] = polygons[i].m_vertex[j];
                 worldPolygons[i].m_neighbor[j] = polygons[i].m_neighbor[j];
@@ -58,7 +57,7 @@ void phBoundPolyhedron::UpdateWorldSpace(const phMat44* matrix) {
 phVec4 phBoundPolyhedron::GetInertia(float mass) const {
     phVec4 inertia = {0.0f, 0.0f, 0.0f, 0.0f};  // the sum below writes x, y and z only
     float massOfWater;
-    phMesh_MassAndInertia(1.0f, phGuestPtr<const phVec4>(m_pVertices), phGuestPtr<const phPolygonLayout>(m_pPolygons),
+    phMesh_MassAndInertia(1.0f, phGuestPtr<const phVec4>(m_pVertices), phGuestPtr<const phPolygon>(m_pPolygons),
                           static_cast<int>(m_NumPolygons), &m_cgOffset, &massOfWater, &inertia.x);
     if (massOfWater > 1e-6f) {
         return inertia * (mass / massOfWater);
@@ -79,11 +78,11 @@ phVec4 phBoundPolyhedron::GetInertia(float mass) const {
  */
 static float DistanceToPolygon(const phBoundPolyhedron* bound, const phVec4* point, int polygonIndex,
                                phVec4* outDirection) {
-    const phPolygonLayout& polygon = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons)[polygonIndex];
+    const phPolygon& polygon = phGuestPtr<const phPolygon>(bound->m_pPolygons)[polygonIndex];
     const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
-    const phVec4 normal = phPolygonLayout_Normal(polygon);
+    const phVec4 normal = polygon.GetNormal();
     *outDirection = normal;
-    const int count = phPolygonLayout_VertexCount(polygon);
+    const int count = polygon.GetVertexCount();
     const float height = phDot3(normal, *point - vertices[polygon.m_vertex[0]]);
 
     bool isInside = true;
@@ -154,7 +153,7 @@ bool phBoundPolyhedron::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
         return false;
     }
     const int lower = count != 1 && !(crossings[0].m_position.y <= crossings[1].m_position.y) ? 1 : 0;
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(m_pPolygons);
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(m_pPolygons);
     if (polygons[crossings[lower].m_part].m_normal[1] < 0.0f) {
         return false;
     }
@@ -172,7 +171,7 @@ bool phBoundPolyhedron::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
             }
         }
         SetHit(hit, 0.0f, nearest, nearestPolygon, PH_POLYGON_FACE, 0, phAddScaled(*point, normal, nearest), normal);
-        hit->m_materialId = GetMaterialId(static_cast<uint32_t>(phPolygon_GetMaterialIndex(&polygons[nearestPolygon])));
+        hit->m_materialId = GetMaterialId(static_cast<uint32_t>(polygons[nearestPolygon].GetMaterialIndex()));
     }
     return true;
 }
@@ -183,8 +182,8 @@ bool phBoundPolyhedron::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
 bool phBoundPolyhedron::TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) {
     bool found = false;
     for (int i = static_cast<int>(m_NumPolygons) - 1; i >= 0; i--) {
-        const phPolygonLayout* polygon = &phGuestPtr<const phPolygonLayout>(m_pPolygons)[i];
-        if (!phPolygonLayout_TestSegment(polygon, phGuestPtr<const phVec4>(m_pVertices), segment, hit, maxT)) {
+        const phPolygon* polygon = &phGuestPtr<const phPolygon>(m_pPolygons)[i];
+        if (!polygon->TestSegment(phGuestPtr<const phVec4>(m_pVertices), segment, hit, maxT)) {
             continue;
         }
         if (hit == nullptr) {
@@ -213,7 +212,7 @@ int phBoundPolyhedron::TestSegmentBothWays(const phSegment* segment, phSegmentHi
     phSegmentHit_Reset(&crossing);
     for (int i = selection.count - 1; i >= 0; i--) {
         const int index = selection.Index(i);
-        if (!phPolygonLayout_TestSegmentTwoSided(&selection.polygons[index], selection.vertices, segment, &crossing,
+        if (!selection.polygons[index].TestSegmentTwoSided(selection.vertices, segment, &crossing,
                                                  firstT, lastT)) {
             continue;
         }
@@ -261,7 +260,7 @@ bool phBoundGeometry_FindSphereContact(const phVec4* center, float radius, const
     bool found = false;
     for (int i = 0; i < selection.count; i++) {
         const int index = selection.Index(i);
-        const phPolygonLayout& polygon = selection.polygons[index];
+        const phPolygon& polygon = selection.polygons[index];
         phVec4 corners[4];
         const int cornerCount = selection.CopyCorners(polygon, corners);
         phVec4 onSphere, onPolygon, normal;
@@ -328,10 +327,10 @@ static bool FindDeepestContact(const MovingSphere& sphere, const phBoundPolyhedr
     int element;
     for (int i = 0; i < selection.count; i++) {
         const int index = selection.Index(i);
-        const phPolygonLayout& polygon = selection.polygons[index];
+        const phPolygon& polygon = selection.polygons[index];
         phVec4 corners[4];
         const int cornerCount = selection.CopyCorners(polygon, corners);
-        const phVec4 polygonNormal = phPolygonLayout_Normal(polygon);
+        const phVec4 polygonNormal = polygon.GetNormal();
         for (int end = 0; end < 2; end++) {
             // At the start the travel must lead away from the polygon, at the end towards it.
             const int feature =
@@ -358,7 +357,7 @@ static bool FindDeepestContact(const MovingSphere& sphere, const phBoundPolyhedr
             found = true;
         }
 
-        if (phPolygonLayout_TestSegmentTwoSided(&polygon, selection.vertices, &path, &crossing, 2.0f, 2.0f)) {
+        if (polygon.TestSegmentTwoSided(selection.vertices, &path, &crossing, 2.0f, 2.0f)) {
             if (hit == nullptr) {
                 return true;
             }
@@ -376,12 +375,12 @@ static bool FindDeepestContact(const MovingSphere& sphere, const phBoundPolyhedr
     // The original leaves out the last polygon.
     for (int i = 0; i < selection.count - 1; i++) {
         const int index = selection.Index(i);
-        const phPolygonLayout* polygon = &selection.polygons[index];
-        for (int side = 0; side < phPolygon_VertexCount(polygon); side++) {
+        const phPolygon* polygon = &selection.polygons[index];
+        for (int side = 0; side < polygon->GetVertexCount(); side++) {
             if (index > polygon->m_neighbor[side]) {
                 continue;  // done with the other polygon
             }
-            const int next = side < phPolygon_VertexCount(polygon) - 1 ? side + 1 : 0;
+            const int next = side < polygon->GetVertexCount() - 1 ? side + 1 : 0;
             phVec4 onAxis;
             float along;
             const int contact = phEdge_TestCapsule(
@@ -415,8 +414,8 @@ static bool FindFirstContact(const MovingSphere& sphere, const phBoundPolyhedron
     bool found = false;
     for (int i = 0; i < selection.count; i++) {
         const int index = selection.Index(i);
-        const phPolygonLayout& polygon = selection.polygons[index];
-        const phVec4 polygonNormal = phPolygonLayout_Normal(polygon);
+        const phPolygon& polygon = selection.polygons[index];
+        const phVec4 polygonNormal = polygon.GetNormal();
         const float slope = phDot3(direction, polygonNormal);
         const phVec4 fromVertex = *sphere.start - selection.vertices[polygon.m_vertex[0]];
         if (!(slope < 0.0f) || !(-(phDot3(fromVertex, polygonNormal) * slope) > 0.0f)) {
@@ -438,7 +437,7 @@ static bool FindFirstContact(const MovingSphere& sphere, const phBoundPolyhedron
         }
         const phVec4 center = phAddScaled(*sphere.start, direction, sphere.length - depth);
         const phVec4 below = phSubtractScaled(center, normal, sphere.radius * 1.01f);
-        if (!phPolygonLayout_LineEnters(&polygon, selection.vertices, &center, &below)) {
+        if (!polygon.LineEnters(selection.vertices, &center, &below)) {
             continue;
         }
         if (hit == nullptr) {
@@ -451,22 +450,22 @@ static bool FindFirstContact(const MovingSphere& sphere, const phBoundPolyhedron
     // The original leaves out the last polygon.
     for (int i = 0; i < selection.count - 1; i++) {
         const int index = selection.Index(i);
-        const phPolygonLayout* polygon = &selection.polygons[index];
-        for (int side = 0; side < phPolygon_VertexCount(polygon); side++) {
+        const phPolygon* polygon = &selection.polygons[index];
+        for (int side = 0; side < polygon->GetVertexCount(); side++) {
             const int neighbor = polygon->m_neighbor[side];
             if (index > neighbor) {
                 continue;
             }
-            const int next = side < phPolygon_VertexCount(polygon) - 1 ? side + 1 : 0;
+            const int next = side < polygon->GetVertexCount() - 1 ? side + 1 : 0;
             const phVec4 edgeStart = selection.vertices[polygon->m_vertex[side]];
             const phVec4 edgeDelta = selection.vertices[polygon->m_vertex[next]] - edgeStart;
             const phVec4 end = *sphere.start + *sphere.travel;
-            const phVec4 normalA = phPolygonLayout_Normal(*polygon);
+            const phVec4 normalA = polygon->GetNormal();
             float depth = hit != nullptr ? hit->m_depth : -1.0f;
             phVec4 position, normal;
             bool touches;
             if (neighbor != 0xFFFF) {
-                const phVec4 normalB = phPolygonLayout_Normal(selection.polygons[neighbor]);
+                const phVec4 normalB = selection.polygons[neighbor].GetNormal();
                 touches = phEdge_TestMovingSphere(sphere.start, sphere.travel, &end, &edgeStart, &edgeDelta,
                                                   sphere.radius, sphere.length, &normalA, &normalB, &depth, &position,
                                                   &normal);

@@ -27,11 +27,11 @@ const uint8_t kNoGroup = fragTypeGroupLayout::kNone;
 // Virtual slots of fragInst
 
 phLevelNew* Level() {
-    return static_cast<phLevelNew*>(g_pPhLevel);
+    return g_pPhLevel;
 }
 
 phSimulator* Simulator() {
-    return static_cast<phSimulator*>(g_phSimulatorPtr);
+    return g_phSimulatorPtr;
 }
 
 /** From now on a hit of any force moves it. */
@@ -144,7 +144,7 @@ void fragInst::BreakOff(uint32_t* outEntries, const uint8_t* group) {
     newEntry->Inst()->Add(true);
     newEntry->Inst()->m_flags |= kMovesFreely;
     newEntry->Inst()->Activate(Simulator());
-    outEntries[0] = AddressOf(newEntry);
+    outEntries[0] = phGuestAddress(newEntry);
     if (Level()->State(m_levelIndex) == PH_LEVEL_ACTIVE) {
         alignas(16) phVec4 center, velocity, angVelocity;
         GetMotion(&center, &velocity, &angVelocity);
@@ -202,7 +202,7 @@ void fragInst::PlayBreakEvents(const fragType* type, const fragTypeGroupLayout* 
         }
 
         evtPlayerLayout* player = &child->m_breakPlayer;
-        uint32_t inst = AddressOf(this);
+        uint32_t inst = phGuestAddress(this);
         const int32_t firstChild = group->m_firstChild;
         phAny_SetVector(evtPlayer_GetParameter(player, g_positionEventParameter), &position);
         phAny_SetFragInst(evtPlayer_GetParameter(player, g_instEventParameter), &inst);
@@ -245,7 +245,7 @@ void fragInst::BreakPart(const uint8_t* group) {
         } else if (oldEntry != nullptr && !oldEntry->m_state.IsMissing(i)) {
             continue;
         }
-        if (owner != AddressOf(this)) {
+        if (owner != phGuestAddress(this)) {
             simulator->Contacts()->ReplaceInstance(this, i, phGuestPtr(owner), i);
         }
     }
@@ -266,16 +266,16 @@ int32_t fragInst::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t*
     if (m_pCacheEntry == 0 && (type->m_flags & fragType::kNeedsCacheEntry) == 0) {
         MoveFreely(this);
         m_flags |= kMovesFreely;
-        outInsts[0] = AddressOf(this);
+        outInsts[0] = phGuestAddress(this);
         return 1;
     }
 
     if (impacts != nullptr) {
         // The impacts name the instances from now on.
-        if (AddressOf(this) == impacts->m_pInst[0]) {
+        if (phGuestAddress(this) == impacts->m_pInst[0]) {
             impacts->m_pInst[0] = 0;
             impacts->m_pCollider[0] = 0;
-        } else if (AddressOf(this) == impacts->m_pInst[1]) {
+        } else if (phGuestAddress(this) == impacts->m_pInst[1]) {
             impacts->m_pInst[1] = 0;
             impacts->m_pCollider[1] = 0;
         }
@@ -287,10 +287,10 @@ int32_t fragInst::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t*
     if (entries[0] == 0) {
         MoveFreely(this);
         if (phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->HasTwoChildren(type)) {
-            insts[*instCount] = AddressOf(this);
+            insts[*instCount] = phGuestAddress(this);
             ++*instCount;
         }
-        outInsts[0] = AddressOf(this);
+        outInsts[0] = phGuestAddress(this);
         return 0;
     }
 
@@ -300,9 +300,9 @@ int32_t fragInst::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t*
     phImpact* impact = oneImpact != nullptr ? oneImpact : impacts->m_impacts;
     for (int i = 0; i < (oneImpact != nullptr ? 1 : impacts->m_count); i++, impact++) {
         int side;
-        if (impact->m_pInst[0] == AddressOf(this)) {
+        if (impact->m_pInst[0] == phGuestAddress(this)) {
             side = 0;
-        } else if (impact->m_pInst[1] == AddressOf(this)) {
+        } else if (impact->m_pInst[1] == phGuestAddress(this)) {
             side = 1;
         } else {
             continue;

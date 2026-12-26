@@ -8,15 +8,15 @@
 
 #include "ph_collider_math.hpp"
 #include "ph_physics.hpp"
+#include "physics/ph_rotation.hpp"
 #include "rage/math/rounded_product.hpp"
 
-void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8, in ph_bound_misnamed.cpp
 
 namespace rage {
 
 static const float kMinLengthSq = 1.0e-12f;  // @ 0x82079C58
 
-/** phArticulatedLink::Init (phArticulatedCollider_6B10_fw) @ 0x82126B10 | size: 0xC0 — returns the link */
+/** phArticulatedLink::Init @ 0x82126B10 | size: 0xC0 — returns the link */
 phArticulatedLink* phArticulatedLink::Init() {
     ClearMotion();
     m_force = phZeroForce();
@@ -27,7 +27,7 @@ phArticulatedLink* phArticulatedLink::Init() {
     return this;
 }
 
-/** phArticulatedLink::ClearMotion (phArticulatedCollider_6BD0_2hr) @ 0x82126BD0 | size: 0xAC */
+/** phArticulatedLink::ClearMotion @ 0x82126BD0 | size: 0xAC */
 void phArticulatedLink::ClearMotion() {
     m_velocity = phSplat(0.0f);
     m_angVelocity = phSplat(0.0f);
@@ -37,14 +37,14 @@ void phArticulatedLink::ClearMotion() {
     m_savedMotion = phZeroMotion();
 }
 
-/** phArticulatedLink::UpdateMotion (util_D048) @ 0x8211D048 | size: 0x94 — from the velocities of the link's position */
+/** phArticulatedLink::UpdateMotion @ 0x8211D048 | size: 0x94 — from the velocities of the link's position */
 void phArticulatedLink::UpdateMotion() {
     m_motion.m_angular = m_angVelocity;
     m_motion.m_linear = m_velocity;
     phAdd3(&m_motion.m_linear, phCross3Scalar(m_matrix.row[3], m_angVelocity));
 }
 
-/** phArticulatedLink::ResetPose (phJoint1Dof_8DD8_p44) @ 0x82258DD8 | size: 0x6C */
+/** phArticulatedLink::ResetPose @ 0x82258DD8 | size: 0x6C */
 void phArticulatedLink::ResetPose() {
     m_matrix.row[3] = m_startMatrix.row[3];
     UpdateMotion();
@@ -54,7 +54,7 @@ void phArticulatedLink::ResetPose() {
 }
 
 /**
- * phInertia_RotateDiagonal (phArticulatedCollider_9108_2hr) @ 0x82259108 | size: 0x16C
+ * phInertia_RotateDiagonal @ 0x82259108 | size: 0x16C
  *
  * matrix * diagonal * transpose(matrix), 3x3 part only.
  */
@@ -73,7 +73,7 @@ void phInertia_RotateDiagonal(const phMat44* matrix, const phVec4* diagonal, phM
 }
 
 /**
- * phArticulatedLink::UpdateInertia (phArticulatedCollider_8E48_fw) @ 0x82258E48 | size: 0x178
+ * phArticulatedLink::UpdateInertia @ 0x82258E48 | size: 0x178
  *
  * m_inertia about the collider's position from mass, m_angInertia and pose.
  */
@@ -109,7 +109,7 @@ void phArticulatedLink::UpdateInertia() {
     lower.row[3] = phSplat(0.0f);
 }
 
-/** phArticulatedLink::Rotate (phBoundCapsule_8FC0_g) @ 0x82258FC0 | size: 0x144 — the axes only; axis times angle */
+/** phArticulatedLink::Rotate @ 0x82258FC0 | size: 0x144 — the axes only; axis times angle */
 void phArticulatedLink::Rotate(const phVec4* rotation) {
     alignas(16) phVec4 axis = *rotation;
     const float angleSq = phDot3(axis, axis);
@@ -126,7 +126,7 @@ void phArticulatedLink::Rotate(const phVec4* rotation) {
 }
 
 /**
- * phArticulatedLink::OrthonormalizeMatrix (phJoint1Dof_9278_p42) @ 0x82259278 | size: 0x1B0
+ * phArticulatedLink::OrthonormalizeMatrix @ 0x82259278 | size: 0x1B0
  */
 void phArticulatedLink::OrthonormalizeMatrix() {
     phOrthonormalizeRotation(&m_matrix);

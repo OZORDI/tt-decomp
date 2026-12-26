@@ -13,17 +13,13 @@
 #include "graphics/grc_texture.hpp"
 #include "platform/host_address.h"
 #include "rage/memory/alternate_allocator.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void  sysMemAllocator_Free(void* memory);                      // @ 0x82186228
-extern "C" void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment);  // @ 0x821861A0
 extern "C" void* GetCurrentThreadId(void);                                // @ 0x82566B78  returns the current thread id
-namespace rage {
-extern bool g_bTextureEndianDirty;                                        // @ 0x82606562
-}
 
 bool g_bLocksVertexBuffers;  // @ 0x8260640C  wait for the GPU before writing; never set in this build
 
-static inline uint32_t AddressOf(const void* pointer) {
+static inline uint32_t phGuestAddress(const void* pointer) {
     return HostAddress(pointer);
 }
 static inline uint8_t* PointerTo(uint32_t address) {
@@ -74,7 +70,7 @@ static inline void UnpackVector(float* pOut, uint32_t packed) {
     pOut[3] = fmaf(FloatOf(BitsOf(1.0f) + (packed >> 30)), 2796202.8f, -2796202.8f);
 }
 
-/** fragDrawable_46D8_2hr @ 0x821546D8 | size: 0x98 - the same format, but rounded down, and w is only a sign */
+/** grcPackTangent @ 0x821546D8 | size: 0x98 - the same format, but rounded down, and w is only a sign */
 uint32_t grcPackTangent(const float* v) {
     uint32_t sign;
     if (v[3] > 0.5f) {
@@ -147,7 +143,7 @@ grcVertexBuffer::grcVertexBuffer(int count, uint32_t usage, const grcFvf& format
         pBuffer->m_baseFlush = 0xFFFF0000;
         pBuffer->m_common = 0x40010001;
         pBuffer->m_size = size | 2;
-        pBuffer->m_address = AddressOf(m_pMemory) | 3;
+        pBuffer->m_address = phGuestAddress(m_pMemory) | 3;
         m_pBuffer = pBuffer;
     } else {
         m_pBuffer = D3DDevice_CreateVertexBuffer(m_count * m_stride, m_usage | 4);
@@ -848,7 +844,7 @@ grcIndexBuffer::grcIndexBuffer(int count, int indexSize)
             pBuffer->m_common = 0xC0020001;
         }
         pBuffer->m_fence = 0;
-        pBuffer->m_address = AddressOf(m_pMemory);
+        pBuffer->m_address = phGuestAddress(m_pMemory);
         pBuffer->m_size = size;
         pBuffer->m_baseFlush = 0xFFFF0000;
         m_pBuffer = pBuffer;

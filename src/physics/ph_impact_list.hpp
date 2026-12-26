@@ -65,6 +65,10 @@ PH_CHECK_OFFSET(phImpactListLayout, m_pMatrix, 0x4210);
 PH_CHECK_OFFSET(phImpactListLayout, m_pBound, 0x42A0);
 static_assert(sizeof(phImpactListLayout) == 0x42B8, "phImpactListLayout");
 
+namespace rage {
+phBound* phImpactList_GetBound(const phImpactListLayout* impacts, bool first);  // @ 0x822AFFB8
+}
+
 extern const phVec4 g_phZeroVector;  // @ 0x82606740
 
 void phImpact_Set(phImpactLayout* impact, uint32_t kind, int32_t elementA, int32_t elementB, float depth,

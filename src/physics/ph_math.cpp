@@ -7,12 +7,16 @@
  * reproduced here because callers can read those lanes.
  */
 
+#include "ph_math.hpp"
+
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_physics_internal.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
 
-void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
-void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);              // @ 0x820C3BC8
+phVec4 g_zeroVector = {};  // @ 0x82606750
+
 
 // =============================================================================
 // Scalar helpers

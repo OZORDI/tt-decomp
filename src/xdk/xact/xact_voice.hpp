@@ -2,12 +2,12 @@
  * xact_voice.hpp — XACT: the renderer, which creates the voices, and the voices
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from. Everything that XACT does with XAudio goes
+ * Part of Microsoft's library; see xact.hpp for where the names come from. Everything that XACT does with XAudio goes
  * through these three classes. Their functions are called through the function tables, with CallSlot and the slots here.
  */
 #pragma once
 
-#include "game/network/msg_xact_bank.hpp"
+#include "xdk/xact/xact_bank.hpp"
 
 namespace rage {
 struct xaudVoice;

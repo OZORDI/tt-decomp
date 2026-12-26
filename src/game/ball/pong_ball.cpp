@@ -17,16 +17,20 @@
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_world.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "physics/ph_math.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <cstring>
 
 using namespace pongGuest;
 
+const float g_shotGravity = -11.85f;  // @ 0x825C7600
+pongBallInstance** g_gameBallStatePtr = nullptr;  // @ 0x8271A2F4
 
-extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
-extern uint32_t g_frameNumber;            // @ 0x825CAEE0  compared as a frame number
+
 
 extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 
@@ -143,10 +147,10 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
     }
 
     const vec3 direction = {
-        g_hitVectorFlip.x - impact.m_normal.x,
-        g_hitVectorFlip.y - impact.m_normal.y,
-        g_hitVectorFlip.z - impact.m_normal.z,
-        g_hitVectorFlip.w - impact.m_normal.w,
+        g_zeroVector.x - impact.m_normal.x,
+        g_zeroVector.y - impact.m_normal.y,
+        g_zeroVector.z - impact.m_normal.z,
+        g_zeroVector.w - impact.m_normal.w,
     };
     const rage::phArchetype* archetype = rage::phInst_GetArchetype(GuestPtr<void>(other));
     const pongBallCollision collision =
@@ -176,9 +180,9 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
     case BALL_HIT_TABLE:
         if (Prediction().m_count == 0) {
             const int slot = IsOnSideOf(0, contactZ) ? 0 : 1;
-            if (g_frameNumber - m_tableHitFrame[slot] > 5)
+            if (g_timeManager.m_frame - m_tableHitFrame[slot] > 5)
                 PostGameMessage(slot == 0 ? 1 : 2, kEventToEveryone, 0, nullptr);
-            m_tableHitFrame[slot] = g_frameNumber;
+            m_tableHitFrame[slot] = g_timeManager.m_frame;
         }
         break;
 
@@ -217,7 +221,7 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
  */
 void pongBallInstance::HandleNetCollision() {
     vec3 velocity = { 0.0f, 0.0f, 0.0f, 0.0f };
-    const float frameTime = g_cm_frameTime;
+    const float frameTime = g_timeManager.m_frameTime;
     if (const rage::phCollider* collider = ActiveCollider(m_levelIndex))
         velocity = AsVec3(collider->m_velocity);
     else
@@ -228,9 +232,9 @@ void pongBallInstance::HandleNetCollision() {
         return;
 
     const float time = std::fabs(GetLastMatrix()->row[3].z / sum) * frameTime;
-    if (static_cast<const pongShell*>(g_pShell)->m_bInFrontEnd)
+    if (g_pShell->m_bInFrontEnd)
         return;
-    lvlTable* const table = static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
+    lvlTable* const table = g_pLevelMgr->m_pTable;
     if (!table)
         return;
 
@@ -259,13 +263,13 @@ void pongBallInstance::Process(const pongMessage* message) {
     switch (message->m_id) {
     case 7:
         HandleNetCollision();
-        m_netHitFrame = g_frameNumber;
+        m_netHitFrame = g_timeManager.m_frame;
         break;
     case 1:
-        m_tableHitFrame[0] = g_frameNumber;
+        m_tableHitFrame[0] = g_timeManager.m_frame;
         break;
     case 2:
-        m_tableHitFrame[1] = g_frameNumber;
+        m_tableHitFrame[1] = g_timeManager.m_frame;
         break;
     case 17:
         hitFlags &= ~4u;
@@ -295,7 +299,7 @@ void pongBallInstance::Process(const pongMessage* message) {
     case msgCS::kSceneEnd:
     case msgCS::kSceneBypass:
     case msgGame::kEnterSpectatorMode:
-        if (static_cast<const pongShell*>(g_pShell)->m_bInMatch) {
+        if (g_pShell->m_bInMatch) {
             if (!isInactive())
                 rage::phSimulator_Current()->Activate(m_levelIndex, 0, 0, 0, 0);
             hitFlags = 0xFFFFFFFF;
@@ -345,10 +349,10 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
     const vec3 position = Position();
     const vec3& last    = reinterpret_cast<const vec3&>(GetLastMatrix()->row[3]);
     const vec3 velocity = {
-        (position.x - last.x) * g_cm_frameRate,
-        (position.y - last.y) * g_cm_frameRate,
-        (position.z - last.z) * g_cm_frameRate,
-        (position.w - last.w) * g_cm_frameRate,
+        (position.x - last.x) * g_timeManager.m_frameRate,
+        (position.y - last.y) * g_timeManager.m_frameRate,
+        (position.z - last.z) * g_timeManager.m_frameRate,
+        (position.w - last.w) * g_timeManager.m_frameRate,
     };
     collider->SetVelocity(reinterpret_cast<const phVec4*>(&velocity));
 

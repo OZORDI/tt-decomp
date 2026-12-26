@@ -13,8 +13,8 @@
 
 struct pongCreature;
 
-extern uint8_t  g_swingInFlightFlag;  // @ 0x8260633C
-extern uint32_t g_swingCountFlag;     // @ 0x82606340
+extern uint8_t g_swingInFlightFlag;  // @ 0x8260633C
+extern uint32_t g_swingCountFlag;  // @ 0x82606340
 
 /**
  * Plays a SwingPlan so that the contact frame falls on the contact time
@@ -100,8 +100,8 @@ struct pcrPlayback {
 };
 static_assert(sizeof(pcrPlayback) == 0x50, "pcrPlayback");
 
-extern uint8_t g_recoveryPlayback[];  // @ 0x82619990  pcrPlayback[2]
+extern pcrPlayback g_recoveryPlayback[2];  // @ 0x82619990  one record per player
 
 inline pcrPlayback* PlaybackOf(int32_t playerIndex) {
-    return reinterpret_cast<pcrPlayback*>(g_recoveryPlayback) + playerIndex;
+    return &g_recoveryPlayback[playerIndex];
 }

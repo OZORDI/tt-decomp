@@ -34,7 +34,7 @@ float ClampWeight(float weight) {
     return weight >= 1.0f ? 1.0f : weight;
 }
 
-/** crAnimDofVector3_43D0_wrh @ 0x820C43D0 | size: 0xD0 */
+/** SampleVector @ 0x820C43D0 | size: 0xD0 */
 void SampleVector(const AnimTrack* track, float time, float* out) {
     switch (track->GetFormat()) {
     case AnimTrack::kOneChannel:
@@ -48,7 +48,7 @@ void SampleVector(const AnimTrack* track, float time, float* out) {
     }
 }
 
-/** phBoundCapsule_44A0_h @ 0x820C44A0 | size: 0x1E8. The project's name for it is wrong. */
+/** SampleQuaternion @ 0x820C44A0 | size: 0x1E8. */
 void SampleQuaternion(const AnimTrack* track, float time, float* out) {
     switch (track->GetFormat()) {
     case AnimTrack::kOneChannel:

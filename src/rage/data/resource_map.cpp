@@ -7,6 +7,8 @@
 
 #include "xam/kernel.h"
 
+uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
+
 /** Number of maps that exist, not read by the code that is known. */
 int32_t g_resourceMapCount = 0;  // @ 0x826025FC
 
