@@ -336,48 +336,67 @@ const cmNodePort& cmControlRef::GetControl() const {
     return (*m_pBlock->m_pPorts)[m_index];
 }
 
-/**
- * The value of a port, written to memory of the caller. Expanded inline in the original.
- * Not the same as the getters of cmNodePort: an operator that leaves the output alone leaves the caller's memory alone.
- */
-template <auto kValue, auto kEvaluate, class T>
-static void EvaluatePort(const cmNodePort& port, T* pOut) {
-    switch (port.m_type) {
-    case CM_PORT_VALUE:
-        *pOut = port.m_pValue->*kValue;
-        break;
-    case CM_PORT_OPERATOR:
-        (port.m_pOperator->*kEvaluate)(pOut);
-        break;
-    default:
-        *pOut = T();
-        break;
-    }
-}
+// The getters below are not those of cmNodePort: the operator gets the caller's memory, so one that leaves its output
+// alone leaves the caller's value alone.
 
 /** cmControlRef::EvaluatePointer @ 0x8227CD68 */
 void cmControlRef::EvaluatePointer(void** ppOut) {
-    EvaluatePort<&cmValue::m_pointer, &cmOperator::EvaluatePointer>(GetControl(), ppOut);
+    const cmNodePort& control = GetControl();
+    if (control.m_type == CM_PORT_VALUE) {
+        *ppOut = control.m_pValue->m_pointer;
+    } else if (control.m_type == CM_PORT_OPERATOR) {
+        control.m_pOperator->EvaluatePointer(ppOut);
+    } else {
+        *ppOut = nullptr;
+    }
 }
 
 /** cmControlRef::EvaluateVector @ 0x8227CD08 */
 void cmControlRef::EvaluateVector(cmVec4* pOut) {
-    EvaluatePort<&cmValue::m_vector, &cmOperator::EvaluateVector>(GetControl(), pOut);
+    const cmNodePort& control = GetControl();
+    if (control.m_type == CM_PORT_VALUE) {
+        *pOut = control.m_pValue->m_vector;
+    } else if (control.m_type == CM_PORT_OPERATOR) {
+        control.m_pOperator->EvaluateVector(pOut);
+    } else {
+        *pOut = cmVec4();
+    }
 }
 
 /** cmControlRef::EvaluateBool @ 0x8227CCA8 */
 void cmControlRef::EvaluateBool(bool* pOut) {
-    EvaluatePort<&cmValue::m_bool, &cmOperator::EvaluateBool>(GetControl(), pOut);
+    const cmNodePort& control = GetControl();
+    if (control.m_type == CM_PORT_VALUE) {
+        *pOut = control.m_pValue->m_bool;
+    } else if (control.m_type == CM_PORT_OPERATOR) {
+        control.m_pOperator->EvaluateBool(pOut);
+    } else {
+        *pOut = false;
+    }
 }
 
 /** cmControlRef::EvaluateFloat @ 0x8227CC48 */
 void cmControlRef::EvaluateFloat(float* pOut) {
-    EvaluatePort<&cmValue::m_float, &cmOperator::EvaluateFloat>(GetControl(), pOut);
+    const cmNodePort& control = GetControl();
+    if (control.m_type == CM_PORT_VALUE) {
+        *pOut = control.m_pValue->m_float;
+    } else if (control.m_type == CM_PORT_OPERATOR) {
+        control.m_pOperator->EvaluateFloat(pOut);
+    } else {
+        *pOut = 0.0f;
+    }
 }
 
 /** cmControlRef::EvaluateInteger @ 0x8227CBE8 */
 void cmControlRef::EvaluateInteger(int32_t* pOut) {
-    EvaluatePort<&cmValue::m_int, &cmOperator::EvaluateInteger>(GetControl(), pOut);
+    const cmNodePort& control = GetControl();
+    if (control.m_type == CM_PORT_VALUE) {
+        *pOut = control.m_pValue->m_int;
+    } else if (control.m_type == CM_PORT_OPERATOR) {
+        control.m_pOperator->EvaluateInteger(pOut);
+    } else {
+        *pOut = 0;
+    }
 }
 
 }  // namespace rage
