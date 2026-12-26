@@ -20,6 +20,7 @@
 #include "rage/fiStreamBuf.h"
 #include "rage/io/fiSerialize.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 #include "physics/ph_spatial_math.hpp"
 
 #include <cmath>
@@ -69,7 +70,8 @@ bool ReadDirection(rage::fiBaseTokenizer* tokenizer, int32_t* direction) {
 /** Distance from start to end over the time that takes. */
 float GetClipSpeed(const crAnimation* animation) {
     const float* d = animation->m_displacement.m_lanes;
-    const float lengthSquared = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    const rage::cmVec4 displacement = {d[0], d[1], d[2], 0.0f};
+    const float lengthSquared = cmDot3(displacement, displacement);
     const float length = lengthSquared > 0.0f ? rage::RefinedLength(lengthSquared) : 0.0f;
     return length / animation->m_duration;
 }
@@ -133,14 +135,14 @@ bool LocomotionStateMf::Load(rage::fiBaseTokenizer* tokenizer) {
     }
     m_clips->Add(clipCount);
 
-    char name[256];
+    char token[256];
     for (int i = 0; i < clipCount; i++) {
-        char token[256];
         std::sprintf(token, "clip%d", i);
         if (!MatchToken(tokenizer, token)) {
             rage_DebugLog("LocomotionStateMf::Load - failed to find clip '%d'", i);
             return false;
         }
+        char name[256];
         ReadName(tokenizer, name);
         crAnimation* animation = m_owner->m_controller->FindClip(name);
         if (animation == nullptr) {
@@ -165,10 +167,11 @@ bool LocomotionStateMf::Load(rage::fiBaseTokenizer* tokenizer) {
         rage_DebugLog("LocomotionStateMf::Load - missing registration curve");
         return false;
     }
-    ReadName(tokenizer, name);
+    char curveName[256];
+    ReadName(tokenizer, curveName);
     m_curve = new rage::mfRegistrationCurveData;
     char path[256 + 8];
-    std::sprintf(path, "..\\mf\\%s", name);
+    std::sprintf(path, "..\\mf\\%s", curveName);
     void* stream = fiStream_OpenAll(&g_assetManager, path, "", 0, 1);
     if (stream == nullptr) {
         return false;
@@ -218,8 +221,8 @@ bool LocomotionStateMf::Load(rage::fiBaseTokenizer* tokenizer) {
             }
             m_limits.Resize(limitCount);
             for (int i = 0; i < limitCount; i++) {
-                std::sprintf(name, "limit%d", i);
-                if (!MatchToken(tokenizer, name)) {
+                std::sprintf(token, "limit%d", i);
+                if (!MatchToken(tokenizer, token)) {
                     rage_DebugLog("LocomotionStateMf::Load - missing limit [%d]", i);
                     return false;
                 }
