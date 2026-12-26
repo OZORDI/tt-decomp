@@ -864,9 +864,12 @@ if(APPLE)
         set(TT_WINDOW src/platform/apple/host_window_macos.mm)
     endif()
     list(APPEND SOURCES
+        src/platform/apple/achievement_list.cpp
+        src/platform/apple/achievement_queue.cpp
         src/platform/apple/block_pictures.cpp
         src/platform/apple/graphics_page.cpp
         src/platform/apple/graphics_settings.mm
+        src/platform/apple/host_achievements.mm
         src/platform/apple/host_assets.cpp
         src/platform/apple/host_files.mm
         src/platform/apple/host_lights.cpp
@@ -887,6 +890,7 @@ if(APPLE)
     set_source_files_properties(
         ${TT_WINDOW}
         src/platform/apple/graphics_settings.mm
+        src/platform/apple/host_achievements.mm
         src/platform/apple/host_audio.mm
         src/platform/apple/host_files.mm
         src/platform/apple/host_input.mm
@@ -944,6 +948,7 @@ if(APPLE)
         INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_LAYOUTS})
 else()
     list(APPEND SOURCES
+        src/platform/desktop/host_achievements.c
         src/platform/desktop/host_assets.c
         src/platform/desktop/host_audio_sdl.c
         src/platform/desktop/host_files.c
@@ -1059,6 +1064,14 @@ endif()
 if(APPLE)
     set(TT_APPLE_TEAM_ID "" CACHE STRING "Team of the Apple Developer Program that signs the app")
     set(TT_APPLE_BUNDLE_ID "local.table-tennis" CACHE STRING "Bundle identifier of the app")
+
+    # The achievements in Game Center are called after the app, see docs/ACHIEVEMENTS.md. The test needs neither.
+    string(REPLACE "-" "_" TT_ACHIEVEMENT_PREFIX "${TT_APPLE_BUNDLE_ID}.")
+    set_source_files_properties(src/platform/apple/achievement_list.cpp PROPERTIES
+        COMPILE_DEFINITIONS TT_ACHIEVEMENT_PREFIX="${TT_ACHIEVEMENT_PREFIX}")
+    add_executable(test_achievements EXCLUDE_FROM_ALL tools/achievements/test_achievement_queue.cpp
+        src/platform/apple/achievement_list.cpp src/platform/apple/achievement_queue.cpp)
+
     set(TT_IS_APP OFF)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR TT_APPLE_TEAM_ID)
         set(TT_IS_APP ON)

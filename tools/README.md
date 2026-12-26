@@ -4,6 +4,7 @@ Nothing here belongs to the game itself, and nothing that was taken out of the g
 
 | Folder or file | What it is for |
 |-|-|
+| `achievements/` | the table for setting up the achievements in App Store Connect, and a test of their queue. See `docs/ACHIEVEMENTS.md` |
 | `assets/` | converts the files of the game for macOS and iOS, once, before the game runs. Start with its README |
 | `assets/shaders/` | the changes to the shader translator as a patch, and the first scripts that took single shaders apart |
 | `XenosRecomp/` | translates the shaders of the console to Metal; an open-source program (MIT license) with changes for this game. See `docs/apple/SHADERS.md` |

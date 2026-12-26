@@ -86,6 +86,7 @@ compile_commands.json
 
 # Of the documents only those that describe the program and its build
 /docs/*
+!/docs/ACHIEVEMENTS.md
 !/docs/LIBRARY_CODE.md
 !/docs/LINKING.md
 !/docs/PLATFORMS.md
