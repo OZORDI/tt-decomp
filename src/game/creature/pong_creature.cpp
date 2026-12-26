@@ -393,11 +393,10 @@ CreatureAnimationRequest g_creatureAnimationRequests[2] = {     // built @ 0x825
 };
 
 /**
- * phBoundTaperedCapsule_9E78_p45 @ 0x82339E78 | size: 0xD8
+ * RotatePoints @ 0x82339E78 | size: 0xD8
  *
  * Rotates all points about the origin, along with where they were in the last
- * step, so that the turn does not give them any speed. The project's name for
- * it is wrong.
+ * step, so that the turn does not give them any speed.
  */
 static void RotatePoints(const rage::phVerletCloth& simulation, const phMat44& rotation) {
     const auto& row = rotation.row;

@@ -57,7 +57,7 @@ void phSpatialVector_Cross(phSpatialVector* inOut, const phVec4* other) {
 
 // ── Matrices ────────────────────────────────────────────────────────────────
 
-/** phSpatialMatrix::Copy (phArticulatedCollider_5F10_wrh) @ 0x82255F10 | size: 0xCC */
+/** phSpatialMatrix::Copy @ 0x82255F10 | size: 0xCC */
 void phSpatialMatrix::Copy(const phSpatialMatrix& other) {
     *this = other;
 }
@@ -69,14 +69,14 @@ void phSpatialMatrix::Add(const phSpatialMatrix& other) {
     AddRows3(&m_lower, other.m_lower);
 }
 
-/** phSpatialMatrix::SubtractFrom (phJoint1Dof_5558) @ 0x82255558 | size: 0x184 — this = other - this */
+/** phSpatialMatrix::SubtractFrom @ 0x82255558 | size: 0x184 — this = other - this */
 void phSpatialMatrix::SubtractFrom(const phSpatialMatrix& other) {
     SubtractFrom3(&m_upper, other.m_upper);
     SubtractFrom3(&m_lower, other.m_lower);
     SubtractFrom3(&m_cross, other.m_cross);
 }
 
-/** phSpatialMatrix::Multiply (util_56E0) @ 0x822556E0 | size: 0x10C — `in` and `out` are pairs of vectors */
+/** phSpatialMatrix::Multiply @ 0x822556E0 | size: 0x10C — `in` and `out` are pairs of vectors */
 void phSpatialMatrix::Multiply(const phVec4* in, phVec4* out) const {
     const phVec4 first = phToWorld(m_cross, in[0]);
     const phVec4 second = phToLocal(m_cross, in[1]);
@@ -85,7 +85,7 @@ void phSpatialMatrix::Multiply(const phVec4* in, phVec4* out) const {
 }
 
 /**
- * phSpatialMatrix::SetOuterProduct (phJoint1Dof_B710) @ 0x8225B710 | size: 0xCC
+ * phSpatialMatrix::SetOuterProduct @ 0x8225B710 | size: 0xCC
  *
  * scale * force * transpose(force). Fourth rows stay.
  */
@@ -105,7 +105,7 @@ void phSpatialMatrix::SetOuterProduct(const phLinkForce& force, float scale) {
 }
 
 /**
- * phSpatialMatrix::GetTranslated (phJoint3Dof_4568) @ 0x82254568 | size: 0x294
+ * phSpatialMatrix::GetTranslated @ 0x82254568 | size: 0x294
  *
  * This inertia about another point; `offset` leads from the new point to the old one.
  */
@@ -130,7 +130,7 @@ void phSpatialMatrix::GetTranslated(phSpatialMatrix* out, const phVec4* offset) 
 }
 
 /**
- * phSpatialMatrix::GetInverse (phJoint3Dof_B498_h) @ 0x8225B498 | size: 0x274
+ * phSpatialMatrix::GetInverse @ 0x8225B498 | size: 0x274
  *
  * Block elimination for a symmetric positive matrix. In the result m_lower
  * answers a force with a linear velocity and m_upper a moment with an angular one.
@@ -166,7 +166,7 @@ void phSpatialMatrix::GetInverse(phSpatialMatrix* out) const {
 
 // ── 3x3 matrices ────────────────────────────────────────────────────────────
 
-/** phMatrix33_InvertSymmetric (phJoint3Dof_B7E0) @ 0x8225B7E0 | size: 0xA0 — writes the 3x3 part only */
+/** phMatrix33_InvertSymmetric @ 0x8225B7E0 | size: 0xA0 — writes the 3x3 part only */
 void phMatrix33_InvertSymmetric(const phMat44* in, phMat44* out) {
     const float xx = in->row[0].x, xy = in->row[1].x, yy = in->row[1].y;
     const float xz = in->row[2].x, yz = in->row[2].y, zz = in->row[2].z;
@@ -185,7 +185,7 @@ void phMatrix33_InvertSymmetric(const phMat44* in, phMat44* out) {
 }
 
 /**
- * phMatrix33_InvertPositive (phJoint3Dof_0808_2hr) @ 0x82350808 | size: 0xF4
+ * phMatrix33_InvertPositive @ 0x82350808 | size: 0xF4
  *
  * Inverts a symmetric positive 3x3 matrix in place by its LDL factors. `stride`
  * is the number of floats in a row. Pivots are raised to 1e-5 of the trace.
@@ -221,7 +221,7 @@ void phMatrix33_InvertPositive(float* matrix, int stride) {
 }
 
 /**
- * Matrix_RotationBetween (phBoundCapsule_B1F8) @ 0x8225B1F8 | size: 0x234
+ * Matrix_RotationBetween @ 0x8225B1F8 | size: 0x234
  *
  * Rotation that turns `from` to `to`, with the axes in columns. The vectors
  * need not have unit length. Parallel vectors give the identity, opposite ones too.
@@ -296,7 +296,7 @@ inline bool WithinTolerance(float value, float tolerance) {
 } // namespace
 
 /**
- * phMatrix33_SolveRows (phSimulator_09B0_v12) @ 0x822509B0 | size: 0x850
+ * phMatrix33_SolveRows @ 0x822509B0 | size: 0x850
  *
  * Finds x with x.x * rows[0] + x.y * rows[1] + x.z * rows[2] = target. If the
  * rows are not independent, x is the shortest solution for the part of the
@@ -444,7 +444,7 @@ void Vector_GetPerpendicular(const phVec4* axis, phVec4* out) {
 }
 
 /**
- * Vector_GetTangents (phJoint3Dof_A978_2h) @ 0x8223A978 | size: 0xD8
+ * Vector_GetTangents @ 0x8223A978 | size: 0xD8
  *
  * Another pair of unit vectors at right angles to `axis`, which make a
  * right-handed system with it if it has unit length: axis x first = second.
@@ -469,7 +469,7 @@ void Vector_GetPerpendicularPair(const phVec4* axis, phVec4* outFirst, phVec4* o
 }
 
 /**
- * phMat44_InvertOrthonormalInPlace (pongCreatureInst_ED10_wrh) @ 0x8233ED10 | size: 0xC0
+ * phMat44_InvertOrthonormalInPlace @ 0x8233ED10 | size: 0xC0
  *
  * The w lanes of rows 0 and 1 receive x and y of the old translation, and that of
  * row 2 keeps z.

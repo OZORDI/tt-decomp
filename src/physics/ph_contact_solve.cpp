@@ -128,7 +128,7 @@ void SolveVelocities(phContactGroups* contacts, phContact* first, int32_t count,
 } // namespace
 
 /**
- * phContactGroups::Solve (phJoint3Dof_FBF0) @ 0x822CFBF0 | size: 0xCF8
+ * phContactGroups::Solve @ 0x822CFBF0 | size: 0xCF8
  *
  * Adds a contact for each point constraint, drops the contacts that were not
  * found again, and gives the objects the impulses that stop them. `problems`
@@ -237,7 +237,7 @@ void phContactGroups::RemoveEmptyGroups() {
 // ── Applying the impulses ────────────────────────────────────────────────────
 
 /**
- * phContactGroups::ApplySolution (atSingleton_4680_2h) @ 0x822D4680 | size: 0x4CC
+ * phContactGroups::ApplySolution @ 0x822D4680 | size: 0x4CC
  *
  * Gives the solution to the objects, unless some of them break: then only those
  * get impulses, and the result is true because the group has to be solved again.
@@ -312,7 +312,7 @@ void phContactGroups::ReportImpulses(const phFunctor& functor, const uint32_t* s
 }
 
 /**
- * phContactGroups::BreakInstances (pongBallInstance_4E10_h) @ 0x822D4E10 | size: 0x3A8
+ * phContactGroups::BreakInstances @ 0x822D4E10 | size: 0x3A8
  *
  * Breaks, one after the other, the instances that the impulses are too strong
  * for. An instance gets the part of the impulses that breaks it, and so do the
@@ -388,7 +388,7 @@ void phContactGroups::ApplyImpulseTo(const phContact& contact, uint32_t instance
 }
 
 /**
- * phContactGroups::CollectImpulses (pongBallInstance_51B8_fw) @ 0x822D51B8 | size: 0x248
+ * phContactGroups::CollectImpulses @ 0x822D51B8 | size: 0x248
  *
  * Lists the instances that may break (their slot 8) and adds up the impulses on
  * each part of them. Returns how many there are.
@@ -624,7 +624,7 @@ void PreparePushSweeps(phContact* first, int32_t count, phContactProblem* proble
 } // namespace
 
 /**
- * phContactGroups::SolvePushes (phSimulator_08E8) @ 0x822D08E8 | size: 0x1020
+ * phContactGroups::SolvePushes @ 0x822D08E8 | size: 0x1020
  *
  * Moves the objects of each group apart, and the joints back into their limits.
  * A part of the penetration is left.

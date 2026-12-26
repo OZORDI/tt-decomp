@@ -130,7 +130,7 @@ namespace rage {
 
 // ── Construction ─────────────────────────────────────────────────────────────
 
-/** phSimulator::phSimulator (atSingleton_1328_2h) @ 0x822C1328 | size: 0x174 */
+/** phSimulator::phSimulator @ 0x822C1328 | size: 0x174 */
 phSimulator::phSimulator() {
     m_pLevel = 0;
     m_pContacts = 0;
@@ -157,7 +157,7 @@ phSimulator::phSimulator() {
     m_onImpulses.m_pInvoke = phGuestAddress(reinterpret_cast<const void*>(&phFunctor_InvokeOnImpulses));
 }
 
-/** phSimulator::Init (cmOperatorCtor_1638_w) @ 0x822C1638 | size: 0x360 */
+/** phSimulator::Init @ 0x822C1638 | size: 0x360 */
 void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
     m_pLevel = AddressOf(level);
     m_maxColliders = maxColliders;
@@ -255,7 +255,7 @@ phSimulator::~phSimulator() {
 // ── Instances ────────────────────────────────────────────────────────────────
 
 /**
- * phSimulator::AddInstance (cmOperatorCtor_4660_w) @ 0x822C4660 | size: 0x19C
+ * phSimulator::AddInstance @ 0x822C4660 | size: 0x19C
  *
  * Adds an instance to the level as an active one. Slot 30 of the instance may
  * name a collider of its own, or refuse; then it is added as an inactive one.
@@ -400,7 +400,7 @@ void phSimulator::Deactivate(uint32_t levelIndex) {
     instance->OnDeactivated();
 }
 
-/** phSimulator::TestInactive (game_1B98_h) @ 0x822C1B98 | size: 0x64 — in the next step; false if that is not possible */
+/** phSimulator::TestInactive @ 0x822C1B98 | size: 0x64 — in the next step; false if that is not possible */
 bool phSimulator::TestInactive(uint16_t levelIndex) {
     if (m_inactiveTestCount >= kMaxTests || phLevel_GetState(Level(), levelIndex) != PH_LEVEL_INACTIVE) {
         return false;
@@ -549,7 +549,7 @@ void phSimulator::PostUpdate(float timeStep) {
 // ── Collision tests ──────────────────────────────────────────────────────────
 
 /**
- * phSimulator::GrowSphere (phBoundCapsule_1288) @ 0x822C1288 | size: 0xA0
+ * phSimulator::GrowSphere @ 0x822C1288 | size: 0xA0
  *
  * Makes the sphere of a moving object contain that of the last step too. The
  * first argument is not used.
@@ -663,20 +663,20 @@ static void TestListed(phSimulator* simulator, const uint32_t* listAddress, cons
     }
 }
 
-/** phSimulator::TestFirstTests (pongBallInstance_2B08_fw) @ 0x822C2B08 | size: 0x310 — the argument is not used */
+/** phSimulator::TestFirstTests @ 0x822C2B08 | size: 0x310 — the argument is not used */
 void phSimulator::TestFirstTests(phImpactList* /*impacts*/) {
     TestListed(this, &m_pFirstTests, reinterpret_cast<const uint32_t*>(&m_firstTestCount), TEST_ACTIVE_AND_INACTIVE);
     m_firstTestCount = 0;
 }
 
-/** phSimulator::TestInactiveTests (pongBallInstance_2E18_fw) @ 0x822C2E18 | size: 0x310 — the argument is not used */
+/** phSimulator::TestInactiveTests @ 0x822C2E18 | size: 0x310 — the argument is not used */
 void phSimulator::TestInactiveTests(phImpactList* /*impacts*/) {
     TestListed(this, &m_pInactiveTests, &m_inactiveTestCount, TEST_ALL);
     m_inactiveTestCount = 0;
 }
 
 /**
- * phSimulator::DoCollision (pongBallInstance_1FA0) @ 0x822C1FA0 | size: 0x740
+ * phSimulator::DoCollision @ 0x822C1FA0 | size: 0x740
  *
  * Finds the impacts between two instances and processes them (slot 6). The name
  * is from a debug string of a function that is called from here. If a callback

@@ -199,7 +199,7 @@ void pongBallHit::Bounce(const vec3* normal, vec3* position, vec3* velocity, vec
     *position = rage::AddScaled(*position, *normal, 0.002f);
 }
 
-/** CheckNet, for a flight that may be missing. phBoundCapsule_4010_2h @ 0x82284010 | size: 0x68 */
+/** CheckNet, for a flight that may be missing. @ 0x82284010 | size: 0x68 */
 void pongBallHit_CheckNet(pongShotFlight* flight, const vec3* now, const vec3* before, float netTop) {
     if (flight != nullptr)
         CheckNet(flight, *now, *before, netTop);

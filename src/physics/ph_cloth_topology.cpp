@@ -134,12 +134,12 @@ static void phInt32Array_SetCount(phClothArray* array, int count) {
     SetCount(array, count, sizeof(int32_t));
 }
 
-/** xe_A660 @ 0x8233A660 | size: 0x78 */
+/** phIntPairArray_SetCount @ 0x8233A660 | size: 0x78 */
 void phIntPairArray_SetCount(phClothArray* array, int count) {
     SetCount(array, count, 2 * sizeof(int32_t));
 }
 
-/** xe_EC88 @ 0x8233EC88 | size: 0x88 */
+/** phIntTripleArray_SetCount @ 0x8233EC88 | size: 0x88 */
 void phIntTripleArray_SetCount(phClothArray* array, int count) {
     SetCount(array, count, 3 * sizeof(int32_t));
 }
@@ -149,7 +149,7 @@ void phIntTripleArray_SetCount(phClothArray* array, int count) {
 // =============================================================================
 
 /**
- * xe_1F48 @ 0x82341F48 | size: 0x114
+ * phVec4Array_Append @ 0x82341F48 | size: 0x114
  *
  * Adds an element of 16 bytes and returns its address. A full array gets room for 16 more, whatever `growBy` is.
  */
@@ -169,7 +169,7 @@ uint32_t phVec4Array_Append(phClothArray* array, int /*growBy*/) {
     return array->m_pElements + kElementSize * array->m_count++;
 }
 
-/** phBoundTaperedCapsule_02B8_p44 @ 0x823402B8 | size: 0x90 — each edge once; the polygons are triangles */
+/** phClothMesh_CountEdges @ 0x823402B8 | size: 0x90 — each edge once; the polygons are triangles */
 int phClothMesh_CountEdges(const phPolygonLayout* polygons, int polygonCount) {
     int edgeCount = 0;
     for (int polygon = 0; polygon < polygonCount; polygon++) {
@@ -223,7 +223,7 @@ static int FindNearestPolygon(const phBoundGeometry* bound, const phVec4& point)
 }
 
 /**
- * xe_9F50 @ 0x82339F50 | size: 0x478
+ * phClothMesh_FindPolygons @ 0x82339F50 | size: 0x478
  *
  * Finds the polygon that each vertex is over. `matrix` is that of the bound. The original then goes through the edges
  * of the polygons once more and tests how they are folded, but does nothing with the result.
@@ -250,7 +250,7 @@ void phClothMesh_FindPolygons(phClothMesh* mesh, const phBoundGeometry* bound, c
     }
 }
 
-/** phBoundTaperedCapsule_A3C8_p44 @ 0x8233A3C8 | size: 0x228 — exchanges the numbers of two vertices everywhere */
+/** phClothMesh_SwapVertices @ 0x8233A3C8 | size: 0x228 — exchanges the numbers of two vertices everywhere */
 void phClothMesh_SwapVertices(phClothMesh* mesh, int a, int b, phClothTopology* topology) {
     for (int i = 0; i < mesh->m_edges.m_count; i++) {
         SwapIndex(&Elements<int32_t>(mesh->m_edges)[i * 2], a, b);
@@ -277,12 +277,12 @@ void phClothMesh_SwapVertices(phClothMesh* mesh, int a, int b, phClothTopology* 
     }
 }
 
-/** phBoundTaperedCapsule_A5F0_p44 @ 0x8233A5F0 | size: 0x70 */
+/** phClothMesh_GetThirdVertex @ 0x8233A5F0 | size: 0x70 */
 int phClothMesh_GetThirdVertex(const phClothMesh* mesh, int triangle, int edge, const phClothTopology* topology) {
     return ThirdVertex(mesh, triangle, edge, topology);
 }
 
-/** ke_A6D8 @ 0x8233A6D8 | size: 0x1C0 — relocates the pointer and the map, or clears it outside a resource */
+/** phClothMesh_ConstructPolygonMap @ 0x8233A6D8 | size: 0x1C0 — relocates the pointer and the map, or clears it outside a resource */
 void phClothMesh_ConstructPolygonMap(uint32_t* pointer) {
     if (!phResource_IsLoading(pointer)) {
         *pointer = 0;
@@ -301,7 +301,7 @@ void phClothMesh_ConstructPolygonMap(uint32_t* pointer) {
 // Topology
 // =============================================================================
 
-/** ke_9BC0 @ 0x82339BC0 | size: 0x104 — relocates the arrays after loading */
+/** phClothMesh_Place @ 0x82339BC0 | size: 0x104 — relocates the arrays after loading */
 void phClothMesh_Place(phClothMesh* mesh, const grcResourceMap* map) {
     phResource_Fixup(&mesh->m_edges.m_pElements, map);
     phResource_Fixup(&mesh->m_startPositions.m_pElements, map);
@@ -311,7 +311,7 @@ void phClothMesh_Place(phClothMesh* mesh, const grcResourceMap* map) {
 }
 
 /**
- * xe_9D98 @ 0x82339D98 | size: 0xDC
+ * phClothMesh_Allocate @ 0x82339D98 | size: 0xDC
  *
  * The positions, now and one step before, get room for two more vertices, which are not counted: the origin twice,
  * but the second one is now at x = 1.
@@ -335,7 +335,7 @@ void phClothMesh_Allocate(phClothMesh* mesh, int vertexCount, int edgeCount) {
     phIntPairArray_SetCount(&mesh->m_edges, edgeCount);
 }
 
-/** xe_E920 @ 0x8233E920 | size: 0xC0 */
+/** phClothTopology_Allocate @ 0x8233E920 | size: 0xC0 */
 void phClothTopology_Allocate(phClothTopology* topology, int vertexCount, int edgeCount, int polygonCount) {
     phIntTripleArray_SetCount(&topology->m_triangleEdges, polygonCount);
     phIntPairArray_SetCount(&topology->m_edgeTriangles, edgeCount);
@@ -346,7 +346,7 @@ void phClothTopology_Allocate(phClothTopology* topology, int vertexCount, int ed
     }
 }
 
-/** phBoundTaperedCapsule_E9E0_p33 @ 0x8233E9E0 | size: 0x90 — the edge that both vertices have, or -1 */
+/** phClothTopology_FindEdge @ 0x8233E9E0 | size: 0x90 — the edge that both vertices have, or -1 */
 int phClothTopology_FindEdge(const phClothTopology* topology, int vertexA, int vertexB) {
     const phClothVertexEdges* vertices = Elements<phClothVertexEdges>(topology->m_vertexEdges);
     const phClothVertexEdges* a = &vertices[vertexA];
@@ -362,7 +362,7 @@ int phClothTopology_FindEdge(const phClothTopology* topology, int vertexA, int v
     return edge;
 }
 
-/** phBoundTaperedCapsule_EA70_p33 @ 0x8233EA70 | size: 0x218 — edges get the numbers phVerletCloth_Init gives them */
+/** phClothTopology_Build @ 0x8233EA70 | size: 0x218 — edges get the numbers phVerletCloth_Init gives them */
 void phClothTopology_Build(phClothTopology* topology, const phPolygonLayout* polygons, int polygonCount) {
     const auto addEdge = [topology](int vertex, int edge) {
         phClothVertexEdges* edges = &Elements<phClothVertexEdges>(topology->m_vertexEdges)[vertex];
@@ -394,7 +394,7 @@ void phClothTopology_Build(phClothTopology* topology, const phPolygonLayout* pol
     }
 }
 
-/** phBoundTaperedCapsule_E848_p33 @ 0x8233E848 | size: 0xD8 — relocates the arrays after loading */
+/** phClothTopology_Place @ 0x8233E848 | size: 0xD8 — relocates the arrays after loading */
 void phClothTopology_Place(phClothTopology* topology, const grcResourceMap* map) {
     phResource_Fixup(&topology->m_triangleEdges.m_pElements, map);
     phResource_Fixup(&topology->m_edgeTriangles.m_pElements, map);
@@ -412,7 +412,7 @@ static phVec4 DivideLanes3(const phVec4& v, const phVec4& divisors) {
             phDivide3(v, divisors.w).w};
 }
 
-/** phVerletCloth::phVerletCloth (phBoundTaperedCapsule_EFC0_p33) @ 0x8233EFC0 | size: 0x210 */
+/** phVerletCloth::phVerletCloth @ 0x8233EFC0 | size: 0x210 */
 void phVerletCloth_Construct(phVerletCloth* cloth) {
     const auto clear = [](void* array) { *static_cast<phClothArray*>(array) = phClothArray{0, 0, 0}; };
     phClothMesh* mesh = phVerletCloth_GetMesh(cloth);
@@ -463,7 +463,7 @@ void phVerletCloth_Construct(phVerletCloth* cloth) {
     }
 }
 
-/** ke_EDD0 @ 0x8233EDD0 | size: 0x1F0 — relocates the pointers after loading */
+/** phVerletCloth_Place @ 0x8233EDD0 | size: 0x1F0 — relocates the pointers after loading */
 void phVerletCloth_Place(phVerletCloth* cloth, const grcResourceMap* map) {
     phClothMesh_Place(phVerletCloth_GetMesh(cloth), map);
     phResource_Fixup(&cloth->m_pEdges, map);
@@ -477,7 +477,7 @@ void phVerletCloth_Place(phVerletCloth* cloth, const grcResourceMap* map) {
     phResource_Fixup(&cloth->m_pInst, map);
 }
 
-/** phBoundTaperedCapsule_0348_p44 @ 0x82340348 | size: 0x168 — takes over the vertices and the triangles of a mesh */
+/** phVerletCloth_Init @ 0x82340348 | size: 0x168 — takes over the vertices and the triangles of a mesh */
 void phVerletCloth_Init(phVerletCloth* cloth, const phVec4* positions, int vertexCount,
                         const phPolygonLayout* polygons, int polygonCount) {
     cloth->m_simulatedCount = vertexCount;
@@ -501,7 +501,7 @@ void phVerletCloth_Init(phVerletCloth* cloth, const phVec4* positions, int verte
     phVerletCloth_Start(cloth);
 }
 
-/** phBoundTaperedCapsule_01D8_p44 @ 0x823401D8 | size: 0xE0 — the present positions become start and rest shape */
+/** phVerletCloth_Start @ 0x823401D8 | size: 0xE0 — the present positions become start and rest shape */
 void phVerletCloth_Start(phVerletCloth* cloth) {
     if (cloth->m_pInst != 0) {
         cloth->m_lastInstMatrix = phGuestPtr<const phInst>(cloth->m_pInst)->m_matrix;
@@ -518,7 +518,7 @@ void phVerletCloth_Start(phVerletCloth* cloth) {
 }
 
 /**
- * phBoundTaperedCapsule_F2B0_p39 @ 0x8233F2B0 | size: 0x128
+ * phVerletCloth_FixVertices @ 0x8233F2B0 | size: 0x128
  *
  * Moves the listed vertices to the front, where they are not simulated, and
  * rebuilds the edges. The list is changed to their new numbers. Only right for
@@ -557,7 +557,7 @@ void phVerletCloth_FixVertices(phVerletCloth* cloth, phClothArray* vertices, phC
 // =============================================================================
 
 /**
- * phBoundTaperedCapsule_F3D8 @ 0x8233F3D8 | size: 0x268
+ * phVerletEdges_Group @ 0x8233F3D8 | size: 0x268
  *
  * Sorts edges so that those of each group of eight have no vertex in common,
  * as the solver moves eight edges at once. An edge that does not fit waits for
@@ -625,7 +625,7 @@ int phVerletEdges_Group(int count, phVerletEdge* edges, int /*unused*/, int fill
 }
 
 /**
- * xe_F640 @ 0x8233F640 | size: 0x610
+ * phVerletCloth_BuildEdges @ 0x8233F640 | size: 0x610
  *
  * Makes the edges of the solver from those of the mesh, with their present
  * lengths; edges between fixed vertices are left out. An edge resists being
@@ -720,7 +720,7 @@ void phVerletCloth_BuildEdges(phVerletCloth* cloth, const float* compressWeights
 }
 
 /**
- * xe_FC50 @ 0x8233FC50 | size: 0x588
+ * phVerletCloth_BuildSecondEdges @ 0x8233FC50 | size: 0x588
  *
  * Second edges hold the cloth stiff: each joins the far vertices of two
  * triangles that share an edge. Those between fixed vertices or with a zero
@@ -801,7 +801,7 @@ void phVerletCloth_BuildSecondEdges(phVerletCloth* cloth, const phClothTopology*
 // =============================================================================
 
 /**
- * fxHair_06E8_wrh @ 0x823406E8 | size: 0x190
+ * phVerletCloth_UpdateAfterJump @ 0x823406E8 | size: 0x190
  *
  * After the vertices were put somewhere else: tells the parts of the instance's bound that they have moved, and finds
  * the polygons of the bound that the vertices are over now.
@@ -834,7 +834,7 @@ void phVerletCloth_UpdateAfterJump(phVerletCloth* cloth) {
 }
 
 /**
- * game_1C88 @ 0x82341C88 | size: 0x2C0
+ * phVerletCloth_CalcNormals @ 0x82341C88 | size: 0x2C0
  *
  * The normal of each vertex is the mean of the normals of the triangles around it, weighted by their areas. A triangle
  * counts twice for each of its vertices, once for each edge.

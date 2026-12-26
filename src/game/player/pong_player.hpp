@@ -1,41 +1,22 @@
 /**
- * pong_player.hpp — pongPlayer class declaration (reconstructed)
+ * pong_player.hpp — a player at the table
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Reconstructed from:
- *   - Offset-frequency clustering (279 methods, 52k symbols)
- *   - Debug string field hints (Activate/Draw/Render/Process/Teleport/StartSwing/Deactivate)
- *   - Lifted method bodies (D550 through 7C78, Destroy/Reset/Update)
- *   - Caller names: pongPlayer_Update1, pongPlayer::StartSwing, pongPlayer::StartServe,
- *                   pongPlayerShaderParams_UpdateParams, ServeStartedMessage_5728
- *   - RAGE engine naming conventions (m_ prefix, PascalCase methods)
- *
- * ── Class hierarchy ───────────────────────────────────────────────────
- *
- *   atSingleton              (RAGE singleton base — ID, pool, ownership)
- *       └── pongPlayer       (table-tennis player: physics, input, swing AI)
- *
- * ── Architecture notes ────────────────────────────────────────────────
- *
- *  pongPlayer is a moderately large object (>500 bytes confirmed).  It acts
- *  as the outer shell for everything about a single player:
+ * pongPlayer is the outer shell for everything about a single player:
  *
  *     m_creature      +0x1C4  the body: instance, mover, skeleton and the
  *                             blenders (pongCreature::m_blender)
  *     m_inputSlotIdx  +0x1D0  slot of the player in the match, 0 or 1
  *     m_pActionState  +0x1F0  aiPlayer
  *
- * Field offsets are given beside each member below. They were read from the
- * original code; members of unknown purpose are named m_reserved and by their neighbour.
+ * The offsets beside the members are those of the console.
  *
  * The animations are those of the creature, see pongBlender in pong_blender.hpp.
  *
  * ── Notes ─────────────────────────────────────────────────────────────
  *
- *   A swing is running while `!(phase >= end of the blend)`.  The PPC
- *   sequence is `fcmpu; blt L; li 1; bns done; L: li 0`, which yields
- *   `x >= y` with NaN giving 0; the cntlzw/rlwinm pair that follows negates it.
- *   A NaN therefore counts as running.  See pcrSwingBlender::IsRunning.
+ *   A swing is running while `!(phase >= end of the blend)`, so a NaN counts
+ *   as running.  See pcrSwingBlender::IsRunning.
  */
 
 #pragma once

@@ -292,7 +292,7 @@ void phArticulatedBody::UpdateVelocityForces() {
 }
 
 /**
- * phArticulatedBody::Rotate (phBoundCapsule_6C28_fw) @ 0x82256C28 | size: 0x108
+ * phArticulatedBody::Rotate @ 0x82256C28 | size: 0x108
  *
  * Turns the whole body about the collider's position; `rotation` is axis times angle.
  */
@@ -307,7 +307,7 @@ void phArticulatedBody::Rotate(const phVec4* rotation) {
 }
 
 /**
- * phArticulatedBody::BuildRotation (phBoundCapsule_6D98_g) @ 0x82256D98 | size: 0xF8
+ * phArticulatedBody::BuildRotation @ 0x82256D98 | size: 0xF8
  *
  * Rotation about a unit axis, with the axes in columns. Does not use the body.
  */

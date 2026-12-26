@@ -85,7 +85,7 @@ phVec4 ImpactVelocity(const phContact& contact, const phMat44& axes, const phVec
 
 // ── Response of one contact to an impulse at another ─────────────────────────
 
-/** phResponse_ToContactAxes (phJoint3Dof_ECA0_w) @ 0x822CECA0 | size: 0xF4 */
+/** phResponse_ToContactAxes @ 0x822CECA0 | size: 0xF4 */
 void phResponse_ToContactAxes(const phMat44* response, const phMat44* axesA, const phMat44* axesB, phMat44* out) {
     phMatrix33_Multiply(&out->row[0].x, &axesA->row[0].x, &response->row[0].x);
     for (int i = 0; i < 3; i++) {
@@ -110,7 +110,7 @@ void GetPointResponse(void* instance, phCollider* collider, phMat44* out, const 
 } // namespace
 
 /**
- * phContact_GetResponse (phJoint3Dof_EE18_w) @ 0x822CEE18 | size: 0x1E8
+ * phContact_GetResponse @ 0x822CEE18 | size: 0x1E8
  *
  * Velocity of a point of the instance along `axesA`, for impulses along the
  * axes `axesB` of the contact. `side` is the one that `point` belongs to; the
@@ -140,7 +140,7 @@ void phContact_GetResponse(const phContact* contact, void* instance, phCollider*
 }
 
 /**
- * phContact_GetAngResponse (phJoint3Dof_F000_2h) @ 0x822CF000 | size: 0x248
+ * phContact_GetAngResponse @ 0x822CF000 | size: 0x248
  * The same for the angular velocity of the instance.
  */
 void phContact_GetAngResponse(const phContact* contact, void* instance, phCollider* collider, int side,
@@ -170,7 +170,7 @@ void phContact_GetAngResponse(const phContact* contact, void* instance, phCollid
 }
 
 /**
- * phContact_GetLinkResponse (phJoint3Dof_F250_w) @ 0x822CF250 | size: 0x44C
+ * phContact_GetLinkResponse @ 0x822CF250 | size: 0x44C
  *
  * As phContact_GetResponse, for an articulated body; its test impulse is at
  * `point` already. Both sides of the contact may be on the body. The numbers of
@@ -236,7 +236,7 @@ void phContact_GetLinkResponse(const phContact* contact, void* instance, phColli
 
 // ── Dense system ─────────────────────────────────────────────────────────────
 
-/** phCollider_IsNewArticulated (phJoint3Dof_ED98_2hr) @ 0x822CED98 | size: 0x80 | Whether `list` lacks the collider. */
+/** phCollider_IsNewArticulated @ 0x822CED98 | size: 0x80 | Whether `list` lacks the collider. */
 bool phCollider_IsNewArticulated(phCollider* collider, int32_t count, const uint32_t* list) {
     if (collider == nullptr || !phCollider_IsArticulated(collider)) {
         return false;
@@ -387,7 +387,7 @@ void SetRightSide(phContactProblem* problem, const phContact& contact, int32_t n
 } // namespace
 
 /**
- * phContactGroups_BuildRows (phJoint3Dof_1A58) @ 0x822D1A58 | size: 0x123C
+ * phContactGroups_BuildRows @ 0x822D1A58 | size: 0x123C
  *
  * `isNew` is false when the group is solved again after an object broke; then
  * the memory is kept if it is large enough, and so is what is in it.
@@ -492,7 +492,7 @@ void phContactGroups_BuildRows(phContactGroups* contacts, phContact* first, int3
 // ── Sweeps ───────────────────────────────────────────────────────────────────
 
 /**
- * phContactGroups_CountArticulated (atSingleton_2C98_2h) @ 0x822D2C98 | size: 0x2E0
+ * phContactGroups_CountArticulated @ 0x822D2C98 | size: 0x2E0
  *
  * Lists the articulated colliders of a group. Counts the contacts with one and
  * those with two of them, and writes the number for each contact to `counts`.
@@ -526,7 +526,7 @@ void phContactGroups_CountArticulated(phContactGroups* /*unused*/, const phConta
 }
 
 /**
- * phContactProblem_FindBody (phJoint3Dof_2F78_2h) @ 0x822D2F78 | size: 0x170
+ * phContactProblem_FindBody @ 0x822D2F78 | size: 0x170
  *
  * Index of the copy of an object, which is made at the first request. An
  * object without a collider is body 0, which does not move.
@@ -760,7 +760,7 @@ void AddBodyContact(phContactProblem* problem, const phContact& contact, phMat44
 } // namespace
 
 /**
- * phContactGroups_BuildSweeps (phJoint3Dof_30E8) @ 0x822D30E8 | size: 0x1594
+ * phContactGroups_BuildSweeps @ 0x822D30E8 | size: 0x1594
  *
  * phContactGroups_BuildRows for the other solver. It ignores
  * phContact::m_relativeVelocity.
@@ -846,7 +846,7 @@ void StoreImpulse(float* solution, const phVec4& impulse, float sign) {
 } // namespace
 
 /**
- * phContactProblem_StoreSweeps (phSimulator_F6A0_2h) @ 0x822CF6A0 | size: 0x548
+ * phContactProblem_StoreSweeps @ 0x822CF6A0 | size: 0x548
  *
  * For pushes a contact has one row in the solution and it is 0 if an
  * articulated body takes part; a hold has three in both cases. Where the second

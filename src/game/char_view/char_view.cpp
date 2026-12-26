@@ -585,11 +585,10 @@ void pongCharViewContext::UpdateSlotPlayer(int slot) {
 }
 
 /**
- * ref_gdDrillMovementData_B960 @ 0x8230B960 | size: 0x2A0
+ * pongCharViewContext::OnSlotLoaded @ 0x8230B960 | size: 0x2A0
  *
- * Called when a slot has got its character. The project's name for it is wrong.
- * The coarse model starts the timer of the detailed one and the character's
- * music.
+ * Called when a slot has got its character. The coarse model starts the timer
+ * of the detailed one and the character's music.
  */
 void pongCharViewContext::OnSlotLoaded(int slot) {
     m_slotStates[slot] = SLOT_LOADED;

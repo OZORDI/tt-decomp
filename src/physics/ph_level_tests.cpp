@@ -305,7 +305,7 @@ bool phLevelNew::TestCapsule(const phVec4& start, const phVec4& end, float radiu
 }
 
 /**
- * phLevelNew::FindDeepestCapsuleHit (phBoundComposite_82B8_fw) @ 0x822C82B8 | size: 0x338
+ * phLevelNew::FindDeepestCapsuleHit @ 0x822C82B8 | size: 0x338
  *
  * `start` and `direction` are passed in v1 and v2. The bounds get the direction
  * as it is, the iterator a unit vector.

@@ -26,7 +26,7 @@ uint32_t AllocateWords(uint32_t count) {
     return phHeap_Allocate(phHeap_ArraySize(count, 4));
 }
 
-/** phVec_Dot (phArticulatedCollider_1780_2hr) @ 0x82351780 | size: 0x98 */
+/** phVec_Dot @ 0x82351780 | size: 0x98 */
 float phVec_Dot(int32_t count, const float* a, const float* b) {
     float sum = 0.0f;
     for (int32_t i = 0; i < count; i++) {
@@ -45,7 +45,7 @@ bool IsFollowedByOwnRow(int32_t row, const int32_t* rowKind) {
 }
 
 /**
- * phConstraint_SolveFrictionPair (phBoundCapsule_1448) @ 0x82351448 | size: 0x13C
+ * phConstraint_SolveFrictionPair @ 0x82351448 | size: 0x13C
  *
  * Solves the two friction rows of a contact together and scales the result to
  * the length `limit` if it is longer.
@@ -76,7 +76,7 @@ void phConstraint_SolveFrictionPair(int32_t row, float velocity0, int32_t count,
 }
 
 /**
- * phConstraint_SolveContact (phBoundCapsule_1588) @ 0x82351588 | size: 0x1F8
+ * phConstraint_SolveContact @ 0x82351588 | size: 0x1F8
  *
  * Impulse {normal, friction, friction} for the wanted change of velocity. When
  * the impulse that stops the point lies outside the friction cone, the result
@@ -134,7 +134,7 @@ void SolveBilateral(const float* inverse, const float* velocity, float* out) {
 }
 
 /**
- * phConstraint_FindLargest (phJoint3Dof_0900_2hr) @ 0x82350900 | size: 0x2EC
+ * phConstraint_FindLargest @ 0x82350900 | size: 0x2EC
  *
  * First row of the contact, or the plain row, with the largest change. Returns
  * -1 when nothing changes. `outBlock` is the index into the block inverses.
@@ -195,7 +195,7 @@ float SolvePlainRow(float diagonal, float velocity) {
 
 // ── Working memory ──────────────────────────────────────────────────────────
 
-/** phConstraintSolver::Construct (cmOperatorCtor_1818_w) @ 0x82351818 | size: 0x23C */
+/** phConstraintSolver::Construct @ 0x82351818 | size: 0x23C */
 void phConstraintSolver::Construct(int32_t capacity) {
     m_capacity = capacity;
     m_pMatrix = AllocateWords(capacity * capacity);
@@ -231,7 +231,7 @@ void phConstraintSolver::Clear() {
     }
 }
 
-/** phConstraintSolver::AddBlock (phJoint3Dof_1B90_2h) @ 0x82351B90 | size: 0x84 — adds a 3x3 block of a contact pair */
+/** phConstraintSolver::AddBlock @ 0x82351B90 | size: 0x84 — adds a 3x3 block of a contact pair */
 void phConstraintSolver::AddBlock(int columnBlock, int rowBlock, const phMat44* block) {
     float* out = phGuestPtr<float>(m_pMatrix) + (rowBlock * m_count + columnBlock) * 3;
     for (int row = 0; row < 3; row++) {
@@ -243,7 +243,7 @@ void phConstraintSolver::AddBlock(int columnBlock, int rowBlock, const phMat44* 
 }
 
 /**
- * phConstraintSolver::RemoveFrictionRows (phSimulator_1C18_2h) @ 0x82351C18 | size: 0x67C
+ * phConstraintSolver::RemoveFrictionRows @ 0x82351C18 | size: 0x67C
  *
  * Keeps only the normal of each contact in the matrix; bilateral contacts keep
  * their three rows. The contacts come first, three rows each, then `otherCount`
@@ -280,7 +280,7 @@ void phConstraintSolver::RemoveFrictionRows(int contactCount, int otherCount) {
 // ── Solvers ─────────────────────────────────────────────────────────────────
 
 /**
- * phConstraintSolver::SolveBySweeps (phArticulatedCollider_01D8_h) @ 0x823501D8 | size: 0x62C
+ * phConstraintSolver::SolveBySweeps @ 0x823501D8 | size: 0x62C
  *
  * Projected Gauss-Seidel iteration. Keeps the best solution found and stops
  * after 32 sweeps, 20 without an improvement, or two that double the error.
@@ -399,7 +399,7 @@ int32_t phConstraintSolver::SolveBySweeps(int32_t count, const float* matrix, co
 }
 
 /**
- * phConstraintSolver::SolveLargestFirst (phJoint3Dof_0BF0) @ 0x82350BF0 | size: 0x854
+ * phConstraintSolver::SolveLargestFirst @ 0x82350BF0 | size: 0x854
  *
  * Each step takes the block with the largest change of velocity since it was
  * last solved. A final pass solves every block once with what has become of its

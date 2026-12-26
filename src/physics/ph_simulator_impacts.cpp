@@ -69,7 +69,7 @@ bool IsOpenImpactOf(const phImpact& impact, uint32_t instance) {
 // The default functions of the simulator's functors, and the functions that call
 // them. phSimulator::Construct stores their addresses.
 
-/** phInst_OnImpacts (pongXMVMovie_1B20_h) @ 0x822C1B20 | size: 0x10 — calls slot 24 */
+/** phInst_OnImpacts @ 0x822C1B20 | size: 0x10 — calls slot 24 */
 void phInst_OnImpacts(phInst* instance, phImpactList* impacts, phInst* other) {
     instance->OnImpacts(impacts, other);
 }
@@ -90,7 +90,7 @@ float phImpulseReport::GetDepth() const {
     return m_ppContacts != 0 ? Contact()->m_depth : Impact()->m_depth;
 }
 
-/** phInst_OnImpulses (atSingleton_1B30_2h) @ 0x822C1B30 | size: 0x68 — calls slot 26 of the instance with a copy */
+/** phInst_OnImpulses @ 0x822C1B30 | size: 0x68 — calls slot 26 of the instance with a copy */
 void phInst_OnImpulses(const phImpulseReport* event) {
     if (event->m_pInst != 0) {
         phImpulseReport copy = *event;
@@ -98,7 +98,7 @@ void phInst_OnImpulses(const phImpulseReport* event) {
     }
 }
 
-/** phFunctor_InvokeOnImpulses (atSingleton_4D10_2h) @ 0x822C4D10 | size: 0x58 */
+/** phFunctor_InvokeOnImpulses @ 0x822C4D10 | size: 0x58 */
 void phFunctor_InvokeOnImpulses(const phFunctor* functor, const phImpulseReport* event) {
     typedef void (*Function)(phImpulseReport*);
     phImpulseReport copy = *event;
@@ -257,7 +257,7 @@ void phSimulator::ProcessImpacts(phImpactList* impacts) {
 // ── Impulses ─────────────────────────────────────────────────────────────────
 
 /**
- * phSimulator::SkipDuplicates (phSimulator_3FA8_wrh) @ 0x822C3FA8 | size: 0x118
+ * phSimulator::SkipDuplicates @ 0x822C3FA8 | size: 0x118
  *
  * Of impacts at nearly the same position on one of the objects, keeps the
  * first. Returns how many of `openCount` are left. The first argument is not used.
@@ -310,7 +310,7 @@ bool ImpactFriction_Solve(const phVec4* tangent, float tangentSq, const phVec4* 
 }
 
 /**
- * phSimulator::ComputeImpulse (phSimulator_3C58) @ 0x822C3C58 | size: 0x238
+ * phSimulator::ComputeImpulse @ 0x822C3C58 | size: 0x238
  *
  * The impulse that stops the relative velocity at an impact, within the
  * friction, times 1 + restitution. The first and last argument are not used.
@@ -352,7 +352,7 @@ void phSimulator::ComputeImpulse(void* /*unused*/, phImpactList* impacts, int32_
 }
 
 /**
- * phSimulator::RecomputeImpulses (phSimulator_39E8_h) @ 0x822C39E8 | size: 0x198
+ * phSimulator::RecomputeImpulses @ 0x822C39E8 | size: 0x198
  *
  * Impulses of the impacts of new instances. Several impacts of one instance
  * share the impulse equally.

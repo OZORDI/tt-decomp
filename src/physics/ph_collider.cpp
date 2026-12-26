@@ -69,7 +69,7 @@ void ClampLength(phVec4* v, phVec4* companion, float maximum) {
 
 // ── Life cycle ──────────────────────────────────────────────────────────────
 
-/** phCollider::phCollider (phPolytree_A808_w) @ 0x822CA808 | size: 0x14C — a unit mass at the origin */
+/** phCollider::phCollider @ 0x822CA808 | size: 0x14C — a unit mass at the origin */
 phCollider::phCollider() {
     m_mass = 1.0f;
     m_invMass = 1.0f;
@@ -102,7 +102,7 @@ phCollider::phCollider(const ResourceMap& map) {
 /** phCollider::~phCollider @ 0x822C1998 | size: 0xB8 | slot 0 */
 phCollider::~phCollider() {}
 
-/** phCollider::Init (game_A958) @ 0x822CA958 | size: 0x5C — both may be null */
+/** phCollider::Init @ 0x822CA958 | size: 0x5C — both may be null */
 void phCollider::Init(void* instance, void* sleep) {
     m_pInstance = AddressOf(instance);
     if (instance != nullptr) {
@@ -243,7 +243,7 @@ void phCollider::Move(float timeStep) {
 }
 
 /**
- * phCollider::Rotate (rage_B0E0) @ 0x822CB0E0 | size: 0x170
+ * phCollider::Rotate @ 0x822CB0E0 | size: 0x170
  *
  * `turn` is the axis times the angle. The angular momentum is constant, so the
  * angular velocity follows from the new orientation.
@@ -262,7 +262,7 @@ void phCollider::Rotate(const phVec4* turn) {
 }
 
 /**
- * phCollider::UpdateNearlyStill (phBoundCapsule_B520) @ 0x822CB520 | size: 0x15C
+ * phCollider::UpdateNearlyStill @ 0x822CB520 | size: 0x15C
  *
  * Whether no point of the bound can have moved more than 7 mm in this step.
  */
@@ -335,7 +335,7 @@ void phCollider::MoveInstance() {
 }
 
 /**
- * phCollider::CopyMatrixToInstance (util_B680) @ 0x822CB680 | size: 0xC0
+ * phCollider::CopyMatrixToInstance @ 0x822CB680 | size: 0xC0
  *
  * The instance's matrix is at the origin of its bound, this one at the center of
  * gravity.
@@ -631,7 +631,7 @@ void phCollider::SetAngMomentum(const phVec4* angMomentum) {
     UpdateAngVelocityFromMomentum();
 }
 
-/** phCollider::ApplyImpulseNow (phBoundCapsule_CBB8) @ 0x822CCBB8 | size: 0x90 — without waiting for the next step */
+/** phCollider::ApplyImpulseNow @ 0x822CCBB8 | size: 0x90 — without waiting for the next step */
 void phCollider::ApplyImpulseNow(const phVec4* impulse, const phVec4* point) {
     alignas(16) const phVec4 momentum = m_momentum + *impulse;
     SetMomentum(&momentum);
@@ -649,14 +649,14 @@ void phCollider::ClampAngVelocity() {
     ClampLength(&m_angVelocity, &m_angMomentum, m_maxAngSpeed);
 }
 
-/** phCollider::UpdateVelocityFromMomentum (phCollider_CDF0_p39) @ 0x822CCDF0 | size: 0x68 */
+/** phCollider::UpdateVelocityFromMomentum @ 0x822CCDF0 | size: 0x68 */
 void phCollider::UpdateVelocityFromMomentum() {
     m_velocity = m_momentum * m_invMass;
     ConstrainVelocity();
     ClampVelocity();
 }
 
-/** phCollider::UpdateAngVelocityFromMomentum (game_CE58) @ 0x822CCE58 | size: 0xDC */
+/** phCollider::UpdateAngVelocityFromMomentum @ 0x822CCE58 | size: 0xDC */
 void phCollider::UpdateAngVelocityFromMomentum() {
     alignas(16) const phVec4 local = phToLocal(m_matrix, m_angMomentum);
     m_angVelocity = phToWorld(m_matrix, phScale(local, m_invAngInertia));

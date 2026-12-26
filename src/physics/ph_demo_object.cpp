@@ -84,7 +84,7 @@ grcTextureDictionary* LoadTextureDictionary() {
 
 } // namespace
 
-/** phDemoObject::phDemoObject (xe_CDC8) @ 0x8227CDC8 | size: 0x184 */
+/** phDemoObject::phDemoObject @ 0x8227CDC8 | size: 0x184 */
 phDemoObject::phDemoObject() {
     phMat44* const frames = phGuestPtr<phMat44>(phHeap_Allocate(2 * sizeof(phMat44)));
     m_pFrameMatrices = AddressOf(frames);
@@ -92,7 +92,7 @@ phDemoObject::phDemoObject() {
     SetIdentity(frames[1]);
 }
 
-/** phDemoObject::~phDemoObject (rage_CFA0) @ 0x8227CFA0 | size: 0x9C */
+/** phDemoObject::~phDemoObject @ 0x8227CFA0 | size: 0x9C */
 phDemoObject::~phDemoObject() {
     delete phGuestPtr<pongDrawable>(m_pDrawable);
     delete phGuestPtr<grcTextureDictionary>(m_pTextureDictionary);
@@ -101,7 +101,7 @@ phDemoObject::~phDemoObject() {
 }
 
 /**
- * phDemoObject::SetInstance (util_D150) @ 0x8227D150 | size: 0xCC
+ * phDemoObject::SetInstance @ 0x8227D150 | size: 0xCC
  *
  * Gives the object its instance and reset matrix, moves the instance there and,
  * if it is in the level, updates the level through its slot 11.
@@ -118,7 +118,7 @@ void phDemoObject::SetInstance(rage::phInst* instance, const phMat44* matrix) {
 }
 
 /**
- * phDemoObject::Load (rage_D220) @ 0x8227D220 | size: 0x390
+ * phDemoObject::Load @ 0x8227D220 | size: 0x390
  *
  * Loads the drawable "entity" from an asset folder. If the folder has an
  * entityTextureList.txt, its textures are loaded first and their dictionary is
@@ -160,7 +160,7 @@ void phDemoObject::Load(const char* assetFolder) {
     rage_DebugLog("\tphDemoObject load complete");
 }
 
-/** phDemoWorld_AddObject (xe_F4C0) @ 0x8227F4C0 | size: 0xC0 — creates an object in the first free entry */
+/** phDemoWorld_AddObject @ 0x8227F4C0 | size: 0xC0 — creates an object in the first free entry */
 phDemoObject* phDemoWorld_AddObject(void* demoWorld) {
     phDemoWorld* world = static_cast<phDemoWorld*>(demoWorld);
     uint32_t* objects = phGuestPtr<uint32_t>(world->m_pObjects);

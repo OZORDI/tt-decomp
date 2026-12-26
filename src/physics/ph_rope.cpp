@@ -95,7 +95,7 @@ phRope::~phRope() {
 }
 
 /**
- * phRope::Init (cmOperatorCtor_2AE8_w) @ 0x82342AE8 | size: 0x8B4
+ * phRope::Init @ 0x82342AE8 | size: 0x8B4
  *
  * Gives the instance's bound a chain of vertices: one at the +y end of the
  * first capsule and one at the -y end of each. m_edgeCount and m_vertexCount
@@ -268,7 +268,7 @@ void phRope::Reset() {
     m_isAsleep = false;
 }
 
-/** phRope::RemoveEdge (phArticulatedCollider_53C0_2hr) @ 0x823453C0 | size: 0xE0 — with its second vertex */
+/** phRope::RemoveEdge @ 0x823453C0 | size: 0xE0 — with its second vertex */
 void phRope::RemoveEdge(int32_t index) {
     phRopeEdge* const edges = m_pEdges;
     phRopeVertex* const vertices = m_pVertices;
@@ -294,7 +294,7 @@ void phRope::RemoveEdge(int32_t index) {
 
 // ── From the vertices to the bound ──────────────────────────────────────────
 
-/** phRope::UpdateMatrices (phBoundCapsule_4EA8_g) @ 0x82344EA8 | size: 0x2C4 — puts each capsule around its edge */
+/** phRope::UpdateMatrices @ 0x82344EA8 | size: 0x2C4 — puts each capsule around its edge */
 void phRope::UpdateMatrices() {
     const phMat44& instanceMatrix = InstanceMatrix(m_pInst);
     phVec4 start = m_pVertices[0].m_position;
@@ -335,7 +335,7 @@ void phRope::UpdateMatrices() {
 }
 
 /**
- * phRope::UpdateBound (phBoundCapsule_5170_g) @ 0x82345170 | size: 0x250
+ * phRope::UpdateBound @ 0x82345170 | size: 0x250
  *
  * Moves the instance with the first vertex and gives its bound a sphere around
  * the vertex in the middle.
@@ -553,7 +553,7 @@ bool phRope::AcceptsConstraint(phPointConstraint* constraint, float invTimeStep,
     return false;
 }
 
-/** phRope::AddForce (pongCreatureInst_58F0_wrh) @ 0x823458F0 | size: 0x158 — shares it between the ends of an edge */
+/** phRope::AddForce @ 0x823458F0 | size: 0x158 — shares it between the ends of an edge */
 void phRope::AddForce(const phVec4* force, const phVec4* position, int32_t edgeIndex) {
     const phRopeEdge& edge = m_pEdges[edgeIndex];
     phRopeVertex& first = m_pVertices[edge.m_vertex[0]];

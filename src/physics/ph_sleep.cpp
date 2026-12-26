@@ -77,7 +77,7 @@ bool phSleep::IsStill(float timeStep) {
     return !(phGuestPtr<phCollider>(m_pCollider)->GetMotionPerLink(timeStep) > kMaxMotionPerLink);
 }
 
-/** phSleep::Update (phSimulator_D4E8_wrh) @ 0x822DD4E8 | size: 0x114 */
+/** phSleep::Update @ 0x822DD4E8 | size: 0x114 */
 void phSleep::Update(float timeStep) {
     if (!IsStill(timeStep)) {
         if (m_state == MOVING) {

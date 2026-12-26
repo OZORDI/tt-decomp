@@ -93,7 +93,7 @@ uint32_t Add(phLevelNew* level, phInst* instance, uint32_t state) {
 // Set-up
 // =============================================================================
 
-/** phLevelBase::InitStates (xe_E328) @ 0x822DE328 | size: 0x8C */
+/** phLevelBase::InitStates @ 0x822DE328 | size: 0x8C */
 void phLevelBase::InitStates() {
     m_pStates = phHeap_Allocate(m_maxInstances);
     for (int i = 0; i < m_maxInstances; i++) {
@@ -352,7 +352,7 @@ void phLevelNew::UpdateLocation(uint32_t levelIndex) {
 }
 
 /**
- * phLevelNew::UpdateRadius (pongCreatureInst_5D78_g) @ 0x822C5D78 | size: 0x338
+ * phLevelNew::UpdateRadius @ 0x822C5D78 | size: 0x338
  *
  * After the bound of an instance has changed its size, then slot 11.
  */

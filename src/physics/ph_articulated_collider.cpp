@@ -68,7 +68,7 @@ void phVec3_NormalizeOrUp(const float* in, phVec4* out) {
 
 // ── State ───────────────────────────────────────────────────────────────────
 
-/** phArticulatedCollider::phArticulatedCollider (phPolytree_E430_w) @ 0x8224E430 | size: 0x150 — m_pBody is not set */
+/** phArticulatedCollider::phArticulatedCollider @ 0x8224E430 | size: 0x150 — m_pBody is not set */
 phArticulatedCollider::phArticulatedCollider() {
     m_dofJoint = {};
     m_dofIndex = {};

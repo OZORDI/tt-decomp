@@ -73,7 +73,7 @@ ImpactTarget GetTarget(uint32_t instance, uint32_t collider) {
 
 } // namespace
 
-/** phImpactList::GetInvMassMatrix (phSimulator_D848_2hr) @ 0x822CD848 | size: 0x104 — of one object at an impact */
+/** phImpactList::GetInvMassMatrix @ 0x822CD848 | size: 0x104 — of one object at an impact */
 void phImpactList::GetInvMassMatrix(const phImpact* impact, phMat44* out, bool first, uint32_t /*unused*/) const {
     const int side = first ? 0 : 1;
     uint32_t instance = m_pInst[side];
@@ -91,7 +91,7 @@ void phImpactList::GetInvMassMatrix(const phImpact* impact, phMat44* out, bool f
 }
 
 /**
- * phImpactList::TestPair (atSingleton_D950_h) @ 0x822CD950 | size: 0x110
+ * phImpactList::TestPair @ 0x822CD950 | size: 0x110
  *
  * Finds the impacts of the two objects of g_pairBroadphaseScratch (bound slot
  * 27). Returns whether there are any. The arguments are not used.
@@ -123,7 +123,7 @@ bool phImpactList::TestPair(void* /*unused*/, bool /*unusedFlag*/) {
 }
 
 /**
- * phImpactList::ComputePushes (phBoundCapsule_DC98) @ 0x822CDC98 | size: 0x284
+ * phImpactList::ComputePushes @ 0x822CDC98 | size: 0x284
  *
  * Splits the depth of each impact between the objects by their inverse masses.
  * A downward push on one object is given to the other as an upward one.
@@ -176,7 +176,7 @@ void phImpactList::ComputePushes() {
 }
 
 /**
- * phImpactList_ApplyImpulse (phSimulator_E2F0_2hr) @ 0x822CE2F0 | size: 0x15C
+ * phImpactList_ApplyImpulse @ 0x822CE2F0 | size: 0x15C
  *
  * Applies an impulse and a push to one side of the list, at a part of it. The
  * instance is that of the impact, used with TARGET_OF_IMPACT only.
@@ -202,7 +202,7 @@ void phImpactList_ApplyImpulse(void* /*unused*/, const phVec4* impulse, const ph
     collider->ApplyImpulse(impulse, position, part, push, other);
 }
 
-/** phImpactList_ApplyForce (phSimulator_E450_2h) @ 0x822CE450 | size: 0x124 — as above for a resting contact */
+/** phImpactList_ApplyForce @ 0x822CE450 | size: 0x124 — as above for a resting contact */
 void phImpactList_ApplyForce(void* /*unused*/, const phVec4* force, const phVec4* position, int32_t part,
                              const phVec4* push, uint32_t /*unused*/, phInst* listInstance, phInst* instance,
                              phCollider* collider, int target, bool /*unused*/) {
@@ -222,7 +222,7 @@ void phImpactList_ApplyForce(void* /*unused*/, const phVec4* force, const phVec4
     collider->AccumulatePush(push, position, part);
 }
 
-/** phImpactList::Apply (phSimulator_DF20) @ 0x822CDF20 | size: 0x220 — to both objects; the arguments are not used */
+/** phImpactList::Apply @ 0x822CDF20 | size: 0x220 — to both objects; the arguments are not used */
 void phImpactList::Apply(uint32_t, uint32_t, uint32_t, bool) {
     const int targets[2] = {GetTarget(m_pInst[0], m_pCollider[0]), GetTarget(m_pInst[1], m_pCollider[1])};
     for (int i = 0; i < m_count; i++) {
@@ -248,7 +248,7 @@ void phImpactList::Apply(uint32_t, uint32_t, uint32_t, bool) {
 }
 
 /**
- * phImpactList_ApplyImpulseNow (phSimulator_E578_w) @ 0x822CE578 | size: 0xE4
+ * phImpactList_ApplyImpulseNow @ 0x822CE578 | size: 0xE4
  *
  * Changes the velocity of a collider at once; an instance takes it in slot 14.
  */
@@ -263,7 +263,7 @@ void phImpactList_ApplyImpulseNow(void* /*unused*/, const phVec4* impulse, const
 }
 
 /**
- * phImpactList::ApplyScaledImpulses (phSimulator_E140_2hr) @ 0x822CE140 | size: 0x1B0
+ * phImpactList::ApplyScaledImpulses @ 0x822CE140 | size: 0x1B0
  *
  * Applies a part of the impulses between an instance and others to both sides.
  */

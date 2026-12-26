@@ -118,17 +118,17 @@ bool MatchConditionsUpToLimit(EventQuery* query, gdTimeline* timeline, int event
     return true;
 }
 
-// pongCameraMgr_3500_fw @ 0x821F3500 | size: 0x9C
+// MatchUpToLimit @ 0x821F3500 | size: 0x9C
 bool MatchUpToLimit(EventQuery* query, gdTimeline* timeline, int eventType) {
     return MatchConditionsUpToLimit(query, timeline, eventType);
 }
 
-// pongCameraMgr_35A0_fw @ 0x821F35A0 | size: 0xAC
+// MatchUpToLimitA @ 0x821F35A0 | size: 0xAC
 bool MatchUpToLimitA(EventQuery* query, gdTimeline* timeline, int eventType) {
     return MatchConditionsUpToLimit(query, timeline, eventType, {kPlayerA});
 }
 
-// pongCameraMgr_3650_fw @ 0x821F3650 | size: 0xAC
+// MatchUpToLimitB @ 0x821F3650 | size: 0xAC
 bool MatchUpToLimitB(EventQuery* query, gdTimeline* timeline, int eventType) {
     return MatchConditionsUpToLimit(query, timeline, eventType, {kPlayerB});
 }
@@ -145,7 +145,7 @@ bool ScoresBeforeNextHit(const EventQuery& hit, gdTimeline* timeline, gdAttribut
            next.time < hit.time;
 }
 
-// pongCameraMgr_3ED8_2h @ 0x821F3ED8 | size: 0x124
+// FindPaddleHitThenScore @ 0x821F3ED8 | size: 0x124
 bool FindPaddleHitThenScore(EventQuery* query, gdTimeline* timeline, int playerIndex) {
     const gdAttribute player = {kAttributePlayer, playerIndex};
 
@@ -214,7 +214,7 @@ bool OnceTimerElapsed(float seconds) {
     return TimeSinceTransition() >= seconds;
 }
 
-// pg_7CD8_2h @ 0x821F7CD8 | size: 0x11C
+// HitCountReached @ 0x821F7CD8 | size: 0x11C
 //
 // True when a paddle hit in the window will bring the hit count to `hits`. A second
 // hit just after the window (within 1 ms of the first) counts one fewer.
@@ -240,14 +240,14 @@ bool NoEventBefore(const EventQuery* query, gdTimeline* timeline, int eventType,
     return !timeline->FindNextEvent(&copy, eventType, nullptr, -1) || copy.time > latest;
 }
 
-// pongCameraMgr_83B8_fw @ 0x821F83B8 | size: 0x6C
+// NoEventBeforeA @ 0x821F83B8 | size: 0x6C
 bool NoEventBeforeA(const EventQuery* query, gdTimeline* timeline, int eventType, float latest) {
     const gdAttribute player = kPlayerA;
     EventQuery           copy   = *query;
     return !timeline->FindNextEvent(&copy, eventType, &player, 1) || copy.time > latest;
 }
 
-// pongCameraMgr_8428_fw @ 0x821F8428 | size: 0x6C
+// NoEventBeforeB @ 0x821F8428 | size: 0x6C
 bool NoEventBeforeB(const EventQuery* query, gdTimeline* timeline, int eventType, float latest) {
     const gdAttribute player = kPlayerB;
     EventQuery           copy   = *query;
@@ -1367,7 +1367,7 @@ bool MatchChoiceTwentyTwo(EventQuery*, gdTimeline*, float, float) {
 // Per-frame updates
 // ─────────────────────────────────────────────────────────────────────────────
 
-// pg_7818 @ 0x821F7818 | size: 0xBC
+// UpdatePaddleHitCount @ 0x821F7818 | size: 0xBC
 void UpdatePaddleHitCount(const EventQuery* query) {
     gdTimeline* const timeline = CurrentTimeline();
     EventQuery copy = *query;
@@ -1377,7 +1377,7 @@ void UpdatePaddleHitCount(const EventQuery* query) {
     }
 }
 
-// pongCameraMgr_78D8_2h @ 0x821F78D8 | size: 0x3FC
+// UpdateShotMasks @ 0x821F78D8 | size: 0x3FC
 //
 // Looks 0.65 s ahead of the query. If a rally-ending hit is coming, the masks are
 // cleared; otherwise each shot type found in that span sets its bit.

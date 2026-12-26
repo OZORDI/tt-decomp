@@ -55,7 +55,7 @@ void MakeUniqueName(const phArchetypeMgr* manager, const char* name, char (&out)
 
 } // namespace
 
-/** phArchetypeMgr::Create (game_D600) @ 0x822DD600 | size: 0xE4 — makes the global manager, with 400 entries */
+/** phArchetypeMgr::Create @ 0x822DD600 | size: 0xE4 — makes the global manager, with 400 entries */
 phArchetypeMgr* phArchetypeMgr::Create() {
     phArchetypeMgr* manager = new phArchetypeMgr;
     g_phArchetypeMgr = manager;
@@ -79,7 +79,7 @@ phArchetypeMgr::~phArchetypeMgr() {
     m_default.Release(false);
 }
 
-/** phArchetypeMgr::Init (game_D750) @ 0x822DD750 | size: 0x11C — the table always gets 400 entries */
+/** phArchetypeMgr::Init @ 0x822DD750 | size: 0x11C — the table always gets 400 entries */
 void phArchetypeMgr::Init(int capacity) {
     (void)capacity;
     Clear();
@@ -100,7 +100,7 @@ void phArchetypeMgr::Init(int capacity) {
 }
 
 /**
- * phArchetypeMgr::Clear (phArchetypeMgr_D870_w) @ 0x822DD870 | size: 0x218
+ * phArchetypeMgr::Clear @ 0x822DD870 | size: 0x218
  *
  * Releases the archetypes and frees the table and the name map, whose pointer
  * stays. Also takes this manager out of the global pointer.
@@ -137,7 +137,7 @@ void phArchetypeMgr::Clear() {
 }
 
 /**
- * phArchetypeMgr::Get (ph_DA88) @ 0x822DDA88 | size: 0x108
+ * phArchetypeMgr::Get @ 0x822DDA88 | size: 0x108
  *
  * Returns the archetype with this name, making it from the bound file if needed.
  * A name whose bound cannot be loaded is stored with the default archetype, for
@@ -163,7 +163,7 @@ phArchetype* phArchetypeMgr::Get(const char* name) {
 }
 
 /**
- * phArchetypeMgr::LoadOrCreate (ph_DB90) @ 0x822DDB90 | size: 0xFC
+ * phArchetypeMgr::LoadOrCreate @ 0x822DDB90 | size: 0xFC
  *
  * Takes over the caller's reference to the bound. An archetype made here gets
  * its mass from the bound, except for the base type, which has none.
@@ -181,7 +181,7 @@ phArchetype* phArchetypeMgr::LoadOrCreate(phBound* bound, const char* name, floa
     return Add(archetype, name);
 }
 
-/** phArchetypeMgr::AddWithUniqueName (ph_DC90) @ 0x822DDC90 | size: 0x94 */
+/** phArchetypeMgr::AddWithUniqueName @ 0x822DDC90 | size: 0x94 */
 phArchetype* phArchetypeMgr::AddWithUniqueName(phArchetype* archetype, const char* name) {
     char uniqueName[kNameBufferSize];
     MakeUniqueName(this, name, uniqueName);
@@ -189,7 +189,7 @@ phArchetype* phArchetypeMgr::AddWithUniqueName(phArchetype* archetype, const cha
 }
 
 /**
- * phArchetypeMgr::AllocateEntry (ph_DD28) @ 0x822DDD28 | size: 0x14C
+ * phArchetypeMgr::AllocateEntry @ 0x822DDD28 | size: 0x14C
  *
  * Gives the first free entry a copy of the name and adds it to the name map. Null
  * when every entry is in use.
@@ -218,7 +218,7 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
 }
 
 /**
- * phArchetypeMgr::Remove (rage_DE78) @ 0x822DDE78 | size: 0x194
+ * phArchetypeMgr::Remove @ 0x822DDE78 | size: 0x194
  *
  * Frees one entry. For a composite bound the entries of its parts, named
  * "<name><part number>", are freed first. Returns whether the name was in the map.
@@ -254,7 +254,7 @@ bool phArchetypeMgr::Remove(int index) {
     return removed;
 }
 
-/** phArchetypeMgr::Add (ph_E010) @ 0x822DE010 | size: 0x74 — null when the table is full */
+/** phArchetypeMgr::Add @ 0x822DE010 | size: 0x74 — null when the table is full */
 phArchetype* phArchetypeMgr::Add(phArchetype* archetype, const char* name) {
     Entry* entry = AllocateEntry(name);
     if (entry == nullptr) {
@@ -268,7 +268,7 @@ phArchetype* phArchetypeMgr::Add(phArchetype* archetype, const char* name) {
 }
 
 /**
- * phArchetypeMgr::SetMassFromBound (ph_E088) @ 0x822DE088 | size: 0x254
+ * phArchetypeMgr::SetMassFromBound @ 0x822DE088 | size: 0x254
  *
  * Computes the mass and angular inertia of a solid of the bound's shape. The
  * density is relative to water. Without a bound, or for a grid, ribbon or type 8,

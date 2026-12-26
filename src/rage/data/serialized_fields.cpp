@@ -26,7 +26,7 @@ struct ArrayHeader {
     uint32_t m_count;
 };
 
-/** atSingleton_9370_g @ 0x821A9370 — array delete for SerializedField. */
+/** DeleteFieldArray @ 0x821A9370 — array delete for SerializedField. */
 void DeleteFieldArray(SerializedField* entries) {
     ArrayHeader* header = reinterpret_cast<ArrayHeader*>(entries) - 1;
     for (int32_t i = static_cast<int32_t>(header->m_count) - 1; i >= 0; --i) {

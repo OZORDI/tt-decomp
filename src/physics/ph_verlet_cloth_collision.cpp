@@ -52,7 +52,7 @@ phBound* BoundOf(const void* instance) {
 }
 
 /**
- * lvlTable_7D28_2h @ 0x82337D28 | size: 0x860
+ * CollectInSphere @ 0x82337D28 | size: 0x860
  *
  * Copies the indices of the vertices nearer to the center than the radius, and
  * returns how many. `count` is a multiple of 32, and `out` needs room for all.
@@ -94,7 +94,7 @@ int FindCrossedEdge(const phPolygonLayout& polygon, const phVec4* vertices, cons
 } // namespace
 
 /**
- * phVerletCloth::PushVertex (lvlTable_7008_2h) @ 0x82337008 | size: 0x174
+ * phVerletCloth::PushVertex @ 0x82337008 | size: 0x174
  *
  * Moves a vertex by `depth`, and with friction also back along the surface,
  * relative to the movement of the part that is in contact.
@@ -124,7 +124,7 @@ void phVerletCloth::PushVertex(phVec4* position, int hasFriction, const phVec4& 
 }
 
 /**
- * phVerletCloth::MoveToHit (lvlTable_7180_2hr) @ 0x82337180 | size: 0x1E0
+ * phVerletCloth::MoveToHit @ 0x82337180 | size: 0x1E0
  *
  * Puts a vertex where its path met a bound, but back along the path by the
  * thickness. `position` and `path` are in the space of the bound.
@@ -148,7 +148,7 @@ void phVerletCloth::MoveToHit(const phMat44* matrix, const phVec4* position, con
 }
 
 /**
- * phVerletCloth::CollideOnPathWithBound (lvlTable_7360_h) @ 0x82337360 | size: 0x9C4
+ * phVerletCloth::CollideOnPathWithBound @ 0x82337360 | size: 0x9C4
  *
  * Tests the path of each vertex, as seen from the bound, from now to where it
  * would be after the next step.
@@ -200,7 +200,7 @@ void phVerletCloth::CollideOnPathWithBound(phBound* bound, const phMat44* lastMa
 }
 
 /**
- * phVerletCloth::CollideWithSphere (lvlTable_8588) @ 0x82338588 | size: 0x1A8
+ * phVerletCloth::CollideWithSphere @ 0x82338588 | size: 0x1A8
  *
  * As the other shapes: `margin` is added to the radius for the test, and a
  * vertex is pushed until only `slack` of it is left. `part` selects the
@@ -231,7 +231,7 @@ void phVerletCloth::CollideWithSphere(const phBound* bound, int part, const phVe
     }
 }
 
-/** phVerletCloth::CollideWithCapsule (lvlTable_8730) @ 0x82338730 | size: 0x2B8 */
+/** phVerletCloth::CollideWithCapsule @ 0x82338730 | size: 0x2B8 */
 void phVerletCloth::CollideWithCapsule(const phBoundCapsule* bound, int part, const phVec4* slack,
                                        const phVec4* margin, int hasFriction) {
     const phClothArray& list = phGuestPtr<const phClothArray>(m_verticesOfPart.m_pElements)[part];
@@ -284,7 +284,7 @@ void phVerletCloth::CollideWithCapsule(const phBoundCapsule* bound, int part, co
 }
 
 /**
- * phVerletCloth::CollideWithTaperedCapsule (lvlTable_89E8) @ 0x823389E8 | size: 0x33C
+ * phVerletCloth::CollideWithTaperedCapsule @ 0x823389E8 | size: 0x33C
  *
  * The margin is only added on the cone, not at the round ends, and behind end B
  * the slope of the cone is still used for the direction.
@@ -375,7 +375,7 @@ void phVerletCloth::CollideWithRound(const phBound* bound, int part, const phVec
 }
 
 /**
- * phVerletCloth::PushEdgesOutOfParts (pongCreatureInst_8D28_wrh) @ 0x82338D28 | size: 0x358
+ * phVerletCloth::PushEdgesOutOfParts @ 0x82338D28 | size: 0x358
  *
  * Moves both ends of an edge out of a capsule by the same amount. Vertices that
  * are not simulated move as well.
@@ -454,7 +454,7 @@ void phVerletCloth::PushEdgesOutOfParts() {
 }
 
 /**
- * phVerletCloth::CollideWithGeometry (pongCreatureInst_9240_2hr) @ 0x82339240 | size: 0x740
+ * phVerletCloth::CollideWithGeometry @ 0x82339240 | size: 0x740
  *
  * Follows each vertex from the polygon that it was over last to the one that it
  * is over now, at most eight polygons on. Vertices deeper than 5 cm are taken
@@ -532,7 +532,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometry* bound, const phVec4* sl
 }
 
 /**
- * phVerletCloth::CollideWithParts (lvlTable_9080) @ 0x82339080 | size: 0x1BC
+ * phVerletCloth::CollideWithParts @ 0x82339080 | size: 0x1BC
  *
  * Collides with the bound of the instance that carries the cloth. A part made
  * of polygons only counts if it is the one that the cloth is on.
@@ -568,7 +568,7 @@ void phVerletCloth::CollideWithParts(int hasFriction) {
 }
 
 /**
- * phVerletCloth::CollideOnPath (lvlTable_9980_2hr) @ 0x82339980 | size: 0x144
+ * phVerletCloth::CollideOnPath @ 0x82339980 | size: 0x144
  *
  * Where an instance came from is known by its collider, else by slot 2.
  */
@@ -587,7 +587,7 @@ void phVerletCloth::CollideOnPath(const phClothArray* instances, const phClothAr
     }
 }
 
-/** phVerletCloth::CollideWithInstances (lvlTable_9AC8_2h) @ 0x82339AC8 | size: 0xF4 — with the list for part 0, without friction */
+/** phVerletCloth::CollideWithInstances @ 0x82339AC8 | size: 0xF4 — with the list for part 0, without friction */
 void phVerletCloth::CollideWithInstances(const phClothArray* instances) {
     const phVec4 margin = phSplat(m_margin);
     const phVec4 slack = phSplat(m_margin - m_thickness);

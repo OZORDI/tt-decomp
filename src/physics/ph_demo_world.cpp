@@ -109,7 +109,7 @@ bool IsInLevel(const phDemoObject* object) {
 
 // ── Set-up ──────────────────────────────────────────────────────────────────
 
-/** phDemoWorld::InitPhysics (game_E308) @ 0x8227E308 | size: 0x58 — what all worlds share */
+/** phDemoWorld::InitPhysics @ 0x8227E308 | size: 0x58 — what all worlds share */
 void phDemoWorld::InitPhysics() {
     rage::phArchetypeMgr::Create();
     g_timeManager.m_reservedAfterFirstFrame = 1;
@@ -118,7 +118,7 @@ void phDemoWorld::InitPhysics() {
     phOctree_AllocateSearch();
 }
 
-/** phDemoWorld::phDemoWorld (game_E360) @ 0x8227E360 | size: 0x104 — runs at the refresh rate of the display */
+/** phDemoWorld::phDemoWorld @ 0x8227E360 | size: 0x104 — runs at the refresh rate of the display */
 phDemoWorld::phDemoWorld() {
     m_frameEndTicks = ReadTicks();
     m_showsHelp = 0;
@@ -204,7 +204,7 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
     g_phBoundPlaceUnknownType = rage::phMakeFunctor(&phOptionalBound_ResourceConstruct);
 }
 
-/** phDemoWorld::SetFrameRate (game_E7B0) @ 0x8227E7B0 | size: 0x60 */
+/** phDemoWorld::SetFrameRate @ 0x8227E7B0 | size: 0x60 */
 void phDemoWorld::SetFrameRate(float framesPerSecond) {
     m_reservedFrameRate = framesPerSecond;
     m_frameRate = framesPerSecond;
@@ -217,7 +217,7 @@ void phDemoWorld::SetFrameRate(float framesPerSecond) {
 }
 
 /**
- * phDemoWorld::MakeCurrent (game_E660) @ 0x8227E660 | size: 0x14C
+ * phDemoWorld::MakeCurrent @ 0x8227E660 | size: 0x14C
  *
  * Sets the globals of the physics library to this world, and the frame clock to
  * its frame rate. With the option "realTime" the clock follows the real time.
@@ -266,7 +266,7 @@ static void DeleteObjects(int32_t count, uint32_t objects) {
     phHeap_Free(objects);
 }
 
-/** phDemoWorld::~phDemoWorld (atSingleton_ECE0_h) @ 0x8227ECE0 | size: 0x24C — not virtual; the caller frees the memory */
+/** phDemoWorld::~phDemoWorld @ 0x8227ECE0 | size: 0x24C — not virtual; the caller frees the memory */
 phDemoWorld::~phDemoWorld() {
     if (m_isCurrent) {
         m_isCurrent = 0;
@@ -308,7 +308,7 @@ void phDemoWorld::Reset() {
 
 // ── Objects ─────────────────────────────────────────────────────────────────
 
-/** phDemoObject::SetArchetype (pongNetMessageHolder_D040) @ 0x8227D040 | size: 0x10C */
+/** phDemoObject::SetArchetype @ 0x8227D040 | size: 0x10C */
 void phDemoObject::SetArchetype(rage::phArchetype* archetype, const phMat44* matrix) {
     m_resetMatrix = *matrix;
     if (m_pInstance == 0) {
@@ -323,7 +323,7 @@ void phDemoObject::SetArchetype(rage::phArchetype* archetype, const phMat44* mat
     }
 }
 
-/** phDemoWorld::AddToSimulation (game_F580) @ 0x8227F580 | size: 0x68 — false if the level is full */
+/** phDemoWorld::AddToSimulation @ 0x8227F580 | size: 0x68 — false if the level is full */
 bool phDemoWorld::AddToSimulation(phDemoObject* object, uint32_t stays) {
     Simulator()->AddInstance(phGuestPtr<rage::phInst>(object->m_pInstance), stays);
     if (!IsInLevel(object)) {
@@ -334,7 +334,7 @@ bool phDemoWorld::AddToSimulation(phDemoObject* object, uint32_t stays) {
 }
 
 /**
- * phDemoWorld::CreateObject (game_F5E8) @ 0x8227F5E8 | size: 0xBC
+ * phDemoWorld::CreateObject @ 0x8227F5E8 | size: 0xBC
  *
  * Adds an object with the archetype and the drawable that have this name.
  * Without `instance` the object gets a new one.

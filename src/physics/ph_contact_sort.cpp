@@ -194,7 +194,7 @@ template <int side> void Sort(uint32_t* first, uint32_t* last) {
 } // namespace
 
 /**
- * phContactGroups_SortContacts (phJoint3Dof_1908_2h) @ 0x822D1908 | size: 0x150
+ * phContactGroups_SortContacts @ 0x822D1908 | size: 0x150
  * The part of the lists for this group starts at problem->m_firstContact.
  */
 void phContactGroups_SortContacts(phContactGroups* contacts, phContact* first, int32_t count,

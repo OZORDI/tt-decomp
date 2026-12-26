@@ -110,7 +110,7 @@ fragInst::fragInst() {
     m_packedEulers = fragPackEulers(eulers);
 }
 
-/** fragInst::fragInst (SinglesNetworkClient_D3B8_w) @ 0x8211D3B8 | size: 0xB8 */
+/** fragInst::fragInst @ 0x8211D3B8 | size: 0xB8 */
 fragInst::fragInst(const ResourceMap& map) : phInstBreakable(map) {
     m_flags = 0;
     m_pCacheEntry = 0;
@@ -124,7 +124,7 @@ fragInst::fragInst(const ResourceMap& map) : phInstBreakable(map) {
     m_userData = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
 }
 
-/** fragInst::~fragInst (pongCreatureInst_D470_p33) @ 0x8211D470 | size: 0x58 */
+/** fragInst::~fragInst @ 0x8211D470 | size: 0x58 */
 fragInst::~fragInst() {
     fragManager::Call(Manager()->m_onDestruct, m_userData);
 }

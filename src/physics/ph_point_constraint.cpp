@@ -153,7 +153,7 @@ float TakeDepth(float excess, float limit, float* depth) {
 } // namespace
 
 /**
- * phPointConstraint::GetImpact (phBoundCapsule_7C90_g) @ 0x822D7C90 | size: 0x1000
+ * phPointConstraint::GetImpact @ 0x822D7C90 | size: 0x1000
  *
  * Applies the forces of this step, or describes a contact that does the same.
  * The result is the type for phContactGroups::Add, or 0 if there is no contact.
@@ -326,7 +326,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
     return type;
 }
 
-/** phPointConstraint::GetWorldPoint (phSimulator_8C90_p39) @ 0x822D8C90 | size: 0xF8 — the opposite of phInst_ToPartSpace */
+/** phPointConstraint::GetWorldPoint @ 0x822D8C90 | size: 0xF8 — the opposite of phInst_ToPartSpace */
 void phPointConstraint::GetWorldPoint(const phVec4* point, const void* instance, int32_t part, phVec4* out) const {
     alignas(16) phVec4 world = *point;
     if (const phMat44* partMatrix = PartMatrix(instance, part)) {
@@ -335,7 +335,7 @@ void phPointConstraint::GetWorldPoint(const phVec4* point, const void* instance,
     *out = PointToWorld(static_cast<const phInst*>(instance)->m_matrix, world);
 }
 
-/** phPointConstraint::GetRotation (LocomotionStateAnim_8E30_h) @ 0x822D8E30 | size: 0xFC — a quaternion; none for the world */
+/** phPointConstraint::GetRotation @ 0x822D8E30 | size: 0xFC — a quaternion; none for the world */
 void phPointConstraint::GetRotation(const void* instance, int32_t part, phVec4* out) const {
     if (instance == nullptr) {
         *out = {0.0f, 0.0f, 0.0f, 1.0f};
@@ -352,7 +352,7 @@ void phPointConstraint::GetRotation(const void* instance, int32_t part, phVec4* 
 }
 
 /**
- * phPointConstraint::PushTogether (phBoundCapsule_8F30) @ 0x822D8F30 | size: 0x204
+ * phPointConstraint::PushTogether @ 0x822D8F30 | size: 0x204
  *
  * Moves A along `direction` and B against it. The shares go by the square root
  * of the ratio of the squared masses, which is the ratio of the masses.
@@ -373,7 +373,7 @@ void phPointConstraint::PushTogether(phCollider* a, phCollider* b, const phVec4*
     }
 }
 
-/** phPointConstraint::TurnTogether (phBoundCapsule_9138) @ 0x822D9138 | size: 0x25C — the same for the rotation */
+/** phPointConstraint::TurnTogether @ 0x822D9138 | size: 0x25C — the same for the rotation */
 void phPointConstraint::TurnTogether(phCollider* a, phCollider* b, const phVec4* axis, float angle) const {
     float shareA = 1.0f;
     float shareB = 1.0f;

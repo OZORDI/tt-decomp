@@ -492,7 +492,7 @@ float Quat_GetAngle(const float* quat) {
     return w < 1.0f ? 2.0f * acosf(w) : 0.0f;
 }
 
-/** phBoundCapsule_B0E0_p45 @ 0x8223B0E0 | size: 0xB8. The project's name for it is wrong. */
+/** Quat_ToAxisAngle @ 0x8223B0E0 | size: 0xB8. */
 void Quat_ToAxisAngle(const float* quat, float* axis, float* angle) {
     const float turn = Quat_GetAngle(quat);
     phVec4& direction = AsVector(axis);
@@ -505,7 +505,7 @@ void Quat_ToAxisAngle(const float* quat, float* axis, float* angle) {
     direction = lengthSquared > 1.0e-5f ? part * (1.0f / sqrtf(lengthSquared)) : phSplat(0.0f);
 }
 
-/** Quat_FromAxisAngle (phBoundCapsule_B198_fw) @ 0x8223B198 | size: 0x7C */
+/** Quat_FromAxisAngle @ 0x8223B198 | size: 0x7C */
 void Quat_FromAxisAngle(float* quat, const float* axis, float angle) {
     float cosine;
     float sine;
@@ -524,7 +524,7 @@ static inline void SetIdentityQuat(float* quat) {
 static const float kSameDirection = 1.0e-6f;  // @ 0x82079B10, limit for the difference of a cosine from 1
 
 /**
- * Quat_FromTwoDirections (crIKSolverGleicherLimb_B4B8) @ 0x8223B4B8 | size: 0x1F0
+ * Quat_FromTwoDirections @ 0x8223B4B8 | size: 0x1F0
  *
  * (from x to, 1 + from . to) is twice the half angle form, up to the length.
  */
@@ -552,7 +552,7 @@ bool Quat_FromTwoDirections(float* quat, const float* from, const float* to) {
     return isUnique;
 }
 
-/** Quat_FromTwoDirectionsAbout (util_B6A8) @ 0x8223B6A8 | size: 0x228 */
+/** Quat_FromTwoDirectionsAbout @ 0x8223B6A8 | size: 0x228 */
 void Quat_FromTwoDirectionsAbout(float* quat, const float* from, const float* to, const float* axis) {
     // Only the parts across the axis count.
     const phVec4& about = AsVector(axis);
@@ -578,7 +578,7 @@ void Quat_FromTwoDirectionsAbout(float* quat, const float* from, const float* to
 }
 
 /**
- * Quat_GetTwist (phBoundCapsule_BA80_h) @ 0x8223BA80 | size: 0x130
+ * Quat_GetTwist @ 0x8223BA80 | size: 0x130
  *
  * Turns the axis back to where it was by the shortest way; what is left of the
  * rotation is about the axis.
@@ -602,7 +602,7 @@ float Quat_GetTwist(const float* quat, const float* axis) {
     return angle < -kPi ? angle + kTwoPi : angle;
 }
 
-/** util_4248 @ 0x820C4248 | size: 0x90 */
+/** Quat_ScaleAngle @ 0x820C4248 | size: 0x90 */
 void Quat_ScaleAngle(float* quat, float scale) {
     alignas(16) float axis[4];
     float angle;

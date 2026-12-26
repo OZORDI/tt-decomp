@@ -72,7 +72,7 @@ static inline void UnpackVector(float* pOut, uint32_t packed) {
     pOut[3] = fmaf(FloatOf(BitsOf(1.0f) + (packed >> 30)), 2796202.8f, -2796202.8f);
 }
 
-/** fragDrawable_46D8_2hr @ 0x821546D8 | size: 0x98 - the same format, but rounded down, and w is only a sign */
+/** grcPackTangent @ 0x821546D8 | size: 0x98 - the same format, but rounded down, and w is only a sign */
 uint32_t grcPackTangent(const float* v) {
     uint32_t sign;
     if (v[3] > 0.5f) {
