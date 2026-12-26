@@ -18,6 +18,7 @@
 #include "game/pong_post_effects.hpp"
 #include "game/pong_reflections.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/draw_frames.h"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_light_shaft.hpp"
@@ -146,6 +147,9 @@ void pongPostEffects_EndCallback() {
         pongCameraMgr_UseViewport(g_pCameraMgr);
     }
     hostScene_KeepPicture();
+    if (g_pShell->m_bInFrontEnd) {
+        hostScene_CoverPicture();    // the menus fade their characters on their own, and change them in between
+    }
 
     // The shadows of this frame are used up.
     for (bool(&castsShadow)[pongShadowMap::kFrameCount] : g_pShadowMap->m_bCastsShadow) {
