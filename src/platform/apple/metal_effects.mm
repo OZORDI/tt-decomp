@@ -26,7 +26,6 @@
 #include <numeric>
 #include <utility>
 
-#import <QuartzCore/CABase.h>
 
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/host_shader_types.h"
@@ -103,17 +102,6 @@ struct State {
     float          m_probe[3] = {};
     uint32_t       m_facesDrawn = 0;                // one bit for each
     id<MTLTexture> m_menuBlur[4];
-
-    bool     m_hasGenerated = false;     // for this picture
-
-    // See CheckSpeed. Times in seconds.
-    bool     m_isPaused = false, m_isCostKnown = false;
-    uint32_t m_pause = 0;                // pictures that it lasts at least
-    uint32_t m_nextPause = 0;
-    uint32_t m_checkCount = 0;           // pictures since the start of the check
-    double   m_checkTime = 0.0, m_checkWorkTime = 0.0;
-    double   m_workTime = 0.0;           // for a picture together with a generated one
-    double   m_cost = 0.0;               // the part of the generated one
 };
 
 /** Never destroyed: at the end of the program MetalFX cannot take its objects back any more. */
@@ -632,8 +620,6 @@ void BeginScene(const Camera& camera) {
                 pTemporal->m_hasHistory = pTemporal->m_triedScaler = false;
             }
             s_state.m_lastKept = 0;
-            s_state.m_isPaused = s_state.m_isCostKnown = false;
-            s_state.m_pause = s_state.m_nextPause = s_state.m_checkCount = 0;
         }
         s_state.m_isInScene = true;
         s_state.m_hasMotion = s_state.m_hasVelocities = s_state.m_isKept = false;
@@ -946,77 +932,6 @@ void EndMenuBlur(D3DResource* pBlurred) {
 
 // ── Generated pictures ───────────────────────────────────────────────────────────────────────────────────────────────
 
-constexpr double kPictureTime = 1.0 / 60.0;    // the game has at most 60 pictures per second
-
-/**
- * Generated pictures take time from the real ones. gain: how many times as many pictures the screen must show with them.
- * workTime: for a picture without them.
- */
-static bool IsWorthIt(double workTime, double gain) {
-    const double time = std::max(workTime + s_state.m_cost, kPictureTime);
-    return 2.0 * std::max(workTime, kPictureTime) >= gain * time;
-}
-
-/**
- * After each picture. If the graphics chip cannot draw 60 real pictures per second together with the generated ones, a short
- * pause shows what they cost. They stay away as long as they would add too little.
- */
-static void CheckSpeed() {
-    constexpr uint32_t kIgnoredCount = 5;
-    constexpr uint32_t kCheckedCount = 20;
-    constexpr uint32_t kFirstPause = 10 * 60;
-    constexpr uint32_t kLongestPause = 10 * 60 * 60;
-    constexpr double kGainToStart = 1.3, kGainToStay = 1.2;
-    if (s_state.m_pause != 0) {
-        --s_state.m_pause;
-    }
-    if (!s_state.m_hasMotion || !s_state.m_hasSolids || s_state.m_isCut || s_state.m_hasGenerated == s_state.m_isPaused) {
-        s_state.m_checkCount = 0;
-        return;
-    }
-    if (++s_state.m_checkCount < kIgnoredCount) {
-        return;
-    }
-    const double time = CACurrentMediaTime();
-    const double workTime = GetWorkTime();
-    if (s_state.m_checkCount == kIgnoredCount + kCheckedCount) {
-        const double pictureTime = (time - s_state.m_checkTime) / kCheckedCount;
-        const double pictureWorkTime = (workTime - s_state.m_checkWorkTime) / kCheckedCount;
-        s_state.m_checkCount = kIgnoredCount;
-        if (s_state.m_isPaused) {
-            if (!s_state.m_isCostKnown) {
-                s_state.m_cost = std::max(s_state.m_workTime - pictureWorkTime, 0.001);
-                s_state.m_isCostKnown = true;
-                std::fprintf(stderr, "[metal] a picture takes %.1f ms of work, a generated one %.1f ms\n",
-                             pictureWorkTime * 1000.0, s_state.m_cost * 1000.0);
-            }
-            if (s_state.m_pause == 0 && IsWorthIt(pictureWorkTime, kGainToStart)) {
-                std::fprintf(stderr, "[metal] generated pictures again\n");
-                s_state.m_isPaused = false;
-                s_state.m_checkCount = 0;
-                return;
-            }
-        } else if (pictureTime > kPictureTime * 1.1 && pictureWorkTime > pictureTime * 0.9 &&
-                   !(s_state.m_isCostKnown && IsWorthIt(pictureWorkTime - s_state.m_cost, kGainToStay))) {
-            std::fprintf(stderr, "[metal] no generated pictures for now: %.1f ms of work for each picture\n",
-                         pictureWorkTime * 1000.0);
-            s_state.m_workTime = pictureWorkTime;
-            s_state.m_isPaused = true;
-            s_state.m_isCostKnown = false;
-            s_state.m_pause = s_state.m_nextPause;
-            s_state.m_nextPause = std::clamp(s_state.m_nextPause * 2, kFirstPause, kLongestPause);
-            s_state.m_checkCount = 0;
-            return;
-        } else {
-            s_state.m_nextPause -= std::min(s_state.m_nextPause, kCheckedCount);
-        }
-    }
-    if (s_state.m_checkCount == kIgnoredCount) {
-        s_state.m_checkTime = time;
-        s_state.m_checkWorkTime = workTime;
-    }
-}
-
 bool ShowsPairs() {
     constexpr int kLowestRate = 100;
     return graphics::Get(graphics::kFrameGeneration) != 0 && s_refreshRate >= kLowestRate;
@@ -1025,7 +940,7 @@ bool ShowsPairs() {
 void KeepPicture() {
     std::lock_guard<std::recursive_mutex> lock(GetMutex());
     // Between two pictures of a movie or a menu there is nothing to find.
-    if (!ShowsPairs() || s_state.m_isPaused || !s_state.m_hasMotion || !s_state.m_hasSolids) {
+    if (!ShowsPairs() || !s_state.m_hasMotion || !s_state.m_hasSolids) {
         return;
     }
     @autoreleasepool {
@@ -1048,8 +963,7 @@ void KeepPicture() {
 
 void BeginPicture() {
     ++s_state.m_picture;
-    CheckSpeed();
-    s_state.m_hasMotion = s_state.m_hasSolids = s_state.m_isKept = s_state.m_isFinished = s_state.m_hasGenerated = false;
+    s_state.m_hasMotion = s_state.m_hasSolids = s_state.m_isKept = s_state.m_isFinished = false;
     s_state.m_finished = nil;
 }
 
@@ -1089,7 +1003,6 @@ bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& genera
     Draw(@"interpolatePicture", generated, @[now, last, motion, lastMotion, s_state.m_longest[1]], &constants,
          sizeof(constants));
     scene = now;
-    s_state.m_hasGenerated = true;
     return true;
 }
 
