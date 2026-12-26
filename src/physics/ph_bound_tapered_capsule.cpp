@@ -358,10 +358,14 @@ bool phBoundTaperedCapsule::TestWorldSphereVec(const phVec4* center, phVec4* out
     const float lean = part.beforeSide ? 0.0f : m_taperSine.x;
     const float depth = part.reach - phProduct(distance, part.beforeSide ? 1.0f : m_taperCosine.x);
     phVec4 normal = phAddScaled(*center - onAxis, m_worldAxis, phProduct(lean, distance));
-    normal = normal * phEstimateReciprocalRoot(phDot3(normal, normal));
-    *outPosition = phSubtractScaled(*center, normal, radius->x - depth);
-    *outNormal = normal;
+    const float recip = phEstimateReciprocalRoot(phDot3(normal, normal));
+    normal = normal * recip;
+    // The fourth lane always takes the way of end A, without lean and distance.
+    normal.w = (center->w - m_worldEndA.w) * recip;
     *outDepth = {depth, depth, depth, m_radiusA.w};
+    *outPosition = phSubtractScaled(*center, normal, radius->x - depth);
+    outPosition->w = phSubtractScaled(*center, normal, radius->w - m_radiusA.w).w;
+    *outNormal = normal;
     return true;
 }
 
