@@ -27,6 +27,14 @@ rage::swfINPUT* g_pSwfInput = nullptr;                  // @ 0x82604848
 
 namespace rage {
 
+/**
+ * The first Advance has to run a frame, however short the picture is: the first frame makes the variables that the game sets
+ * right after loading. On the console each picture runs one.
+ */
+static float GetTimeBeforeFirstFrame(const swfFILE& file) {
+    return 0.99f * 256.0f / static_cast<float>(file.m_frameRateFixed);
+}
+
 /** swfCONTEXT::swfCONTEXT @ 0x823F8D08 | size: 0x2E8 */
 swfCONTEXT::swfCONTEXT(swfFILE* file, uint16_t instanceCount, uint16_t eventCount, uint16_t symbolCount,
                        uint16_t objectCount, int32_t stringBytes)
@@ -48,6 +56,9 @@ swfCONTEXT::swfCONTEXT(swfFILE* file, uint16_t instanceCount, uint16_t eventCoun
     m_pFocus = nullptr;
     m_pFile = file;
     m_drawCallback = netCallback();
+    if (!hostFrameTime_IsConsoleStep()) {
+        m_time = GetTimeBeforeFirstFrame(*file);
+    }
 }
 
 /** swfCONTEXT::~swfCONTEXT @ 0x823F9B80 | size: 0x128 */
@@ -165,6 +176,9 @@ void swfCONTEXT::Restart() {
     m_pRoot->m_bVisible = true;
     CreateScopes();
     Unbind();
+    if (!hostFrameTime_IsConsoleStep()) {
+        m_time = GetTimeBeforeFirstFrame(*m_pFile);
+    }
 }
 
 // ─── Variables ───────────────────────────────────────────────────────────────
