@@ -625,9 +625,9 @@ bool phJoint3Dof::ApplyLimits(float timeStep) {
         GetAxisResponseVector(&sideAxis, &response);
         const float swingPerSide = phDot3(swingAxis, response);
         const float sidePerSide = phDot3(sideAxis, response);
-        const float inverse = 1.0f / (sidePerSide * swingPerSwing - swingPerSide * sidePerSwing);
-        const float aboutSide = (swingPerSwing * -sideSpeed - sidePerSwing * swingChange) * inverse;
-        const float aboutSwing = (sidePerSide * swingChange - swingPerSide * -sideSpeed) * inverse;
+        const float inverse = 1.0f / (sidePerSide * swingPerSwing - rage::RoundedProduct(swingPerSide, sidePerSwing));
+        const float aboutSide = (swingPerSwing * -sideSpeed - rage::RoundedProduct(sidePerSwing, swingChange)) * inverse;
+        const float aboutSwing = (sidePerSide * swingChange - rage::RoundedProduct(swingPerSide, -sideSpeed)) * inverse;
         impulse = phAddScaled(swingAxis * aboutSwing, sideAxis, aboutSide);
     } else if (active == (kSwing | kTwist)) {
         const phVec4* axes[3] = {&swingAxis, &sideAxis, &twistAxis};
