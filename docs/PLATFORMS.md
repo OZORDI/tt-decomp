@@ -40,6 +40,17 @@ The code of the game is written for the Xbox 360 and stays as the original has i
 
 The replacement of the console's libraries that all hosts share is in `src/platform` (Direct3D, effects, resource files) and `src/xam` (kernel, network, profiles).
 
+Code that is not the game's own stands in four folders:
+
+|Folder|What belongs there|
+|-|-|
+|`src/xdk`|functions of the console's libraries, written after the original: Direct3D, XACT, XAudio, X3DAudio, the movie player, voice chat|
+|`src/crt`|functions of the C and C++ runtime, written after the original|
+|`src/xam`|what takes the place of the kernel and of XAM on a host|
+|`src/platform`|what else a host needs: window, picture, sound, files|
+
+Which addresses belong to which library is in [LIBRARY_CODE.md](LIBRARY_CODE.md).
+
 ## Files of the game
 
 On Apple's systems the program reads only files that were converted ahead of time; nothing is converted while the game runs. The sound banks are the exception, see Sound. The converter is in `tools/assets`. The program refuses files of another converter version or with another layout of the classes and names the command to run. The shaders are described in [apple/SHADERS.md](apple/SHADERS.md).

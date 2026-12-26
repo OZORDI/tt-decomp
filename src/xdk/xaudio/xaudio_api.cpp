@@ -5,12 +5,12 @@
  * Microsoft's library, linked statically. Every function takes the lock of the library and passes
  * the call on. The objects behind it keep their original layout, with 32-bit addresses.
  */
-#include "xact2_types.hpp"
+#include "rage/audio/xact2_types.hpp"
 
 #include <cstring>
 
 #include "physics/ph_field_access.hpp"
-#include "rage/audio/xaudio_lock.hpp"
+#include "xdk/xaudio/xaudio_lock.hpp"
 #include "xam/xapi.h"
 #include "xaudio_api.hpp"
 

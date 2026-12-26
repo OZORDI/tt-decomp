@@ -1,12 +1,12 @@
 /**
- * msg_xact_bank.hpp — XACT sound banks, wave banks and waves
+ * xact_bank.hpp — XACT sound banks, wave banks and waves
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * See msg_xact.hpp for what this code is and where the names come from.
+ * See xact.hpp for what this code is and where the names come from.
  */
 #pragma once
 
-#include "game/network/msg_xact_cue.hpp"
+#include "xdk/xact/xact_cue.hpp"
 
 namespace xact {
 

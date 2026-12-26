@@ -1,5 +1,5 @@
 /**
- * net_io_dynamic_cast.cpp — dynamic_cast on objects with Xbox 360 RTTI
+ * dynamic_cast.cpp — dynamic_cast on objects with Xbox 360 RTTI
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The compiler's run-time support for dynamic_cast (__RTDynamicCast and its

@@ -161,3 +161,17 @@ void _doexit(int exitCode, int quick, int returnToCaller)
     }
     KeBugCheck(0);
 }
+
+static uint32_t s_abortBehavior = 3;  /* @ 0x825B0C30 */
+
+/**
+ * crt_set_abort_behavior @ 0x824332A0 | size: 0x20
+ * Replaces the bits in `mask` and returns the old value. This looks like
+ * _set_abort_behavior of the C runtime: its only caller is the pure virtual
+ * call handler (0x82430180), with (0, 1), just before it aborts.
+ */
+uint32_t crt_set_abort_behavior(uint32_t value, uint32_t mask) {
+    const uint32_t previous = s_abortBehavior;
+    s_abortBehavior = (previous & ~mask) | (value & mask);
+    return previous;
+}

@@ -5,7 +5,7 @@
 #pragma once
 
 #include "game/audio/pong_audio_effects.hpp"
-#include "xact2_types.hpp"
+#include "rage/audio/xact2_types.hpp"
 
 // Effects that are part of the library. The numbers are those the game registers them under.
 int32_t xaudEffect0_GetSize(const audEffectFormat* format, uint32_t* size);                               // @ 0x8245FEA8

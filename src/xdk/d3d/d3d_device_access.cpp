@@ -1,5 +1,5 @@
 /**
- * cal_movie_device.cpp — Graphics-device helpers reached from the movie player
+ * d3d_device_access.cpp — Graphics-device helpers reached from the movie player
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * These are graphics-library functions that the symbol map files under
@@ -8,7 +8,7 @@
  * on the raw device structure, so its fields stay as offsets.
  */
 
-#include "cal_movie_player.hpp"
+#include "xdk/xmv/cal_movie_player.hpp"
 
 #include <cstring>
 

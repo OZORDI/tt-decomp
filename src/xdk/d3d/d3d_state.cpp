@@ -1,12 +1,10 @@
 /**
- * ph_articulated_collider_state.cpp — render and sampler state accessors of the
+ * d3d_state.cpp — render and sampler state accessors of the
  * Xbox 360 Direct3D device (0x82353A30-0x82355DF0).
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * These functions are not physics: symbols.txt groups them under
- * phArticulatedCollider, but signature matching identifies the per-sampler
- * getters as D3DDevice_GetSamplerState_*. The file keeps its name because it
- * was split from ph_articulated_collider.cpp.
+ * symbols.txt has them under phArticulatedCollider; signature matching identifies
+ * the per-sampler getters as D3DDevice_GetSamplerState_*.
  *
  * The names follow the D3DRS_ and D3DSAMP_ states of the Xbox 360 Direct3D: the
  * functions sit in the order of the two tables of states that the device has.
@@ -17,12 +15,13 @@
  * with the next draw. Float states pass as the bit pattern in an integer.
  */
 
-#include "ph_field_access.hpp"
+#include "physics/ph_field_access.hpp"
 
 #include <stdint.h>
 #include <string.h>
 
 extern "C" void D3DDevice_SetScissorRect(void* device, void* scissorRect);  // @ 0x82355E08
+extern "C" void D3D_UnlockResource(void* resource, uint32_t start, uint32_t end);  // @ 0x82352CC8
 
 namespace {
 
@@ -1083,4 +1082,25 @@ void D3DDevice_SetSamplerState_PointBorderEnable(void* device, uint32_t sampler,
 /** D3DDevice_GetSamplerState_PointBorderEnable @ 0x82355DF0 | size: 0x18 */
 uint32_t D3DDevice_GetSamplerState_PointBorderEnable(const void* device, uint32_t sampler) {
     return GetBits(device, SamplerOffset(sampler, 0x4), 11, 0x1) ^ 1;
+}
+
+/**
+ * D3DDevice_GetDisplayMode @ 0x8235EF60 | size: 0x28
+ * Reads the display mode of a Direct3D device: the caller treats the first two
+ * values as width and height. The other two were not identified, and the
+ * second parameter is not read.
+ */
+void D3DDevice_GetDisplayMode(void* device, uint32_t /*unused*/, uint32_t* mode) {
+    mode[0] = FieldAt<uint32_t>(device, 0x35A8);
+    mode[1] = FieldAt<uint32_t>(device, 0x35AC);
+    mode[2] = FieldAt<uint32_t>(device, 0x35D8);
+    mode[3] = FieldAt<uint32_t>(device, 0x35B0);
+}
+
+/**
+ * D3DIndexBuffer_Unlock @ 0x82353258 | size: 0x10
+ * Called after an index buffer has been filled in.
+ */
+void D3DIndexBuffer_Unlock(void* resource) {
+    D3D_UnlockResource(resource, FieldAt<uint32_t>(resource, 0x0C), 0);
 }

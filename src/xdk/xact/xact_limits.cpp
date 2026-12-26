@@ -1,11 +1,11 @@
 /**
- * msg_xact_limits.cpp — XACT: limits for the number of instances of cues and categories
+ * xact_limits.cpp — XACT: limits for the number of instances of cues and categories
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * See msg_xact.hpp for what this code is and where the names come from.
+ * See xact.hpp for what this code is and where the names come from.
  */
 
-#include "game/network/msg_xact_bank.hpp"
+#include "xdk/xact/xact_bank.hpp"
 
 namespace xact {
 namespace {

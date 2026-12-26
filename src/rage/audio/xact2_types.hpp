@@ -198,7 +198,7 @@ struct xactCueProperties {
     uint8_t m_paddingAfterLoopCount[2];
 };
 
-/** Interface of the cues in game/network/msg_xact_cue.hpp. */
+/** Interface of the cues in xdk/xact/xact_cue.hpp. */
 struct xactCue {
     virtual int32_t  Play() = 0;                                                  // [0]
     virtual int32_t  Stop(uint32_t flags) = 0;                                    // [1]

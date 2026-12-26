@@ -1,14 +1,14 @@
 /**
- * msg_xact_selector.cpp — XACT: the tables that choose the sound of a cue, and which wave banks a sound needs
+ * xact_selector.cpp — XACT: the tables that choose the sound of a cue, and which wave banks a sound needs
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * See msg_xact.hpp for what this code is and where the names come from.
+ * See xact.hpp for what this code is and where the names come from.
  */
 
 #include <cstring>
 
-#include "game/network/msg_xact_bank.hpp"
-#include "game/network/msg_xact_cue.hpp"
+#include "xdk/xact/xact_bank.hpp"
+#include "xdk/xact/xact_cue.hpp"
 
 namespace xact {
 namespace {

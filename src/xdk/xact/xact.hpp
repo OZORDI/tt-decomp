@@ -1,5 +1,5 @@
 /**
- * msg_xact.hpp — XACT audio engine internals (cues, sounds, waves, banks)
+ * xact.hpp — XACT audio engine internals (cues, sounds, waves, banks)
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The functions at 0x82447xxx–0x8245Bxxx were first catalogued as methods of

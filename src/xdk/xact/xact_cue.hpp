@@ -1,16 +1,16 @@
 /**
- * msg_xact_cue.hpp — XACT cues, sounds and tracks
+ * xact_cue.hpp — XACT cues, sounds and tracks
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * A Cue is what the game plays. It owns a Sound, which owns one Track per
  * wave being played. A TransitionCue picks its sound from a variable and
  * crossfades when the variable moves to another range.
  *
- * See msg_xact.hpp for where these names come from.
+ * See xact.hpp for where these names come from.
  */
 #pragma once
 
-#include "game/network/msg_xact.hpp"
+#include "xdk/xact/xact.hpp"
 
 namespace xact {
 

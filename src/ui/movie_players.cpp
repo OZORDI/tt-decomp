@@ -13,7 +13,7 @@
 #include "bink_player.hpp"
 #include "game/camera/camera_viewport.hpp"
 #include "game/match/render_thread.hpp"
-#include "game/misc/cal_movie_player.hpp"
+#include "xdk/xmv/cal_movie_player.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_post_effects.hpp"

@@ -11,7 +11,7 @@
 #include "cal_movie_player.hpp"
 
 #include "graphics/d3d_device.hpp"
-#include "rage/audio/xaudio_api.hpp"
+#include "xdk/xaudio/xaudio_api.hpp"
 #include "xam/xapi.h"
 
 static const int32_t kResultPending = static_cast<int32_t>(0x8000000A);  // E_PENDING

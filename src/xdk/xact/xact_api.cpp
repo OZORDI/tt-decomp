@@ -2,11 +2,11 @@
  * xact_api.cpp — the C functions of XACT, which call the one engine object
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library. The engine is xact::Engine of msg_xact.hpp; here only its virtual functions matter.
+ * Part of Microsoft's library. The engine is xact::Engine of xact.hpp; here only its virtual functions matter.
  */
-#include "xact2_types.hpp"
+#include "rage/audio/xact2_types.hpp"
 
-#include "game/network/msg_xact.hpp"
+#include "xdk/xact/xact.hpp"
 
 namespace rage {
 

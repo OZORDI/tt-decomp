@@ -1,10 +1,10 @@
 /**
- * msg_xact_settings.cpp — the virtual functions with which GlobalSettings reads the settings file
+ * xact_settings_file.cpp — the virtual functions with which GlobalSettings reads the settings file
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The functions call each other through the virtual table, as the original does.
  */
-#include "msg_xact.hpp"
+#include "xact.hpp"
 
 namespace xact {
 namespace {

@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis
  *
  * The host has no voice chat: a voice cannot be created. The game's code that
- * uses these functions is in src/xam/voice_chat.c.
+ * uses these functions is in src/xdk/xhv/voice_chat.c.
  */
 
 #pragma once

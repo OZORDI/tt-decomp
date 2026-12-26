@@ -130,7 +130,7 @@ set(SOURCES
     src/rage/audio/xact2_effects.cpp
     src/rage/audio/xact2_sound.cpp
     src/rage/audio/xact2_system.cpp
-    src/rage/audio/xaudio_effects.cpp
+    src/xdk/xaudio/xaudio_effects.cpp
     src/rage/audio/aud_voice_stream.cpp
     src/rage/audio/aud_control3d.cpp
     src/rage/audio/aud_bank.cpp
@@ -173,7 +173,7 @@ set(SOURCES
     src/rage/data/at_pool.cpp
     src/rage/data/resource_map.cpp
     src/rage/data/serialized_fields.cpp
-    src/rage/data/vertex_declarator_cache.cpp
+    src/rage/data/vertex_declaration_cache.cpp
     src/rage/data/xml_node.cpp
     src/rage/data/xml_tree.cpp
     src/rage/data/at_array.cpp
@@ -443,11 +443,11 @@ set(SOURCES
     src/game/misc/pong_save_file.cpp
     src/game/network/pong_network_classes.cpp
     src/game/network/pong_network_io.cpp
-    src/game/network/xonline_strings.cpp
+    src/rage/network/xonline_strings.cpp
     src/game/network/live_leaderboard.cpp
     src/game/network/msg_event_handler.cpp
     src/game/network/net_io_bit_buffer.cpp
-    src/game/network/net_io_dynamic_cast.cpp
+    src/crt/dynamic_cast.cpp
     src/game/network/net_io_message_fields.cpp
     src/game/network/pong_live_gamers.cpp
     src/game/network/pong_live_manager.cpp
@@ -810,28 +810,27 @@ set(SOURCES
 # the files that the game needs get into the program: most of them work with structures in the layout of the console, and
 # src/platform has a version of its own for the host. Hidden, so that the two do not count as duplicates.
 set(LIBRARY_SOURCES
-    src/game/misc/cal_library_misc.cpp
-    src/game/misc/cal_movie_device.cpp
-    src/game/misc/cal_movie_player.cpp
-    src/game/misc/cal_movie_step.cpp
-    src/game/misc/cal_movie_threads.cpp
-    src/game/misc/cal_object.cpp
-    src/game/network/msg_msg_sink.cpp
-    src/game/network/msg_xact_bank.cpp
-    src/game/network/msg_xact_cue.cpp
-    src/game/network/msg_xact_engine.cpp
-    src/game/network/msg_xact_engine_api.cpp
-    src/game/network/msg_xact_limits.cpp
-    src/game/network/msg_xact_prepare.cpp
-    src/game/network/msg_xact_selector.cpp
-    src/game/network/msg_xact_settings.cpp
-    src/game/network/msg_xact_sound.cpp
-    src/game/network/msg_xact_transition.cpp
-    src/game/network/msg_xact_wave.cpp
-    src/physics/ph_articulated_collider_state.cpp
-    src/rage/audio/xact_api.cpp
-    src/rage/audio/xaudio_api.cpp
-    src/xam/voice_chat.c
+    src/xdk/xmv/cal_library_misc.cpp
+    src/xdk/d3d/d3d_device_access.cpp
+    src/xdk/xmv/cal_movie_player.cpp
+    src/xdk/xmv/cal_movie_step.cpp
+    src/xdk/xmv/cal_movie_threads.cpp
+    src/xdk/xmv/cal_object.cpp
+    src/xdk/xact/xact_bank.cpp
+    src/xdk/xact/xact_cue.cpp
+    src/xdk/xact/xact_engine_lists.cpp
+    src/xdk/xact/xact_engine_api.cpp
+    src/xdk/xact/xact_limits.cpp
+    src/xdk/xact/xact_prepare.cpp
+    src/xdk/xact/xact_selector.cpp
+    src/xdk/xact/xact_settings_file.cpp
+    src/xdk/xact/xact_sound.cpp
+    src/xdk/xact/xact_transition.cpp
+    src/xdk/xact/xact_wave.cpp
+    src/xdk/d3d/d3d_state.cpp
+    src/xdk/xact/xact_api.cpp
+    src/xdk/xaudio/xaudio_api.cpp
+    src/xdk/xhv/voice_chat.c
     src/xdk/x3daudio/x3daudio.cpp
     src/xdk/xact/xact_effect_parameter.cpp
     src/xdk/xact/xact_engine.cpp

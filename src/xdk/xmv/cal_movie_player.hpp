@@ -312,7 +312,7 @@ struct CCalMoviePlayerDerived : CCalMoviePlayer {
     static void operator delete(void* memory) { XMemFree(memory, 0x208C8033); }
 };
 
-// Graphics-device helpers (cal_movie_device.cpp).
+// Graphics-device helpers (d3d_device_access.cpp).
 uint32_t grcDevice_AddRef(void* device);                                      // @ 0x8235EAC0
 void grcDevice_AcquireThreadOwnership(void* device);                          // @ 0x8235EB30
 void grcDevice_ReleaseThreadOwnership(void* device);                          // @ 0x8235EB70

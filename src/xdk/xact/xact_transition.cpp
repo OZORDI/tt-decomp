@@ -1,19 +1,19 @@
 /**
- * msg_xact_transition.cpp — XACT cues that change sound with a variable
+ * xact_transition.cpp — XACT cues that change sound with a variable
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The cue watches a variable. When its value moves to another entry of the
  * variation table, the transition table says how to leave the current sound
  * and enter the next one, optionally through a sound in between.
  *
- * See msg_xact.hpp for what this code is and where the names come from.
+ * See xact.hpp for what this code is and where the names come from.
  */
 
-#include "game/network/msg_xact_cue.hpp"
+#include "xdk/xact/xact_cue.hpp"
 
 #include <initializer_list>
 
-#include "game/network/msg_xact_bank.hpp"
+#include "xdk/xact/xact_bank.hpp"
 
 namespace xact {
 namespace {
@@ -74,7 +74,12 @@ Result TransitionCue::Play() {
     return kOk;
 }
 
-/** TransitionCue::PlayAndRelease @ 0x821EFD10 | size: 0x10 — only plays; the cue is not released. */
+/**
+ * TransitionCue::PlayAndRelease @ 0x821EFD10 | size: 0x10
+ *
+ * Only plays; the cue is not released. The address lies between functions of the game, but
+ * nothing refers to it except the table of this class.
+ */
 Result TransitionCue::PlayAndRelease(int32_t /*releaseWhenStopped*/) {
     return CallSlot<Result>(this, kSlotPlay);
 }

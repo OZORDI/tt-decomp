@@ -167,7 +167,7 @@ D3DDevice** const g_ppVdGlobalDevice = &s_pGlobalDevice;
 D3DDevice** const g_ppVdGlobalXamDevice = &s_pGlobalDevice;
 }
 
-/** @ 0x8235EB30 — like cal_movie_device.cpp, but for the layout of the host. */
+/** @ 0x8235EB30 — like d3d_device_access.cpp, but for the layout of the host. */
 void grcDevice_AcquireThreadOwnership(void* device) {
     static_cast<D3DDevice*>(device)->m_ownerThreadId =
         static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));

@@ -37,7 +37,7 @@
 using namespace pongGuest;
 
 
-// @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
+// @ 0x82430978 — __RTDynamicCast, see dynamic_cast.cpp
 plyrIntensityMgr* g_pIntensityMgr = nullptr;  // @ 0x8271A308
 
 namespace rage {

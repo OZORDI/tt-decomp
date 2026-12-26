@@ -1,11 +1,11 @@
 /**
- * msg_xact_wave.cpp — XACT wave banks and streaming buffers
+ * xact_wave.cpp — XACT wave banks and streaming buffers
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * See msg_xact.hpp for what this code is and where the names come from.
+ * See xact.hpp for what this code is and where the names come from.
  */
 
-#include "game/network/msg_xact_bank.hpp"
+#include "xdk/xact/xact_bank.hpp"
 
 #include <algorithm>
 #include <cstring>
