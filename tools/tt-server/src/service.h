@@ -115,7 +115,7 @@ class Service {
     bool is_member = false;         // has a slot
     bool is_private = false;
     bool is_registered = false;     // for arbitration
-    bool has_ended = false;
+    bool is_playing = false;        // has started the match and not ended it
     std::uint64_t order = 0;
   };
   using Views = std::map<std::uint32_t, Properties>;
@@ -218,6 +218,7 @@ class Service {
   void DetachLocked(std::uint64_t session, std::uint64_t xuid);
   void DropIfEmptyLocked(std::uint64_t session);
   void UpdateRelayLocked(const Session& session);
+  void FinishIfOver(Session& session);
   void CountResultsLocked(Session& session);
   void AddRecentLocked(const Session& session, std::uint64_t xuid);
   const Session* FindJoinableLocked(std::uint64_t xuid, bool is_invited) const;

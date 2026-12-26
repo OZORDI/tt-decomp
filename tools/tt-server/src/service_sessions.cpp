@@ -212,24 +212,28 @@ void Service::AddRecentLocked(const Session& session, std::uint64_t xuid) {
 }
 
 Response Service::StartSession(const Caller& caller, Session& session) {
-  if (session.host == caller.xuid || session.state == SessionState::kLobby) {
-    session.state = SessionState::kPlaying;
+  if (session.state == SessionState::kEnded) {
+    return Fail(409, "already_ended", "A ranked match can only be played once.");
   }
-  session.members[caller.xuid].has_ended = false;
+  session.state = SessionState::kPlaying;
+  session.members[caller.xuid].is_playing = true;
   return {};
 }
 
 Response Service::EndSession(const Caller& caller, Session& session) {
-  session.members[caller.xuid].has_ended = true;
-  const bool is_over =
-      std::all_of(session.members.begin(), session.members.end(), [](const auto& item) {
-        return !item.second.is_attached || !item.second.is_member || item.second.has_ended;
-      });
-  if (is_over) {
-    CountResultsLocked(session);
-    session.state = SessionState::kEnded;
-  }
+  session.members[caller.xuid].is_playing = false;
+  FinishIfOver(session);
   return {};
+}
+
+// Nobody has to wait for a player who is gone: those who are left have written their results.
+void Service::FinishIfOver(Session& session) {
+  const bool is_playing = std::any_of(session.members.begin(), session.members.end(),
+                                      [](const auto& item) { return item.second.is_playing; });
+  if (session.state != SessionState::kPlaying || is_playing) return;
+  CountResultsLocked(session);
+  session.state =
+      (session.flags & kUsesArbitration) != 0 ? SessionState::kEnded : SessionState::kLobby;
 }
 
 Response Service::Arbitrate(const Caller& caller, Session& session, const json& body) {
@@ -345,8 +349,7 @@ Response Service::WriteStatistics(const Caller& caller, Session& session, const 
   if (subject == session.members.end() && (!xuid || !accounts_.contains(*xuid))) {
     return Fail(400, "no_player", "There is no such player.");
   }
-  if ((session.flags & kUsesStats) == 0 || session.state != SessionState::kPlaying ||
-      session.members[caller.xuid].has_ended) {
+  if ((session.flags & kUsesStats) == 0 || !session.members[caller.xuid].is_playing) {
     return Fail(409, "not_playing", "Results can only be written during a match.");
   }
   Views& views = session.reports[*xuid][caller.xuid];
@@ -428,16 +431,7 @@ void Service::DropIfEmptyLocked(std::uint64_t id) {
   Session& session = found->second;
   const bool has_console = std::any_of(session.members.begin(), session.members.end(),
                                        [](const auto& item) { return item.second.is_attached; });
-  // Those who are left have written their results: nobody has to wait for a player who is gone.
-  const bool is_over =
-      !session.reports.empty() &&
-      std::all_of(session.members.begin(), session.members.end(), [](const auto& item) {
-        return !item.second.is_attached || !item.second.is_member || item.second.has_ended;
-      });
-  if (is_over) {
-    CountResultsLocked(session);
-    session.state = SessionState::kEnded;
-  }
+  FinishIfOver(session);
   if (!has_console) {
     relay_.SetSession(id, {}, 0);
     sessions_.erase(found);

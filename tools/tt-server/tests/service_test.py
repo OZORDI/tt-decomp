@@ -341,15 +341,18 @@ class ServiceTest(unittest.TestCase):
             player.act(session, "end")
             player.act(session, "detach")
 
+    @staticmethod
+    def get_wins_property():
+        title = json.loads((Path(__file__).parent.parent / "titles/table-tennis.json").read_text())
+        return str(next(board for board in title["leaderboards"] if board["id"] == WINS_OF_WEEK)["rating"])
+
     def wins_of(self, *players):
         rows = players[0].post("leaderboards/read", {"boards": [WINS_OF_WEEK],
                                                      "players": [player.xuid for player in players]})
         return [row["rating"] for row in rows["boards"][0]["rows"]]
 
     def test_results(self):
-        title = json.loads((Path(__file__).parent.parent / "titles/table-tennis.json").read_text())
-        board = next(entry for entry in title["leaderboards"] if entry["id"] == WINS_OF_WEEK)
-        self.wins = str(board["rating"])
+        self.wins = self.get_wins_property()
         anna, ben = self.friends()
         contexts = {TYPE: 0, MODE: 1}
         self.play(anna, ben, RANKED, contexts, [(anna, anna), (ben, anna)])
@@ -384,6 +387,21 @@ class ServiceTest(unittest.TestCase):
         skills = anna.get(f"players/{anna.xuid}")["skills"]
         self.assertEqual(sum(skill["games"] for skill in skills), 1)
         self.assertFails("not_playing", anna.act, session, "stats", xuid=anna.xuid, views=[])
+
+    def test_rematch(self):
+        anna, ben = self.player("Anna"), self.player("Ben")
+        session = anna.create(STANDARD, {TYPE: 1, MODE: 4})
+        ben.act(session, "attach")
+        anna.join(session, anna, ben)
+        views = [{"id": WINS_OF_WEEK, "properties": {self.get_wins_property(): 1}}]
+        for count in (1, 2):
+            for player in (ben, anna):
+                player.act(session, "start")
+            anna.act(session, "stats", xuid=anna.xuid, views=views)
+            anna.act(session, "end")
+            self.assertEqual(self.wins_of(anna), [count - 1])
+            ben.act(session, "end")
+            self.assertEqual(self.wins_of(anna), [count])
 
     def test_achievements_and_settings(self):
         anna, ben = self.player("Anna"), self.player("Ben")
