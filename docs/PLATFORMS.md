@@ -66,7 +66,10 @@ On Apple's systems the program reads only files that were converted ahead of tim
 |`TT_SOUND_FILE`, `TT_SOUND_SECONDS`|a WAV file (six channels, 48000 Hz) that the mixed sound is written to, for 60 seconds or another time; the program itself is silent then; for checks of the sound|
 |`TT_SOUND_TEST`|1 plays the sounds of a match in the menu: the ball from eight sides, the hall, the crowd, the announcer; see `src/platform/host_sound_test.cpp`|
 |`TT_BUTTONS`|buttons pressed at certain pictures, like `1500:start,1700:down,1750:a*30`, or `1500:a*30/200` for every 200 pictures. Keyboard and controllers do not count then, and the window stays in the background; for checks of the menus, see `src/platform/button_script.hpp`|
+|`TT_FIXED_STEP`|how far the game goes on with each picture. 0: by the time that has passed, as usual. 1: by 1/60 s, as on the console, so that the same buttons at the same pictures give the same game; `TT_BUTTONS`, `TT_PICTURES` and `TT_BALL_TEST` do that by themselves. A larger number: that many pictures per second, all of the same length; for checks of the game at other rates|
 |`TT_GRAPHICS`, `TT_WINDOW_SIZE`, `TT_TOUCH`|see [apple/GRAPHICS.md](apple/GRAPHICS.md)|
+
+The console shows 60 pictures per second, and the game counts on it: each one is 1/60 s of the game. On a host there are as many as it can draw, and the game goes on by the time that has passed (`include/platform/host_frame_time.hpp`). What the game adds or takes away once per picture goes through the functions `hostFrameTime_` there; for the console they return what they get. New code must not count pictures either. Below 30 pictures per second the game gets slower instead of taking longer steps.
 
 On macOS everything the game needs and writes is in one folder, `~/Library/Application Support/TableTennis`. `python3 -m tools.assets.install` fills it from the files of the disc, and again after a change of the converter:
 

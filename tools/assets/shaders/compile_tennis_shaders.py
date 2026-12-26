@@ -38,7 +38,8 @@ def compile_shader(item, args):
             metal.write_bytes(preprocessed.stdout)
             air = temp / "shader.air"
             library = metal_dir / (digest + ".metallib")
-            run(["xcrun", "metal", "-c", str(metal), "-o", str(air), "-Wno-unused-variable", "-fmetal-math-mode=relaxed"])
+            run(["xcrun", "metal", "-c", str(metal), "-o", str(air), "-Wno-unused-variable", "-fmetal-math-mode=relaxed",
+                 "-fpreserve-invariance"])
             run(["xcrun", "metallib", str(air), "-o", str(library)])
             result["metal"] = str(library.relative_to(root))
             spirv = spirv_dir / (digest + ".spv")

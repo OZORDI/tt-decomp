@@ -143,7 +143,9 @@ public:
 
     void AddRef() { ++m_refCount; }
     /** Deletes the object when no reference is left. @ 0x820C2E18, shared with other classes */
-    int Release() {
+    int Release() { return ReleaseInPlace(); }
+    /** The same, for places where the original has the function expanded. */
+    int ReleaseInPlace() {
         if (--m_refCount == 0) {
             delete this;
             return 0;
@@ -412,7 +414,10 @@ struct grcNameMap {
     void  Clear();
 
 private:
-    Node* Find(const char* pName) const;
+    uint32_t GetBucket(const char* pName) const;
+    Node* Find(const char* pName, uint32_t bucket) const;
+    Node* AddFirst(const char* pName, const T& value, uint32_t bucket);
+    bool  CountOneMore();                               // true if the table got a new size
     void  CreateBuckets();
     void  Rehash(uint16_t bucketCount);
 };

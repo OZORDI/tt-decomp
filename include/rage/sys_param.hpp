@@ -43,6 +43,7 @@ private:
     const char* m_reservedAfterNext = nullptr;  // +0x10  0 in all options, purpose unknown
 
     static sysParam* s_first;           // @ 0x825EBCF4
+    static char s_noValue[1];           // @ 0x8271A38C  the empty text, for an option without a value
 };
 
 /** True if the program was started from drive A:, or with an option for that. @ 0x82186BE8 */

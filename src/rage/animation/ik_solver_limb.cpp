@@ -12,6 +12,7 @@
 
 #include "ik_math.hpp"
 #include "rage/debug_log.h"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "physics/ph_rotation.hpp"
 #include "physics/ph_spatial_math.hpp"
@@ -43,11 +44,6 @@ constexpr ProductOrder kReachStepOrder = {TermOrder::kOwnCrossW, TermOrder::kWOw
 constexpr ProductOrder kTwistStepOrder = {TermOrder::kOwnCrossW, TermOrder::kCrossOwnW, TermOrder::kCrossOwnW};
 constexpr ProductOrder kAppendageOrder = {TermOrder::kOwnCrossW, TermOrder::kOwnCrossW, TermOrder::kOwnCrossW};
 
-/** Length as the vector code finds it: the square times its reciprocal root. */
-float Length(const phVec4& v) {
-    return sqrtf(phDot3(v, v));
-}
-
 /** Moves a twist about the axis from one bone to the one that comes after or before it. `twist` is only space. */
 void MoveTwist(phMat44* from, phMat44* to, const phVec4& axis, float angle, phMat44* twist) {
     Matrix_FromUnitAxisAngle(twist, &axis.x, angle);
@@ -67,11 +63,13 @@ bool IsUnitQuat(const phVec4& q) {
 
 /** Splits an offset into two of the same direction, in the ratio of the old lengths. */
 void SplitOffset(const phVec4& offset, phVec4* first, phVec4* second) {
-    const float firstLength = Length(*first);
-    const float secondLength = Length(*second);
-    const float scale = 1.0f / (secondLength + firstLength);
-    *first = phScale3(offset * firstLength, scale);
-    *second = phScale3(offset * secondLength, scale);
+    const float firstLength = RefinedLength(phDot3(*first, *first));
+    const float secondLength = RefinedLength(phDot3(*second, *second));
+    const float sum = secondLength + firstLength;
+    const float scale = RefinedReciprocal(sum);
+    const phVec4 scales = {scale, scale, scale, RefinedReciprocalFourthLane(sum)};
+    *first = phScale(offset * firstLength, scales);
+    *second = phScale(offset * secondLength, scales);
 }
 
 /** The local matrices of the bones that lie between two bones of a limb. */

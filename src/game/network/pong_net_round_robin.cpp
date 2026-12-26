@@ -755,7 +755,7 @@ void PongNetRoundRobinCoordinator::WriteRelativeScores() {
             rage_DebugLog("[Skipped Quitter!] Relative score for %s (peerIndex=%d) is %d",
                           player != nullptr ? player->m_name : "", i, score);
         } else {
-            WriteRelativeScore(writers[i], gamer, score, i);
+            WriteRelativeScore(writers[i], gamer, score, i, i);
         }
     }
 
@@ -782,7 +782,8 @@ void PongNetRoundRobinCoordinator::WriteRelativeScoreOf(int player) {
         return;
     }
     rage::rlStatsWriter writer;
-    WriteRelativeScore(writer, gamer, m_pData->m_playerCount - m_pData->FindPlayer(player)->m_rank - 1, player);
+    WriteRelativeScore(writer, gamer, m_pData->m_playerCount - m_pData->FindPlayer(player)->m_rank - 1, player,
+                       player);
     rage_DebugLog("Begin writing relative score...");
     do {
         writer.Update();

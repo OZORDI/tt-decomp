@@ -19,6 +19,7 @@
 #include <set>
 #include <string>
 
+#include "game/data/gd_level_data.hpp"
 #include "platform/host_address.h"
 #include "platform/host_files.h"
 #include "platform/host_log.h"
@@ -217,8 +218,27 @@ bool hostResource_Reload(fiStream* stream, const pgResourceHeader& header) {
     return true;
 }
 
+/**
+ * Five levels, un_austria for example, have no bystanders and no file for them. The original asks for it all the same and goes on
+ * without (0x8237E9F0). In the list of levels "HasAmbientTuning" is off for them.
+ */
+static bool HasNoBystanders(const char* name) {
+    constexpr char kFolder[] = "resource/ambients/";
+    const char* const pFolder = std::strstr(name, kFolder);
+    if (pFolder == nullptr || g_pLevelDataManager == nullptr) {
+        return false;
+    }
+    for (int32_t i = 0; i < g_pLevelDataManager->m_levelCount; ++i) {
+        const gdLevelData& level = *g_pLevelDataManager->GetLevel(i);
+        if (std::strcmp(level.m_pLevelName, pFolder + sizeof(kFolder) - 1) == 0) {
+            return !level.m_bHasAmbientTuning;
+        }
+    }
+    return false;
+}
+
 void hostResource_ReportMissing(const char* name) {
-    if (!hostFiles_HasArchives()) {
+    if (!hostFiles_HasArchives() || HasNoBystanders(name)) {
         return;    // the stand-in files do not have everything
     }
     std::fprintf(stderr, "[host] the resource file %s is missing: it has not been converted, or its kind is not known yet. Run in the "

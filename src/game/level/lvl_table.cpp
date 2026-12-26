@@ -24,6 +24,7 @@
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_update_object.hpp"
 #include "physics/ph_world.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/math/refined_estimate.hpp"
@@ -280,7 +281,8 @@ void lvlTable::Update() {
     constexpr float kMaxBallSpeed = 8.0f;               // @ 0x8202C518
 
     const float timeStep =
-        IsReplayPlaying() ? gdReplayMgr_GetPlaybackSpeed(&Replay()) / Shell().m_fRefreshRate : g_timeManager.m_frameTime;
+        IsReplayPlaying() ? hostFrameTime_PerPicture(gdReplayMgr_GetPlaybackSpeed(&Replay()) / Shell().m_fRefreshRate)
+                          : g_timeManager.m_frameTime;
     m_timeSinceHit += timeStep;
     if (!Shell().m_bPaused && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         UpdateStrength(timeStep);
@@ -325,7 +327,8 @@ void lvlTable::UpdateStrength(float timeStep) {
         const float rate = net.m_netDampening + m_strength;
         m_strength -= rate * rate * timeStep;
     }
-    if (replay.m_state == gdReplayMgr::kRecording && m_strength != net.m_netInitialImpact) {
+    if (replay.m_state == gdReplayMgr::kRecording && m_strength != net.m_netInitialImpact &&
+        hostFrameTime_GetStepCount() != 0) {
         replayNetSample sample;
         sample.m_strength = m_strength;
         sample.m_timeSinceHit = m_timeSinceHit;
@@ -380,7 +383,7 @@ void lvlTable::SetShaderVars(float timeStep) {
     grmShaderGroup& shaders = *phGuestPtr<rmcDrawable>(phGuestPtr<phDemoObject>(m_pObject)->m_pDrawable)->m_pShaders;
     shaders.SetVar(m_netPenetrationVar, m_penetration);
     shaders.SetVar(m_netCenterPointVar, ToConstant(center));
-    shaders.SetVar(m_netImpactVecVar, ToConstant(m_hitVelocity * timeStep));
+    shaders.SetVar(m_netImpactVecVar, ToConstant(m_hitVelocity * hostFrameTime_PerConsolePicture(timeStep)));
     shaders.SetVar(m_netImpactPointVar, ToConstant(hit));
     shaders.SetVar(m_netUpperLeftVar, ToConstant(upper));
     shaders.SetVar(m_netLowerRightVar, ToConstant(lower));
@@ -501,9 +504,9 @@ void lvlTable::SlowBallBehindTable(const pongBallInstance& ball) {
         position.y <= Table().m_surfaceY + GetRadius(ball)) {
         return;
     }
-    velocity.x *= 0.9f;
-    velocity.z *= 0.8f;
-    velocity.y *= velocity.y - 0.1f >= 0.0f ? 0.5f : 1.0f;
+    velocity.x *= hostFrameTime_Keep(0.9f);
+    velocity.z *= hostFrameTime_Keep(0.8f);
+    velocity.y *= hostFrameTime_Keep(velocity.y - 0.1f >= 0.0f ? 0.5f : 1.0f);
     collider->SetVelocity(&velocity);
 }
 

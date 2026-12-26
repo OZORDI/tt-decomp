@@ -16,6 +16,7 @@ int rage_stricmp(const char* first, const char* second);    // '=' ends a name, 
 }
 
 sysParam* sysParam::s_first = nullptr;    // @ 0x825EBCF4
+char sysParam::s_noValue[1];              // @ 0x8271A38C
 
 namespace {
 
@@ -67,7 +68,7 @@ void sysParam::Parse(int argumentCount, const char** arguments) {
             } else if (i + 1 < argumentCount && !IsOption(arguments[i + 1])) {
                 param->m_value = arguments[i + 1];
             } else {
-                param->m_value = "";                // @ 0x8271A38C
+                param->m_value = s_noValue;
             }
             isKnown = true;
         }

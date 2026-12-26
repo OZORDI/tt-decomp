@@ -8,6 +8,7 @@
 
 #include "pong_player_internal.hpp"
 
+#include "platform/host_frame_time.hpp"
 #include "player_char_data.hpp"
 #include "anim/pcr_serve_blender.hpp"
 #include "game/ball/pong_ball_internal.hpp"
@@ -127,7 +128,7 @@ void pongServeMeter::Stop() {
         return;
     const float value = GetValue();
     m_stoppedValue = value;
-    const float step = m_speed / m_riseTime * g_timeManager.m_realFrameTime * kFullValue;
+    const float step = m_speed / m_riseTime * hostFrameTime_PerConsolePicture(g_timeManager.m_realFrameTime) * kFullValue;
     const float tolerance = static_cast<float>(Clamp(step, 0.0, 10.0));
     if (value > kFullValue - tolerance && m_isRising)
         m_stoppedValue = kFullValue;

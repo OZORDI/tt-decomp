@@ -90,10 +90,16 @@ struct replayJudgeSample {
     const void* m_pClip = nullptr;  // +0x04
     float       m_clipTime = 0.0f;  // +0x08
 };
+using replayJudgeRing = pongRing<replayJudgeSample, 900>;
+#if !TT_PLATFORM_XBOX360
+/** As replayNetRing_FindNeighborIndices, which the original uses for both. */
+bool replayJudgeRing_FindNeighborIndices(replayJudgeRing* ring, float time, int32_t* outFirst, int32_t* outSecond,
+                                         float* outT);
+#endif
 struct replayJudgeTrack {
     replayJudgeSample* Sample(float time);      // @ 0x821CF008
 
-    pongRing<replayJudgeSample, 900> m_ring;    // +0x0000
+    replayJudgeRing   m_ring;    // +0x0000
     replayJudgeSample                m_sample;  // +0x2A3C
 };
 
