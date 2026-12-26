@@ -4,6 +4,8 @@
  */
 #include "aud_control.hpp"
 
+#include "rage/math/refined_estimate.hpp"
+
 #include <cmath>
 #include <cstring>
 
@@ -25,14 +27,9 @@ static audVector operator-(const audVector& a, const audVector& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-static float Dot(const audVector& a, const audVector& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-// The original refines an estimate of the inverse square root, so its result differs in the last bits.
 static float GetDistance(const audVector& a, const audVector& b) {
     const audVector offset = a - b;
-    return std::sqrt(Dot(offset, offset));
+    return RefinedLength(DotProduct3(offset, offset));
 }
 
 static bool IsEqual(const audVector& a, const audVector& b) {
@@ -161,8 +158,9 @@ void audControl3d::ApplyChanges(uint32_t changes) {
         } else {
             const audMatrix& matrix = g_audListeners[m_listener < g_audNumListeners ? m_listener : 0].m_matrix;
             const audVector offset = m_position - matrix.m_position;
-            m_pVoice->SetRelativePosition(Dot(matrix.m_aAxes[0], offset), Dot(matrix.m_aAxes[1], offset),
-                                          Dot(matrix.m_aAxes[2], offset));
+            m_pVoice->SetRelativePosition(DotProduct3(matrix.m_aAxes[0], offset),
+                                          DotProduct3(matrix.m_aAxes[1], offset),
+                                          DotProduct3(matrix.m_aAxes[2], offset));
         }
     }
     if (changes & kAudChangeDistances) {
@@ -196,10 +194,10 @@ void audControl3d::UpdateSpatial() {
 
     m_listener = 0;
     audVector offset = m_position - g_audListeners[0].m_position;
-    float nearest = Dot(offset, offset);
+    float nearest = DotProduct3(offset, offset);
     for (int32_t i = 1; i < g_audNumListeners; ++i) {
         offset = m_position - g_audListeners[i].m_position;
-        const float distanceSquared = Dot(offset, offset);
+        const float distanceSquared = DotProduct3(offset, offset);
         if (distanceSquared < nearest) {
             nearest = distanceSquared;
             m_listener = i;
@@ -250,15 +248,15 @@ void audControl3d::ComputeSpatial(const audListener& listener, const audVector& 
         const audVector offset = position - listener.m_matrix.m_position;
         const audVector direction = {offset.x * scale, offset.y * scale, offset.z * scale};
         const audVector& right = listener.m_matrix.m_aAxes[0];
-        pan = Dot(direction, right);
-        if (right.x * direction.z - direction.x * right.z > 0.0f) {
+        pan = DotProduct3(direction, right);
+        if (right.x * direction.z - RoundedProduct(direction.x, right.z) > 0.0f) {
             pan = 2.0f - pan;  // behind the listener
         }
     }
 
     if (!g_audHandlesDoppler && m_dopplerScale > 0.0f && !listener.m_isDopplerDisabled) {
         const float previousDistance = GetDistance(listener.m_previousPosition, m_previousPosition);
-        const float speed = (distance - previousDistance) * (m_dopplerScale * g_cm_frameRate);
+        const float speed = RoundedProduct(distance - previousDistance, m_dopplerScale * g_cm_frameRate);
         float pitch = kSpeedOfSound / (speed + kSpeedOfSound);
         pitch = pitch >= 0.125f ? pitch : 0.125f;
         pitch = pitch >= 4.0f ? 4.0f : pitch;
