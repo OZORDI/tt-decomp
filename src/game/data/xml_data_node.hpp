@@ -152,7 +152,7 @@ public:
     class Type {
     public:
         constexpr Type() = default;
-        virtual ~Type() {}                                              // [0] @ 0x820DDA20, shared by all types
+        virtual ~Type() = default;                                      // [0] @ 0x820DDA20, shared by all types
         virtual bool Load(void* field, const char* text) const = 0;     // [1] false when the text is not valid
         virtual void Save(char* text, const void* field) const = 0;     // [2]
     };
