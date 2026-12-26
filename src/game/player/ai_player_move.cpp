@@ -148,7 +148,8 @@ void aiPlayer::UpdateWander() {
  * aiPlayer::UpdateReadyPosition @ 0x821A41A0 | size: 0x3E0
  *
  * After its own shot the computer walks once to where it waits for the next one:
- * the rest position, further back after hard shots, or aside.
+ * the rest position, further back after hard shots, or aside. If it is not aware
+ * enough and still inside its safe zone, it does not move.
  */
 void aiPlayer::UpdateReadyPosition() {
     const vec3 rest = RestPosition(m_pPlayer);
@@ -193,7 +194,7 @@ void aiPlayer::UpdateReadyPosition() {
             m_readyPosition.z -= m_extraDepth;
         m_readyPosition.x += m_sideOffset;
     } else {
-        m_readyPosition = rest;
+        m_readyPosition = position;     // stays where it is
     }
 
     // A better computer walks at most 0.2 back or forth when nothing asks for more.
