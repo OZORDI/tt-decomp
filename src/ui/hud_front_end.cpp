@@ -29,6 +29,7 @@
 #include "graphics/grc_tiling.hpp"
 #include "hud_internal.hpp"
 #include "movies.hpp"
+#include "platform/host_controls_page.hpp"
 #include "platform/host_graphics_page.hpp"
 #include "rage/io_pad.hpp"
 #include "rage/rage_string.h"
@@ -530,6 +531,7 @@ void hudFrontEnd::ReadAudioOptions() {
 void hudFrontEnd::UpdateOptions() {
     const int32_t controller = g_pInputDataMgr->m_activeIndex;
     swfCONTEXT* const movie = GetFlashContext();
+    hostControlsPage_UpdateFrontEnd(*movie, m_page, g_pOptionsData->m_values.m_language);
     if (hostGraphicsPage_Update(*movie, m_page, g_pOptionsData->m_values.m_language)) {
         return;
     }

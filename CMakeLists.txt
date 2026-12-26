@@ -865,6 +865,8 @@ if(APPLE)
     endif()
     list(APPEND SOURCES
         src/platform/apple/block_pictures.cpp
+        src/platform/apple/controls_page.cpp
+        src/platform/apple/flick_detector.cpp
         src/platform/apple/graphics_page.cpp
         src/platform/apple/graphics_settings.mm
         src/platform/apple/host_assets.cpp
@@ -883,6 +885,7 @@ if(APPLE)
         src/platform/apple/host_input.mm
         src/platform/apple/host_movies.mm
         src/platform/apple/host_player.mm
+        src/platform/apple/motion_controls.cpp
     )
     set_source_files_properties(
         ${TT_WINDOW}

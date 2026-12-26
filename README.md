@@ -107,6 +107,7 @@ A connected controller works as on the console. The keyboard stands in for one:
 - The mouse is not used.
 - Pressing the left stick, which the game also uses for the serve, has no key yet.
 - The keys follow the controller layout that is chosen in the options; the table shows the first one.
+- Options, Game Options, "Motion Controls" (macOS and iOS): flick a controller with motion sensors up for topspin, down for backspin, left and right for sidespin, as with the right stick. See [docs/apple/MOTION_CONTROLS.md](docs/apple/MOTION_CONTROLS.md).
 - On iPhone and iPad a controller is drawn on the screen as long as no real one is connected.
 
 ## How the Work Is Done

@@ -21,12 +21,11 @@
 #endif
 
 #include "platform/apple/graphics_settings.hpp"
-#include "rage/swf.hpp"
-#include "rage/swf_internal.hpp"
+#include "platform/apple/movie_lists.hpp"
 #include "ui/front_end_state.hpp"
 
+using namespace movieLists;
 using rage::swfCONTEXT;
-using rage::swfSCRIPTARRAY;
 using rage::swfVALUE;
 
 namespace {
@@ -34,10 +33,6 @@ namespace {
 constexpr int kMainMenu = 2;       // indices in the lists of the menus
 constexpr int kOptionsMenu = 6;
 constexpr int kAudioMenu = 9;
-constexpr int kValueColumn = 2;
-
-enum Language { kEnglish, kSpanish, kFrench, kGerman, kItalian, kLanguageCount };
-typedef const char* Text[kLanguageCount];
 
 struct Page {
     Text              m_title;
@@ -73,8 +68,6 @@ const Text kNames[graphics::kSettingCount] = {
     {"RADIAL BLUR", "DESENFOQUE RADIAL", "FLOU RADIAL", "RADIALE UNSCHÄRFE", "SFOCATURA RADIALE"},
 };
 
-const Text kOff = {"OFF", "NO", "NON", "AUS", "NO"};
-const Text kOn = {"ON", "SÍ", "OUI", "EIN", "SÌ"};
 const Text kOriginal = {"ORIGINAL", "ORIGINAL", "ORIGINAL", "ORIGINAL", "ORIGINALE"};
 const Text kModern = {"MODERN", "MODERNO", "MODERNE", "MODERN", "MODERNO"};
 const Text kAuto = {"AUTO", "AUTO", "AUTO", "AUTO", "AUTO"};
@@ -131,36 +124,6 @@ int                            s_chosenPage = kNoPage;    // by the line in the 
 int                            s_openPage = kNoPage;
 std::vector<graphics::Setting> s_lines[kPageCount];
 
-swfVALUE GetElement(const swfVALUE& array, int index) {
-    swfVALUE value;
-    if (rage::swfBASE* const pArray = array.ToObject()) {
-        pArray->GetMember(swfVALUE(index), value);
-    }
-    return value;
-}
-
-int GetLength(const swfVALUE& array) {
-    swfVALUE length(0);
-    if (rage::swfBASE* const pArray = array.ToObject()) {
-        pArray->GetMember(swfVALUE("length"), length);
-    }
-    return length.ToInt();
-}
-
-swfVALUE GetVariable(swfCONTEXT& movie, const char* pName) {
-    const swfVALUE* const pVariable = movie.FindVariable(pName);
-    return pVariable != nullptr ? *pVariable : swfVALUE();
-}
-
-/** The memory of the movie has to be bound. */
-swfVALUE MakeArray(std::vector<swfVALUE>& elements) {
-    swfSCRIPTARRAY* const pArray = new swfSCRIPTARRAY;
-    if (pArray != nullptr) {
-        swfSCRIPTARRAY::Construct(pArray, static_cast<int>(elements.size()), elements.data(), nullptr);
-    }
-    return swfVALUE(static_cast<rage::swfBASE*>(pArray));
-}
-
 bool IsShown(graphics::Setting setting) {
 #if TT_PLATFORM_IOS
     if (setting == graphics::kVSync) {
@@ -173,10 +136,7 @@ bool IsShown(graphics::Setting setting) {
 
 /** The list with one more line at its end. The memory of the movie has to be bound. */
 swfVALUE AddLine(const swfVALUE& list, const char* pText, const swfVALUE& state) {
-    std::vector<swfVALUE> lines;
-    for (int i = 0; i < GetLength(list); ++i) {
-        lines.push_back(GetElement(list, i));
-    }
+    std::vector<swfVALUE> lines = GetElements(list);
     std::vector<swfVALUE> line = {swfVALUE(pText), state, swfVALUE(-1)};
     lines.push_back(MakeArray(line));
     return MakeArray(lines);
@@ -288,7 +248,7 @@ void ExchangeAudioOptions(swfCONTEXT& movie, int number) {
 }  // namespace
 
 bool hostGraphicsPage_Update(swfCONTEXT& movie, int page, int language) {
-    const int text = language >= 0 && language < kLanguageCount ? language : static_cast<int>(kEnglish);
+    const int text = GetTextLanguage(language);
     UpdateExit(movie, text);
     if (page == FE_OPTIONS) {
         for (int i = 0; i < kPageCount; ++i) {

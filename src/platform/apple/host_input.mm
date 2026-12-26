@@ -15,9 +15,12 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <mutex>
 
 #include "../button_script.hpp"
+#include "platform/apple/flick_detector.hpp"
+#include "platform/apple/motion_controls.hpp"
 #include "platform/apple/touch_controls.hpp"
 #include "platform/host_input.h"
 #include "platform/host_renderer.hpp"
@@ -36,6 +39,13 @@ struct Pad {
     bool          m_isLost = false;    // it had a controller
     double        m_startTime = 0.0;   // of the controller, in seconds
     Motor         m_motors[2];    // left with the low frequency, right with the high one
+
+    motion::FlickDetector m_flicks;
+    bool                  m_isMotionRead = false;
+    double                m_motionTime = 0.0;      // of the last reading, in seconds
+    double                m_motionStartTime = 0.0;
+    bool                  m_isMotionSeen = false;  // one that is not 0
+    bool                  m_isMotionMissed = false;    // the log says so
 };
 
 std::mutex& s_mutex = *new std::mutex;    // never destroyed, other threads can outlive the static objects
@@ -63,6 +73,7 @@ void GiveController(int player, GCController* controller, double time) {
     pad.m_controller = controller;
     pad.m_isLost = false;
     pad.m_startTime = time;
+    pad.m_isMotionRead = pad.m_isMotionSeen = pad.m_isMotionMissed = false;
     controller.playerIndex = static_cast<GCControllerPlayerIndex>(player);
     std::fprintf(stderr, "[input] player %d has the controller %s\n", player + 1, controller.vendorName.UTF8String);
 }
@@ -148,6 +159,58 @@ void ReadController(GCExtendedGamepad* gamepad, XINPUT_GAMEPAD& pad) {
     pad.sThumbLY = ToAxis(gamepad.leftThumbstick.yAxis.value);
     pad.sThumbRX = ToAxis(gamepad.rightThumbstick.xAxis.value);
     pad.sThumbRY = ToAxis(gamepad.rightThumbstick.yAxis.value);
+}
+
+/** Apple advises to switch the sensors on only while they are needed. Some controllers do that by themselves. */
+void SwitchMotion(Pad& pad, bool isOn) {
+    GCMotion* const sensors = pad.m_controller.motion;
+    if (sensors != nil && sensors.sensorsRequireManualActivation && sensors.sensorsActive != isOn) {
+        sensors.sensorsActive = isOn;
+    }
+    if (pad.m_isMotionRead != isOn) {
+        pad.m_isMotionRead = isOn;
+        pad.m_flicks.Reset();
+        pad.m_motionTime = pad.m_motionStartTime = NSProcessInfo.processInfo.systemUptime;
+    }
+}
+
+/** Not every controller has sensors, and drivers that imitate one can leave their numbers at 0. */
+void WatchMotion(Pad& pad, const motion::Sample& sample, double time) {
+    constexpr double kLongestSilence = 3.0;    // seconds
+    const float* const numbers = sample.m_acceleration;
+    pad.m_isMotionSeen = pad.m_isMotionSeen || numbers[0] != 0.0f || numbers[1] != 0.0f || numbers[2] != 0.0f;
+    if (!pad.m_isMotionSeen && !pad.m_isMotionMissed && time - pad.m_motionStartTime > kLongestSilence) {
+        pad.m_isMotionMissed = true;
+        std::fprintf(stderr, "[input] Motion Controls: the controller %s sends no movement\n",
+                     pad.m_controller.vendorName.UTF8String);
+    }
+}
+
+/** A flick of the controller moves the right stick, as long as the thumb does not. */
+void ReadMotion(Pad& pad, XINPUT_GAMEPAD& state) {
+    const bool isWanted = motion::IsWanted();
+    SwitchMotion(pad, isWanted);
+    if (!isWanted) {
+        return;
+    }
+    const double time = NSProcessInfo.processInfo.systemUptime;
+    motion::Sample sample = {};
+    if (GCMotion* const sensors = pad.m_controller.motion) {
+        const GCAcceleration acceleration = sensors.acceleration;    // with gravity; not every controller tells them apart
+        const GCRotationRate rotation = sensors.rotationRate;
+        sample = {{static_cast<float>(acceleration.x), static_cast<float>(acceleration.y), static_cast<float>(acceleration.z)},
+                  {static_cast<float>(rotation.x), static_cast<float>(rotation.y), static_cast<float>(rotation.z)}};
+    }
+    WatchMotion(pad, sample, time);
+    const motion::Stick stick = pad.m_flicks.Update(sample, static_cast<float>(time - pad.m_motionTime));
+    pad.m_motionTime = time;
+
+    constexpr int kStickAtRest = 32767 / 4;
+    if (std::abs(state.sThumbRX) < kStickAtRest && std::abs(state.sThumbRY) < kStickAtRest &&
+        (stick.m_x != 0 || stick.m_y != 0)) {
+        state.sThumbRX = ToAxis(static_cast<float>(stick.m_x));
+        state.sThumbRY = ToAxis(static_cast<float>(stick.m_y));
+    }
 }
 
 /**
@@ -273,10 +336,11 @@ bool hostInput_GetPad(uint32_t user, XINPUT_GAMEPAD* pPad) {
     std::lock_guard<std::mutex> lock(s_mutex);
     @autoreleasepool {
         UpdatePads();
-        const Pad& pad = s_pads[user];
+        Pad& pad = s_pads[user];
         bool isConnected = false;
         if (pad.m_controller != nil) {
             ReadController(pad.m_controller.extendedGamepad, *pPad);
+            ReadMotion(pad, *pPad);
             isConnected = true;
         } else if (user == 0 || pad.m_isLost) {
             GCKeyboardInput* const keyboard = GCKeyboard.coalescedKeyboard.keyboardInput;

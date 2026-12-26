@@ -23,12 +23,14 @@ struct Press {
     uint32_t m_period;    // 0: once
     uint16_t m_buttons;
     int16_t  m_leftX, m_leftY;
+    int16_t  m_rightX, m_rightY;
 };
 
 constexpr struct {
     const char* m_pName;
     uint16_t    m_buttons;
     int16_t     m_leftX, m_leftY;
+    int16_t     m_rightX = 0, m_rightY = 0;
 } kButtons[] = {
     {"up", XINPUT_GAMEPAD_DPAD_UP, 0, 0},
     {"down", XINPUT_GAMEPAD_DPAD_DOWN, 0, 0},
@@ -46,6 +48,10 @@ constexpr struct {
     {"stickdown", 0, 0, -32767},
     {"stickleft", 0, -32767, 0},
     {"stickright", 0, 32767, 0},
+    {"spinup", 0, 0, 0, 0, 32767},
+    {"spindown", 0, 0, 0, 0, -32767},
+    {"spinleft", 0, 0, 0, -32767, 0},
+    {"spinright", 0, 0, 0, 32767, 0},
 };
 
 std::vector<Press> ReadScript(const char* pText) {
@@ -61,7 +67,8 @@ std::vector<Press> ReadScript(const char* pText) {
             std::fprintf(stderr, "[input] TT_BUTTONS: '%s' is not understood\n", entry.c_str());
             continue;
         }
-        presses.push_back({first, length, period, button->m_buttons, button->m_leftX, button->m_leftY});
+        presses.push_back({first, length, period, button->m_buttons, button->m_leftX, button->m_leftY,
+                           button->m_rightX, button->m_rightY});
     }
     return presses;
 }
@@ -86,6 +93,8 @@ bool buttonScript_Read(uint32_t picture, XINPUT_GAMEPAD& pad) {
             pad.wButtons |= press.m_buttons;
             pad.sThumbLX = press.m_leftX != 0 ? press.m_leftX : pad.sThumbLX;
             pad.sThumbLY = press.m_leftY != 0 ? press.m_leftY : pad.sThumbLY;
+            pad.sThumbRX = press.m_rightX != 0 ? press.m_rightX : pad.sThumbRX;
+            pad.sThumbRY = press.m_rightY != 0 ? press.m_rightY : pad.sThumbRY;
         }
     }
     return true;
