@@ -136,6 +136,11 @@ void phSurface::Save(fiBaseTokenizer& tokenizer) const {
 
 // ── phMaterialMgr ────────────────────────────────────────────────────────────────────────────────
 
+/** phMaterialMgr::GetInstance @ 0x82228C58 | size: 0xC */
+phMaterialMgr* phMaterialMgr::GetInstance() {
+    return g_pMaterialMgr;
+}
+
 /** phMaterialMgr::~phMaterialMgr @ 0x82228BE8 | size: 0x70 */
 phMaterialMgr::~phMaterialMgr() {
     rage_free(m_pFolder);

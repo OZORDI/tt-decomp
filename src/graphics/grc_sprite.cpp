@@ -115,8 +115,12 @@ void grcSprite_Draw(int frame, float angle, float x, float y, float z, float hal
         pRight = &axes.m_right;
         pUp    = &axes.m_up;
     }
-    const float rightX = pRight->x * halfWidth, rightY = pRight->y * halfWidth, rightZ = pRight->z * halfWidth;
-    const float upX = pUp->x * halfHeight, upY = pUp->y * halfHeight, upZ = pUp->z * halfHeight;
+    const float rightX = rage::RoundedProduct(pRight->x, halfWidth);
+    const float rightY = rage::RoundedProduct(pRight->y, halfWidth);
+    const float rightZ = rage::RoundedProduct(pRight->z, halfWidth);
+    const float upX = rage::RoundedProduct(pUp->x, halfHeight);
+    const float upY = rage::RoundedProduct(pUp->y, halfHeight);
+    const float upZ = rage::RoundedProduct(pUp->z, halfHeight);
     grcVertex(x - rightX - upX, y - rightY - upY, z - rightZ - upZ, 0.0f, 0.0f, 0.0f, color, part.m_left, part.m_top);
     grcVertex(rightX + x - upX, rightY + y - upY, rightZ + z - upZ, 0.0f, 0.0f, 0.0f, color, part.m_right, part.m_top);
     grcVertex(upX + rightX + x, upY + rightY + y, upZ + rightZ + z, 0.0f, 0.0f, 0.0f, color, part.m_right, part.m_bottom);

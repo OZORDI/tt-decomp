@@ -48,7 +48,7 @@ public:
 
     void MarkChanged(uint32_t changes);                                         // @ 0x82162758
     void SetPaused(bool isPaused);                                              // @ 0x82162B48
-    void Release();                                                             // inlined in the original
+    int32_t Release();                                                          // @ 0x82162708
 
     uint32_t         m_reservedAtStart = 0;      // +0x08  purpose unknown
     float            m_currentVolume = 1.0f;     // +0x0C  GetMasterVolume at the last change

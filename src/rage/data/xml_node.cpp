@@ -77,8 +77,8 @@ const char* xmlNode::FindPropertyValue(const char* name) const {
     return nullptr;
 }
 
-/** xmlNode::GetName @ 0x821AA2B0 | size: 0x14 */
-const char* xmlNode::GetName() const {
+/** xmlNodeString::GetName @ 0x821AA2B0 | size: 0x14, also in the table of xmlNodeStruct */
+const char* xmlNodeString::GetName() const {
     return GetPropertyName(0);
 }
 

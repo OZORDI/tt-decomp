@@ -9,7 +9,7 @@
 #include "gd_asset_data.hpp"
 
 /** How the net of a table moves; m_pAssetName is the name of the table.  [vtable @ 0x820424CC], 0x90 bytes */
-struct gdNetData : public gdAssetData {
+struct alignas(16) gdNetData : public gdAssetData {
     uint8_t m_paddingBeforeNetConstraints[4];          // +0x1C
     float m_netConstraints[4] = {0.0f, 0.001f, 0.0f, 0.01f};   // +0x20  "NetConstraints": low X, low Y, high X, high Y
     vec3 m_netUpperLeft;                               // +0x30  "NetUpperLeft"

@@ -53,12 +53,6 @@ int32_t xaudLock(uint32_t request) {
     }
 }
 
-/** Part of an XAudio frame buffer; the block description starts at +0xC */
-struct xaudFrameBuffer {
-    uint32_t       m_reservedAtStart[3];
-    audEffectBlock m_block;
-};
-
 /** xaudGetEffectBlock @ 0x82465DA8 | size: 0x34 */
 int32_t xaudGetEffectBlock(const void* frameBuffer, audEffectBlock* block) {
     *block = static_cast<const xaudFrameBuffer*>(frameBuffer)->m_block;

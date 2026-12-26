@@ -25,6 +25,7 @@ struct gdAssetData : public rage::xmlNodeStruct {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82212580
     void AddValues() override;                 // [21] @ 0x822125D8
     const char* GetTypeName() const override;       // [22] @ 0x822125C8
+    virtual void OnReservedAfterGetTypeName() {}    // [23] no caller found, purpose unknown
 };
 
 /** The assets of one root folder.  [vtable @ 0x8204A788], 0x2C bytes */

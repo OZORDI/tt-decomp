@@ -39,6 +39,7 @@
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_bound.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "physics/ph_cloth_topology.hpp"
 #include "physics/ph_collider.hpp"
 #include "physics/ph_physics.hpp"
 #include "physics/ph_polytree.hpp"
@@ -107,6 +108,7 @@ struct ResourceClasses {
     rage::phVerletCloth* m_54;
     rage::phVerletEdge* m_55;
     rage::phClothPolygonMap* m_56;
+    rage::phClothTopology* m_58;
 
     rage::crAnimDofVector3* m_16;
     rage::crAnimDofQuaternion* m_17;

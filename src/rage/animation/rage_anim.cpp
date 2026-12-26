@@ -6,6 +6,7 @@
 #include "anim_dof.hpp"
 
 #include "anim_math.hpp"
+#include "physics/ph_bound_layout.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -172,9 +173,8 @@ void crAnimDofVector3::AddScaled(const crAnimDof* other, float scale) {
 
 /** crAnimDofVector3::ReplaceIfLarger @ 0x820C49D0 | size: 0x64 */
 void crAnimDofVector3::ReplaceIfLarger(const crAnimDof* other, float limit) {
-    const float lengthSquared =
-        m_value[0] * m_value[0] + m_value[1] * m_value[1] + m_value[2] * m_value[2];
-    if (lengthSquared > limit * limit) {
+    const phVec4 value = {m_value[0], m_value[1], m_value[2], m_value[3]};
+    if (phDot3(value, value) > limit * limit) {
         CopyLanes(m_value, other->GetVector());
     }
 }

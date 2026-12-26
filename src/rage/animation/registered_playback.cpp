@@ -176,18 +176,46 @@ void mfRegisteredPlayback::SampleClips(const std::vector<float>& weights, const 
     }
 }
 
+namespace {
+
+/** Finds the event number `index` of those with this id. Inline in the original. */
+bool FindEvent(const std::vector<mfRegistrationCurveData::Event>& events, int id, int index, float* begin, float* end) {
+    int found = 0;
+    for (const mfRegistrationCurveData::Event& event : events) {
+        if (event.m_id == id) {
+            if (found == index) {
+                *begin = event.m_begin;
+                *end = event.m_end;
+                return true;
+            }
+            ++found;
+        }
+    }
+    return false;
+}
+
+void SetEventDof(crAnimFrame* frame, uint16_t id, float value) {
+    if (crAnimDof* dof = AnimFrame_FindDof(frame, kEventDof, id)) {
+        dof->SetFloat(value);
+    }
+}
+
+}  // namespace
+
 /** mfRegisteredPlayback::UpdateEvents @ 0x8222BF90 | size: 0x198 */
 void mfRegisteredPlayback::UpdateEvents() {
     const int count = (*m_clips)[0]->GetBoneCount();
     for (uint16_t id = 0; id < count; ++id) {
-        crAnimDof* dof = AnimFrame_FindDof(m_frame, kEventDof, id);
-        if (dof == nullptr) {
+        crAnimFrame* const frame = m_frame;
+        if (AnimFrame_FindDof(frame, kEventDof, id) == nullptr) {
             continue;
         }
-        dof->SetFloat(0.0f);
-        for (const mfRegistrationCurveData::Event& event : m_curve->m_events) {
-            if (event.m_id == id && m_u >= event.m_begin && m_u <= event.m_end) {
-                dof->SetFloat(1.0f);
+        SetEventDof(frame, id, 0.0f);
+        float begin;
+        float end;
+        for (int i = 0; FindEvent(m_curve->m_events, id, i, &begin, &end); ++i) {
+            if (m_u >= begin && m_u <= end) {
+                SetEventDof(m_frame, id, 1.0f);
                 break;
             }
         }
@@ -245,8 +273,7 @@ void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
     for (int i = 0; i < blendWeights.GetCount(); ++i) {
         blendWeights[i] = weights[i];
     }
-    atArray<crAnimFrame*> blendFrames((uint16_t)m_clips->size());
-    blendFrames.Resize((uint16_t)m_clips->size());
+    atArray<crAnimFrame*> blendFrames(static_cast<uint32_t>(m_clips->size()), static_cast<uint32_t>(m_clips->size()));
     for (size_t i = 0; i < m_clips->size(); ++i) {
         blendFrames[i] = &(*m_clips)[i]->m_frame;
     }

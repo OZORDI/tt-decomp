@@ -9,6 +9,7 @@
 #include "rage/math/random.hpp"
 #include "rage/time_manager.hpp"
 #include "anim/pcr_swing.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cmath>
 
@@ -284,9 +285,9 @@ void aiSpin::Choose() {
         if (total == 0.0f)
             total = 1.0f;
         const float scale = 1.0f / total;
-        const float positiveY = scale * m_chancePositiveY;
-        const float negativeY = scale * m_chanceNegativeY;
-        const float negativeX = scale * m_chanceNegativeX;
+        const float positiveY = rage::RoundedProduct(scale, m_chancePositiveY);
+        const float negativeY = rage::RoundedProduct(scale, m_chanceNegativeY);
+        const float negativeX = rage::RoundedProduct(scale, m_chanceNegativeX);
         if (random <= positiveY)
             m_usePositiveY = 1;
         else if (random <= negativeY + positiveY)

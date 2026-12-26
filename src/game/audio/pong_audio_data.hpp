@@ -18,6 +18,7 @@
 #include "../network/pong_net.hpp"
 #include "../network/pong_net_round_robin.hpp"
 #include "../player/plyr_intensity_mgr.hpp"
+#include "../player/pong_player.hpp"
 #include "../random_order.hpp"
 #include "rage/audio/aud_control.hpp"
 #include "game/data/player_slots.hpp"
@@ -75,8 +76,10 @@ inline int32_t GetRegionalBias(const gdLevelData& level, int32_t player) {
     return level.GetRegionalBias(GetAudioCharacter(player)->m_pCreature->m_modelNames[0][0]);
 }
 
-inline const pongAudioPlayerView* GetAudioPlayer(int32_t player) {
-    return reinterpret_cast<const pongAudioPlayerView*>(plrPlayerMgr::GetPlayer(player));
+/** Where something is on the body of a player: a number of gdCrData from ATTACHMENT_HEAD on. Speech comes from the head. */
+inline const rage::audVector& GetAttachmentPosition(const pongPlayer* pPlayer, int32_t attachment) {
+    return reinterpret_cast<const rage::audVector&>(
+        pPlayer->m_attachmentMatrices[attachment - gdCrData::ATTACHMENT_HEAD].row[3]);
 }
 
 /** The player that the camera is behind, if the camera has sides. */

@@ -15,14 +15,6 @@ namespace rage {
 
 class snSession;
 
-/** What a search tells the game. */
-enum snFinderNotifyCode {
-    kSnFinderSyslinkRequest = 0,   // with snNotifySyslinkRequest: another console searches
-    kSnFinderFoundSyslink   = 1,   // with snNotifyFoundSyslink
-    kSnFinderFoundOnline    = 2,   // with snNotifyFoundOnline
-    kSnFinderFoundNothing   = 3,
-};
-
 /** The game decides whether to answer. vtable @ 0x82074100, destructor @ 0x823EE1F0 */
 struct snNotifySyslinkRequest final : snNotifyBase {
     snGamerData m_requestData;      // +0x04
@@ -42,7 +34,13 @@ struct snNotifyFoundOnline final : snNotifyBase {
 /** rage::snSessionFinder, vtable @ 0x82074124, size 0x10D28 */
 class snSessionFinder final : public hsmContext {
 public:
-    using NotifyCode = snFinderNotifyCode;
+    /** What a search tells the game. The names of the codes are ours. */
+    enum NotifyCode {
+        kSyslinkRequest = 0,   // with snNotifySyslinkRequest: another console searches
+        kFoundSyslink   = 1,   // with snNotifyFoundSyslink
+        kFoundOnline    = 2,   // with snNotifyFoundOnline
+        kFoundNothing   = 3,
+    };
     using Notifier = rlNotifier<snSessionFinder, snNotifyBase>;
 
     snSessionFinder();                               // @ 0x823EEB50

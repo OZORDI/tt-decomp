@@ -18,6 +18,7 @@
 #include "physics/ph_math.hpp"
 #include "physics/ph_spatial_math.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
 
@@ -228,8 +229,7 @@ bool dcamPolarCam::ProcessInput(float deltaTime) {
         // (0x82606750, 0x82619BF0), taken here to leave the direction zero.
         cmVec4 direction = m_matrix.m_aRows[2];
         direction.y = 0.0f;
-        const float lengthSquared = direction.x * direction.x + direction.z * direction.z;
-        const float scale = rage::RefinedInverseRoot(lengthSquared);
+        const float scale = rage::RefinedInverseRoot(rage::DotProduct3(direction, direction));
         const float amount = IsActive(kMoveCloser) ? -move : move;
         direction.x *= scale;
         direction.y *= scale;

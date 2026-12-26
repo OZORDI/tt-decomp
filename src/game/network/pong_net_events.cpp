@@ -115,12 +115,11 @@ void PostGameMessagef(int eventId, int targets, const char* format, ...) {
             break;
         }
         case 's': {
-            // The bytes after the end of the string, up to the next word, are not
-            // cleared; the original copies what follows the string.
+            // Whole words: up to three bytes that follow the string go with it.
             const char* text = va_arg(arguments, const char*);
-            const size_t length = std::strlen(text);
-            std::memcpy(word, text, length + 1);
-            word += (length + 4) / sizeof(uint32_t);
+            const size_t words = (std::strlen(text) + 4) / sizeof(uint32_t);
+            std::memcpy(word, text, words * sizeof(uint32_t));
+            word += words;
             break;
         }
         default:

@@ -96,7 +96,7 @@ private:
     bool FindGamer(const netGamerId& id);                                // inlined in the original
     /** Tells the game after the gamer has been removed. Inlined in the original. */
     void RemoveAndNotify();
-    void NotifyLeave(snNotifyCode code, snGamer* gamer) const;           // inlined in the original
+    void NotifyLeave(bool hasSucceeded, snGamer* gamer) const;           // inlined in the original
     void NotifyGamerRemoved(snGamer* gamer) const;                       // inlined in the original
 
     snHsmLocalLeavePending m_localLeavePending;                          // +0x030

@@ -8,6 +8,7 @@
 
 #include "cv_curve.hpp"
 
+#include "physics/ph_bound_layout.hpp"
 #include "rage/rage_allocator.h"
 #include "game/player/pong_player_internal.hpp"
 
@@ -132,7 +133,7 @@ void Vector2WM::AddScaled(const Vector2WM& vector, float scale) {
 }
 
 float Vector2WM::LengthSquared() const {
-    return m_x * m_x + m_y * m_y;
+    return m_y * m_y + m_x * m_x;
 }
 
 float Vector2WM::Length() const {
@@ -147,6 +148,10 @@ void Vector2WM::SetNormalized(const Vector2WM& vector) {
 void Vector2WM::SetUnit() {
     m_x = 1.0f;
     m_y = 0.0f;
+}
+
+static phVec4 ToVector(const Vector3WM& vector) {
+    return {vector.m_x, vector.m_y, vector.m_z, vector.m_w};
 }
 
 void Vector3WM::SetScaled(const Vector3WM& vector, float scale) {
@@ -164,16 +169,16 @@ void Vector3WM::AddScaled(const Vector3WM& vector, float scale) {
 }
 
 float Vector3WM::LengthSquared() const {
-    return m_x * m_x + m_y * m_y + m_z * m_z;
+    return phDot3(ToVector(*this), ToVector(*this));
 }
 
 float Vector3WM::Length() const {
-    return std::sqrt(LengthSquared());
+    return phLengthFromSquare(LengthSquared());
 }
 
 void Vector3WM::SetNormalized(const Vector3WM& vector) {
-    const float lengthSquared = vector.LengthSquared();
-    SetScaled(vector, lengthSquared == 0.0f ? 0.0f : 1.0f / std::sqrt(lengthSquared));
+    const phVec4 direction = phNormalize3(ToVector(vector));
+    *this = {direction.x, direction.y, direction.z, direction.w};
 }
 
 void Vector3WM::SetUnit() {

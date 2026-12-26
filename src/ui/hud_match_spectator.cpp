@@ -583,15 +583,15 @@ void hudHUD::UpdateSpectatorCount() {
 }
 
 /** hudHUD::OnSessionEvent @ 0x822F5198 | size: 0x258 */
-void hudHUD::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification) {
-    if (code != rage::kSnGamerAdded && code != rage::kSnGamerRemoved) {
+void hudHUD::OnSessionEvent(rage::snSession* session, rage::snSession::NotifyCode code, rage::snNotifyBase* notification) {
+    if (code != rage::snSession::kGamerAdded && code != rage::snSession::kGamerRemoved) {
         return;
     }
     if (session == GetSession(1)) {
         m_bSpectatorsChanged = true;
         return;
     }
-    if (code != rage::kSnGamerRemoved || session != GetSession(0)) {
+    if (code != rage::snSession::kGamerRemoved || session != GetSession(0)) {
         return;
     }
 
