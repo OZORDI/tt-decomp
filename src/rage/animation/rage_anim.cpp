@@ -18,7 +18,7 @@ namespace {
 // Weights closer than this to 0 and 1 count as such.
 constexpr float kMinWeight = 0.001f;    // @ 0x8202D168
 constexpr float kMaxWeight = 0.999f;    // @ 0x82079C48
-constexpr float kEpsilon = 1.0e-6f;     // @ 0x82079F30
+constexpr float kEpsilon = 0.001f * 0.001f;     // @ 0x82079F30, one bit more than 1.0e-6f
 
 void CopyLanes(float* out, const float* value) {
     std::memcpy(out, value, 4 * sizeof(float));
@@ -167,7 +167,7 @@ void crAnimDofVector3::AddScaled(const crAnimDof* other, float scale) {
     if (scale * scale > kEpsilon) {
         const float* const value = other->GetVector();
         for (int lane = 0; lane < 4; lane++) {
-            m_value[lane] += value[lane] * scale;
+            m_value[lane] += rage::RoundedProduct(value[lane], scale);
         }
     }
 }
