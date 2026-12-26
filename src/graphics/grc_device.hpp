@@ -9,6 +9,7 @@
 #include "game/camera/camera_viewport.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_effect.hpp"
+#include "graphics/grc_state.hpp"
 
 struct grcResolveFlags;
 
@@ -90,6 +91,13 @@ void grcDevice_SetNotWidescreen();
 // ── Frames ───────────────────────────────────────────────────────────────────────────────────────
 
 void grcDevice_BeginFrame();                           // @ 0x8214FC30
+/** The code of grcDevice_BeginFrame, for places where the original has it inline. */
+inline void grcDevice_BeginFrameInline() {
+    g_pVertexDeclaration = nullptr;
+    D3DDevice_SetRenderTarget(g_pD3DDevice, 0, g_pBackBufferSurface);
+    D3DDevice_SetDepthStencilSurface(g_pD3DDevice, g_pDepthBufferSurface);
+    grcState_Reset();
+}
 /** Shows the frame, and clears the back buffer if there are flags. @ 0x8214FC90 */
 void grcDevice_EndFrame(const grcResolveFlags* pClearFlags);
 /** Clears the colour, or depth and stencil. depth is not read: it is always 1. @ 0x8214F088 */
