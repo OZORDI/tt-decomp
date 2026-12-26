@@ -44,8 +44,7 @@ class cmSampleCamMotorPlant : public cmMotorPlant {
 public:
     enum : uint32_t { kAllSlots = 0xFFFF };
 
-    /** The position of the camera is also written to a value of the game, if one is given. */
-    explicit cmSampleCamMotorPlant(cmValue* pPosition);     // expanded inline in pongCMCamera::Init
+    cmSampleCamMotorPlant();                                // expanded inline in pongCMCamera::Init
     ~cmSampleCamMotorPlant() override;                      // [0] @ 0x82182D50
 
     void SetState(const cmConfigurationState& state) override;  // [1] @ 0x82182F70
@@ -57,7 +56,7 @@ public:
 
     cmSampleCamConfigurationState* GetState() const { return static_cast<cmSampleCamConfigurationState*>(m_pState); }
 
-    cmValue* m_pPosition;                                   // +0x10
+    cmValue* m_pPosition = nullptr;                         // +0x10  a value of the game that gets the position too
 
 private:
     void SetFocusToDefault();
