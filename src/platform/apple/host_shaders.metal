@@ -65,9 +65,19 @@ static float4 GetShown(float4 position, texture2d<float> picture, constant HostS
     return all(size == show.m_size) ? picture.read(uint2(place)) : picture.sample(linear, place / size);
 }
 
+/** Between two entries for the pixels of a picture with another size. */
+static float3 ApplyRamp(float3 color, constant HostGammaRamp& ramp) {
+    const float3 place = saturate(color) * 255.0;
+    const uint3 low = uint3(place);
+    const uint3 high = min(low + 1, 255u);
+    return mix(float3(ramp.m_entries[low.r].r, ramp.m_entries[low.g].g, ramp.m_entries[low.b].b),
+               float3(ramp.m_entries[high.r].r, ramp.m_entries[high.g].g, ramp.m_entries[high.b].b), place - float3(low));
+}
+
 fragment float4 hostShow(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]],
+                         constant HostGammaRamp& ramp [[buffer(1)]],
                          texture2d<float> picture [[texture(0)]]) {
-    return float4(GetShown(in.m_position, picture, show).rgb, 1.0);
+    return float4(ApplyRamp(GetShown(in.m_position, picture, show).rgb, ramp), 1.0);
 }
 
 /**
@@ -75,10 +85,11 @@ fragment float4 hostShow(Corner in [[stage_in]], constant HostShow& show [[buffe
  * from its scene, it is shown as it is.
  */
 fragment float4 hostShowGenerated(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]],
+                                  constant HostGammaRamp& ramp [[buffer(1)]],
                                   texture2d<float> picture [[texture(0)]], texture2d<float> scene [[texture(1)]],
                                   texture2d<float> generated [[texture(2)]]) {
     const float3 real = GetShown(in.m_position, picture, show).rgb;
     const float3 difference = abs(real - GetShown(in.m_position, scene, show).rgb);
     const float overlay = smoothstep(0.01, 0.06, max3(difference.r, difference.g, difference.b));
-    return float4(mix(GetShown(in.m_position, generated, show).rgb, real, overlay), 1.0);
+    return float4(ApplyRamp(mix(GetShown(in.m_position, generated, show).rgb, real, overlay), ramp), 1.0);
 }

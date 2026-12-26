@@ -23,7 +23,7 @@ constexpr int32_t kSuccess = 0;
 constexpr int32_t kNotImplemented = static_cast<int32_t>(0x80004001);    // E_NOTIMPL
 
 int32_t RefuseEffect() {
-    HOST_NOT_IMPLEMENTED("the reverb of the sound");
+    HOST_NOT_IMPLEMENTED("an effect of XAudio that the game registers and does not use");
     return kNotImplemented;
 }
 
@@ -35,8 +35,6 @@ int32_t xaudEffect0_GetSize(const audEffectFormat* /*format*/, uint32_t* /*size*
 int32_t xaudEffect0_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**) { return RefuseEffect(); }
 int32_t xaudEffect2_GetSize(const audEffectFormat* /*format*/, uint32_t* /*size*/) { return RefuseEffect(); }
 int32_t xaudEffect2_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**) { return RefuseEffect(); }
-int32_t xaudReverb_GetSize(const audEffectFormat* /*format*/, uint32_t* /*size*/) { return RefuseEffect(); }
-int32_t xaudReverb_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**) { return RefuseEffect(); }
 
 namespace rage {
 

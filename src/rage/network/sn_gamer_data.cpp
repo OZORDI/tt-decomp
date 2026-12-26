@@ -28,8 +28,13 @@ bool ReadNonce(datBitBuffer& buffer, uint64_t& nonce) {
     return isRead;
 }
 
-bool ReadSlotType(datBitBuffer& buffer, int32_t& slotType) {
-    int32_t value;
+/**
+ * If the buffer ends here, the slot type is the upper half of the nonce: the original reads both into the
+ * same place on the stack. Whoever receives a join request does not notice that it is too short. Inlined in
+ * the original.
+ */
+bool ReadSlotType(datBitBuffer& buffer, uint64_t nonce, int32_t& slotType) {
+    int32_t value = static_cast<int32_t>(nonce >> 32);
     const bool isRead = buffer.ReadS32(&value, kSlotTypeBits);
     slotType = value;
     return isRead;
@@ -89,7 +94,7 @@ bool AppendJoinInfo(datBitBuffer& buffer, const snJoinInfo& info) {
 bool snJoinInfo::Read(datBitBuffer& buffer) {
     return ReadGamerId(buffer, m_gamerId) && ReadNonce(buffer, m_nonce) &&
            buffer.ReadBytes(&m_address, sizeof(m_address)) == sizeof(m_address) &&
-           ReadSlotType(buffer, m_slotType);
+           ReadSlotType(buffer, m_nonce, m_slotType);
 }
 
 // ── snJoinReply ─────────────────────────────────────────────────────────────
