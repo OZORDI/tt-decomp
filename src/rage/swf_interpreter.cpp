@@ -373,10 +373,10 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
         case kActionAdd: {
             const swfVALUE right = Pop();
             const swfVALUE left = Pop();
-            if (left.IsInteger() && right.IsInteger()) {
-                Push(swfVALUE(right.ToInt() + left.ToInt()));
+            if (right.IsInteger() && left.IsInteger()) {
+                Push(swfVALUE(left.ToInt() + right.ToInt()));
             } else {
-                Push(swfVALUE(right.ToFloat() + left.ToFloat()));
+                Push(swfVALUE(left.ToFloat() + right.ToFloat()));
             }
             break;
         }
@@ -695,14 +695,14 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             break;
         }
         case kActionNewObject: {
-            const swfVALUE& name = Pop();
+            const char* const name = Pop().m_string;
             const int count = Pop().ToInt();
             swfVALUE arguments[kMaxArguments];
             PopArguments(count, arguments);
             swfSCRIPTOBJECT* const object =
-                strcmp(name.m_string, "Array") == 0 ? new swfSCRIPTARRAY : new swfSCRIPTOBJECT;
+                strcmp(name, "Array") == 0 ? new swfSCRIPTARRAY : new swfSCRIPTOBJECT;
             swfVALUE result;
-            object->CallMethod(name.m_string, count, arguments, result);
+            object->CallMethod(name, count, arguments, result);
             Push(swfVALUE(static_cast<swfBASE*>(object)));
             break;
         }
