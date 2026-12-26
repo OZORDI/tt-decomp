@@ -616,6 +616,34 @@ static float3 ToHeadroom(float3 light, float headroom) {
     return mix(single, kept, 0.6 * saturate(headroom - 1.0));
 }
 
+/**
+ * Chromatic aberration: a lens makes the picture of each colour a little larger or smaller, red the largest and blue the
+ * smallest. Here the way from red to blue. It grows with the third power of the distance from the middle, so the game
+ * itself stays sharp, and it is the same in the corners of every shape of the picture.
+ */
+static float2 GetFringe(float2 place, float2 extent, float strength) {
+    const float2 side = place - 0.5;
+    const float2 way = side * extent;
+    return side * strength * 4.0 * dot(way, way) / dot(extent, extent);
+}
+
+/**
+ * The colours between red and blue along the fringe, so an edge gets a soft spectrum and not three copies. Green is in the
+ * middle: what the eye takes for the place of a thing does not move. The three weights of a tap add up to 1.
+ */
+static float3 SampleFringe(texture2d<float> picture, sampler linear, float2 place, float2 fringe, float pixels) {
+    const int taps = clamp(int(ceil(pixels * 0.5)), 3, 12);
+    float3 sum = 0.0;
+    float3 weights = 0.0;
+    for (int i = 0; i < taps; ++i) {
+        const float t = (float(i) + 0.5) / float(taps);
+        const float3 weight = {saturate(1.0 - 2.0 * t), 1.0 - abs(2.0 * t - 1.0), saturate(2.0 * t - 1.0)};
+        sum += ToLight(picture.sample(linear, place + fringe * (t - 0.5)).rgb) * weight;
+        weights += weight;
+    }
+    return ToColor(sum / weights);
+}
+
 /** Everything that the lens and the film do to the finished court. */
 fragment float4 sceneFinish(Corner in [[stage_in]], constant SceneFinish& c [[buffer(0)]],
                             texture2d<float> picture [[texture(0)]], texture2d<float> bloom [[texture(1)]],
@@ -624,13 +652,27 @@ fragment float4 sceneFinish(Corner in [[stage_in]], constant SceneFinish& c [[bu
     const float2 place = in.m_place;
     float3 color = picture.read(uint2(in.m_position.xy)).rgb;
     const float noise = GetNoise(in.m_position.xy, c.m_noise);
+    const float2 extent = float2(picture.get_width(), picture.get_height());
+    const float2 fringe = GetFringe(place, extent, c.m_fringe);
+    const float fringePixels = length(fringe * extent);
+    constexpr float kLeastPixels = 0.25;    // less cannot be seen, and a tap between pixels would only blur
+    if (fringePixels > kLeastPixels && c.m_radialBlur <= 0.0) {
+        color = SampleFringe(picture, linear, place, fringe, fringePixels);
+    }
     if (c.m_radialBlur > 0.0) {
         constexpr int kTaps = 12;
         const float2 side = place - 0.5;
         const float2 way = side * c.m_radialBlur * smoothstep(0.02, 0.5, dot(side, side) * 2.0);
         float3 sum = 0.0;
         for (int i = 0; i < kTaps; ++i) {
-            sum += picture.sample(linear, place - way * (float(i) + noise) / float(kTaps)).rgb;
+            const float2 tap = place - way * (float(i) + noise) / float(kTaps);
+            float3 one = picture.sample(linear, tap).rgb;
+            if (fringePixels > kLeastPixels) {
+                // The blur makes the colours in between; these are the middles of red and blue in SampleFringe.
+                one.r = picture.sample(linear, tap - fringe / 3.0).r;
+                one.b = picture.sample(linear, tap + fringe / 3.0).b;
+            }
+            sum += one;
         }
         color = sum / float(kTaps);
     }

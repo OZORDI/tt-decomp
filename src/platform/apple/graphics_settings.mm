@@ -49,6 +49,7 @@ constexpr Description kDescriptions[kSettingCount] = {
     {"peak", kHdrPeakCount, kHdrPeakAuto},
     {"sepia", 2, 0},
     {"radialblur", 2, 0},
+    {"aberration", 2, 0},
 };
 
 std::atomic<int>  s_values[kSettingCount];

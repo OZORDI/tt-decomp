@@ -30,6 +30,7 @@ enum Setting {
     kHdrPeak,            // HdrPeak, only with native HDR
     kSepia,              // 0 or 1
     kRadialBlur,         // 0 or 1
+    kChromaticAberration,    // 0 or 1
     kSettingCount
 };
 

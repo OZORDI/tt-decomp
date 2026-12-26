@@ -24,13 +24,13 @@ Options, "Graphics Settings" and "Visual Settings". The two pages exist only on 
 |Eye adaptation|Off, On|Off|
 |HDR|Off, Auto HDR, Native HDR|Off; only on a screen that can show more than white|
 |HDR peak|Auto, 2x, 3x, 4x, 6x, 8x: the brightest light of Native HDR, times white|Auto: what the screen can show now, at most 8x|
-|Sepia, radial blur|Off, On|Off|
+|Sepia, radial blur, chromatic aberration|Off, On|Off|
 
 The multisampling of the game is never used on these systems.
 
 The brightness is in the options of the game, not on this page. The game turns it into a curve for the screen of the console; here the last shader puts the curve on the finished picture (`hostRenderer_SetGammaRamp`). The middle value is not neutral: the game brightens the picture with a gamma of 1.36 there. `TT_PICTURES` saves pictures without the curve.
 
-`TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are resolution, aspect, vsync, aa, upscaling, framegen, pcss, gtao, reflections, motionblur, dof, bloom, adaptation, hdr, peak, sepia and radialblur; the numbers count from 0 in the order of the tables. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
+`TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are resolution, aspect, vsync, aa, upscaling, framegen, pcss, gtao, reflections, motionblur, dof, bloom, adaptation, hdr, peak, sepia, radialblur and aberration; the numbers count from 0 in the order of the tables. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
 
 The same file adds the line "Quit Game" to the main menu on macOS. iOS has none, because a program does not end itself there.
 
@@ -99,7 +99,17 @@ These have no setting. For the finished court the depth is known, so what the ga
 |trail of a strong shot: bends the wrong place of the picture on a Mac|bends what is behind it, each colour a little differently|
 |blur behind menus: a quarter of the size|a smooth blur over several sizes|
 
-The colours, sepia, radial blur and eye adaptation are one last pass (`sceneFinish`). The old tone mapping of the game, which no level uses, is not revived; eye adaptation measures the picture and makes it at most 3 times as bright, so a dark court stays darker than the others.
+The colours, sepia, radial blur, chromatic aberration and eye adaptation are one last pass (`sceneFinish`). The old tone mapping of the game, which no level uses, is not revived; eye adaptation measures the picture and makes it at most 3 times as bright, so a dark court stays darker than the others.
+
+## Chromatic aberration
+
+As in a real lens, the pictures of the colours have slightly different sizes. `sceneFinish` does it after MetalFX and depth of field, so the anti-aliasing never sees the fringes, and before the film curve; texts and menus come later and stay clean.
+
+- The fringe grows with the third power of the distance from the middle: 0.8 % of the way from the middle to the corner there, about 9 pixels at 1080 lines, and less than one pixel in the inner third.
+- It is a spectrum of 3 to 12 taps, one for every two pixels, mixed as light. The weights are divided by their sum, so an even surface keeps its colour. The taps do not change from picture to picture, so nothing flickers.
+- Green stays in its place, red goes outwards and blue inwards.
+
+The idea of taps with the weights of a spectrum is that of INSIDE by Playdead, which Unity's HDRP uses as well.
 
 ## Reflections
 

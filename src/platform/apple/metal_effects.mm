@@ -939,6 +939,7 @@ void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, co
         constants.m_bloom = hasBloom ? DrawBloom(result) : 0.0f;
         constants.m_sepia = graphics::Get(graphics::kSepia) != 0 ? 0.9f : 0.0f;
         constants.m_radialBlur = isScene && graphics::Get(graphics::kRadialBlur) != 0 ? 0.12f : 0.0f;
+        constants.m_fringe = isScene && graphics::Get(graphics::kChromaticAberration) != 0 ? 0.008f : 0.0f;
         constants.m_noise = static_cast<float>(s_state.m_picture % 64);
         constants.m_headroom = GetSceneHeadroom();
         s_state.m_isFinished = true;

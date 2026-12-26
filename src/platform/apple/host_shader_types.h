@@ -108,6 +108,7 @@ struct SceneFinish {
     float       m_sepia, m_radialBlur;
     float       m_noise;             // another value in each picture
     float       m_headroom;          // for native HDR: the brightest light, white is 1. 0 = without it
+    float       m_fringe;            // from red to blue in the corners, as part of the way there from the middle
 };
 
 struct SceneExposure {
