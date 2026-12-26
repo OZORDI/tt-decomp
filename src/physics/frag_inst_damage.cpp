@@ -17,7 +17,6 @@
 #include "ph_world.hpp"
 #include "rage/sys_param.hpp"
 
-#include <math.h>
 #include <string.h>
 
 sysParam PARAM_nofragbreak("nofragbreak");  // @ 0x825CA204
@@ -36,8 +35,7 @@ phLevelNew* Level() {
 }
 
 float Length(const phVec4& v) {
-    const float lengthSq = phDot3(v, v);
-    return lengthSq == 0.0f ? 0.0f : sqrtf(lengthSq);
+    return phLengthFromSquare(phDot3(v, v));
 }
 
 bool HasEvents(uint32_t eventSet) {
