@@ -20,6 +20,11 @@ namespace rage {
 class hsmContext;
 class hsmStateBase;
 
+/** Whether a moment has come. The difference decides, because the clock starts again after 2^32 ms. */
+inline bool HasCome(int moment, int now) {
+    return static_cast<int>(static_cast<uint32_t>(now) - static_cast<uint32_t>(moment)) >= 0;
+}
+
 /** Something that states react to. rage::hsmEvent, vtable @ 0x82072864 */
 class hsmEvent {
 public:

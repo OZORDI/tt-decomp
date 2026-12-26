@@ -219,15 +219,25 @@ bool snJoinMachine::SendJoinRequest() {
 
     snConnectionManager& connections = m_pSession->GetConnections();
     const rlPeerDescriptor& host = m_pSession->GetHostAddress();
-    const bool isConnected = connections.IsConnected(host, m_pSession);
-    snNetMsgJoinRequest message(request);
-    if (isConnected) {
-        if (connections.SendTo(host, message)) {
+    if (connections.IsConnected(host, m_pSession)) {
+        bool isSent;
+        {
+            snNetMsgJoinRequest message(request);
+            isSent = connections.SendTo(host, message);
+        }
+        if (isSent) {
             return true;
         }
-    } else if (connections.Open(snConnectionManager::kRequest, host, m_pSession, &message) != nullptr) {
-        m_hasOpenedConnection = 1;
-        return true;
+    } else {
+        bool isOpen;
+        {
+            snNetMsgJoinRequest message(request);
+            isOpen = connections.Open(snConnectionManager::kRequest, host, m_pSession, &message) != nullptr;
+        }
+        if (isOpen) {
+            m_hasOpenedConnection = 1;
+            return true;
+        }
     }
     rage_DebugLog("Error sending join request message");
     return false;
@@ -441,11 +451,11 @@ void snJoinMachine::SendDenial() {
     snConnectionManager& connections = m_pSession->GetConnections();
     snJoinReply reply;
     InitReply(reply, false);
-    const bool isConnected = connections.IsConnected(m_address, m_pSession);
-    snNetMsgJoinReply message(reply);
-    if (isConnected) {
+    if (connections.IsConnected(m_address, m_pSession)) {
+        snNetMsgJoinReply message(reply);
         connections.SendTo(m_address, message);
     } else {
+        snNetMsgJoinReply message(reply);
         netAddress target;
         if (connections.Resolve(m_address, *m_pSession, target)) {
             rage_DebugLog("Denying connection from %d.%d.%d.%d:%d...", target.m_ip >> 24, (target.m_ip >> 16) & 0xFF,
@@ -466,7 +476,7 @@ void snJoinMachine::snSendingGamerData::OnEnter() {
 /** snSendingGamerData::Update [vtable slot 9] @ 0x823E01F8 | size: 0x160 */
 void snJoinMachine::snSendingGamerData::Update(int time) {
     constexpr int kSendIntervalMs = 100;
-    const bool isTimeToSend = time - m_nextTime >= 0 || m_index == 0;
+    const bool isTimeToSend = HasCome(m_nextTime, time) || m_index == 0;
     if (m_phase == kSendGamer) {
         if (isTimeToSend) {
             SendGamerToPeer();

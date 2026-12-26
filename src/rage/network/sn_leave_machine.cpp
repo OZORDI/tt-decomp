@@ -204,9 +204,13 @@ bool snLeaveMachine::SendLeaveRequest() {
         rage_DebugLog("Cannot request leave - no connection to host");
         return false;
     }
-    snMessage message(g_snNetMsgLeaveRequestType);
-    info.Write(message);
-    if (!connections.SendTo(host, message)) {
+    bool isSent;
+    {
+        snMessage message(g_snNetMsgLeaveRequestType);
+        info.Write(message);
+        isSent = connections.SendTo(host, message);
+    }
+    if (!isSent) {
         rage_DebugLog("Error sending message");
         return false;
     }
