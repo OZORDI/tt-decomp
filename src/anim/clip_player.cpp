@@ -6,6 +6,7 @@
 #include "clip_player.hpp"
 
 #include "rage/animation/anim_player.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "game/camera/replay_data.hpp"
 #include "rage/time_manager.hpp"
 
@@ -36,14 +37,15 @@ float replaySpeedEnvelope::Evaluate() const {
     if (m_level < 0.0f) {
         return 0.0f;
     }
-    const float peak = m_level * m_overshoot;
+    const float peak = rage::RoundedProduct(m_level, m_overshoot);
     const float attack = peak / m_attackRate;
     const float decay = (peak - m_level) / m_decayRate;
     if (m_time < attack) {
         return m_time * m_attackRate;
     }
     if (m_time < decay + attack) {
-        return peak - (m_time - attack) * m_decayRate;
+        // Here the original joins the product of the peak with the difference.
+        return m_level * m_overshoot - rage::RoundedProduct(m_time - attack, m_decayRate);
     }
     if (m_time < m_holdTime + decay + attack) {
         return m_level;
