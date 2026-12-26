@@ -33,6 +33,30 @@ fragment float4 sceneBallVelocity(float4 position [[position]], constant HostVel
     return float4(velocity.m_constant, 1.0 - position.z, 0.0);
 }
 
+struct ClothCorner {
+    float4 m_position [[position]];
+    float4 m_now, m_last;    // on the screen
+};
+
+/** The game computes the vertices of cloth for each picture, and its own blur knows only the movement of the camera there. */
+vertex ClothCorner sceneClothVertex(uint id [[vertex_id]], constant SceneCloth& c [[buffer(9)]],
+                                    device const uchar* pVertices [[buffer(16)]],
+                                    device const uchar* pLastVertices [[buffer(18)]]) {
+    const packed_float3 now = *reinterpret_cast<device const packed_float3*>(pVertices + id * c.m_stride);
+    const packed_float3 last = *reinterpret_cast<device const packed_float3*>(pLastVertices + id * c.m_lastStride);
+    ClothCorner out;
+    out.m_now = c.m_now * float4(now, 1.0);
+    out.m_last = c.m_last * float4(last, 1.0);
+    out.m_position = out.m_now;
+    out.m_position.xy = out.m_position.xy * c.m_scale + c.m_offset * out.m_position.w;
+    return out;
+}
+
+fragment float4 sceneClothVelocity(ClothCorner in [[stage_in]]) {
+    const float2 movement = in.m_last.xy / max(in.m_last.w, 1.0e-5) - in.m_now.xy / in.m_now.w;
+    return float4(movement * float2(0.5, -0.5), 1.0 - in.m_position.z, 0.0);
+}
+
 /** For transparent effects without a movement of their own: old pictures are of no use there. */
 fragment float4 sceneUnsteady() {
     return float4(0.0, 0.0, 0.0, 1.0);

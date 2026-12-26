@@ -27,6 +27,13 @@ struct HostVelocity {
     simd_float2 m_constant;       // in parts of the picture
 };
 
+/** Cloth in the velocity pass, with the vertices of this picture and of the last one. */
+struct SceneCloth {
+    simd_float4x4 m_now, m_last;             // to the screen
+    simd_float2   m_scale, m_offset;         // of the position, as for the shaders of the game
+    unsigned int  m_stride, m_lastStride;    // bytes
+};
+
 struct SceneMotion {
     simd_float4x4 m_reprojection;    // from the camera of this picture to that of the last one
     simd_float2   m_extent;          // pixels

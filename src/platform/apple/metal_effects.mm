@@ -844,6 +844,11 @@ bool BeginVelocities(hostMovingThings things, float blurScale) {
     return true;
 }
 
+void SetCloth(const float (&now)[4][4], const float (&last)[4][4]) {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    metal::SetCloth({ToMatrix(now), ToMatrix(last), {}, {}});
+}
+
 void EndVelocities() {
     std::lock_guard<std::recursive_mutex> lock(GetMutex());
     SetVelocityPass(nullptr);

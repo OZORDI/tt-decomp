@@ -185,6 +185,8 @@ struct State {
     id<MTLTexture>               m_gammaRamp;            // one row, for Show
     bool                         m_hasVelocityPass = false;
     VelocityPass                 m_velocityPass;
+    SceneCloth                   m_cloth{};
+    std::vector<uint32_t>        m_clothVertices;    // what kHostMovingCloth has drawn in this picture
     Target                       m_velocity{}, m_velocityDepth{};
     float                        m_ball[2] = {}, m_lastBall[2] = {};    // its centre, after the projection
     uint32_t                     m_ballPicture = 0, m_lastBallPicture = 0;
@@ -785,6 +787,12 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     FinishTileClears();
     const bool isVelocity = s_state.m_hasVelocityPass;
     const hostMovingThings things = s_state.m_velocityPass.m_things;
+    if (isVelocity && things == kHostMovingCloth) {
+        s_state.m_clothVertices.push_back(state.m_streams[0].m_address);
+    } else if (isVelocity && std::find(s_state.m_clothVertices.begin(), s_state.m_clothVertices.end(),
+                                       state.m_streams[0].m_address) != s_state.m_clothVertices.end()) {
+        return nil;    // the game's shader knows only the movement of the camera there
+    }
     id<MTLRenderCommandEncoder> const encoder = GetEncoder(
         isVelocity ? Attachments{{&s_state.m_velocity}, &s_state.m_velocityDepth} : GetAttachments(state));
     if (encoder == nil) {
@@ -794,6 +802,8 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     const bool isTrail = s_state.m_trailPicture != nil && !isVelocity;
     const Pipeline& pipeline = isTrail ? GetPipeline(state, s_state.m_formats, vertexStride, @"sceneTrail", 7, true)
         : !isVelocity ? GetPipeline(state, s_state.m_formats, vertexStride)
+        : things == kHostMovingCloth
+            ? GetPipeline(state, s_state.m_formats, vertexStride, @"sceneClothVelocity", 0xF, false, @"sceneClothVertex")
         : things == kHostUnsteadyEffects ? GetPipeline(state, s_state.m_formats, vertexStride, @"sceneUnsteady", 8)
         : GetPipeline(state, s_state.m_formats, vertexStride,
                       things == kHostMovingBall ? @"sceneBallVelocity" : @"sceneVelocity");
@@ -827,7 +837,8 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     [encoder setStencilReferenceValue:get(D3DRS_STENCILREF) & 0xFF];
     const uint32_t cullMode = get(D3DRS_CULLMODE);    // bit 0 the front, 1 the back, 2 clockwise is the front
     [encoder setFrontFacingWinding:(cullMode & 4) != 0 ? MTLWindingClockwise : MTLWindingCounterClockwise];
-    [encoder setCullMode:(cullMode & 2) != 0 ? MTLCullModeBack : (cullMode & 1) != 0 ? MTLCullModeFront : MTLCullModeNone];
+    [encoder setCullMode:isVelocity && things == kHostMovingCloth ? MTLCullModeNone
+                         : (cullMode & 2) != 0 ? MTLCullModeBack : (cullMode & 1) != 0 ? MTLCullModeFront : MTLCullModeNone];
     const uint32_t kLines = 0x25;
     [encoder setTriangleFillMode:get(D3DRS_FILLMODE) == kLines ? MTLTriangleFillModeLines : MTLTriangleFillModeFill];
 
@@ -843,6 +854,14 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     SetPosition(state, constants, encoder);
     SetTextures(state, constants, encoder);
     SetStreams(state, pVertices, vertexStride, constants, encoder);
+    if (isVelocity && things == kHostMovingCloth) {
+        SceneCloth cloth = s_state.m_cloth;
+        cloth.m_scale = {constants.m_positionScale[0], constants.m_positionScale[1]};
+        cloth.m_offset = {constants.m_positionOffset[0], constants.m_positionOffset[1]};
+        cloth.m_stride = state.m_streams[0].m_stride;
+        cloth.m_lastStride = state.m_streams[kHostLastVertices].m_stride;
+        [encoder setVertexBytes:&cloth length:sizeof(cloth) atIndex:9];
+    }
     constants.m_softShadows = GetSoftShadows();
     constants.m_softShadows.m_targetSize[0] = static_cast<float>(s_state.m_width);
     constants.m_softShadows.m_targetSize[1] = static_cast<float>(s_state.m_height);
@@ -1161,7 +1180,12 @@ void SetVelocityPass(const VelocityPass* pPass) {
     set(s_state.m_velocityDepth, pPass->m_depth);
 }
 
+void SetCloth(const SceneCloth& cloth) {
+    s_state.m_cloth = cloth;
+}
+
 void ClearVelocities() {
+    s_state.m_clothVertices.clear();
     s_state.m_velocity.m_hasPendingClear = true;
     s_state.m_velocityDepth.m_hasPendingClear = true;
     s_state.m_velocityDepth.m_clearDepth = 1.0f;

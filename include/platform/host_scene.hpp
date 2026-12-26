@@ -20,6 +20,7 @@ using rage::grcRenderTarget;
 
 /** What the drawing calls between hostScene_BeginVelocities and hostScene_EndVelocities show. */
 enum hostMovingThings {
+    kHostMovingCloth,      // see hostScene_SetCloth; before the objects, which then are drawn without it
     kHostMovingObjects,    // with the shaders of pong_motionblur
     kHostMovingBall,       // with its own shaders
     kHostUnsteadyEffects   // transparent, without a movement that is known
@@ -48,6 +49,12 @@ void hostScene_KeepPicture();
 bool hostScene_ReplacesMotionBlur();
 /** blurScale: of the game's shader. False: nobody needs the velocities. */
 bool hostScene_BeginVelocities(hostMovingThings things, float blurScale);
+/**
+ * For kHostMovingCloth, whose vertices the game computes for each picture: those of the last picture are in the stream
+ * kHostLastVertices. From the vertices to the screen, now and in the last picture.
+ */
+void hostScene_SetCloth(const float (&now)[4][4], const float (&last)[4][4]);
+constexpr unsigned int kHostLastVertices = 2;
 void hostScene_EndVelocities();
 
 /** Takes over the largest blur of the game's depth of field and returns what is left for the game. */
@@ -77,6 +84,7 @@ inline void hostScene_SetSteady(bool) {}
 inline void hostScene_KeepPicture() {}
 inline bool hostScene_ReplacesMotionBlur() { return false; }
 inline bool hostScene_BeginVelocities(hostMovingThings, float) { return false; }
+inline void hostScene_SetCloth(const float (&)[4][4], const float (&)[4][4]) {}
 inline void hostScene_EndVelocities() {}
 inline float hostScene_TakeDepthOfField(float, float, float largest) { return largest; }
 inline bool hostScene_ReplacesBloom() { return false; }
