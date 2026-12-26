@@ -51,6 +51,22 @@ void UpdateSize() {
     }
 }
 
+/** What the screen can show now; it changes with its brightness, and an HDR screen can come or go. */
+metal::Headroom GetHeadroom(NSScreen* screen) {
+    if (screen == nil) {
+        return {1.0f, 1.0f, 0.0f};
+    }
+    metal::Headroom headroom = {static_cast<float>(screen.maximumExtendedDynamicRangeColorComponentValue),
+                                static_cast<float>(screen.maximumPotentialExtendedDynamicRangeColorComponentValue),
+                                static_cast<float>(screen.maximumReferenceExtendedDynamicRangeColorComponentValue)};
+    if (@available(macOS 26.0, *)) {
+        if (graphics::Get(graphics::kHdr) == graphics::kHdrNative && NSApp.applicationShouldSuppressHighDynamicRangeContent) {
+            headroom.m_now = 1.0f;    // the system wants it dark, for example while another app is in use
+        }
+    }
+    return headroom;
+}
+
 /** The screen can become another one when the window moves. */
 void UpdateScreen() {
     const BOOL waits = graphics::Get(graphics::kVSync) != 0;
@@ -59,6 +75,7 @@ void UpdateScreen() {
     }
     NSScreen* const screen = appWindow_Get().screen;
     metal::effects::SetRefreshRate(screen != nil ? static_cast<int>(screen.maximumFramesPerSecond) : 0);
+    metal::UpdateHdr(GetHeadroom(screen));
 }
 
 /** For checks, the variable TT_WINDOW_SIZE sets another size: "1600x686". */
@@ -68,6 +85,12 @@ void GetFirstSize(int& width, int& height) {
     if (const char* const pSize = std::getenv("TT_WINDOW_SIZE")) {
         std::sscanf(pSize, "%dx%d", &width, &height);
     }
+}
+
+/** macOS turns its Game Mode on for an app that asks for it, but only in full screen. Control-Command-F leaves it. */
+bool StartsInFullScreen() {
+    return !buttonScript_IsUsed() && std::getenv("TT_WINDOW_SIZE") == nullptr &&
+           [[NSBundle.mainBundle objectForInfoDictionaryKey:@"LSSupportsGameMode"] boolValue];
 }
 
 void Close() {
@@ -121,6 +144,9 @@ void Open() {
     s_window.m_layer.device = device;
     s_window.m_layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
     s_window.m_layer.framebufferOnly = YES;
+    if (StartsInFullScreen() && SDL_SetWindowFullscreen(s_window.m_pWindow, SDL_WINDOW_FULLSCREEN_DESKTOP) != 0) {
+        std::fprintf(stderr, "[metal] no full screen: %s\n", SDL_GetError());
+    }
     UpdateSize();
     metal::SetLayer(s_window.m_layer);
     std::fprintf(stderr, "[metal] window on %s\n", device.name.UTF8String);

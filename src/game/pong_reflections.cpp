@@ -24,6 +24,7 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/pong_light_glow.hpp"
+#include "platform/host_scene.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "game/data/player_slots.hpp"
@@ -167,6 +168,7 @@ void pongReflections::Draw() {
     g_groundFog.f[0] = 1000.0f;
     g_groundFog.f[1] = -1000.0f;
     pongGetGraphicsManager()->UpdateGroundFog();
+    hostScene_DrawSurroundings(*this);
 }
 
 /** Draws a texture on the whole target. The size of both is asked for in this order. Inlined in the original. */
@@ -210,7 +212,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     grcState_SetLightingGroup(levelLights);
     g_grmForcedVariant = m_variant;
 
-    if (isFloor) {
+    if (isFloor && !hostScene_ReplacesSurroundings()) {
         const auto* const pLevelMgr = g_pLevelMgr;
         const lvlLevel* const pLevel = pongShowsFrontEndLevel() ? pLevelMgr->m_pFrontEndLevel : pLevelMgr->m_pLevel;
         if (pLevel != nullptr && pLevel->m_pieceCount > lvlLevel::PIECE_REFLECTION_ONLY) {
@@ -309,7 +311,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     }
     g_grmForcedVariant = -1;
     if (isFloor) {
-        if (!isFrontEndLevel()) {
+        if (!isFrontEndLevel() && !hostScene_ReplacesSurroundings()) {
             pongDrawBucket_SetDefaultStates(1);
             pongCameraMgr_UseViewport(g_pCameraMgr);
             g_pLightGlowMgr->Draw(true);
@@ -322,11 +324,12 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     s_resolveFlags.m_bClearColor = true;
     s_resolveFlags.m_bClearDepth = false;
     s_resolveFlags.m_color = 0;
+    hostScene_KeepMirrored(isFloor);
     g_pGrcTextureFactory->UnlockRenderTarget(0, &s_resolveFlags);
     m_bIsDrawing = false;
     pongCameraMgr_UseViewport(g_pCameraMgr);
     pongDrawBucket_SetDefaultStates(-1);
-    if (blurCount == 0) {
+    if (blurCount == 0 || hostScene_ReplacesReflections()) {
         return;
     }
 

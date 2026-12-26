@@ -30,7 +30,7 @@ struct Description {
     int         m_count;
     int         m_default;
 };
-static_assert(kSettingCount <= 10, "the menu shows no more lines");
+static_assert(kFirstEffect <= 10 && kSettingCount - kFirstEffect <= 10, "a page of the menu shows no more lines");
 constexpr Description kDescriptions[kSettingCount] = {
     {"resolution", kResolutionCount, kResolutionAuto},
     {"aspect", kAspectCount, kAspectAuto},
@@ -38,10 +38,17 @@ constexpr Description kDescriptions[kSettingCount] = {
     {"aa", kAntiAliasingCount, kAntiAliasingMetalFx},
     {"upscaling", kUpscalingCount, kUpscalingNative},
     {"framegen", 2, 0},
+    {"pcss", kShadowsCount, kShadowsSoftMedium},
+    {"gtao", 2, 1},
+    {"reflections", kReflectionsCount, kReflectionsScreen},
     {"motionblur", kEffectCount, kEffectModern},
     {"dof", kEffectCount, kEffectModern},
     {"bloom", kEffectCount, kEffectModern},
-    {"pcss", kShadowsCount, kShadowsSoftMedium},
+    {"adaptation", 2, 0},
+    {"hdr", kHdrCount, kHdrOff},
+    {"peak", kHdrPeakCount, kHdrPeakAuto},
+    {"sepia", 2, 0},
+    {"radialblur", 2, 0},
 };
 
 std::atomic<int>  s_values[kSettingCount];
@@ -94,9 +101,8 @@ bool SupportsMetalFx() {
     return s_isSupported;
 }
 
-bool SupportsFrameGeneration() {
-    static const bool s_isSupported = metal::effects::SupportsInterpolator();
-    return s_isSupported;
+bool SupportsHdr() {
+    return metal::effects::SupportsHdr();
 }
 
 int Get(Setting setting) {
@@ -104,7 +110,7 @@ int Get(Setting setting) {
     const int value = s_values[setting];
     switch (setting) {
     case kAntiAliasing:    return value == kAntiAliasingMetalFx && !SupportsMetalFx() ? kAntiAliasingTemporal : value;
-    case kFrameGeneration: return SupportsFrameGeneration() ? value : 0;
+    case kHdr:             return SupportsHdr() ? value : static_cast<int>(kHdrOff);
     default:               return value;
     }
 }

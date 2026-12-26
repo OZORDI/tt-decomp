@@ -130,7 +130,8 @@ struct Attachments {
 
 /** Between BeginScene and EndScene. */
 struct Scene {
-    bool           m_isActive = false, m_isSteady = false;
+    bool           m_isActive = false, m_isSteady = false, m_isMirrored = false;
+    bool           m_hasSolids = false;    // something was drawn that hides what is behind it
     PictureSize    m_size{};
     float          m_jitter[2] = {};
     id<MTLTexture> m_color, m_depth;    // what was copied from last
@@ -150,13 +151,12 @@ struct TileClear {
     uint32_t    m_stencil;
 };
 
-HostGammaRamp GetLinearRamp() {
-    HostGammaRamp ramp;
-    for (int i = 0; i < 256; ++i) {
-        ramp.m_entries[i] = simd_float4(static_cast<float>(i) / 255.0f);
-    }
-    return ramp;
-}
+/** The vertices of a cloth in the last pictures. When a buffer is written again, the graphics chip has done with it. */
+struct KeptCloth {
+    static constexpr uint32_t kCount = 4;
+    id<MTLBuffer> m_vertices[kCount];
+    uint32_t      m_picture = 0;    // the last one
+};
 
 struct State {
     std::recursive_mutex         m_mutex;
@@ -189,14 +189,26 @@ struct State {
     hostPictureFit               m_fit = kHostFitStretch;
     Scene                        m_scene;
     std::vector<TileClear>       m_tileClears;
+    id<MTLTexture>               m_gammaRamp;            // one row, for Show
     bool                         m_hasVelocityPass = false;
     VelocityPass                 m_velocityPass;
+    SceneCloth                   m_cloth{};
+    const void*                  m_pCloth = nullptr;
+    uint32_t                     m_clothVertexCount = 0;
+    std::unordered_map<const void*, KeptCloth> m_keptCloths;
+    std::vector<uint32_t>        m_clothVertices;    // what kHostMovingCloth has drawn in this picture
     Target                       m_velocity{}, m_velocityDepth{};
     float                        m_ball[2] = {}, m_lastBall[2] = {};    // its centre, after the projection
     uint32_t                     m_ballPicture = 0, m_lastBallPicture = 0;
 
+    id<MTLTexture>               m_trailPicture;
+
     CAMetalLayer*                m_layer;
-    HostGammaRamp                m_gammaRamp = GetLinearRamp();
+    graphics::Hdr                m_layerHdr = graphics::kHdrOff;
+    float                        m_layerPeak = 0.0f;
+    Headroom                     m_headroom = {1.0f, 1.0f, 0.0f};
+    float                        m_sceneHeadroom = 0.0f;    // see GetSceneHeadroom
+    double                       m_headroomTime = 0.0;
     std::atomic<uint32_t>        m_pictureCount = 0;
     uint32_t                     m_drawCount = 0, m_skippedCount = 0;    // in this picture
 };
@@ -207,6 +219,9 @@ State& s_state = *new State();
 std::mutex&              s_fenceMutex = *new std::mutex;
 std::condition_variable& s_fenceReached = *new std::condition_variable;
 uint32_t                 s_finishedFence = 0;
+double                   s_lastEnd = 0.0, s_workTime = 0.0;    // of finished commands, in seconds
+
+}  // namespace
 
 uint32_t GetFinishedFence() {
     std::lock_guard<std::mutex> lock(s_fenceMutex);
@@ -219,6 +234,13 @@ void WaitUntilFinished(uint32_t fence) {
         std::fprintf(stderr, "[metal] the graphics chip has not finished its work after 5 seconds\n");
     }
 }
+
+double GetWorkTime() {
+    std::lock_guard<std::mutex> lock(s_fenceMutex);
+    return s_workTime;
+}
+
+namespace {
 
 // ── Command buffers ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -308,6 +330,8 @@ void Commit() {
             std::fprintf(stderr, "[metal] commands %u: %s\n", fence, commands.error.localizedDescription.UTF8String);
         }
         std::lock_guard<std::mutex> lock(s_fenceMutex);
+        s_workTime += std::max(commands.GPUEndTime - std::max(commands.GPUStartTime, s_lastEnd), 0.0);
+        s_lastEnd = std::max(s_lastEnd, commands.GPUEndTime);
         s_finishedFence = std::max(s_finishedFence, fence);
         s_fenceReached.notify_all();
     }];
@@ -389,6 +413,11 @@ MTLPixelFormat GetTargetFormat(uint32_t dataFormat) {
     }
 }
 
+/** One of the game's reflections, while they are drawn. */
+bool IsMirroredScene(uint32_t width, uint32_t height) {
+    return s_state.m_scene.m_isMirrored && width == kScreenWidth / 4 && height == kScreenHeight / 4;
+}
+
 Target* GetTarget(D3DResource* pSurface, bool isDepthStencil) {
     if (pSurface == nullptr) {
         return nullptr;
@@ -402,14 +431,19 @@ Target* GetTarget(D3DResource* pSurface, bool isDepthStencil) {
     PictureSize physicalSize = {size.m_width, size.m_height};
     if (size.m_width == kScreenWidth && size.m_height == kScreenHeight) {
         physicalSize = s_state.m_scene.m_isActive ? s_state.m_scene.m_size : s_state.m_pictureSize;
+    } else if (IsMirroredScene(size.m_width, size.m_height)) {
+        physicalSize = s_state.m_scene.m_size;
     }
     const bool isPlane = !isDepthStencil && HasShadowPlanes(size);
     if (isPlane) {
         physicalSize = GetShadowPlaneSize();
     }
+    const bool isLight = !isDepthStencil && !isPlane &&
+        (KeepsLight(dataFormat, size) || (IsMirroredScene(size.m_width, size.m_height) && s_state.m_sceneHeadroom > 0.0f));
     const uint32_t kPlaneFormat = 0x100;    // not one of the console's
-    const TargetKey key(pSurface->m_base & 0xFFF, isPlane ? kPlaneFormat : dataFormat, size.m_width, size.m_height, physicalSize.m_width,
-                        physicalSize.m_height);
+    const uint32_t kLightKey = 0x200;
+    const TargetKey key(pSurface->m_base & 0xFFF, isPlane ? kPlaneFormat : isLight ? kLightKey : dataFormat, size.m_width,
+                        size.m_height, physicalSize.m_width, physicalSize.m_height);
     const auto found = s_state.m_targets.find(key);
     if (found != s_state.m_targets.end()) {
         return &found->second;
@@ -418,7 +452,7 @@ Target* GetTarget(D3DResource* pSurface, bool isDepthStencil) {
     // The game asks for 4 samples for each pixel of the court. They are never made: metal_effects.mm smooths the edges.
     descriptor.textureType = MTLTextureType2D;
     descriptor.pixelFormat = isDepthStencil ? MTLPixelFormatDepth32Float_Stencil8
-                             : isPlane ? kShadowPlaneFormat : GetTargetFormat(dataFormat);
+                             : isPlane ? kShadowPlaneFormat : isLight ? kLightFormat : GetTargetFormat(dataFormat);
     descriptor.width = physicalSize.m_width;
     descriptor.height = physicalSize.m_height;
     descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
@@ -609,6 +643,7 @@ void SetPosition(const hostDrawState& state, SharedConstants& constants, id<MTLR
     const float gameHeight = static_cast<float>(s_state.m_gameHeight);
     // Without D3DRS_HALFPIXELOFFSET a pixel has its centre at a whole number; in Metal it is half a pixel further.
     const float half = get(D3DRS_HALFPIXELOFFSET) == 0 ? 1.0f : 0.0f;
+    const bool isMirrored = IsMirroredScene(s_state.m_gameWidth, s_state.m_gameHeight);
     D3DVIEWPORT9 area = {0, 0, s_state.m_gameWidth, s_state.m_gameHeight, 0.0f, 1.0f};
     if (get(D3DRS_VIEWPORTENABLE) != 0) {
         area = state.m_viewport;
@@ -620,6 +655,10 @@ void SetPosition(const hostDrawState& state, SharedConstants& constants, id<MTLR
         constants.m_positionScale[1] = 1.0f;
         constants.m_positionOffset[0] = half / static_cast<float>(std::max(area.m_width, 1u));
         constants.m_positionOffset[1] = -half / static_cast<float>(std::max(area.m_height, 1u));
+        if (isMirrored) {
+            constants.m_positionOffset[0] = half / static_cast<float>(kScreenWidth);
+            constants.m_positionOffset[1] = -half / static_cast<float>(kScreenHeight);
+        }
     } else {
         constants.m_positionScale[0] = 2.0f / gameWidth;
         constants.m_positionScale[1] = -2.0f / gameHeight;
@@ -654,7 +693,7 @@ void SetPosition(const hostDrawState& state, SharedConstants& constants, id<MTLR
         height = targetHeight;
     }
     const Scene& scene = s_state.m_scene;
-    const bool isMoved = scene.m_isActive && !scene.m_isSteady && isScreen;
+    const bool isMoved = scene.m_isActive && !scene.m_isSteady && (isScreen || isMirrored);
     [encoder setViewport:{left + (isMoved ? static_cast<double>(scene.m_jitter[0]) : 0.0),
                           top + (isMoved ? static_cast<double>(scene.m_jitter[1]) : 0.0), width, height,
                           static_cast<double>(area.m_minZ), static_cast<double>(area.m_maxZ)}];
@@ -677,9 +716,12 @@ void SetTextures(const hostDrawState& state, SharedConstants& constants, id<MTLR
         if (pResource == nullptr) {
             continue;
         }
-        Texture* const pTexture = GetTexture(pResource);
+        Texture* pTexture = GetTexture(pResource);
         if (pTexture == nullptr) {
             continue;
+        }
+        if (pTexture->m_pReplacement != nullptr) {
+            pTexture = pTexture->m_pReplacement.get();
         }
         constants.m_textures[pTexture->m_heap][slot] = pTexture->m_index;
         constants.m_samplers[slot] = GetSampler(state.m_pSamplerStates[slot]);
@@ -764,8 +806,6 @@ HostVelocity GetVelocity(const hostDrawState& state) {
     return velocity;
 }
 
-void FinishTileClears();
-
 /**
  * With alpha to mask, for long hair and the net, the console covers as many of the four samples of a pixel as the alpha says.
  * The scene has one sample here, so a pixel is covered if at least half of them would be.
@@ -780,6 +820,33 @@ float GetAlphaThreshold(const hostDrawState& state) {
     return get(D3DRS_ALPHATESTENABLE) != 0 ? std::max(threshold, kHalf) : kHalf;
 }
 
+void FinishTileClears();
+
+/**
+ * Keeps the vertices of the cloth and returns those of the last picture, or the new ones if there are none. The buffers of the
+ * game do not do: while this picture is still drawn, the game may write to that of the last one but two.
+ */
+id<MTLBuffer> KeepCloth(uint32_t address, uint32_t stride) {
+    const uint32_t picture = s_state.m_pictureCount;
+    const size_t size = static_cast<size_t>(s_state.m_clothVertexCount) * stride;
+    if (s_state.m_keptCloths.find(s_state.m_pCloth) == s_state.m_keptCloths.end()) {
+        // Another player: those of players who have left are not needed any more.
+        for (auto entry = s_state.m_keptCloths.begin(); entry != s_state.m_keptCloths.end();) {
+            entry = entry->second.m_picture + 1 < picture ? s_state.m_keptCloths.erase(entry) : std::next(entry);
+        }
+    }
+    KeptCloth& kept = s_state.m_keptCloths[s_state.m_pCloth];
+    id<MTLBuffer> __strong& now = kept.m_vertices[picture % KeptCloth::kCount];
+    if (now == nil || now.length != size) {
+        now = [GetDevice() newBufferWithLength:size options:MTLResourceStorageModeShared];
+    }
+    std::memcpy(now.contents, HostPointerTo<const uint8_t>(address), size);
+    id<MTLBuffer> const last = kept.m_vertices[(picture + KeptCloth::kCount - 1) % KeptCloth::kCount];
+    const bool hasLast = kept.m_picture + 1 == picture && last != nil && last.length == size;
+    kept.m_picture = picture;
+    return hasLast ? last : now;
+}
+
 /** Everything but the drawing call. Null if nothing can be drawn. */
 id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Upload* pVertices, uint32_t vertexStride) {
     const auto get = [&state](uint32_t renderState) { return state.m_pRenderStates[renderState / 4]; };
@@ -787,13 +854,23 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     FinishTileClears();
     const bool isVelocity = s_state.m_hasVelocityPass;
     const hostMovingThings things = s_state.m_velocityPass.m_things;
+    if (isVelocity && things == kHostMovingCloth) {
+        s_state.m_clothVertices.push_back(state.m_streams[0].m_address);
+    } else if (isVelocity && std::find(s_state.m_clothVertices.begin(), s_state.m_clothVertices.end(),
+                                       state.m_streams[0].m_address) != s_state.m_clothVertices.end()) {
+        return nil;    // the game's shader knows only the movement of the camera there
+    }
     id<MTLRenderCommandEncoder> const encoder = GetEncoder(
         isVelocity ? Attachments{{&s_state.m_velocity}, &s_state.m_velocityDepth} : GetAttachments(state));
     if (encoder == nil) {
         ++s_state.m_skippedCount;
         return nil;
     }
-    const Pipeline& pipeline = !isVelocity ? GetPipeline(state, s_state.m_formats, vertexStride)
+    const bool isTrail = s_state.m_trailPicture != nil && !isVelocity;
+    const Pipeline& pipeline = isTrail ? GetPipeline(state, s_state.m_formats, vertexStride, @"sceneTrail", 7, true)
+        : !isVelocity ? GetPipeline(state, s_state.m_formats, vertexStride)
+        : things == kHostMovingCloth
+            ? GetPipeline(state, s_state.m_formats, vertexStride, @"sceneClothVelocity", 0xF, false, @"sceneClothVertex")
         : things == kHostUnsteadyEffects ? GetPipeline(state, s_state.m_formats, vertexStride, @"sceneUnsteady", 8)
         : GetPipeline(state, s_state.m_formats, vertexStride,
                       things == kHostMovingBall ? @"sceneBallVelocity" : @"sceneVelocity");
@@ -814,13 +891,22 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
         const HostVelocity velocity = GetVelocity(state);
         [encoder setFragmentBytes:&velocity length:sizeof(velocity) atIndex:9];
     } else {
+        s_state.m_scene.m_hasSolids |= s_state.m_attachments.m_pDepthStencil != nullptr && get(D3DRS_ZENABLE) != 0 &&
+                                       get(D3DRS_ZWRITEENABLE) != 0;
         [encoder setDepthStencilState:GetDepthStencilState(s_state.m_attachments.m_pDepthStencil != nullptr
                                                                ? state.m_pRenderStates : nullptr)];
+    }
+    if (isTrail) {
+        const SceneTrail trail = {{static_cast<float>(s_state.m_width), static_cast<float>(s_state.m_height)}, 0.035f,
+                                  s_state.m_sceneHeadroom};
+        [encoder setFragmentBytes:&trail length:sizeof(trail) atIndex:9];
+        [encoder setFragmentTexture:s_state.m_trailPicture atIndex:0];
     }
     [encoder setStencilReferenceValue:get(D3DRS_STENCILREF) & 0xFF];
     const uint32_t cullMode = get(D3DRS_CULLMODE);    // bit 0 the front, 1 the back, 2 clockwise is the front
     [encoder setFrontFacingWinding:(cullMode & 4) != 0 ? MTLWindingClockwise : MTLWindingCounterClockwise];
-    [encoder setCullMode:(cullMode & 2) != 0 ? MTLCullModeBack : (cullMode & 1) != 0 ? MTLCullModeFront : MTLCullModeNone];
+    [encoder setCullMode:isVelocity && things == kHostMovingCloth ? MTLCullModeNone
+                         : (cullMode & 2) != 0 ? MTLCullModeBack : (cullMode & 1) != 0 ? MTLCullModeFront : MTLCullModeNone];
     const uint32_t kLines = 0x25;
     [encoder setTriangleFillMode:get(D3DRS_FILLMODE) == kLines ? MTLTriangleFillModeLines : MTLTriangleFillModeFill];
 
@@ -836,6 +922,14 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     SetPosition(state, constants, encoder);
     SetTextures(state, constants, encoder);
     SetStreams(state, pVertices, vertexStride, constants, encoder);
+    if (isVelocity && things == kHostMovingCloth) {
+        SceneCloth cloth = s_state.m_cloth;
+        cloth.m_scale = {constants.m_positionScale[0], constants.m_positionScale[1]};
+        cloth.m_offset = {constants.m_positionOffset[0], constants.m_positionOffset[1]};
+        cloth.m_stride = state.m_streams[0].m_stride;
+        [encoder setVertexBytes:&cloth length:sizeof(cloth) atIndex:9];
+        [encoder setVertexBuffer:KeepCloth(state.m_streams[0].m_address, cloth.m_stride) offset:0 atIndex:10];
+    }
     constants.m_softShadows = GetSoftShadows();
     constants.m_softShadows.m_targetSize[0] = static_cast<float>(s_state.m_width);
     constants.m_softShadows.m_targetSize[1] = static_cast<float>(s_state.m_height);
@@ -980,19 +1074,59 @@ void FinishClear(Target* pTarget, bool isDepthStencil) {
     EndEncoder();
 }
 
-/**
- * For checks: writes the pictures with the numbers in TT_PICTURES ("60,300") to the folder TT_PICTURE_PATH, as the window
- * shows them.
- */
-void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
+/** For checks: the pictures with the numbers in TT_PICTURES ("60,300") are written to the folder TT_PICTURE_PATH. */
+const char* GetPictureFolder(uint32_t number) {
     static const char* const s_pNumbers = std::getenv("TT_PICTURES");
     static const char* const s_pFolder = std::getenv("TT_PICTURE_PATH");
-    if (s_pFolder == nullptr || !IsInList(s_pNumbers, number)) {
+    return IsInList(s_pNumbers, number) ? s_pFolder : nullptr;
+}
+
+/** An array for NumPy: rows, columns, and red, green, blue and alpha as half floats. */
+void SaveValues(id<MTLTexture> picture, uint32_t number, const char* pName) {
+    const char* const pFolder = GetPictureFolder(number);
+    if (pFolder == nullptr) {
+        return;
+    }
+    const NSUInteger width = picture.width;
+    const NSUInteger height = picture.height;
+    MTLTextureDescriptor* const descriptor =
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float width:width height:height mipmapped:NO];
+    descriptor.usage = MTLTextureUsageRenderTarget;
+    descriptor.storageMode = MTLStorageModePrivate;
+    id<MTLTexture> const converted = [GetDevice() newTextureWithDescriptor:descriptor];
+    const HostCopy copy = {{1.0f, 1.0f}, {0.0f, 0.0f}, {0, 1, 2, 3}};
+    Draw(@"hostCopyColor", converted, @[picture], &copy, sizeof(copy));
+    const NSUInteger rowSize = width * 4 * sizeof(uint16_t);
+    id<MTLBuffer> const buffer = [GetDevice() newBufferWithLength:rowSize * height options:MTLResourceStorageModeShared];
+    id<MTLBlitCommandEncoder> const encoder = [GetCommands() blitCommandEncoder];
+    [encoder copyFromTexture:converted sourceSlice:0 sourceLevel:0 sourceOrigin:{0, 0, 0} sourceSize:{width, height, 1}
+                    toBuffer:buffer destinationOffset:0 destinationBytesPerRow:rowSize destinationBytesPerImage:0];
+    [encoder endEncoding];
+    const std::string path = std::string(pFolder) + "/" + pName + std::to_string(number) + ".npy";
+    [GetCommands() addCompletedHandler:^(id<MTLCommandBuffer>) {
+        std::FILE* const pFile = std::fopen(path.c_str(), "wb");
+        if (pFile == nullptr) {
+            return;
+        }
+        constexpr int kTextSize = 118;    // so that the numbers begin at 128
+        std::fwrite("\x93NUMPY\x01\x00\x76\x00", 1, 10, pFile);
+        const std::string text = "{'descr': '<f2', 'fortran_order': False, 'shape': (" + std::to_string(height) + ", " +
+                                 std::to_string(width) + ", 4), }";
+        std::fprintf(pFile, "%-*s\n", kTextSize - 1, text.c_str());
+        std::fwrite(buffer.contents, 1, buffer.length, pFile);
+        std::fclose(pFile);
+    }];
+}
+
+/** With the brightness of the window. */
+void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
+    const char* const pFolder = GetPictureFolder(number);
+    if (pFolder == nullptr) {
         return;
     }
     const uint32_t width = static_cast<uint32_t>(picture.width);
     const uint32_t height = static_cast<uint32_t>(picture.height);
-    if (picture.pixelFormat == MTLPixelFormatRGBA16Float) {    // a generated one
+    if (picture.pixelFormat == MTLPixelFormatRGBA16Float) {    // a generated one or native HDR, which is cut at white here
         MTLTextureDescriptor* const descriptor =
             [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:width height:height
                                                            mipmapped:NO];
@@ -1010,8 +1144,8 @@ void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
                     toBuffer:buffer destinationOffset:0 destinationBytesPerRow:width * 4
       destinationBytesPerImage:0];
     [encoder endEncoding];
-    const HostGammaRamp ramp = s_state.m_gammaRamp;
-    const std::string path = std::string(s_pFolder) + "/" + pName + std::to_string(number) + ".bmp";
+    id<MTLTexture> const ramp = s_state.m_gammaRamp;    // never changed, only replaced
+    const std::string path = std::string(pFolder) + "/" + pName + std::to_string(number) + ".bmp";
     [GetCommands() addCompletedHandler:^(id<MTLCommandBuffer>) {
         std::FILE* const pFile = std::fopen(path.c_str(), "wb");
         if (pFile == nullptr) {
@@ -1031,9 +1165,13 @@ void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
         std::fwrite(planes, 1, sizeof(planes), pFile);
         std::fwrite(rest, 1, sizeof(rest), pFile);
         uint8_t* const pPixels = static_cast<uint8_t*>(buffer.contents);
-        for (uint32_t i = 0; i < size; ++i) {
-            if (i % 4 != 3) {    // the front buffer has blue in the first byte
-                pPixels[i] = static_cast<uint8_t>(std::lround(ramp.m_entries[pPixels[i]][2 - i % 4] * 255.0f));
+        if (ramp != nil) {
+            uint16_t entries[256][4];
+            [ramp getBytes:entries bytesPerRow:sizeof(entries) fromRegion:MTLRegionMake2D(0, 0, 256, 1) mipmapLevel:0];
+            for (uint32_t i = 0; i < size; ++i) {
+                if (i % 4 != 3) {    // the front buffer has blue in the first byte
+                    pPixels[i] = static_cast<uint8_t>(entries[pPixels[i]][2 - i % 4] >> 8);
+                }
             }
         }
         std::fwrite(pPixels, 1, size, pFile);
@@ -1050,7 +1188,67 @@ id<MTLDevice> GetDevice() {
 
 void SetLayer(CAMetalLayer* pLayer) {
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
+    FinishPairs();
     s_state.m_layer = pLayer;
+    s_state.m_layerHdr = graphics::kHdrOff;    // as the windows make it
+}
+
+/** The brightest light that native HDR uses, whatever the screen can show. */
+static float GetPeak() {
+    // In a dark room some screens show 16 times white. A lamp like that hurts next to the menus.
+    constexpr float kPeaks[graphics::kHdrPeakCount] = {8.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f};
+    return kPeaks[graphics::Get(graphics::kHdrPeak)];
+}
+
+/** Light in linear numbers; the screen gets it as it is. The largest number says what the system has to make room for. */
+static void SetNativeHdr(CAMetalLayer* layer, bool isOn, float peak) {
+    if (@available(macOS 15.0, iOS 18.0, *)) {
+        layer.toneMapMode = isOn ? CAToneMapModeNever : CAToneMapModeAutomatic;
+    }
+    if (@available(macOS 26.0, iOS 26.0, *)) {
+        layer.preferredDynamicRange = isOn ? CADynamicRangeHigh : CADynamicRangeStandard;
+        layer.contentsHeadroom = isOn ? static_cast<CGFloat>(peak) : 0.0;
+    }
+}
+
+void UpdateHdr(const Headroom& headroom) {
+    std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
+    CAMetalLayer* const layer = s_state.m_layer;
+    s_state.m_headroom = headroom;
+    effects::SetLargestHeadroom(headroom.m_largest);
+    const graphics::Hdr hdr = static_cast<graphics::Hdr>(graphics::Get(graphics::kHdr));
+    const float peak = std::max(std::min(GetPeak(), headroom.m_largest), 1.0f);
+    const bool isNative = hdr == graphics::kHdrNative;
+    if (layer == nil || (s_state.m_layerHdr == hdr && (!isNative || s_state.m_layerPeak == peak))) {
+        return;
+    }
+    if (isNative || s_state.m_layerHdr == graphics::kHdrNative) {
+        SetNativeHdr(layer, isNative, peak);
+        s_state.m_layerPeak = peak;
+    }
+    if (s_state.m_layerHdr == hdr) {
+        return;
+    }
+    FinishPairs();
+    const bool isHdr = hdr != graphics::kHdrOff;
+    s_state.m_layerHdr = hdr;
+    layer.pixelFormat = isHdr ? MTLPixelFormatRGBA16Float : MTLPixelFormatBGRA8Unorm;
+    layer.wantsExtendedDynamicRangeContent = isHdr;
+    CGColorSpaceRef const space = isHdr ? CGColorSpaceCreateWithName(isNative ? kCGColorSpaceExtendedLinearDisplayP3
+                                                                              : kCGColorSpaceExtendedLinearSRGB) : nullptr;
+    layer.colorspace = space;
+    CGColorSpaceRelease(space);
+    std::fprintf(stderr, "[metal] HDR %d: the screen shows %.2f times white now, %.2f at most, reference %.2f\n", hdr,
+                 static_cast<double>(headroom.m_now), static_cast<double>(headroom.m_largest),
+                 static_cast<double>(headroom.m_reference));
+}
+
+float GetSceneHeadroom() {
+    return s_state.m_sceneHeadroom;
+}
+
+void SaveValues(id<MTLTexture> picture, const char* pName) {
+    SaveValues(picture, s_state.m_pictureCount + 1, pName);
 }
 
 // ── The picture and its scene ────────────────────────────────────────────────────────────────────────────────────────
@@ -1071,20 +1269,26 @@ void SetFit(hostPictureFit fit) {
 void BeginScene(PictureSize size, float jitterX, float jitterY) {
     EndEncoder();
     s_state.m_scene = {};
-    s_state.m_scene.m_isActive = true;
+    s_state.m_scene.m_isActive = s_state.m_scene.m_isMirrored = true;
     s_state.m_scene.m_size = size;
     s_state.m_scene.m_jitter[0] = jitterX;
     s_state.m_scene.m_jitter[1] = jitterY;
+}
+
+void EndMirroredScenes() {
+    EndEncoder();
+    s_state.m_scene.m_isMirrored = false;
 }
 
 void SetSteady(bool isSteady) {
     s_state.m_scene.m_isSteady = isSteady;
 }
 
-void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth) {
+void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bool& hasSolids) {
     EndEncoder();
     color = s_state.m_scene.m_color;
     depth = s_state.m_scene.m_depth;
+    hasSolids = s_state.m_scene.m_hasSolids;
     s_state.m_scene = {};
 }
 
@@ -1140,7 +1344,14 @@ void SetVelocityPass(const VelocityPass* pPass) {
     set(s_state.m_velocityDepth, pPass->m_depth);
 }
 
+void SetCloth(const void* pCloth, uint32_t vertexCount, const SceneCloth& cloth) {
+    s_state.m_pCloth = pCloth;
+    s_state.m_clothVertexCount = vertexCount;
+    s_state.m_cloth = cloth;
+}
+
 void ClearVelocities() {
+    s_state.m_clothVertices.clear();
     s_state.m_velocity.m_hasPendingClear = true;
     s_state.m_velocityDepth.m_hasPendingClear = true;
     s_state.m_velocityDepth.m_clearDepth = 1.0f;
@@ -1152,6 +1363,24 @@ void FinishVelocities() {
             FinishClear(pTarget, pTarget == &s_state.m_velocityDepth);
         }
     }
+}
+
+bool GetCurrentTargets(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth) {
+    Target* const pColor = s_state.m_attachments.m_pColors[0];
+    Target* const pDepth = s_state.m_attachments.m_pDepthStencil;
+    if (pColor == nullptr || pDepth == nullptr) {
+        return false;
+    }
+    EndEncoder();
+    FinishClear(pColor, false);
+    FinishClear(pDepth, true);
+    color = pColor->m_texture;
+    depth = pDepth->m_texture;
+    return true;
+}
+
+void SetTrailPicture(id<MTLTexture> picture) {
+    s_state.m_trailPicture = picture;
 }
 
 id<MTLTexture> GetCurrentTarget() {
@@ -1187,12 +1416,6 @@ void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTex
     }
     Cover(encoder, 0.0f);
     [encoder endEncoding];
-}
-
-/** One of the two pictures for one of the game. */
-void PresentHalf(id<CAMetalDrawable> drawable) {
-    constexpr double kHalfPicture = 1.0 / 120.0;
-    [GetCommands() presentDrawable:drawable afterMinimumDuration:kHalfPicture];
 }
 
 void Copy(id<MTLTexture> source, Texture& destination) {
@@ -1340,6 +1563,7 @@ void hostRenderer_Clear(const hostDrawState& state, const hostRect& rect, uint32
         }
         if (endsPass) {
             EndEncoder();    // the next one begins with the clear
+            s_state.m_attachments = attachments;    // for GetCurrentTargets, if nothing is drawn after the clear
         }
         if (drawn.m_pColors[0] != nullptr || drawn.m_pDepthStencil != nullptr) {
             s_state.m_tileClears.push_back({drawn, drawnRect, drawn.m_pColors[0] != nullptr ? colorMask : 0, clearsDepth,
@@ -1452,22 +1676,58 @@ static hostRect GetShownArea(double width, double height) {
     return {left, top, left + static_cast<int32_t>(std::lround(shownWidth)), top + static_cast<int32_t>(std::lround(shownHeight))};
 }
 
+static void SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, const uint16_t* pBlue) {
+    constexpr NSUInteger kEntryCount = 256;
+    uint16_t entries[kEntryCount][4];
+    for (NSUInteger i = 0; i < kEntryCount; ++i) {
+        entries[i][0] = pRed[i];
+        entries[i][1] = pGreen[i];
+        entries[i][2] = pBlue[i];
+        entries[i][3] = 0xFFFF;
+    }
+    // A new texture each time: the graphics chip can still be reading the old one.
+    MTLTextureDescriptor* const descriptor =
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Unorm width:kEntryCount height:1
+                                                       mipmapped:NO];
+    s_state.m_gammaRamp = [GetDevice() newTextureWithDescriptor:descriptor];
+    [s_state.m_gammaRamp replaceRegion:MTLRegionMake2D(0, 0, kEntryCount, 1) mipmapLevel:0 withBytes:entries
+                           bytesPerRow:sizeof(entries)];
+}
+
+/** What the console has before the game sets its own: nothing changes. */
+static void SetNeutralGammaRamp() {
+    uint16_t entries[256];
+    for (int i = 0; i < 256; ++i) {
+        entries[i] = static_cast<uint16_t>(i * 0x101);
+    }
+    SetGammaRamp(entries, entries, entries);
+}
+
+void hostRenderer_SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, const uint16_t* pBlue) {
+    std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
+    @autoreleasepool {
+        SetGammaRamp(pRed, pGreen, pBlue);
+    }
+}
+
 /** sources: the picture, and for a generated one its scene and the generated scene. */
-static void Show(id<CAMetalDrawable> drawable, NSArray<id<MTLTexture>>* pSources) {
-    const hostRect area = GetShownArea(static_cast<double>(drawable.texture.width),
-                                       static_cast<double>(drawable.texture.height));
+static void Show(id<MTLTexture> target, NSArray<id<MTLTexture>>* pSources) {
+    const hostRect area = GetShownArea(static_cast<double>(target.width), static_cast<double>(target.height));
     const float width = static_cast<float>(area.m_right - area.m_left);
     const float height = static_cast<float>(area.m_bottom - area.m_top);
     // The game moves everything by half a pixel of its own; that leaves an edge empty if the pixels are smaller.
     const HostShow show = {{static_cast<float>(area.m_left), static_cast<float>(area.m_top)}, {width, height},
                            {std::floor(static_cast<float>(pSources[0].width) * 0.5f / kScreenWidth),
-                            std::floor(static_cast<float>(pSources[0].height) * 0.5f / kScreenHeight)}};
+                            std::floor(static_cast<float>(pSources[0].height) * 0.5f / kScreenHeight)},
+                           s_state.m_layerHdr == graphics::kHdrAuto ? s_state.m_headroom.m_now : 0.0f,
+                           s_state.m_layerHdr != graphics::kHdrNative ? 0.0f
+                               : effects::IsFinished() ? std::max(s_state.m_sceneHeadroom, 1.0f) : 1.0f};
     MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = drawable.texture;
+    pass.colorAttachments[0].texture = target;
     pass.colorAttachments[0].loadAction = MTLLoadActionClear;
     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
     TargetFormats formats{};
-    formats.m_colors[0] = drawable.texture.pixelFormat;
+    formats.m_colors[0] = target.pixelFormat;
     formats.m_sampleCount = 1;
     id<MTLRenderPipelineState> const pipeline =
         GetHostPipeline(pSources.count > 1 ? @"hostShowGenerated" : @"hostShow", formats, 0xF);
@@ -1479,11 +1739,30 @@ static void Show(id<CAMetalDrawable> drawable, NSArray<id<MTLTexture>>* pSources
     for (NSUInteger i = 0; i < pSources.count; ++i) {
         [encoder setFragmentTexture:pSources[i] atIndex:i];
     }
+    if (s_state.m_gammaRamp == nil) {
+        SetNeutralGammaRamp();
+    }
+    constexpr NSUInteger kGammaRampTexture = 3;
+    [encoder setFragmentTexture:s_state.m_gammaRamp atIndex:kGammaRampTexture];
     [encoder setFragmentBytes:&show length:sizeof(show) atIndex:0];
-    [encoder setFragmentBytes:&s_state.m_gammaRamp length:sizeof(s_state.m_gammaRamp) atIndex:1];
     SetArea(encoder, area);
     Cover(encoder, 0.0f);
     [encoder endEncoding];
+}
+
+/** For checks of HDR: the light that the screen gets, white is 1. */
+static void SaveShown(NSArray<id<MTLTexture>>* pSources, uint32_t number, const char* pName) {
+    if (s_state.m_layerHdr == graphics::kHdrOff || GetPictureFolder(number) == nullptr) {
+        return;
+    }
+    MTLTextureDescriptor* const descriptor =
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:s_state.m_layer.pixelFormat width:pSources[0].width
+                                                          height:pSources[0].height mipmapped:NO];
+    descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
+    descriptor.storageMode = MTLStorageModePrivate;
+    id<MTLTexture> const shown = [GetDevice() newTextureWithDescriptor:descriptor];
+    Show(shown, pSources);
+    SaveValues(shown, number, pName);
 }
 
 /** The lines that the player has chosen, in the shape of the place in the window. Show makes the picture fit there. */
@@ -1498,6 +1777,41 @@ static PictureSize GetChosenSize(PictureSize place) {
     return {std::clamp(width, 1u, kLargestWidth), lines};
 }
 
+/** Towards what the screen can show: never above it, because that is cut off, and slowly up, so that nobody sees it. */
+static float FollowHeadroom(float shown, const Headroom& screen, float seconds) {
+    constexpr float kTime = 0.5f;
+    float target = std::min(screen.m_now, GetPeak());
+    if (screen.m_reference > 0.0f) {
+        target = std::min(target, screen.m_reference);
+    }
+    target = std::max(target, 1.0f);
+    return std::min(shown * std::pow(target / shown, 1.0f - std::exp(-seconds / kTime)), target);
+}
+
+static void ForgetTargets(bool (*pIsForgotten)(const Target&)) {
+    s_state.m_attachments = {};
+    s_state.m_tileClears.clear();
+    for (auto entry = s_state.m_targets.begin(); entry != s_state.m_targets.end();) {
+        entry = pIsForgotten(entry->second) ? s_state.m_targets.erase(entry) : std::next(entry);
+    }
+}
+
+/** Between two pictures. The format of the targets follows the layer. */
+static void UpdateSceneHeadroom() {
+    const bool isNative = s_state.m_layerHdr == graphics::kHdrNative;
+    const double time = CACurrentMediaTime();
+    if (isNative != (s_state.m_sceneHeadroom > 0.0f)) {
+        s_state.m_sceneHeadroom = isNative ? 1.0f : 0.0f;
+        ForgetTargets([](const Target& target) {
+            return (target.m_width == kScreenWidth && target.m_height == kScreenHeight) || target.m_texture.pixelFormat == kLightFormat;
+        });
+    } else if (isNative) {
+        s_state.m_sceneHeadroom = FollowHeadroom(s_state.m_sceneHeadroom, s_state.m_headroom,
+                                                 static_cast<float>(time - s_state.m_headroomTime));
+    }
+    s_state.m_headroomTime = time;
+}
+
 /** The next picture gets the size of its place in the window or the chosen one. Everything of the old size goes away. */
 static void UpdatePictureSize() {
     if (s_state.m_layer == nil) {
@@ -1505,18 +1819,17 @@ static void UpdatePictureSize() {
     }
     const CGSize window = s_state.m_layer.drawableSize;
     const hostRect area = GetShownArea(window.width, window.height);
-    const PictureSize size = GetChosenSize({static_cast<uint32_t>(std::max(area.m_right - area.m_left, 1)),
-                                            static_cast<uint32_t>(std::max(area.m_bottom - area.m_top, 1))});
+    constexpr int32_t kLeast = 64;    // MetalFX fails with a few pixels, and nobody sees more in so small a window
+    if (area.m_right - area.m_left < kLeast || area.m_bottom - area.m_top < kLeast) {
+        return;
+    }
+    const PictureSize size = GetChosenSize({static_cast<uint32_t>(area.m_right - area.m_left),
+                                            static_cast<uint32_t>(area.m_bottom - area.m_top)});
     if (size == s_state.m_pictureSize) {
         return;
     }
     s_state.m_pictureSize = size;
-    s_state.m_attachments = {};
-    s_state.m_tileClears.clear();
-    for (auto entry = s_state.m_targets.begin(); entry != s_state.m_targets.end();) {
-        const bool isScreen = entry->second.m_width == kScreenWidth && entry->second.m_height == kScreenHeight;
-        entry = isScreen ? s_state.m_targets.erase(entry) : std::next(entry);
-    }
+    ForgetTargets([](const Target& target) { return target.m_width == kScreenWidth && target.m_height == kScreenHeight; });
     std::fprintf(stderr, "[metal] pictures of %u x %u pixels\n", size.m_width, size.m_height);
 }
 
@@ -1526,31 +1839,35 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         EndEncoder();
         const uint32_t number = ++s_state.m_pictureCount;
         Texture* const pTexture = pFrontBuffer != nullptr ? GetTargetTexture(pFrontBuffer) : nullptr;
+        bool isPair = false;
         if (pTexture != nullptr && s_state.m_layer != nil) {
             // A generated picture lies between the last one and this one, so it comes first.
             id<MTLTexture> generated = nil;
             id<MTLTexture> scene = nil;
             const bool hasGenerated = effects::Interpolate(scene, generated);
-            if (hasGenerated) {
-                if (id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable]) {
-                    Show(drawable, @[pTexture->m_view, scene, generated]);
-                    PresentHalf(drawable);
-                }
-            }
-            if (id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable]) {
-                Show(drawable, @[pTexture->m_view]);
+            isPair = effects::ShowsPairs();
+            if (isPair) {
+                const PicturePair pair = BeginPair(s_state.m_layer, hasGenerated);
                 if (hasGenerated) {
-                    PresentHalf(drawable);
-                } else {
+                    Show(pair.m_generated, @[pTexture->m_view, scene, generated]);
+                }
+                Show(pair.m_rendered, @[pTexture->m_view]);
+            } else {
+                FinishPairs();
+                if (id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable]) {
+                    Show(drawable.texture, @[pTexture->m_view]);
                     [GetCommands() presentDrawable:drawable];
                 }
             }
             if (hasGenerated) {
                 SavePicture(generated, number, "generated");
+                SaveShown(@[pTexture->m_view, scene, generated], number, "shown_generated");
             }
+            SaveShown(@[pTexture->m_view], number, "shown");
         }
         if (pTexture != nullptr) {
-            SavePicture(pTexture->m_storage, number, "picture");
+            const bool isLight = pTexture->m_storage.pixelFormat == kLightFormat;    // converted, so in the usual order
+            SavePicture(isLight ? pTexture->m_view : pTexture->m_storage, number, "picture");
         }
         if (number <= 3 || number % 600 == 0 || IsInList(std::getenv("TT_PICTURES"), number)) {
             std::fprintf(stderr, "[metal] picture %u: %u drawing calls, %u of them left out\n", number,
@@ -1561,21 +1878,17 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         GetCommands();    // a picture without commands gets a fence too
         const uint32_t fence = s_state.m_fence;
         Commit();
+        if (isPair) {
+            ShowPair(fence);
+        }
         // While a picture is drawn, the game already computes the clothes of the next one, in the oldest of four buffers. The
         // graphics chip reads them without a copy, so it has to be done with the last but two by now.
         WaitUntilFinished(s_state.m_pictureFences[0]);
         s_state.m_pictureFences[0] = s_state.m_pictureFences[1];
         s_state.m_pictureFences[1] = fence;
         UpdatePictureSize();
+        UpdateSceneHeadroom();
         effects::BeginPicture();
-    }
-}
-
-void hostRenderer_SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, const uint16_t* pBlue) {
-    std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
-    const auto get = [](uint16_t value) { return static_cast<float>(value >> 6) / 1023.0f; };
-    for (int i = 0; i < 256; ++i) {
-        s_state.m_gammaRamp.m_entries[i] = {get(pRed[i]), get(pGreen[i]), get(pBlue[i]), 1.0f};
     }
 }
 

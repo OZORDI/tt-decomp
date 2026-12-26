@@ -9,7 +9,10 @@
 #if TT_PLATFORM_APPLE
 
 #include "game/camera/camera_viewport.hpp"
+#include "game/pong_level_view.hpp"
+#include "game/pong_reflections.hpp"
 #include "graphics/grc_texture.hpp"
+#include "platform/apple/host_lights.hpp"
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/metal_effects.hpp"
 #include "platform/host_display.hpp"
@@ -96,6 +99,9 @@ void hostDisplay_EndFlashObject() {
     metal::effects::SetFit(kHostFitInside);
 }
 
+/** Half of its width and length. */
+static constexpr metal::effects::Mirror kTable = {0.763f, 0.7612f, 1.372f};
+
 void hostScene_Begin(const cameraViewport& camera) {
     metal::effects::Camera& to = s_camera;
     for (int row = 0; row < 4; ++row) {
@@ -123,8 +129,34 @@ void hostScene_Begin(const cameraViewport& camera) {
     metal::effects::BeginScene(to);
 }
 
-void hostScene_End(grcRenderTarget* pCourt) {
-    metal::effects::EndScene(pCourt->GetTexturePtr());
+bool hostScene_ReplacesReflections() {
+    return true;
+}
+
+void hostScene_KeepMirrored(bool isFloor) {
+    metal::effects::KeepMirrored(isFloor, kTable);
+}
+
+void hostScene_DrawReflections(const pongReflections& reflections, bool isUsed) {
+    // What the game does not blur keeps its brightness.
+    const auto getBrightness = [isUsed](int blurCount, float brightness) {
+        return !isUsed || blurCount < 0 ? 0.0f : blurCount == 0 ? 1.0f : brightness;
+    };
+    metal::effects::DrawReflections(reflections.m_pFloor->GetTexturePtr(), reflections.m_pTable->GetTexturePtr(), kTable,
+                                    getBrightness(reflections.m_floorBlurCount, reflections.m_floorBrightness),
+                                    getBrightness(reflections.m_tableBlurCount, reflections.m_tableBrightness));
+}
+
+bool hostScene_ReplacesSurroundings() {
+    return IsSetTo(graphics::kReflections, graphics::kReflectionsCube) && metal::effects::HasFaces();
+}
+
+void hostScene_End(grcRenderTarget* pCourt, bool hasLights) {
+    metal::effects::EndScene(pCourt->GetTexturePtr(), hasLights ? hostLights_Collect(s_camera) : nullptr);
+}
+
+bool hostScene_ReplacesLights() {
+    return true;
 }
 
 void hostScene_SetSteady(bool isSteady) {
@@ -143,6 +175,10 @@ bool hostScene_BeginVelocities(hostMovingThings things, float blurScale) {
     return metal::effects::BeginVelocities(things, blurScale);
 }
 
+void hostScene_SetCloth(const void* pCloth, int vertexCount, const float (&now)[4][4], const float (&last)[4][4]) {
+    metal::effects::SetCloth(pCloth, vertexCount, now, last);
+}
+
 void hostScene_EndVelocities() {
     metal::effects::EndVelocities();
 }
@@ -156,12 +192,39 @@ bool hostScene_ReplacesBloom() {
     return !IsSetTo(graphics::kBloom, graphics::kEffectOriginal);
 }
 
+bool hostScene_ReplacesGrading(bool callsDrawLens) {
+    return callsDrawLens;
+}
+
+void hostScene_BeginTrail(grcRenderTarget* pPicture) {
+    metal::effects::BeginTrail(pPicture->GetTexturePtr());
+}
+
+void hostScene_EndTrail() {
+    metal::effects::EndTrail();
+}
+
+void hostScene_BeginMenuBlur(grcRenderTarget* pPicture, grcRenderTarget* pBlurred) {
+    metal::effects::BeginMenuBlur(pPicture->GetTexturePtr(), pBlurred->GetTexturePtr());
+}
+
+void hostScene_EndMenuBlur(grcRenderTarget* pBlurred) {
+    metal::effects::EndMenuBlur(pBlurred->GetTexturePtr());
+}
+
 void hostScene_DrawLens(grcRenderTarget* pCourt, grcRenderTarget* pDepth, bool hasBloom) {
+    metal::effects::Grading grading = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, 1.0f, 1.0f};
+    if (const gdLevelData* const pLevel = pongGetCurrentLevel()) {
+        const auto& correct = pLevel->m_postColorCorrect;
+        const auto& add = pLevel->m_postConstAdd;
+        grading = {{correct.f[0] * 2.0f, correct.f[1] * 2.0f, correct.f[2] * 2.0f}, {add.f[0], add.f[1], add.f[2]},
+                   pLevel->m_postdeSat, pLevel->m_postContrast};
+    }
     const bool hasDepthOfField =
         IsSetTo(graphics::kDepthOfField, graphics::kEffectModern) && s_depthOfField.m_largest > 0.0f;
     metal::effects::DrawLens(pCourt->GetTexturePtr(), pDepth->GetTexturePtr(), s_camera,
                              hasDepthOfField ? &s_depthOfField : nullptr,
-                             hasBloom && IsSetTo(graphics::kBloom, graphics::kEffectModern));
+                             hasBloom && IsSetTo(graphics::kBloom, graphics::kEffectModern), grading);
 }
 
 #endif  // TT_PLATFORM_APPLE

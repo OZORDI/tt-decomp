@@ -1,6 +1,8 @@
 # Graphics settings on macOS and iOS
 
-Options, "Graphics Settings". The page exists only on Apple's systems. It borrows the page of the audio options in the game's menu movie and gives it other lines (`src/platform/apple/graphics_page.cpp`). The values are saved in `saved/graphics.txt` when the page is left.
+Options, "Graphics Settings" and "Visual Settings". The two pages exist only on Apple's systems. They borrow the page of the audio options in the game's menu movie and give it other lines (`src/platform/apple/graphics_page.cpp`). The values are saved in `saved/graphics.txt` when a page is left.
+
+## Graphics Settings
 
 |Setting|Values|Default|
 |-|-|-|
@@ -9,15 +11,61 @@ Options, "Graphics Settings". The page exists only on Apple's systems. It borrow
 |VSync|Off, On|On; not shown on iOS, where it is always on|
 |Anti-aliasing|Off, TAA, MetalFX|MetalFX, or TAA where there is no MetalFX|
 |MetalFX upscaling|Native, Quality, Balanced, Performance|Native; needs MetalFX anti-aliasing|
-|Frame generation|Off, On|Off; needs macOS 26 or iOS 26 and a screen with 100 Hz or more|
-|Motion blur, depth of field, bloom|Off, Original, Modern|Modern|
+|Frame generation|Off, On|Off; needs a screen with 100 Hz or more|
 |Shadows|Original, PCSS Low, PCSS Medium, PCSS High: how soft they get|PCSS Medium|
+|Ambient occlusion|Off, GTAO|GTAO|
+|Reflections|Original, SSR, Cubemaps: on the floor and the table|SSR|
+
+## Visual Settings
+
+|Setting|Values|Default|
+|-|-|-|
+|Motion blur, depth of field, bloom|Off, Original, Modern|Modern|
+|Eye adaptation|Off, On|Off|
+|HDR|Off, Auto HDR, Native HDR|Off; only on a screen that can show more than white|
+|HDR peak|Auto, 2x, 3x, 4x, 6x, 8x: the brightest light of Native HDR, times white|Auto: what the screen can show now, at most 8x|
+|Sepia, radial blur|Off, On|Off|
 
 The multisampling of the game is never used on these systems.
 
-`TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are resolution, aspect, vsync, aa, upscaling, framegen, motionblur, dof, bloom and pcss; the numbers count from 0 in the order of the table. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
+The brightness is in the options of the game, not on this page. The game turns it into a curve for the screen of the console; here the last shader puts the curve on the finished picture (`hostRenderer_SetGammaRamp`). The middle value is not neutral: the game brightens the picture with a gamma of 1.36 there. `TT_PICTURES` saves pictures without the curve.
 
-The same file adds the line "Exit Game" to the main menu on macOS. iOS has none, because a program does not end itself there.
+`TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are resolution, aspect, vsync, aa, upscaling, framegen, pcss, gtao, reflections, motionblur, dof, bloom, adaptation, hdr, peak, sepia and radialblur; the numbers count from 0 in the order of the tables. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
+
+The same file adds the line "Quit Game" to the main menu on macOS. iOS has none, because a program does not end itself there.
+
+## HDR
+
+Auto HDR takes the finished picture, which ends at white, and makes its bright parts brighter with the curve of PumboAutoHDR.
+
+Native HDR draws the court, its reflections and what comes on top with floating point numbers, so nothing is cut at white. `sceneFinish` brings the light down to what the screen can show now: up to the middle tones the picture is the same as without HDR, and the bright part gets the room up to the headroom of the screen, with its hue kept. With a headroom of 1 this is the normal film curve. Texts and menus are drawn afterwards and end at the white of the system. The brightness of the game's options changes only what is not brighter than white.
+
+The game itself has very little light above white. In the four courts that were measured it is less than 0.01 % of a picture in play, nearly all of it the ball, which its shader lights up to 5 times white. Native HDR therefore:
+
+- gives the middle of the lamps that the levels define (see host_lights.cpp), and what is painted white there, up to 19 times their light. This grows with the headroom and is nothing at a headroom of 1. The floor and the table reflect it with SSR.
+- holds the ball in play at 1.1 times white, because it is no lamp. Not solved: in close-ups of a serve it still gets up to 2 times white.
+
+White walls, shirts, textures and movies stay as bright as they are; nothing of theirs above white was ever stored.
+
+The layer has linear light in Display P3 with an extended range and no tone mapping by the system. macOS turns that into the signal of the screen, also for a TV on HDMI, where "High Dynamic Range" has to be on in the settings of the display. The headroom is read for each picture, so the brightness keys, another screen or a TV that is plugged in take effect at once. From macOS 26 on the system asks an app that is not in front to hold its HDR back; Native HDR then ends at white until the game is in front again. A TV can report more than it shows; if lamps look flat, lower HDR peak until they do not, and use the game mode of the TV or HGIG.
+
+Checks: with HDR on, `TT_PICTURES` also writes `shownN.npy`, the light that the screen gets, and with Native HDR `courtN.npy`, the court as the game draws it. NumPy reads both. The `.bmp` files are cut at white.
+
+## Frame generation
+
+The game draws both pictures into textures, and a thread of its own puts them on the screen, because the game must not wait for the screen twice per picture. The generated one comes halfway between two real ones, whatever the speed of the game is at the moment. There are none for movies and menus without a scene.
+
+The generated picture is made by `interpolate_shaders.metal`, in the full size, from the last two pictures and the movement of each pixel, which the game knows. A pixel chooses between up to eight movements: its own, those a little way beside it, and the longest and shortest one near it. The best one is the one that both pictures have at its ends, with the same colours; close ones are mixed. Where one picture hides the place, the other one is used alone. What moves without a movement of its own, such as a shadow or a reflection, takes one near it if the colours fit, and is otherwise mixed from both pictures.
+
+This takes 1 to 5 ms on an M1 Pro at 2560 x 1440, more the more moves, measured while other programs used the graphics chip as well. MetalFX took 13 ms for the same on a free chip and 17 to 28 ms under that load, two thirds of it for a search for the movement in the pictures, which cannot be turned off; that is why it is not used here. In ten moments of a match, with every second picture left out and made again, MetalFX is slightly closer to the real picture: 47.9 dB, this one 47.6 dB.
+
+The game computes the vertices of the shirts for each picture and gives its own blur only the movement of the camera for them. The velocity pass therefore draws them once more with the vertices of this picture and of the last one, which the renderer keeps.
+
+They are never left out to save time. Where the graphics chip is the limit, each real picture comes later by what the generated one takes, so there are a few less real ones, but the screen shows more: if a real one takes 17 ms and a generated one 5 ms, 46 real pictures per second instead of 60, and 92 on the screen. The slower the real ones are, the less it matters: in a match on a chip that other programs kept busy, turned on and off every 60 pictures, there were 6.7 real ones per second without and 6.6 with them.
+
+## Game Mode
+
+Both apps ask for Apple's Game Mode with `LSSupportsGameMode`. macOS turns it on for an app in full screen, so the app starts in full screen; Control-Command-F leaves it. A program that is not an app starts in a window and gets no Game Mode. `cmake -B build_app -DTT_APPLE_BUNDLE=ON` makes the app; where it looks for the files of the game is in [../PLATFORMS.md](../PLATFORMS.md).
 
 ## Files
 
@@ -28,11 +76,44 @@ The same file adds the line "Exit Game" to the main menu on macOS. iOS has none,
 |`include/platform/host_shadows.hpp`|the lamps and planes of the shadows|
 |`include/platform/host_graphics_page.hpp`|the page|
 |`src/platform/apple/metal_effects.mm`|all effects on the court|
-|`src/platform/apple/scene_shaders.metal`|the movement of each pixel, modern motion blur|
-|`src/platform/apple/liberty_effects.metal`|TAA, depth of field and bloom from LibertyRecomp|
+|`src/platform/apple/interpolate_shaders.metal`|the picture between two others|
+|`src/platform/apple/metal_presenter.mm`|a thread that shows real and generated pictures in turn|
+|`src/platform/apple/host_lights.cpp`|the fog, beams and lamps of the level for the light in the air|
+|`src/platform/apple/host_surroundings.cpp`|the pictures in five directions for Cubemaps|
+|`src/platform/apple/scene_shaders.metal`|the movement of each pixel, motion blur, the air, the colours|
+|`src/platform/apple/liberty_effects.metal`|TAA, depth of field, bloom, GTAO, SSR and Auto HDR from LibertyRecomp|
 |`tools/assets/liberty_shadows.metal`, `soft_shadows.py`|PCSS from LibertyRecomp, put into the shaders of the game when the library is made|
 
 For the console the four interfaces are empty, and the changed files of the original compile to the same PowerPC code as before.
+
+## Always replaced
+
+These have no setting. For the finished court the depth is known, so what the game draws flat has a place in the air here.
+
+|The game|Here|
+|-|-|
+|fog: a colour that grows with the distance|a haze in a grid of 160 x 90 x 64 voxels in front of the camera, uneven, drifting and thicker near the floor; it takes the light of beams and lamps|
+|light shafts: a few planes with a pattern|the light along the view ray through the beam, up to the first surface|
+|lamp glows: squares that face the camera|light around the lamp, also behind and in front of people|
+|colours: correction, saturation and contrast with 8 bits|the same values of the level with 16 bits, a film curve for bright light, and noise against steps|
+|trail of a strong shot: bends the wrong place of the picture on a Mac|bends what is behind it, each colour a little differently|
+|blur behind menus: a quarter of the size|a smooth blur over several sizes|
+
+The colours, sepia, radial blur and eye adaptation are one last pass (`sceneFinish`). The old tone mapping of the game, which no level uses, is not revived; eye adaptation measures the picture and makes it at most 3 times as bright, so a dark court stays darker than the others.
+
+## Reflections
+
+The game draws the court a second time, mirrored, for the floor and the table, in 320 x 180 pixels, and blurs that down to 160 x 90. The levels have pieces for this that stand on their heads below the floor.
+
+Here the mirrored court has the size in which the court itself is rendered, so it follows Resolution and Upscaling. The reflections of floor and table are joined in one picture that has its own depth and movement, and this picture gets the anti-aliasing that is chosen: MetalFX or TAA. It has at most 1080 lines, because MetalFX would otherwise need as long for it as for half the court. Instead of the fixed blur, a reflection gets softer with the distance between the thing and the floor.
+
+SSR follows the mirrored view ray through the last picture. Where it finds nothing, the mirrored scene of the game is shown, so nothing is missing at the edge of the picture. The camera sees only the upper side of the table, so a ray that comes from the floor below the table ends there in the dark; the mirrored scene has the legs of the table, but not its top. Cubemaps draws the surroundings in five directions, one direction in each picture, and looks them up with the distance of each pixel, so walls and lamps stay in their places. Then only the players and the ball are drawn mirrored. With MetalFX both are computed in half the size and scaled up by it.
+
+An effect file says with an annotation ("ResourceName") which texture of the program belongs to a parameter. `platform/fxl.cpp` has to read these, or the floor and the table do not find their reflections.
+
+## Hair and the net
+
+Both are drawn with "alpha to mask": the console makes a pattern of samples from the alpha value. Here the alpha is tested instead, so that a strand covers only its own pixels in the depth. The movement of the hair is drawn with that of the players; anti-aliasing would smear it otherwise.
 
 ## Soft shadows
 
@@ -42,7 +123,7 @@ Table and floor: the game draws the players flat on the plane, one colour channe
 
 ## License
 
-`liberty_effects.metal` and `liberty_shadows.metal` are changed copies from LibertyRecomp and are under the GPL version 3 (`LICENSES/GPL-3.0.txt`), not under the CC0 of this project. A program that contains them can only be passed on under the terms of the GPL.
+The curve of Auto HDR in `liberty_effects.metal` is that of PumboAutoHDR (MIT). `liberty_effects.metal` and `liberty_shadows.metal` are changed copies from LibertyRecomp and are under the GPL version 3 (`LICENSES/GPL-3.0.txt`), not under the CC0 of this project. A program that contains them can only be passed on under the terms of the GPL.
 
 ## Controls on the screen
 

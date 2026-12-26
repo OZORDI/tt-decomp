@@ -80,6 +80,7 @@ void pongPostEffects_BeginCallback() {
     }
 
     pongReflections* const pReflections = g_animState;
+    hostScene_Begin(*pongCameraMgr_GetViewport(g_pCameraMgr));
     if (hasReflections) {
         pReflections->Draw();
     } else {
@@ -89,7 +90,7 @@ void pongPostEffects_BeginCallback() {
     }
 
     pongPostEffects* const pEffects = g_renderContext;
-    hostScene_Begin(*pongCameraMgr_GetViewport(g_pCameraMgr));
+    hostScene_DrawReflections(*pReflections, hasReflections);
     pEffects->Begin(true, false, false);
     pongCameraMgr_UseViewport(g_pCameraMgr);
     if (!hasReflections) {
@@ -106,12 +107,12 @@ void pongPostEffects_BeginCallback() {
 void pongPostEffects_EndCallback() {
     const bool hasEffects = HasPostEffect(pongDrawBucketManager::kPostEffect1);
     grcState_Reset();
-    if (hasEffects) {
+    if (hasEffects && !hostScene_ReplacesLights()) {
         g_pLightGlowMgr->Draw(false);
     }
     pongPostEffects* const pEffects = g_renderContext;
     pEffects->End();
-    hostScene_End(pEffects->m_pCourt);
+    hostScene_End(pEffects->m_pCourt, hasEffects);
     pEffects->Draw();
     pEffects->SetOverlayStates();
     pongGetGraphicsManager()->m_pGammaControl->Update();
@@ -131,7 +132,9 @@ void pongPostEffects_EndCallback() {
         g_pHudOverlay = &viewport;
         grcViewport_Apply();
         grcState_Reset();
-        g_pLightShaftMgr->Render(0);
+        if (!hostScene_ReplacesLights()) {
+            g_pLightShaftMgr->Render(0);
+        }
         static constexpr int kPlayerCount = 2;
         for (int i = 0; i < kPlayerCount; ++i) {
             const pongPlayer* const pPlayer = plrPlayerMgr::GetPlayer(i);

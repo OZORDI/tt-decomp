@@ -300,7 +300,7 @@ uint32_t AddShader(const void* pContainer, size_t size) {
 }
 
 const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& formats, uint32_t vertexStride,
-                            NSString* pFragmentName, uint32_t colorMask) {
+                            NSString* pFragmentName, uint32_t colorMask, bool isBlended, NSString* pVertexName) {
     Load();
     const auto get = [&state](uint32_t renderState) { return state.m_pRenderStates[renderState / 4]; };
     PipelineKey key{};
@@ -317,7 +317,7 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
     const uint32_t kSourceAlpha = 0x54;
     const uint32_t kDestinationAlpha = 0x58;
     const uint32_t kAlphaOperation = 0x5C;
-    if (pFragmentName == nil && get(D3DRS_ALPHABLENDENABLE) != 0) {
+    if ((pFragmentName == nil || isBlended) && get(D3DRS_ALPHABLENDENABLE) != 0) {
         const bool isSeparate = get(kSeparateAlpha) != 0;
         key.m_isBlending = 1;
         key.m_sourceColor = get(D3DRS_SRCBLEND);
@@ -356,6 +356,9 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
     if (pFragmentName != nil) {
         text += pFragmentName.UTF8String + std::to_string(colorMask);
     }
+    if (pVertexName != nil) {
+        text += pVertexName.UTF8String;
+    }
     const auto found = s_state.m_pipelines.find(text);
     if (found != s_state.m_pipelines.end()) {
         return found->second;
@@ -363,7 +366,8 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
 
     Pipeline& pipeline = s_state.m_pipelines[text];
     pipeline = {};
-    id<MTLFunction> const vertexFunction = GetFunction(state.m_vertexShader, 0);
+    id<MTLFunction> const vertexFunction = pVertexName != nil
+        ? [s_state.m_hostLibrary newFunctionWithName:pVertexName] : GetFunction(state.m_vertexShader, 0);
     id<MTLFunction> const pixelFunction = pFragmentName != nil
         ? [s_state.m_hostLibrary newFunctionWithName:pFragmentName] : GetFunction(state.m_pixelShader, key.m_alphaTest);
     if (vertexFunction == nil || ((state.m_pixelShader != 0 || pFragmentName != nil) && pixelFunction == nil)) {
@@ -374,8 +378,10 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
                                                   pixelFunction != nil ? pixelFunction.name : @"-"];
     descriptor.vertexFunction = vertexFunction;
     descriptor.fragmentFunction = pixelFunction;
-    descriptor.vertexDescriptor =
-        GetVertexDescriptor(state, key.m_strides, vertexFunction, pipeline.m_integerInputs);
+    if (pVertexName == nil) {
+        descriptor.vertexDescriptor =
+            GetVertexDescriptor(state, key.m_strides, vertexFunction, pipeline.m_integerInputs);
+    }
     SetFormats(descriptor, formats);
     for (int i = 0; i < 4; ++i) {
         MTLRenderPipelineColorAttachmentDescriptor* const color = descriptor.colorAttachments[i];
@@ -405,8 +411,13 @@ id<MTLDepthStencilState> GetDepthStencilState(const uint32_t* renderStates) {
     const uint32_t kStencilWriteMask = 0x8C;
     const bool testsDepth = renderStates != nullptr && get(D3DRS_ZENABLE) != 0;
     const bool usesStencil = renderStates != nullptr && get(D3DRS_STENCILENABLE) != 0;
+    // Light that is added hides nothing. The game lets the flash of a hit write depth, and the fog behind it is missing in a
+    // whole square then.
+    const uint32_t kOne = 1;
+    const bool addsLight = testsDepth && get(D3DRS_ALPHABLENDENABLE) != 0 && get(D3DRS_DESTBLEND) == kOne;
+    const bool writesDepth = testsDepth && get(D3DRS_ZWRITEENABLE) != 0 && !addsLight;
     // The numbers of the comparisons and of the stencil operations are the same in Metal.
-    uint64_t key = testsDepth ? 1 | (get(D3DRS_ZFUNC) & 7) << 1 | (get(D3DRS_ZWRITEENABLE) != 0 ? 1 << 4 : 0) : 0;
+    uint64_t key = testsDepth ? 1 | (get(D3DRS_ZFUNC) & 7) << 1 | (writesDepth ? 1 << 4 : 0) : 0;
     if (usesStencil) {
         key |= 1 << 5 | (get(D3DRS_STENCILFUNC) & 7) << 6 | (get(kStencilFail) & 7) << 9 |
                (get(kStencilDepthFail) & 7) << 12 | (get(D3DRS_STENCILPASS) & 7) << 15 |
@@ -420,7 +431,7 @@ id<MTLDepthStencilState> GetDepthStencilState(const uint32_t* renderStates) {
     MTLDepthStencilDescriptor* const descriptor = [MTLDepthStencilDescriptor new];
     descriptor.depthCompareFunction =
         testsDepth ? static_cast<MTLCompareFunction>(get(D3DRS_ZFUNC) & 7) : MTLCompareFunctionAlways;
-    descriptor.depthWriteEnabled = testsDepth && get(D3DRS_ZWRITEENABLE) != 0;
+    descriptor.depthWriteEnabled = writesDepth;
     if (usesStencil) {
         MTLStencilDescriptor* const stencil = [MTLStencilDescriptor new];
         stencil.stencilCompareFunction = static_cast<MTLCompareFunction>(get(D3DRS_STENCILFUNC) & 7);

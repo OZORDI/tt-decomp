@@ -11,8 +11,10 @@
 #import <QuartzCore/CAMetalLayer.h>
 
 #include <cstdint>
+#include <memory>
 #include <mutex>
 
+#include "platform/apple/host_shader_types.h"
 #include "platform/apple/soft_shadows.hpp"
 #include "platform/host_display.hpp"
 #include "platform/host_renderer.hpp"
@@ -41,6 +43,7 @@ struct Texture {
     int32_t        m_targetChannels[4];   // for HostCopy
     uint64_t       m_usedByEncoder;       // see UseTexture in metal_renderer.mm
     uint32_t       m_width, m_height;     // for the game; m_storage can be larger, see GetPictureSize
+    std::unique_ptr<Texture> m_pReplacement;    // what the game's shaders read instead, see Replace
 };
 
 id<MTLBuffer> GetHeapBuffer(Heap heap);
@@ -53,6 +56,8 @@ Texture* GetTargetTexture(D3DResource* pResource);
 /** states: 20 values, by D3DSAMPLERSTATETYPE / 4. Returns the index in the heap. */
 uint32_t GetSampler(const uint32_t* states);
 void     ForgetTexture(const D3DResource* pResource);
+/** From the next drawing call on the shaders of the game read the replacement, until it is null. */
+void     Replace(Texture& texture, id<MTLTexture> replacement);
 /** Places in the heaps can be used again when the commands up to this fence are finished. */
 void     ReleaseTextures(uint32_t finishedFence);
 
@@ -82,10 +87,12 @@ struct Pipeline {
 uint32_t AddShader(const void* pContainer, size_t size);
 /**
  * For the state of a drawing call. vertexStride: of stream 0 if it is not that of the state, or 0. pFragmentName: one of the
- * renderer's own shaders instead of that of the game, without blending; colorMask is for this one.
+ * renderer's own shaders instead of that of the game; colorMask and isBlended, with the blending of the state, are for this one.
+ * pVertexName: also one of the renderer's own, which reads the streams itself.
  */
 const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& formats, uint32_t vertexStride,
-                            NSString* pFragmentName = nil, uint32_t colorMask = 0xF);
+                            NSString* pFragmentName = nil, uint32_t colorMask = 0xF, bool isBlended = false,
+                            NSString* pVertexName = nil);
 /** Null: no tests, nothing is written. */
 /** The depth of the velocity pass has none. */
 inline bool HasStencil(MTLPixelFormat format) { return format == MTLPixelFormatDepth32Float_Stencil8; }
@@ -125,25 +132,67 @@ constexpr MTLPixelFormat kShadowPlaneFormat = MTLPixelFormatRGBA16Float;
 /** Targets of this size get the soft shadows on the table and the floor now; they need another format. */
 bool        HasShadowPlanes(const host::Size& size);
 PictureSize GetShadowPlaneSize();
+
+/** With native HDR, targets and textures of the size of the screen keep what is brighter than white. */
+constexpr MTLPixelFormat kLightFormat = MTLPixelFormatRGBA16Float;
+bool        KeepsLight(uint32_t dataFormat, const host::Size& size);
+/** Of native HDR: the brightest light for this picture, white is 1. 0 without native HDR. */
+float       GetSceneHeadroom();
+
 void        SetFit(hostPictureFit fit);
+/** Until the graphics chip has finished the commands with this fence. Any thread. */
+void     WaitUntilFinished(uint32_t fence);
+uint32_t GetFinishedFence();
+/** Seconds that the graphics chip has worked for the renderer since the start. Any thread. */
+double   GetWorkTime();
 /** Until EndScene the targets of the size of the screen have this size, and everything is moved by the jitter, in pixels. */
 void BeginScene(PictureSize size, float jitterX, float jitterY);
+/** From BeginScene on, for the mirrored scenes: their targets are as large as those of the scene and move with them. */
+void EndMirroredScenes();
 /** Moves nothing while it is steady. */
 void SetSteady(bool isSteady);
 /** What was copied from last. Null if the scene has drawn nothing. */
-void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth);
+void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bool& hasSolids);
 /** The depth of a smaller scene in the size of the picture, for what is drawn on it. */
 void RestoreDepth(id<MTLTexture> depth);
 /** Null: back to normal. */
 void SetVelocityPass(const VelocityPass* pPass);
+/** See hostScene_SetCloth. The renderer adds the position in the target and the stride. */
+void SetCloth(const void* pCloth, uint32_t vertexCount, const SceneCloth& cloth);
 /** Before the first velocity pass of a picture and after the last one. */
 void ClearVelocities();
 void FinishVelocities();
 /** The target of the last drawing call, if it has the size of the picture. */
 id<MTLTexture> GetCurrentTarget();
+/** All targets of the last drawing call, finished. False if one is missing. */
+bool GetCurrentTargets(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth);
+/** Until it is null, what is drawn bends this picture, see sceneTrail. */
+void SetTrailPicture(id<MTLTexture> picture);
+/** What a screen can show, white is 1. */
+struct Headroom {
+    float m_now;          // changes with the brightness of the screen, and is 1 as long as nothing asks for more
+    float m_largest;
+    float m_reference;    // for a screen that is set up to show exact values, otherwise 0
+};
+/** The window follows the setting for HDR. Main thread. */
+void UpdateHdr(const Headroom& screen);
+/** For checks: writes the numbers of a picture as NAMEnumber.npy, if it is one of TT_PICTURES. */
+void SaveValues(id<MTLTexture> picture, const char* pName);
 /** Draws over all of a texture. The constants are optional. */
 void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources, const void* pConstants,
           size_t constantsSize, bool isBlended = false);
 void Copy(id<MTLTexture> source, Texture& destination);
+
+// ── Pictures in pairs (metal_presenter.mm) ───────────────────────────────────────────────────────────────────────────
+
+struct PicturePair {
+    id<MTLTexture> m_generated, m_rendered;
+};
+/** Textures as large as the window for the next two pictures. Waits while all of them are in use. */
+PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated);
+/** Another thread shows them as soon as the commands with this fence are finished. */
+void ShowPair(uint32_t fence);
+/** Waits until all of them are shown. The textures go away. */
+void FinishPairs();
 
 }  // namespace metal

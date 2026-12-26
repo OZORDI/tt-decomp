@@ -1,4 +1,4 @@
-// scene_shaders.metal — movement of what the picture shows, and the modern motion blur
+// scene_shaders.metal — movement of what the picture shows, motion blur, light in the air, and the colours at the end
 // Rockstar Presents Table Tennis
 //
 // Not part of the original game. The movement is that of the camera, computed from the depth, and that of the players, their
@@ -6,6 +6,10 @@
 //
 // The motion blur is a reconstruction filter after McGuire et al., "A Reconstruction Filter for Plausible Motion Blur" (2012):
 // the longest movement near a pixel gives the direction, and a pixel on the way counts if it covers this one while it moves.
+//
+// The air has a haze that is thicker near the floor (Quílez, "Better Fog"), and the beams and lamps of the level light it.
+// It is computed in a grid of voxels in front of the camera, summed up from front to back (Wronski, "Volumetric Fog"), and
+// read in half the size of the picture. Small glows of lamps are added for the ray itself, as they would be lost in the grid.
 
 #include <metal_stdlib>
 #include "host_shader_types.h"
@@ -25,8 +29,33 @@ fragment float4 sceneVelocity(MovingCorner in [[stage_in]], constant HostVelocit
     return float4(in.m_movement.xy * velocity.m_factor, 1.0 - in.m_position.z, 0.0);
 }
 
+/** A negative depth marks the ball for sceneCompose. The effects that are drawn over it change only the alpha. */
 fragment float4 sceneBallVelocity(float4 position [[position]], constant HostVelocity& velocity [[buffer(9)]]) {
-    return float4(velocity.m_constant, 1.0 - position.z, 0.0);
+    return float4(velocity.m_constant, position.z - 1.0, 0.0);
+}
+
+struct ClothCorner {
+    float4 m_position [[position]];
+    float4 m_now, m_last;    // on the screen
+};
+
+/** The game computes the vertices of cloth for each picture, and its own blur knows only the movement of the camera there. */
+vertex ClothCorner sceneClothVertex(uint id [[vertex_id]], constant SceneCloth& c [[buffer(9)]],
+                                    device const uchar* pVertices [[buffer(16)]],
+                                    device const uchar* pLastVertices [[buffer(10)]]) {
+    const packed_float3 now = *reinterpret_cast<device const packed_float3*>(pVertices + id * c.m_stride);
+    const packed_float3 last = *reinterpret_cast<device const packed_float3*>(pLastVertices + id * c.m_stride);
+    ClothCorner out;
+    out.m_now = c.m_now * float4(now, 1.0);
+    out.m_last = c.m_last * float4(last, 1.0);
+    out.m_position = out.m_now;
+    out.m_position.xy = out.m_position.xy * c.m_scale + c.m_offset * out.m_position.w;
+    return out;
+}
+
+fragment float4 sceneClothVelocity(ClothCorner in [[stage_in]]) {
+    const float2 movement = in.m_last.xy / max(in.m_last.w, 1.0e-5) - in.m_now.xy / in.m_now.w;
+    return float4(movement * float2(0.5, -0.5), 1.0 - in.m_position.z, 0.0);
 }
 
 /** For transparent effects without a movement of their own: old pictures are of no use there. */
@@ -62,9 +91,9 @@ kernel void sceneMotion(depth2d<float> depth [[texture(0)]], texture2d<float> ve
     // The meshes of the velocity pass are longer than the objects, as the original blur needs it. What reaches over the
     // edge of the object has another depth than the picture there.
     const float4 own = velocity.read(id);
-    if (own.z > 0.0) {
+    if (own.z != 0.0) {
         const float distance = GetDistance(z, c.m_depthScale, c.m_depthOffset);
-        const float ownDistance = GetDistance(1.0 - own.z, c.m_depthScale, c.m_depthOffset);
+        const float ownDistance = GetDistance(1.0 - abs(own.z), c.m_depthScale, c.m_depthOffset);
         if (abs(distance - ownDistance) < 0.05 + distance * 0.02) {
             movement = own.xy * c.m_extent;
             last = z;
@@ -171,4 +200,456 @@ kernel void sceneBlur(texture2d<float> color [[texture(0)]], texture2d<float> de
         total += color.sample(linear, other).rgb * weight;
     }
     result.write(float4(total / sum, center.a), id);
+}
+
+// ── Light in the air ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Colours are stored as the screen takes them; light adds up in linear values. */
+static float3 ToLight(float3 color) {
+    return pow(max(color, 0.0), 2.2);
+}
+
+static float3 ToColor(float3 light) {
+    return pow(max(light, 0.0), 1.0 / 2.2);
+}
+
+/**
+ * With native HDR the court has floating point numbers. The console cuts each colour to 0 to 1 before it blends; what the
+ * shaders of the game write without that is put right here, before it spreads: no number, less than black, far too much. A
+ * colour of 8 bits stays as it is.
+ */
+float4 libertyLimitLight(float4 color) {
+    constexpr float kBrightest = 4.0;    // as the game stores it; 21 times white
+    const bool4 isNumber = (as_type<uint4>(color) & 0x7FFFFFFFu) <= 0x7F800000u;    // isnan is lost in fast math
+    color = select(float4(0.0), color, isNumber);
+    return float4(clamp(color.rgb, 0.0, kBrightest), saturate(color.a));
+}
+
+static float GetNoise(float2 pixel, float phase) {
+    return fract(52.9829189 * fract(dot(pixel + 5.588238 * phase, float2(0.06711056, 0.00583715))));
+}
+
+static float GetHash(float3 cell) {
+    cell = fract(cell * 0.1031);
+    cell += dot(cell, cell.zyx + 31.32);
+    return fract((cell.x + cell.y) * cell.z);
+}
+
+/** Dust that drifts slowly, 0 to 1. */
+static float GetDust(float3 place, float time) {
+    place = place * 2.3 + float3(0.11, -0.07, 0.05) * time;
+    const float3 cell = floor(place);
+    const float3 part = smoothstep(0.0, 1.0, place - cell);
+    float sides[2];
+    for (int i = 0; i < 2; ++i) {
+        const float3 corner = cell + float3(0.0, 0.0, float(i));
+        sides[i] = mix(mix(GetHash(corner), GetHash(corner + float3(1.0, 0.0, 0.0)), part.x),
+                       mix(GetHash(corner + float3(0.0, 1.0, 0.0)), GetHash(corner + float3(1.0, 1.0, 0.0)), part.x), part.y);
+    }
+    return mix(sides[0], sides[1], part.z);
+}
+
+/** Leaves the part of the ray where value + t * change is below zero. */
+static float2 Clip(float2 range, float value, float change) {
+    if (abs(change) < 1.0e-6) {
+        return value > 0.0 ? float2(0.0, -1.0) : range;
+    }
+    const float t = -value / change;
+    return change > 0.0 ? float2(range.x, min(range.y, t)) : float2(max(range.x, t), range.y);
+}
+
+/** The light that the part of the ray in this range gets from a beam. */
+static float GetShaft(constant SceneShaft& shaft, float3 camera, float3 ray, float2 range, float dust) {
+    const float3 start = camera - shaft.m_position.xyz;
+    const float3 from = {dot(start, shaft.m_right.xyz), dot(start, shaft.m_up.xyz), dot(start, shaft.m_axis.xyz)};
+    const float3 way = {dot(ray, shaft.m_right.xyz), dot(ray, shaft.m_up.xyz), dot(ray, shaft.m_axis.xyz)};
+    const float size = shaft.m_position.w;
+    const float2 slope = (shaft.m_sizes.zw - shaft.m_sizes.xy) / size;
+    range = Clip(range, -from.z, -way.z);
+    range = Clip(range, from.z - size, way.z);
+    for (int i = -1; i <= 1; i += 2) {
+        const float side = float(i);
+        range = Clip(range, side * from.x - shaft.m_sizes.x - slope.x * from.z, side * way.x - slope.x * way.z);
+        range = Clip(range, side * from.y - shaft.m_sizes.y - slope.y * from.z, side * way.y - slope.y * way.z);
+    }
+    if (range.y <= range.x) {
+        return 0.0;
+    }
+    const float3 place = from + way * (range.x + range.y) * 0.5;
+    const float2 side = abs(place.xy) / max(shaft.m_sizes.xy + slope * place.z, 1.0e-3);
+    const float2 edges = 1.0 - smoothstep(0.55, 1.0, side);
+    const float mask = mix(1.0 - smoothstep(0.35, 1.0, length(side)), edges.x * edges.y, shaft.m_color.w);
+    const float light = mask * pow(saturate(1.0 - place.z / size), shaft.m_axis.w);
+    return light * (1.0 + shaft.m_dust.x * 2.0 * (dust - 0.5)) * (range.y - range.x);
+}
+
+/** The light around a lamp in front of what the pixel shows. gain: for the middle, which is the lamp itself. */
+static float GetGlow(constant SceneGlow& glow, float3 camera, float3 ray, float distance, float gain) {
+    // The place on the tube that is nearest to the ray.
+    const float3 tube = glow.m_b.xyz - glow.m_a.xyz;
+    const float3 start = camera - glow.m_a.xyz;
+    const float along = dot(tube, ray);
+    const float square = dot(tube, tube);
+    const float divisor = square - along * along;
+    const float part = divisor > 1.0e-5 ? saturate((dot(tube, start) - along * dot(start, ray)) / divisor) : 0.0;
+    const float3 lamp = glow.m_a.xyz + tube * part - camera;
+    const float t = dot(lamp, ray);
+    const float size = glow.m_a.w;
+    const float away = length_squared(lamp - ray * t) / (size * size);
+    if (away >= 1.0 || t < -size) {
+        return 0.0;
+    }
+    const float window = (1.0 - away) * (1.0 - away);
+    const float core = size * sqrt(away + 0.01);
+    const float seen = (atan((distance - t) / core) + atan(t / core)) / M_PI_F;
+    return window * window * saturate(seen) / (1.0 + away * 12.0) * (1.0 + gain * exp(-away * 24.0));
+}
+
+/** 1 for a place that is a part of a lamp, 0 for one that is not near. */
+static float GetLampPart(constant SceneGlow& glow, float3 place) {
+    const float3 tube = glow.m_b.xyz - glow.m_a.xyz;
+    const float part = saturate(dot(place - glow.m_a.xyz, tube) / max(dot(tube, tube), 1.0e-5));
+    return exp(-8.0 * length_squared(place - glow.m_a.xyz - tube * part) / (glow.m_a.w * glow.m_a.w));
+}
+
+// The air in front of the camera is a grid of voxels that get longer with the distance (Wronski 2014, "Volumetric Fog").
+constexpr constant float kAirEnd = 60.0;        // meters
+constexpr constant float kAirGrowth = 4.0;
+
+/** Where the slice begins. part: 0 at the camera, 1 at the end. */
+static float ToAirDistance(float part) {
+    return kAirEnd * (exp(kAirGrowth * part) - 1.0) / (exp(kAirGrowth) - 1.0);
+}
+
+static float ToAirPart(float distance) {
+    return log(1.0 + distance / kAirEnd * (exp(kAirGrowth) - 1.0)) / kAirGrowth;
+}
+
+static float3 GetWay(constant SceneAir& c, float2 place, float z) {
+    const float4 world = c.m_toWorld * float4((place * 2.0 - 1.0) * float2(1.0, -1.0) - c.m_halfPixel, z, 1.0);
+    return world.xyz / world.w - c.m_camera.xyz;
+}
+
+/** For each voxel: the light that it sends to the camera, and how much of the light behind it is left. */
+kernel void sceneAirVoxels(texture3d<float, access::write> voxels [[texture(0)]], constant SceneAir& c [[buffer(0)]],
+                           uint3 id [[thread_position_in_grid]]) {
+    const float3 size = {float(voxels.get_width()), float(voxels.get_height()), float(voxels.get_depth())};
+    if (any(float3(id) >= size)) {
+        return;
+    }
+    const float3 ray = normalize(GetWay(c, (float2(id.xy) + 0.5) / size.xy, 0.5));
+    const float2 range = {ToAirDistance(float(id.z) / size.z), ToAirDistance(float(id.z + 1) / size.z)};
+    const float distance = (range.x + range.y) * 0.5;
+    const float3 place = c.m_camera.xyz + ray * distance;
+    const float dust = GetDust(place, c.m_time);
+
+    const float drift = GetDust(place * 0.25, c.m_time * 0.6);
+    const float density = c.m_fog.w * exp(-max(place.y, 0.0) / c.m_fogHeight) * (0.5 + drift) *
+        smoothstep(0.0, 1.0, (range.y - c.m_fogStart) / max(range.y - range.x, 1.0));
+    const float left = exp(-density * (range.y - range.x));
+    float3 light = c.m_fog.rgb;
+    for (int i = 0; i < c.m_glowCount; ++i) {
+        constant SceneGlow& glow = c.m_glows[i];
+        const float3 tube = glow.m_b.xyz - glow.m_a.xyz;
+        const float part = saturate(dot(place - glow.m_a.xyz, tube) / max(dot(tube, tube), 1.0e-5));
+        const float away = length_squared(place - glow.m_a.xyz - tube * part) / (glow.m_a.w * glow.m_a.w);
+        light += glow.m_color.rgb / (1.0 + away * 4.0);
+    }
+    light *= 1.0 - left;
+    for (int i = 0; i < c.m_shaftCount; ++i) {
+        light += c.m_shafts[i].m_color.rgb * GetShaft(c.m_shafts[i], c.m_camera.xyz, ray, range, dust);
+    }
+    voxels.write(float4(light, left), id);
+}
+
+/** Adds the voxels up from the camera to each of them. */
+kernel void sceneAirSum(texture3d<float> voxels [[texture(0)]], texture3d<float, access::write> sums [[texture(1)]],
+                        uint2 id [[thread_position_in_grid]]) {
+    if (id.x >= sums.get_width() || id.y >= sums.get_height()) {
+        return;
+    }
+    float4 sum = {0.0, 0.0, 0.0, 1.0};
+    for (uint i = 0; i < sums.get_depth(); ++i) {
+        const float4 voxel = voxels.read(uint3(id, i));
+        sum = float4(sum.rgb + voxel.rgb * sum.a, sum.a * voxel.a);
+        sums.write(sum, uint3(id, i));
+    }
+}
+
+/** How much light comes from the air, and how much of what is behind it is left. */
+kernel void sceneAir(texture2d<float> depth [[texture(0)]], texture3d<float> sums [[texture(1)]],
+                     texture2d<float, access::write> result [[texture(2)]], texture2d<float> color [[texture(3)]],
+                     constant SceneAir& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+    if (id.x >= result.get_width() || id.y >= result.get_height()) {
+        return;
+    }
+    constexpr sampler linear(filter::linear, address::clamp_to_edge);
+    const uint2 pixel = min(id * 2, uint2(c.m_extent) - 1);
+    const float2 place = (float2(pixel) + 0.5) / c.m_extent;
+    const float3 way = GetWay(c, place, min(depth.read(pixel).r, 0.99999));
+    const float distance = min(length(way), kAirEnd);
+
+    // A sum belongs to the end of its voxel.
+    const float slices = float(sums.get_depth());
+    const float part = ToAirPart(distance);
+    float4 air = sums.sample(linear, float3(place, part - 0.5 / slices));
+    air = mix(float4(0.0, 0.0, 0.0, 1.0), air, saturate(part * slices));
+    // The lamps are smaller than the voxels.
+    for (int i = 0; i < c.m_glowCount; ++i) {
+        air.rgb += c.m_glows[i].m_color.rgb * GetGlow(c.m_glows[i], c.m_camera.xyz, normalize(way), distance, c.m_lampGain);
+    }
+    if (c.m_lampGain > 0.0) {
+        // What is painted white there is the lamp; the textures of the game end at white.
+        const float3 surface = ToLight(libertyLimitLight(color.read(pixel)).rgb);
+        float lamp = 0.0;
+        for (int i = 0; i < c.m_glowCount; ++i) {
+            lamp = max(lamp, GetLampPart(c.m_glows[i], c.m_camera.xyz + way));
+        }
+        air.rgb += surface * lamp * c.m_lampGain * smoothstep(0.3, 0.9, max3(surface.r, surface.g, surface.b));
+    }
+    result.write(air, id);
+}
+
+/** Puts the occlusion and the light of the air, which have half the size, on the scene. */
+kernel void sceneCompose(texture2d<float> color [[texture(0)]], texture2d<float> depth [[texture(1)]],
+                         texture2d<float> occlusion [[texture(2)]], texture2d<float> air [[texture(3)]],
+                         texture2d<float, access::write> result [[texture(4)]], texture2d<float> velocity [[texture(5)]],
+                         constant SceneCompose& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+    const uint2 size = uint2(result.get_width(), result.get_height());
+    if (any(id >= size)) {
+        return;
+    }
+    const float distance = GetDistance(depth.read(id).r, c.m_depthScale, c.m_depthOffset);
+    const uint2 halfSize = uint2(occlusion.get_width(), occlusion.get_height());
+    const uint2 base = id / 2;
+    float open = 0.0;
+    float4 light = 0.0;
+    float sum = 0.0;
+    // Four neighbours have the four directions of the occlusion's noise, so all of them count nearly the same.
+    for (uint i = 0; i < 4; ++i) {
+        const uint2 offset = {i & 1, i >> 1};
+        const uint2 other = min(base + offset, halfSize - 1);
+        const float otherDistance =
+            GetDistance(depth.read(min(other * 2, size - 1)).r, c.m_depthScale, c.m_depthOffset);
+        const float2 nearness = 1.0 - 0.25 * abs(float2(offset * 2) - float2(id & 1));
+        const float weight = nearness.x * nearness.y * exp(-abs(otherDistance - distance) / (0.02 * distance + 0.005)) + 1.0e-4;
+        open += occlusion.read(other).r * weight;
+        light += air.read(other) * weight;
+        sum += weight;
+    }
+    const float4 source = libertyLimitLight(color.read(id));
+    float3 surface = ToLight(source.rgb);
+    if (c.m_ballLimit > 0.0) {
+        // The game lights it up to 5 times white, which the console cuts. It must not shine like a lamp.
+        const float4 moving = velocity.read(id);
+        const float ownDistance = GetDistance(1.0 + moving.z, c.m_depthScale, c.m_depthOffset);
+        if (moving.z < 0.0 && abs(ownDistance - distance) < 0.05 + distance * 0.02) {
+            surface *= min(c.m_ballLimit / max(max3(surface.r, surface.g, surface.b), 1.0e-5), 1.0);
+        }
+    }
+    if (c.m_hasOcclusion != 0) {
+        // Light that bounces between bright surfaces (Jimenez et al. 2016).
+        const float seen = saturate(open / sum);
+        const float3 bright = min(surface, 1.0);
+        const float3 a = 2.0404 * bright - 0.3324;
+        const float3 b = -4.7951 * bright + 0.6417;
+        const float3 d = 2.7552 * bright + 0.6903;
+        surface *= max(float3(seen), ((seen * a + b) * seen + d) * seen);
+    }
+    if (c.m_hasAir != 0) {
+        light /= sum;
+        surface = surface * light.a + light.rgb;
+    }
+    result.write(float4(ToColor(surface), source.a), id);
+}
+
+// ── Reflections ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** One side of the surroundings: the colours and how far away they are. */
+kernel void sceneKeepFace(texture2d<float> color [[texture(0)]], depth2d<float> depth [[texture(1)]],
+                          texture2d_array<float, access::write> faces [[texture(2)]],
+                          constant SceneKeepFace& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+    if (id.x >= faces.get_width() || id.y >= faces.get_height()) {
+        return;
+    }
+    const float2 place = (float2(id) + 0.5) / float2(faces.get_width(), faces.get_height());
+    const uint2 pixel = min(uint2(place * c.m_extent), uint2(c.m_extent) - 1);
+    const float distance = GetDistance(depth.read(pixel), c.m_depthScale, c.m_depthOffset);
+    const float2 side = place * 2.0 - 1.0;    // the angle of view is a right one
+    faces.write(float4(color.read(pixel).rgb, distance * length(float3(side, 1.0))), id, uint(c.m_face));
+}
+
+/** What is far from the floor or the table is less sharp in it. */
+kernel void sceneReflectionBlur(texture2d<float> source [[texture(0)]], texture2d<float> sizes [[texture(1)]],
+                                texture2d<float, access::write> result [[texture(2)]],
+                                constant SceneReflectionBlur& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+    if (id.x >= result.get_width() || id.y >= result.get_height()) {
+        return;
+    }
+    constexpr sampler linear(filter::linear, address::clamp_to_edge);
+    constexpr int kTaps = 12;
+    const float2 place = (float2(id) + 0.5) / c.m_extent;
+    const float size = sizes.read(id).r;
+    float4 total = source.read(id);
+    if (size > 0.5) {
+        const float angle = GetNoise(float2(id), c.m_phase) * 2.0 * M_PI_F;
+        for (int i = 0; i < kTaps; ++i) {
+            const float turn = angle + float(i) * 2.3999632;
+            const float2 offset = float2(cos(turn), sin(turn)) * sqrt((float(i) + 0.5) / float(kTaps)) * size;
+            total += source.sample(linear, place + offset / c.m_extent);
+        }
+        total /= float(kTaps + 1);
+    }
+    result.write(total, id);
+}
+
+// ── The end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+struct Corner {
+    float4 m_position [[position]];
+    float2 m_place;
+};
+
+static float GetLuminance(float3 light) {
+    return dot(light, float3(0.2126, 0.7152, 0.0722));
+}
+
+/** How bright the picture is made: 1 for one of a usual brightness. The eye follows a change slowly. */
+kernel void sceneExposure(texture2d<float> color [[texture(0)]], texture2d<float, access::read> last [[texture(1)]],
+                          texture2d<float, access::write> next [[texture(2)]],
+                          constant SceneExposure& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+    if (any(id != 0)) {
+        return;
+    }
+    constexpr sampler linear(filter::linear, address::clamp_to_edge);
+    constexpr int2 kSamples = {40, 24};
+    constexpr float kUsual = 0.055;
+    float sum = 0.0;
+    float weights = 0.0;
+    for (int y = 0; y < kSamples.y; ++y) {
+        for (int x = 0; x < kSamples.x; ++x) {
+            const float2 place = (float2(x, y) + 0.5) / float2(kSamples);
+            const float2 side = place * 2.0 - 1.0;
+            const float weight = 1.0 - 0.35 * dot(side, side);    // the middle counts more
+            sum += log2(GetLuminance(ToLight(color.sample(linear, place).rgb)) + 0.002) * weight;
+            weights += weight;
+        }
+    }
+    // The square root: a dark court gets brighter, but stays darker than the others.
+    const float wanted = clamp(sqrt(kUsual / exp2(sum / weights)), 0.6, 3.0);
+    next.write(float4(c.m_isReset != 0 ? wanted : mix(last.read(uint2(0)).r, wanted, c.m_speed)), uint2(0));
+}
+
+/** The light stays as it is up to the middle tones; very bright light gets nearer and nearer to white. */
+static float3 ToFilm(float3 light) {
+    constexpr float kStart = 0.6;
+    constexpr float kRoom = 1.0 - kStart;
+    constexpr float kWhite = 0.55;    // the smaller, the brighter
+    const float3 over = max(light - kStart, 0.0);
+    return min(light, kStart) + kRoom * over / (over + kRoom * kWhite);
+}
+
+/** ToFilm for a screen with more than white: the same up to the middle tones, but it ends at the headroom. */
+static float GetShoulder(float light, float headroom) {
+    constexpr float kStart = 0.6;
+    const float room = headroom - kStart;
+    const float white = 0.4 - 0.141935 / headroom;    // what 1 becomes, above kStart
+    const float width = 0.4 / white - 0.4 / room;     // as kWhite of ToFilm for a headroom of 1
+    const float over = max(light - kStart, 0.0);
+    return min(light, kStart) + room * over / (over + room * width);
+}
+
+/** Partly each colour for itself, as film does it, and partly all together, which keeps the hue. */
+static float3 ToHeadroom(float3 light, float headroom) {
+    const float3 single = {GetShoulder(light.r, headroom), GetShoulder(light.g, headroom), GetShoulder(light.b, headroom)};
+    const float most = max3(light.r, light.g, light.b);
+    const float3 kept = light * (GetShoulder(most, headroom) / max(most, 1.0e-5));
+    return mix(single, kept, 0.6 * saturate(headroom - 1.0));
+}
+
+/** Everything that the lens and the film do to the finished court. */
+fragment float4 sceneFinish(Corner in [[stage_in]], constant SceneFinish& c [[buffer(0)]],
+                            texture2d<float> picture [[texture(0)]], texture2d<float> bloom [[texture(1)]],
+                            texture2d<float> exposure [[texture(2)]]) {
+    constexpr sampler linear(filter::linear, address::clamp_to_edge);
+    const float2 place = in.m_place;
+    float3 color = picture.read(uint2(in.m_position.xy)).rgb;
+    const float noise = GetNoise(in.m_position.xy, c.m_noise);
+    if (c.m_radialBlur > 0.0) {
+        constexpr int kTaps = 12;
+        const float2 side = place - 0.5;
+        const float2 way = side * c.m_radialBlur * smoothstep(0.02, 0.5, dot(side, side) * 2.0);
+        float3 sum = 0.0;
+        for (int i = 0; i < kTaps; ++i) {
+            sum += picture.sample(linear, place - way * (float(i) + noise) / float(kTaps)).rgb;
+        }
+        color = sum / float(kTaps);
+    }
+    if (c.m_bloom > 0.0) {
+        const float2 step = 0.5 / float2(bloom.get_width(), bloom.get_height());
+        const float3 wing = (bloom.sample(linear, place + step).rgb + bloom.sample(linear, place - step).rgb +
+                             bloom.sample(linear, place + float2(step.x, -step.y)).rgb +
+                             bloom.sample(linear, place + float2(-step.x, step.y)).rgb) * 0.25;
+        color = mix(color, wing, c.m_bloom);
+    }
+
+    float3 light = ToLight(color * c.m_colorCorrect.rgb + c.m_constAdd.rgb) * exposure.read(uint2(0)).r;
+    // Contrast around a middle grey, as film has it: in stops, so the hue stays.
+    constexpr float kGray = 0.18;
+    const float brightness = max(GetLuminance(light), 1.0e-5);
+    const bool isHdr = c.m_headroom > 0.0;
+    // It would make light that is brighter than white far too bright.
+    const float contrast = (c.m_colorCorrect.w - 1.0) * (isHdr ? 1.0 - smoothstep(1.0, 4.0, brightness) : 1.0);
+    light *= pow(brightness / kGray, contrast);
+    light = isHdr ? ToHeadroom(light, c.m_headroom) : ToFilm(light);
+    const float gray = GetLuminance(light);
+    light = max(mix(float3(gray), light, c.m_constAdd.w), 0.0);
+    if (c.m_sepia > 0.0) {
+        const float3 tone = float3(1.6, 0.88, 0.33);
+        light = mix(light, mix(gray * tone, float3(gray), gray * gray), c.m_sepia);
+    }
+    const float3 shown = isHdr ? max(ToColor(min(light, c.m_headroom)) + (noise - 0.5) / 1023.0, 0.0)
+                               : saturate(ToColor(light)) + (noise - 0.5) / 255.0;
+    float4 result;
+    for (int i = 0; i < 4; ++i) {
+        result[i] = c.m_channels[i] < 0 ? 0.0 : c.m_channels[i] == 3 ? 1.0 : shown[c.m_channels[i]];
+    }
+    return result;
+}
+
+// ── The trail of a strong shot ───────────────────────────────────────────────────────────────────────────────────────
+
+/** From the vertex shader of pong_trail. */
+struct TrailCorner {
+    float4 m_position [[position]];
+    float4 m_normal [[user(TEXCOORD2)]];
+    float4 m_place [[user(TEXCOORD5)]];
+    float4 m_color [[user(COLOR0)]];
+};
+
+/** Bends the picture behind it, each colour a bit more than the last one, and is added to it. */
+fragment float4 sceneTrail(TrailCorner in [[stage_in]], constant SceneTrail& c [[buffer(9)]],
+                           texture2d<float> picture [[texture(0)]]) {
+    constexpr sampler linear(filter::linear, address::mirrored_repeat);
+    constexpr int kTaps = 9;
+    const float2 place = in.m_position.xy / c.m_extent;
+    const float2 normal = in.m_normal.xy / max(length(in.m_normal.xyz), 1.0e-4);
+    const float side = saturate(1.0 - abs(in.m_place.x * 2.0 - 1.0));    // weaker at both edges
+    const float strength = c.m_strength * in.m_color.a * smoothstep(0.0, 0.6, side);
+    const float2 way = normal * float2(c.m_extent.y / c.m_extent.x, -1.0) * strength;
+    const float noise = GetNoise(in.m_position.xy, 0.0);
+    float3 sum = 0.0;
+    float3 weights = 0.0;
+    for (int i = 0; i < kTaps; ++i) {
+        const float part = (float(i) + noise) / float(kTaps);
+        const float3 weight = saturate(1.0 - abs(part - float3(0.15, 0.5, 0.85)) * 2.8);
+        sum += picture.sample(linear, place + way * (0.75 + 0.5 * part)).rgb * weight;
+        weights += weight;
+    }
+    float3 light = sum / weights * in.m_color.rgb * 2.0;
+    if (c.m_headroom > 0.0) {
+        // Together with what is behind it not more than the screen can show; a target of 8 bits ends by itself.
+        light = min(light, max(ToColor(float3(c.m_headroom)) - picture.sample(linear, place).rgb, 0.0));
+    }
+    return float4(light, in.m_color.a);
 }

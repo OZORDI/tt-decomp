@@ -28,7 +28,7 @@ struct D3DRECT {        // src/graphics/grc_tiling.cpp
 struct D3DPOINT {
     int32_t m_x, m_y;
 };
-struct D3DGAMMARAMP {    // as in src/graphics/gamma_control.cpp
+struct D3DGAMMARAMP {    // src/graphics/gamma_control.cpp
     uint16_t m_red[256];
     uint16_t m_green[256];
     uint16_t m_blue[256];
