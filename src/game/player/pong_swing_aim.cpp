@@ -10,6 +10,7 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_vibration_data.hpp"
+#include "rage/math/random.hpp"
 
 #include <cmath>
 
@@ -20,7 +21,6 @@ extern float g_swingSlotGridDefault; // @ 0x825CAF7C  step of the target grid, s
 namespace {
 
 constexpr float kStickThreshold = 0.9f;             // @ 0x825C4930
-constexpr float kRandomScale    = 1.1920929e-07f;   // @ 0x82079E68
 
 /** Unit vectors of the eight directions of GetAimDirection, 1 to 8; 0 has none. */
 constexpr float kDiagonal = 0.707f;
@@ -38,14 +38,6 @@ const vec3 s_directions[9] = {
 
 float Length(const vec3& v) {
     return rage::RefinedLength(rage::DotProduct3(v, v));
-}
-
-/** 0 to 2^23, not scaled yet. */
-float NextRandomNumber() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<float>(g_prngState[0] & 0x7FFFFF);
 }
 
 /** How far a coordinate is outside of [low, high], or [high, low] when the grid is mirrored. */
@@ -324,10 +316,10 @@ void shotTarget::AddAimError() {
     const float range = (1.0f - data->GetAccuracy()) * worst;
 
     vec3 error = { 0.0f, 0.0f, 0.0f, 0.0f };
-    const float distance = range * NextRandomNumber() * kRandomScale;
+    const float distance = range * g_random.GetSteps() * rage::mthRandom::kStep;
     if (IsComputerControlled(m_pOwner)) {
-        error.x = NextRandomFraction() <= 0.5f ? distance : distance * -1.0f;
-        error.z = NextRandomFraction() <= 0.5f ? distance : distance * -1.0f;
+        error.x = g_random.GetFloat() <= 0.5f ? distance : distance * -1.0f;
+        error.z = g_random.GetFloat() <= 0.5f ? distance : distance * -1.0f;
     }
     shot->m_tableTargetError = error;
     if (m_bUseFixedTarget)

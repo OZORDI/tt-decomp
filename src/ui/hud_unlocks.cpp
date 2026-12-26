@@ -19,7 +19,7 @@
 #include "game/data/gd_stats_mgr.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/pong_controls.hpp"
-#include "game/random_order.hpp"
+#include "rage/math/random.hpp"
 
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
@@ -214,7 +214,7 @@ void hudUnlocks::UpdateDetails(rage::swfCONTEXT* movie) {
         if (hasHint) {
             const char* hint = nullptr;
             while (hint == nullptr) {
-                const gdUnlockRuleData* const rule = item->m_rules[NextRandom() % item->m_rules.m_count]->m_pRule;
+                const gdUnlockRuleData* const rule = item->m_rules[g_random.GetInt() % item->m_rules.m_count]->m_pRule;
                 if (rule->m_hint.m_pText != nullptr && IsRuleAvailable(rule, m_controller)) {
                     hint = rule->m_hint;
                 }

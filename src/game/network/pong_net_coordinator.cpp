@@ -358,7 +358,7 @@ void PongNetGameModeCoordinator::OnNextMatch(NextMatchMessage& message) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** PongNetGameModeCoordinator::OnEvent @ 0x8239E9E8 | size: 0x2BC */
-bool PongNetGameModeCoordinator::OnEvent(const pongGameEvent& event) {
+bool PongNetGameModeCoordinator::OnEvent(const pongMessage& event) {
     switch (event.m_id) {
     case msgGame::kQuitMatch: {
         if (!GetLocalGamer()->IsOnline() || g_pLiveManager->IsLocalGamerWatching()) {

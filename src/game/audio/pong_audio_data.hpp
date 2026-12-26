@@ -42,7 +42,6 @@ struct pongAudioPlayerView {
     rage::audVector m_rightAnklePosition;  // +0x130  of the matrix of the right ankle
 };
 
-extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchData
 extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
 extern void* g_pIntensityMgr;      // @ 0x8271A308
 extern void* g_pActiveCamera;      // @ 0x8271A32C  the ActiveCamera
@@ -59,7 +58,7 @@ inline const rage::audVector& GetCreaturePosition(int player) {
 }
 
 inline const MatchData* GetAudioScore() {
-    return static_cast<const MatchData*>(g_pMatchData);
+    return g_pMatchData;
 }
 
 inline const plyrIntensityMgr* GetIntensityMgr() {
@@ -93,12 +92,6 @@ inline int32_t GetPlayerAtCamera() {
 /** Whether the camera is behind the other player. Sounds of this player are quieter then. */
 inline bool IsFarFromCamera(int32_t player) {
     return static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides && GetPlayerAtCamera() != player;
-}
-
-/** 0 <= result < 1. Expanded inline in the original. */
-inline float NextRandomFraction() {
-    constexpr float kRandomScale = 1.1920929e-07f;  // 2^-23
-    return static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale;
 }
 
 /** NaN and negative values become 0, and larger values become 1. */

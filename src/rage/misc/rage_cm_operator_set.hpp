@@ -79,7 +79,7 @@ public:
 
     cmPassThrough* CreatePassThrough() { return new cmPassThrough; }    // @ 0x82263148
     /** An operator that reads a value of a set. @ 0x822631D8 */
-    cmTunable* CreateTunable(int32_t index, const cmValueSet* pTuningSet);
+    cmTunable* CreateTunable(int32_t index, cmValueSet* pTuningSet);
 
 private:
     void RegisterAll();                                     // @ 0x82263278

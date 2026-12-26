@@ -18,6 +18,7 @@
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 sysParam PARAM_musicvol("musicvol");            // @ 0x825CB5C0
 sysParam PARAM_sfxvol("sfxvol");                // @ 0x825CB5D4
@@ -175,7 +176,7 @@ void gdOptionsData::Process(const pongMessage* message) {
         return;
     }
     int controller = 0;
-    Message_ReadArguments(message, "i", &controller);
+    message->ReadArguments("i", &controller);
     if (static_cast<uint32_t>(controller) >= kProfileCount) {
         return;
     }

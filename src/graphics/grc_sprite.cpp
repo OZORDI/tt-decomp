@@ -85,20 +85,21 @@ void grcSprite_SetCamera() {
         const float cosine = static_cast<float>(cos(angle));
         const float sine   = static_cast<float>(sin(angle));
         const float rest   = 1.0f - cosine;
+        // The original rounds these products before it adds them.
+        const float xy = rage::RoundedProduct(axis.y * axis.x, rest);
+        const float xz = rage::RoundedProduct(axis.z * axis.x, rest);
+        const float yz = rage::RoundedProduct(axis.z * axis.y, rest);
+        const float xs = rage::RoundedProduct(axis.x, sine);
+        const float ys = rage::RoundedProduct(axis.y, sine);
+        const float zs = rage::RoundedProduct(axis.z, sine);
+        const rage::cmVec4 columns[3] = {
+            {axis.x * axis.x * rest + cosine, xy - zs, ys + xz, 0.0f},
+            {zs + xy, axis.y * axis.y * rest + cosine, yz - xs, 0.0f},
+            {xz - ys, xs + yz, axis.z * axis.z * rest + cosine, 0.0f},
+        };
         const auto turn = [&](const rage::cmVec4& v) {
-            const float xy = rage::RoundedProduct(axis.y * axis.x, rest);
-            const float xz = rage::RoundedProduct(axis.z * axis.x, rest);
-            const float yz = rage::RoundedProduct(axis.z * axis.y, rest);
-            const float xSine = rage::RoundedProduct(axis.x, sine);
-            const float ySine = rage::RoundedProduct(axis.y, sine);
-            const float zSine = rage::RoundedProduct(axis.z, sine);
-            const float x = v.x * __builtin_fmaf(axis.x * axis.x, rest, cosine) + v.y * (xy - zSine) +
-                            v.z * (ySine + xz);
-            const float y = v.x * (zSine + xy) + v.y * __builtin_fmaf(axis.y * axis.y, rest, cosine) +
-                            v.z * (yz - xSine);
-            const float z = v.x * (xz - ySine) + v.y * (xSine + yz) +
-                            v.z * __builtin_fmaf(axis.z * axis.z, rest, cosine);
-            return rage::cmVec4{x, y, z, x};    // the original leaves a copy of x in w
+            const float x = cmDot3(v, columns[0]);
+            return rage::cmVec4{x, cmDot3(v, columns[1]), cmDot3(v, columns[2]), x};    // the original leaves a copy of x in w
         };
         g_grcSpriteAxes[i].m_right = turn(g_grcSpriteRight);
         g_grcSpriteAxes[i].m_up    = turn(g_grcSpriteUp);

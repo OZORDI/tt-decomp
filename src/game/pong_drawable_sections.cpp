@@ -13,11 +13,11 @@
 #define alloca __builtin_alloca
 
 #include "game/creature/fx_cloth.hpp"
-#include "game/random_order.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/grmodel/grm_internal.hpp"
+#include "rage/math/random.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/mesh/msh_mesh.hpp"
 #include "rage/sys_param.hpp"
@@ -44,11 +44,6 @@ constexpr int kMaxNameSize = 128;
 constexpr int kHairCombX = 0x12;
 constexpr int kHairCombY = 0x13;
 constexpr int kHairCombZ = 0x14;
-
-/** A random number below 2^23. */
-float NextSmallRandom() {
-    return static_cast<float>(NextRandom() & 0x7FFFFF);
-}
 
 /** Reads a token that is not needed. */
 void SkipName(rage::fiBaseTokenizer& tokenizer) {
@@ -207,7 +202,7 @@ void pongDrawable::AddAnimation(const char* pName, int boneCount, const int32_t*
 // ── Places for spectators ────────────────────────────────────────────────────────────────────────
 
 /** Inlined in LoadLocator. */
-pongDrawable::CrowdSlot::CrowdSlot() : m_randomValue(NextSmallRandom() * kThirdRandomScale) {
+pongDrawable::CrowdSlot::CrowdSlot() : m_randomValue(g_random.GetSteps() * kThirdRandomScale) {
 }
 
 /** Inlined in LoadLocator. */
@@ -300,7 +295,7 @@ void pongDrawable::LoadLocator(const rmcTypeFileParser::Arguments& arguments) {
         }
 
         // Not a part of the matrix: a number from 0 to 5, which the crowd's shader gets with it.
-        xAxis.w = static_cast<float>(static_cast<int>(NextSmallRandom() * kSixthRandomScale));
+        xAxis.w = static_cast<float>(static_cast<int>(g_random.GetSteps() * kSixthRandomScale));
         if (!g_crowdMergeOption.IsSet()) {
             xAxis.w *= 0.125f;
         }

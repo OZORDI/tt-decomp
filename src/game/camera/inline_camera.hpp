@@ -33,6 +33,8 @@ struct cameraTimewarp {
 struct inlineCinematicRequest {
     /** Back to no scene. Expanded inline in the original, which leaves the padding as it is. */
     void Reset();
+    /** Member by member: the padding stays as it is. Expanded inline in the original. */
+    inlineCinematicRequest& operator=(const inlineCinematicRequest& other);
 
     float   m_time = 0.0f;                                // +0x00  now
     float   m_eventTime = 0.0f;                           // +0x04
@@ -72,11 +74,31 @@ inline void inlineCinematicRequest::Reset() {
     m_isCalledOff = false;
 }
 
+inline inlineCinematicRequest& inlineCinematicRequest::operator=(const inlineCinematicRequest& other) {
+    m_time = other.m_time;
+    m_eventTime = other.m_eventTime;
+    m_type = other.m_type;
+    m_isNear = other.m_isNear;
+    m_isBack = other.m_isBack;
+    m_isImmediate = other.m_isImmediate;
+    m_tolerance = other.m_tolerance;
+    m_isHeld = other.m_isHeld;
+    m_isFlipped = other.m_isFlipped;
+    m_speed = other.m_speed;
+    m_needsNearPlayer = other.m_needsNearPlayer;
+    m_needsFarPlayer = other.m_needsFarPlayer;
+    m_needsClearView = other.m_needsClearView;
+    m_minBallSpeed = other.m_minBallSpeed;
+    m_maxBallSpeed = other.m_maxBallSpeed;
+    m_isCalledOff = other.m_isCalledOff;
+    return *this;
+}
+
 /**
  * The time of a scene. It goes through six steps, whose tunables are named after the ends A to L of the steps: a
  * step before the scene, the transition into it, two within it, the transition out of it and a step after it.
  */
-struct inlineCinematicClock {                             // constructor @ 0x82168DC0, copied @ 0x82168E80
+struct inlineCinematicClock {                             // constructor @ 0x82168DC0
     enum Step {
         kBefore = 0,
         kTransitionIn = 1,
@@ -84,6 +106,8 @@ struct inlineCinematicClock {                             // constructor @ 0x821
         kAfter = 5,
     };
 
+    /** Member by member: the padding stays as it is. @ 0x82168E80 */
+    inlineCinematicClock& operator=(const inlineCinematicClock& other);
     /** Takes the tunables of a scene. False if there is no such scene. @ 0x82172F00 */
     bool Load(const inlineCinematicRequest* pRequest);
     /**
