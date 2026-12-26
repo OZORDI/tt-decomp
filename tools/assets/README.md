@@ -13,9 +13,10 @@ The program on macOS and iOS does not read the files of the console. Everything 
 
 | Command, in the folder of the project | Writes |
 |-|-|
+| `python3 -m tools.assets.install` | `~/Library/Application Support/TableTennis/`: everything below and the sound banks, ready to play |
 | `python3 -m tools.assets.convert` | `converted/assets/`: models, levels, tables, Flash movies |
 | `python3 -m tools.assets.movies` | `converted/movies/vN/`: the movies |
-| `python3 -m tools.assets.shader_library` | `converted/shaders/`: one library for each of macOS, iOS and the simulator |
+| `python3 -m tools.assets.shader_library` | `converted/shaders/`: one library for each of macOS and iOS |
 
 Words behind `convert` and `movies` choose files by a part of their path. `--check` reads each result back and compares it with the original, `--list` only shows what there is. Files that have not changed are left alone. If one file fails, its name is printed, the others go on and the old result stays.
 
@@ -25,7 +26,7 @@ Each result holds the version of its converter, and the archives also hold a dig
 
 | Kind | Files | Converted to | State |
 |-|-|-|-|
-| Resource files (`.xeck`) | 278 | the same objects as the host's compiler lays them out, textures without tiles | levels, tables, Flash movies, characters, portraits, props, ambients; crowds not tried yet |
+| Resource files (`.xeck`) | 278 | the same objects as the host's compiler lays them out, textures without tiles | levels, tables, Flash movies, characters, portraits, props, ambients, crowds |
 | Effects (`.fxc`) | 119 | Metal libraries; the lists of parameters stay as they are | done |
 | Movies (`.bik`) | 69 | HEVC with lossless sound in QuickTime files | done |
 | Sound banks (`.xwb`, `.xsb`, `.xgs`) | 199 | read as they are, by the game's own code, and decoded while they play | nothing to convert; the playing is in work |

@@ -20,6 +20,7 @@
 #include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/math/rounded_product.hpp"
 
 using namespace pongGuest;
 
@@ -67,8 +68,10 @@ vec3 Add(const vec3& a, const vec3& b) {
 vec3 Subtract(const vec3& a, const vec3& b) {
     return { a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w };
 }
+/** Rounded before anything is added to it, as in the original. */
 vec3 Scale(const vec3& v, float factor) {
-    return { v.x * factor, v.y * factor, v.z * factor, v.w * factor };
+    return { rage::RoundedProduct(v.x, factor), rage::RoundedProduct(v.y, factor), rage::RoundedProduct(v.z, factor),
+             rage::RoundedProduct(v.w, factor) };
 }
 bool IsZero(const vec3& v) {
     return v.x == 0.0f && v.y == 0.0f && v.z == 0.0f;

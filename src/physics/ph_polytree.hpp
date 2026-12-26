@@ -21,7 +21,7 @@
 extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 extern "C" void rage_free(void* block);      // @ 0x820C00C0
 void phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
-void FixupResourcePointer(void* node);       // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
+void FixupResourcePointer(uint32_t* pointer);  // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
 
 // ── Layout ──────────────────────────────────────────────────────────────────
 
