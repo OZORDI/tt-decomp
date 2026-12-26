@@ -166,7 +166,8 @@ Voice* DeleteVoiceObject(Voice* voice, uint32_t flags) {
 
 // ── SubmixVoice ─────────────────────────────────────────────────────────────
 
-/** Never called with the game's own files: pong.xgs has no preset for a reverb, so none is made. */
+/** XACT's own reverb. Never called with the game's files: pong.xgs has no preset for it. The reverb of a match is that of
+ *  the sound driver, see xaudReverb_Create. */
 Result SetReverbParameters(SubmixVoice*, const uint32_t* /*parameters*/) {
     HOST_NOT_IMPLEMENTED("the reverb of the sounds");
     return kOk;

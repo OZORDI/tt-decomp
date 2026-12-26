@@ -48,7 +48,7 @@ struct Output {
     Source            m_sources[HOST_AUDIO_SOURCE_COUNT];
 } s_output;
 
-/** Rounds off what is louder than the output can play. A sum of three channels can be; most samples stay as they are. */
+/** Rounds off what is louder than the output can play: the hit of a ball reaches 1.2. Most samples stay as they are. */
 float LimitPeak(float sample) {
     constexpr float kExact = 0.9f;
     constexpr float kRest = 1.0f - kExact;
