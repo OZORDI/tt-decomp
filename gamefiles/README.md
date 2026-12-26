@@ -1,15 +1,12 @@
-# Game Files
+# Files of the game
 
-This directory contains game assets and data files.
+This folder is empty in the repository. The program needs the files of your own copy of Rockstar Presents Table Tennis (Xbox 360), and they must never be committed; git ignores everything here except this page.
 
-## Structure
+Copy or link from the extracted disc:
 
-- `data/` - Game data files (scripts, configs)
-- `models/` - Textures and models
-- `TEXT/` - Localized text files
+|From the disc|To|What it holds|
+|-|-|-|
+|`assets/`|`gamefiles/assets/`|the archives with models, levels, characters, effects and tables, and the sound banks|
+|`movies/`|`gamefiles/movies/`|the movies|
 
-## Note
-
-Original game assets are required to run the game. These files should be extracted from a legitimate copy of Rockstar Presents Table Tennis.
-
-Place extracted assets here to run the compiled executable.
+The Mac and iOS versions do not read these files directly. The scripts in `tools/assets` convert them once, before the game runs: see [tools/assets/README.md](../tools/assets/README.md), and [docs/apple/SHADERS.md](../docs/apple/SHADERS.md) for the shaders.
