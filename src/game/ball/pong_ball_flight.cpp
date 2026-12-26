@@ -16,6 +16,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/network/pong_net_message_data.hpp"
 #include "game/table_dims.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/ball/pong_ball.hpp"
