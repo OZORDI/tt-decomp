@@ -201,8 +201,8 @@ void phContactGroups_SortContacts(phContactGroups* contacts, phContact* first, i
                                   phContactProblem* problem) {
     int32_t index = problem->m_firstContact;
     for (phContact* contact = first; contact != nullptr; contact = phGuestPtr<phContact>(contact->m_pNext)) {
-        contacts->Sorted(0)[index] = AddressOf(contact);
-        contacts->Sorted(1)[index] = AddressOf(contact);
+        contacts->Sorted(0)[index] = phGuestAddress(contact);
+        contacts->Sorted(1)[index] = phGuestAddress(contact);
         index++;
     }
     uint32_t* byFirst = contacts->Sorted(0) + problem->m_firstContact;

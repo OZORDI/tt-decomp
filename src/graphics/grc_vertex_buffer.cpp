@@ -19,7 +19,7 @@ extern "C" void* GetCurrentThreadId(void);                                // @ 0
 
 bool g_bLocksVertexBuffers;  // @ 0x8260640C  wait for the GPU before writing; never set in this build
 
-static inline uint32_t AddressOf(const void* pointer) {
+static inline uint32_t phGuestAddress(const void* pointer) {
     return HostAddress(pointer);
 }
 static inline uint8_t* PointerTo(uint32_t address) {
@@ -143,7 +143,7 @@ grcVertexBuffer::grcVertexBuffer(int count, uint32_t usage, const grcFvf& format
         pBuffer->m_baseFlush = 0xFFFF0000;
         pBuffer->m_common = 0x40010001;
         pBuffer->m_size = size | 2;
-        pBuffer->m_address = AddressOf(m_pMemory) | 3;
+        pBuffer->m_address = phGuestAddress(m_pMemory) | 3;
         m_pBuffer = pBuffer;
     } else {
         m_pBuffer = D3DDevice_CreateVertexBuffer(m_count * m_stride, m_usage | 4);
@@ -844,7 +844,7 @@ grcIndexBuffer::grcIndexBuffer(int count, int indexSize)
             pBuffer->m_common = 0xC0020001;
         }
         pBuffer->m_fence = 0;
-        pBuffer->m_address = AddressOf(m_pMemory);
+        pBuffer->m_address = phGuestAddress(m_pMemory);
         pBuffer->m_size = size;
         pBuffer->m_baseFlush = 0xFFFF0000;
         m_pBuffer = pBuffer;

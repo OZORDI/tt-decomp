@@ -79,7 +79,7 @@ static void GetVelocityAt(uint32_t inst, const phVec4* point, phVec4* out, int p
  * or a later one is deeper than the first.
  */
 void fragInst::OnImpulses(phImpulseReport* report) {
-    if (report->m_pInst != AddressOf(this) && report->GetOtherInst() != AddressOf(this)) {
+    if (report->m_pInst != phGuestAddress(this) && report->GetOtherInst() != phGuestAddress(this)) {
         return;
     }
 
@@ -115,7 +115,7 @@ void fragInst::OnImpulses(phImpulseReport* report) {
     }
 
     alignas(16) phVec4 otherVelocity = phSplat(0.0f);
-    GetVelocityAt(AddressOf(this), &collision.m_position, &collision.m_velocity, collision.m_part);
+    GetVelocityAt(phGuestAddress(this), &collision.m_position, &collision.m_velocity, collision.m_part);
     if (collision.m_pOtherInst != 0) {
         GetVelocityAt(collision.m_pOtherInst, &collision.m_position, &otherVelocity, collision.m_otherPart);
     }
@@ -178,7 +178,7 @@ int fragType_GetDamageRegion(const fragType* type, const phVec4* point) {
 /** Plays the events of a collision, with all that is known about it. */
 static void PlayCollisionEvents(evtPlayerLayout* player, const fragInst* inst, const fragCollision* collision,
                                 const float* oldHealth, const float* health) {
-    const uint32_t address = AddressOf(inst);
+    const uint32_t address = phGuestAddress(inst);
     phAny_SetVector(evtPlayer_GetParameter(player, g_hitPositionEventParameter), &collision->m_position);
     phAny_SetVector(evtPlayer_GetParameter(player, g_hitNormalEventParameter), &collision->m_normal);
     phAny_SetVector(evtPlayer_GetParameter(player, g_hitVelocityEventParameter), &collision->m_velocity);

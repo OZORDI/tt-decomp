@@ -5,7 +5,6 @@
  */
 
 #include "ph_bound_layout.hpp"
-#include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 #include "physics/ph_bound_load.hpp"
 #include "physics/ph_bound_tree.hpp"
@@ -113,9 +112,9 @@ void ph_SetCollisionBits(uint32_t bits, bool enable) {
 // Miscellaneous
 // =============================================================================
 
-/** ph_GetBoundPointer @ 0x822AFFB8 | size: 0x1C — reads +0x42A0 or +0x42A4 */
-void* ph_GetBoundPointer(const void* object, bool useFirst) {
-    return PointerAt(object, useFirst ? 0x42A0 : 0x42A4);
+/** phImpactList_GetBound @ 0x822AFFB8 | size: 0x1C */
+phBound* phImpactList_GetBound(const phImpactListLayout* impacts, bool first) {
+    return phGuestPtr<phBound>(first ? impacts->m_pBound[0] : impacts->m_pBound[1]);
 }
 
 } // namespace rage

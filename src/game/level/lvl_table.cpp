@@ -22,7 +22,6 @@
 #include "graphics/grc_state.hpp"
 #include "physics/environment_cloth.hpp"
 #include "physics/ph_archetype.hpp"
-#include "physics/ph_field_access.hpp"
 #include "physics/ph_update_object.hpp"
 #include "physics/ph_world.hpp"
 #include "rage/data/resource_map.hpp"

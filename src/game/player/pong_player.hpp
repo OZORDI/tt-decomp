@@ -145,11 +145,17 @@ struct pongServeMeter {
     void    Update(bool isFull);                // @ 0x821A7C60
 };
 
+/** Where pongPlayerShaderParams gets a value from. Only this member is known. */
+struct pongShaderValueSource {
+    uint8_t m_skippedBeforeValue[0x28];  // not described here
+    float   m_value;                     // +0x28
+};
+
 /** Values for the shaders of a player. The two sources are not identified. */
 struct pongPlayerShaderParams : rage::datBase {  // vtable @ 0x8203A8F8
     pongPlayer* m_player;       // +0x04
-    const void* m_pPositiveSource;  // +0x08  its value at +0x28 raises m_difference; named by its use
-    const void* m_pNegativeSource;  // +0x0C  its value at +0x28 lowers m_difference; named by its use
+    const pongShaderValueSource* m_pPositiveSource;  // +0x08  raises m_difference; named by its use
+    const pongShaderValueSource* m_pNegativeSource;  // +0x0C  lowers m_difference; named by its use
     uint8_t     m_isEnabled;    // +0x10
     uint8_t     m_paddingAfterIsEnabled[0x0F];  // +0x11
     int32_t     m_scaledSweatVar;  // +0x20  a grmShaderGroupVar that gets m_sweat times m_sweatScale; 0 = none

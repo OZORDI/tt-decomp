@@ -170,9 +170,9 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
     level->m_maxActive = static_cast<uint16_t>(maxActive);
     level->m_maxNodes = static_cast<uint16_t>(maxNodes);
     level->Init();
-    m_pLevel = AddressOf(level);
+    m_pLevel = phGuestAddress(level);
 
-    m_pSimulator = AddressOf(new rage::phSimulator);
+    m_pSimulator = phGuestAddress(new rage::phSimulator);
     Simulator()->m_entryCapacity = 8;
     Simulator()->Init(level, maxActive);
     g_phNearlyStillDistance = 0.001f;
@@ -187,7 +187,7 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
 
     void* memory = phGuestPtr(phHeap_Allocate(sizeof(dcamPolarCam)));
     dcamPolarCam* camera = memory != nullptr ? new (memory) dcamPolarCam : nullptr;
-    m_pCamera = AddressOf(camera);
+    m_pCamera = phGuestAddress(camera);
     camera->SetPolar({0.0f, 0.0f, 0.0f, 0.0f}, 3.0f, 3.12f, 0.3f);
     camera->m_target = {0.0f, 2.333f, -6.0f, 0.0f};  // w is not set in the original
 
@@ -196,7 +196,7 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
     if (pool != nullptr) {
         new (pool) rage::atPoolBase(kPointConstraintSize, kMaxPointConstraints);
     }
-    contacts->m_pConstraintPool = AddressOf(pool);
+    contacts->m_pConstraintPool = phGuestAddress(pool);
     contacts->m_pConstraints = phHeap_Allocate(kMaxPointConstraints * sizeof(uint32_t));
     contacts->m_constraintCount = 0;
 
@@ -312,7 +312,7 @@ void phDemoWorld::Reset() {
 void phDemoObject::SetArchetype(rage::phArchetype* archetype, const phMat44* matrix) {
     m_resetMatrix = *matrix;
     if (m_pInstance == 0) {
-        m_pInstance = AddressOf(new rage::phInst);
+        m_pInstance = phGuestAddress(new rage::phInst);
     }
     auto* const instance = phGuestPtr<rage::phInst>(m_pInstance);
     instance->SetArchetype(archetype);

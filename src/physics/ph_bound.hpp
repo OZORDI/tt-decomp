@@ -405,6 +405,8 @@ struct phBoundPolyhedron : phBound {
     /** The arrays of this bound have to be large enough. */
     void Copy(const phBound* source) override;                                                      // [34] @ 0x822B99F0
 
+    uint32_t GetVertexCount() const;                                                                // @ 0x820F95A8
+
     /** Center of the volume of a closed mesh, or of the surface of an open one. */
     virtual void CalculateCenter(phVec4* outCenter) const;                                          // [38] @ 0x822B94D0
     /**

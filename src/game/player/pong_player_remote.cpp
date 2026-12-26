@@ -31,7 +31,6 @@
 
 void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860
 
-using pongGuest::FieldAt;
 
 /** pongRemotePlayer_StartJunkSwing @ 0x82195690 | size: 0x98 */
 void pongRemotePlayer_StartJunkSwing(pongPlayer* player, float delay) {

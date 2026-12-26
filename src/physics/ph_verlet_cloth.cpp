@@ -13,7 +13,6 @@
 #include "../rage/math/scaled_sum.hpp"
 #include "physics/ph_world.hpp"
 #include "ph_collider_math.hpp"
-#include "ph_field_access.hpp"
 #include "ph_inst.hpp"
 #include "ph_spatial_math.hpp"
 

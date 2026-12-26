@@ -8,7 +8,6 @@
 
 #include "ph_collider.hpp"
 #include "ph_contact_solver.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_inst_behavior.hpp"
 #include "ph_level.hpp"
@@ -69,7 +68,7 @@ bool Contains(const uint16_t* list, uint32_t count, uint32_t levelIndex) {
 
 /** Position of a collider in the simulator's array, -1 for one of an instance's own. */
 int32_t ColliderIndex(const phSimulator* simulator, const phCollider* collider) {
-    const int32_t offset = static_cast<int32_t>(AddressOf(collider) - simulator->m_pColliders);
+    const int32_t offset = static_cast<int32_t>(phGuestAddress(collider) - simulator->m_pColliders);
     const int32_t index = offset / static_cast<int32_t>(sizeof(phCollider));
     return index >= 0 && index < simulator->m_maxColliders ? index : -1;
 }
@@ -159,7 +158,7 @@ phSimulator::phSimulator() {
 
 /** phSimulator::Init @ 0x822C1638 | size: 0x360 */
 void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
-    m_pLevel = AddressOf(level);
+    m_pLevel = phGuestAddress(level);
     m_maxColliders = maxColliders;
 
     // The array has its length in front.
@@ -173,10 +172,10 @@ void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
             new (&colliders[i]) phCollider;
         }
     }
-    m_pColliders = AddressOf(colliders);
+    m_pColliders = phGuestAddress(colliders);
     m_pColliderFlags = phHeap_Allocate(m_maxColliders);
 
-    m_pSleeps = AddressOf(new phSleep[m_maxColliders]);
+    m_pSleeps = phGuestAddress(new phSleep[m_maxColliders]);
     m_pFreeColliders = phHeap_Allocate(phHeap_ArraySize(m_maxColliders, 2));
 
     for (int32_t i = 0; i < m_maxColliders; i++) {
@@ -185,9 +184,9 @@ void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
         phSleep* sleep = phGuestPtr<phSleep>(m_pSleeps) + i;
         collider->m_pInstance = 0;
         collider->Reset();
-        collider->m_pSleep = AddressOf(sleep);
+        collider->m_pSleep = phGuestAddress(sleep);
         phGuestPtr<uint8_t>(m_pColliderFlags)[i] = 0;
-        sleep->m_pCollider = AddressOf(phGuestPtr<phCollider>(m_pColliders) + i);
+        sleep->m_pCollider = phGuestAddress(phGuestPtr<phCollider>(m_pColliders) + i);
         if (sleep->m_pCollider != 0) {
             sleep->m_stillSteps = 13;
             sleep->m_heldSteps = 18;
@@ -208,7 +207,7 @@ void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
     if (contacts != nullptr) {
         contacts = contacts->Construct();
     }
-    m_pContacts = AddressOf(contacts);
+    m_pContacts = phGuestAddress(contacts);
     if (g_phSimulatorPtr == this) {
         g_phContactGroupsPtr = contacts;
     }
@@ -279,7 +278,7 @@ void phSimulator::AddInstance(phInst* instance, uint32_t stays) {
         sleep->m_neverDeactivates = 0;
         sleep->Activate();
         phGuestPtr<uint8_t>(m_pColliderFlags)[index] = (stays & 0xFF) != 0 ? 1 : 0;
-        collider->m_pInstance = AddressOf(added);
+        collider->m_pInstance = phGuestAddress(added);
         collider->ResetFromInstance();
     }
     collider->m_lastMatrix = *added->GetLastMatrix();
@@ -359,7 +358,7 @@ phCollider* phSimulator::Activate(uint16_t levelIndex, uint32_t /*unused*/, uint
     if (collider == nullptr) {
         const uint16_t next = phGuestPtr<uint16_t>(m_pFreeColliders)[m_colliderCount];
         collider = phGuestPtr<phCollider>(m_pColliders) + next;
-        collider->m_pInstance = AddressOf(instance);
+        collider->m_pInstance = phGuestAddress(instance);
         collider->ResetFromInstance();
         collider->m_lastMatrix = *instance->GetLastMatrix();
         m_colliderCount++;
@@ -388,7 +387,7 @@ phCollider* phSimulator::HitInstance(void* hitContext, phInst* instance) {
     if (IsRefused(levelIndex)) {
         return nullptr;
     }
-    return Activate(levelIndex, 0, AddressOf(hitContext), 0, 0);
+    return Activate(levelIndex, 0, phGuestAddress(hitContext), 0, 0);
 }
 
 /** phSimulator::Deactivate (phSimulator_DeactivateInst) @ 0x822C4B60 | size: 0xB4 — takes the collider of an active instance away */
@@ -413,7 +412,7 @@ bool phSimulator::TestInactive(uint16_t levelIndex) {
 void phSimulator::RemoveEntry(const phInstBehavior* entry) {
     uint32_t* entries = phGuestPtr<uint32_t>(m_pEntries);
     for (int i = 0; i < m_entryCount; i++) {
-        if (entries[i] == AddressOf(entry)) {
+        if (entries[i] == phGuestAddress(entry)) {
             entries[i] = entries[--m_entryCount];
             return;
         }
@@ -722,10 +721,10 @@ void phSimulator::DoCollision(phInst* a, phInst* b) {
     } else {
         if (colliderA != nullptr) {
             const phInst* instance = phGuestPtr<phInst>(colliderA->m_pInstance);
-            list.m_pCollider[1] = AddressOf(colliderA);
+            list.m_pCollider[1] = phGuestAddress(colliderA);
             list.m_pInst[1] = colliderA->m_pInstance;
             list.m_pBound[1] = static_cast<const phInst*>(instance)->Archetype()->m_pBound;
-            list.m_pMatrix[1] = AddressOf(&instance->m_matrix);
+            list.m_pMatrix[1] = phGuestAddress(&instance->m_matrix);
             list.m_lastMatrix[1] = colliderA->m_lastMatrix;
         } else {
             pongImpactList_SetSecondInstance(&list, a);

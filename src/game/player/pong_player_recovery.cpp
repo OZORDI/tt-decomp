@@ -145,7 +145,7 @@ void pcrServeBlender::Update(bool startClip, bool useAlternate) {
         // The original takes the clip from address 0x24 here, a null pointer it
         // must have found at compile time. m_fixedClip is not known to be ever set.
         const uint32_t animation = *GuestPtr<const volatile uint32_t>(0x24);
-        const float length = FieldAt<float>(GuestPtr<void>(animation), 0x0C);
+        const float length = GuestPtr<const crAnimation>(animation)->m_duration;
         m_phase = length > 0.0f
             ? static_cast<float>(static_cast<int32_t>(m_fixedFrame)) * kSecondsPerFrame / length
             : 0.0f;

@@ -27,7 +27,6 @@
 #include "physics/ph_collider.hpp"
 #include "physics/ph_contact_groups.hpp"
 #include "physics/ph_demo_world.hpp"
-#include "physics/ph_field_access.hpp"
 #include "physics/ph_world.hpp"
 #include "rage/time_manager.hpp"
 

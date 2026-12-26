@@ -58,10 +58,10 @@ void pongImpactList::Clear() {
 /** Fills one side from a collider. The original has this code in each caller. */
 void pongImpactList::SetCollider(int side, rage::phCollider* collider) {
     const rage::phInst* instance = GuestPtr<rage::phInst>(collider->m_pInstance);
-    m_pCollider[side]       = AddressOf(collider);
+    m_pCollider[side]       = phGuestAddress(collider);
     m_pInstance[side]       = collider->m_pInstance;
     m_pBound[side]          = instance->Archetype()->m_pBound;
-    m_pInstanceMatrix[side] = AddressOf(&instance->m_matrix);
+    m_pInstanceMatrix[side] = phGuestAddress(&instance->m_matrix);
     CopyMatrix(m_matrix[side], &AsVec3(collider->m_lastMatrix.row[0]));
 }
 
@@ -69,9 +69,9 @@ void pongImpactList::SetCollider(int side, rage::phCollider* collider) {
 void pongImpactList::SetInstance(int side, rage::phInst* instance) {
     const phMat44* matrix = instance->GetLastMatrix();
     m_pCollider[side]       = 0;
-    m_pInstance[side]       = AddressOf(instance);
+    m_pInstance[side]       = phGuestAddress(instance);
     m_pBound[side]          = instance->Archetype()->m_pBound;
-    m_pInstanceMatrix[side] = AddressOf(&instance->m_matrix);
+    m_pInstanceMatrix[side] = phGuestAddress(&instance->m_matrix);
     CopyMatrix(m_matrix[side], &AsVec3(matrix->row[0]));
 }
 
@@ -81,7 +81,7 @@ void pongImpactList::SetInstance(int side, rage::phInst* instance) {
  * Fills the first side if `instance` is what it holds, else the second.
  */
 void pongImpactList::ReplaceWithCollider(rage::phCollider* collider, const void* instance) {
-    SetCollider(m_pInstance[0] == AddressOf(instance) ? 0 : 1, collider);
+    SetCollider(m_pInstance[0] == phGuestAddress(instance) ? 0 : 1, collider);
 }
 
 /**
@@ -205,5 +205,5 @@ bool phSimulator_ActivateFor(void* context, rage::phInst* instance) {
     rage::phSimulator* const simulator = rage::phSimulator_Current();
     if (simulator->IsRefused(instance->m_levelIndex))
         return false;
-    return simulator->Activate(instance->m_levelIndex, 0, 0, 0, AddressOf(context)) != nullptr;
+    return simulator->Activate(instance->m_levelIndex, 0, 0, 0, phGuestAddress(context)) != nullptr;
 }

@@ -20,7 +20,6 @@
 #include "lvl_level_mgr.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_demo_world.hpp"
-#include "physics/ph_field_access.hpp"
 #include "physics/ph_material_mgr.hpp"
 #include "physics/ph_update_object.hpp"
 #include "rage/animation/anim_frame.hpp"
@@ -252,7 +251,7 @@ void lvlLevel::UpdateVisiblePieces(const gdLevelData& data, bool checksCinematic
 
 /** lvlTableTop::CreateFixedObject @ 0x82241E88 | size: 0x40 */
 void lvlTableTop::CreateFixedObject() {
-    m_pObject = AddressOf(CreateSimplePhysicsInstance(g_physicsSystem, phGuestPtr<rage::phInst>(m_pInstance)));
+    m_pObject = phGuestAddress(CreateSimplePhysicsInstance(g_physicsSystem, phGuestPtr<rage::phInst>(m_pInstance)));
 }
 
 /**

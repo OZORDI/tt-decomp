@@ -9,7 +9,6 @@
 #include "ph_articulated_body.hpp"
 #include "ph_articulated_collider.hpp"
 #include "ph_contact_groups.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_level.hpp"
 #include "ph_rope.hpp"
@@ -127,11 +126,11 @@ void fragCacheMap::Init(uint32_t capacity) {
             nodes[i].m_count = 0;
         }
     }
-    m_pNodes = AddressOf(nodes);
-    m_pFirstFree = AddressOf(nodes);
+    m_pNodes = phGuestAddress(nodes);
+    m_pFirstFree = phGuestAddress(nodes);
     m_count = 0;
     for (uint32_t i = 0; i != capacity - 1; i++) {
-        nodes[i].m_pNext = AddressOf(&nodes[i + 1]);
+        nodes[i].m_pNext = phGuestAddress(&nodes[i + 1]);
     }
     nodes[capacity - 1].m_pNext = 0;
     memset(phGuestPtr(m_pSlots), 0, m_slotCount * sizeof(uint32_t));
@@ -157,7 +156,7 @@ void fragCache::Init() {
         map->m_slotCount = 0;
         map->m_count = 0;
     }
-    m_pMap = AddressOf(map);
+    m_pMap = phGuestAddress(map);
     map->Init(m_capacity);
 
     const uint32_t count = m_capacity;
@@ -172,7 +171,7 @@ void fragCache::Init() {
             new (&entries[i]) fragCacheEntry;
         }
     }
-    m_pEntries = AddressOf(entries);
+    m_pEntries = phGuestAddress(entries);
 
     for (uint32_t i = m_capacity; i != 0; i--) {
         m_entries.InsertAfterLast(entries);
@@ -347,7 +346,7 @@ void fragCacheEntry::Release() {
                     archetype->m_refCount++;
                 }
                 ReleaseArchetype(inst->m_pArchetype);
-                inst->m_pArchetype = AddressOf(archetype);
+                inst->m_pArchetype = phGuestAddress(archetype);
             }
             inst = phGuestPtr<fragInst>(m_pInst);
             if (oldRadius != BoundRadius(inst)) {

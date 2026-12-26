@@ -22,7 +22,6 @@
 #include "graphics/grc_texture.hpp"
 #include "lvl_level.hpp"
 #include "lvl_table.hpp"
-#include "physics/ph_field_access.hpp"
 #include "physics/ph_update_object.hpp"
 #include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"

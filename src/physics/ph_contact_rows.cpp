@@ -9,7 +9,6 @@
 #include "../rage/animation/anim_math.hpp"
 #include "ph_articulated_body.hpp"
 #include "ph_collider_math.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 
 namespace rage {
@@ -414,7 +413,7 @@ template <class Row> Row* AppendRow(phGuestArray<Row>* rows) {
         if (rows->m_pData != 0) {
             phHeap_Free(rows->m_pData);
         }
-        rows->m_pData = AddressOf(moved);
+        rows->m_pData = phGuestAddress(moved);
     }
     return &(*rows)[rows->m_count++];
 }
@@ -428,7 +427,7 @@ phLinkContactRow* phLinkContactRows_Append(phGuestArray<phLinkContactRow>* rows)
 
 /** phLinkPairRows_Allocate @ 0x822D5D48 | size: 0xDC | Memory for an array that has none yet. */
 void phLinkPairRows_Allocate(phGuestArray<phLinkPairRow>* rows, uint32_t count) {
-    rows->m_pData = count != 0 ? AddressOf(phSweepRows_Allocate<phLinkPairRow>(count)) : 0;
+    rows->m_pData = count != 0 ? phGuestAddress(phSweepRows_Allocate<phLinkPairRow>(count)) : 0;
     rows->m_capacity = static_cast<uint16_t>(count);
 }
 

@@ -22,7 +22,6 @@
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_effect.hpp"
 #include "physics/ph_bound_layout.hpp"
-#include "physics/ph_field_access.hpp"
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
@@ -199,19 +198,19 @@ void gmBallNode::Initialize() {
     m_popFlyMinHeight = ClampToRange(m_popFlyMinHeight, 0.0f, 10.0f);
 
     for (uint32_t& trail : m_pTrails) {
-        trail = AddressOf(new fxBallTrail);
+        trail = phGuestAddress(new fxBallTrail);
         GuestPtr<fxTrail>(trail)->SetLook(fxTrailDataMgr::kBallNormal, 0, &g_ballTrailShader);
     }
 
-    m_pShadow = AddressOf(new fxBallShadow);
+    m_pShadow = phGuestAddress(new fxBallShadow);
 
     fxBallSpin* const spin = new fxBallSpinTex;
-    m_pSpinEffect = AddressOf(spin);
+    m_pSpinEffect = phGuestAddress(spin);
     spin->Init();
     GuestPtr<fxBallSpin>(m_pSpinEffect)->SetData(g_ballSpinLooks->m_looks[g_ballSpinLooks->m_currentLook].m_pTexture);
 
     fxBallSplash2D* const splash = new fxBallSplash2D;
-    m_pSplash = AddressOf(splash);
+    m_pSplash = phGuestAddress(splash);
     splash->Reset();
     RegisterMessageSink(splash, 1);
     for (auto& marks : splash->m_frameMarks) {

@@ -44,7 +44,7 @@ void CopyHit(phSegmentHit* hit, const phSegmentHit& source, const phInst* instan
     hit->m_feature = source.m_feature;
     hit->m_startsOutside = source.m_startsOutside;
     hit->m_compositePart = source.m_compositePart;
-    hit->m_pInstance = AddressOf(instance);
+    hit->m_pInstance = phGuestAddress(instance);
 }
 
 /** False if nothing was hit. */
@@ -201,15 +201,15 @@ bool phLevelNew::TestSegments(int count, const uint32_t* segments, const phVec4*
     alignas(16) phBoundSegmentQuery batch;
     uint16_t hitIndices[64];
     batch.m_segmentCount = count;
-    batch.m_pSegments = AddressOf(segments);
+    batch.m_pSegments = phGuestAddress(segments);
     batch.m_boundCenter = {0.0f, 0.0f, 0.0f, 0.0f};
     batch.m_boxCenter = *center;
     batch.m_box = *box;
     batch.m_boxRadius = radius;
     batch.m_pMatrix = 0;
-    batch.m_pHits = AddressOf(hits);
+    batch.m_pHits = phGuestAddress(hits);
     batch.m_hitCount = 0;
-    batch.m_pHitIndices = AddressOf(hitIndices);
+    batch.m_pHitIndices = phGuestAddress(hitIndices);
 
     phLevelIterator iterator;
     iterator.m_start = *center;
@@ -241,14 +241,14 @@ bool phLevelNew::TestSegments(int count, const uint32_t* segments, const phVec4*
                 continue;
             }
             batch.m_boundCenter = boundCenter;
-            batch.m_pMatrix = AddressOf(phLevel_GetMatrix(instance));
+            batch.m_pMatrix = phGuestAddress(phLevel_GetMatrix(instance));
             if (!bound->TestSegments(&batch)) {
                 continue;
             }
             for (int hitNumber = 0; hitNumber < batch.m_hitCount; hitNumber++) {
                 isHit = true;
                 if (hits != nullptr && hits[hitIndices[hitNumber]] != 0) {
-                    phGuestPtr<phSegmentHit>(hits[hitIndices[hitNumber]])->m_pInstance = AddressOf(instance);
+                    phGuestPtr<phSegmentHit>(hits[hitIndices[hitNumber]])->m_pInstance = phGuestAddress(instance);
                 }
             }
         }
@@ -386,9 +386,9 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
         for (int side = 0; side < 2; side++) {
             impacts.m_lastMatrix[side] = *objects[side]->GetLastMatrix();
             impacts.m_pCollider[side] = 0;
-            impacts.m_pInst[side] = AddressOf(objects[side]);
-            impacts.m_pBound[side] = AddressOf(phLevel_GetBound(objects[side]));
-            impacts.m_pMatrix[side] = AddressOf(phLevel_GetMatrix(objects[side]));
+            impacts.m_pInst[side] = phGuestAddress(objects[side]);
+            impacts.m_pBound[side] = phGuestAddress(phLevel_GetBound(objects[side]));
+            impacts.m_pMatrix[side] = phGuestAddress(phLevel_GetMatrix(objects[side]));
         }
         if (bound->m_type < phLevel_GetBound(other)->m_type) {
             phImpactList_SwapObjects(impactLayout);
@@ -406,7 +406,7 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
                 continue;
             }
             // The sides can have been swapped above.
-            const bool isFirst = impacts.LastInst(0) == AddressOf(other);
+            const bool isFirst = impacts.LastInst(0) == phGuestAddress(other);
             const int side = isFirst ? 0 : 1;
             if (impact.m_kind == 0) {
                 hit->m_feature = 1;
@@ -419,7 +419,7 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
             hit->m_startsOutside = 1;
             hit->m_materialId = 0;
             hit->m_reservedAfterMaterial = -1;
-            hit->m_pInstance = AddressOf(other);
+            hit->m_pInstance = phGuestAddress(other);
             hit->m_position = impact.m_position[1 - side];
             hit->m_normal = isFirst ? phVec4{0.0f, 0.0f, 0.0f, 0.0f} - impact.m_normal : impact.m_normal;
             hit->m_part = static_cast<uint16_t>(impact.m_element[side]);

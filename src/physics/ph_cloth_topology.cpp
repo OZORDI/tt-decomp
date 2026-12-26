@@ -5,7 +5,6 @@
 
 #include "ph_cloth_topology.hpp"
 #include "ph_inst.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_resource.hpp"
 #include "rage/rage_allocator.h"

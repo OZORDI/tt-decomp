@@ -132,9 +132,9 @@ __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams(
     m_negativeValue = 0.0f;
     m_positiveValue = 0.0f;
     if (m_pNegativeSource)
-        m_negativeValue = FieldAt<float>(m_pNegativeSource, 0x28);
+        m_negativeValue = m_pNegativeSource->m_value;
     if (m_pPositiveSource)
-        m_positiveValue = FieldAt<float>(m_pPositiveSource, 0x28);
+        m_positiveValue = m_pPositiveSource->m_value;
     m_difference = ClampToRange((m_positiveValue - m_negativeValue) * 25.0f, -1.0f, 1.0f);  // @ 0x825C9D64
     if (m_player)
         m_sweat = g_pCharEmotionManager->m_players[m_player->m_inputSlotIdx].m_sweat;

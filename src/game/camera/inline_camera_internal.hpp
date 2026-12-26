@@ -23,7 +23,6 @@ int32_t ActiveCamera_GetShot(void* pActiveCamera);       // @ 0x821E7D90  the sh
 
 namespace inlineCinematicParts {
 
-using pongGuest::FieldAt;
 using rage::cmVec4;
 
 inline float NotNegative(float value) {

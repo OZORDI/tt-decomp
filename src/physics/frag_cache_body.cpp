@@ -219,8 +219,8 @@ void BodyBuilder::AddChild(int index) {
         joint->m_stiffness = Group(child->m_groupIndex)->m_jointStiffness;
 
         const int newLink = body->m_linkCount;
-        body->m_pLinks[newLink] = AddressOf(link);
-        body->m_pJoints[newLink - 1] = AddressOf(joint);
+        body->m_pLinks[newLink] = phGuestAddress(link);
+        body->m_pJoints[newLink - 1] = phGuestAddress(joint);
         body->m_parentLink[newLink - 1] = parentLink;
         m_linkOfBone[bone] = newLink;
         body->m_linkCount++;
@@ -272,14 +272,14 @@ void BodyBuilder::CreateRoot(const fragTypeChild* child, int index) {
     if (body != nullptr) {
         body->m_linkCount = 0;
     }
-    state.m_pBody = AddressOf(body);
-    body->m_pLinks[0] = AddressOf(root);
+    state.m_pBody = phGuestAddress(body);
+    body->m_pLinks[0] = phGuestAddress(root);
     body->m_linkCount = 1;
     body->m_gravityFactor = m_entry->Inst()->Archetype()->GetGravityFactor();
 
     void* memory = rage_Alloc(sizeof(phArticulatedCollider));
     phArticulatedCollider* collider = memory != nullptr ? new (memory) phArticulatedCollider : nullptr;
-    state.m_pCollider = AddressOf(collider);
+    state.m_pCollider = phGuestAddress(collider);
     collider->m_pBody = state.m_pBody;
     collider->m_pInstance = m_entry->m_pInst;
     if (collider->m_pInstance != 0) {
@@ -601,14 +601,14 @@ void fragCacheEntry::ConstrainRoot() {
         const phVec4* position = &Inst()->m_matrix.row[3];
         phContactGroups* contacts = g_phSimulatorPtr->Contacts();
         m_state.m_pConstraints[0] =
-            AddressOf(contacts->AddPointConstraint(position, position, phGuestPtr(m_pInst), 0, 0.0f));
+            phGuestAddress(contacts->AddPointConstraint(position, position, phGuestPtr(m_pInst), 0, 0.0f));
         return;
     }
 
     void* memory = rage_Alloc(sizeof(phConstrainedCollider));
     phConstrainedCollider* collider =
         memory != nullptr ? new (memory) phConstrainedCollider : nullptr;
-    m_state.m_pCollider = AddressOf(collider);
+    m_state.m_pCollider = phGuestAddress(collider);
 
     // It turns about its origin, not about its center of gravity.
     phBound* bound = phGuestPtr<phBound>(m_archetype.m_pBound);

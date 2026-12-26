@@ -251,8 +251,8 @@ void fragType_SetSelfCollisionCount(fragType* type, uint8_t count) {
         void* second = rage_Alloc(capacity);
         memcpy(first, phGuestPtr(type->m_pSelfCollisionA), type->m_selfCollisionCount);
         memcpy(second, phGuestPtr(type->m_pSelfCollisionB), type->m_selfCollisionCount);
-        type->m_pSelfCollisionA = AddressOf(first);
-        type->m_pSelfCollisionB = AddressOf(second);
+        type->m_pSelfCollisionA = phGuestAddress(first);
+        type->m_pSelfCollisionB = phGuestAddress(second);
         type->m_selfCollisionCapacity = capacity;
     }
     type->m_selfCollisionCount = count;
@@ -387,7 +387,7 @@ fragType* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const char* n
     fragType* tuning = nullptr;
     if (tuneTokenizer != nullptr) {
         phBaseHeapScope baseHeap;
-        tuning = ConstructAt(AddressOf(rage_Alloc(sizeof(fragType))));
+        tuning = ConstructAt(phGuestAddress(rage_Alloc(sizeof(fragType))));
         fragType_Load(tuning, tuneTokenizer, name, false);
     }
 
@@ -401,7 +401,7 @@ fragType* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const char* n
     if (tuning != nullptr) {
         fragType_ApplyTuning(type, tuning);
         phBaseHeapScope baseHeap;
-        DeleteObject(AddressOf(tuning));
+        DeleteObject(phGuestAddress(tuning));
     }
     return type;
 }

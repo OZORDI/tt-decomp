@@ -5,7 +5,6 @@
  */
 
 #include "ph_constraint_solver.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_spatial_math.hpp"
 

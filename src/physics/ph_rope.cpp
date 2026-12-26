@@ -7,7 +7,6 @@
 #include "ph_rope.hpp"
 #include "ph_collider.hpp"
 #include "ph_contact_groups.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_level.hpp"
 #include "ph_world.hpp"
@@ -182,8 +181,8 @@ void phRope::Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, fl
         vertices[edge.m_vertex[1]].m_restPosition = phTransformPoint(instanceMatrix, bottom);
     }
 
-    bound->m_pChildMatrices = AddressOf(m_pMatrices);
-    bound->m_pLastChildMatrices = AddressOf(m_pLastMatrices);
+    bound->m_pChildMatrices = phGuestAddress(m_pMatrices);
+    bound->m_pLastChildMatrices = phGuestAddress(m_pLastMatrices);
 
     // A direction across each edge that turns as little as possible from edge to edge.
     phVec4 difference = vertices[vertices[0].m_next].m_restPosition - vertices[0].m_restPosition;
@@ -420,7 +419,7 @@ bool phRope::AcceptsImpacts(phImpactList* impacts, phInstBehavior* otherBehavior
     }
 
     const uint32_t first = impacts->LastInst(0);
-    const int own = AddressOf(m_pInst) == first ? 0 : 1;
+    const int own = phGuestAddress(m_pInst) == first ? 0 : 1;
     const int other = 1 - own;
     phInst* const otherInstance = phGuestPtr<phInst>(own != 0 ? first : impacts->LastInst(1));
 
@@ -451,7 +450,7 @@ bool phRope::AcceptsImpacts(phImpactList* impacts, phInstBehavior* otherBehavior
         alignas(16) phVec4 normal = own == 0 ? impact.m_normal : kZero - impact.m_normal;
         alignas(16) phVec4 velocity;
         const uint32_t collider =
-            phImpactList_GetCollider(reinterpret_cast<const phImpactListLayout*>(impacts), AddressOf(otherInstance));
+            phImpactList_GetCollider(reinterpret_cast<const phImpactListLayout*>(impacts), phGuestAddress(otherInstance));
         GetVelocityAt(otherInstance, phGuestPtr<phCollider>(collider), &impact.m_position[other], impact.m_part[other],
                       &velocity);
 
@@ -492,7 +491,7 @@ bool phRope::AcceptsConstraint(phPointConstraint* constraint, float invTimeStep,
     int32_t ownPart;
     int32_t otherPart;
     phInst* otherInstance;
-    if (AddressOf(m_pInst) == c.m_pInst[0]) {
+    if (phGuestAddress(m_pInst) == c.m_pInst[0]) {
         ownPart = c.m_part[0];
         if (c.m_pInst[1] != 0) {
             c.GetWorldPoint(&c.m_target, phGuestPtr(c.m_pInst[1]), c.m_part[1], &target);
@@ -510,7 +509,7 @@ bool phRope::AcceptsConstraint(phPointConstraint* constraint, float invTimeStep,
 
     if (c.m_ropeVertex == -1) {
         alignas(16) phVec4 ownPoint;
-        if (AddressOf(m_pInst) == c.m_pInst[0]) {
+        if (phGuestAddress(m_pInst) == c.m_pInst[0]) {
             c.GetWorldPoint(&c.m_localPoint, phGuestPtr(c.m_pInst[0]), c.m_part[0], &ownPoint);
         } else if (c.m_pInst[1] != 0) {
             c.GetWorldPoint(&c.m_target, phGuestPtr(c.m_pInst[1]), c.m_part[1], &ownPoint);

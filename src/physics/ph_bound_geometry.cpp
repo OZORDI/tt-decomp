@@ -34,6 +34,11 @@ phBoundPolyhedron::phBoundPolyhedron(const rage::ResourceMap& map)
     rage::Relocate(m_pWorldPolygons, map);
 }
 
+/** @ 0x820F95A8 | size: 0x8 */
+uint32_t phBoundPolyhedron::GetVertexCount() const {
+    return m_vertexCount;
+}
+
 /** @ 0x82291310 | size: 0x6C */
 phBoundGeometry::phBoundGeometry(const rage::ResourceMap& map) : phBoundPolyhedron(map) {
     rage::Relocate(m_pMaterials, map);

@@ -6,7 +6,6 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_demo_world.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_update_object.hpp"
 
@@ -87,7 +86,7 @@ grcTextureDictionary* LoadTextureDictionary() {
 /** phDemoObject::phDemoObject @ 0x8227CDC8 | size: 0x184 */
 phDemoObject::phDemoObject() {
     phMat44* const frames = phGuestPtr<phMat44>(phHeap_Allocate(2 * sizeof(phMat44)));
-    m_pFrameMatrices = AddressOf(frames);
+    m_pFrameMatrices = phGuestAddress(frames);
     SetIdentity(frames[0]);
     SetIdentity(frames[1]);
 }
@@ -108,7 +107,7 @@ phDemoObject::~phDemoObject() {
  */
 void phDemoObject::SetInstance(rage::phInst* instance, const phMat44* matrix) {
     m_resetMatrix = *matrix;
-    m_pInstance = AddressOf(instance);
+    m_pInstance = phGuestAddress(instance);
     instance->m_matrix = m_resetMatrix;
 
     const uint16_t levelIndex = instance->m_levelIndex;
@@ -126,7 +125,7 @@ void phDemoObject::SetInstance(rage::phInst* instance, const phMat44* matrix) {
  */
 void phDemoObject::Load(const char* assetFolder) {
     void* drawable = phGuestPtr(phHeap_Allocate(sizeof(pongDrawable)));
-    m_pDrawable = drawable != nullptr ? AddressOf(new (drawable) pongDrawable) : 0;
+    m_pDrawable = drawable != nullptr ? phGuestAddress(new (drawable) pongDrawable) : 0;
     rage_DebugLog("\nloading phDemoObject: %s", assetFolder);
 
     g_loadedTristripCount = 0;
@@ -139,7 +138,7 @@ void phDemoObject::Load(const char* assetFolder) {
     if (hasTextureList) {
         fiStream_Close(static_cast<fiStream*>(listFile));
         grcTextureDictionary* const dictionary = LoadTextureDictionary();
-        m_pTextureDictionary = AddressOf(dictionary);
+        m_pTextureDictionary = phGuestAddress(dictionary);
         previousDictionary = SwapCurrentDictionary(dictionary);
     }
 
@@ -173,7 +172,7 @@ phDemoObject* phDemoWorld_AddObject(void* demoWorld) {
     }
 
     auto* const object = new phDemoObject;
-    phGuestPtr<uint32_t>(world->m_pObjects)[index] = AddressOf(object);
+    phGuestPtr<uint32_t>(world->m_pObjects)[index] = phGuestAddress(object);
     return object;
 }
 

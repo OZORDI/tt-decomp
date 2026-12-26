@@ -7,7 +7,6 @@
 #include "ph_mesh_inertia.hpp"
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
-#include "ph_field_access.hpp"
 #include "ph_demo_world.hpp"
 #include "ph_update_object.hpp"
 #include "game/pong_drawable.hpp"
@@ -66,7 +65,7 @@ phArchetypeMgr* phArchetypeMgr::Create() {
 phArchetypeMgr::phArchetypeMgr() {
     m_pEntries = 0;
     m_capacity = kDefaultCapacity;
-    m_pNameMap = AddressOf(atListedStringMap::Create(kDefaultCapacity, 0, 0x20, false));
+    m_pNameMap = phGuestAddress(atListedStringMap::Create(kDefaultCapacity, 0, 0x20, false));
     if (g_phBoundRefCounting != 0) {
         m_default.m_refCount++;
     }
@@ -127,7 +126,7 @@ void phArchetypeMgr::Clear() {
         }
         {
             phBaseHeapScope heap;
-            phHeap_Free(AddressOf(entries));
+            phHeap_Free(phGuestAddress(entries));
         }
         m_pEntries = 0;
     }
@@ -208,7 +207,7 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
             phBaseHeapScope heap;
             rage_free(phGuestPtr(entry->m_pName));
             copy = static_cast<char*>(rage_Alloc(size));
-            entry->m_pName = AddressOf(copy);
+            entry->m_pName = phGuestAddress(copy);
         }
         memcpy(copy, name, size);
         NameMap(this)->Insert(name, entry);
@@ -260,7 +259,7 @@ phArchetype* phArchetypeMgr::Add(phArchetype* archetype, const char* name) {
     if (entry == nullptr) {
         return nullptr;
     }
-    entry->m_pArchetype = AddressOf(archetype);
+    entry->m_pArchetype = phGuestAddress(archetype);
     if (g_phBoundRefCounting != 0) {
         archetype->m_refCount++;
     }

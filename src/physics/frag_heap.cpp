@@ -63,7 +63,7 @@ void fragPageHeap::AddPool(uint32_t /*pageSize*/, uint32_t /*pageCount*/) {
         pools[i] = pools[i - 1];
     }
     m_count++;
-    pools[index] = AddressOf(pool);
+    pools[index] = phGuestAddress(pool);
 }
 
 /** fragPageHeap::AllocatePage @ 0x8212AE58 | size: 0xF0 */
@@ -77,9 +77,9 @@ fragPage* fragPageHeap::AllocatePage(uint32_t minSize) {
 
         FillNewMemory(reinterpret_cast<uint8_t*>(page), pool->GetElementSize());
         new (&page->m_links) fragListLinks;
-        page->m_pFree = AddressOf(page + 1);
-        page->m_pPool = AddressOf(pool);
-        page->m_pEnd = AddressOf(page) + pool->GetElementSize();
+        page->m_pFree = phGuestAddress(page + 1);
+        page->m_pPool = phGuestAddress(pool);
+        page->m_pEnd = phGuestAddress(page) + pool->GetElementSize();
         return page;
     }
     return nullptr;
@@ -112,7 +112,7 @@ void fragHeapAllocator::Free(uint32_t /*block*/) {
 bool fragHeapAllocator::Owns(uint32_t address) const {
     for (const fragPage* page = phGuestPtr<const fragPage>(Pages()->m_pLast); page != nullptr;
          page = phGuestPtr<const fragPage>(page->m_links.m_pPrevious)) {
-        if (address >= AddressOf(page + 1) && address < page->m_pEnd) {
+        if (address >= phGuestAddress(page + 1) && address < page->m_pEnd) {
             return true;
         }
     }

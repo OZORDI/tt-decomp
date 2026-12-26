@@ -205,7 +205,7 @@ void fragInst::Remove() {
 
     if (m_pTypeStub != 0) {
         fragList<fragInst>& list = phGuestPtr<fragTypeStub>(m_pTypeStub)->m_instances;
-        if (m_links.m_pPrevious != 0 || m_links.m_pNext != 0 || list.m_pLast == AddressOf(this)) {
+        if (m_links.m_pPrevious != 0 || m_links.m_pNext != 0 || list.m_pLast == phGuestAddress(this)) {
             list.Remove(this);
         }
     }

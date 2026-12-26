@@ -107,7 +107,7 @@ void sgPhysicalObject::Initialize() {
  */
 void sgPhysicalObject::CreateInstance() {
     auto* const instance = static_cast<rage::phInst*>(NewInstance());
-    m_pInstance = AddressOf(instance);
+    m_pInstance = phGuestAddress(instance);
     instance->m_matrix = m_matrix;
     instance->SetLastMatrix(&m_matrix);
     if (m_hasOwnArchetype)
@@ -125,7 +125,7 @@ void sgPhysicalObject::CreateInstance() {
         archetype = g_phArchetypeMgr->Get(m_pName);
     }
     --g_assetManager.m_folderDepth;
-    m_pArchetype = AddressOf(archetype);
+    m_pArchetype = phGuestAddress(archetype);
     phGuestPtr<rage::phInst>(m_pInstance)->SetArchetype(archetype);
 }
 
@@ -138,11 +138,11 @@ void* sgPhysicalObject::NewInstance() {
 void sgPhysicalObject::CreateFixedObject() {
     auto* const instance = phGuestPtr<rage::phInst>(m_pInstance);
     if (m_hasOwnArchetype) {
-        m_pObject    = AddressOf(CreatePhysicsInstance(g_physicsSystem, instance, m_pName));
+        m_pObject    = phGuestAddress(CreatePhysicsInstance(g_physicsSystem, instance, m_pName));
         m_pArchetype = instance->m_pArchetype;
     } else {
         void* const object = CreateSimplePhysicsInstance(g_physicsSystem, instance);
-        m_pObject = AddressOf(object);
+        m_pObject = phGuestAddress(object);
         static_cast<phDemoObject*>(object)->Load(m_pName);
     }
 }
@@ -150,7 +150,7 @@ void sgPhysicalObject::CreateFixedObject() {
 /** sgPhysicalObject::CreateObject @ 0x823D9940 | size: 0x60 */
 void sgPhysicalObject::CreateObject() {
     const uint32_t stays = StaysInLevel();
-    m_pObject = AddressOf(World()->CreateObject(m_pName, &m_matrix, 0, stays, phGuestPtr<rage::phInst>(m_pInstance)));
+    m_pObject = phGuestAddress(World()->CreateObject(m_pName, &m_matrix, 0, stays, phGuestPtr<rage::phInst>(m_pInstance)));
 }
 
 // ── Physics level ───────────────────────────────────────────────────────────
@@ -166,12 +166,12 @@ void sgPhysicalObject::AddToLevel() {
             ++index;
         if (index >= world->m_objectCount)
             world->m_objectCount = index + 1;
-        objects[index]  = AddressOf(object);
+        objects[index]  = phGuestAddress(object);
         object->m_isOwnedByWorld = 0;
         world->Simulator()->Level()->AddFixed(phGuestPtr<rage::phInst>(object->m_pInstance));
         object->m_updateMode = PH_UPDATE_ACTIVE;
     } else {
-        objects[world->m_objectCount++] = AddressOf(object);
+        objects[world->m_objectCount++] = phGuestAddress(object);
         object->m_isOwnedByWorld = 0;
         world->AddToSimulation(object, 0);
     }

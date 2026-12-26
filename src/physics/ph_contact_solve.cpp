@@ -42,7 +42,7 @@ void UseMiniheap(uint32_t start, uint32_t size) {
     g_miniheap.end = start + size;
     uint32_t& heap = rage_GetThreadBlock()[kThreadCurrentHeap];
     g_savedHeaps[g_savedHeapCount++] = heap;
-    heap = AddressOf(&g_miniheapAllocator);
+    heap = phGuestAddress(&g_miniheapAllocator);
 }
 
 void RestoreHeap() {
@@ -54,7 +54,7 @@ template <class T> uint32_t AllocateArray(uint32_t count) {
 }
 
 template <class Row> void AllocateRows(phGuestArray<Row>* rows, uint32_t count) {
-    rows->m_pData = count != 0 ? AddressOf(phSweepRows_Allocate<Row>(count)) : 0;
+    rows->m_pData = count != 0 ? phGuestAddress(phSweepRows_Allocate<Row>(count)) : 0;
     rows->m_capacity = static_cast<uint16_t>(count);
 }
 
@@ -78,7 +78,7 @@ void AllocateSweeps(phContactGroups* contacts, phContact* first, phContactProble
     if (sweeps != nullptr) {
         *sweeps = phContactSweeps();
     }
-    problem->m_pSweeps = AddressOf(sweeps);
+    problem->m_pSweeps = phGuestAddress(sweeps);
     problem->m_pArticulatedCounts = AllocateArray<uint16_t>(count);
 
     int32_t oneCount = 0;
@@ -212,9 +212,9 @@ void phContactGroups::Free(phContact* contact) {
     contact->m_isCurrent = 0;
     if (m_pFreeContacts != 0) {
         contact->m_pNext = m_pFreeContacts;
-        phGuestPtr<phContact>(m_pFreeContacts)->m_pPrevious = AddressOf(contact);
+        phGuestPtr<phContact>(m_pFreeContacts)->m_pPrevious = phGuestAddress(contact);
     }
-    m_pFreeContacts = AddressOf(contact);
+    m_pFreeContacts = phGuestAddress(contact);
 }
 
 /** Part of Solve. */
@@ -301,13 +301,13 @@ void phContactGroups::ReportImpulses(const phFunctor& functor, const uint32_t* s
     for (int32_t i = 1; i < count; i++) {
         const uint32_t next = phGuestPtr<phContact>(sorted[i])->m_pInst[side];
         if (next != instance) {
-            phImpulseReport report = {AddressOf(&sorted[start]), 0, instance, 0, i - start};
+            phImpulseReport report = {phGuestAddress(&sorted[start]), 0, instance, 0, i - start};
             invoke(&functor, &report);
             instance = next;
             start = i;
         }
     }
-    phImpulseReport report = {AddressOf(&sorted[start]), 0, instance, 0, count > 1 ? count - start : 1};
+    phImpulseReport report = {phGuestAddress(&sorted[start]), 0, instance, 0, count > 1 ? count - start : 1};
     invoke(&functor, &report);
 }
 

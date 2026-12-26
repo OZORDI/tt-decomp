@@ -8,7 +8,6 @@
 
 #include "ph_collider.hpp"
 #include "ph_collider_math.hpp"
-#include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 #include "rage/debug_log.h"
 #include "physics/ph_world.hpp"
@@ -188,7 +187,7 @@ void phImpactList_ApplyImpulse(void* /*unused*/, const phVec4* impulse, const ph
         if (instance == nullptr) {
             return;
         }
-        collider = ColliderInLevel(AddressOf(instance));
+        collider = ColliderInLevel(phGuestAddress(instance));
         if (collider == nullptr) {
             instance->ApplyImpulse(impulse, position, part, push);
             return;
@@ -212,7 +211,7 @@ void phImpactList_ApplyForce(void* /*unused*/, const phVec4* force, const phVec4
         } else if (instance == nullptr) {
             return;
         }
-        collider = target == TARGET_INSTANCE ? nullptr : ColliderInLevel(AddressOf(instance));
+        collider = target == TARGET_INSTANCE ? nullptr : ColliderInLevel(phGuestAddress(instance));
         if (collider == nullptr) {
             instance->ApplyForce(force, position, part);
             return;
@@ -270,7 +269,7 @@ void phImpactList_ApplyImpulseNow(void* /*unused*/, const phVec4* impulse, const
 void phImpactList::ApplyScaledImpulses(const phInst* instance, float scale) {
     for (int i = 0; i < m_count; i++) {
         const phImpact& impact = m_impacts[i];
-        const uint32_t address = AddressOf(instance);
+        const uint32_t address = phGuestAddress(instance);
         if ((impact.m_pInst[0] != address && impact.m_pInst[1] != address) || !phAnyNonZero3(impact.m_impulse)) {
             continue;
         }

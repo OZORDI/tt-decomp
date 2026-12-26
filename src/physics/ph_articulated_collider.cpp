@@ -9,7 +9,6 @@
 #include "ph_collider_math.hpp"
 #include "ph_constraint_solver.hpp"
 #include "ph_contact_groups.hpp"
-#include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 
 #include "game/ball/pong_ball_internal.hpp"  // pongImpactList::Clear, g_phSimulatorPtr
@@ -44,7 +43,7 @@ template <class T> void FreeArray(phGuestArray<T>* array) {
 template <class T> void AllocateArray(phGuestArray<T>* array, int count) {
     if (array->m_capacity == 0) {
         array->m_capacity = static_cast<uint16_t>(count);
-        array->m_pData = count != 0 ? AddressOf(rage_Alloc(count * sizeof(T))) : 0;
+        array->m_pData = count != 0 ? phGuestAddress(rage_Alloc(count * sizeof(T))) : 0;
     }
     array->m_count = static_cast<uint16_t>(count);
 }
@@ -189,7 +188,7 @@ void phArticulatedCollider::CollideWithItself() {
             impacts.m_pCollider[side] = 0;
             impacts.m_pBound[side] = side == 0 ? boundA : boundB;
             impacts.m_pInst[side] = m_pInstance;
-            impacts.m_pMatrix[side] = AddressOf(&matrices[components[side]]);
+            impacts.m_pMatrix[side] = phGuestAddress(&matrices[components[side]]);
             impacts.m_lastMatrix[side] = lastMatrices[components[side]];
         }
         phImpactList_SortByBoundType(reinterpret_cast<phImpactListLayout*>(&impacts));

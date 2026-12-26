@@ -29,7 +29,6 @@
 #include "gd_unlock_mgr.hpp"
 #include "gd_vibration_data.hpp"
 #include "physics/ph_bound_layout.hpp"
-#include "physics/ph_field_access.hpp"
 #include "rage/at_singleton.hpp"
 #include "rage/sys_param.hpp"
 #include "ui/portraits.hpp"

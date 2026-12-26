@@ -8,7 +8,6 @@
 
 #include "ph_archetype_internal.hpp"
 #include "ph_collider_math.hpp"
-#include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 #include "physics/ph_rotation.hpp"
 #include "physics/ph_world.hpp"
@@ -104,12 +103,12 @@ phCollider::~phCollider() {}
 
 /** phCollider::Init @ 0x822CA958 | size: 0x5C — both may be null */
 void phCollider::Init(void* instance, void* sleep) {
-    m_pInstance = AddressOf(instance);
+    m_pInstance = phGuestAddress(instance);
     if (instance != nullptr) {
         ResetFromInstance();
     }
     Reset();
-    m_pSleep = AddressOf(sleep);
+    m_pSleep = phGuestAddress(sleep);
 }
 
 /** phCollider::ResetFromInstance (pongPhysCollider::Reset) @ 0x822CA9B8 | size: 0xCC */

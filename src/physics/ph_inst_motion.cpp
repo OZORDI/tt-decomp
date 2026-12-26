@@ -58,7 +58,7 @@ void phInst::SetArchetype(phArchetype* archetype) {
     if (m_pArchetype != 0) {
         Archetype()->Release(true);
     }
-    m_pArchetype = AddressOf(archetype);
+    m_pArchetype = phGuestAddress(archetype);
 }
 
 /** phInst::GetVelocity @ 0x822C90F8 | size: 0x10 | slots 4 and 5 */

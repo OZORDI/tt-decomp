@@ -11,7 +11,6 @@
 #include "ph_archetype.hpp"
 #include "ph_inst.hpp"
 #include "ph_bound_layout.hpp"
-#include "ph_field_access.hpp"
 
 namespace rage { struct phLevelNew; }
 extern rage::phLevelNew* g_pPhLevel;  // @ 0x826065E4  the current level, a phLevelNew

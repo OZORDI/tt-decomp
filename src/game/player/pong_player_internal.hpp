@@ -13,7 +13,6 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/table_dims.hpp"
-#include "physics/ph_field_access.hpp"
 #include "platform/host_address.h"
 #include "pong_blender.hpp"
 #include "pong_player.hpp"
@@ -37,8 +36,6 @@ template <typename T>
 inline T* GuestPtr(uint32_t address) {
     return static_cast<T*>(HostPointer(address));
 }
-
-using ::FieldAt;
 
 // One-bit mask as PPC `slw` builds it: shifts of 32..63 give 0.
 inline uint8_t SlotMask(uint32_t slot) {

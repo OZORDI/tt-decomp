@@ -7,7 +7,6 @@
 #include "ph_collider.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_contact_groups.hpp"
-#include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 #include "ph_spatial_math.hpp"
 
@@ -136,7 +135,7 @@ void phSimulator::ReportImpulses(const phImpactList* impacts) {
     const uint32_t instances[2] = {impacts->m_pInst[0], impacts->m_pInst[1]};
     for (uint32_t inst : instances) {
         if (inst != 0) {
-            const phImpulseReport event = {0, AddressOf(impacts), inst, 0, impacts->m_count};
+            const phImpulseReport event = {0, phGuestAddress(impacts), inst, 0, impacts->m_count};
             BreakFunctor_Invoke(&m_onImpulses, &event);
         }
     }
@@ -247,7 +246,7 @@ void phSimulator::ProcessImpacts(phImpactList* impacts) {
     ReportImpulses(impacts);
     for (uint32_t instance : breaking) {
         if (instance != 0) {
-            const phImpulseReport event = {0, AddressOf(impacts), instance, 0, impacts->m_count};
+            const phImpulseReport event = {0, phGuestAddress(impacts), instance, 0, impacts->m_count};
             BreakFunctor_Invoke(&m_onImpulses, &event);
         }
     }
@@ -418,7 +417,7 @@ phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, const uint32_t
         alignas(16) phVec4 partImpulses[kMaxBreakableParts];
         memset(partImpulses, 0, sizeof(partImpulses[0]) * (partCount > 1 ? partCount : 1));
 
-        const uint32_t instAddress = AddressOf(inst);
+        const uint32_t instAddress = phGuestAddress(inst);
         for (int32_t j = 0; j < impacts->m_count; j++) {
             const phImpact& impact = impacts->m_impacts[j];
             int32_t part;
@@ -461,8 +460,8 @@ void phSimulator::SolveBreaking(phImpactList* impacts, const uint32_t* instances
                                 phImpact* /*unused*/) {
     uint32_t partsA[kMaxBreakableParts];
     uint32_t partsB[kMaxBreakableParts];
-    uint32_t bestParts = AddressOf(partsA);
-    uint32_t scratchParts = AddressOf(partsB);
+    uint32_t bestParts = phGuestAddress(partsA);
+    uint32_t scratchParts = phGuestAddress(partsB);
     float score;
     phInst* weakest = FindWeakestInst(impacts, instances, instanceCount, &score, 0, &bestParts, &scratchParts);
     if (weakest == nullptr) {

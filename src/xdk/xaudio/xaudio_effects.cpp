@@ -6,7 +6,7 @@
 #include "xaudio_lock.hpp"
 #include "xaudio_api.hpp"
 #include "game/audio/pong_audio_effects.hpp"
-#include "physics/ph_field_access.hpp"
+#include "xdk/field_access.hpp"
 
 alignas(16) xaudCriticalSection g_audioCriticalSection = {.m_pVtable = 0x82003DC4};  // @ 0x825B2320
 

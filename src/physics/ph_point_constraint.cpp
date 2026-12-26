@@ -38,7 +38,7 @@ phInstBehavior* EntryOf(uint32_t instance) {
 }
 
 phCollider* Activate(uint32_t instance, phImpact* impact) {
-    return phSimulator_Current()->Activate(phGuestPtr<phInst>(instance)->m_levelIndex, 0, 0, AddressOf(impact), 0);
+    return phSimulator_Current()->Activate(phGuestPtr<phInst>(instance)->m_levelIndex, 0, 0, phGuestAddress(impact), 0);
 }
 
 /** The behavior tells whether an object without an awake collider is at rest. */

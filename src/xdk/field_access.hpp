@@ -1,12 +1,8 @@
 /**
- * ph_field_access.hpp — access to original-layout objects by byte offset.
- * Private to src/physics.
+ * field_access.hpp — members of library objects by their offset
  *
- * The class declarations under ph_physics.hpp list fields with the offsets
- * found in the binary, but several lists overlap and all of them are preceded
- * by a compiler vtable pointer, so the compiler does not place the members at
- * those offsets. Code that has to match the original layout goes through these
- * helpers. Pointers stored inside such objects are 32 bits wide.
+ * For the parts of the console's libraries whose classes are not described. Pointers stored in
+ * such objects are 32 bits wide. The game's own classes have members; it does not use this file.
  */
 #pragma once
 
@@ -32,10 +28,6 @@ inline void* SubObject(void* object, int32_t offset) {
 // Pointer stored as a 32-bit address at `offset`.
 inline void* PointerAt(const void* object, uint32_t offset) {
     return HostPointer(FieldAt<uint32_t>(object, offset));
-}
-
-inline uint32_t AddressOf(const void* object) {
-    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
 }
 
 // Function in slot `slot` of the vtable whose address is the first word of the
