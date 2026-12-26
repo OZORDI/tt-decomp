@@ -21,6 +21,11 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/table_dims.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/normalize.hpp"
+#include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/sys_param.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/event_targets.hpp"
@@ -61,7 +66,7 @@ gdBallPredictData* Path(int32_t queue) {
 float MatchTime() {
     return GetMatchTiming()->m_time;
 }
-pongShot* CurrentShot() {
+pongBallHit* CurrentShot() {
     return &g_playerShots[g_currentInputSlot];
 }
 pongBallInstance* Ball() {
@@ -71,12 +76,6 @@ pongBallInstance* CastBall() {
     return dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(Ball()));
 }
 
-float Dot(const vec3& a, const vec3& b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
-    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a.w + b.w * scale };
-}
 vec3 Scaled(const vec3& v, float scale) {
     return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
 }
@@ -84,13 +83,12 @@ float InverseLength(float squared) {
     return squared == 0.0f ? 0.0f : 1.0f / sqrtf(squared);
 }
 float Length(const vec3& v) {
-    const float squared = Dot(v, v);
-    return squared * InverseLength(squared);
+    return rage::RefinedLength(rage::DotProduct3(v, v));
 }
 
 /** Turns the table's normal at its edge up or down by some degrees. */
 void BendNormal(vec3* normal, float degrees) {
-    const float flatSquared = normal->z * normal->z + normal->x * normal->x;
+    const float flatSquared = normal->z * normal->z + rage::RoundedProduct(normal->x, normal->x);
     if (!(std::fabs(degrees) > kTinyNumber) || !(flatSquared > kTinyNumber))
         return;
     const float angle = static_cast<float>(acos(normal->y)) + degrees * 0.017453292f;
@@ -99,7 +97,7 @@ void BendNormal(vec3* normal, float degrees) {
     const float scale = static_cast<float>(sin(angle)) * InverseLength(flatSquared);
     bent.x *= scale;
     bent.z *= scale;
-    *normal = Scaled(bent, InverseLength(Dot(bent, bent)));
+    *normal = rage::NormalizeAsVectorUnit(bent);
 }
 
 /** The numbers of a strange contact with the net. The original asks to send them to a colleague. */
@@ -149,7 +147,7 @@ bool IsFiniteVector(const vec3* vector) {
 
 /** ballPredict::Step @ 0x82288368 | size: 0x8FC */
 void ballPredict::Step(gdBallPredictSample* sample, int32_t queue) {
-    const pongShot* const shot = CurrentShot();
+    const pongBallHit* const shot = CurrentShot();
     alignas(16) vec3 velocity = sample->m_velocity;
     alignas(16) vec3 spin     = sample->m_angularVelocity;
     const vec3 acceleration = shot->GetAcceleration(&velocity, &spin);
@@ -157,11 +155,11 @@ void ballPredict::Step(gdBallPredictSample* sample, int32_t queue) {
     float stepTime   = 1.0f / static_cast<float>(static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f));
     float sampleTime = State()->m_sampleTime;
     const bool wasNegative = std::signbit(velocity.z);
-    velocity = AddScaled(velocity, acceleration, stepTime);
+    velocity = rage::AddScaled(velocity, acceleration, stepTime);
     if (std::signbit(velocity.z) != wasNegative)
         velocity.z = 0.0f;
-    alignas(16) vec3 end = AddScaled(sample->m_position, velocity, stepTime);
-    alignas(16) vec3 way = AddScaled(end, sample->m_position, -1.0f);
+    alignas(16) vec3 end = rage::AddScaled(sample->m_position, velocity, stepTime);
+    alignas(16) vec3 way = rage::AddScaled(end, sample->m_position, -1.0f);
 
     const lvlTableTop& top = *static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTableTop;
     void* const tableInst  = GuestPtr<void>(GuestPtr<phDemoObject>(top.m_pObject)->m_pInstance);
@@ -172,14 +170,14 @@ void ballPredict::Step(gdBallPredictSample* sample, int32_t queue) {
     vec3& hitNormal = reinterpret_cast<vec3&>(hit.m_normal);
 
     // The test starts a little before the last position.
-    const float waySquared = Dot(way, way);
+    const float waySquared = rage::DotProduct3(way, way);
     float length = 0.0f;
     if (waySquared > kTinyLength) {
         const float exact = sqrtf(waySquared);
         length = exact + kProbeMargin;
         way = Scaled(way, length / exact);
     } else {
-        const float speedSquared = Dot(velocity, velocity);
+        const float speedSquared = rage::DotProduct3(velocity, velocity);
         if (speedSquared > kTinyLength) {
             length = kProbeMargin;
             way = Scaled(velocity, InverseLength(speedSquared) * kProbeMargin);
@@ -191,14 +189,14 @@ void ballPredict::Step(gdBallPredictSample* sample, int32_t queue) {
     bool isNet   = false;
     if (length > 0.0f) {
         const pongTableDims* const table = TableDims();
-        alignas(16) vec3 start = AddScaled(end, way, -1.0f);
+        alignas(16) vec3 start = rage::AddScaled(end, way, -1.0f);
         const float limit = table->m_extentZ * 0.5f + radius + kFloorMargin;
         if (std::fabs(start.z) < limit || !(std::fabs(end.z) >= limit)) {
             const float surface = table->m_surfaceY;
             const float rest    = radius + surface;
             if (sample->m_isNetHit && way.y < 0.0f && end.y < rest && start.y > surface && start.y < rest + kProbeMargin) {
                 start.y = rest + kProbeMargin;  // the net has pushed the ball into the table
-                way     = AddScaled(end, start, -1.0f);
+                way     = rage::AddScaled(end, start, -1.0f);
                 length  = Length(way);
             }
             if (tableBound->TestMovingSphere(reinterpret_cast<const phVec4*>(&start),
@@ -223,8 +221,8 @@ void ballPredict::Step(gdBallPredictSample* sample, int32_t queue) {
                     if (waySquared > kTinyLength) {  // back to the contact
                         const float part = 1.0f - (kProbeMargin / sqrtf(waySquared) + 1.0f) * (1.0f - hit.m_t);
                         const float back = (1.0f - part) * stepTime;
-                        end      = AddScaled(end, velocity, -back);
-                        velocity = AddScaled(velocity, acceleration, -back);
+                        end      = rage::SubtractScaled(end, velocity, back);
+                        velocity = rage::SubtractScaled(velocity, acceleration, back);
                     }
                     CurrentShot()->Bounce(&hitNormal, &end, &velocity, &spin, radius, friction, restitution);
                     const float used = stepTime - (1.0f - ClampToRange(hit.m_t, 0.0f, 1.0f)) * stepTime;
@@ -279,11 +277,11 @@ void gdBallPredictManager_MarkHittable(gdBallPredictManager* state, int32_t /*un
 void ballPredict::SlowStart(const vec3* paddleVelocity, int32_t /*unused*/) {
     gdBallPredictData* const path = CorrectedPath();
     auto& ring = path->m_queue.m_ring;
-    const float paddleSquared = Dot(*paddleVelocity, *paddleVelocity);
+    const float paddleSquared = rage::DotProduct3(*paddleVelocity, *paddleVelocity);
     const vec3& second = ring.At(1).m_velocity;
-    if (paddleSquared < Dot(second, second))
+    if (paddleSquared < rage::DotProduct3(second, second))
         return;
-    const float paddleSpeed = paddleSquared * InverseLength(paddleSquared);
+    const float paddleSpeed = rage::RefinedLength(paddleSquared);
     float lastTime = ring.At(1).m_time;
     for (int32_t i = 2; i < path->m_queue.m_ring.m_count; ++i) {
         const float share = ClampToRange(static_cast<float>(i - 2) * 0.06666667f, 0.0f, 1.0f);
@@ -292,7 +290,7 @@ void ballPredict::SlowStart(const vec3* paddleVelocity, int32_t /*unused*/) {
             ease = share < 1.0f ? static_cast<float>(sin(share * 1.5707964f)) : 1.0f;
         const gdBallPredictSample& before = ring.At(i - 1);
         gdBallPredictSample&       sample = ring.At(i);
-        const float byPaddle = Length(AddScaled(sample.m_position, before.m_position, -1.0f)) / paddleSpeed;
+        const float byPaddle = Length(rage::AddScaled(sample.m_position, before.m_position, -1.0f)) / paddleSpeed;
         const float time     = sample.m_time;
         sample.m_time = before.m_time + ((time - lastTime - byPaddle) * ease + byPaddle);
         lastTime = time;
@@ -300,7 +298,7 @@ void ballPredict::SlowStart(const vec3* paddleVelocity, int32_t /*unused*/) {
 }
 
 inline void gdBallPredictData::SetInitialBallAngVelocity(const vec3& angVelocity) {
-    if (!(Dot(angVelocity, angVelocity) < 1e6f))
+    if (!(rage::DotProduct3(angVelocity, angVelocity) < 1e6f))
         rage_DebugLog("gdBallPredictData::SetInitialBallAngVelocity() - angVelocity is bad");
     m_initialAngularVelocity = angVelocity;
 }
@@ -319,31 +317,36 @@ void ballPredict::ProcessHit(pongBallHitData* hit, const vec3* velocity, const v
     const float pace = hit->m_gamePace;
     CorrectedPath()->m_hit.SentData() = hit->SentData();
     pongBallInstance* const ball = CastBall();
-    if (!(Dot(*spin, *spin) < 1e6f))
+    if (!(rage::DotProduct3(*spin, *spin) < 1e6f))
         rage_DebugLog("ballPredict::ProcessHit() - postHitAngVel is bad");
     ball->m_tableHitFrame[0] = 0;
     ball->m_tableHitFrame[1] = 0;
 
     alignas(16) gdBallPredictSample first;
     first.Clear();
+    float startTime;
+    vec3  startPosition;
+    vec3  startAngularVelocity;
     const auto& oldRing = CorrectedPath()->m_queue.m_ring;
     if (oldRing.m_count > 1 && !usesGivenTime && !(time >= 0.0f)) {
         const gdBallPredictSample& current = oldRing.At(0);
-        first.m_time            = current.m_time;
-        first.m_simulationTime  = current.m_time;
-        first.m_position        = current.m_position;
-        first.m_velocity        = current.m_velocity;
-        first.m_angularVelocity = current.m_angularVelocity;
+        startTime            = current.m_time;
+        startPosition        = current.m_position;
+        startAngularVelocity = current.m_angularVelocity;
+        first.m_velocity     = current.m_velocity;
     } else {
         if (usesGivenTime)
-            first.m_time = time >= 0.0f ? time : MatchTime();
+            startTime = time >= 0.0f ? time : MatchTime();
         else
-            first.m_time = hit->m_hitElapsedTime;
-        first.m_simulationTime  = first.m_time;
-        first.m_position        = hit->m_ballPos;
-        first.m_velocity        = *velocity;
-        first.m_angularVelocity = *spin;
+            startTime = hit->m_hitElapsedTime;
+        startPosition        = hit->m_ballPos;
+        startAngularVelocity = *spin;
+        first.m_velocity     = *velocity;
     }
+    first.m_time            = startTime;
+    first.m_simulationTime  = startTime;
+    first.m_position        = startPosition;
+    first.m_angularVelocity = startAngularVelocity;
     gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "ballPredict::ProcessHit");
 
     const float paceShare  = ClampToRange(pace, -1.0f, 1.0f);
@@ -353,24 +356,24 @@ void ballPredict::ProcessHit(pongBallHitData* hit, const vec3* velocity, const v
     State()->m_sampleTime = 1.0f / static_cast<const pongShell*>(g_pShell)->m_fRefreshRate * timeFactor;
     CorrectedPath()->PushSample(first);
 
-    if (time < 0.0f && g_pReplayMgr->m_state == gdReplayMgr::kRecording && first.m_time != MatchTime()) {
+    if (time < 0.0f && g_pReplayMgr->m_state == gdReplayMgr::kRecording && startTime != MatchTime()) {
         gdReplayMgr* const replay = g_pReplayMgr;
         if (hit->m_flags & pongBallHitData::kFlagServe)
             replayBallRing_RemoveAt(&replay->m_ball.m_ring, replay->m_ball.m_ring.m_count - 1);
         alignas(16) replayBallSample point;
-        point.m_time    = first.m_time;
-        point.m_simulationTime = first.m_simulationTime;
-        point.m_position = first.m_position;
-        point.m_angularVelocity = first.m_angularVelocity;
+        point.m_time    = startTime;
+        point.m_simulationTime = startTime;
+        point.m_position = startPosition;
+        point.m_angularVelocity = startAngularVelocity;
         if (replay->m_state == gdReplayMgr::kRecording)
             replay->RecordBallPoint(&point);
     }
 
     alignas(16) gdBallPredictSample sample;
     sample.Clear();
-    sample.m_time            = first.m_time;
-    sample.m_simulationTime  = first.m_time;
-    sample.m_position        = first.m_position;
+    sample.m_time            = startTime;
+    sample.m_simulationTime  = startTime;
+    sample.m_position        = startPosition;
     sample.m_velocity        = *velocity;
     sample.m_angularVelocity = *spin;
     CorrectedPath()->PushSample(sample);

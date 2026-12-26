@@ -69,6 +69,8 @@ struct Wave {
     Result PrepareSingle(EventData* event, int32_t startTime);  // @ 0x82458AE0
     Result Stop(int32_t immediate);                       // @ 0x82459760
     int32_t CancelEvents();                               // @ 0x82458C28
+    Result CreateEvents(uint32_t eventOffset, int32_t startTime);  // @ 0x82459110
+    void   AddEventLink(struct WaveEventLink* link);      // @ 0x82459830
     void   RemoveEventLink(const ScheduledEvent* event);  // @ 0x82459850
     void   StopWhenFinished();                            // @ 0x82458CE8
 
@@ -124,6 +126,7 @@ struct WaveEntry {
     uint32_t GetLoopEndSample() const;                    // @ 0x82451ED8
     uint32_t GetLoopSampleCount() const;           // @ 0x824520F0
     Result   GetLoops(struct WaveBuffer* buffer) const;   // @ 0x82451C40
+    void     GetStreamLoops(struct WaveLoop* loops, int32_t count) const;  // @ 0x82455C70
 };
 static_assert(sizeof(WaveEntry) == 0x28, "WaveEntry is read from wave bank files");
 
@@ -137,21 +140,21 @@ static_assert(sizeof(WaveReference) == 0x30, "WaveReference is overlaid on guest
 
 // ── WaveBank ────────────────────────────────────────────────────────────────
 
+struct WaveLoop {
+    uint32_t m_start;   // +0x00  as in WaveEntry
+    uint32_t m_length;  // +0x04  XMA: the end
+    uint8_t  m_subframeEnd;  // +0x08  XMA only
+    uint8_t  m_subframeSkip;  // +0x09  XMA only, 1 to 4
+    uint8_t  m_padding[2];
+};
+
 // Memory for one wave, or one piece of a streamed wave. 0x8C bytes. The first
 // 0x58 bytes are handed to the audio renderer.
 struct WaveBuffer {
-    struct Loop {
-        uint32_t m_start;   // +0x00  as in WaveEntry
-        uint32_t m_length;  // +0x04  XMA: the end
-        uint8_t  m_subframeEnd;  // +0x08  XMA only
-        uint8_t  m_subframeSkip;  // +0x09  XMA only, 1 to 4
-        uint8_t  m_padding[2];
-    };
-
     uint32_t        m_pData;           // +0x00
     uint32_t        m_byteCount;       // +0x04
-    uint32_t        m_loopCount;       // +0x08  the flag passed to Allocate
-    Loop            m_loops[6];        // +0x0C  one for PCM; XMA has more
+    uint32_t        m_loopCount;       // +0x08
+    WaveLoop        m_loops[6];        // +0x0C  one for PCM; XMA has more
     uint32_t        m_pContext;        // +0x54  address of m_pWaveInstance, the voice gives it back
     uint32_t        m_overlapped[2];   // +0x58  start of the OVERLAPPED of the read, which goes on to m_event
     uint32_t        m_fileOffset;      // +0x60
@@ -168,7 +171,7 @@ struct WaveBuffer {
 
     WaveBuffer* Construct();                              // @ 0x8245BF40
     void        FreeMemory();                             // @ 0x8245BFA0
-    Result      Allocate(uint32_t size, bool isLoop);     // @ 0x8245BFC0
+    Result      Allocate(uint32_t size, uint8_t loopCount);  // @ 0x8245BFC0
     uint32_t    SetDataFromRead(uint32_t bytesRead);      // @ 0x8245C030
 };
 static_assert(sizeof(WaveBuffer) == 0x8C, "WaveBuffer is overlaid on guest memory");
@@ -262,6 +265,8 @@ struct WaveInstanceBase {
     void PostNotification(NotificationType type);                  // @ 0x8244A6C8
     void SetVoice(struct Voice* voice);                            // @ 0x8244A4F8
     void CountLoop();                                              // @ 0x8244A380
+    void OnStreamEnded();                                          // @ 0x8244A3A0
+    void OnLooped();                                               // @ 0x8244A3C8
     Result FindStartSample(const WaveEntry* entry, int32_t startTime, uint32_t* startSample);  // @ 0x8244A7F8
     void SetVolume(float volume);                                  // @ 0x8244A3F0
     void SetReverbSend(float volume);                              // @ 0x8244A410
@@ -332,6 +337,14 @@ struct PacketContext {
     int32_t                    m_isLast;         // +0x08
 };
 
+// What a voice reports about a packet, given by XAudio.
+struct PacketReport {
+    uint32_t                m_pVoice;    // +0x00
+    GuestPtr<PacketContext> m_pContext;  // +0x04
+};
+void OnPacketPlayed(const PacketReport* report);  // @ 0x82448A78
+void OnPacketLooped(const PacketReport* report);  // @ 0x824484A0
+
 // One wave that lies in memory as a whole.
 struct MemoryWaveInstance : WaveInstanceBase {
     PacketContext m_contexts[2];  // +0x44  the second one for the loop when the wave starts in the middle of it
@@ -380,7 +393,7 @@ struct WaveBank {
     WaveBank* ConstructBase(Engine* engine);                           // @ 0x82456090
     WaveBank* ConstructStreaming(Engine* engine);                      // @ 0x824585A0
     Result AllocateStreamBuffers(uint16_t index, GuestPtr<WaveBuffer>* first,
-                                 GuestPtr<WaveBuffer>* second, bool allowSingle);                   // @ 0x82458218
+                                 GuestPtr<WaveBuffer>* second, uint8_t loopCount);                  // @ 0x82458218
     Result GetLoopBuffer(uint16_t index, GuestPtr<WaveBuffer>* result);        // @ 0x82458708
     Result GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loopMs);  // @ 0x82455F40
     void   GetWaveFormat(uint16_t index, uint32_t* format);            // @ 0x82455C10
@@ -418,7 +431,9 @@ enum SoundBankSlot : uint32_t {
     kSlotGetSound          = 0x28,
     kSlotGetTrack          = 0x2C,
     kSlotGetCueName        = 0x30,
+    kSlotGetNameOfCue      = 0x34,
     kSlotGetCueIndex       = 0x38,
+    kSlotIsValidNameEntry  = 0x3C,
     kSlotGetBankHeader     = 0x40,
     kSlotGetCueHashTable   = 0x44,
     kSlotGetCueData        = 0x48,
@@ -431,7 +446,9 @@ struct SoundBank {
     struct EventIterator {
         uint32_t m_trackOffset;
         uint32_t m_eventOffset;
-        uint32_t m_eventCountAndIndex;  // the count in the first byte, the index in the second
+        uint8_t  m_eventCount;
+        uint8_t  m_index;
+        uint8_t  m_padding[2];
     };
 
     uint32_t                     m_vtable;          // +0x00
@@ -445,12 +462,19 @@ struct SoundBank {
 
     // ── public interface ──
     uint16_t GetCueIndex(const char* name);                               // @ 0x8244FF38
+    Result   PrepareCue(uint16_t cueIndex, uint32_t flags, GuestPtr<Cue>* result);  // @ 0x8244FAA8
     Result   Play(uint16_t cueIndex, uint32_t flags, GuestPtr<Cue>* result);  // @ 0x8244FC80
     Result   Stop(uint16_t cueIndex, uint32_t flags);                     // @ 0x8244FE80
     Result   Destroy();                                                   // @ 0x8244F9E8
     Result   GetState(uint32_t* isInUse);                                 // @ 0x8244FEE8
 
     // ── engine side ──
+    SoundBank* ConstructBase(Engine* engine);                             // @ 0x82450518
+    uint16_t GetCueCount();                                               // @ 0x8244F7C8
+    Result CreateInstanceCounts();                                        // @ 0x824502C0
+    Result PrepareSound(uint32_t soundOffset, GuestPtr<Cue>* result);     // @ 0x824501D0
+    // Size in bytes of the table of curves of a sound, 0 without one.
+    uint16_t GetSoundRpcTableSize(const uint8_t* soundData);              // @ 0x8244F450
     WaveBank* GetWaveBank(uint8_t index);                                 // @ 0x82450090
     void AddCueInstance(uint16_t cueIndex);                               // @ 0x82450388
     void RemoveCueInstance(uint16_t cueIndex);                            // @ 0x824503B8
@@ -475,9 +499,32 @@ inline SoundBank* SoundBankFromLink(ListNode* link) {
 struct MemorySoundBank : SoundBank {
     int32_t  m_ownsMemory;        // +0xFC
     uint32_t m_memoryAttributes;  // +0x100  XMemFree attributes of the file data
+    GuestPtr<SoundBankHeader> m_pHeader;  // +0x104
+    uint32_t m_size;              // +0x108
 
+    MemorySoundBank* Construct(Engine* engine);                           // @ 0x82450830
+    Result Load(void* data, uint32_t size, int32_t ownsMemory, uint32_t memoryAttributes);  // @ 0x82450C78
     void DestroyMemory();                                                 // @ 0x82450BE0
+
+    // Virtual functions, with their places in the table at 0x82004520.
+    EventData* FirstEvent(EventIterator* iterator);                       // [6]  @ 0x82450D68
+    EventData* NextEvent(EventIterator* iterator);                        // [7]  @ 0x82450DD0
+    void* GetData(uint32_t offset);                                       // [8, 9, 10, 12] @ 0x82451170
+    TrackData* GetTrack(uint32_t soundOffset, uint8_t index);             // [11] @ 0x824508B0
+    const char* GetNameOfCue(uint16_t cueIndex);                          // [13] @ 0x82450B08
+    uint16_t GetCueIndexOfName(const NameEntry* entry);                   // [14] @ 0x82450B78
+    int32_t IsValidNameEntry(int32_t index);                              // [15] @ 0x82450B60
+    SoundBankHeader* GetBankHeader();                                     // [16] @ 0x82450920
+    BigEndian<uint16_t>* GetCueHashTable();                               // [17] @ 0x82450A48
+    CueData* GetCueData(uint16_t cueIndex);                               // [18] @ 0x824510E8
+    NameEntry* GetCueNameEntry(uint16_t index);                           // [19] @ 0x82450AA8
+    char* GetWaveBankNames();                                             // [20] @ 0x824509E8
+
+private:
+    uint8_t* GetSimpleCues();                                             // @ 0x82450928
+    uint8_t* GetComplexCues();                                            // @ 0x82450988
 };
+static_assert(sizeof(MemorySoundBank) == 0x10C, "MemorySoundBank is overlaid on guest memory");
 
 void       SoundBankObservable_Attach(void* observable, void* observer);       // @ 0x824506D0
 void       SoundBankObservable_Detach(void* observable, void* observer);       // @ 0x824505D0

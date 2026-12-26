@@ -15,7 +15,7 @@
  * One version number per kind of asset. The comments give the XML name each
  * field is registered under.
  */
-struct assetVersions : xmlDataNode {
+struct assetVersions : rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C5864;  // address of the static that identifies the class
 
     uint32_t m_level = 0;                // +0x10  "Level"
@@ -79,7 +79,7 @@ extern int32_t g_unlocksHudVersion;         // @ 0x82606554
 }
 
 /** assetVersionsChar [vtable @ 0x8204E764] — version shared by all characters. */
-struct assetVersionsChar : xmlDataNode {
+struct assetVersionsChar : rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C5868;  // address of the static that identifies the class
 
     uint32_t m_character = 0;            // +0x10  "Character"
@@ -91,7 +91,7 @@ struct assetVersionsChar : xmlDataNode {
 };
 
 /** assetVersionsCharSpecific [vtable @ 0x8204E7CC] — versions for one named character. */
-struct assetVersionsCharSpecific : xmlDataNode {
+struct assetVersionsCharSpecific : rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C586C;  // address of the static that identifies the class
 
     char* m_pName = nullptr;          // +0x10  "Name"; owned

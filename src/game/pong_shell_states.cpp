@@ -278,7 +278,7 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     CreateCutSceneAnimations(0x35);
     g_canSkipCutScenes = 1;
     ResetLastCharacterAnimation();
-    g_pCutScenePlayer = new pongCutScenePlayer;
+    g_pCutScenePlayer = new atSingleton<pongCutScenePlayer>;
     RegisterMessageSink(g_pCutScenePlayer, 0x824);
     g_pCutSceneManager = new atSingleton<pongCutSceneManager>;
     g_pCutSceneManager->Unload();
@@ -296,6 +296,22 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     g_pSaveFile->AddGameData();
 }
 
+/** The same texture as g_pBallTrailTexture. Nothing reads this pointer. @ 0x82606698 */
+static grcTexture* s_pSecondTrailTexture = nullptr;
+
+/** Expanded inline in the original. */
+static void LoadTrailTexture(grcTexture*& texture) {
+    if (texture == nullptr) {
+        AssetFolder folder("tex");
+        texture = g_pGrcTextureFactory->Create("ball_trail");
+    }
+}
+
+/** CreateTournamentData @ 0x822BF7A0 | size: 0x148 */
+static void CreateTournamentData() {
+    g_pTournamentData = new pongLadder;
+}
+
 /** Part of CreateManagers. */
 static void LoadEffects(bool isNarrow) {
     rage_DebugLog("start fx load");
@@ -304,11 +320,8 @@ static void LoadEffects(bool isNarrow) {
         g_pTrailDataMgr->LoadTuning();
         fxBallShadow::LoadTuning();
         g_ballSpinLooks->LoadTuning();
-        // The original loads it a second time for 0x82606698, which nothing reads.
-        if (g_pBallTrailTexture == nullptr) {
-            AssetFolder textures("tex");
-            g_pBallTrailTexture = g_pGrcTextureFactory->Create("ball_trail");
-        }
+        LoadTrailTexture(g_pBallTrailTexture);
+        LoadTrailTexture(s_pSecondTrailTexture);
         fxBallSplash2D::ResetLooks();
         fxBallSplash2D::LoadTuning();
     }
@@ -348,27 +361,27 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
         static_cast<shStateBase*>(m_pStates[i])->Init();
     }
 
-    g_pCharEmotionManager = new gdCharEmotionManager;
+    g_pCharEmotionManager = new atSingleton<gdCharEmotionManager>;
     g_rallyCount = 0;
     g_lastPointWinner = -1;
     g_tieCount = 0;
     RegisterMessageSink(g_pCharEmotionManager, 6);
     g_pTrailDataMgr = new atSingleton<fxTrailDataMgr>;
     g_ballSpinLooks = new atSingleton<fxBallSpinDataMgr>;
-    g_pDialogManager = new dialogManager;
+    g_pDialogManager = new atSingleton<dialogManager>;
     RegisterMessageSink(g_pDialogManager);
     LoadDialogData(g_pDialogManager);
     helpTipsManager::Create();
     g_pHelpTipsManager->Init();
     g_pHelpTipsManager->Load();
 
-    g_pControllerContext = new pongControllerContext;
+    g_pControllerContext = new atSingleton<pongControllerContext>;
     g_pControllerContext->Activate();
     g_pControllerContext->LoadMovie();
     if (g_pControllerContext->m_pHud != nullptr) {
         g_pControllerContext->m_pHud->OnEnter();
     }
-    g_pShellContext = new pongShellContext;
+    g_pShellContext = new atSingleton<pongShellContext>;
     g_pShellContext->Activate();
     g_pShellContext->LoadMovie();
     g_pShellContext->m_pHud->OnEnter();
@@ -380,7 +393,7 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
 
     LoadEffects(m_aspectMode == 1);
 
-    g_pTournamentData = new pongLadder;             // 0x822BF7A0 | size: 0x148
+    CreateTournamentData();
     g_pTournamentData->Unload();
     g_pTournamentData->Load();
     m_hNotifications = XNotifyCreateListener(1);

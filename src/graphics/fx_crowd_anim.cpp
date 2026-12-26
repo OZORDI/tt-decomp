@@ -8,9 +8,9 @@
 
 #include "anim/clip_player.hpp"
 #include "game/camera/replay_data.hpp"
-#include "game/random_order.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
+#include "rage/math/random.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rage_allocator.h"
 
@@ -19,8 +19,7 @@ namespace {
 constexpr uint32_t TYPE_CROWD_ANIM = 0x825C2E24;
 
 float RandomInRange(const float (&range)[2]) {
-    constexpr float kRandomScale = 1.1920929e-07f;    // 2^-23
-    return std::fmaf((range[1] - range[0]) * static_cast<float>(NextRandom() & 0x7FFFFF), kRandomScale, range[0]);
+    return std::fmaf((range[1] - range[0]) * g_random.GetSteps(), rage::mthRandom::kStep, range[0]);
 }
 
 void Sample(const fxCrowdAnim* pAnim, int32_t part, float phase, const crAnimFrame* pFrame) {
@@ -64,9 +63,9 @@ const char* fxCrowdAnim::GetTypeName() const {
 /** fxCrowdAnim::AddValues @ 0x823872F0 | size: 0x124 */
 void fxCrowdAnim::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_pAnimName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "Type", &m_type, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Series", &m_series, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "OneShot", &m_oneShot, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Type", &m_type, &g_intFieldType, 0);
+    RegisterSerializedField(this, "Series", &m_series, &g_intFieldType, 0);
+    RegisterSerializedField(this, "OneShot", &m_oneShot, &g_intFieldType, 0);
     RegisterSerializedField(this, "DelayTime", &m_delayTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "BlendIn", &m_blendIn, &g_floatFieldType, 0);
     RegisterSerializedField(this, "BlendOut", &m_blendOut, &g_floatFieldType, 0);

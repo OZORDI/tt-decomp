@@ -19,6 +19,7 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_network.hpp"
+#include "rage/at_singleton.hpp"
 #include "rage/debug_log.h"
 #include "rage/network/netBBAllocator.hpp"
 #include "rage/sys_thread.h"
@@ -47,11 +48,6 @@ bool HasSessions() {
     return IsNetworkReady() && GetConnections() != nullptr;
 }
 
-/** netSessionManager — vtable @ 0x8206BFD8, the live manager with nothing added */
-class netSessionManager final : public pongLiveManager {
-public:
-    ~netSessionManager() override = default;   // [0] @ 0x82391D20
-};
 } // namespace
 
 // ── NetLoadingThread ────────────────────────────────────────────────────────
@@ -168,7 +164,7 @@ PongNet::~PongNet() {
 /** InitMessages @ 0x82413078 | size: 0xE8 */
 void InitMessages(uint32_t heapSize) {
     if (!s_hasMessageIds) {
-        netMessageTypeRegistry::Get().AssignIds();
+        netMessageTypeRegistry::AssignIds();
         s_hasMessageIds = true;
     }
     auto* allocator = new rage::netBBAllocator;
@@ -182,7 +178,7 @@ void PongNet::Init() {
     constexpr uint32_t kMessageHeapSize = 0x100000;
 
     InitMessages(kMessageHeapSize);
-    g_pLiveManager = new netSessionManager;
+    g_pLiveManager = new atSingleton<pongLiveManager>;
     g_pLiveManager->Init();
     if (IsNetworkReady()) {
         return;

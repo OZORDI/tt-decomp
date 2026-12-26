@@ -16,7 +16,7 @@
 struct pongMessage;
 
 /** fxCrowdArchetype — a spectator, who sits at many places [vtable @ 0x8206B024], 0x24 bytes */
-struct fxCrowdArchetype : xmlDataNode {
+struct fxCrowdArchetype : rage::xmlNodeStruct {
     fxCrowdArchetype() = default;
     /** For an object in a resource file. @ 0x823864D0 */
     explicit fxCrowdArchetype(const rage::ResourceMap& map);
@@ -48,7 +48,7 @@ static_assert(sizeof(void*) != 4 || sizeof(fxCrowdArchetype) == 0x24, "fxCrowdAr
 struct fxCrowdAnimSet {
     enum { kMaxAnims = 48 };
 
-    const fxCrowdAnim* GetRandom() const { return m_pAnims[NextRandom() % m_count]; }
+    const fxCrowdAnim* GetRandom() const { return m_pAnims[g_random.GetInt() % m_count]; }
 
     fxCrowdAnim* m_pAnims[kMaxAnims];    // +0x00
     int32_t      m_count;                // +0xC0

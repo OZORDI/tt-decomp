@@ -24,8 +24,8 @@
 #include "rage/math/refined_estimate.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
-extern MatchData* g_pMatchData;                // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
@@ -35,7 +35,7 @@ extern bool IsStretchedHit(int32_t hitZone);       // @ 0x821D6050  lunges and h
 namespace {
 
 
-// xmlNodeStructHitZone
+// pongBallHitData::xmlNodeStructHitZone
 enum HitZone {
     HIT_ZONE_NONE = -1,         // the ball was missed
     HIT_ZONE_FH = 1,
@@ -52,7 +52,7 @@ enum HitZone {
     HIT_ZONE_BH_JIT = 16,
 };
 
-// xmlNodeStructSwingType
+// pongBallHitData::xmlNodeStructSwingType
 enum SwingType {
     SWING_SOFT = 3,
     SWING_SPECIAL = 6,
@@ -264,7 +264,7 @@ void gdStatsMgr::Process(const pongMessage* message) {
 
     case msgGame::kServeFault: {
         int kind = 0;
-        Message_ReadArguments(message, "i", &kind);
+        message->ReadArguments("i", &kind);
         const int controller = GetOfflineController(m_server);
         if (controller != NO_CONTROLLER) {
             GetValue(controller, GROUP_OFFLINE_GENERAL, gdStatsOfflineGeneral::VALUE_FAULTS)->Increment();
@@ -327,7 +327,7 @@ void gdStatsMgr::Process(const pongMessage* message) {
     case msgGame::kMatchWinnerA:
     case msgGame::kMatchWinnerB: {
         int gameWinner = 0;     // of the last game, if there was one
-        Message_ReadArguments(message, "i", &gameWinner);
+        message->ReadArguments("i", &gameWinner);
         if (gameWinner == 0 || gameWinner == 1) {
             OnGameWon(gameWinner);
         }
@@ -383,7 +383,7 @@ void gdStatsMgr::Process(const pongMessage* message) {
             break;
         }
         int characters[kPlayerCount];
-        Message_ReadArguments(message, "ii", &characters[0], &characters[1]);
+        message->ReadArguments("ii", &characters[0], &characters[1]);
         for (int player = 0; player < kPlayerCount; ++player) {
             if (characters[player] < 0) {
                 continue;
@@ -402,7 +402,7 @@ void gdStatsMgr::Process(const pongMessage* message) {
     case msgUI::kUserSignedIn:
     case msgUI::kUserSignedOut: {
         int controller;
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         if (static_cast<uint32_t>(controller) < kControllerCount) {
             for (gdStatsGroup* group : m_groups[controller].m_groups) {
                 group->Reset();

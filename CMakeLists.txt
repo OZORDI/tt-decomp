@@ -68,9 +68,16 @@ set(SOURCES
     src/platform/fxl.cpp
     src/platform/movies.cpp
     src/platform/resource_files.cpp
+    src/platform/virtual_functions.cpp
     src/platform/stand_in_objects.cpp
     src/platform/host_ball_test.cpp
     src/platform/audio.cpp
+    src/platform/host_mixer.cpp
+    src/platform/host_xma.c
+    src/platform/sound_source.cpp
+    src/platform/xact_functions.cpp
+    src/platform/xact_interface.cpp
+    src/platform/xact_voices.cpp
     src/platform/button_script.cpp
     src/platform/system.c
 
@@ -260,6 +267,7 @@ set(SOURCES
     src/rage/animation/anim_skeleton.cpp
     src/rage/animation/anim_skeleton_load.cpp
     src/rage/animation/ik_resource.cpp
+    src/rage/math/random.cpp
     src/rage/math/rage_math.cpp
     src/rage/animation/ik_bone_finder.cpp
     src/rage/animation/ik_parts.cpp
@@ -392,7 +400,6 @@ set(SOURCES
     src/game/creature/pong_creature.cpp
     src/game/creature/pong_creature_mesh.cpp
     src/game/creature/composite_bound.cpp
-    src/game/creature/frag_type.cpp
     src/game/creature/creature_resource.cpp
     src/game/creature/pong_drawable_resource.cpp
     src/game/creature/fx_cloth.cpp
@@ -443,7 +450,6 @@ set(SOURCES
     src/game/network/net_io_bit_buffer.cpp
     src/game/network/net_io_dynamic_cast.cpp
     src/game/network/net_io_message_fields.cpp
-    src/game/network/net_io_misc.cpp
     src/game/network/pong_live_gamers.cpp
     src/game/network/pong_live_manager.cpp
     src/game/network/pong_live_session_events.cpp
@@ -828,10 +834,18 @@ set(LIBRARY_SOURCES
     src/rage/audio/xaudio_api.cpp
     src/xam/voice_chat.c
     src/xdk/xact/xact_effect_parameter.cpp
+    src/xdk/xact/xact_engine.cpp
+    src/xdk/xact/xact_memory_wave_bank.cpp
+    src/xdk/xact/xact_notifications.cpp
+    src/xdk/xact/xact_parameter_event.cpp
     src/xdk/xact/xact_play_event.cpp
     src/xdk/xact/xact_rpc_curve.cpp
+    src/xdk/xact/xact_settings.cpp
+    src/xdk/xact/xact_sound_bank.cpp
     src/xdk/xact/xact_streaming_bank.cpp
     src/xdk/xact/xact_streaming_wave.cpp
+    src/xdk/xact/xact_varied_play_event.cpp
+    src/xdk/xact/xact_wave_events.cpp
     src/xdk/xact/xact_wave_instance.cpp
 )
 add_library(tt_library_code STATIC ${LIBRARY_SOURCES})
@@ -842,16 +856,22 @@ endif()
 # One implementation of each interface in include/platform; see include/platform/platform.h
 if(APPLE)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
-        set(TT_WINDOW src/platform/apple/host_window_ios.mm)
+        set(TT_WINDOW src/platform/apple/host_window_ios.mm src/platform/apple/touch_controls.mm)
         # There UIKit has the first thread and starts the game on another one.
         set_property(SOURCE src/rage/core/rage_core_utils.cpp APPEND PROPERTY COMPILE_DEFINITIONS main=hostApp_RunGame)
     else()
         set(TT_WINDOW src/platform/apple/host_window_macos.mm)
     endif()
     list(APPEND SOURCES
+        src/platform/apple/block_pictures.cpp
+        src/platform/apple/graphics_page.cpp
+        src/platform/apple/graphics_settings.mm
         src/platform/apple/host_assets.cpp
         src/platform/apple/host_files.mm
+        src/platform/apple/host_scene.cpp
+        src/platform/apple/host_shadows.cpp
         ${TT_WINDOW}
+        src/platform/apple/metal_effects.mm
         src/platform/apple/metal_pipelines.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
@@ -862,11 +882,13 @@ if(APPLE)
     )
     set_source_files_properties(
         ${TT_WINDOW}
+        src/platform/apple/graphics_settings.mm
         src/platform/apple/host_audio.mm
         src/platform/apple/host_files.mm
         src/platform/apple/host_input.mm
         src/platform/apple/host_movies.mm
         src/platform/apple/host_player.mm
+        src/platform/apple/metal_effects.mm
         src/platform/apple/metal_pipelines.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
@@ -884,11 +906,15 @@ if(APPLE)
         set(TT_METAL_TARGET air64-apple-macos14.0)
     endif()
     set(TT_HOST_SHADERS ${CMAKE_BINARY_DIR}/generated/host_shaders)
+    set(TT_HOST_SHADER_SOURCES
+        ${CMAKE_SOURCE_DIR}/src/platform/apple/host_shaders.metal
+        ${CMAKE_SOURCE_DIR}/src/platform/apple/liberty_effects.metal
+        ${CMAKE_SOURCE_DIR}/src/platform/apple/scene_shaders.metal)
     add_custom_command(OUTPUT ${TT_HOST_SHADERS}.inc
         COMMAND xcrun -sdk ${TT_METAL_SDK} metal -target ${TT_METAL_TARGET}
-                -o ${TT_HOST_SHADERS}.metallib ${CMAKE_SOURCE_DIR}/src/platform/apple/host_shaders.metal
+                -o ${TT_HOST_SHADERS}.metallib ${TT_HOST_SHADER_SOURCES}
         COMMAND xxd -i < ${TT_HOST_SHADERS}.metallib > ${TT_HOST_SHADERS}.inc
-        DEPENDS src/platform/apple/host_shaders.metal src/platform/apple/host_shader_types.h)
+        DEPENDS ${TT_HOST_SHADER_SOURCES} src/platform/apple/host_shader_types.h)
     set_source_files_properties(src/platform/apple/metal_pipelines.mm PROPERTIES
         INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_HOST_SHADERS}.inc)
 
@@ -940,6 +966,20 @@ if(NOT APPLE)
     target_link_libraries(${PROJECT_NAME} ${OPENGL_LIBRARIES} GLEW::GLEW)
 endif()
 
+# The decoder for XMA, the format of most sounds: libavcodec of FFmpeg. Without it the game runs and these sounds are silent.
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    find_package(PkgConfig)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(AVCODEC IMPORTED_TARGET libavcodec libavutil)
+    endif()
+endif()
+if(AVCODEC_FOUND)
+    set_source_files_properties(src/platform/host_xma.c PROPERTIES COMPILE_DEFINITIONS TT_HAS_LIBAVCODEC=1)
+    target_link_libraries(${PROJECT_NAME} PkgConfig::AVCODEC)
+else()
+    message(WARNING "libavcodec was not found: the sounds in XMA will be silent")
+endif()
+
 # Platform-specific linking
 if(WIN32)
     # Windows-specific libraries
@@ -957,7 +997,9 @@ elseif(APPLE)
         find_library(UIKIT_LIBRARY UIKit REQUIRED)
         find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
         find_library(COREFOUNDATION_LIBRARY CoreFoundation REQUIRED)
-        set(TT_SYSTEM_LIBRARIES ${UIKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${COREFOUNDATION_LIBRARY})
+        find_library(COREGRAPHICS_LIBRARY CoreGraphics REQUIRED)
+        set(TT_SYSTEM_LIBRARIES ${UIKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${COREFOUNDATION_LIBRARY}
+            ${COREGRAPHICS_LIBRARY})
     else()
         find_library(COCOA_LIBRARY Cocoa REQUIRED)
         find_library(IOKIT_LIBRARY IOKit REQUIRED)
@@ -984,6 +1026,11 @@ elseif(APPLE)
         ${GAMEKIT_LIBRARY}
         ${SECURITY_LIBRARY}
     )
+    # The simulator has none, and older systems lack a part of it; see metal_effects.mm.
+    find_library(METALFX_LIBRARY MetalFX)
+    if(METALFX_LIBRARY AND NOT CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+        target_link_libraries(${PROJECT_NAME} "-weak_framework MetalFX")
+    endif()
 elseif(UNIX)
     # Linux-specific libraries
     target_link_libraries(${PROJECT_NAME}

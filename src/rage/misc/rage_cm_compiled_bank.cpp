@@ -178,7 +178,7 @@ bool cmCompiledMachineBank::ReadValue(fiBaseTokenizer& tokenizer, cmNodePort* pP
         case 'T': {
             // Both do the same in the original as well.
             tokenizer.GetToken(name, sizeof(name));
-            const cmValueSet& tuning = *m_pRunner->m_data.m_pTuning;
+            cmValueSet& tuning = *m_pRunner->m_data.m_pTuning;
             const int32_t index = FindValue(name, tuning);
             if (index < 0 || index >= tuning.GetCount()) {
                 cmPrintMessage(letter == 'I'

@@ -104,7 +104,7 @@ void PongNetGameModeManager::Start(GameMode mode, int state) {
 void PongNetGameModeManager::TakeOverFromProxy(GameMode mode) {
     m_mode = mode;
     m_pCoordinator = m_pModes[mode];
-    PongNetGameModeCoordinator* proxy = m_pModes[kProxy];   // cast to PongNetProxyCoordinator in the original
+    auto* const proxy = dynamic_cast<PongNetProxyCoordinator*>(m_pModes[kProxy]);
     m_pCoordinator->TakeOver(*proxy);
     proxy->Reset();
 }
@@ -124,13 +124,13 @@ int PongNetGameModeManager::OnMessage(const rage::rlPeerDescriptor* from, int co
     return m_pCoordinator != nullptr ? m_pCoordinator->OnMessage(from, connection, buffer) : kNotHandled;
 }
 
-/** PongNetGameModeManager::Process @ 0x8239E288 | size: 0x14. pongGameEvent describes the same bytes as pongMessage. */
+/** PongNetGameModeManager::Process @ 0x8239E288 | size: 0x14 */
 void PongNetGameModeManager::Process(const pongMessage* message) {
-    OnEvent(*reinterpret_cast<const pongGameEvent*>(message));
+    OnEvent(*message);
 }
 
 /** PongNetGameModeManager::OnEvent @ 0x8239E2A0 | size: 0x28 */
-bool PongNetGameModeManager::OnEvent(const pongGameEvent& event) {
+bool PongNetGameModeManager::OnEvent(const pongMessage& event) {
     return m_pCoordinator != nullptr && m_pCoordinator->OnEvent(event);
 }
 

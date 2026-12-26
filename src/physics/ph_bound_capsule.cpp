@@ -105,7 +105,7 @@ bool phBoundCapsule::TestSegment(const phSegment* segment, phSegmentHit* hit, fl
         return false;
     }
     if (hit != nullptr) {
-        const phVec4 travelled = phRoundedScale(segment->end - segment->start, t);
+        const phVec4 travelled = (segment->end - segment->start) * t;
         const phVec4 local = start + travelled;
         const phVec4 normal = phCapsule_NormalAt(this, &local, part, end.w);
         hit->m_position = segment->start + travelled;
@@ -123,7 +123,7 @@ bool phBoundCapsule::TestSegment(const phSegment* segment, phSegmentHit* hit, fl
  */
 static phVec4 WriteCrossing(const phBoundCapsule* capsule, const phSegment* segment, const phVec4& start,
                           const phVec4& from, float t, int part, float sideW, phSegmentHit* hit) {
-    const phVec4 travelled = phRoundedScale(segment->end - segment->start, t);
+    const phVec4 travelled = (segment->end - segment->start) * t;
     const phVec4 local = start + travelled;
     const phVec4 normal = phCapsule_NormalAt(capsule, &local, part, sideW);
     phSegmentHit_SetCommon(hit, t, 0.0f, static_cast<uint16_t>(part), capsule->m_materialId,

@@ -14,6 +14,7 @@
 #include "rage/math/refined_estimate.hpp"
 #include "rage/misc/rage_cm_tuning_set.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/pong_message.hpp"
 
 extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
 extern sysParam g_forceSpectator;  // @ 0x825D1768
@@ -95,8 +96,7 @@ bool CMtoCSAdapter::SideShift::Start(const float* pPosition, const float* pVeloc
     if ((velocity.x == 0.0f && velocity.z == 0.0f) || (position.x == 0.0f && position.z == 0.0f)) {
         return false;
     }
-    const float scale = rage::RefinedInverseRoot(cmDot3(velocity, velocity));
-    const cmVec4 direction = velocity * scale;
+    const cmVec4 direction = rage::RefinedNormalized(velocity);
 
     // The plane through the player, across the table and facing the net.
     const float* const pPlayer = pSlots->GetPlayerMatrix(side) + 12;
@@ -183,7 +183,7 @@ void pongCameraMgr::ChangeShake(const pongMessage* pMessage) {
 /** Follows the player if the ball of the new prediction passes at the side. Part of OnMessage. */
 void pongCameraMgr::StartSideShift(const pongMessage* pMessage) {
     int32_t isHit = 0;
-    Message_ReadArguments(pMessage, "i", &isHit);
+    pMessage->ReadArguments("i", &isHit);
     if (isHit != 1 || g_gameLogicType == 1) {
         return;
     }
@@ -234,7 +234,7 @@ void pongCameraMgr::Process(const pongMessage* pMessage) {
     }
     if (pMessage->m_id == msgGame::kRallyCount) {
         int32_t rallyCount = 0;
-        Message_ReadArguments(pMessage, "i", &rallyCount);
+        pMessage->ReadArguments("i", &rallyCount);
         m_pMatchCamera->m_rallyCount = rallyCount;
         return;
     }

@@ -9,7 +9,7 @@
 #include "ph_heap.hpp"
 #include "ph_spatial_math.hpp"
 
-#include <math.h>
+#include <cmath>
 
 rage::phConstraintSolver g_phConstraintSolver;  // @ 0x825F3828
 uint8_t g_phOverRelax = 0;                      // @ 0x82606637
@@ -81,14 +81,14 @@ void phConstraint_SolveFrictionPair(int32_t row, float velocity0, int32_t count,
  * Impulse {normal, friction, friction} for the wanted change of velocity. When
  * the impulse that stops the point lies outside the friction cone, the result
  * is the point where the way to it from the impulse without friction leaves the
- * cone.
+ * cone. phProduct marks the products that are rounded by themselves; the others are part of the sum they stand in.
  */
 void phConstraint_SolveContact(const float* inverse, float friction, const float* change, float* out) {
     const float frictionSq = friction * friction;
-    const float stick0 = change[0] * inverse[0] + change[1] * inverse[1] + change[2] * inverse[2];
-    const float stick1 = change[0] * inverse[3] + (change[1] * inverse[4] + change[2] * inverse[5]);
-    const float stick2 = change[1] * inverse[7] + (change[2] * inverse[8] + change[0] * inverse[6]);
-    if (stick0 >= 0.0f && stick0 * stick0 * frictionSq >= stick1 * stick1 + stick2 * stick2) {
+    const float stick0 = change[0] * inverse[0] + phProduct(change[1], inverse[1]) + change[2] * inverse[2];
+    const float stick1 = change[0] * inverse[3] + (change[1] * inverse[4] + phProduct(change[2], inverse[5]));
+    const float stick2 = change[1] * inverse[7] + (change[2] * inverse[8] + phProduct(change[0], inverse[6]));
+    if (stick0 >= 0.0f && stick0 * stick0 * frictionSq >= stick2 * stick2 + phProduct(stick1, stick1)) {
         out[0] = stick0;
         out[1] = stick1;
         out[2] = stick2;
@@ -96,18 +96,19 @@ void phConstraint_SolveContact(const float* inverse, float friction, const float
     }
 
     // Normal impulse with no friction at all
-    const float minor = inverse[8] * inverse[4] - inverse[7] * inverse[5];
+    const float minor = inverse[8] * inverse[4] - phProduct(inverse[7], inverse[5]);
     const float invMinor = fabsf(minor) > kMinPivot ? 1.0f / minor : 0.0f;
-    const float part2 = (inverse[3] * inverse[7] - inverse[6] * inverse[4]) * invMinor;
-    const float part1 = (inverse[6] * inverse[5] - inverse[3] * inverse[8]) * invMinor;
-    const float slide = (part1 * inverse[1] + part2 * inverse[2] + inverse[0]) * change[0];
+    const float part2 = (inverse[3] * inverse[7] - phProduct(inverse[6], inverse[4])) * invMinor;
+    const float part1 = (inverse[6] * inverse[5] - phProduct(inverse[3], inverse[8])) * invMinor;
+    const float slide = phProduct(part1 * inverse[1] + phProduct(part2, inverse[2]) + inverse[0], change[0]);
 
     // Cone equation a*t*t + 2*b*t + c = 0 for the way from `slide` to `stick`
     const float difference = stick0 - slide;
-    const float a = (difference * difference * frictionSq - stick1 * stick1) - stick2 * stick2;
-    const float b = difference * slide * frictionSq;
+    // fnmsubs: -0 when both sides are equal, and `a` is a divisor below.
+    const float a = -std::fma(stick2, stick2, -(difference * difference * frictionSq - phProduct(stick1, stick1)));
+    const float b = phProduct(difference * slide, frictionSq);
     const float c = slide * slide * frictionSq;
-    const float discriminant = b * b - a * c;
+    const float discriminant = b * b - phProduct(a, c);
     const float root = discriminant > 0.0f ? sqrtf(discriminant) : 0.0f;
 
     float t;
@@ -120,17 +121,16 @@ void phConstraint_SolveContact(const float* inverse, float friction, const float
     t = t >= 0.0f ? t : 0.0f;
     t = t >= 1.0f ? 1.0f : t;
 
-    out[0] = (1.0f - t) * slide + t * stick0;
+    out[0] = (1.0f - t) * slide + phProduct(t, stick0);
     out[1] = t * stick1;
     out[2] = t * stick2;
 }
 
 /** out = -(inverse * velocity): the impulse that stops the point, without limits. */
 void SolveBilateral(const float* inverse, const float* velocity, float* out) {
-    for (int i = 0; i < 3; i++) {
-        out[i] = -(inverse[i * 3] * velocity[0] +
-                   (inverse[i * 3 + 2] * velocity[2] + inverse[i * 3 + 1] * velocity[1]));
-    }
+    out[0] = -(inverse[0] * velocity[0] + (inverse[2] * velocity[2] + phProduct(inverse[1], velocity[1])));
+    out[1] = -(inverse[4] * velocity[1] + (inverse[5] * velocity[2] + phProduct(inverse[3], velocity[0])));
+    out[2] = -(inverse[7] * velocity[1] + (inverse[8] * velocity[2] + phProduct(inverse[6], velocity[0])));
 }
 
 /**
@@ -427,7 +427,7 @@ void phConstraintSolver::SolveLargestFirst(int32_t count, const float* matrix, c
             inverse[i] = source[(i / 3) * count + i % 3];
         }
         const float trace = inverse[8] + inverse[4] + inverse[0];
-        const float softness = (trace - 1.0e-6f >= 0.0f ? trace : 1.0e-6f) * 0.002f;  // @ 0x82079E28
+        const float softness = phProduct(trace - 1.0e-6f >= 0.0f ? trace : 1.0e-6f, 0.002f);  // @ 0x82079E28
         inverse[0] += softness;
         inverse[4] += softness;
         inverse[8] += softness;
@@ -443,13 +443,14 @@ void phConstraintSolver::SolveLargestFirst(int32_t count, const float* matrix, c
     int32_t block;
     int32_t row = phConstraint_FindLargest(change, rowKind, blockCount, plainCount, &block);
     for (int32_t iteration = 0; row >= 0; iteration++) {
-        float lastError = 0.0f;
         float error = 0.0f;
         float step[3];
         const bool isBlock = row < count - 1 && IsFollowedByOwnRow(row, rowKind);
         const int blockSize = isBlock ? 3 : 1;
+        const float* last = &velocity[row];
+        float lastError = isBlock ? last[2] * last[2] + (last[0] * last[0] + phProduct(last[1], last[1]))
+                                  : last[0] * last[0];
         for (int i = 0; i < blockSize; i++) {
-            lastError += velocity[row + i] * velocity[row + i];
             velocity[row + i] += change[row + i];
             change[row + i] = 0.0f;
             step[i] = -solution[row + i];
@@ -469,7 +470,8 @@ void phConstraintSolver::SolveLargestFirst(int32_t count, const float* matrix, c
             }
             const float* source = matrix + other * count + row;
             if (isBlock) {
-                change[other] = source[0] * step[0] + (source[2] * step[2] + source[1] * step[1]) + change[other];
+                change[other] = source[0] * step[0] + (source[2] * step[2] + phProduct(source[1], step[1])) +
+                                change[other];
             } else {
                 change[other] = source[0] * step[0] + change[other];
             }

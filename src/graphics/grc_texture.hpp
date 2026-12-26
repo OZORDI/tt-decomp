@@ -205,19 +205,26 @@ using rage::grcTexture;
 using rage::grcTextureReferenceBase;
 using rage::grcTextureReference;
 
-/** Textures of a resource file, sorted by the hash of their names. */
-struct grcTextureDictionary {
-    explicit grcTextureDictionary(uint32_t capacity);                                 // @ 0x820C32B8
-    explicit grcTextureDictionary(const grcResourceMap& map);                         // @ 0x820C39D8
-    virtual ~grcTextureDictionary();
-    grcTextureDictionary* m_pParent;     // +0x04  searched next
-    int32_t               m_refCount;    // +0x08
-    uint32_t*             m_pHashes;     // +0x0C
-    uint16_t              m_count;       // +0x10
-    uint16_t              m_capacity;    // +0x12
-    grcTexture**          m_ppTextures;  // +0x14
-    uint16_t              m_textureCount;     // +0x18
-    uint16_t              m_textureCapacity;  // +0x1A
+namespace rage {
+
+/**
+ * Objects of a resource file, sorted by the hash of their names. The game has dictionaries of textures only.
+ * The members are in grc_texture_dictionary.cpp. [vtable @ 0x82027824]
+ */
+template <class T> class pgDictionary : public datBase {
+public:
+    explicit pgDictionary(uint32_t capacity);                                         // @ 0x820C32B8
+    explicit pgDictionary(const grcResourceMap& map);                                 // @ 0x820C39D8
+    ~pgDictionary() override;                                                         // [0] @ 0x820C3658
+
+    pgDictionary* m_pParent;         // +0x04  searched next
+    int32_t       m_refCount;        // +0x08
+    uint32_t*     m_pHashes;         // +0x0C
+    uint16_t      m_count;           // +0x10
+    uint16_t      m_capacity;        // +0x12
+    T**           m_ppEntries;       // +0x14
+    uint16_t      m_entryCount;      // +0x18
+    uint16_t      m_entryCapacity;   // +0x1A
 
     void AddRef() { ++m_refCount; }
     /** Returns the references that are left. @ 0x820C36A8 */
@@ -229,11 +236,17 @@ struct grcTextureDictionary {
         return m_refCount;
     }
     int  Find(uint32_t hash) const;      // -1 = not there
-    /** Returns false if there is a texture with this name, or the same hash. There must be room. @ 0x820C3540 */
-    bool Add(const char* pName, grcTexture* pTexture);
-    /** Changes g_pTextureDictionary. Returns the previous one, which may be deleted by then. @ 0x820C34E8 */
-    static grcTextureDictionary* SetCurrent(grcTextureDictionary* pDictionary);
+    /** Returns false if there is an entry with this name, or the same hash. There must be room. @ 0x820C3540 */
+    bool Add(const char* pName, T* pEntry);
+    /** Changes the current dictionary. Returns the previous one, which may be deleted by then. @ 0x820C34E8 */
+    static pgDictionary* SetCurrent(pgDictionary* pDictionary);
 };
+extern template class pgDictionary<grcTexture>;
+
+}  // namespace rage
+
+/** The name is ours, after the original's grcTextureDictionaryReference. */
+using grcTextureDictionary = rage::pgDictionary<rage::grcTexture>;
 
 namespace rage {
 
@@ -335,15 +348,13 @@ public:
     virtual const grcTexture* GetFrontBuffer() = 0;                                   // [4]
     virtual const grcTexture* GetBackBufferDepth(bool resolve) = 0;                   // [5]
     virtual grcRenderTarget* CreateRenderTarget(const char* pName, uint32_t type, int width, int height,
-                                                int bitsPerPixel, const grcRenderTargetParams* pParams) {
-        return nullptr;
-    }                                                                                 // [6]
+                                                int bitsPerPixel, const grcRenderTargetParams* pParams) = 0;  // [6]
     virtual void LockRenderTarget(int index, grcRenderTarget* pColor, grcRenderTarget* pDepth, uint32_t layer,
-                                  bool lockDepth) {}                                  // [7]
-    virtual void UnlockRenderTarget(int index, const grcResolveFlags* pFlags) {}      // [8]
+                                  bool lockDepth) = 0;                                // [7]
+    virtual void UnlockRenderTarget(int index, const grcResolveFlags* pFlags) = 0;    // [8]
     virtual void OnReservedAfterUnlockRenderTarget() {}                               // [9] no caller found, purpose unknown
-    virtual void PlaceTexture(const grcResourceMap& map, grcTexture** ppTextures, int count) {}  // [10]
-    virtual void OnReservedAfterPlaceTexture() {}                                     // [11] no caller found, purpose unknown
+    virtual void PlaceTexture(const grcResourceMap& map, grcTexture** ppTextures, int count) = 0;  // [10]
+    virtual void OnReservedAfterPlaceTexture() = 0;                                   // [11] no caller found, purpose unknown
     virtual int  GetReservedBeforeFindTune() { return 0; }                            // [12] no caller found, purpose unknown
     virtual const grcTextureTune* FindTune(const char* pName) const;                  // [13] @ 0x821514E8
     virtual bool LoadTune(const char* pFileName);                                     // [14] @ 0x821515A0
@@ -362,6 +373,15 @@ public:
     const grcTexture* GetBackBuffer(bool resolve) override;                           // [3]  @ 0x82160038
     const grcTexture* GetFrontBuffer() override;                                      // [4]  @ 0x82160038
     const grcTexture* GetBackBufferDepth(bool resolve) override;                      // [5]  @ 0x82160038
+    grcRenderTarget* CreateRenderTarget(const char* /*pName*/, uint32_t /*type*/, int /*width*/, int /*height*/,
+                                        int /*bitsPerPixel*/, const grcRenderTargetParams* /*pParams*/) override {
+        return nullptr;
+    }                                                                                 // [6]
+    void LockRenderTarget(int /*index*/, grcRenderTarget* /*pColor*/, grcRenderTarget* /*pDepth*/, uint32_t /*layer*/,
+                          bool /*lockDepth*/) override {}                             // [7]
+    void UnlockRenderTarget(int /*index*/, const grcResolveFlags* /*pFlags*/) override {}  // [8]
+    void PlaceTexture(const grcResourceMap& /*map*/, grcTexture** /*ppTextures*/, int /*count*/) override {}  // [10]
+    void OnReservedAfterPlaceTexture() override {}                                    // [11]
 };
 
 }  // namespace rage

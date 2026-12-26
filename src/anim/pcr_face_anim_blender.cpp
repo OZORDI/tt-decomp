@@ -18,13 +18,13 @@
 #include "game/pong_shell.hpp"
 #include "rage/animation/anim_player.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
 
 #include <cstring>
 
 extern "C" void rage_free(void* memory);          // @ 0x820C00C0
-extern uint32_t g_prngState[2];                 // @ 0x825CA2C8  value, carry
 extern uint8_t g_faceAnimDirty;                 // @ 0x82606324  kFaceAlmostDone was sent for the active clip
 
 // Command line options: name, value. The value is null unless it was given.
@@ -53,15 +53,8 @@ float Saturate(float value) {
     return raised - 1.0f >= 0.0f ? 1.0f : raised;
 }
 
-/** Next value of the game's multiply-with-carry generator. */
-uint32_t NextRandom() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return g_prngState[0];
-}
 int32_t RandomIndex(int32_t count) {
-    return static_cast<int32_t>(NextRandom() & 0x7FFFFFFF) % count;
+    return g_random.GetInt() % count;
 }
 
 void BlendFrame(crAnimFrame* target, const crAnimFrame* source, float weight) {
@@ -97,13 +90,18 @@ void FreeEntries(FaceBlockTable* table) {
 
 }  // namespace
 
-/** Restores the clip of a list or map after loading. @ 0x820C2BA0, and a jump to it @ 0x820C0C48 */
+/** Restores the clip of a list after loading. @ 0x820C2BA0 */
 static void RestoreClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
     rage::Relocate(clip, map);
     if (clip) {
         rage::Relocate(clip->m_name, map);
         rage::Relocate(clip->m_clip, map);
     }
+}
+
+/** Restores the clip of a map entry. @ 0x820C0C48 */
+static void RestoreMapClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
+    RestoreClip(map, clip);
 }
 
 /** Restores the key of a map entry. @ 0x82387530 */
@@ -128,9 +126,9 @@ static void RestoreEntries(FaceBlockTable* table, const rage::ResourceMap& map) 
 
 /** pcrFaceAnimBlender::pcrFaceAnimBlender @ 0x820C0CA0 | size: 0x4E8 */
 pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map)
-    : m_serveClips(map, RestoreClipName, RestoreClip),
-      m_emoteClips(map, RestoreClipName, RestoreClip),
-      m_postPointClips(map, RestoreClipName, RestoreClip) {
+    : m_serveClips(map, RestoreClipName, RestoreMapClip),
+      m_emoteClips(map, RestoreClipName, RestoreMapClip),
+      m_postPointClips(map, RestoreClipName, RestoreMapClip) {
     m_anticipationTime = 0.0f;
     m_contactTime = 0.0f;
     m_endTime = 0.0f;
@@ -215,14 +213,14 @@ void pcrFaceAnimBlender::Reset() {
     m_active = nullptr;
     g_faceAnimDirty = 0;
     ChooseIdle();
-    m_blinkTimer = static_cast<float>(NextRandom() & 0x7FFFFF) * kBlinkDelayScale + kMinBlinkDelay;
+    m_blinkTimer = g_random.GetSteps() * kBlinkDelayScale + kMinBlinkDelay;
 }
 
 /** pcrFaceAnimBlender::UpdateBlink @ 0x820C1978 | size: 0x214 */
 void pcrFaceAnimBlender::UpdateBlink() {
     m_blinkTimer -= g_cm_frameTime;
     if (m_blinkTimer < 0.0f) {
-        m_blinkTimer = static_cast<float>(NextRandom() & 0x7FFFFF) * kBlinkDelayScale + kMinBlinkDelay;
+        m_blinkTimer = g_random.GetSteps() * kBlinkDelayScale + kMinBlinkDelay;
         const FaceClipList* list = m_lists[FACE_LIST_BLINK];
         if (m_isEnabled && !m_blink && list->m_count != 0) {
             m_blink = list->m_clips[RandomIndex(list->m_count)];

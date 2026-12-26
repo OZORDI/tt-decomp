@@ -29,7 +29,7 @@ enum : uint32_t {
 };
 
 /** The root element of training_drills.xml; its children are the settings of the drills. [vtable 0x82040F24] */
-struct gdTrainingDrills : public xmlDataNode {
+struct gdTrainingDrills : public rage::xmlNodeStruct {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DE200
     void AddValues() override {}               // [21]
     const char* GetTypeName() const override;       // [22] @ 0x821DE248
@@ -41,7 +41,7 @@ struct drillTarget {
 };
 
 /** Settings every drill has. [vtable 0x82040F8C], 0x60 bytes. The constructor is 0x821DE330. */
-struct gdTrainingDrillData : public xmlDataNode {
+struct gdTrainingDrillData : public rage::xmlNodeStruct {
     static constexpr int kRobotTargetCount = 3;
 
     int32_t     m_totalNumTries = 10;       // +0x10

@@ -8,10 +8,14 @@
  */
 #pragma once
 
+#include "game/data/xml_enum_types.hpp"
 #include "xml_data_node.hpp"
 
 struct AnimSkeleton;
-struct BlendShapeDrawable;
+namespace rage {
+class rmcDrawable;
+}
+using rage::rmcDrawable;
 
 enum BlendTargetTypeId : uint32_t {
     TYPE_BLEND_TARGETS     = 0x825C769C,
@@ -29,7 +33,10 @@ struct gdAngleRange {
 };
 
 /** A bone that moves a blend shape (vtable @ 0x8203D854, 0x60 bytes). */
-struct gdBTgtBoneName : xmlDataNode {
+struct gdBTgtBoneName : rage::xmlNodeStruct {
+    class xmlNodeStructInterpFcnType;
+    class xmlNodeStructAvgFcnType;
+
     char*        m_name = nullptr;        // +0x10  XML Name
     gdAngleRange m_degrees[3];            // +0x14  XML MinMaxAngX, MinMaxAngY, MinMaxAngZ
     int32_t      m_axisWeights[3] = { 1, 1, 1 };  // +0x2C  XML WeightX, WeightY, WeightZ
@@ -39,7 +46,7 @@ struct gdBTgtBoneName : xmlDataNode {
     gdAngleRange m_radians[3];            // +0x44
     int32_t      m_boneIndex = -1;        // +0x5C
 
-    static xmlDataNode* Create();                 // @ 0x821D4BB8
+    static rage::xmlNodeStruct* Create();                 // @ 0x821D4BB8
 
     ~gdBTgtBoneName() override;                   // [0]  @ 0x821D05D8, shared
     void PostLoadProperties() override;           // [2]  @ 0x821D4DF8
@@ -47,9 +54,13 @@ struct gdBTgtBoneName : xmlDataNode {
     void AddValues() override;               // [21] @ 0x821D4C98
     const char* GetTypeName() const override;     // [22] @ 0x821D4BA8
 };
+XML_ENUM_FIELD_TYPE(gdBTgtBoneName::xmlNodeStructInterpFcnType, g_interpFunctionFieldType, 1);  // @ 0x825CB3D8, vtable @ 0x8203E040
+XML_ENUM_FIELD_TYPE(gdBTgtBoneName::xmlNodeStructAvgFcnType, g_averageFunctionFieldType, 1);  // @ 0x825CB3DC, vtable @ 0x8203E068
 
 /** A blend shape (vtable @ 0x8203D7EC, 0x30 bytes). */
-struct gdBlendTargetName : xmlDataNode {
+struct gdBlendTargetName : rage::xmlNodeStruct {
+    class xmlNodeStructBlendFcnType;
+
     char*   m_name = nullptr;      // +0x10  XML Name
     int32_t m_blendFcn = -1;  // +0x14  XML BlendFcn, 0 = AVERAGE
     bool    m_enable = true;    // +0x18  XML Enable
@@ -60,7 +71,7 @@ struct gdBlendTargetName : xmlDataNode {
     int32_t m_geometryIndex = -1;  // +0x28
     int32_t m_targetIndex = -1;    // +0x2C
 
-    static xmlDataNode* Create();                 // @ 0x821D47B8
+    static rage::xmlNodeStruct* Create();                 // @ 0x821D47B8
 
     ~gdBlendTargetName() override;                // [0]  @ 0x821D05D8, shared
     void PostLoadChildren() override;             // [3]  @ 0x821D48E8
@@ -69,14 +80,15 @@ struct gdBlendTargetName : xmlDataNode {
     const char* GetTypeName() const override;     // [22] @ 0x821D47A8
 
     /** Finds the shape and the bones by their names. @ 0x821D4988 */
-    void ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkeleton* skeleton);
+    void ConnectToModel(const rmcDrawable* drawable, const AnimSkeleton* skeleton);
 };
+XML_ENUM_FIELD_TYPE(gdBlendTargetName::xmlNodeStructBlendFcnType, g_blendFunctionFieldType, 1);  // @ 0x825CB3D4, vtable @ 0x8203E018
 
 /** All blend shapes of a model (vtable @ 0x8203D784, 0x14 bytes). */
-struct gdBlendTargets : xmlDataNode {
+struct gdBlendTargets : rage::xmlNodeStruct {
     int32_t m_targetCount = 0;  // +0x10
 
-    static xmlDataNode* Create();                 // @ 0x821D4650
+    static rage::xmlNodeStruct* Create();                 // @ 0x821D4650
 
     void PostLoadChildren() override;             // [3]  @ 0x821D46D0
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x821D45F8

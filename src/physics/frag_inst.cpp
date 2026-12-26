@@ -7,7 +7,6 @@
 #include "frag_cache.hpp"
 #include "frag_cache_internal.hpp"
 
-#include "game/creature/frag_type.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "ph_articulated_body.hpp"
 #include "ph_articulated_collider.hpp"
@@ -151,14 +150,14 @@ bool fragInst::Add(bool checkMap) {
         AddToLevel();
     }
     if (m_pTypeStub != 0) {
-        phGuestPtr<fragTypeStubLayout>(m_pTypeStub)->m_instances.InsertAfterLast(this);
+        phGuestPtr<fragTypeStub>(m_pTypeStub)->m_instances.InsertAfterLast(this);
     }
     return true;
 }
 
 /** fragInst::AddToLevel @ 0x82121138 | size: 0x174 | slot 48 */
 void fragInst::AddToLevel() {
-    const fragTypeLayout* type = rage::GetType(this);
+    const fragType* type = rage::GetType(this);
     m_viewRadius = type->m_center.w;
     if (type->m_minMoveForce == 0.0f) {
         m_flags |= kMovesFreely;
@@ -168,7 +167,7 @@ void fragInst::AddToLevel() {
     }
     if (m_pCacheEntry != 0) {
         fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
-        entry->Create(entry->m_group, phGuestPtr<const fragSkeletonLayout>(entry->m_pPose), nullptr);
+        entry->Create(entry->m_group, phGuestPtr<const AnimSkeleton>(entry->m_pPose), nullptr);
     }
     phSimulator_Current()->Level()->AddInactive(this);
     PoseWasChanged();
@@ -208,7 +207,7 @@ void fragInst::Remove() {
     m_pArchetype = 0;
 
     if (m_pTypeStub != 0) {
-        fragList<fragInst>& list = phGuestPtr<fragTypeStubLayout>(m_pTypeStub)->m_instances;
+        fragList<fragInst>& list = phGuestPtr<fragTypeStub>(m_pTypeStub)->m_instances;
         if (m_links.m_pPrevious != 0 || m_links.m_pNext != 0 || list.m_pLast == AddressOf(this)) {
             list.Remove(this);
         }
@@ -242,7 +241,7 @@ void fragInst::Reset() {
 
 /** fragInst::AfterReset @ 0x82121488 | size: 0x58 | slot 52 */
 void fragInst::AfterReset() {
-    const fragTypeLayout* type = rage::GetType(this);
+    const fragType* type = rage::GetType(this);
     if (type != nullptr && type->m_minMoveForce != 0.0f) {
         m_flags &= ~kMovesFreely;
     }
@@ -292,17 +291,17 @@ void fragInst::HasMoved() {
 }
 
 /** The bone in the world, from its parent. */
-static void CalcBoneMatrix(fragSkeletonLayout* skeleton, int bone, phMat44& parent) {
-    Matrix_Multiply(&skeleton->Bones()[bone].row[0].x, &skeleton->LocalMatrix(bone)->row[0].x, &parent.row[0].x);
+static void CalcBoneMatrix(AnimSkeleton* skeleton, int bone, phMat44& parent) {
+    Matrix_Multiply(&fragBoneMatrices(skeleton)[bone].row[0].x, &fragLocalMatrix(skeleton, bone)->row[0].x, &parent.row[0].x);
 }
 
 /** Places the skeleton by the links of the body: the reverse of PlaceParts, for all bones. */
-static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState& state,
-                          fragSkeletonLayout* skeleton) {
+static void PlaceSkeleton(fragInst* inst, const fragType* type, fragState& state,
+                          AnimSkeleton* skeleton) {
     phMat44* matrices = phGuestPtr<phMat44>(state.m_pMatrices);
     const phArticulatedBody* body = phGuestPtr<const phArticulatedBody>(state.m_pBody);
-    phMat44* bones = skeleton->Bones();
-    const int32_t* parents = skeleton->Parents();
+    phMat44* bones = fragBoneMatrices(skeleton);
+    const int32_t* parents = skeleton->m_data->m_parentIndices;
     const int childCount = type->m_childCount;
 
     int bone = static_cast<int16_t>(GetChild(type, 0)->m_boneIndex);
@@ -345,7 +344,7 @@ static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState&
                                  &phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_boundMatrix.row[0].x);
         Matrix_PostMultiply(&matrix, &matrices[i]);
         Matrix_PostMultiply(&matrix, &inst->m_matrix);
-        if (!UsesJointFrames() || !reinterpret_cast<const fragType*>(type)->HasJointFrames()) {
+        if (!UsesJointFrames() || !type->HasJointFrames()) {
             bones[bone] = matrix;
             continue;
         }
@@ -358,26 +357,24 @@ static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState&
         } else {
             alignas(16) phMat44 inverse;
             parent = bones[parents[bone]];
-            AnimSkeleton_GetBoneMatrixByIndex(reinterpret_cast<const AnimSkeleton*>(skeleton), parents[bone], &inverse.row[0].x);
+            AnimSkeleton_GetBoneMatrixByIndex(skeleton, parents[bone], &inverse.row[0].x);
             Matrix_InvertOrthonormalInPlace(&inverse.row[0].x);
             Matrix_PostMultiply(&matrix, &inverse);
         }
-        if (skeleton->HasExtraRotations()) {
-            AnimSkeleton_SetJointMatrix(reinterpret_cast<AnimSkeleton*>(skeleton),
-                                        reinterpret_cast<const crBoneData*>(skeleton->BoneData() + bone),
-                                        &matrix.row[0].x);
+        if ((skeleton->m_data->m_flags & crSkeletonData::kPlainLocalMatrices) == 0) {
+            AnimSkeleton_SetJointMatrix(skeleton, skeleton->m_data->m_bones + bone, &matrix.row[0].x);
         } else {
-            *skeleton->LocalMatrix(bone) = matrix;
+            *fragLocalMatrix(skeleton, bone) = matrix;
         }
         CalcBoneMatrix(skeleton, bone, parent);
     }
 
-    for (; bone < skeleton->BoneCount(); bone++) {
+    for (; bone < skeleton->m_data->m_boneCount; bone++) {
         CalcBoneMatrix(skeleton, bone, bones[parents[bone]]);
     }
     if (GetChild(type, 0)->m_boneIndex != 0) {
         // The first bone has no child: place it by the second one.
-        Matrix_InvertOrthonormal(&bones[0].row[0].x, &skeleton->LocalMatrix(1)->row[0].x);
+        Matrix_InvertOrthonormal(&bones[0].row[0].x, &fragLocalMatrix(skeleton, 1)->row[0].x);
         Matrix_PostMultiply(&bones[0], &bones[1]);
     }
 }
@@ -397,7 +394,7 @@ void fragInst::PoseWasChanged() {
     }
 
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
-    fragSkeletonLayout* skeleton = GetSkeleton();
+    AnimSkeleton* skeleton = GetSkeleton();
     if (entry != nullptr && entry->m_state.m_pBody != 0) {
         PlaceSkeleton(this, rage::GetType(this), entry->m_state, skeleton);
 
@@ -412,7 +409,7 @@ void fragInst::PoseWasChanged() {
             Level()->UpdateRadius(m_levelIndex, oldRadius);
         }
     } else if (skeleton != nullptr) {
-        skeleton->m_pRootTransform = AddressOf(&m_matrix);
+        skeleton->m_rootTransform = &m_matrix.row[0].x;
         AnimSkeleton_CalcBoneMatrices(skeleton);
     }
 }
@@ -430,7 +427,7 @@ void fragInst::SetLinksFromPose() {
     const float framesPerSecond = g_timeManager.m_frameRate;
     fragState& state = phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state;
     bool isDone[32] = {};
-    const fragTypeLayout* type = rage::GetType(this);
+    const fragType* type = rage::GetType(this);
     alignas(16) phVec4 velocity, angVelocity;
     GetVelocity(&velocity);
     GetAngVelocity(&angVelocity);
@@ -489,7 +486,7 @@ void fragInst::PlaceParts() {
         return;
     }
     fragState& state = phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state;
-    const fragTypeLayout* type = rage::GetType(this);
+    const fragType* type = rage::GetType(this);
     const int childCount = type->m_childCount;
     for (int i = 0; i < childCount; i++) {
         if (state.IsMissing(i)) {
@@ -499,12 +496,12 @@ void fragInst::PlaceParts() {
         const int bone = static_cast<int16_t>(child->m_boneIndex);
         phGuestPtr<phMat44>(state.m_pLastMatrices)[i] = phGuestPtr<phMat44>(state.m_pMatrices)[i];
 
-        fragSkeletonLayout* skeleton = phGuestPtr<fragSkeletonLayout>(state.m_pSkeleton);
+        AnimSkeleton* skeleton = phGuestPtr<AnimSkeleton>(state.m_pSkeleton);
         alignas(16) phMat44 boneMatrix;
-        if (UsesJointFrames() && reinterpret_cast<const fragType*>(type)->HasJointFrames()) {
-            AnimSkeleton_GetBoneMatrixByIndex(reinterpret_cast<const AnimSkeleton*>(skeleton), bone, &boneMatrix.row[0].x);
+        if (UsesJointFrames() && type->HasJointFrames()) {
+            AnimSkeleton_GetBoneMatrixByIndex(skeleton, bone, &boneMatrix.row[0].x);
         } else {
-            boneMatrix = phGuestPtr<const phMat44>(skeleton->m_pBoneMatrices)[bone];
+            boneMatrix = fragBoneMatrices(skeleton)[bone];
         }
         alignas(16) phMat44 boundMatrix = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_boundMatrix;
         phMat44* matrix = phGuestPtr<phMat44>(state.m_pMatrices) + i;
@@ -522,14 +519,14 @@ fragCacheEntry* fragInst::PutIntoCache() {
         NoCacheEntryWasFree();
         return nullptr;
     }
-    const fragSkeletonLayout* pose = GetSkeleton();
+    const AnimSkeleton* pose = GetSkeleton();
     entry->SetUser(m_pTypeStub, m_pType, &m_matrix, this, fragCacheEntry::kWholeObject, pose, nullptr);
     return entry;
 }
 
 /** fragInst::NeedsCacheEntry @ 0x821212B0 | size: 0x78 | slot 44 — for a rope or lasting events */
 bool fragInst::NeedsCacheEntry() const {
-    const fragTypeLayout* type = rage::GetType(this);
+    const fragType* type = rage::GetType(this);
     if (type->m_becomeRope != 0) {
         return true;
     }
@@ -543,11 +540,11 @@ bool fragInst::NeedsCacheEntry() const {
 }
 
 /** fragInst::GetSkeleton @ 0x821214E0 | size: 0x50 | slot 53 */
-fragSkeletonLayout* fragInst::GetSkeleton() const {
+AnimSkeleton* fragInst::GetSkeleton() const {
     if (m_pCacheEntry == 0 || rage::GetType(this) == nullptr) {
         return nullptr;
     }
-    return phGuestPtr<fragSkeletonLayout>(phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->m_state.m_pSkeleton);
+    return phGuestPtr<AnimSkeleton>(phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->m_state.m_pSkeleton);
 }
 
 /** fragInst::NoCacheEntryWasFree @ 0x8211FA00 | size: 0xC8 | slot 57 */

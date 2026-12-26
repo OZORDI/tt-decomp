@@ -12,9 +12,10 @@ namespace rage {
 
 /** cmValueSet::~cmValueSet @ 0x82275640 | size: 0x12C */
 cmValueSet::~cmValueSet() {
-    for (cmValue* pValue : m_values) {
-        delete pValue;
+    for (int32_t i = 0; i < m_values.GetCount(); ++i) {
+        delete m_values[i];
     }
+    m_values.Reset();
 }
 
 /** cmValueSet::SetCount @ 0x822754A8 | size: 0x198 */

@@ -12,10 +12,17 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
+#include "rage/grblendshapes/grb_blend_shape.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 
 #include <cmath>
 #include <cstring>
-#include <vector>
+
+#if defined(_MSC_VER)
+#include <malloc.h>
+#elif !defined(alloca)
+#define alloca __builtin_alloca
+#endif
 
 extern void* g_pPlayerMgr;                        // @ 0x82606430
 
@@ -54,8 +61,8 @@ const gdBlendTargetName* FindTarget(const xmlNode* targets, int model, int geome
 
 /** pongBlendShapeController::UpdateBlendShape @ 0x820C9340 | size: 0x35C */
 void pongBlendShapeController::UpdateBlendShape(int playerIndex, AnimSkeleton* skeleton,
-                                                const BlendShapeDrawable* drawable) const {
-    if (drawable->m_modelCount == 0) {
+                                                const rmcDrawable* drawable) const {
+    if (drawable->m_blendShapes.GetCount() == 0) {
         return;
     }
 
@@ -76,29 +83,28 @@ void pongBlendShapeController::UpdateBlendShape(int playerIndex, AnimSkeleton* s
         return;
     }
 
-    for (int i = 0; i < drawable->m_modelCount; ++i) {
-        const BlendShapeModel* const model = drawable->m_models[i];
+    for (int i = 0; i < drawable->m_blendShapes.GetCount(); ++i) {
+        const grbBlendShape* const model = drawable->m_blendShapes[i];
         if (model == nullptr) {
             continue;
         }
-        for (int j = 0; j < model->m_geometryCount; ++j) {
-            const BlendShapeGeometry* const geometry = model->m_geometries[j];
+        for (int j = 0; j < model->m_morphables.GetCount(); ++j) {
+            const grbMorphable* const geometry = model->m_morphables[j];
             if (geometry == nullptr) {
                 continue;
             }
-            // Both lists were on the stack.
-            std::vector<float> weights(geometry->m_targetCount);
-            std::vector<int> usedTargets;
-            for (int k = 0; k < geometry->m_targetCount; ++k) {
+            float* const weights = static_cast<float*>(alloca(geometry->m_targets.GetCount() * sizeof(float)));
+            int* usedTargets = static_cast<int*>(alloca(geometry->m_targets.GetCount() * sizeof(int)));
+            for (int k = 0; k < geometry->m_targets.GetCount(); ++k) {
                 weights[k] = 0.0f;
-                if (geometry->m_targetNames[k] == nullptr) {
+                if (geometry->m_targets[k] == nullptr) {
                     continue;
                 }
                 const gdBlendTargetName* const target = FindTarget(targets, i, j, k);
                 if (target == nullptr) {
                     continue;
                 }
-                usedTargets.push_back(k);
+                *usedTargets++ = k;
 
                 const char* const complaint =
                     "pongBlendShapeController::UpdateBlendShape() - blend function '%s' not supported";

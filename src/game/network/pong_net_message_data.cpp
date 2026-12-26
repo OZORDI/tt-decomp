@@ -13,7 +13,7 @@
 
 using rage::datBitBuffer;
 
-extern const float g_floatConstant4;                       // @ 0x825C7600 = -11.85f
+extern const float g_shotGravity;                       // @ 0x825C7600 = -11.85f
 
 namespace {
 
@@ -51,7 +51,7 @@ netBallHitData::netBallHitData() {
     m_gamePace = 0.0f;
     m_elasticity = 1.0f;
     m_extraCornerBounceAngle = 0.0f;
-    m_gravity = g_floatConstant4;
+    m_gravity = g_shotGravity;
     m_hitZone = 1;
     m_swingType = 0;
     m_rallyCount = 0;
@@ -134,25 +134,6 @@ void netBallHitData::Print() const {
     rage_DebugLog("\tpongBallSpinData.Axis\t\t%f %f %f", m_spinAxis[0], m_spinAxis[1], m_spinAxis[2]);
     rage_DebugLog("\tpongBallSpinData.CalcNetworkingValue\t\t%f %f %f",
                   m_spinNetworkingValue[0], m_spinNetworkingValue[1], m_spinNetworkingValue[2]);
-}
-
-// ── netPlayerHitRecord ──────────────────────────────────────────────────────
-
-/**
- * netPlayerHitRecord::SetHit @ 0x82287040 | size: 0x88
- */
-void netPlayerHitRecord::SetHit(const netBallHitData& hit) {
-    if (m_isLockingEnabled) {
-        m_isLocked = false;
-    } else {
-        rage_DebugLog("Cannot Lock when Unlock is not enabled");
-    }
-    m_hit = hit;
-    if (m_isLockingEnabled) {
-        m_isLocked = true;
-    } else {
-        rage_DebugLog("Cannot Lock when Lock is not enabled");
-    }
 }
 
 // ── netClockTime ────────────────────────────────────────────────────────────

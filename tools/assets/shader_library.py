@@ -21,6 +21,7 @@ from pathlib import Path
 
 from .layout import OUTPUT, ROOT
 from .rpf import Archive
+from . import soft_shadows
 
 # The oldest systems with everything that src/platform/apple uses, see docs/apple/SHADERS.md
 TARGETS = {
@@ -28,9 +29,9 @@ TARGETS = {
     "ios": ("iphoneos", "air64-apple-ios17.0"),
     "simulator": ("iphonesimulator", "air64-apple-ios17.0-simulator"),
 }
-VERSION = 1    # the program refuses a library with another one: kLibraryVersion in src/platform/apple/metal_pipelines.mm
+VERSION = 3    # the program refuses a library with another one: kLibraryVersion in src/platform/apple/metal_pipelines.mm
 MARK = f"kernel void shader_library_version_{VERSION}() {{}}\n"
-MODULES = ROOT / "build_xenos/metal_modules"    # not in the user's cache
+MODULES = (ROOT / "build_xenos/metal_modules").resolve()    # not in the user's cache; the compiler refuses it under another path
 PIXEL, VERTEX = 0x102A0E00, 0x102A0E01
 TRANSLATOR = ROOT / "build_xenos/XenosRecomp/XenosRecomp"
 SOURCES = ROOT / "tools/XenosRecomp/XenosRecomp"
@@ -83,7 +84,10 @@ def translate(name, shader, folder):
     head, entry = "using namespace metal;\n", re.search(r"^\[\[(vertex|fragment)\]\]$", new, re.M)
     if new.count(head) != 1 or entry is None:
         raise RuntimeError(f"{name}: the translator writes another text than expected")
-    new = new[:entry.start()] + f"}}  // namespace common_{name}\nusing namespace common_{name};\n" + new[entry.start():]
+    patched = soft_shadows.patch(name, new)
+    snippet = f"#ifdef __air__\n{soft_shadows.snippet()}#endif\n" if patched != new else ""
+    new, entry = patched, re.search(r"^\[\[(vertex|fragment)\]\]$", patched, re.M)
+    new = new[:entry.start()] + f"{snippet}}}  // namespace common_{name}\nusing namespace common_{name};\n" + new[entry.start():]
     new = new.replace(head, head + f"namespace common_{name} {{\n")
     # Not with -D: the compiler would build its modules again for every other set of macros, 11 MB each.
     new = re.sub(r"\bshaderMain\b", name, new)

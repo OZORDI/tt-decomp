@@ -15,7 +15,7 @@ extern void* g_pFragTuning;                               // @ 0x8271A36C  rage:
 namespace rage {
 
 /** Whether a bone can turn, and about which axes. @ 0x821184E0 */
-bool fragBone_GetTurnAxes(const fragBoneLayout* bone, bool* x, bool* y, bool* z);
+bool fragBone_GetTurnAxes(const crBoneData* bone, bool* x, bool* y, bool* z);
 
 inline fragCache* Cache() {
     return Manager()->m_pCache;
@@ -47,22 +47,22 @@ inline const fragTuning* Tuning() {
     return static_cast<const fragTuning*>(g_pFragTuning);
 }
 
-inline const fragTypeLayout* GetType(const fragInst* inst) {
+inline const fragType* GetType(const fragInst* inst) {
     const uint32_t type =
-        inst->m_pTypeStub != 0 ? phGuestPtr<const fragTypeStubLayout>(inst->m_pTypeStub)->m_pType : inst->m_pType;
-    return phGuestPtr<const fragTypeLayout>(type);
+        inst->m_pTypeStub != 0 ? phGuestPtr<const fragTypeStub>(inst->m_pTypeStub)->m_pType : inst->m_pType;
+    return phGuestPtr<const fragType>(type);
 }
 
-inline const fragTypeChild* GetChild(const fragTypeLayout* type, int index) {
+inline const fragTypeChild* GetChild(const fragType* type, int index) {
     return phGuestPtr<const fragTypeChild>(phGuestPtr<const uint32_t>(type->m_pChildren)[index]);
 }
 
-inline const fragTypeGroupLayout* GetGroup(const fragTypeLayout* type, int index) {
+inline const fragTypeGroupLayout* GetGroup(const fragType* type, int index) {
     return phGuestPtr<const fragTypeGroupLayout>(phGuestPtr<const uint32_t>(type->m_pGroups)[index]);
 }
 
 inline bool IsGroupMissing(const fragState* state, int group) {
-    return phGuestPtr<const BitSetLayout>(state->m_pMissingGroups)->Test(group);
+    return phGuestPtr<const BitSet>(state->m_pMissingGroups)->Test(group);
 }
 
 /** Bound of the archetype, a phBoundComposite. */

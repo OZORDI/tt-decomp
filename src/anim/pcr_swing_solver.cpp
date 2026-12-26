@@ -21,6 +21,8 @@
 #include "graphics/grc_font.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 #include <initializer_list>
@@ -30,7 +32,6 @@ using namespace pongGuest;
 
 class gdBallFudgeMgr;
 extern float    g_blendCurveOffset;        // @ 0x825C8078  0.01
-extern float    g_phDefaultDensity;        // @ 0x825C4890  0.3
 extern uint32_t g_frameNumber;             // @ 0x825CAEE0  frame counter
 extern vec3     g_kCourtBoxOuterMin;       // @ 0x82607210
 extern vec3     g_kCourtBoxOuterMax;       // @ 0x82607220
@@ -88,7 +89,7 @@ float MatchTime() {
 
 float DistanceSquared(const vec3& a, const vec3& b) {
     const vec3 d = { a.x - b.x, a.y - b.y, a.z - b.z, 0.0f };
-    return d.x * d.x + d.y * d.y + d.z * d.z;
+    return rage::DotProduct3(d, d);
 }
 
 /** How far around the ball's path a zone may look. */
@@ -146,13 +147,13 @@ bool IsStickForward(int32_t playerIndex) {
 }
 
 /**
- * pcrActivationCategory_IsActive @ 0x820D45A0 | size: 0x758
+ * pcrActivationCategory::IsActive @ 0x820D45A0 | size: 0x758
  *
  * Tests the stick and the input score of a player. Category 1, and players that
  * are not driven by a player record, always pass; categories outside 1 to 13 do
  * not. A sticky category passes once it was used for the current ball.
  */
-bool pcrActivationCategory_IsActive(int32_t playerIndex, int32_t category) {
+bool pcrActivationCategory::IsActive(int32_t playerIndex, int32_t category) {
     if (MatchSlots()->m_controlModes[playerIndex] != gdGameData::CONTROL_HUMAN)
         return true;
     if (!g_ignoreActivationHistory && g_isCategorySticky[category]
@@ -198,11 +199,11 @@ bool pcrActivationCategory_IsActive(int32_t playerIndex, int32_t category) {
 static char GetCategoryMark(int32_t playerIndex, int32_t category) {
     if (!g_ignoreActivationHistory && g_isCategorySticky[category] && g_categoryUsed[playerIndex][category])
         return '*';
-    return pcrActivationCategory_IsActive(playerIndex, category) ? 'X' : ' ';
+    return pcrActivationCategory::IsActive(playerIndex, category) ? 'X' : ' ';
 }
 
-/** pcrActivationCategory_DrawDebug @ 0x820D4DA0 | size: 0x1D8 */
-void pcrActivationCategory_DrawDebug() {
+/** pcrActivationCategory::DrawDebug @ 0x820D4DA0 | size: 0x1D8 */
+void pcrActivationCategory::DrawDebug() {
     constexpr float kLineHeight = 12.0f;    // @ 0x82079CA8
     const float x = g_activationCategoriesX;
     float y = g_activationCategoriesY;
@@ -434,7 +435,7 @@ int SwingBallPath::FindInBox(const vec3* lower, const vec3* upper,
         }
         if (nearestDistance == 0.0f)
             break;
-        const float distance = outside.x * outside.x + outside.y * outside.y + outside.z * outside.z;
+        const float distance = rage::DotProduct3(outside, outside);
         if (nearestDistance < 0.0f || distance < nearestDistance) {
             nearestDistance = distance;
             nearest = i;
@@ -524,8 +525,9 @@ void TableBox_Update(const vec3* position) {
     const float netHeight = net ? rage::phInst_GetBound(net)->m_radiusAboutCentroid : 0.0f;
 
     constexpr float kHalfWidth = 1.15f;     // @ 0x82079E5C
+    constexpr float kGapBehindTable = 0.3f; // @ 0x825C4890
     const float height = netHeight + 0.8f;  // @ 0x8202D13C
-    const float nearZ  = halfLength + g_phDefaultDensity;
+    const float nearZ  = halfLength + kGapBehindTable;
 
     g_kCourtBoxOuterMin.x = -kHalfWidth;
     g_kCourtBoxOuterMin.y = 0.0f;
@@ -623,12 +625,12 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
  */
 int Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint) {
     constexpr float kEpsilon = 1e-12f;  // @ 0x82079C58
-    const float along = -(path->x * start->x + path->y * start->y + path->z * start->z);
+    const float along = -rage::DotProduct3(*path, *start);
     if (along <= kEpsilon) {
         *outPoint = *start;
         return 1;
     }
-    const float rest = path->x * path->x + path->y * path->y + path->z * path->z - along;
+    const float rest = rage::DotProduct3(*path, *path) - along;
     if (rest <= kEpsilon) {
         *outPoint = { path->x + start->x, path->y + start->y, path->z + start->z,
                       path->w + start->w };
@@ -686,7 +688,7 @@ bool pcrSwingSet::MatchesSpecialty(const uint32_t* swingFlags) const {
  */
 bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* set,
                                  bool fromITZ, bool fromSoft) const {
-    if (!pcrActivationCategory_IsActive(m_playerIndex, set->m_activationCategory))
+    if (!pcrActivationCategory::IsActive(m_playerIndex, set->m_activationCategory))
         return false;
     if ((*swingFlags & 0x1) && set->m_isSpecialty != 0 && set->m_bDisableIfSpecialtyCheckFails
         && !set->MatchesSpecialty(swingFlags))
@@ -762,7 +764,7 @@ int pcrSwingSolver::CollectSamples(const pcrSwingSet* set, gdBallPredictSample* 
     auto& ring = BallPath()->m_queue.m_ring;
     const vec3& first  = ring.At(path.m_first).m_position;
     const vec3& second = ring.At(path.m_first + 1).m_position;
-    const float halfStep = std::sqrt(DistanceSquared(first, second)) * 0.5f;
+    const float halfStep = rage::RefinedLength(DistanceSquared(first, second)) * 0.5f;
     const float margin   = RangeOfZone(set->m_hitZone).m_maxFudgeDist + halfStep;
 
     alignas(16) vec3 lower = set->m_space->m_lower;

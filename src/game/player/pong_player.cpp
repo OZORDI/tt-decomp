@@ -47,7 +47,6 @@ extern void pongMover_UpdateVelocity(void* physicsBound);                   // @
 extern void gdBallPredictManager_BlendToTarget(void* queue);                // @ 0x821D3410
 extern void pongCreature_UpdateReplay(void* creature);                      // @ 0x820C59C0
 extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
-extern void* g_pMatchData;                                                  // @ 0x825EAB2C
 extern void* g_pCameraMgr;                                                  // @ 0x8260641C
 
 /**
@@ -271,7 +270,7 @@ bool pongPlayer_IsServing(const pongPlayer* player) {
     switch (g_gameLogicType) {
     case GAME_LOGIC_MATCH:
     case GAME_LOGIC_SPECTATOR:
-        return static_cast<const MatchData*>(g_pMatchData)->m_server == player->m_inputSlotIdx;
+        return g_pMatchData->m_server == player->m_inputSlotIdx;
     case GAME_LOGIC_TRAINING: {
         const int32_t drill = static_cast<const gmLogicSwingPractice*>(g_pGameLogic)->m_drill;
         return player->m_inputSlotIdx == 0 && (drill == DRILL_SERVE_METER || drill == DRILL_SERVE_AIM);

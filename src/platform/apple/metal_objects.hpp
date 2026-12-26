@@ -11,8 +11,13 @@
 #import <QuartzCore/CAMetalLayer.h>
 
 #include <cstdint>
+#include <mutex>
 
+#include "platform/apple/soft_shadows.hpp"
+#include "platform/host_display.hpp"
 #include "platform/host_renderer.hpp"
+#include "platform/host_scene.hpp"
+#include "platform/xenon_format.hpp"
 
 namespace metal {
 
@@ -35,6 +40,7 @@ struct Texture {
     bool           m_isTarget;            // written by a resolve; the memory of the game has nothing
     int32_t        m_targetChannels[4];   // for HostCopy
     uint64_t       m_usedByEncoder;       // see UseTexture in metal_renderer.mm
+    uint32_t       m_width, m_height;     // for the game; m_storage can be larger, see GetPictureSize
 };
 
 id<MTLBuffer> GetHeapBuffer(Heap heap);
@@ -74,11 +80,70 @@ struct Pipeline {
 };
 
 uint32_t AddShader(const void* pContainer, size_t size);
-/** For the state of a drawing call. vertexStride: of stream 0 if it is not that of the state, or 0. */
-const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& formats, uint32_t vertexStride);
+/**
+ * For the state of a drawing call. vertexStride: of stream 0 if it is not that of the state, or 0. pFragmentName: one of the
+ * renderer's own shaders instead of that of the game, without blending; colorMask is for this one.
+ */
+const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& formats, uint32_t vertexStride,
+                            NSString* pFragmentName = nil, uint32_t colorMask = 0xF);
 /** Null: no tests, nothing is written. */
+/** The depth of the velocity pass has none. */
+inline bool HasStencil(MTLPixelFormat format) { return format == MTLPixelFormatDepth32Float_Stencil8; }
 id<MTLDepthStencilState> GetDepthStencilState(const uint32_t* renderStates);
-/** For the renderer's own shaders. writeMask: only of the first colour. */
-id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const TargetFormats& formats, uint32_t colorMask);
+/** For the renderer's own shaders. colorMask: only of the first colour. isBlended: by the alpha of the new colour. */
+id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const TargetFormats& formats, uint32_t colorMask,
+                                           bool isBlended = false);
+id<MTLComputePipelineState> GetHostKernel(NSString* pName);
+
+// ── The picture and its scene (metal_renderer.mm) ────────────────────────────────────────────────────────────────────
+// Only for callers that have the lock of the renderer.
+
+/** Of the screen of the game. Its targets and textures of this size are as large as the picture in the window. */
+constexpr uint32_t kScreenWidth = 1280;
+constexpr uint32_t kScreenHeight = 720;
+
+struct PictureSize {
+    uint32_t m_width, m_height;
+
+    bool operator==(const PictureSize& other) const { return m_width == other.m_width && m_height == other.m_height; }
+};
+
+/** What drawing calls write instead of their colour, see hostMovingThings. */
+struct VelocityPass {
+    hostMovingThings       m_things;
+    id<MTLTexture>         m_velocity, m_depth;
+    float                  m_factor;    // for the vector from the shader of the game
+};
+
+std::recursive_mutex& GetMutex();
+id<MTLCommandBuffer> GetCommands();
+void                 EndEncoder();
+/** Any thread. */
+PictureSize GetPictureSize();
+
+constexpr MTLPixelFormat kShadowPlaneFormat = MTLPixelFormatRGBA16Float;
+/** Targets of this size get the soft shadows on the table and the floor now; they need another format. */
+bool        HasShadowPlanes(const host::Size& size);
+PictureSize GetShadowPlaneSize();
+void        SetFit(hostPictureFit fit);
+/** Until EndScene the targets of the size of the screen have this size, and everything is moved by the jitter, in pixels. */
+void BeginScene(PictureSize size, float jitterX, float jitterY);
+/** Moves nothing while it is steady. */
+void SetSteady(bool isSteady);
+/** What was copied from last. Null if the scene has drawn nothing. */
+void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth);
+/** The depth of a smaller scene in the size of the picture, for what is drawn on it. */
+void RestoreDepth(id<MTLTexture> depth);
+/** Null: back to normal. */
+void SetVelocityPass(const VelocityPass* pPass);
+/** Before the first velocity pass of a picture and after the last one. */
+void ClearVelocities();
+void FinishVelocities();
+/** The target of the last drawing call, if it has the size of the picture. */
+id<MTLTexture> GetCurrentTarget();
+/** Draws over all of a texture. The constants are optional. */
+void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources, const void* pConstants,
+          size_t constantsSize, bool isBlended = false);
+void Copy(id<MTLTexture> source, Texture& destination);
 
 }  // namespace metal

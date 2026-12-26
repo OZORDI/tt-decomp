@@ -29,8 +29,7 @@ void rlQos::Update() {
     }
     const XNQOSINFO& info = m_pResults->axnqosinfo[0];
     if ((info.bFlags & XNET_XNQOSINFO_COMPLETE) != 0 && info.cProbesRecv != 0) {
-        const QosResult report = {info.wRttMinInMsecs, info.wRttMedInMsecs, info.dwUpBitsPerSec,
-                               info.dwDnBitsPerSec};
+        QosResult report = {info.wRttMinInMsecs, info.wRttMedInMsecs, info.dwUpBitsPerSec, info.dwDnBitsPerSec};
         rage_DebugLog("QOS query succeeded");
         m_notifier.Notify(this, kSucceeded, &report);
     } else {

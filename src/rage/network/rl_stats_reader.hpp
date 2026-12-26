@@ -18,7 +18,7 @@ class rlSchema;
 /** Makes the id of a friend. @ 0x82372958 */
 void GetFriendId(const XONLINE_FRIEND& person, netGamerId* gamer);
 
-/** A leaderboard to read: which columns, and after the read what was found. vtable @ 0x82064F50 */
+/** A leaderboard to read: which columns, and after the read what was found. vtable @ 0x82068198 */
 class rlStatsView {
 public:
     static constexpr int kInvalidLeaderboard = -1;
@@ -28,7 +28,7 @@ public:
     /** `columnIds` is memory for `columnCapacity` numbers. */
     rlStatsView(int32_t maxRows, int32_t columnCapacity, uint32_t* columnIds)
         : m_maxRows(maxRows), m_columnCapacity(columnCapacity), m_pColumnIds(columnIds) {}
-    virtual ~rlStatsView() = default;                   // [0] @ 0x82336FB0
+    virtual ~rlStatsView() = 0;   // [0] pure in the original as well, that of rlConcreteStatsView is @ 0x82336FB0
 
     void AddColumn(uint32_t id) { m_pColumnIds[m_columnCount++] = id; }
 
@@ -71,7 +71,9 @@ private:
     }
 };
 
-/** A view with the memory for its column numbers. */
+inline rlStatsView::~rlStatsView() = default;
+
+/** A view with the memory for its column numbers. vtable of rlConcreteStatsView<11, 1> @ 0x82064F50 */
 template <int MaxRows, int MaxColumns> class rlConcreteStatsView : public rlStatsView {
 public:
     rlConcreteStatsView() : rlStatsView(MaxRows, MaxColumns, m_columnIds) {
@@ -97,7 +99,7 @@ public:
         kFailed = 3,
     };
     enum NotifyCode : int32_t { kStatusChanged = 0 };
-    using Notifier = rlNotifier<rlStatsReader, NotifyCode, void>;
+    using Notifier = rlNotifier<rlStatsReader, void>;
     static constexpr int kMaxViews = 10;
     static constexpr int kMaxGamers = 16;
 

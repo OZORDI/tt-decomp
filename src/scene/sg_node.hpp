@@ -19,11 +19,11 @@ enum : uint32_t {
  *
  * The scene graph calls these functions for all of its nodes, see sgSceneGraph.
  */
-class sgNode : public xmlDataNode {
+class sgNode : public rage::xmlNodeStruct {
 public:
     sgNode() = default;
     /** For an object in a resource file. @ 0x8212B3B0 */
-    explicit sgNode(const rage::ResourceMap& map) : xmlDataNode(map) {}
+    explicit sgNode(const rage::ResourceMap& map) : rage::xmlNodeStruct(map) {}
     ~sgNode() override {}                               // [0]  @ 0x8212B350
 
     bool IsType(uint32_t typeId) const override;        // [20] @ 0x8212B330

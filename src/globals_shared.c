@@ -3,8 +3,8 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Initial values are those of the executable's image. Where the sources know
- * one object by several names, TT_SAME_OBJECT gives every name the same
- * storage, so a write through one name is seen through the others.
+ * a part of an object by a name of its own, TT_PART_OF_OBJECT gives that name
+ * the same storage, so a write through one name is seen through the other.
  */
 
 #include <stddef.h>
@@ -32,8 +32,6 @@ float g_blendCurveOffset = 0.01f;  // @ 0x825C8078
 float g_swingSlotGridDefault = 0.001f;  // @ 0x825CAF7C
 TT_ALIGN16 float g_gravity[4] = {0.0f, -9.8f, 0.0f, 0.0f};      // @ 0x825CBCE0  gravity, set by a static initialiser
 float g_inputScoreByPlayer[2] = {0};  // @ 0x825EAB40
-TT_ALIGN16 uint8_t g_ballHitData[2 * (0x190 + 4 * sizeof(void*))] = {0};  // @ 0x8261A3D0  hit record per player
-TT_SAME_OBJECT(g_playerShots, g_ballHitData);
 void* g_phSimulatorPtr = NULL;  // @ 0x825F5BD0
 uint32_t g_pairBroadphaseScratch[0x42B8 / 4] = {
     [0x1088] = 0x3F800000u, [0x108D] = 0x3F800000u, [0x1092] = 0x3F800000u, [0x1098] = 0x3F800000u, [0x109D] = 0x3F800000u, [0x10A2] = 0x3F800000u,
@@ -53,8 +51,6 @@ float g_lastBallHitTime = 0.0f;  // @ 0x82606574  time from which ball samples a
 // Match, network and front end.
 // ============================================================================
 
-uint32_t g_prngState[2] = {1u, 0x00010001u};  // @ 0x825CA2C8  multiply-with-carry state: value, carry
-TT_SAME_OBJECT(g_randomState, g_prngState);
 void* g_pReplayMgr = NULL;  // @ 0x8271A2EC  gdReplayMgr
 void* g_pSceneGraph = NULL;  // @ 0x8271A820  gmSceneGraph
 void* g_pCharEmotionManager = NULL;  // @ 0x8271A2F0
@@ -86,7 +82,6 @@ void* g_pNetDataMgr = NULL;  // @ 0x8271A7D4  a gdNetDataMgr
 void* g_pTourneySaveData = NULL;  // @ 0x8271A348  a gdTourneySaveData
 void* g_pInlineCinematics = NULL;  // @ 0x82606424  pongInlineCinematics
 void* g_pOptionsData = NULL;  // @ 0x8271A364  options; +0x34 is the language
-void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
 float   g_postPointDelay = 1.0f;       // @ 0x825C9A18  seconds that the state after a point takes
 float   g_pointEndTimeLeft = -1.0f;    // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
 float   g_replayRequestTime = -1.0f;   // @ 0x825C9A20  match time of the last replay request
@@ -108,10 +103,7 @@ void* g_pAmbientMgr = NULL;  // @ 0x8260668C  bystander manager
 int32_t g_num2DPasses = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
 int32_t g_grmMemExportFrameCount = 3;  // @ 0x825C9A6C  copies of the vertices that shaders write to memory
-TT_SAME_OBJECT(g_renderClearRingDivisor, g_grmMemExportFrameCount);
-TT_SAME_OBJECT(g_dynamicBufferCount, g_grmMemExportFrameCount);
 const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
-uint32_t g_exitPostGameMsgClassId = 0xFFFFFFFFu;  // @ 0x825D1218
 int32_t g_charViewScreenVersion = 0;  // @ 0x82606534
 int32_t g_bootScreenVersion = 0;  // @ 0x82606528
 int32_t g_legalScreenVersion = 0;  // @ 0x8260652C
@@ -132,7 +124,6 @@ int32_t g_unlocksHudVersion = 0;  // @ 0x82606554
 void* g_flashCommandHandler = NULL;  // @ 0x826066D4
 void* g_pHudDialog = NULL;  // @ 0x82606628
 void* g_pStatsContext = NULL;  // @ 0x8260662C
-uint8_t g_bServeMeterLeft = 0;  // @ 0x8261A4D7
 void* g_pAudioManager = NULL;    // @ 0x82606410  sound manager
 uint32_t g_assetManager[0x608 / 4] = {[0x604 / 4] = 1};  // @ 0x825D0080  fiAssetManager: 4 roots and 8 folders of 0x80 bytes, folder depth, number of roots
 TT_ALIGN16 uint32_t g_zeroVector[4] = {0};  // @ 0x8261A0C0
@@ -173,9 +164,8 @@ uint32_t g_phCollisionFlags = 0xFFFFFFFFu;  // @ 0x825C48E8
 TT_ALIGN16 const float g_identityQuatPose[8] = {0.0f, 0.0f, 0.0f, 1.0f};  // @ 0x825CB850  no rotation, no offset
 TT_ALIGN16 const float g_phVectorOne[4] = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
 TT_ALIGN16 uint32_t g_audioLock[4] = {0};  // @ 0x825E7870  xaudSpinLock
-uint8_t g_audioAllocator[4] = {0};  // @ 0x825E7888
 TT_ALIGN16 uint32_t g_audioCriticalSection[8] = {0x82003DC4u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};  // @ 0x825B2320  guest vtable, then the critical section
-const uint32_t g_audioSampleSizes[3] = {4u, 2u, 1u};  int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
+int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
 int32_t g_loadedVertexCount = 0;  // @ 0x825EAB84
 void* g_phShadowState = NULL;  // @ 0x826063C8
 void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
@@ -186,14 +176,10 @@ void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
 
 void* g_pD3DDevice = NULL;       // @ 0x825EB988  the graphics device
 void* g_pGrcDeviceAlt = NULL;  // @ 0x825EBA9C
-uint32_t g_grcFormatId = 0u;  // @ 0x825E9070
 void* g_pStringTexture = NULL;  // @ 0x82606400  the only texture of the factory without a device
-void* g_pCurrentTextureDictionary = NULL;  // @ 0x8271A378  in fact the current texture dictionary
-TT_SAME_OBJECT(g_pTextureDictionary, g_pCurrentTextureDictionary);
+void* g_pTextureDictionary = NULL;  // @ 0x8271A378  the current one
 int32_t g_screenWidth = 1;   // @ 0x825C9014
 int32_t g_screenHeight = 1;  // @ 0x825C9018
-const float g_grcRenderTargetDefaultLOD = 0.0f;  // @ 0x8202D110
-TT_SAME_OBJECT(kFloatZero, g_grcRenderTargetDefaultLOD);
 const uint32_t g_renderStateOffsets[31] = {
     0x00000028u, 0x00000034u, 0x00000030u, 0x00000060u, 0x00000048u, 0x0000004Cu,
     0x00000038u, 0x0000002Cu, 0x00000064u, 0x00000068u, 0x0000003Cu, 0x0000006Cu,
@@ -264,16 +250,6 @@ int32_t g_grcFrameCounter = 1;  // @ 0x825C9010
 // C++ type descriptors (guest vtable, zero, mangled name). Only their addresses are used.
 // ============================================================================
 
-const uint8_t g_phBoundTypeDescriptor[0x1C] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x70, 0x68, 0x42, 0x6F, 0x75, 0x6E, 0x64, 0x40, 0x72, 0x61, 0x67, 0x65,
-    0x40, 0x40, 0, 0,
-};  // @ 0x825D2C78  .?AVphBound@rage@@
-const uint8_t g_phBoundCompositeTypeDescriptor[0x24] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x70, 0x68, 0x42, 0x6F, 0x75, 0x6E, 0x64, 0x43, 0x6F, 0x6D, 0x70, 0x6F,
-    0x73, 0x69, 0x74, 0x65, 0x40, 0x72, 0x61, 0x67, 0x65, 0x40, 0x40, 0,
-};  // @ 0x825D2C94  .?AVphBoundComposite@rage@@
 const uint8_t g_pgAssetBaseTypeDescriptor[0x20] = {
     0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
     0x70, 0x67, 0x41, 0x73, 0x73, 0x65, 0x74, 0x42, 0x61, 0x73, 0x65, 0x40,
@@ -284,85 +260,15 @@ const uint8_t g_fragTypeStubTypeDescriptor[0x20] = {
     0x66, 0x72, 0x61, 0x67, 0x54, 0x79, 0x70, 0x65, 0x53, 0x74, 0x75, 0x62,
     0x40, 0x72, 0x61, 0x67, 0x65, 0x40, 0x40, 0,
 };  // @ 0x825D43F0  .?AVfragTypeStub@rage@@
-const uint8_t g_phColliderTypeDescriptor[0x20] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x70, 0x68, 0x43, 0x6F, 0x6C, 0x6C, 0x69, 0x64, 0x65, 0x72, 0x40, 0x72,
-    0x61, 0x67, 0x65, 0x40, 0x40, 0, 0, 0,
-};  // @ 0x825D4740  .?AVphCollider@rage@@
-const uint8_t g_phArticulatedColliderTypeDescriptor[0x2C] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x70, 0x68, 0x41, 0x72, 0x74, 0x69, 0x63, 0x75, 0x6C, 0x61, 0x74, 0x65,
-    0x64, 0x43, 0x6F, 0x6C, 0x6C, 0x69, 0x64, 0x65, 0x72, 0x40, 0x72, 0x61,
-    0x67, 0x65, 0x40, 0x40, 0, 0, 0, 0,
-};  // @ 0x825D4760  .?AVphArticulatedCollider@rage@@
-TT_SAME_OBJECT(g_type_phBound, g_phBoundTypeDescriptor);
-const uint8_t g_phInstTypeDescriptor[0x1C] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x70, 0x68, 0x49, 0x6E, 0x73, 0x74, 0x40, 0x72, 0x61, 0x67, 0x65, 0x40,
-    0x40, 0, 0, 0,
-};  // @ 0x825D2CB8  .?AVphInst@rage@@
-const uint8_t g_fragInstTypeDescriptor[0x1C] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x66, 0x72, 0x61, 0x67, 0x49, 0x6E, 0x73, 0x74, 0x40, 0x72, 0x61, 0x67,
-    0x65, 0x40, 0x40, 0,
-};  // @ 0x825D2D9C  .?AVfragInst@rage@@
-const uint8_t g_pongBallInstanceTypeDescriptor[0x20] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x70, 0x6F, 0x6E, 0x67, 0x42, 0x61, 0x6C, 0x6C, 0x49, 0x6E, 0x73, 0x74,
-    0x61, 0x6E, 0x63, 0x65, 0x40, 0x40, 0, 0,
-};  // @ 0x825D2CD4  .?AVpongBallInstance@@
-const uint8_t g_type_phBoundSphere[0x24] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x70, 0x68, 0x42, 0x6F, 0x75, 0x6E, 0x64, 0x53, 0x70, 0x68, 0x65, 0x72,
-    0x65, 0x40, 0x72, 0x61, 0x67, 0x65, 0x40, 0x40, 0, 0, 0, 0,
-};  // @ 0x825DE100  .?AVphBoundSphere@rage@@
-const uint8_t g_type_phBoundGeometry[0x24] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x70, 0x68, 0x42, 0x6F, 0x75, 0x6E, 0x64, 0x47, 0x65, 0x6F, 0x6D, 0x65,
-    0x74, 0x72, 0x79, 0x40, 0x72, 0x61, 0x67, 0x65, 0x40, 0x40, 0, 0,
-};  // @ 0x825DE1A4  .?AVphBoundGeometry@rage@@
-const uint8_t g_singlesNetworkClientTypeDescriptor[0x24] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x53, 0x69, 0x6E, 0x67, 0x6C, 0x65, 0x73, 0x4E, 0x65, 0x74, 0x77, 0x6F, 0x72,
-    0x6B, 0x43, 0x6C, 0x69, 0x65, 0x6E, 0x74, 0x40, 0x40, 0, 0,
-};  // @ 0x825E0A04  .?AVSinglesNetworkClient@@
-const uint8_t g_gameModeCoordinatorTypeDescriptor[0x2C] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x50, 0x6F, 0x6E, 0x67, 0x4E, 0x65, 0x74, 0x47, 0x61, 0x6D, 0x65, 0x4D,
-    0x6F, 0x64, 0x65, 0x43, 0x6F, 0x6F, 0x72, 0x64, 0x69, 0x6E, 0x61, 0x74,
-    0x6F, 0x72, 0x40, 0x40, 0, 0, 0, 0,
-};  // @ 0x825E0AFC  .?AVPongNetGameModeCoordinator@@
-const uint8_t g_roundRobinCoordinatorTypeDescriptor[0x2C] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x50, 0x6F, 0x6E, 0x67, 0x4E, 0x65, 0x74, 0x52, 0x6F, 0x75, 0x6E, 0x64,
-    0x52, 0x6F, 0x62, 0x69, 0x6E, 0x43, 0x6F, 0x6F, 0x72, 0x64, 0x69, 0x6E,
-    0x61, 0x74, 0x6F, 0x72, 0x40, 0x40, 0, 0,
-};  // @ 0x825E0B54  .?AVPongNetRoundRobinCoordinator@@
-const uint8_t g_snGamerTypeDescriptor[0x1C] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x73, 0x6E, 0x47, 0x61, 0x6D, 0x65, 0x72, 0x40, 0x72, 0x61, 0x67, 0x65,
-    0x40, 0x40, 0, 0,
-};  // @ 0x825DEEB0  .?AVsnGamer@rage@@
 const uint8_t g_gamerTypeDescriptor[0x14] = {
     0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
     0x47, 0x61, 0x6D, 0x65, 0x72, 0x40, 0x40, 0,
 };  // @ 0x825DEECC  .?AVGamer@@
-const uint8_t g_logicNetworkClientTypeDescriptor[0x24] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x4C, 0x6F, 0x67, 0x69, 0x63, 0x4E, 0x65, 0x74, 0x77, 0x6F, 0x72, 0x6B,
-    0x43, 0x6C, 0x69, 0x65, 0x6E, 0x74, 0x40, 0x40, 0, 0, 0, 0,
-};  // @ 0x825DEE1C  .?AVLogicNetworkClient@@
-const uint8_t g_spectatorNetworkClientTypeDescriptor[0x28] = {
-    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
-    0x53, 0x70, 0x65, 0x63, 0x74, 0x61, 0x74, 0x6F, 0x72, 0x4E, 0x65, 0x74,
-    0x77, 0x6F, 0x72, 0x6B, 0x43, 0x6C, 0x69, 0x65, 0x6E, 0x74, 0x40, 0x40,
-    0, 0, 0, 0,
-};  // @ 0x825DEE40  .?AVSpectatorNetworkClient@@
 
 // ============================================================================
 // The clock of the game, a rage::sysTimeManager (rage/time_manager.hpp). The parts also have names of their own.
 // ============================================================================
-TT_ALIGN16 float g_frameTimer[24] = {
+TT_ALIGN16 float g_timeManager[24] = {
     -9.664726e-38f, 0.0f, 0.016666668f, 6e+01f,
     0.0f, 0.0f, 6e+01f, 0.016666668f,
     0.1f, 0.0001f, 0.0f, 1e-45f,
@@ -370,13 +276,12 @@ TT_ALIGN16 float g_frameTimer[24] = {
     0.0f, 0.0f, 0.0f, 0.016666668f,
     1.0f, 0.016666668f, 0.016666668f, 0.0f,
 };  // @ 0x825CAEB8
-TT_SAME_OBJECT(g_timeManager, g_frameTimer);
-TT_PART_OF_OBJECT(g_cm_frameTime, g_frameTimer, 0x08);  // @ 0x825CAEC0
-TT_PART_OF_OBJECT(g_cm_frameRate, g_frameTimer, 0x0C);  // @ 0x825CAEC4
-TT_PART_OF_OBJECT(g_frameNumber, g_frameTimer, 0x28);   // @ 0x825CAEE0
-TT_PART_OF_OBJECT(g_gameTime, g_frameTimer, 0x14);  // @ 0x825CAECC
-TT_PART_OF_OBJECT(g_cm_unwarpedFrameTime, g_frameTimer, 0x54);  // @ 0x825CAF0C
-TT_PART_OF_OBJECT(g_audRealFrameTime, g_frameTimer, 0x54);  // @ 0x825CAF0C
+TT_PART_OF_OBJECT(g_cm_frameTime, g_timeManager, 0x08);  // @ 0x825CAEC0
+TT_PART_OF_OBJECT(g_cm_frameRate, g_timeManager, 0x0C);  // @ 0x825CAEC4
+TT_PART_OF_OBJECT(g_frameNumber, g_timeManager, 0x28);   // @ 0x825CAEE0
+TT_PART_OF_OBJECT(g_gameTime, g_timeManager, 0x14);  // @ 0x825CAECC
+TT_PART_OF_OBJECT(g_cm_unwarpedFrameTime, g_timeManager, 0x54);  // @ 0x825CAF0C
+TT_PART_OF_OBJECT(g_audRealFrameTime, g_timeManager, 0x54);  // @ 0x825CAF0C
 
 // ============================================================================
 // Queue of messages to the user interface @ 0x825F3864.
@@ -399,9 +304,7 @@ uint8_t g_isServeMeterRunning = 0;  // @ 0x8260642F
 int32_t g_postHitVelocityCalls = 0;  // @ 0x82606580
 int32_t g_flashLockCount = 0;     // @ 0x8271A834
 uint32_t g_grmMemExportFrame = 0u;  // @ 0x8260634C
-TT_SAME_OBJECT(g_renderClearRingSaved, g_grmMemExportFrame);
 uint32_t g_grmWriteFrame = 0u;  // @ 0x82606348  the frame whose vertices the CPU writes; the next g_grmMemExportFrame
-TT_SAME_OBJECT(g_renderClearRingIdx, g_grmWriteFrame);
 uint32_t g_isPoolStateShared = 1u;     // @ 0x825B1F70
 
 // ============================================================================

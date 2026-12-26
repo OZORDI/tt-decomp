@@ -18,6 +18,8 @@
 #include "game/player/plyr_intensity_mgr.hpp"
 #include "cutscene_internal.hpp"
 #include "rage/at_map.hpp"
+#include "rage/data/xml_field_types.hpp"
+#include "rage/math/random.hpp"
 
 extern void* g_pIntensityMgr;           // @ 0x8271A308
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
@@ -111,7 +113,7 @@ Shot* PickRandomShot(xmlArray<Shot*>& shots, xmlArray<bool>& isUsed, bool noRepe
         }
     }
 
-    int32_t remaining = NextRandom() % totalWeight;
+    int32_t remaining = g_random.GetInt() % totalWeight;
     for (int i = 0; i < shots.m_count; ++i) {
         if (qualifies(i)) {
             remaining -= shots[i]->m_weight;
@@ -138,7 +140,7 @@ gdCSCharCamShotName::~gdCSCharCamShotName() {
 
 /** gdCSCharCamShotName::PostLoadProperties @ 0x8240C5C0 | size: 0x12C */
 void gdCSCharCamShotName::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_weight < 0) {
         rage_DebugLog("gdCSCharCamShotName::PostLoadProperties() - cannot have negative weight");
     }
@@ -169,7 +171,7 @@ bool gdCSCharCamShotName::IsType(uint32_t typeId) const {
 
 /** gdCSCharCamShotName::AddValues @ 0x8240C510 | size: 0xAC */
 void gdCSCharCamShotName::AddValues() {
-    RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Weight", &m_weight, &g_intFieldType, 0);
     RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
     RegisterSerializedField(this, "ShotNamePosZ", &m_shotNamePosZ, &g_stringFieldType, 0);
     RegisterSerializedField(this, "ShotNameNegZ", &m_shotNameNegZ, &g_stringFieldType, 0);
@@ -182,7 +184,7 @@ const char* gdCSCharCamShotName::GetTypeName() const {
 
 /** gdCSCharCamShotNameSeq::PostLoadProperties @ 0x8240C878 | size: 0x44. The names of a sequence itself are not used. */
 void gdCSCharCamShotNameSeq::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_weight < 0) {
         rage_DebugLog("gdCSCharCamShotNameSeq::PostLoadProperties() - cannot have negative weight");
     }
@@ -214,7 +216,7 @@ gdCSCamAnimShotName::~gdCSCamAnimShotName() {
 
 /** gdCSCamAnimShotName::PostLoadProperties @ 0x8240DDC0 | size: 0xF4 */
 void gdCSCamAnimShotName::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_weight < 0) {
         rage_DebugLog("gdCSCamAnimShotName::PostLoadProperties() - cannot have negative weight");
     }
@@ -238,7 +240,7 @@ bool gdCSCamAnimShotName::IsType(uint32_t typeId) const {
 
 /** gdCSCamAnimShotName::AddValues @ 0x8240DD18 | size: 0xA4 */
 void gdCSCamAnimShotName::AddValues() {
-    RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Weight", &m_weight, &g_intFieldType, 0);
     RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
     RegisterSerializedField(this, "ShotName", &m_shotName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "TimeOffset", &m_timeOffset, &g_floatFieldType, 0);
@@ -251,7 +253,7 @@ const char* gdCSCamAnimShotName::GetTypeName() const {
 
 /** gdCSCamAnimShotNameSeq::PostLoadProperties @ 0x8240E038 | size: 0x44. The name of a sequence itself is not used. */
 void gdCSCamAnimShotNameSeq::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (m_weight < 0) {
         rage_DebugLog("gdCSCamAnimShotNameSeq::PostLoadProperties() - cannot have negative weight");
     }
@@ -315,7 +317,7 @@ gdCSCharAnimData::~gdCSCharAnimData() {
 
 /** gdCSCharAnimData::PostLoadProperties @ 0x8240CD00 | size: 0xE8 */
 void gdCSCharAnimData::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
         rage_DebugLog("gdCSCharAnimData::PostLoadProperties() - missing property 'FileName'");
     }
@@ -362,7 +364,7 @@ void gdCSCharAnimData::AddValues() {
     RegisterSerializedField(this, "Position", m_position, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "Orientation", m_orientation, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "TimeOffset", &m_timeOffset, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Weight", &m_weight, &g_intFieldType, 0);
     RegisterSerializedField(this, "EmoteMin", &m_emoteMin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "EmoteMax", &m_emoteMax, &g_floatFieldType, 0);
     RegisterSerializedField(this, "IgnoreEmotion", &m_ignoreEmotion, &g_boolFieldType, 0);
@@ -513,7 +515,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
         return m_anims[0];
     }
 
-    int32_t remaining = NextRandom() % totalWeight;
+    int32_t remaining = g_random.GetInt() % totalWeight;
     for (int i = 0; i < m_anims.m_count; ++i) {
         if (!qualifies(i)) {
             continue;
@@ -536,7 +538,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
 }
 
 void ResetLastCharacterAnimation() {
-    std::strncpy(g_lastCharacterAnimation, "", sizeof(g_lastCharacterAnimation));
+    g_lastCharacterAnimation[0] = '\0';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

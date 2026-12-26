@@ -261,7 +261,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     float meterSpent = player->m_swingLogic.m_focusMeterGhost.m_value * kMeterScale - player->m_swingLogic.m_focusMeter.m_value * kMeterScale;
     if (MatchSlots()->m_onFire[player->m_inputSlotIdx][2].m_isSet)
         meterSpent = 1.0f;
-    pongShot_UpdateSpeed(&g_playerShots[player->m_inputSlotIdx],
+    pongBallHit_UpdateSpeed(&g_playerShots[player->m_inputSlotIdx],
                          ClampToRange(meterSpent, 0.0f, 1.0f), player->m_swingLogic.m_focusLevel.m_value);
 }
 
@@ -269,14 +269,14 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
  * pongPlayer_IsSpinTooEarly @ 0x82194648 | size: 0xD4
  *
  * Whether a spin button is held while the swing is still running and the ball
- * is in none of the zones of IsZoneOfGroup.
+ * is in none of the zones of IsLungeOrJITZone.
  */
 bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
     const int32_t zone = ShotEntry(player->m_inputSlotIdx)->m_hitZone;
     if (!IsAnySpinButtonDown(player))
         return false;
     const pcrSwingBlender* const swing = player->m_creature->m_blender->m_swingBlender;
-    return swing && swing->IsRunning() && !IsZoneOfGroup(zone);
+    return swing && swing->IsRunning() && !IsLungeOrJITZone(zone);
 }
 
 /**
@@ -300,7 +300,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     alignas(16) vec3 velocity = {};
     alignas(16) vec3 nextSpin;
     path->GetNextVelocity(&velocity, &nextSpin);
-    const float power = pongShot_GetSpinPower(&spin, &velocity);
+    const float power = pongBallHit_GetSpinPower(&spin, &velocity);
 
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const float fullSpin = g_pCharDataMgr->m_pLimits->GetRevolutions(
@@ -378,7 +378,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
  *
  * How much a fast ball troubles the player: 0 below a speed of 18, more the
  * faster it is and the further the player is from the end of the area to stand
- * in. At most 5, or 0.005 in the zones of IsZoneOfGroup.
+ * in. At most 5, or 0.005 in the zones of IsLungeOrJITZone.
  */
 float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
@@ -407,7 +407,7 @@ float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
         pressure = amount * 5.0f * depth;
     pressure = std::fabs(pressure);
 
-    if (!m_pOwner->m_isSpinBlocked && !IsZoneOfGroup(shot->m_hitZone))
+    if (!m_pOwner->m_isSpinBlocked && !IsLungeOrJITZone(shot->m_hitZone))
         return ClampToRange(pressure, 0.0f, 5.0f);
     return ClampToRange(pressure, 0.0f, 0.005f);
 }

@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "ph_physics.hpp"
+#include "rage/math/rounded_product.hpp"
 
 extern "C" float g_phRangeFactor;  // @ 0x825C5834  1.2
 
@@ -36,6 +37,11 @@ inline phVec4 ColumnZ(const phMat44& m) {
 
 inline phVec4 Negated(const phVec4& v) {
     return phSplat(0.0f) - v;
+}
+
+/** Dot product in scalar steps: y first, then z and x are added with one rounding each. */
+inline float Dot3Scalar(const phVec4& a, const phVec4& b) {
+    return a.x * b.x + (a.z * b.z + RoundedProduct(a.y, b.y));
 }
 
 /** Speed of the child relative to the parent about `axis`. */
@@ -192,7 +198,8 @@ void phJoint3Dof::UpdateAxesAndTwist() {
         m_twistAxisScale = 1.0f;
         m_sideAxis = phCross3(m_swingAxis, parentThird);
         alignas(16) const phVec4 childFirst = phToLocal(Child()->m_matrix, ColumnX(m_frames.m_childFrame));
-        m_twistAngle = atan2f(phDot3(childFirst, ColumnY(m_worldFrame)), phDot3(childFirst, ColumnX(m_worldFrame)));
+        m_twistAngle =
+            atan2f(Dot3Scalar(childFirst, ColumnY(m_worldFrame)), Dot3Scalar(childFirst, ColumnX(m_worldFrame)));
         return;
     }
 
@@ -528,11 +535,11 @@ namespace {
  */
 float GetLimitCorrection(float speed, float past, float pastSoft, float timeStep, int flag, int* active) {
     const float kRebound = 0.0f;  // @ 0x8202D110  part of the speed that is given back
-    float change = speed * timeStep;
+    float change = rage::RoundedProduct(speed, timeStep);
     float stopped;
     if (speed > 0.0f) {
         stopped = 1.0f;
-        change = change * kRebound;
+        change = rage::RoundedProduct(change, kRebound);
         past -= change;
         pastSoft -= change;
     } else {
@@ -660,8 +667,8 @@ void phJoint3Dof::ApplyDrive() {
     phVec4 fromAngles = phSplat(0.0f);
     if (DrivesAngle()) {
         alignas(16) phVec4 error = m_targetAngles;
-        error.x -= m_swingAngle * swingY;
-        error.y -= m_swingAngle * swingX;
+        error.x -= rage::RoundedProduct(m_swingAngle, swingY);
+        error.y -= rage::RoundedProduct(m_swingAngle, swingX);
         error.z -= m_twistAngle;
         if (m_hasTwistLimit == 0) {
             if (error.z > kPi) {

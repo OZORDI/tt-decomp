@@ -17,6 +17,7 @@
 #include "pong_ball_internal.hpp"
 #include "pong_ball_audio.hpp"
 #include "rage/audio/aud_control_pool.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
 
@@ -52,7 +53,7 @@ extern void* g_pAudioManager;                   // @ 0x82606410  pongAudioManage
 void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused1,
                                 unsigned int unused2);  // @ 0x8214B8D8
 void  Matrix_RotateLocalY(phMat44* pMatrix, float angle);           // @ 0x82111EA0
-void  pongShot_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
+void  pongBallHit_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Creation
@@ -148,14 +149,8 @@ void gmBallRobot::Update() {
     }
     if (m_isActive) {
         if (m_pCharacter != nullptr) {
-            const phVec4& forward = m_pLauncherMatrix->row[2];
-            const phVec4& origin = m_pLauncherMatrix->row[3];
-            m_shot.m_ballPos = {
-                __builtin_fmaf(forward.x, kBallOffset, origin.x),
-                __builtin_fmaf(forward.y, kBallOffset, origin.y),
-                __builtin_fmaf(forward.z, kBallOffset, origin.z),
-                __builtin_fmaf(forward.w, kBallOffset, origin.w),
-            };
+            const phVec4 position = rage::AddScaled(m_pLauncherMatrix->row[3], m_pLauncherMatrix->row[2], kBallOffset);
+            m_shot.m_ballPos = {position.x, position.y, position.z, position.w};
         }
         pongBallInstance* const pBall = *g_gameBallStatePtr;
         pBall->Position() = m_shot.m_ballPos;
@@ -194,12 +189,12 @@ void gmBallRobot::AimAtTarget() {
 
 /** gmBallRobot::Launch @ 0x82112710 | size: 0xDC */
 void gmBallRobot::Launch() {
-    pongShot& shot = g_playerShots[1];
+    pongBallHit& shot = g_playerShots[1];
     shot.m_hit.m_isLockingEnabled = 0;
     shot.m_hit.m_isLocked = 1;
     shot.m_hit.m_hitElapsedTime = GetMatchTiming()->m_time;
     shot.m_hit.UpdateWorldTarget(1);
-    pongShot_UpdateElasticity(&shot, 0.0f, 0);
+    pongBallHit_UpdateElasticity(&shot, 0.0f, 0);
     shot.m_hit.m_isLockingEnabled = 1;
     shot.m_hit.m_isLocked = 1;
     shot.m_slot = 1;

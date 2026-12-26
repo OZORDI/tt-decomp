@@ -22,15 +22,16 @@
 #include "inline_camera_internal.hpp"
 #include "physics/ph_archetype.hpp"
 #include "replay_data.hpp"
+#include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
+#include "game/match/pong_message.hpp"
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
 
-int  GetPlayerID(void* pMessage, uint32_t reportError);      // @ 0x8225E408
 int  Value_GetSide(const float* pX);                         // @ 0x8216BB88  1: right in the picture, else -1
 int  Value_GetSideWithMargin(const float* pX);               // @ 0x8216BAF0  0: near the middle
 
@@ -63,8 +64,8 @@ enum SceneType : int32_t {
 
 constexpr int kVariationCount = 3;           // of most scenes, see inlineCinematicRequest::m_speed
 
-uint32_t s_random[4] = {1, 0x10001, 0, 0};           // @ 0x825CAA04  value, carry
-uint32_t s_miniEmoteRandom[4] = {1, 0x10001, 0, 0};  // @ 0x825CAA60
+rage::mthRandom s_random;  // @ 0x825CAA04
+rage::mthRandom s_miniEmoteRandom;  // @ 0x825CAA60
 int32_t  s_pairVariation = -1;               // @ 0x825D51B4  of scenes that have two
 int32_t  s_variation = -1;                   // @ 0x825D51B8
 int32_t  s_farLungeVariation = 0;            // @ 0x8271A384
@@ -78,7 +79,7 @@ int32_t NextVariation(int32_t* pVariation, int32_t count) {
 }
 
 int GetPlayerOf(const pongMessage* pMessage) {
-    return GetPlayerID(const_cast<pongMessage*>(pMessage), 1);
+    return pMessage->GetPlayerID();
 }
 
 bool IsNearPlayer(int player) {
@@ -218,7 +219,7 @@ void inlineMiniEmote::Decide() {
     if (emote.m_isChosen && emote.m_player != -1) {
         player = emote.m_player == 0;
     } else {
-        player = NextRandomFraction(s_miniEmoteRandom) < 0.5f ? 0 : 1;
+        player = s_miniEmoteRandom.GetFloat() < 0.5f ? 0 : 1;
     }
     pManager->m_miniEmote.Set(isWanted && !isPrevented, player);
 }
@@ -325,8 +326,8 @@ bool pongInlineCinematics::RequestMiniEmote(int player) {
     request.m_isNear = IsNearPlayer(player);
     request.m_isImmediate = true;
     request.m_speed = NextVariation(&s_pairVariation, 2);
-    request.m_isFlipped = NextRandomFraction(s_random) < 0.5f;
-    request.m_isBack = NextRandomFraction(s_random) < 0.5f;
+    request.m_isFlipped = s_random.GetFloat() < 0.5f;
+    request.m_isBack = s_random.GetFloat() < 0.5f;
 
     const int32_t index = GetPlayer(player)->m_inputSlotIdx;
     const float* const pMatrix = g_pGameData->GetPlayerMatrix(index);
@@ -412,14 +413,13 @@ bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
             m_pointEndTime = 0.0f;
             const float now = GetInlineCinematics()->m_time;
             CMtoCSAdapter* const pMatchCamera = GetMatchCamera();
-            const int player = GetPlayerOf(pMessage);
-            const bool isNear = IsNearPlayer(player);
-            const bool isBack = IsOnRightSide(player);
+            const bool isNear = IsNearPlayer(GetPlayerOf(pMessage));
+            const bool isBack = IsOnRightSide(GetPlayerOf(pMessage));
             pMatchCamera->m_sideShift.m_isEnabled = isNear;
             pMatchCamera->m_sideShift.m_isServe = true;
             pMatchCamera->m_sideShift.m_state = isBack;
-            m_isPlayerNear[player] = isNear;
-            m_lastPlayer = player;
+            m_isPlayerNear[GetPlayerOf(pMessage)] = isNear;
+            m_lastPlayer = GetPlayerOf(pMessage);
 
             inlineCinematicRequest request;
             request.m_time = request.m_eventTime = now;
@@ -429,13 +429,13 @@ bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
             request.m_isImmediate = true;
             request.m_isHeld = true;
             if (m_nextCamera.Request(&request)) {
-                m_nextCamera.ShowPlayer(player, 0.0f);
+                m_nextCamera.ShowPlayer(GetPlayerOf(pMessage), 0.0f);
             }
             return true;
         }
         case msgPlyr::kExitServeReady: {
             int32_t isAborted = 0;           // guessed from what it does
-            Message_ReadArguments(pMessage, "i", &isAborted);
+            pMessage->ReadArguments("i", &isAborted);
             if (isAborted != 0) {
                 EndSideShift();
             }
@@ -450,15 +450,14 @@ bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
         }
         case msgPlyr::kServeAnimStart: {
             const float now = GetInlineCinematics()->m_time;
-            const int player = GetPlayerOf(pMessage);
             inlineCinematicRequest request;
             request.m_time = request.m_eventTime = now;
             request.m_type = kServe;
-            request.m_isNear = IsNearPlayer(player);
-            request.m_isBack = IsOnRightSide(player);
+            request.m_isNear = IsNearPlayer(GetPlayerOf(pMessage));
+            request.m_isBack = IsOnRightSide(GetPlayerOf(pMessage));
             request.m_isImmediate = true;
             if (m_nextCamera.Request(&request)) {
-                m_nextCamera.ShowPlayer(player, 0.0f);
+                m_nextCamera.ShowPlayer(GetPlayerOf(pMessage), 0.0f);
             }
             return true;
         }
@@ -507,25 +506,22 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
 
         if (!(flags & kIsStoppedByNet)) {
             request.m_type = kNetGlance;
-            request.m_isFlipped = NextRandomFraction(s_random) < 0.5f;
+            request.m_isFlipped = s_random.GetFloat() < 0.5f;
             request.m_speed = NextVariation(&s_variation, kVariationCount);
         } else if (!isShotFromEnd()) {
-            request.m_isFlipped = NextRandomFraction(s_random) < 0.5f;
-            request.m_type = NextRandomFraction(s_random) < 0.5f ? kNetStopCenter : kNetStopSide;
+            request.m_isFlipped = s_random.GetFloat() < 0.5f;
+            request.m_type = s_random.GetFloat() < 0.5f ? kNetStopCenter : kNetStopSide;
             request.m_speed = NextVariation(&s_variation, kVariationCount);
         } else {
             const float limit = GetTable().m_extentX * (1.0f / 6.0f);
             const bool isPosZ = IsCameraPosZ();
             const bool isRight = (position.x > limit && isPosZ) || (position.x < -limit && !isPosZ);
             const bool isLeft = !isRight && ((position.x < -limit && isPosZ) || (position.x > limit && !isPosZ));
-            request.m_isFlipped = isRight;
-            request.m_type = isRight ? kNetStopSide : kNetStopCenter;
+            const bool isInMiddle = !isRight && !isLeft;
+            request.m_type = kNetStopSide;
+            request.m_isFlipped = isInMiddle ? Value_GetSide(&position.x) == 1 : isRight;
             request.m_speed = NextVariation(&s_variation, kVariationCount);
-            if (!isRight && !isLeft) {
-                request.m_isFlipped = Value_GetSide(&position.x) == 1;
-                request.m_type = kNetStopSide;
-                request.m_speed = 1;
-            }
+            if (isInMiddle) request.m_speed = 1;
         }
         request.m_eventTime = netTime;
         request.m_isNear = true;
@@ -583,20 +579,23 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
 }
 
 /** Asks for the scene of a player who swings but does not reach the ball. */
-bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool isBack) {
+bool pongInlineCinematics::RequestMiss(const pongMessage* pMessage, float time, bool isNear, bool isBack) {
     constexpr float kReach = 0.5f;                           // from the player towards the table
     constexpr float kMaxDepthError = 0.3f;                   // @ 0x825C4890
     constexpr float kMaxDistance = 1.2f;                     // @ 0x825C5834
     if (m_nextCamera.m_isAfterPoint || !GetIntensity().m_isPointRunning) {
         return true;
     }
-    const pongCreature* const pCreature = GetPlayer(player)->m_creature;
-    const auto& matrix = reinterpret_cast<const rage::Matrix34&>(pCreature->m_instance->m_matrix);
-    cmVec4 toTable = matrix.m_aRows[2];
+    const auto matrixOfPlayer = [pMessage]() -> const rage::Matrix34& {
+        const pongCreature* const pCreature = GetPlayer(GetPlayerOf(pMessage))->m_creature;
+        return reinterpret_cast<const rage::Matrix34&>(pCreature->m_instance->m_matrix);
+    };
+    const cmVec4 standing = matrixOfPlayer().m_aRows[3];
+    cmVec4 toTable = matrixOfPlayer().m_aRows[2];
     toTable.x = 0.0f;
     toTable.y = 0.0f;
     toTable.z = toTable.z < 0.0f ? 1.0f : -1.0f;
-    cmVec4 position = rage::AddScaled(matrix.m_aRows[3], toTable, kReach);
+    cmVec4 position = rage::AddScaled(standing, toTable, kReach);
 
     int32_t index = -1;
     const gdBallPredictSample* const pSample = GetBallPath()->FindNearestToPlane(
@@ -627,7 +626,7 @@ bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool
     const float height = position.y - lowest >= 0.0f ? position.y : lowest;
     position.y = height - highest >= 0.0f ? highest : height;
     if (m_nextCamera.Request(&request)) {
-        m_nextCamera.ShowPosition(position, player);
+        m_nextCamera.ShowPosition(position, GetPlayerOf(pMessage));
     }
     return true;
 }
@@ -699,35 +698,34 @@ bool pongInlineCinematics::HandleSwing(const pongMessage* pMessage) {
     const float now = GetInlineCinematics()->m_time;
 
     if (pMessage->m_id == msgInline::kSwingMissAndFall) {
-        const int player = GetPlayerOf(pMessage);
-        const int32_t hitZone = GetLastHit(player).m_hitZone;
+        const pcrPlayback* const pPlayback = PlaybackOf(GetPlayerOf(pMessage));
+        const int32_t hitZone = GetLastHit(GetPlayerOf(pMessage)).m_hitZone;
         if (!IsBackhand(hitZone) && !IsForehand(hitZone)) {
             return true;
         }
         inlineCinematicRequest request;
         request.m_time = now;
-        request.m_eventTime = PlaybackOf(player)->m_contactTime;
+        request.m_eventTime = pPlayback->m_contactTime;
         request.m_type = kMissFar;
-        request.m_isNear = IsNearPlayer(player);
+        request.m_isNear = IsNearPlayer(GetPlayerOf(pMessage));
         request.m_isBack = IsBackhand(hitZone);
         request.m_tolerance = 1.0f;
         if (m_nextCamera.Request(&request)) {
-            m_nextCamera.ShowPlayer(player, 0.0f);
+            m_nextCamera.ShowPlayer(GetPlayerOf(pMessage), 0.0f);
         }
         return true;
     }
 
     if (pMessage->m_id == msgPlyr::kSwingAnimSwing) {
-        const int player = GetPlayerOf(pMessage);
-        const bool isMissing = !IsSwingHitting(player);
-        const pongBallHitData& hit = GetLastHit(player);
+        const bool isMissing = !IsSwingHitting(GetPlayerOf(pMessage));
+        const pongBallHitData& hit = GetLastHit(GetPlayerOf(pMessage));
         const int32_t swingType = hit.m_swingType;
         const int32_t hitZone = hit.m_hitZone;
-        const bool isNear = IsNearPlayer(player);
-        m_isPlayerNear[player] = isNear;
-        m_lastPlayer = player;
+        const bool isNear = IsNearPlayer(GetPlayerOf(pMessage));
+        m_isPlayerNear[GetPlayerOf(pMessage)] = isNear;
+        m_lastPlayer = GetPlayerOf(pMessage);
         rage_DebugLog("Hit zone is '%s', swing type is '%s', playerID is %d", kHitZoneNames[hitZone],
-                      kSwingTypeNames[swingType], player);
+                      kSwingTypeNames[swingType], GetPlayerOf(pMessage));
         if (IsAwkwardHitZone(hitZone)) {
             return true;
         }
@@ -735,19 +733,19 @@ bool pongInlineCinematics::HandleSwing(const pongMessage* pMessage) {
         const bool isLunge = hitZone == HIT_ZONE_FH_LUNGE_FAR || hitZone == HIT_ZONE_BH_LUNGE_FAR ||
                              hitZone == HIT_ZONE_FH_LUNGE || hitZone == HIT_ZONE_BH_LUNGE;
         const bool isBack = IsBackhand(hitZone);
+        const pcrPlayback* const pPlayback = PlaybackOf(GetPlayerOf(pMessage));
         if (swingType == kSoftSwing || (!isBack && !IsForehand(hitZone))) {
             return true;
         }
 
-        const pcrPlayback* const pPlayback = PlaybackOf(player);
-        const bool isHigh = m_reachHeight + GetPlayerPosition(player).y < pPlayback->m_contactPosition.y;
+        const bool isHigh = m_reachHeight + GetPlayerPosition(GetPlayerOf(pMessage)).y < pPlayback->m_contactPosition.y;
         inlineCinematicRequest request;
         request.m_time = now;
         request.m_eventTime = pPlayback->m_contactTime;
         request.m_isNear = isNear;
         request.m_isFlipped = isBack;
         if (isMissing) {
-            return RequestMiss(now, player, isNear, isBack);
+            return RequestMiss(pMessage, now, isNear, isBack);
         }
         if (swingType >= kFirstFocusSwing && swingType <= kLastFocusSwing) {
             if (!hit.m_isFocusShot && !PARAM_frequentinline.IsSet()) {
@@ -767,7 +765,7 @@ bool pongInlineCinematics::HandleSwing(const pongMessage* pMessage) {
                 isAccepted = m_nextCamera.Request(&request);
             }
             if (isAccepted) {
-                m_nextCamera.ShowPlayer(player, isHigh ? m_missHeight : 0.0f);
+                m_nextCamera.ShowPlayer(GetPlayerOf(pMessage), isHigh ? m_missHeight : 0.0f);
             }
             return true;
         }
@@ -787,7 +785,7 @@ bool pongInlineCinematics::HandleSwing(const pongMessage* pMessage) {
                 request.m_speed = s_farLungeVariation;
             }
             if (m_nextCamera.Request(&request)) {
-                m_nextCamera.ShowPlayer(player, isHigh ? m_missHeight : 0.0f);
+                m_nextCamera.ShowPlayer(GetPlayerOf(pMessage), isHigh ? m_missHeight : 0.0f);
             }
             return true;
         }

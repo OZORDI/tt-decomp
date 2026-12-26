@@ -7,9 +7,10 @@
 
 #include "xml_enum_types.hpp"
 
-#include "anim/pong_blend_shape_controller.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/debug_log.h"
+#include "rage/grblendshapes/grb_blend_shape.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/rage_allocator.h"
 
 #include <strings.h>
@@ -28,7 +29,7 @@ constexpr float kDegreesToRadians = 0.0174532924f;
 // ── gdBTgtBoneName ──────────────────────────────────────────────────────────
 
 /** gdBTgtBoneName::Create @ 0x821D4BB8 | size: 0xDC */
-xmlDataNode* gdBTgtBoneName::Create() {
+rage::xmlNodeStruct* gdBTgtBoneName::Create() {
     return new gdBTgtBoneName;
 }
 
@@ -39,7 +40,7 @@ gdBTgtBoneName::~gdBTgtBoneName() {
 
 /** gdBTgtBoneName::PostLoadProperties @ 0x821D4DF8 | size: 0xA8 */
 void gdBTgtBoneName::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     for (int axis = 0; axis < 3; ++axis) {
         if (m_degrees[axis].m_a != kNoAngleLimit) {
             m_radians[axis].m_a = m_degrees[axis].m_a * kDegreesToRadians;
@@ -59,10 +60,10 @@ void gdBTgtBoneName::AddValues() {
     RegisterSerializedField(this, "MinMaxAngX", &m_degrees[0], &g_vector2FieldType, 0);
     RegisterSerializedField(this, "MinMaxAngY", &m_degrees[1], &g_vector2FieldType, 0);
     RegisterSerializedField(this, "MinMaxAngZ", &m_degrees[2], &g_vector2FieldType, 0);
-    RegisterSerializedField(this, "WeightX", &m_axisWeights[0], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "WeightY", &m_axisWeights[1], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "WeightZ", &m_axisWeights[2], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "WeightX", &m_axisWeights[0], &g_intFieldType, 0);
+    RegisterSerializedField(this, "WeightY", &m_axisWeights[1], &g_intFieldType, 0);
+    RegisterSerializedField(this, "WeightZ", &m_axisWeights[2], &g_intFieldType, 0);
+    RegisterSerializedField(this, "Weight", &m_weight, &g_intFieldType, 0);
     RegisterSerializedField(this, "InterpFcn", &m_interpFcn, &g_interpFunctionFieldType, 0);
     RegisterSerializedField(this, "AvgFcn", &m_avgFcn, &g_averageFunctionFieldType, 0);
 }
@@ -75,7 +76,7 @@ const char* gdBTgtBoneName::GetTypeName() const {
 // ── gdBlendTargetName ───────────────────────────────────────────────────────
 
 /** gdBlendTargetName::Create @ 0x821D47B8 | size: 0xA4 */
-xmlDataNode* gdBlendTargetName::Create() {
+rage::xmlNodeStruct* gdBlendTargetName::Create() {
     return new gdBlendTargetName;
 }
 
@@ -122,24 +123,24 @@ const char* gdBlendTargetName::GetTypeName() const {
  *
  * A bone that the skeleton does not have keeps its old index.
  */
-void gdBlendTargetName::ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkeleton* skeleton) {
+void gdBlendTargetName::ConnectToModel(const rmcDrawable* drawable, const AnimSkeleton* skeleton) {
     char name[0x40];
     std::snprintf(name, sizeof(name), std::strstr(m_name, ".bsd") != nullptr ? "%s" : "%s.bsd", m_name);
 
     bool isFound = false;
-    for (int i = 0; i < drawable->m_modelCount && !isFound; ++i) {
-        const BlendShapeModel* const model = drawable->m_models[i];
+    for (int i = 0; i < drawable->m_blendShapes.GetCount() && !isFound; ++i) {
+        const grbBlendShape* const model = drawable->m_blendShapes[i];
         if (model == nullptr) {
             continue;
         }
-        for (int j = 0; j < model->m_geometryCount && !isFound; ++j) {
-            const BlendShapeGeometry* const geometry = model->m_geometries[j];
+        for (int j = 0; j < model->m_morphables.GetCount() && !isFound; ++j) {
+            const grbMorphable* const geometry = model->m_morphables[j];
             if (geometry == nullptr) {
                 continue;
             }
-            for (int k = 0; k < geometry->m_targetCount && !isFound; ++k) {
-                const char* const shape = geometry->m_targetNames[k];
-                if (shape != nullptr && strcasecmp(shape, name) == 0) {
+            for (int k = 0; k < geometry->m_targets.GetCount() && !isFound; ++k) {
+                const grbTarget* const shape = geometry->m_targets[k];
+                if (shape != nullptr && strcasecmp(shape->m_name, name) == 0) {
                     m_modelIndex    = i;
                     m_geometryIndex = j;
                     m_targetIndex   = k;
@@ -165,7 +166,7 @@ void gdBlendTargetName::ConnectToModel(const BlendShapeDrawable* drawable, const
 // ── gdBlendTargets ──────────────────────────────────────────────────────────
 
 /** gdBlendTargets::Create @ 0x821D4650 | size: 0x80 */
-xmlDataNode* gdBlendTargets::Create() {
+rage::xmlNodeStruct* gdBlendTargets::Create() {
     return new gdBlendTargets;
 }
 

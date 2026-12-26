@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/random.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 using rage::Matrix34;
@@ -18,20 +19,10 @@ float        pongCameraMgr_GetTuningFloat(const char* pName);   // @ 0x821734D0
 uint8_t      pongCameraMgr_GetTuningBool(const char* pName);    // @ 0x821735C0
 rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName);  // @ 0x82173638
 
-/** A multiply-with-carry generator that nothing else uses. @ 0x825CAA14 */
-static uint32_t s_aRandomState[2] = {1, 10001};
-
-/** Whole number from 0 to 2^23 - 1. */
-static float RandomSteps() {
-    const uint64_t product = static_cast<uint64_t>(s_aRandomState[0]) * 0x5CDCFAA7u + s_aRandomState[1];
-    s_aRandomState[0] = static_cast<uint32_t>(product);
-    s_aRandomState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<float>(s_aRandomState[0] & 0x7FFFFF);
-}
+static rage::mthRandom s_random;  // @ 0x825CAA14
 
 static float RandomInRange(float lower, float upper) {
-    constexpr float kRandomScale = 1.1920929e-07f;        // 2^-23
-    return std::fma((upper - lower) * RandomSteps(), kRandomScale, lower);
+    return std::fma((upper - lower) * s_random.GetSteps(), rage::mthRandom::kStep, lower);
 }
 
 /** Amplitude times the sine of the phase, plus noise; w is the product without a sine. Expanded inline in the original. */

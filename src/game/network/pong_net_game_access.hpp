@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "game/match/match_score.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_clock.hpp"
 #include "game/network/pong_net_message_data.hpp"
@@ -20,7 +21,6 @@
 #include "game/match/event_targets.hpp"
 
 class PongNetMessage;
-extern "C" netPlayerHitRecord g_ballHitData[2];  // @ 0x8261A3D0, by player index
 struct gdBallPredictData;
 struct pongCreature;
 class pongRemotePlayer;
@@ -100,7 +100,7 @@ pongPlayer* GetPlayer(int playerIndex);
 inline int PlayerIndex(const pongPlayer* player) { return player->m_inputSlotIdx; }
 /** 1 for the player of the other machine. */
 inline int PlayerRemoteFlag(const pongPlayer* player) { return player->m_isRemote; }
-netPlayerHitRecord& PlayerHitRecord(const pongPlayer* player);   // 0x8261A3D0 + index * 0x1A0
+pongBallHit& GetShot(const pongPlayer* player);                     // 0x8261A3D0 + index * 0x1A0
 pongRemotePlayer* GetRemotePlayer(pongPlayer* player);
 /** The creature of a player. The player's own class calls it its opponent. */
 pongCreature* GetCreature(pongPlayer* player);

@@ -93,7 +93,7 @@ bool IsPlayerShot(int32_t shot) {
 
 /** Notes the state of the match in the shot entry. */
 void StampShot(pongBallHitData* shot) {
-    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* const score = g_pMatchData;
     shot->m_gameNumber  = static_cast<uint8_t>(score->m_games[1] + score->m_games[0]);
     shot->m_serveNumber = static_cast<uint16_t>(score->m_servesThisGame);
 }
@@ -110,7 +110,7 @@ void ClearSpinButtons(pongPlayer* player) {
 }
 
 void ClearSpinPush(pongPlayer* player) {
-    FieldAt<vec3>(player, 0x19B0) = vec3{};
+    reinterpret_cast<vec3&>(player->m_spinPushX) = vec3{};   // with the padding after m_spinPushY
 }
 
 }  // namespace
@@ -173,7 +173,7 @@ int32_t NextCameraShot(int32_t shot) {
 bool pongPlayer_CanChangeCamera(const pongPlayer* player) {
     const bool isSpectating = IsSpectating();
     const bool isRunning = static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning();
-    const bool isOver = static_cast<const MatchData*>(g_pMatchData)->IsMatchOver();
+    const bool isOver = g_pMatchData->IsMatchOver();
     return !(isOver || isRunning || isSpectating || player->m_playMode == PLAY_MODE_RESTING
              || player->m_playMode == PLAY_MODE_WAITING
              || player->m_playMode == PLAY_MODE_EMOTE);
@@ -324,7 +324,7 @@ void pongPlayer_InitSwing(pongPlayer* player) {
 
     shot->m_flags &= 0xFF;
     shot->m_tableTargetKick = noKick;
-    shot->m_rallyCount = static_cast<uint16_t>(static_cast<const MatchData*>(g_pMatchData)->m_rallyCount);
+    shot->m_rallyCount = static_cast<uint16_t>(g_pMatchData->m_rallyCount);
     StampShot(shot);
     player->m_firstTargetX = shot->m_tableTargetPos[0];
     player->m_firstTargetY = shot->m_tableTargetPos[1];

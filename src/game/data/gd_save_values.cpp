@@ -16,6 +16,7 @@
 #include "rage/game_loop_types.h"
 #include "rage/par_register.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/match/pong_message.hpp"
 
 extern gameLoop* g_pShell;                          // @ 0x825EAB30
 
@@ -115,7 +116,7 @@ void gdTourneySaveData::Process(const pongMessage* message) {
         case msgUI::kUserSignedOut:
         case msgUI::kUserSignedIn: {
             int controller;
-            Message_ReadArguments(message, "i", &controller);
+            message->ReadArguments("i", &controller);
             Clear(controller);
             break;
         }
@@ -225,7 +226,7 @@ void gdTrainingSaveData::Process(const pongMessage* message) {
         return;
     }
     int controller;
-    Message_ReadArguments(message, "i", &controller);
+    message->ReadArguments("i", &controller);
     for (int32_t& rank : m_values[controller].m_highestRanks) {
         rank = 0;
     }

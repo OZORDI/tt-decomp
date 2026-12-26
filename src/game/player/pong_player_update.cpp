@@ -16,6 +16,8 @@
 #include "ai_player.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_remote_player.hpp"
+#include "game/audio/pong_announcer.hpp"
+#include "game/audio/pong_audio_manager.hpp"
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/random_order.hpp"
 #include "pong_blender.hpp"
@@ -168,8 +170,8 @@ void pongPlayer::Update2() {
                               && hitTime >= GetMatchTiming()->m_time);
     const bool isBeforeServe = BallSampleCount() == 0 && mode != 4 && !m_creature->IsHoldingBall();
     const bool isFlagSet = isAfterHit || isBeforeServe;
-    if (void* object = ReadGuestPtr<void>(GuestPtr<void>(m_creature->m_pInstance), 0x04)) {
-        uint32_t& flags = FieldAt<uint32_t>(object, 0x14);
+    if (rage::phArchetype* const archetype = GuestPtr<rage::phInst>(m_creature->m_pInstance)->Archetype()) {
+        uint32_t& flags = archetype->m_includeFlags;
         if (((flags & 2) != 0) != isFlagSet)
             flags = isFlagSet ? flags | 2 : flags & ~2u;
     }
@@ -265,7 +267,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
     const float elapsed = g_gameTime - player->m_preServeStartTime;
     if (!player->m_isServeReminderDone && player->m_preServeStartTime >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
         if (g_pGameData->m_bHost && g_gameLogicType == GAME_LOGIC_MATCH) {
-            const int32_t voice = ReadGuestPtr<aRandomizer>(g_pAudioManager, 0x90)->Next();
+            const int32_t voice = static_cast<pongAudioManager*>(g_pAudioManager)->m_pAnnouncer->m_boredomCues.Next();
             PostGameMessagef(msgNet::kNetRebroadcast_ii, 0xC0, "iii", msgAudio::kNetBoredomCallout, -1, voice);
         }
         player->m_isServeReminderDone = 1;
@@ -445,7 +447,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
         const pongAudioTuning& tuning = *g_pAudioTuning;
         int sound = msgAudio::kFootSideStep;
         if (!isServing) {
-            const float random = NextRandomFraction();
+            const float random = g_random.GetFloat();
             const float chanceA = tuning.m_rallyFootworkProbabilities[0];
             if (random < chanceA)
                 sound = msgAudio::kFootContact;

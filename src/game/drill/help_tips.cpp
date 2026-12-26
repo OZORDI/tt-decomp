@@ -20,18 +20,16 @@
 #include "rage/fiAssetManager.hpp"
 #include "ui/localized_text.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 sysParam PARAM_nohelptips("nohelptips");                        // @ 0x825CA1A0
 sysParam PARAM_multiplayerhelptips("multiplayerhelptips");      // @ 0x825CA1B4
 
 helpTipsManager* g_pHelpTipsManager = nullptr;       // @ 0x8271A338
 
-extern void* g_pMatchData;                          // @ 0x825EAB2C  the MatchData
-
 extern "C" void rage_DebugLog(const char* format, ...); // @ 0x8240E6D0, empty in the shipped game
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 /** Number of the player that a message is about, -1 for neither. @ 0x8225E408 */
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);
 /** Moves a value into a range in steps of the range's length. @ 0x820DC4E8 */
 extern int WrapInclusive(int value, int low, int high);
 
@@ -272,7 +270,7 @@ int helpTipsManager::FindReviewable(int index, int step, bool wrap) const {
 void helpTipsManager::Process(const pongMessage* message) {
     switch (message->m_id) {
         case msgUI::kStatsHitUpdated: {
-            const int player = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
+            const int player = message->GetPlayerID();
             if (!CanShow()) {
                 return;
             }
@@ -294,7 +292,7 @@ void helpTipsManager::Process(const pongMessage* message) {
             break;
         }
         case msgUI::kStatsPointUpdated:
-            OnPointEnded(Message_GetPlayerID(const_cast<pongMessage*>(message), 1));
+            OnPointEnded(message->GetPlayerID());
             break;
         case msgGame::kServeLet:
         case msgGame::kServeFault: {
@@ -453,7 +451,7 @@ void helpTipsManager::CheckNoSoftShotsTip(int player, noSoftShotsTipData& tip) {
     if (!tip.CanShowAgain()) {
         return;
     }
-    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* const score = g_pMatchData;
     const int game = score->m_games[0] + score->m_games[1] + 1;
     if (game >= tip.m_atLeastGame &&
         GetMatchStats(player).GetValue(gdStatsMatch::VALUE_SOFT_SHOTS)->m_int <= tip.m_softShotsUsed &&

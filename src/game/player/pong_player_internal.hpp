@@ -36,19 +36,6 @@ inline T* GuestPtr(uint32_t address) {
 
 using ::FieldAt;
 
-template <typename T>
-inline T* ReadGuestPtr(const void* object, uint32_t byteOffset) {
-    return GuestPtr<T>(FieldAt<uint32_t>(object, byteOffset));
-}
-
-// Calls virtual function `slot` (vtable byte offset / 4) of a guest object.
-template <typename Result = void, typename... Args>
-inline Result CallVirtual(void* object, uint32_t slot, Args... args) {
-    using Method = Result (*)(void*, Args...);
-    void* function = ReadGuestPtr<void>(ReadGuestPtr<void>(object, 0), slot * 4);
-    return reinterpret_cast<Method>(function)(object, args...);
-}
-
 // One-bit mask as PPC `slw` builds it: shifts of 32..63 give 0.
 inline uint8_t SlotMask(uint32_t slot) {
     return static_cast<uint8_t>((slot & 0x20) ? 0u : (1u << (slot & 0x1F)));
@@ -238,7 +225,7 @@ inline pongTableDims* TableDims() {
 inline pongBallHitData* ShotEntry(int32_t slot) {
     return &g_playerShots[slot].m_hit;
 }
-inline pongShot* ShotHeader(int32_t slot) {
+inline pongBallHit* ShotHeader(int32_t slot) {
     return &g_playerShots[slot];
 }
 // The controller of a player, -1 when there is none.
@@ -268,8 +255,8 @@ inline bool IsOnFire(int32_t slot) {
     }
     return false;
 }
-/** Hit zones that are treated alike; what they have in common is not established. */
-inline bool IsZoneOfGroup(int32_t zone) {
+/** Zones that need a lunge or a hit just in time: FH_Lunge, FH_LungeFar, FH_JIT and the same of the backhand, see kHitZoneNames. */
+inline bool IsLungeOrJITZone(int32_t zone) {
     return zone == 8 || zone == 16 || zone == 2 || zone == 10 || zone == 3 || zone == 11;
 }
 /** Receivers of a message about one player. */
@@ -327,9 +314,9 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);                 // @ 0
 void pongPlayer_AimAgainstSpin(pongPlayer* player);                       // @ 0x82194720
 
 // ball/pong_shot_speed.cpp
-void pongShot_UpdateSpeed(void* header, float meter, int32_t level);      // @ 0x822836C8
-void pongShot_UpdateElasticity(void* header, float meter, int32_t level); // @ 0x82283F10
-int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
+void pongBallHit_UpdateSpeed(void* header, float meter, int32_t level);      // @ 0x822836C8
+void pongBallHit_UpdateElasticity(void* header, float meter, int32_t level); // @ 0x82283F10
+int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
 
 // pong_player.cpp
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0x82195C00
@@ -363,7 +350,7 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone);  // @ 0
 void pongPlayer_RememberStick(pongPlayer* player);                        // @ 0x82196180
 float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float unused1, float unused2,
                                  int32_t level);                          // @ 0x821C9A10
-void pongShot_LimitSpeed(void* header, float* speed, float* force);       // @ 0x82283458
+void pongBallHit_LimitSpeed(void* header, float* speed, float* force);       // @ 0x82283458
 
 // pong_swing_aim.cpp
 int32_t pongPlayer_GetAimDirection(pongPlayer* player);                   // @ 0x82191F28

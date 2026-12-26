@@ -8,6 +8,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "game/player/player_char_data.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "rage/math/dot_product.hpp"
 
 #include <cmath>
 
@@ -16,7 +17,7 @@ using namespace pongGuest;
 namespace {
 
 pongBallHitData* ShotOf(void* header) {
-    return &static_cast<pongShot*>(header)->m_hit;
+    return &static_cast<pongBallHit*>(header)->m_hit;
 }
 
 /** Speeds of serves by the kind of swing. */
@@ -59,14 +60,14 @@ const gdPlyrAttr& CharacterStats(int32_t slot) {
 }  // namespace
 
 /**
- * pongShot_UpdateSpeed @ 0x822836C8 | size: 0x848
+ * pongBallHit_UpdateSpeed @ 0x822836C8 | size: 0x848
  *
  * Works out the speed after the hit from the kind of swing, the spin about X
  * and the way to the target: a slowest and a fastest speed, between which the
  * force of the hit chooses. For a serve the distance chooses.
  * `meter` and `level` are for UpdateElasticity.
  */
-void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
+void pongBallHit_UpdateSpeed(void* header, float meter, int32_t level) {
     pongBallHitData* const shot = ShotOf(header);
     alignas(16) const vec3 target = shot->GetTargetPosition(0);
     const vec3& ball = shot->m_ballPos;
@@ -75,7 +76,7 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
 
     if (shot->m_flags & pongBallHitData::kFlagServe) {
         const vec3 way = { ball.x - target.x, ball.y - target.y, ball.z - target.z, 0.0f };
-        const float squared = way.x * way.x + way.y * way.y + way.z * way.z;
+        const float squared = rage::DotProduct3(way, way);
         const float distance = ClampToRange(squared * 0.05f * (squared * 0.05f), 0.0f, 1.0f);
         const float height = __builtin_fmaf(ClampToRange(ball.y - 1.0f, 0.0f, 1.0f), 0.100000024f, 0.9f);
 
@@ -118,7 +119,7 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
     } else {
         const vec3& aim = shot->m_worldTargetPos;
         const vec3 way = { ball.x - aim.x, ball.y - aim.y, ball.z - aim.z, 0.0f };
-        const float squared = way.x * way.x + way.y * way.y + way.z * way.z;
+        const float squared = rage::DotProduct3(way, way);
         const int32_t type = shot->m_swingType;
         if (type == pongBallHitData::SWING_SOFT) {
             const float distance = ClampToRange(squared * 0.1f * (squared * 0.1f), 0.0f, 1.0f);
@@ -153,7 +154,7 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
             const float slowWithSpin = ByKind(type, 13.0f, 9.5f, 10.0f) * scale;
             const float fastWithSpin = ByKind(type, 15.0f, 15.0f, 11.0f) * scale;
             const float slow = ByKind(type, 8.0f, 6.5f, 8.0f) * scale;
-            const float fast = shot->Get5938() * scale;
+            const float fast = shot->GetFastestSpeed() * scale;
             slowest = Mix(slow, slowWithSpin, backspin);
             fastest = Mix(fast, fastWithSpin, backspin);
         }
@@ -161,11 +162,11 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
     }
 
     shot->m_postHitSpeed = Mix(slowest, fastest, amount);
-    pongShot_UpdateElasticity(header, meter, level);
+    pongBallHit_UpdateElasticity(header, meter, level);
 }
 
-/** pongShot_UpdateElasticity @ 0x82283F10 | size: 0xFC */
-void pongShot_UpdateElasticity(void* header, float meter, int32_t level) {
+/** pongBallHit_UpdateElasticity @ 0x82283F10 | size: 0xFC */
+void pongBallHit_UpdateElasticity(void* header, float meter, int32_t level) {
     pongBallHitData* const shot = ShotOf(header);
     if (shot->m_kickPitchOffset > 5) {
         shot->m_elasticity = 0.95f;
@@ -181,12 +182,12 @@ void pongShot_UpdateElasticity(void* header, float meter, int32_t level) {
 }
 
 /**
- * pongShot_GetSpinOctant @ 0x821D61A8 | size: 0x100
+ * pongBallHit_GetSpinOctant @ 0x821D61A8 | size: 0x100
  *
  * Direction of a spin as seen along the way of the ball: 0 for +X, 1 to 7
  * going round over -Y, 8 for no spin.
  */
-int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity) {
+int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity) {
     const float way = velocity->z > 0.0f ? 1.0f : -1.0f;
     const float x = spin->x * way;
     const float y = static_cast<int32_t>(static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ) == (way < 0.0f) ? spin->y * -1.0f : spin->y;
@@ -198,14 +199,14 @@ int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity) {
 }
 
 /**
- * pongShot_GetSpinPower @ 0x82282508 | size: 0x250
+ * pongBallHit_GetSpinPower @ 0x82282508 | size: 0x250
  *
  * What the player of the current input slot can do with a spin of that
  * direction; between two directions it is the mean of both. 0 without spin.
  */
-float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity) {
+float pongBallHit_GetSpinPower(const vec3* spin, const vec3* velocity) {
     const int32_t slot = g_currentInputSlot;
-    switch (pongShot_GetSpinOctant(spin, velocity)) {
+    switch (pongBallHit_GetSpinOctant(spin, velocity)) {
     case 0: return CharacterStats(slot).m_topSpin;
     case 1: {
         const float up = CharacterStats(slot).m_topSpin;

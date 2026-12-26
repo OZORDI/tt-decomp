@@ -17,6 +17,7 @@
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/audio/aud_driver.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/math/random.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
@@ -152,7 +153,7 @@ pongBallAudio::~pongBallAudio() {
 }
 
 /**
- * pongBallAudio::PreImpact @ 0x8228AD58 | size: 0x974 (was pg_AD58_g; the name comes from its log text)
+ * pongBallAudio::PreImpact @ 0x8228AD58 | size: 0x974 (the name comes from its log text)
  *
  * After many contacts in a row it starts the sound of a rolling ball instead.
  * `material` counts for the level only.
@@ -364,7 +365,7 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
         int32_t loudness = kZoneLoudness[hitZone];
         if (isTricky)
             loudness = kTrickyLoudness;
-        else if (loudness < 2 && NextRandomFraction() > 0.5f)
+        else if (loudness < 2 && g_random.GetFloat() > 0.5f)
             ++loudness;
         if (static_cast<uint32_t>(loudness) < kTrickyLoudness)
             reverbVolume = g_pAudioTuning->m_ballReverbSends[loudness];

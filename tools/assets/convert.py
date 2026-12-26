@@ -30,7 +30,9 @@ from .store import Store
 
 VERSION = 2             # to be raised when a change of the converter changes what it writes; the game wants the same number
 MARK = 0x54544356       # "TTCV" at +0x10 of a converted resource file, a word that the game does not read
-LIMIT = 0x7FFFFFFF      # the game seeks with signed 32-bit numbers
+SOUNDS = "audio"        # the folder of the sound banks: the game opens that archive itself, see src/platform/apple/host_assets.cpp
+FIRST = "assets/assets.rpf"     # the game does not start without the files in it
+LIMIT = 0xFFFFFFFF      # the game keeps the places of the files in 32 bits
 
 # The class of the first object, by the path of the file
 ROOTS = [
@@ -64,16 +66,21 @@ class Converter:
         if different:
             raise SystemExit(f"macOS and iOS lay out {len(different)} classes differently ({different[:3]}): this needs two sets")
 
+    def is_wanted(self, path):
+        return not self.wanted or any(all(part in path for part in w.split("/")) for w in self.wanted)
+
     def is_new(self, path, source):
         old = self.store.files.get(path)
         return (old is not None and old["source"] == source and old["converter"] == VERSION and old["rules"] == RULES
                 and all(self.digests.get(n) == h[0] and self.console.digest(n) == h[1] for n, h in old["classes"].items()))
 
     def resource(self, path, data):
-        image = Image(Resource(data, self.console, root_of(path)), self.host)
+        source = Resource(data, self.console, root_of(path))
+        source.problems.update(source.missed())
+        image = Image(source, self.host)
         if image.problems:
             raise ValueError("; ".join(f"{text} ({n})" for text, n in image.problems.most_common(3)))
-        if image.size > len(data) and root_of(path) not in rules.GROWING:
+        if not rules.may_have_size(root_of(path), image.size, len(data)):
             raise ValueError(f"the converted file has {image.size} bytes, the original {len(data)}: the game's buffer may be too small")
         if self.check:
             from .check import Check
@@ -90,7 +97,7 @@ class Converter:
             self.missing[path.split("/")[-3] if path.count("/") > 2 else path] += 1
             return None
         source = hashlib.sha256(stored).hexdigest()
-        if self.wanted and not any(all(part in path for part in w.split("/")) for w in self.wanted):
+        if not self.is_wanted(path):
             # One outdated file would make the game refuse the whole archive, so what was there is converted again.
             if path not in self.store.files or self.is_new(path, source):
                 self.count["not asked for"] += 1
@@ -105,7 +112,7 @@ class Converter:
             else:                                               # as it is; the game's code reads it in its own byte order
                 pieces, classes = [(0, stored)], {}
                 record = {"stored": entry.stored, "size": entry.size}
-        except (ValueError, IndexError, KeyError, struct.error) as e:
+        except (ValueError, IndexError, KeyError, NameError, struct.error) as e:
             self.failed.append(f"{path}: {type(e).__name__} {e}")
             return None
         record |= {"source": source, "converter": VERSION, "rules": RULES, "classes": classes,
@@ -164,7 +171,7 @@ class Converter:
         self.folder = {}
         size, pieces, classes, files = self.archive(Archive.open(path), name)
         if size > LIMIT:
-            raise ValueError(f"{name} would have {size} bytes; the game cannot seek behind {LIMIT}")
+            raise ValueError(f"{name} would have {size} bytes; the last place that the game can name is {LIMIT}")
         self.store.save()                                       # the pieces must be there before the map
         self.store.map(name, VERSION, size, [(at, length, place) for at, length, _, place in pieces],
                        {n: h[0] for n, h in classes.items()})
@@ -181,9 +188,11 @@ def main():
     parser.add_argument("--game", type=Path, default=ROOT / "gamefiles")
     parser.add_argument("--output", type=Path, default=OUTPUT / "assets")
     options = parser.parse_args()
-    archives = sorted(p for p in (options.game / "assets").rglob("*") if p.suffix.lower() == ".rpf")
+    assets = options.game / "assets"
+    archives = sorted(p for p in assets.rglob("*")
+                      if p.suffix.lower() == ".rpf" and p.relative_to(assets).parts[0].lower() != SOUNDS)
     if not archives:
-        raise SystemExit(f"no archives in {options.game / 'assets'}")
+        raise SystemExit(f"no archives in {assets}")
     if options.list:
         kinds = Counter()
         for path in archives:
@@ -196,6 +205,8 @@ def main():
         return
     started = time.time()
     converter = Converter(Store(options.output), options.wanted, options.check)
+    if not converter.is_wanted(FIRST) and not any(name.startswith(FIRST) for name in converter.store.files):
+        raise SystemExit(f"nothing of {FIRST} is converted yet, and the game does not start without it: name it too")
     for path in archives:
         name = path.relative_to(options.game).as_posix()
         try:

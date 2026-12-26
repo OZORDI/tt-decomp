@@ -14,6 +14,7 @@
 #include "ph_level.hpp"
 #include "ph_rope.hpp"
 #include "ph_world.hpp"
+#include "rage/at_pool.hpp"
 
 #include <float.h>
 #include <string.h>
@@ -54,10 +55,10 @@ void ReleaseArchetype(uint32_t archetype) {
 }
 
 void AddBits(uint32_t set, const uint32_t* bits) {
-    const BitSetLayout* target = phGuestPtr<const BitSetLayout>(set);
+    const BitSet* target = phGuestPtr<const BitSet>(set);
     const int wordCount = target->m_wordCount < 4 ? target->m_wordCount : 4;
     for (int i = 0; i < wordCount; i++) {
-        phGuestPtr<uint32_t>(target->m_pWords)[i] |= bits[i];
+        target->m_pWords[i] |= bits[i];
     }
 }
 
@@ -304,7 +305,7 @@ void fragCacheEntry::Release() {
         }
     }
     if (m_state.m_pSkeleton != 0) {
-        AnimSkeletonData_Release(static_cast<crSkeletonData*>(PointerAt(phGuestPtr(m_state.m_pSkeleton), 4)));
+        AnimSkeletonData_Release(phGuestPtr<const AnimSkeleton>(m_state.m_pSkeleton)->m_data);
     }
     for (int i = 0; i < phGuestPtr<const phBoundComposite>(m_pBound)->m_childCount; i++) {
         ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(m_pBound)->m_pChildren)[i]);
@@ -336,7 +337,7 @@ void fragCacheEntry::Release() {
             ReleaseBound(&m_archetype.m_pBound);
 
             inst = phGuestPtr<fragInst>(m_pInst);
-            const fragTypeLayout* type = GetType(inst);
+            const fragType* type = GetType(inst);
             if (type != nullptr) {
                 phArchetype* archetype = phGuestPtr<phArchetype>(type->m_pArchetype);
                 if (archetype != nullptr && g_phBoundRefCounting != 0) {
@@ -355,10 +356,7 @@ void fragCacheEntry::Release() {
 
     for (fragPage* node = phGuestPtr<fragPage>(m_pages.m_pLast); node != nullptr;) {
         fragPage* previous = m_pages.Remove(node);
-        fragPagePool* pool = phGuestPtr<fragPagePool>(node->m_pPool);
-        node->m_pFree = pool->m_pFirstFree;
-        pool->m_pFirstFree = AddressOf(node);
-        pool->m_freeCount++;
+        phGuestPtr<atPoolBase>(node->m_pPool)->Free(node);
         node = previous;
     }
     ReleaseBound(&m_archetype.m_pBound);
@@ -367,7 +365,7 @@ void fragCacheEntry::Release() {
 }
 
 /** fragCacheEntry::HasTwoChildren @ 0x82127BD8 | size: 0x6C */
-bool fragCacheEntry::HasTwoChildren(const fragTypeLayout* type) const {
+bool fragCacheEntry::HasTwoChildren(const fragType* type) const {
     int count = 0;
     for (int i = 0; i < type->m_childCount; i++) {
         if (!m_state.IsMissing(i)) {
@@ -382,13 +380,12 @@ bool fragCacheEntry::HasTwoChildren(const fragTypeLayout* type) const {
 
 /** fragCacheEntry::HasTurningChildren @ 0x82127C48 | size: 0x108 */
 bool fragCacheEntry::HasTurningChildren() const {
-    const fragTypeLayout* type = GetType(phGuestPtr<const fragInst>(m_pInst));
+    const fragType* type = GetType(phGuestPtr<const fragInst>(m_pInst));
     const fragDrawable* drawable = phGuestPtr<const fragDrawable>(type->m_pCommonDrawable);
     if (drawable == nullptr || drawable->m_pSkeleton == nullptr) {
         return false;
     }
-    const fragBoneLayout* bones =
-        phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(drawable->m_pSkeleton, 0));
+    const crBoneData* bones = drawable->m_pSkeleton->m_bones;
 
     bool foundOne = false;
     for (int i = 0; i < type->m_childCount; i++) {
@@ -410,7 +407,7 @@ bool fragCacheEntry::HasTurningChildren() const {
 /** fragCacheEntry::SetMass @ 0x821270F0 | size: 0x250 */
 void fragCacheEntry::SetMass(float mass) {
     const fragInst* inst = phGuestPtr<const fragInst>(m_pInst);
-    const fragTypeLayout* type = GetType(inst);
+    const fragType* type = GetType(inst);
     phBoundComposite* bound = phGuestPtr<phBoundComposite>(m_pBound);
     if (HasTurningChildren()) {
         const phBound* typeBound = phGuestPtr<const phBound>(type->m_pBound);
@@ -454,7 +451,7 @@ void fragCacheEntry::SetMass(float mass) {
 
 /** fragCacheEntry::RemoveParts @ 0x821273E8 | size: 0x420 */
 float fragCacheEntry::RemoveParts(const uint32_t* childBits, const uint32_t* groupBits) {
-    const fragTypeLayout* type = GetType(Inst());
+    const fragType* type = GetType(Inst());
     AddBits(m_state.m_pMissingChildren, childBits);
     AddBits(m_state.m_pMissingGroups, groupBits);
 
@@ -494,7 +491,7 @@ float fragCacheEntry::RemoveParts(const uint32_t* childBits, const uint32_t* gro
 
 /** fragState::GetMass @ 0x82127340 | size: 0xA4 */
 float fragState::GetMass(const void* /*unusedObject*/, const void* type, const fragState* state) {
-    const fragTypeLayout* layout = static_cast<const fragTypeLayout*>(type);
+    const fragType* layout = static_cast<const fragType*>(type);
     float mass = 0.0f;
     for (int i = 0; i < layout->m_childCount; i++) {
         if (!state->IsMissing(i)) {
@@ -511,7 +508,7 @@ void fragType_CopyDamping(const void* type, phArchetypeDamp* archetype) {
         return;
     }
     for (int i = 0; i < phArchetypeDamp::kDampingTypeCount; i++) {
-        const phVec4& damping = static_cast<const fragTypeLayout*>(type)->m_damping[i];
+        const phVec4& damping = static_cast<const fragType*>(type)->m_damping[i];
         const bool isSet = damping.x != 0.0f || damping.y != 0.0f || damping.z != 0.0f;
         archetype->m_dampingEnabled[i] = isSet;
         if (isSet) {
@@ -523,7 +520,7 @@ void fragType_CopyDamping(const void* type, phArchetypeDamp* archetype) {
 /** fragType_CollectGroup @ 0x82126FF8 | size: 0xF8 */
 void fragType_CollectGroup(const void* unused, const void* type, uint16_t group, uint32_t* childBits,
                            uint32_t* groupBits, uint16_t without) {
-    const uint32_t* groups = phGuestPtr<const uint32_t>(static_cast<const fragTypeLayout*>(type)->m_pGroups);
+    const uint32_t* groups = phGuestPtr<const uint32_t>(static_cast<const fragType*>(type)->m_pGroups);
     const fragTypeGroupLayout* layout = phGuestPtr<const fragTypeGroupLayout>(groups[group]);
     if (layout->m_firstChild != fragTypeGroupLayout::kNone) {
         for (int i = 0; i < layout->m_childCount; i++) {

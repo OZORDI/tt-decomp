@@ -42,7 +42,8 @@ struct snNotifyFoundOnline final : snNotifyBase {
 /** rage::snSessionFinder, vtable @ 0x82074124, size 0x10D28 */
 class snSessionFinder final : public hsmContext {
 public:
-    using Notifier = rlNotifier<snSessionFinder, snFinderNotifyCode, snNotifyBase>;
+    using NotifyCode = snFinderNotifyCode;
+    using Notifier = rlNotifier<snSessionFinder, snNotifyBase>;
 
     snSessionFinder();                               // @ 0x823EEB50
     ~snSessionFinder() override;                     // [0] @ 0x823EED30, body @ 0x823AAE90
@@ -149,7 +150,15 @@ private:
     };
 
     static constexpr int kMaxSyslinkSessions = 16;
-    static constexpr uint32_t kHeapSize = 0x100;
+
+    /** Memory for the events. Constructor and destructor are inlined in the original. */
+    struct EventHeap {
+        EventHeap() { sysMemSimpleAllocator_ConstructorInPlace(&m_allocator, m_memory, sizeof(m_memory), 0); }
+        ~EventHeap() { sysMemSimpleAllocator_Destroy(&m_allocator); }
+
+        sysMemSimpleAllocator m_allocator;   // +0x00
+        uint8_t m_memory[0x100];             // +0xC4
+    };
 
     /** Handles an event at once, or not at all during a transition. Inlined in the original. */
     void DispatchNow(const hsmEvent& event) {
@@ -160,14 +169,13 @@ private:
     bool IsKnown(const rlSessionInfo& info) const;   // inlined in the original
     /** Another console searches for sessions. @ 0x823EF298 */
     uint32_t OnMessage(const netAddress& from, int connection, datBitBuffer& message);
-    void OnFinderChanged(rlSessionFinder* finder, int code, void* argument);   // @ 0x823EF438
+    void OnFinderChanged(rlSessionFinder* finder, rlSessionFinder::NotifyCode code, void* argument);   // @ 0x823EF438
 
     Notifier m_notifier;                                    // +0x0006C
     netConnectionManager::MessageHandler m_messageHandler;  // +0x00088
     slfRoot m_root;                                         // +0x000A0
     netConnectionManager* m_pConnections = nullptr;         // +0x00148
-    sysMemSimpleAllocator m_allocator;                      // +0x0014C  for the events
-    uint8_t m_heap[kHeapSize];                              // +0x00210
+    EventHeap m_eventHeap;                                  // +0x0014C
     rlSessionInfo m_syslinkSessions[kMaxSyslinkSessions];   // +0x00310  all that this search has found
     int32_t m_syslinkSessionCount;                          // +0x00910  not initialised
     int32_t m_interval = 0;                                 // +0x00914  between two requests, in milliseconds

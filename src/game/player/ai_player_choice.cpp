@@ -9,12 +9,13 @@
 #include "game/data/player_slots.hpp"
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "rage/math/random.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern float g_missSideLimit;               // @ 0x825C90BC  4.0
 
 namespace {
 
@@ -53,7 +54,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
             if (Happens(m_shortFactor)) {
                 m_wantsShortServe = 1;
             } else {
-                if (NextRandomFraction() < 0.333f)
+                if (g_random.GetFloat() < 0.333f)
                     m_wantsShortServe = 1;
                 m_attacksWide = 1;
             }
@@ -111,14 +112,14 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         m_isShotChosen = 1;
         return;
     }
-    if (shotSpeed > 10.0f && IsZoneOfGroup(ownShot->m_hitZone)) {
+    if (shotSpeed > 10.0f && IsLungeOrJITZone(ownShot->m_hitZone)) {
         m_isShotChosen = 1;
         *aimX = 0.0f;
         *aimY = 1.0f;
         return;
     }
 
-    if (IsZoneOfGroup(ownShot->m_hitZone) && std::fabs(ballX) >= 0.25f) {
+    if (IsLungeOrJITZone(ownShot->m_hitZone) && std::fabs(ballX) >= 0.25f) {
         *aimY = 0.0f;
         *aimX = 0.0f;
         m_pPlayer->m_swingLogic.m_isSoftShot = 0;
@@ -129,7 +130,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
             m_strengthX = kHardStrength;
             m_pSpin->m_usePositiveY = 1;
             GetSideAwayFromOpponent(aimX, 0.0f);
-        } else if ((position.x < 1.25f || NextRandomFraction() < 0.8f) && !IsBehindOrLevel()) {
+        } else if ((position.x < 1.25f || g_random.GetFloat() < 0.8f) && !IsBehindOrLevel()) {
             m_strengthY = 0.0f;
             m_strengthX = kHardStrength;
             *aimX = otherSide;
@@ -156,7 +157,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         *aimY = 0.0f;
         *aimX = 0.0f;
         m_pSpin->Clear();
-        const float random = NextRandomFraction();
+        const float random = g_random.GetFloat();
         *aimX = otherSide;
         SetSideSpin(*aimX);
         if (position.x < farDepth && random <= m_shortFactor) {
@@ -168,7 +169,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
 
         const bool hasPositiveX = HasOpponentSpinPositiveX();
         const int32_t zone = ownShot->m_hitZone;
-        const bool isSafeZone = zone == 14 || zone == 6 || IsZoneOfGroup(zone);
+        const bool isSafeZone = zone == 14 || zone == 6 || IsLungeOrJITZone(zone);
         if ((!hasPositiveX && !isSafeZone) || IsInServeMode(m_pPlayer)) {
             *aimY = -1.0f;
             m_aimsShort = 1;
@@ -293,8 +294,7 @@ void aiPlayer::PrepareShot() {
     const float worstPrecision = stats ? stats->m_worstPrecision : 0.0f;
     const float imprecision = 1.0f - data->GetPrecision() + 0.025f;
     m_aimHoldTime = 0.0f;
-    NextRandomFraction();
-    m_aimHoldLimit = static_cast<float>(g_prngState[0] & 0x7FFFFF) * worstPrecision * imprecision * 1.1920929e-07f;
+    m_aimHoldLimit = g_random.GetSteps() * worstPrecision * imprecision * rage::mthRandom::kStep;
     m_usesTouch = Happens(data->GetUseTouch());
     m_aimsForEdge = Happens(data->GetAimForEdge());
     m_aimsNearEdge = Happens(m_aimNearEdgeChance * m_aimNearEdgeFactor);
@@ -312,7 +312,7 @@ void aiPlayer::PrepareShot() {
     const bool isOnFire = MatchSlots()->m_onFire[slot][2].m_isSet != 0;
     const bool avoidsShortShot = Happens(m_avoidShortShotChance * (isOnFire ? 1.25f : 1.0f));
     const bool countersNegativeX = Happens(m_counterNegativeXChance * (isOnFire ? 0.75f : 1.0f));
-    const bool wantsCharge = NextRandomFraction() < data->GetCharging();
+    const bool wantsCharge = g_random.GetFloat() < data->GetCharging();
     bool isCharging = wantsCharge;
     if (isAwareOfMeter && !isServe) {
         bool isFocusShot = false;
@@ -340,11 +340,11 @@ void aiPlayer::PrepareShot() {
     if (m_attacksWide) {
         PlanSpinShot(&x);
     } else {
-        const float openSide = m_openSideFactor * data->GetAttackOpenSide();
-        const float targetCounter = m_targetCounterFactor * data->GetUseTargetCounter();
-        const float mixUp = m_mixUpFactor * data->GetMixUpTargets();
-        const float weakSide = m_weakSideFactor * data->GetAttackWeakSide();
-        const float choice = NextRandomFraction();
+        const float openSide = rage::RoundedProduct(m_openSideFactor, data->GetAttackOpenSide());
+        const float targetCounter = rage::RoundedProduct(m_targetCounterFactor, data->GetUseTargetCounter());
+        const float mixUp = rage::RoundedProduct(m_mixUpFactor, data->GetMixUpTargets());
+        const float weakSide = rage::RoundedProduct(m_weakSideFactor, data->GetAttackWeakSide());
+        const float choice = g_random.GetFloat();
         if (Happens(data->GetShotSelectionAwareness())) {
             if (choice <= openSide) {
                 GetSideAwayFromOpponent(&x, 0.0f);
@@ -371,7 +371,7 @@ void aiPlayer::PrepareShot() {
                 y = 1.0f;
 
             const float shortChance = data->GetAttackShort() * m_shortFactor;
-            const float random = NextRandomFraction();
+            const float random = g_random.GetFloat();
             const bool isShort = random <= data->GetAttackShort();
             const bool isSurelyShort = random <= shortChance && !isKicked;
             const float ownZ = std::fabs(PlayerPosition(m_pPlayer->m_inputSlotIdx).z);
@@ -382,10 +382,11 @@ void aiPlayer::PrepareShot() {
                 if (Happens(m_shortFactor)) {
                     // Only with the opponent far behind the table and the player close to it.
                     constexpr float kCloseZ = 2.5f;
+                    constexpr float kFarZ = 4.0f;    // @ 0x825C90BC
                     if (!isServe && opponentZ > 3.5f && ownZ < kCloseZ) {
                         if (!isKicked || !avoidsShortShot)
                             PlanShortShot(&y);
-                    } else if (opponentZ > g_missSideLimit && ownZ < kCloseZ) {
+                    } else if (opponentZ > kFarZ && ownZ < kCloseZ) {
                         PlanShortShot(&y);
                     }
                 }
@@ -425,7 +426,7 @@ void aiPlayer::PrepareShot() {
         m_pSpin->Choose();
         GetRandomAim(&x, &y);
     }
-    const float random = NextRandomFraction();
+    const float random = g_random.GetFloat();
     if (!m_isShortShotPlanned) {
         if (random <= data->GetDefendSoftShot() && shot->m_swingType == pongBallHitData::SWING_SOFT)
             y = 1.0f;
@@ -433,7 +434,7 @@ void aiPlayer::PrepareShot() {
             y = 1.0f;
     }
     if (Happens(data->GetMixUpTargets()) && x == 0.0f)
-        x = NextRandomFraction() > 0.5f ? 1.0f : -1.0f;
+        x = g_random.GetFloat() > 0.5f ? 1.0f : -1.0f;
     if ((std::fabs(opponentX) >= 0.75f && positionX * opponentX > 0.0f) || std::fabs(opponentX) >= 1.25f) {
         if (Happens(data->GetUseKillShot()))
             PlanKillShot(&x);
@@ -462,9 +463,7 @@ void aiPlayer::PrepareShot() {
         m_serveChargeTarget = 0.85f;
         if (isGood)
             return;
-        NextRandomFraction();
-        m_serveMeterTarget = static_cast<float>(g_prngState[0] & 0x7FFFFF) * m_serveMeterTarget * 1.1920929e-07f;
-        NextRandomFraction();
-        m_serveChargeTarget = static_cast<float>(g_prngState[0] & 0x7FFFFF) * m_serveChargeTarget * 1.1920929e-07f;
+        m_serveMeterTarget = g_random.GetSteps() * m_serveMeterTarget * rage::mthRandom::kStep;
+        m_serveChargeTarget = g_random.GetSteps() * m_serveChargeTarget * rage::mthRandom::kStep;
     }
 }

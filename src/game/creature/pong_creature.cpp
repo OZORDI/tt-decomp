@@ -15,7 +15,6 @@
 #include "anim/pcr_anim_events.hpp"
 #include "creature_internal.hpp"
 #include "game/data/gd_game_data.hpp"
-#include "frag_type.hpp"
 #include "fx_cloth.hpp"
 #include "fx_hair.hpp"
 #include "locomotion_state_internal.hpp"
@@ -35,6 +34,7 @@
 #include "graphics/draw_frames.h"
 #include "graphics/fx_body_springs.hpp"
 #include "physics/frag_cache.hpp"
+#include "physics/frag_type_child.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
@@ -54,7 +54,6 @@
 
 extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 
-extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430
 extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
 extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
@@ -298,7 +297,7 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
     m_blender->Reset();
 
-    m_mover->Reset(m_playerIndex == static_cast<const MatchData*>(g_pMatchData)->m_server);
+    m_mover->Reset(m_playerIndex == g_pMatchData->m_server);
 
     g_pGameData->m_pPlayerMatrices[m_playerIndex] =
         reinterpret_cast<const rage::Matrix34*>(&m_instance->m_matrix);

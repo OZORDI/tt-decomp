@@ -9,8 +9,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#ifdef TT_DEBUG_LOG
+#include "platform/platform.h"
+
+#if !TT_PLATFORM_XBOX360 && !defined(__powerpc__)
 #include <string>
+#define TT_HAS_LOG 1
 #endif
 
 #include "platform/host_files.h"
@@ -26,14 +29,26 @@ extern "C" void* rage_malloc(size_t size) {
 // Debug output
 // ─────────────────────────────────────────────────────────────────────────────
 
+#ifdef TT_HAS_LOG
+/** A host always says which sounds it cannot load; the CMake option TT_DEBUG_LOG makes it print everything. */
+static bool IsPrinted(const char* format) {
+#ifdef TT_DEBUG_LOG
+    return reinterpret_cast<uintptr_t>(format) > 0xFFFF;    // one caller passes a number
+#else
+    constexpr char kSoundBanks[] = "[xact2Bank]";
+    return reinterpret_cast<uintptr_t>(format) > 0xFFFF && std::strncmp(format, kSoundBanks, sizeof(kSoundBanks) - 1) == 0;
+#endif
+}
+#endif
+
 /**
  * rage_DebugLog @ 0x8240E6D0 | size: 0x4
  *
- * Empty in the shipped game. The CMake option TT_DEBUG_LOG makes it print.
+ * Empty in the shipped game.
  */
 extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
-#ifdef TT_DEBUG_LOG
-    if (reinterpret_cast<uintptr_t>(format) > 0xFFFF) {    // one caller passes a number
+#ifdef TT_HAS_LOG
+    if (IsPrinted(format)) {
         // The console's length "I64" is "ll" here; left as it is, the arguments after it would be read from the wrong places.
         std::string hostFormat = format;
         for (size_t at = 0; (at = hostFormat.find("I64", at)) != std::string::npos;) {

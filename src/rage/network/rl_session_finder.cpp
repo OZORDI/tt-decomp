@@ -65,7 +65,7 @@ void rlSessionFinder::SetState(State state) {
     if (state == kDone) {
         rage_DebugLog("Found:%d matching sessions", GetResultCount());
     }
-    m_notifier.Notify(this, 0, nullptr);   // @ 0x82373368
+    m_notifier.Notify(this, kStatusChanged, nullptr);   // @ 0x82373368
 }
 
 /** rlSessionFinder::Reset @ 0x82425020 | size: 0xC0 */
@@ -103,7 +103,7 @@ bool rlSessionFinder::Find(const rlGamer& gamer, int32_t userCount, const rlSche
 
     int propertyCount = 0;
     int contextCount = 0;
-    for (int i = 0; i < schema.GetFieldCount(); ++i) {
+    for (int i = 0; i < rlSchema::CountFields(&schema); ++i) {
         if (schema.IsNil(i)) {
             continue;
         }

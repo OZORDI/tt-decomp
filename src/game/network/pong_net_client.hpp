@@ -46,14 +46,14 @@ public:
     virtual void Update() = 0;                                 // [2]
     virtual void Reset() = 0;                                  // [3]
     virtual uint32_t GetEventGroups() const = 0;               // [4] bits as in g_messageSinkGroups
-    virtual bool OnEvent(const pongGameEvent& event) = 0;      // [5]
+    virtual bool OnEvent(const pongMessage& event) = 0;      // [5]
     virtual int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) = 0;   // [6]
     virtual void OnMatchTimeSync(rage::datBitBuffer& /*buffer*/, int /*connection*/) {}        // [7]
     virtual void OnForceMatchTimeSync(rage::datBitBuffer& /*buffer*/, int /*connection*/) {}   // [8]
 
     /** Calls OnMessage. Its address is in m_messageHandler. @ 0x823A8408 and 0x823A83F8, body @ 0x823A9B10 */
-    static uint32_t DispatchMessage(void* client, const rage::rlPeerDescriptor* from, int connection,
-                                    rage::datBitBuffer* buffer);
+    static uint32_t DispatchMessage(void* client, const rage::rlPeerDescriptor& from, int connection,
+                                    rage::datBitBuffer& buffer);
 
     bool IsHost() const { return m_state == kHost; }           // @ 0x8239A8B8
     /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
@@ -185,7 +185,7 @@ protected:
     // The derived classes call these from the functions of the same slot.
     bool SetStateBase(int state);                              // @ 0x8239AAB0
     void ResetBase();                                          // @ 0x8239AB18
-    bool OnEventBase(const pongGameEvent& event);              // @ 0x8239A718
+    bool OnEventBase(const pongMessage& event);              // @ 0x8239A718
     int  OnMessageBase(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer);   // @ 0x8239ABD8
 
     NetBallOwner m_ballOwner;                // +0x24

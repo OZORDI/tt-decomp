@@ -43,7 +43,6 @@ extern float   g_gameTime;                    // @ 0x825CAECC  seconds
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
 
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);              // @ 0x821962C0
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                           bool immediate, bool skipInstance);         // @ 0x820C7CE8
@@ -63,12 +62,12 @@ bool IsServe(int32_t slot) {
 }
 
 bool IsAbout(const pongMessage* message, const pongPlayer* player) {
-    return Message_GetPlayerID(const_cast<pongMessage*>(message), 1) == player->m_inputSlotIdx;
+    return message->GetPlayerID() == player->m_inputSlotIdx;
 }
 
 int32_t IntArgument(const pongMessage* message) {
     int32_t value = 0;
-    Message_ReadArguments(message, "i", &value);
+    message->ReadArguments("i", &value);
     return value;
 }
 
@@ -293,7 +292,7 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
 
     plrSwingLogic* const logic = &player->m_swingLogic;
     if (isLost) {
-        if (IsComputerControlled(player) && static_cast<const MatchData*>(g_pMatchData)->m_rallyCount > 1) {
+        if (IsComputerControlled(player) && g_pMatchData->m_rallyCount > 1) {
             aiShotMemory& memory = player->m_pActionState->m_memory;
             const aiShotMemory::Entry* const entry = memory.AddPosition(player->m_inputSlotIdx);
             if (!entry->m_isEmpty) {
@@ -321,7 +320,7 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
 /** Puts the player somewhere on the floor, turned as at the start of a point. */
 void HandlePlace(pongPlayer* player, const pongMessage* message) {
     float x = 0.0f, y = 0.0f, z = 0.0f;
-    Message_ReadArguments(message, "fff", &x, &y, &z);
+    message->ReadArguments("fff", &x, &y, &z);
     alignas(16) float matrix[16];
     const float* const start = MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx);
     for (int i = 0; i < 16; ++i)

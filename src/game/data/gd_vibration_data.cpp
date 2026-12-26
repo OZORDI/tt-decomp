@@ -11,10 +11,12 @@
 #include "gd_game_data.hpp"
 #include "gd_options_data.hpp"
 #include "game/pong_controls.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/io_pad.hpp"
 #include "rage/time_manager.hpp"
+#include "game/match/pong_message.hpp"
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern gdInputDataMgr* g_pInputDataMgr;      // @ 0x8271A31C
@@ -24,7 +26,6 @@ extern "C" void* atPtrArray_Append(void* array, int growBy);
 /** 0 for an unknown name. @ 0x8225EA68 */
 extern uint16_t GetMessageIdFromName(const char* messageName);
 /** Number of the player that a message is about, -1 for neither. @ 0x8225E408 */
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
@@ -72,7 +73,7 @@ void gdVibSample::PostLoadProperties() {
     if (m_time < 0.0f) {
         m_time = 0.0f;
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdVibSample::IsType @ 0x8220E840 | size: 0x48 */
@@ -118,7 +119,7 @@ bool gdVibActuator::IsType(uint32_t typeId) const {
 
 /** gdVibActuator::AddValues @ 0x8220EBB8 | size: 0x20 */
 void gdVibActuator::AddValues() {
-    RegisterSerializedField(this, "Type", &m_type, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Type", &m_type, &g_intFieldType, 0);
 }
 
 /** gdVibActuator::GetTypeName @ 0x8220EAD0 | size: 0xC */
@@ -189,7 +190,7 @@ const char* gdVibEffect::GetTypeName() const {
 
 /** gdVibEvent::PostLoadProperties @ 0x8220FB18 | size: 0x108 */
 void gdVibEvent::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     m_messageId = GetMessageIdFromName(m_pMessageName);
     if (m_messageId == 0) {
         rage_DebugLog("Could not find message %s", m_pMessageName);
@@ -229,7 +230,7 @@ void gdVibEvent::Fire(const pongMessage* message) {
     if (m_pEffect == nullptr) {
         return;
     }
-    const int player = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
+    const int player = message->GetPlayerID();
     if (g_pGameData->m_controlModes[player] == gdGameData::CONTROL_HUMAN) {
         g_pVibMgr->Start(g_pInputDataMgr->m_playerControllers[player], m_pEffect);
     }

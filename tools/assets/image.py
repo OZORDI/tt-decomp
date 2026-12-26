@@ -90,7 +90,10 @@ class Image:
         theirs = {}
         for m in self.host.classes[name]["members"]:
             theirs.setdefault(m["name"], []).append(m)
-        return [(m, theirs[m["name"]].pop(0)) for m in self.console.classes[name]["members"] if theirs.get(m["name"])]
+        pairs = [(m, theirs[m["name"]].pop(0)) for m in self.console.classes[name]["members"] if theirs.get(m["name"])]
+        if len(pairs) != len(self.console.classes[name]["members"]) and name not in rules.EMPTY_ON_HOST:
+            self.problems[f"{name} has members that the host's class does not have"] += 1
+        return pairs
 
     # ── Values ───────────────────────────────────────────────────────────────────────────────────
 
