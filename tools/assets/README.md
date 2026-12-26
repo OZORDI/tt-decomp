@@ -13,6 +13,7 @@ The program on macOS and iOS does not read the files of the console. Everything 
 
 | Command, in the folder of the project | Writes |
 |-|-|
+| `python3 -m tools.assets.install` | `~/Library/Application Support/TableTennis/`: everything below and the sound banks, ready to play |
 | `python3 -m tools.assets.convert` | `converted/assets/`: models, levels, tables, Flash movies |
 | `python3 -m tools.assets.movies` | `converted/movies/vN/`: the movies |
 | `python3 -m tools.assets.shader_library` | `converted/shaders/`: one library for each of macOS and iOS |

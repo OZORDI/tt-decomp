@@ -57,7 +57,17 @@ On Apple's systems the program reads only files that were converted ahead of tim
 |`TT_BUTTONS`|buttons pressed at certain pictures, like `1500:start,1700:down,1750:a`. Keyboard and controllers do not count then, and the window stays in the background; for checks of the menus, see `src/platform/button_script.hpp`|
 |`TT_GRAPHICS`, `TT_WINDOW_SIZE`, `TT_TOUCH`|see [apple/GRAPHICS.md](apple/GRAPHICS.md)|
 
-An app that is not started in the folder of the project looks for the folders `gamefiles` and `converted` among its resources, then in `Library/Application Support/BUNDLE-ID`, where `saved` is as well; its cache is `Library/Caches/BUNDLE-ID`.
+On macOS everything the game needs and writes is in one folder, `~/Library/Application Support/TableTennis`. `python3 -m tools.assets.install` fills it from the files of the disc, and again after a change of the converter:
+
+|Folder|Contents|
+|-|-|
+|`game`|files of the disc that stay as they are: the sound banks|
+|`converted`|the converted archives, movies and shaders|
+|`saves`|profiles, settings and saved games|
+|`cache`|what the game writes to its cache partition; may be deleted|
+|`logs`|messages of each start, if the starter writes them there|
+
+The program uses this folder unless it is started in a folder that has `gamefiles/assets`, `converted/assets` or `assets`, such as that of the project, or one of the variables above names another. An app may bring `game` and `converted` among its resources. On iOS the cache is in `Library/Caches/TableTennis`.
 
 ## Sound
 
