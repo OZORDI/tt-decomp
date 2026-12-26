@@ -162,6 +162,8 @@ private:
     void CreateTargets();
     /** light: 0 or 1. The texture that says so if there is no shadow. @ 0x821453C8 */
     grcRenderTarget* GetSelfShadow(int player, int light) const;
+    /** The same, for a place where the original has the function expanded. */
+    grcRenderTarget* FindSelfShadow(int player, int light) const;
     void UpdateBones();
     void UpdatePlayerLights();
     void UpdateNearestPlayer();
