@@ -111,6 +111,10 @@ SSR follows the mirrored view ray through the last picture. Where it finds nothi
 
 An effect file says with an annotation ("ResourceName") which texture of the program belongs to a parameter. `platform/fxl.cpp` has to read these, or the floor and the table do not find their reflections.
 
+## Ambient occlusion
+
+GTAO (Jimenez et al. 2016) in half the size of the scene, with two directions of four samples to each side. It reads a copy of the depth in that size, and smaller levels of it for samples that are far away, so that the graphics chip finds them in its cache. Sixteen pixels beside each other look in sixteen directions, and a blur that stops at edges takes the mean of them. That takes 1.7 ms instead of 5.6 ms for three directions in the full depth, at 2227 x 1253 on an M1 Pro that other programs used as well, and it has no streaks.
+
 ## Hair and the net
 
 Both are drawn with "alpha to mask": the console makes a pattern of samples from the alpha value. Here the alpha is tested instead, so that a strand covers only its own pixels in the depth. The movement of the hair is drawn with that of the players; anti-aliasing would smear it otherwise.
