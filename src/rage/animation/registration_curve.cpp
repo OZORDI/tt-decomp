@@ -47,7 +47,7 @@ datSerialize& SerializePoint(datSerialize& stream, mfRegistrationTrack::Point& p
 }
 
 /** @ 0x82236BF0 | size: 0x9C. Reads an array and, as in the original, drops it. */
-datSerialize& SkipPoints(datSerialize& stream) {
+void SkipPoints(datSerialize& stream) {
     if (stream.IsLoading()) {
         uint32_t count;
         stream.UnsignedInt(count);
@@ -57,7 +57,6 @@ datSerialize& SkipPoints(datSerialize& stream) {
             SerializePoint(stream, point);
         }
     }
-    return stream;
 }
 
 /** @ 0x82236C90 | size: 0xD0 */

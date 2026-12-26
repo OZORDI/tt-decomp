@@ -9,6 +9,7 @@
 #include "cv_curve.hpp"
 
 #include "physics/ph_bound_layout.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/rage_allocator.h"
 
 #include <algorithm>
@@ -271,10 +272,10 @@ float cvCurveNurbs<T>::CalcSecondWeight(int span, float t, float* derivative) co
     const float to3 = knots[3] - t;
     const float to4 = knots[4] - t;
 
-    // The three parts one after the other: the result depends on where the sums are rounded.
+    // The three parts one after the other: the result depends on where the sums and the squares are rounded.
     float factor = m_factors[1][span - 1];
     if (derivative != nullptr) {
-        *derivative = (to3 * to3 - from0 * to3 * 2.0f) * factor;
+        *derivative = (rage::RoundedProduct(to3, to3) - from0 * to3 * 2.0f) * factor;
     }
     float weight = to3 * to3 * factor * from0;
 
@@ -286,7 +287,7 @@ float cvCurveNurbs<T>::CalcSecondWeight(int span, float t, float* derivative) co
 
     factor = m_factors[3][span - 1];
     if (derivative != nullptr) {
-        *derivative += (to4 * to4 - from2 * to4 * 2.0f) * factor;
+        *derivative += (rage::RoundedProduct(to4, to4) - from2 * to4 * 2.0f) * factor;
     }
     return weight + to4 * to4 * factor * from2;
 }

@@ -24,6 +24,7 @@ int s_argumentCount;                // @ 0x825EBCEC
 const char** s_arguments;           // @ 0x825EBCF0
 bool s_isParsed;                    // @ 0x825EBCA1
 const char* s_argumentBuffer[78];   // @ 0x8271A878
+char s_noValue[1];                  // @ 0x8271A38C  the empty text, for an option without a value
 
 /** Options start with '-' or an en dash. "-5" is a number, not an option. */
 bool IsOption(const char* argument) {
@@ -67,7 +68,7 @@ void sysParam::Parse(int argumentCount, const char** arguments) {
             } else if (i + 1 < argumentCount && !IsOption(arguments[i + 1])) {
                 param->m_value = arguments[i + 1];
             } else {
-                param->m_value = "";                // @ 0x8271A38C
+                param->m_value = s_noValue;
             }
             isKnown = true;
         }

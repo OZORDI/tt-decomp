@@ -7,6 +7,7 @@
 
 #include "anim_math.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "quat_product.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -268,30 +269,36 @@ void crAnimDofQuaternion::BlendTo(const crAnimDof* other, float weight) {
  * Factors of about 1 and -1 take the other rotation or its inverse as it is.
  */
 void crAnimDofQuaternion::AddScaled(const crAnimDof* other, float scale) {
-    float turn[4];
+    // The original adds the terms in another order each time, which decides how they are rounded.
+    typedef rage::TermOrder Order;
+    static constexpr rage::ProductOrder kWholeOrder = {Order::kWCrossOwn, Order::kWCrossOwn, Order::kOwnWCross};
+    static constexpr rage::ProductOrder kInverseOrder = {Order::kWOwnCross, Order::kWOwnCross, Order::kWOwnCross};
+    static constexpr rage::ProductOrder kScaledOrder = {Order::kOwnCrossW, Order::kCrossOwnW, Order::kWOwnCross};
+
+    const phVec4 value = {m_value[0], m_value[1], m_value[2], m_value[3]};
+    phVec4 result;
     if ((scale - 1.0f) * (scale - 1.0f) < kEpsilon) {
-        CopyLanes(turn, other->GetQuaternion());
+        alignas(16) phVec4 turn;
+        CopyLanes(&turn.x, other->GetQuaternion());
+        result = rage::Product(value, turn, kWholeOrder);
     } else if ((scale + 1.0f) * (scale + 1.0f) < kEpsilon) {
-        CopyLanes(turn, other->GetQuaternion());
-        for (int lane = 0; lane < 3; lane++) {
-            turn[lane] = -turn[lane];
-        }
+        alignas(16) phVec4 turn;
+        CopyLanes(&turn.x, other->GetQuaternion());
+        result = rage::Product(value, {-turn.x, -turn.y, -turn.z, turn.w}, kInverseOrder);
+        result.w = rage::RoundedProduct(value.y, turn.y) + value.x * turn.x + value.z * turn.z + value.w * turn.w;
     } else if (scale * scale > kEpsilon) {
-        CopyLanes(turn, other->GetQuaternion());
+        alignas(16) phVec4 turn;
+        CopyLanes(&turn.x, other->GetQuaternion());
         if (scale < 0.0f) {
-            for (int lane = 0; lane < 3; lane++) {
-                turn[lane] = -turn[lane];
-            }
+            turn = {-turn.x, -turn.y, -turn.z, turn.w};
             scale = -scale;
         }
-        Quat_ScaleAngle(turn, scale);
+        Quat_ScaleAngle(&turn.x, scale);
+        result = rage::Product(value, turn, kScaledOrder);
     } else {
         return;
     }
-
-    float value[4];
-    Quat_Multiply(value, m_value, turn);
-    CopyLanes(m_value, value);
+    CopyLanes(m_value, &result.x);
 }
 
 /** crAnimDofQuaternion::ReplaceIfLarger @ 0x820C5120 | size: 0x7C */
