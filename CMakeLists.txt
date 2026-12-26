@@ -895,10 +895,7 @@ if(APPLE)
         PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
     # The renderer's own shaders, as a list of bytes for metal_pipelines.mm. Those of the game: tools/assets/shader_library.py
-    if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
-        set(TT_METAL_SDK iphonesimulator)
-        set(TT_METAL_TARGET air64-apple-ios17.0-simulator)
-    elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         set(TT_METAL_SDK iphoneos)
         set(TT_METAL_TARGET air64-apple-ios17.0)
     else()
@@ -1026,9 +1023,9 @@ elseif(APPLE)
         ${GAMEKIT_LIBRARY}
         ${SECURITY_LIBRARY}
     )
-    # The simulator has none, and older systems lack a part of it; see metal_effects.mm.
+    # Older systems lack a part of it; see metal_effects.mm.
     find_library(METALFX_LIBRARY MetalFX)
-    if(METALFX_LIBRARY AND NOT CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+    if(METALFX_LIBRARY)
         target_link_libraries(${PROJECT_NAME} "-weak_framework MetalFX")
     endif()
 elseif(UNIX)

@@ -7,7 +7,7 @@
  *
  *     TT_PLATFORM_XBOX360    the console. Its own libraries are used, and nothing of the host is compiled.
  *     TT_PLATFORM_MACOS
- *     TT_PLATFORM_IOS        devices and the simulator, iPadOS too
+ *     TT_PLATFORM_IOS        iPadOS too
  *     TT_PLATFORM_DESKTOP    everything else: SDL2 and OpenGL
  *
  * TT_PLATFORM_APPLE is 1 for macOS and iOS. Ask with "#if TT_PLATFORM_X", never with #ifdef.
