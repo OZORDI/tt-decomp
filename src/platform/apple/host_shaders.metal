@@ -68,12 +68,30 @@ static float4 GetShown(float4 position, texture2d<float> picture, constant HostS
     return all(size == show.m_size) ? picture.read(uint2(place)) : picture.sample(linear, place / size);
 }
 
+static float3 FromSrgb(float3 color) {
+    return select(pow((color + 0.055) / 1.055, 2.4), color / 12.92, color <= 0.04045);
+}
+
+/**
+ * Native HDR. shown: after the brightness curves, which end at white. What is brighter goes on from there with the inverse of
+ * ToColor in scene_shaders.metal. The layer has linear light and the primaries of Display P3.
+ */
+static float3 FinishLight(float3 color, float3 shown, float brightest) {
+    const float3x3 toP3 = {{0.822462, 0.033194, 0.017083}, {0.177538, 0.966806, 0.072397}, {0.0, 0.0, 0.910520}};
+    const float3 light = toP3 * select(FromSrgb(shown), pow(max(color, 1.0), 2.2), color > 1.0);
+    const float most = max3(light.r, light.g, light.b);
+    return light * min(brightest / max(most, 1.0e-5), 1.0);    // all parts together, so the hue stays
+}
+
 /** The brightness curves of the console's screen: 256 values for each colour. After them the screen can get brighter. */
 static float4 Finish(float3 color, texture2d<float> ramp, constant HostShow& show) {
     constexpr sampler linear(filter::linear, address::clamp_to_edge);
     const float3 place = (saturate(color) * 255.0 + 0.5) / 256.0;
     const float3 shown = {ramp.sample(linear, float2(place.r, 0.5)).r, ramp.sample(linear, float2(place.g, 0.5)).g,
                           ramp.sample(linear, float2(place.b, 0.5)).b};
+    if (show.m_brightest > 0.0) {
+        return float4(FinishLight(color, shown, show.m_brightest), 1.0);
+    }
     return float4(show.m_headroom > 0.0 ? libertyAutoHdr(shown, show.m_headroom) : shown, 1.0);
 }
 

@@ -204,7 +204,11 @@ struct State {
     id<MTLTexture>               m_trailPicture;
 
     CAMetalLayer*                m_layer;
-    float                        m_headroom = 1.0f;
+    graphics::Hdr                m_layerHdr = graphics::kHdrOff;
+    float                        m_layerPeak = 0.0f;
+    Headroom                     m_headroom = {1.0f, 1.0f, 0.0f};
+    float                        m_sceneHeadroom = 0.0f;    // see GetSceneHeadroom
+    double                       m_headroomTime = 0.0;
     std::atomic<uint32_t>        m_pictureCount = 0;
     uint32_t                     m_drawCount = 0, m_skippedCount = 0;    // in this picture
 };
@@ -434,9 +438,12 @@ Target* GetTarget(D3DResource* pSurface, bool isDepthStencil) {
     if (isPlane) {
         physicalSize = GetShadowPlaneSize();
     }
+    const bool isLight = !isDepthStencil && !isPlane &&
+        (KeepsLight(dataFormat, size) || (IsMirroredScene(size.m_width, size.m_height) && s_state.m_sceneHeadroom > 0.0f));
     const uint32_t kPlaneFormat = 0x100;    // not one of the console's
-    const TargetKey key(pSurface->m_base & 0xFFF, isPlane ? kPlaneFormat : dataFormat, size.m_width, size.m_height, physicalSize.m_width,
-                        physicalSize.m_height);
+    const uint32_t kLightKey = 0x200;
+    const TargetKey key(pSurface->m_base & 0xFFF, isPlane ? kPlaneFormat : isLight ? kLightKey : dataFormat, size.m_width,
+                        size.m_height, physicalSize.m_width, physicalSize.m_height);
     const auto found = s_state.m_targets.find(key);
     if (found != s_state.m_targets.end()) {
         return &found->second;
@@ -445,7 +452,7 @@ Target* GetTarget(D3DResource* pSurface, bool isDepthStencil) {
     // The game asks for 4 samples for each pixel of the court. They are never made: metal_effects.mm smooths the edges.
     descriptor.textureType = MTLTextureType2D;
     descriptor.pixelFormat = isDepthStencil ? MTLPixelFormatDepth32Float_Stencil8
-                             : isPlane ? kShadowPlaneFormat : GetTargetFormat(dataFormat);
+                             : isPlane ? kShadowPlaneFormat : isLight ? kLightFormat : GetTargetFormat(dataFormat);
     descriptor.width = physicalSize.m_width;
     descriptor.height = physicalSize.m_height;
     descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
@@ -865,7 +872,8 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
                                                                ? state.m_pRenderStates : nullptr)];
     }
     if (isTrail) {
-        const SceneTrail trail = {{static_cast<float>(s_state.m_width), static_cast<float>(s_state.m_height)}, 0.035f};
+        const SceneTrail trail = {{static_cast<float>(s_state.m_width), static_cast<float>(s_state.m_height)}, 0.035f,
+                                  s_state.m_sceneHeadroom};
         [encoder setFragmentBytes:&trail length:sizeof(trail) atIndex:9];
         [encoder setFragmentTexture:s_state.m_trailPicture atIndex:0];
     }
@@ -1041,19 +1049,59 @@ void FinishClear(Target* pTarget, bool isDepthStencil) {
     EndEncoder();
 }
 
-/**
- * For checks: writes the pictures with the numbers in TT_PICTURES ("60,300") to the folder TT_PICTURE_PATH, with the
- * brightness of the window.
- */
-void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
+/** For checks: the pictures with the numbers in TT_PICTURES ("60,300") are written to the folder TT_PICTURE_PATH. */
+const char* GetPictureFolder(uint32_t number) {
     static const char* const s_pNumbers = std::getenv("TT_PICTURES");
     static const char* const s_pFolder = std::getenv("TT_PICTURE_PATH");
-    if (s_pFolder == nullptr || !IsInList(s_pNumbers, number)) {
+    return IsInList(s_pNumbers, number) ? s_pFolder : nullptr;
+}
+
+/** An array for NumPy: rows, columns, and red, green, blue and alpha as half floats. */
+void SaveValues(id<MTLTexture> picture, uint32_t number, const char* pName) {
+    const char* const pFolder = GetPictureFolder(number);
+    if (pFolder == nullptr) {
+        return;
+    }
+    const NSUInteger width = picture.width;
+    const NSUInteger height = picture.height;
+    MTLTextureDescriptor* const descriptor =
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float width:width height:height mipmapped:NO];
+    descriptor.usage = MTLTextureUsageRenderTarget;
+    descriptor.storageMode = MTLStorageModePrivate;
+    id<MTLTexture> const converted = [GetDevice() newTextureWithDescriptor:descriptor];
+    const HostCopy copy = {{1.0f, 1.0f}, {0.0f, 0.0f}, {0, 1, 2, 3}};
+    Draw(@"hostCopyColor", converted, @[picture], &copy, sizeof(copy));
+    const NSUInteger rowSize = width * 4 * sizeof(uint16_t);
+    id<MTLBuffer> const buffer = [GetDevice() newBufferWithLength:rowSize * height options:MTLResourceStorageModeShared];
+    id<MTLBlitCommandEncoder> const encoder = [GetCommands() blitCommandEncoder];
+    [encoder copyFromTexture:converted sourceSlice:0 sourceLevel:0 sourceOrigin:{0, 0, 0} sourceSize:{width, height, 1}
+                    toBuffer:buffer destinationOffset:0 destinationBytesPerRow:rowSize destinationBytesPerImage:0];
+    [encoder endEncoding];
+    const std::string path = std::string(pFolder) + "/" + pName + std::to_string(number) + ".npy";
+    [GetCommands() addCompletedHandler:^(id<MTLCommandBuffer>) {
+        std::FILE* const pFile = std::fopen(path.c_str(), "wb");
+        if (pFile == nullptr) {
+            return;
+        }
+        constexpr int kTextSize = 118;    // so that the numbers begin at 128
+        std::fwrite("\x93NUMPY\x01\x00\x76\x00", 1, 10, pFile);
+        const std::string text = "{'descr': '<f2', 'fortran_order': False, 'shape': (" + std::to_string(height) + ", " +
+                                 std::to_string(width) + ", 4), }";
+        std::fprintf(pFile, "%-*s\n", kTextSize - 1, text.c_str());
+        std::fwrite(buffer.contents, 1, buffer.length, pFile);
+        std::fclose(pFile);
+    }];
+}
+
+/** With the brightness of the window. */
+void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
+    const char* const pFolder = GetPictureFolder(number);
+    if (pFolder == nullptr) {
         return;
     }
     const uint32_t width = static_cast<uint32_t>(picture.width);
     const uint32_t height = static_cast<uint32_t>(picture.height);
-    if (picture.pixelFormat == MTLPixelFormatRGBA16Float) {    // a generated one
+    if (picture.pixelFormat == MTLPixelFormatRGBA16Float) {    // a generated one or native HDR, which is cut at white here
         MTLTextureDescriptor* const descriptor =
             [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:width height:height
                                                            mipmapped:NO];
@@ -1072,7 +1120,7 @@ void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
       destinationBytesPerImage:0];
     [encoder endEncoding];
     id<MTLTexture> const ramp = s_state.m_gammaRamp;    // never changed, only replaced
-    const std::string path = std::string(s_pFolder) + "/" + pName + std::to_string(number) + ".bmp";
+    const std::string path = std::string(pFolder) + "/" + pName + std::to_string(number) + ".bmp";
     [GetCommands() addCompletedHandler:^(id<MTLCommandBuffer>) {
         std::FILE* const pFile = std::fopen(path.c_str(), "wb");
         if (pFile == nullptr) {
@@ -1117,23 +1165,65 @@ void SetLayer(CAMetalLayer* pLayer) {
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
     FinishPairs();
     s_state.m_layer = pLayer;
+    s_state.m_layerHdr = graphics::kHdrOff;    // as the windows make it
 }
 
-void UpdateHdr(float headroom) {
+/** The brightest light that native HDR uses, whatever the screen can show. */
+static float GetPeak() {
+    // In a dark room some screens show 16 times white. A lamp like that hurts next to the menus.
+    constexpr float kPeaks[graphics::kHdrPeakCount] = {8.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f};
+    return kPeaks[graphics::Get(graphics::kHdrPeak)];
+}
+
+/** Light in linear numbers; the screen gets it as it is. The largest number says what the system has to make room for. */
+static void SetNativeHdr(CAMetalLayer* layer, bool isOn, float peak) {
+    if (@available(macOS 15.0, iOS 18.0, *)) {
+        layer.toneMapMode = isOn ? CAToneMapModeNever : CAToneMapModeAutomatic;
+    }
+    if (@available(macOS 26.0, iOS 26.0, *)) {
+        layer.preferredDynamicRange = isOn ? CADynamicRangeHigh : CADynamicRangeStandard;
+        layer.contentsHeadroom = isOn ? static_cast<CGFloat>(peak) : 0.0;
+    }
+}
+
+void UpdateHdr(const Headroom& headroom) {
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
     CAMetalLayer* const layer = s_state.m_layer;
     s_state.m_headroom = headroom;
-    const bool isHdr = graphics::Get(graphics::kAutoHdr) != 0;
-    const MTLPixelFormat format = isHdr ? MTLPixelFormatRGBA16Float : MTLPixelFormatBGRA8Unorm;
-    if (layer == nil || layer.pixelFormat == format) {
+    effects::SetLargestHeadroom(headroom.m_largest);
+    const graphics::Hdr hdr = static_cast<graphics::Hdr>(graphics::Get(graphics::kHdr));
+    const float peak = std::max(std::min(GetPeak(), headroom.m_largest), 1.0f);
+    const bool isNative = hdr == graphics::kHdrNative;
+    if (layer == nil || (s_state.m_layerHdr == hdr && (!isNative || s_state.m_layerPeak == peak))) {
+        return;
+    }
+    if (isNative || s_state.m_layerHdr == graphics::kHdrNative) {
+        SetNativeHdr(layer, isNative, peak);
+        s_state.m_layerPeak = peak;
+    }
+    if (s_state.m_layerHdr == hdr) {
         return;
     }
     FinishPairs();
-    layer.pixelFormat = format;
+    const bool isHdr = hdr != graphics::kHdrOff;
+    s_state.m_layerHdr = hdr;
+    layer.pixelFormat = isHdr ? MTLPixelFormatRGBA16Float : MTLPixelFormatBGRA8Unorm;
     layer.wantsExtendedDynamicRangeContent = isHdr;
-    CGColorSpaceRef const space = isHdr ? CGColorSpaceCreateWithName(kCGColorSpaceExtendedLinearSRGB) : nullptr;
+    CGColorSpaceRef const space = isHdr ? CGColorSpaceCreateWithName(isNative ? kCGColorSpaceExtendedLinearDisplayP3
+                                                                              : kCGColorSpaceExtendedLinearSRGB) : nullptr;
     layer.colorspace = space;
     CGColorSpaceRelease(space);
+    std::fprintf(stderr, "[metal] HDR %d: the screen shows %.2f times white now, %.2f at most, reference %.2f\n", hdr,
+                 static_cast<double>(headroom.m_now), static_cast<double>(headroom.m_largest),
+                 static_cast<double>(headroom.m_reference));
+}
+
+float GetSceneHeadroom() {
+    return s_state.m_sceneHeadroom;
+}
+
+void SaveValues(id<MTLTexture> picture, const char* pName) {
+    SaveValues(picture, s_state.m_pictureCount + 1, pName);
 }
 
 // ── The picture and its scene ────────────────────────────────────────────────────────────────────────────────────────
@@ -1604,7 +1694,9 @@ static void Show(id<MTLTexture> target, NSArray<id<MTLTexture>>* pSources) {
     const HostShow show = {{static_cast<float>(area.m_left), static_cast<float>(area.m_top)}, {width, height},
                            {std::floor(static_cast<float>(pSources[0].width) * 0.5f / kScreenWidth),
                             std::floor(static_cast<float>(pSources[0].height) * 0.5f / kScreenHeight)},
-                           target.pixelFormat == MTLPixelFormatRGBA16Float ? s_state.m_headroom : 0.0f};
+                           s_state.m_layerHdr == graphics::kHdrAuto ? s_state.m_headroom.m_now : 0.0f,
+                           s_state.m_layerHdr != graphics::kHdrNative ? 0.0f
+                               : effects::IsFinished() ? std::max(s_state.m_sceneHeadroom, 1.0f) : 1.0f};
     MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
     pass.colorAttachments[0].texture = target;
     pass.colorAttachments[0].loadAction = MTLLoadActionClear;
@@ -1633,6 +1725,21 @@ static void Show(id<MTLTexture> target, NSArray<id<MTLTexture>>* pSources) {
     [encoder endEncoding];
 }
 
+/** For checks of HDR: the light that the screen gets, white is 1. */
+static void SaveShown(NSArray<id<MTLTexture>>* pSources, uint32_t number, const char* pName) {
+    if (s_state.m_layerHdr == graphics::kHdrOff || GetPictureFolder(number) == nullptr) {
+        return;
+    }
+    MTLTextureDescriptor* const descriptor =
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:s_state.m_layer.pixelFormat width:pSources[0].width
+                                                          height:pSources[0].height mipmapped:NO];
+    descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
+    descriptor.storageMode = MTLStorageModePrivate;
+    id<MTLTexture> const shown = [GetDevice() newTextureWithDescriptor:descriptor];
+    Show(shown, pSources);
+    SaveValues(shown, number, pName);
+}
+
 /** The lines that the player has chosen, in the shape of the place in the window. Show makes the picture fit there. */
 static PictureSize GetChosenSize(PictureSize place) {
     constexpr uint32_t kLines[graphics::kResolutionCount] = {0, 720, 900, 1080, 1440, 2160};
@@ -1643,6 +1750,41 @@ static PictureSize GetChosenSize(PictureSize place) {
     }
     const uint32_t width = static_cast<uint32_t>(std::lround(static_cast<double>(lines) * place.m_width / place.m_height));
     return {std::clamp(width, 1u, kLargestWidth), lines};
+}
+
+/** Towards what the screen can show: never above it, because that is cut off, and slowly up, so that nobody sees it. */
+static float FollowHeadroom(float shown, const Headroom& screen, float seconds) {
+    constexpr float kTime = 0.5f;
+    float target = std::min(screen.m_now, GetPeak());
+    if (screen.m_reference > 0.0f) {
+        target = std::min(target, screen.m_reference);
+    }
+    target = std::max(target, 1.0f);
+    return std::min(shown * std::pow(target / shown, 1.0f - std::exp(-seconds / kTime)), target);
+}
+
+static void ForgetTargets(bool (*pIsForgotten)(const Target&)) {
+    s_state.m_attachments = {};
+    s_state.m_tileClears.clear();
+    for (auto entry = s_state.m_targets.begin(); entry != s_state.m_targets.end();) {
+        entry = pIsForgotten(entry->second) ? s_state.m_targets.erase(entry) : std::next(entry);
+    }
+}
+
+/** Between two pictures. The format of the targets follows the layer. */
+static void UpdateSceneHeadroom() {
+    const bool isNative = s_state.m_layerHdr == graphics::kHdrNative;
+    const double time = CACurrentMediaTime();
+    if (isNative != (s_state.m_sceneHeadroom > 0.0f)) {
+        s_state.m_sceneHeadroom = isNative ? 1.0f : 0.0f;
+        ForgetTargets([](const Target& target) {
+            return (target.m_width == kScreenWidth && target.m_height == kScreenHeight) || target.m_texture.pixelFormat == kLightFormat;
+        });
+    } else if (isNative) {
+        s_state.m_sceneHeadroom = FollowHeadroom(s_state.m_sceneHeadroom, s_state.m_headroom,
+                                                 static_cast<float>(time - s_state.m_headroomTime));
+    }
+    s_state.m_headroomTime = time;
 }
 
 /** The next picture gets the size of its place in the window or the chosen one. Everything of the old size goes away. */
@@ -1662,12 +1804,7 @@ static void UpdatePictureSize() {
         return;
     }
     s_state.m_pictureSize = size;
-    s_state.m_attachments = {};
-    s_state.m_tileClears.clear();
-    for (auto entry = s_state.m_targets.begin(); entry != s_state.m_targets.end();) {
-        const bool isScreen = entry->second.m_width == kScreenWidth && entry->second.m_height == kScreenHeight;
-        entry = isScreen ? s_state.m_targets.erase(entry) : std::next(entry);
-    }
+    ForgetTargets([](const Target& target) { return target.m_width == kScreenWidth && target.m_height == kScreenHeight; });
     std::fprintf(stderr, "[metal] pictures of %u x %u pixels\n", size.m_width, size.m_height);
 }
 
@@ -1699,10 +1836,13 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
             }
             if (hasGenerated) {
                 SavePicture(generated, number, "generated");
+                SaveShown(@[pTexture->m_view, scene, generated], number, "shown_generated");
             }
+            SaveShown(@[pTexture->m_view], number, "shown");
         }
         if (pTexture != nullptr) {
-            SavePicture(pTexture->m_storage, number, "picture");
+            const bool isLight = pTexture->m_storage.pixelFormat == kLightFormat;    // converted, so in the usual order
+            SavePicture(isLight ? pTexture->m_view : pTexture->m_storage, number, "picture");
         }
         if (number <= 3 || number % 600 == 0 || IsInList(std::getenv("TT_PICTURES"), number)) {
             std::fprintf(stderr, "[metal] picture %u: %u drawing calls, %u of them left out\n", number,
@@ -1722,6 +1862,7 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         s_state.m_pictureFences[0] = s_state.m_pictureFences[1];
         s_state.m_pictureFences[1] = fence;
         UpdatePictureSize();
+        UpdateSceneHeadroom();
         effects::BeginPicture();
     }
 }

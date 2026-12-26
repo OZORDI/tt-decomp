@@ -29,6 +29,7 @@ namespace metal {
 namespace {
 
 constexpr uint32_t kHeapSize = 4096;
+constexpr uint32_t kColorFormat = 0x06;    // 8 bits for each part
 
 /** A format of the console. Its components are counted from the lowest bit; m_channels: where Metal has each of them. */
 struct Format {
@@ -216,6 +217,10 @@ bool HasShadowPlanes(const host::Size& size) {
     return GetSoftShadows().m_hasPlanes != 0 && size.m_width == kScreenWidth / 2 && size.m_height == kScreenHeight / 2;
 }
 
+bool KeepsLight(uint32_t dataFormat, const host::Size& size) {
+    return dataFormat == kColorFormat && size.m_width == kScreenWidth && size.m_height == kScreenHeight && GetSceneHeadroom() > 0.0f;
+}
+
 PictureSize GetShadowPlaneSize() {
     const PictureSize picture = GetPictureSize();
     return {std::max(picture.m_width / 2, 1u), std::max(picture.m_height / 2, 1u)};
@@ -236,7 +241,8 @@ std::unique_ptr<Texture> CreateTexture(D3DResource& resource, bool isTarget) {
     descriptor.textureType = type == host::kTypeCube ? MTLTextureTypeCube
                              : type == host::kTypeVolume ? MTLTextureType3D : MTLTextureType2D;
     const bool isPlane = isTarget && HasShadowPlanes(size);
-    descriptor.pixelFormat = isPlane ? kShadowPlaneFormat : GetPixelFormat(*pFormat);
+    descriptor.pixelFormat = isPlane ? kShadowPlaneFormat
+                             : isTarget && KeepsLight(pFormat->m_dataFormat, size) ? kLightFormat : GetPixelFormat(*pFormat);
     const PictureSize physicalSize = isPlane ? GetShadowPlaneSize()
                                      : isTarget ? GetTargetSize(size) : PictureSize{size.m_width, size.m_height};
     descriptor.width = physicalSize.m_width;
@@ -382,8 +388,11 @@ Texture* GetTargetTexture(D3DResource* pResource) {
     if (Texture* const pTexture = Find(pResource)) {
         const host::Size gameSize = {pTexture->m_width, pTexture->m_height, 1};
         const PictureSize size = HasShadowPlanes(gameSize) ? GetShadowPlaneSize() : GetTargetSize(gameSize);
-        if (pTexture->m_isTarget && size == PictureSize{static_cast<uint32_t>(pTexture->m_storage.width),
-                                                        static_cast<uint32_t>(pTexture->m_storage.height)}) {
+        const uint32_t dataFormat = host::Field(host::TextureWords(*pResource).m_word1, 0, 6);
+        const bool hasFormat = dataFormat != kColorFormat || HasShadowPlanes(gameSize) ||
+                               (pTexture->m_storage.pixelFormat == kLightFormat) == KeepsLight(dataFormat, gameSize);
+        if (pTexture->m_isTarget && hasFormat && size == PictureSize{static_cast<uint32_t>(pTexture->m_storage.width),
+                                                                     static_cast<uint32_t>(pTexture->m_storage.height)}) {
             return pTexture;
         }
         ForgetTexture(pResource);

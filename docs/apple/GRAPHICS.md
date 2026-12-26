@@ -22,16 +22,34 @@ Options, "Graphics Settings" and "Visual Settings". The two pages exist only on 
 |-|-|-|
 |Motion blur, depth of field, bloom|Off, Original, Modern|Modern|
 |Eye adaptation|Off, On|Off|
-|Auto HDR|Off, On|Off; only on a screen that can show more than white|
+|HDR|Off, Auto HDR, Native HDR|Off; only on a screen that can show more than white|
+|HDR peak|Auto, 2x, 3x, 4x, 6x, 8x: the brightest light of Native HDR, times white|Auto: what the screen can show now, at most 8x|
 |Sepia, radial blur|Off, On|Off|
 
 The multisampling of the game is never used on these systems.
 
 The brightness is in the options of the game, not on this page. The game turns it into a curve for the screen of the console; here the last shader puts the curve on the finished picture (`hostRenderer_SetGammaRamp`). The middle value is not neutral: the game brightens the picture with a gamma of 1.36 there. `TT_PICTURES` saves pictures without the curve.
 
-`TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are resolution, aspect, vsync, aa, upscaling, framegen, pcss, gtao, reflections, motionblur, dof, bloom, adaptation, hdr, sepia and radialblur; the numbers count from 0 in the order of the tables. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
+`TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are resolution, aspect, vsync, aa, upscaling, framegen, pcss, gtao, reflections, motionblur, dof, bloom, adaptation, hdr, peak, sepia and radialblur; the numbers count from 0 in the order of the tables. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
 
 The same file adds the line "Quit Game" to the main menu on macOS. iOS has none, because a program does not end itself there.
+
+## HDR
+
+Auto HDR takes the finished picture, which ends at white, and makes its bright parts brighter with the curve of PumboAutoHDR.
+
+Native HDR draws the court, its reflections and what comes on top with floating point numbers, so nothing is cut at white. `sceneFinish` brings the light down to what the screen can show now: up to the middle tones the picture is the same as without HDR, and the bright part gets the room up to the headroom of the screen, with its hue kept. With a headroom of 1 this is the normal film curve. Texts and menus are drawn afterwards and end at the white of the system. The brightness of the game's options changes only what is not brighter than white.
+
+The game itself has very little light above white. In the four courts that were measured it is less than 0.01 % of a picture in play, nearly all of it the ball, which its shader lights up to 5 times white. Native HDR therefore:
+
+- gives the middle of the lamps that the levels define (see host_lights.cpp), and what is painted white there, up to 19 times their light. This grows with the headroom and is nothing at a headroom of 1. The floor and the table reflect it with SSR.
+- holds the ball in play at 1.1 times white, because it is no lamp. Not solved: in close-ups of a serve it still gets up to 2 times white.
+
+White walls, shirts, textures and movies stay as bright as they are; nothing of theirs above white was ever stored.
+
+The layer has linear light in Display P3 with an extended range and no tone mapping by the system. macOS turns that into the signal of the screen, also for a TV on HDMI, where "High Dynamic Range" has to be on in the settings of the display. The headroom is read for each picture, so the brightness keys, another screen or a TV that is plugged in take effect at once. From macOS 26 on the system asks an app that is not in front to hold its HDR back; Native HDR then ends at white until the game is in front again. A TV can report more than it shows; if lamps look flat, lower HDR peak until they do not, and use the game mode of the TV or HGIG.
+
+Checks: with HDR on, `TT_PICTURES` also writes `shownN.npy`, the light that the screen gets, and with Native HDR `courtN.npy`, the court as the game draws it. NumPy reads both. The `.bmp` files are cut at white.
 
 ## Frame generation
 

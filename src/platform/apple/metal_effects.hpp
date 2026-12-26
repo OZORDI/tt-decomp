@@ -116,6 +116,8 @@ void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, co
 #if defined(__OBJC__)
 /** After each picture. */
 void BeginPicture();
+/** DrawLens has made the scene of this picture ready for the screen. */
+bool IsFinished();
 /** The thread of metal_presenter.mm shows the pictures, with or without generated ones between them. */
 bool ShowsPairs();
 /** False if there is no picture to put before this one. scene: this one without texts and menus. */

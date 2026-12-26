@@ -26,7 +26,8 @@ enum Setting {
     kDepthOfField,       // Effect
     kBloom,              // Effect
     kEyeAdaptation,      // 0 or 1
-    kAutoHdr,            // 0 or 1
+    kHdr,                // Hdr
+    kHdrPeak,            // HdrPeak, only with native HDR
     kSepia,              // 0 or 1
     kRadialBlur,         // 0 or 1
     kSettingCount
@@ -44,8 +45,14 @@ enum Shadows { kShadowsOriginal, kShadowsSoftLow, kShadowsSoftMedium, kShadowsSo
 /** Of the floor and the table: the mirrored scene of the game, the picture itself, or surroundings drawn around the table. */
 enum Reflections { kReflectionsOriginal, kReflectionsScreen, kReflectionsCube, kReflectionsCount };
 
+/** Automatic: the finished picture, made brighter. Native: the court is drawn with more than white. The numbers are saved. */
+enum Hdr { kHdrOff, kHdrAuto, kHdrNative, kHdrCount };
+/** The brightest light, times white, for a screen that says it can show more than it does. */
+enum HdrPeak { kHdrPeakAuto, kHdrPeak2, kHdrPeak3, kHdrPeak4, kHdrPeak6, kHdrPeak8, kHdrPeakCount };
+
 /** What this system has. Settings without support are not on the page and count as switched off. */
 bool SupportsMetalFx();
+/** Changes when the window gets to another screen. */
 bool SupportsHdr();
 
 /** With what the system supports taken into account. The first call reads the file. */

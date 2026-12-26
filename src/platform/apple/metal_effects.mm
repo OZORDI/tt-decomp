@@ -67,6 +67,7 @@ struct State {
     bool     m_hasMotion = false;        // of this picture
     bool     m_hasSolids = false;        // this picture shows more than a movie or a menu
     bool     m_isKept = false;           // KeepPicture was called for this picture
+    bool     m_isFinished = false;       // so was DrawLens
     bool     m_hasVelocities = false;    // of this picture
     bool     m_isCut = true;
     uint32_t m_picture = 1;              // the one that is drawn now
@@ -130,7 +131,8 @@ bool HasAntiAliasing() {
 }
 
 bool NeedsMotion() {
-    return HasAntiAliasing() || ShowsPairs() || IsSetTo(graphics::kMotionBlur, graphics::kEffectModern);
+    return HasAntiAliasing() || ShowsPairs() || IsSetTo(graphics::kMotionBlur, graphics::kEffectModern) ||
+           GetSceneHeadroom() > 0.0f;    // it needs to know where the ball is
 }
 
 /** Pixels of the scene for a pixel of the picture. */
@@ -467,7 +469,9 @@ id<MTLTexture> MakeVoxels() {
 /** The scene with ambient occlusion and the light of the air. */
 id<MTLTexture> LightScene(id<MTLTexture> color, const Air* pAir) {
     const bool hasOcclusion = graphics::Get(graphics::kAmbientOcclusion) != 0;
-    if (!hasOcclusion && pAir == nullptr) {
+    // With native HDR this is also where colours that no screen can show are removed.
+    const bool isHdr = GetSceneHeadroom() > 0.0f;
+    if (!hasOcclusion && pAir == nullptr && !isHdr) {
         return color;
     }
     const PictureSize size = s_state.m_sceneSize;
@@ -504,6 +508,7 @@ id<MTLTexture> LightScene(id<MTLTexture> color, const Air* pAir) {
         constants.m_fogStart = pAir->m_fogStart;
         constants.m_fogHeight = pAir->m_fogHeight;
         constants.m_time = pAir->m_time;
+        constants.m_lampGain = isHdr ? std::min(3.0f * (GetSceneHeadroom() - 1.0f), 18.0f) : 0.0f;
         constants.m_shaftCount = std::min(pAir->m_shaftCount, kMaxShafts);
         for (int i = 0; i < constants.m_shaftCount; ++i) {
             const Shaft& from = pAir->m_pShafts[i];
@@ -525,11 +530,12 @@ id<MTLTexture> LightScene(id<MTLTexture> color, const Air* pAir) {
         }
         Run(@"sceneAirVoxels", {s_state.m_airVoxels}, &constants, sizeof(constants), {kAirWidth, kAirHeight}, kAirDepth);
         Run(@"sceneAirSum", {s_state.m_airVoxels, s_state.m_airSums}, &constants, sizeof(constants), {kAirWidth, kAirHeight});
-        Run(@"sceneAir", {s_state.m_depth, s_state.m_airSums, s_state.m_air}, &constants, sizeof(constants), half);
+        Run(@"sceneAir", {s_state.m_depth, s_state.m_airSums, s_state.m_air, color}, &constants, sizeof(constants), half);
     }
-    const SceneCompose constants = {camera.m_depthScale, camera.m_depthOffset, hasOcclusion ? 1 : 0, pAir != nullptr ? 1 : 0};
-    Run(@"sceneCompose", {color, s_state.m_depth, s_state.m_occlusion, s_state.m_air, s_state.m_lit}, &constants,
-        sizeof(constants), size);
+    const SceneCompose constants = {camera.m_depthScale, camera.m_depthOffset, hasOcclusion ? 1 : 0, pAir != nullptr ? 1 : 0,
+                                    isHdr ? 1.1f : 0.0f};
+    Run(@"sceneCompose", {color, s_state.m_depth, s_state.m_occlusion, s_state.m_air, s_state.m_lit, s_state.m_velocity},
+        &constants, sizeof(constants), size);
     return s_state.m_lit;
 }
 
@@ -716,7 +722,7 @@ void KeepMirrored(bool isFloor, const Mirror& table) {
         LibertyReflection constants = GetReflectionConstants(size, table);
         constants.m_isFloor = isFloor ? 1 : 0;
         Run(@"libertyKeepMirrored", {color, depth,
-                                     Prepare(s_state.m_mirrored, MTLPixelFormatRGBA8Unorm, size.m_width, size.m_height),
+                                     Prepare(s_state.m_mirrored, color.pixelFormat, size.m_width, size.m_height),
                                      Prepare(s_state.m_mirroredDepth, MTLPixelFormatR32Float, size.m_width, size.m_height)},
             &constants, sizeof(constants), size);
     }
@@ -801,6 +807,9 @@ void EndScene(D3DResource* pCourt, const Air* pAir) {
         s_state.m_lastScene = s_state.m_picture;
         ComputeMotion(depth);
 
+        if (GetSceneHeadroom() > 0.0f) {
+            SaveValues(color, "court");
+        }
         id<MTLTexture> const source = color;
         color = LightScene(color, pAir);
         id<MTLTexture> result = Smooth(s_state.m_court, {color, s_state.m_depth, s_state.m_motion, s_state.m_lastDepth,
@@ -891,6 +900,8 @@ void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, co
         constants.m_sepia = graphics::Get(graphics::kSepia) != 0 ? 0.9f : 0.0f;
         constants.m_radialBlur = isScene && graphics::Get(graphics::kRadialBlur) != 0 ? 0.12f : 0.0f;
         constants.m_noise = static_cast<float>(s_state.m_picture % 64);
+        constants.m_headroom = GetSceneHeadroom();
+        s_state.m_isFinished = true;
         id<MTLTexture> const exposure = GetExposure(result);
         Draw(@"sceneFinish", pColorTexture->m_storage, @[result, constants.m_bloom > 0.0f ? s_state.m_bloom[0] : result, exposure],
              &constants, sizeof(constants));
@@ -1038,8 +1049,12 @@ void KeepPicture() {
 void BeginPicture() {
     ++s_state.m_picture;
     CheckSpeed();
-    s_state.m_hasMotion = s_state.m_hasSolids = s_state.m_isKept = s_state.m_hasGenerated = false;
+    s_state.m_hasMotion = s_state.m_hasSolids = s_state.m_isKept = s_state.m_isFinished = s_state.m_hasGenerated = false;
     s_state.m_finished = nil;
+}
+
+bool IsFinished() {
+    return s_state.m_isFinished;
 }
 
 bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& generated) {

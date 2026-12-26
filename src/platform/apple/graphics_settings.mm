@@ -45,7 +45,8 @@ constexpr Description kDescriptions[kSettingCount] = {
     {"dof", kEffectCount, kEffectModern},
     {"bloom", kEffectCount, kEffectModern},
     {"adaptation", 2, 0},
-    {"hdr", 2, 0},
+    {"hdr", kHdrCount, kHdrOff},
+    {"peak", kHdrPeakCount, kHdrPeakAuto},
     {"sepia", 2, 0},
     {"radialblur", 2, 0},
 };
@@ -101,8 +102,7 @@ bool SupportsMetalFx() {
 }
 
 bool SupportsHdr() {
-    static const bool s_isSupported = metal::effects::SupportsHdr();
-    return s_isSupported;
+    return metal::effects::SupportsHdr();
 }
 
 int Get(Setting setting) {
@@ -110,7 +110,7 @@ int Get(Setting setting) {
     const int value = s_values[setting];
     switch (setting) {
     case kAntiAliasing:    return value == kAntiAliasingMetalFx && !SupportsMetalFx() ? kAntiAliasingTemporal : value;
-    case kAutoHdr:         return SupportsHdr() ? value : 0;
+    case kHdr:             return SupportsHdr() ? value : static_cast<int>(kHdrOff);
     default:               return value;
     }
 }

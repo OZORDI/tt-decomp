@@ -649,6 +649,9 @@ static LibertyMirrorPlace libertyMirrorPlace(uint2 id, constant LibertyReflectio
   return result;
 }
 
+// In scene_shaders.metal.
+float4 libertyLimitLight(float4 color);
+
 // One picture with the mirrored scenes of both.
 kernel void libertyKeepMirrored(texture2d<float> color [[texture(0)]], depth2d<float> depth [[texture(1)]],
                                 texture2d<float, access::write> result [[texture(2)]],
@@ -656,7 +659,7 @@ kernel void libertyKeepMirrored(texture2d<float> color [[texture(0)]], depth2d<f
                                 constant LibertyReflection& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
   if (id.x >= result.get_width() || id.y >= result.get_height()) return;
   if (c.m_isFloor == 0 && !libertyMirrorPlace(id, c).is_table) return;
-  result.write(color.read(id), id);
+  result.write(libertyLimitLight(color.read(id)), id);
   result_depth.write(float4(depth.read(id)), id);
 }
 

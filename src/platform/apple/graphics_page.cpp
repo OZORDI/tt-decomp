@@ -67,7 +67,8 @@ const Text kNames[graphics::kSettingCount] = {
     {"DEPTH OF FIELD", "PROFUNDIDAD DE CAMPO", "PROFONDEUR DE CHAMP", "TIEFENSCHÄRFE", "PROFONDITÀ DI CAMPO"},
     {"BLOOM", "RESPLANDOR", "BLOOM", "BLOOM", "BLOOM"},
     {"EYE ADAPTATION", "ADAPTACIÓN DEL OJO", "ADAPTATION VISUELLE", "AUGENANPASSUNG", "ADATTAMENTO OCCHIO"},
-    {"AUTO HDR", "HDR AUTOMÁTICO", "HDR AUTO", "AUTO-HDR", "HDR AUTOMATICO"},
+    {"HDR", "HDR", "HDR", "HDR", "HDR"},
+    {"HDR PEAK", "PICO HDR", "PIC HDR", "HDR-SPITZENWERT", "PICCO HDR"},
     {"SEPIA", "SEPIA", "SÉPIA", "SEPIA", "SEPPIA"},
     {"RADIAL BLUR", "DESENFOQUE RADIAL", "FLOU RADIAL", "RADIALE UNSCHÄRFE", "SFOCATURA RADIALE"},
 };
@@ -97,6 +98,13 @@ const Text kSoftMedium = {"PCSS MEDIUM", "PCSS MEDIO", "PCSS MOYEN", "PCSS MITTE
 const Text kSoftHigh = {"PCSS HIGH", "PCSS ALTO", "PCSS FORT", "PCSS HOCH", "PCSS ALTO"};
 const Text kGtao = {"GTAO", "GTAO", "GTAO", "GTAO", "GTAO"};
 const Text kScreen = {"SSR", "SSR", "SSR", "SSR", "SSR"};
+const Text kHdrAuto = {"AUTO HDR", "HDR AUTOMÁTICO", "HDR AUTO", "AUTO-HDR", "HDR AUTOMATICO"};
+const Text kHdrNative = {"NATIVE HDR", "HDR NATIVO", "HDR NATIF", "NATIVES HDR", "HDR NATIVO"};
+const Text k2X = {"2X", "2X", "2X", "2X", "2X"};
+const Text k3X = {"3X", "3X", "3X", "3X", "3X"};
+const Text k4X = {"4X", "4X", "4X", "4X", "4X"};
+const Text k6X = {"6X", "6X", "6X", "6X", "6X"};
+const Text k8X = {"8X", "8X", "8X", "8X", "8X"};
 const Text kCube = {"CUBEMAPS", "CUBEMAPS", "CUBEMAPS", "CUBEMAPS", "CUBEMAPS"};
 
 const std::vector<const Text*> kValues[graphics::kSettingCount] = {
@@ -113,7 +121,8 @@ const std::vector<const Text*> kValues[graphics::kSettingCount] = {
     {&kOff, &kOriginal, &kModern},
     {&kOff, &kOriginal, &kModern},
     {&kOff, &kOn},
-    {&kOff, &kOn},
+    {&kOff, &kHdrAuto, &kHdrNative},
+    {&kAuto, &k2X, &k3X, &k4X, &k6X, &k8X},
     {&kOff, &kOn},
     {&kOff, &kOn},
 };
@@ -159,7 +168,7 @@ bool IsShown(graphics::Setting setting) {
     }
 #endif
     return setting == graphics::kUpscaling ? graphics::SupportsMetalFx()
-           : setting == graphics::kAutoHdr ? graphics::SupportsHdr() : true;
+           : setting == graphics::kHdr || setting == graphics::kHdrPeak ? graphics::SupportsHdr() : true;
 }
 
 /** The list with one more line at its end. The memory of the movie has to be bound. */
@@ -207,7 +216,13 @@ void UpdateExit(swfCONTEXT&, int) {}
 void AddPage(swfCONTEXT& movie, int number, int language) {
     const Page& description = kPages[number];
     const swfVALUE options = GetVariable(movie, "LIST_OPTIONS");
-    if (movie.FindVariable(description.m_pList) != nullptr || GetLength(options) == 0) {
+    const bool isNew = movie.FindVariable(description.m_pList) == nullptr;
+    // A screen with HDR can come or go: then the page has other lines.
+    size_t shownCount = 0;
+    for (int i = description.m_begin; i < description.m_end; ++i) {
+        shownCount += IsShown(static_cast<graphics::Setting>(i)) ? 1 : 0;
+    }
+    if (GetLength(options) == 0 || (!isNew && shownCount == s_lines[number].size())) {
         return;
     }
     const swfVALUE state = GetVariable(movie, "FE_AUDIO_OPTIONS");    // the movie also compares the types
@@ -232,7 +247,7 @@ void AddPage(swfCONTEXT& movie, int number, int language) {
     const swfVALUE page = MakeArray(list);
     const swfVALUE defaultValues = MakeArray(defaults);
 
-    const swfVALUE allOptions = AddLine(options, description.m_title[language], state);
+    const swfVALUE allOptions = isNew ? AddLine(options, description.m_title[language], state) : options;
     if (swfVALUE* const pVariable = movie.FindOrAddVariable(description.m_pList)) {
         *pVariable = page;
     }

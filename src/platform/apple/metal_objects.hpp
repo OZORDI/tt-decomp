@@ -132,6 +132,13 @@ constexpr MTLPixelFormat kShadowPlaneFormat = MTLPixelFormatRGBA16Float;
 /** Targets of this size get the soft shadows on the table and the floor now; they need another format. */
 bool        HasShadowPlanes(const host::Size& size);
 PictureSize GetShadowPlaneSize();
+
+/** With native HDR, targets and textures of the size of the screen keep what is brighter than white. */
+constexpr MTLPixelFormat kLightFormat = MTLPixelFormatRGBA16Float;
+bool        KeepsLight(uint32_t dataFormat, const host::Size& size);
+/** Of native HDR: the brightest light for this picture, white is 1. 0 without native HDR. */
+float       GetSceneHeadroom();
+
 void        SetFit(hostPictureFit fit);
 /** Until the graphics chip has finished the commands with this fence. Any thread. */
 void     WaitUntilFinished(uint32_t fence);
@@ -161,8 +168,16 @@ id<MTLTexture> GetCurrentTarget();
 bool GetCurrentTargets(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth);
 /** Until it is null, what is drawn bends this picture, see sceneTrail. */
 void SetTrailPicture(id<MTLTexture> picture);
-/** The format of the window follows the setting for Auto HDR. Main thread. headroom: of its screen, white is 1. */
-void UpdateHdr(float headroom);
+/** What a screen can show, white is 1. */
+struct Headroom {
+    float m_now;          // changes with the brightness of the screen, and is 1 as long as nothing asks for more
+    float m_largest;
+    float m_reference;    // for a screen that is set up to show exact values, otherwise 0
+};
+/** The window follows the setting for HDR. Main thread. */
+void UpdateHdr(const Headroom& screen);
+/** For checks: writes the numbers of a picture as NAMEnumber.npy, if it is one of TT_PICTURES. */
+void SaveValues(id<MTLTexture> picture, const char* pName);
 /** Draws over all of a texture. The constants are optional. */
 void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources, const void* pConstants,
           size_t constantsSize, bool isBlended = false);

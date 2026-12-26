@@ -19,6 +19,7 @@ struct HostShow {
     simd_float2 m_size;
     simd_float2 m_margin;         // columns on the left and rows at the top that the game leaves empty
     float       m_headroom;       // for Auto HDR: the largest value of the screen, white is 1. 0 = without it
+    float       m_brightest;      // for native HDR: the largest value of this picture. 0 = without it
 };
 
 /** The velocity pass: how what moves gets from its place on the screen to the place in the last picture. */
@@ -86,6 +87,7 @@ struct SceneAir {
     float         m_fogStart, m_fogHeight;
     float         m_time;
     int           m_shaftCount, m_glowCount;
+    float         m_lampGain;        // for native HDR: how much brighter the middle of a lamp is. 0 = without it
     SceneShaft    m_shafts[kMaxShafts];
     SceneGlow     m_glows[kMaxGlows];
 };
@@ -93,6 +95,7 @@ struct SceneAir {
 struct SceneCompose {
     float m_depthScale, m_depthOffset;
     int   m_hasOcclusion, m_hasAir;
+    float m_ballLimit;               // for native HDR: the ball gets no brighter, white is 1. 0 = without it
 };
 
 struct SceneFinish {
@@ -102,6 +105,7 @@ struct SceneFinish {
     float       m_bloom;             // part of the light that is scattered
     float       m_sepia, m_radialBlur;
     float       m_noise;             // another value in each picture
+    float       m_headroom;          // for native HDR: the brightest light, white is 1. 0 = without it
 };
 
 struct SceneExposure {
@@ -112,6 +116,7 @@ struct SceneExposure {
 struct SceneTrail {
     simd_float2 m_extent;            // pixels of the target
     float       m_strength;
+    float       m_headroom;          // see SceneFinish
 };
 
 struct SceneReflectionBlur {
