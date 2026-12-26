@@ -28,6 +28,8 @@ TARGETS = {
     "macos": ("macosx", "air64-apple-macos14.0"),
     "ios": ("iphoneos", "air64-apple-ios17.0"),
 }
+# "preserve-invariance": without it Metal ignores [[invariant]], and hair, drawn several times over itself, gets holes.
+FLAGS = ("-D__air__", "-Wno-unused-variable", "-fmetal-math-mode=relaxed", "-fpreserve-invariance")
 VERSION = 3    # the program refuses a library with another one: kLibraryVersion in src/platform/apple/metal_pipelines.mm
 MARK = f"kernel void shader_library_version_{VERSION}() {{}}\n"
 MODULES = (ROOT / "build_xenos/metal_modules").resolve()    # not in the user's cache; the compiler refuses it under another path
@@ -98,14 +100,14 @@ def translate(name, shader, folder):
 
 def compile_one(target, name, text, folder):
     sdk, triple = TARGETS[target]
-    key = hashlib.sha256(text.read_bytes() + triple.encode()).hexdigest()[:16]
+    key = hashlib.sha256(text.read_bytes() + " ".join((triple, *FLAGS)).encode()).hexdigest()[:16]
     air = folder / target / f"{name}.{key}.air"
     if not air.exists():
         for old in air.parent.glob(f"{name}.*.air"):
             old.unlink()
         temporary = air.with_suffix(".new")
-        run("xcrun", "-sdk", sdk, "metal", "-target", triple, "-D__air__", "-Wno-unused-variable", "-fmetal-math-mode=relaxed",
-            f"-fmodules-cache-path={MODULES}", "-c", text, "-o", temporary)
+        run("xcrun", "-sdk", sdk, "metal", "-target", triple, *FLAGS, f"-fmodules-cache-path={MODULES}",
+            "-c", text, "-o", temporary)
         temporary.rename(air)
     return air
 
