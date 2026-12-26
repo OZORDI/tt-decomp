@@ -13,26 +13,27 @@
 #include "bink_player.hpp"
 #include "game/camera/camera_viewport.hpp"
 #include "game/match/render_thread.hpp"
-#include "game/misc/cal_movie_player.hpp"
+#include "xdk/xmv/cal_movie_player.hpp"
+#include "game/pong_draw_bucket.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "game/pong_post_effects.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "platform/host_display.hpp"
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/debug_log.h"
+#include "rage/fiAssetManager.hpp"
+#include "rage/fiStreamBuf.h"
 #include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 extern sysParam PARAM_xmv;                      // @ 0x825D08CC
-extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
-extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern struct D3DVertexDeclaration* g_pVertexDeclaration;   // @ 0x825EB98C  the current one
 extern float g_movieBlur;                   // @ 0x82606620
 extern uint8_t g_isMovieOpen;                   // @ 0x8260660F
-extern "C" int32_t fiStream_Close(fiStream* stream);      // @ 0x822E3B38
-extern void grcViewport_Apply();                // @ 0x82152E30
 
 // ── Libraries ────────────────────────────────────────────────────────────────
 
@@ -83,7 +84,7 @@ void SetCorners(binkPlayer::Corner (&corners)[binkPlayer::CORNER_COUNT], float x
 }
 
 void AddToUiBucket(pongMovie* movie) {
-    if (pongDrawBucketManager* const buckets = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)) {
+    if (pongDrawBucketManager* const buckets = g_pDrawBucketManager) {
         buckets->AddEntry(movie, buckets->m_uiBucketMask);
     } else {
         movie->Render(0);
@@ -540,7 +541,7 @@ void pongBinkMovie::DrawFrame() {
     if (g_pBinkPlayer == nullptr || !IsPlaying()) {
         return;
     }
-    void* const previousViewport = g_pHudOverlay;
+    cameraViewport* const previousViewport = g_pHudOverlay;
     g_pHudOverlay = m_pViewport;
     if (m_pViewport != nullptr) {
         grcViewport_Apply();

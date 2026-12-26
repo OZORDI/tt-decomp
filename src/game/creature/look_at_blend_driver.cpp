@@ -9,23 +9,21 @@
 #include "look_at_driver.hpp"
 
 #include "game/creature/locomotion_state_internal.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/time_manager.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <new>
 
-void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);       // @ 0x820C3DA0, 3x3 only
-void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // @ 0x820C3BC8, 3x3 only
-void  Matrix_RotateLocalX(phMat44* matrix, float angle);                           // @ 0x820D05A0
-void  Matrix_GetEulers(const phMat44* matrix, float* outAngles);                   // @ 0x820D0658
-void  ph_MoveTowardTarget2D(void* position, const float* target, float speed, float timeStep);  // @ 0x820C9CF8
 bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0  moves a value towards a target
 
-extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
 
 namespace {
 
@@ -217,7 +215,7 @@ void pongBlendLookAtDriver::UpdateWeight(float speed, float outWeight, float inW
 
     const float before = m_upright;
     if (before != m_uprightTarget) {
-        Float_Approach(&m_upright, m_uprightTarget, 1.0f, g_cm_frameTime);
+        Float_Approach(&m_upright, m_uprightTarget, 1.0f, g_timeManager.m_frameTime);
         if (before > kPosesExchanged && m_upright <= kPosesExchanged) {
             m_usesCrouchedPoses = true;
         } else if (before < kPosesExchanged && m_upright >= kPosesExchanged) {
@@ -274,7 +272,7 @@ void pongBlendLookAtDriver::UpdateBody(LookAtTarget* target) {
     const LookAtAimRange& range = GetAimRange();
     LookAtAim aim;
     CalcAim(&aim, &target->m_position, range.m_scaleX, range.m_scaleY, range.m_offsetX, range.m_offsetY, &matrix);
-    ph_MoveTowardTarget2D(&m_bodyAim, &aim.x, m_bodySpeed * g_lookAtSpeedScale, g_cm_frameTime);
+    ph_MoveTowardTarget2D(&m_bodyAim, &aim.x, m_bodySpeed * g_lookAtSpeedScale, g_timeManager.m_frameTime);
 
     m_bodyAim.y = (m_bodyAim.y + 1.0f) * 0.5f * (range.m_highest - range.m_lowest) + range.m_lowest;
     if (range.m_neutralY != 0.0f) {
@@ -310,8 +308,8 @@ void pongBlendLookAtDriver::UpdateFace(const LookAtTarget* target) {
     matrix.row[3] = phAddScaled(matrix.row[3], matrix.row[0], 0.1f);
     CalcAim(&aimB, &target->m_position, m_faceScale, m_faceScale, 0.0f, 0.0f, &matrix);
 
-    ph_MoveTowardTarget2D(&m_eyeAimA, &aimA.x, m_faceSpeed, g_cm_frameTime);
-    ph_MoveTowardTarget2D(&m_eyeAimB, &aimB.x, m_faceSpeed, g_cm_frameTime);
+    ph_MoveTowardTarget2D(&m_eyeAimA, &aimA.x, m_faceSpeed, g_timeManager.m_frameTime);
+    ph_MoveTowardTarget2D(&m_eyeAimB, &aimB.x, m_faceSpeed, g_timeManager.m_frameTime);
 
     const crAnimation* const clip = GetFaceClip();
     if (PoseCount(clip) == 9) {

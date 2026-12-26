@@ -102,13 +102,16 @@ fragment float4 hostShow(Corner in [[stage_in]], constant HostShow& show [[buffe
 
 /**
  * A generated picture with the texts and menus of the real one, which come after the scene: where the real picture differs
- * from its scene, it is shown as it is.
+ * from its scene, it is shown as it is. If nothing was generated for a pixel, which then is exactly black, it shows the
+ * scene: a generated picture that failed must not make the window dark.
  */
 fragment float4 hostShowGenerated(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]],
                                   texture2d<float> picture [[texture(0)]], texture2d<float> scene [[texture(1)]],
                                   texture2d<float> generated [[texture(2)]], texture2d<float> ramp [[texture(3)]]) {
     const float3 real = GetShown(in.m_position, picture, show).rgb;
-    const float3 difference = abs(real - GetShown(in.m_position, scene, show).rgb);
+    const float3 drawn = GetShown(in.m_position, scene, show).rgb;
+    const float3 difference = abs(real - drawn);
     const float overlay = smoothstep(0.01, 0.06, max3(difference.r, difference.g, difference.b));
-    return Finish(mix(GetShown(in.m_position, generated, show).rgb, real, overlay), ramp, show);
+    const float3 made = GetShown(in.m_position, generated, show).rgb;
+    return Finish(mix(any(made > 0.0) ? made : drawn, real, overlay), ramp, show);
 }

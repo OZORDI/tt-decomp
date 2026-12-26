@@ -129,7 +129,7 @@ void hsmContext::Update(int time) {
     }
 
     m_time = time;
-    if (m_isTimeoutSet && time - m_timeoutTime >= 0) {
+    if (m_isTimeoutSet && HasCome(m_timeoutTime, time)) {
         rage_DebugLog("Timing out at:%d", time);
         m_isTimeoutSet = 0;
         const hsmEventTimeout event;

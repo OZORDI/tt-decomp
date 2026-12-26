@@ -128,3 +128,5 @@ private:
     bool ChooseFrom(int32_t listIndex);             // @ 0x820C2290
     void AnnounceActive();                          // no function of its own
 };
+
+extern uint8_t g_faceAnimDirty;  // @ 0x82606324  kFaceAlmostDone was sent for the active clip

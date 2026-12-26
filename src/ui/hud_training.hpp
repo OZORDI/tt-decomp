@@ -67,4 +67,4 @@ private:
     char    m_texts[kTextCount][kTextSize];     // +0xF4  the movie keeps them
 };
 
-extern hudTrainingHUD* g_pTrainingHud;          // @ 0x82606614
+extern hudTrainingHUD* g_pTrainingHud;  // @ 0x82606614

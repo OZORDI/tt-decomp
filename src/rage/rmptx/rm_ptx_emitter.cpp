@@ -8,6 +8,7 @@
 
 #include "rage/data/at_string_map.hpp"
 #include "rage/data/dat_parser.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/math/refined_estimate.hpp"
@@ -15,7 +16,6 @@
 #include "rage/spin_lock.h"
 #include "rm_ptx_keys.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, empty in the shipped game
 
 grmShaderGroup g_rmPtxShaderGroup;                      // @ 0x8271A2A4
 uint32_t       g_rmPtxLock = 0;                         // @ 0x82606318

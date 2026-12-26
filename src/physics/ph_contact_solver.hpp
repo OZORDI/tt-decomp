@@ -16,10 +16,10 @@
 #include "ph_articulated_collider.hpp"
 #include "ph_constraint_solver.hpp"
 #include "ph_contact_groups.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
+#include "rage/rage_allocator.h"
+#include "physics/ph_world.hpp"
 
-extern "C" void* rage_Alloc(uint32_t byteCount);  // operator new @ 0x820DEC88
 
 namespace rage {
 
@@ -238,7 +238,7 @@ inline phCollider* phContact_GetCollider(const phContact& contact, int side) {
     if (side == 1 && instance == nullptr) {
         return nullptr;
     }
-    return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(instance->m_levelIndex);
+    return g_phSimulatorPtr->GetCollider(instance->m_levelIndex);
 }
 
 /** Side of the contact where the instance is hit, taking the parts into account if both sides are the same. */

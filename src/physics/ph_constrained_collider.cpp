@@ -9,23 +9,18 @@
 
 #include "ph_constrained_collider.hpp"
 #include "ph_collider_math.hpp"
-#include "ph_field_access.hpp"
 #include "ph_inst.hpp"
 #include "ph_spatial_math.hpp"
 
 #include "rage/animation/anim_math.hpp"
 #include "rage/rage_allocator.h"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_world.hpp"
 
 #include <float.h>
 #include <math.h>
 
-void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
-float ph_Atan2fSafe(float y, float x);                      // @ 0x820D0550
-void Matrix_RotateLocalX(phMat44* matrix, float angle);     // @ 0x820D05A0
-void Matrix_RotateLocalY(phMat44* matrix, float angle);     // @ 0x82111EA0
-void Matrix_RotateLocalZ(phMat44* matrix, float angle);     // @ 0x82175D88
-
-extern float g_gravity[];                                   // @ 0x825CBCE0  gravity vector
 
 namespace rage {
 

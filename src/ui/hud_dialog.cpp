@@ -13,7 +13,12 @@
 #include "../game/data/gd_game_data.hpp"
 #include "../game/dialog/dialog_manager.hpp"
 #include "../game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
+#include "rage/time_manager.hpp"
+#include "ui/hud.hpp"
 #include "localized_text.hpp"
+
+hudDialog* g_pHudDialog = nullptr;  // @ 0x82606628
 
 namespace {
 

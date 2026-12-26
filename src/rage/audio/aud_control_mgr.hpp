@@ -8,7 +8,8 @@
 
 #include "rage/data/dat_base.hpp"
 
-extern void* g_pAudioManager;  // @ 0x82606410  the audControlMgr of the game
+namespace rage { class audControlMgr; }
+extern rage::audControlMgr* g_pAudioManager;  // @ 0x82606410  the audControlMgr of the game
 
 namespace rage {
 
@@ -35,7 +36,7 @@ public:
 
 /** Whether there is any sound at all. Inlined in the original. */
 inline bool audIsEnabled() {
-    return static_cast<const audControlMgr*>(g_pAudioManager)->m_isEnabled;
+    return g_pAudioManager->m_isEnabled;
 }
 
 }  // namespace rage

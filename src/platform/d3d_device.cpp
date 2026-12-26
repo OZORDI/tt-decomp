@@ -126,8 +126,10 @@ hostDrawState GetDrawState(D3DDevice* pDevice) {
     for (int i = 0; i < 16; ++i) {
         const auto& stream = pDevice->m_aStreams[i];
         if (stream.m_pBuffer != nullptr) {
-            const uint32_t address = reinterpret_cast<const D3DBuffer*>(stream.m_pBuffer)->m_address & ~3u;
-            state.m_streams[i] = {address + stream.m_offset, pDevice->m_aStreamStrides[i] * 4u};
+            const D3DBuffer* const pVertices = reinterpret_cast<const D3DBuffer*>(stream.m_pBuffer);
+            const uint32_t size = pVertices->m_size & 0x3FFFFFC;
+            state.m_streams[i] = {(pVertices->m_address & ~3u) + stream.m_offset, pDevice->m_aStreamStrides[i] * 4u,
+                                  size > stream.m_offset ? size - stream.m_offset : 0};
         }
     }
     if (pDevice->m_pIndices != nullptr) {
@@ -171,7 +173,7 @@ D3DDevice** const g_ppVdGlobalDevice = &s_pGlobalDevice;
 D3DDevice** const g_ppVdGlobalXamDevice = &s_pGlobalDevice;
 }
 
-/** @ 0x8235EB30 — like cal_movie_device.cpp, but for the layout of the host. */
+/** @ 0x8235EB30 — like d3d_device_access.cpp, but for the layout of the host. */
 void grcDevice_AcquireThreadOwnership(void* device) {
     static_cast<D3DDevice*>(device)->m_ownerThreadId =
         static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));

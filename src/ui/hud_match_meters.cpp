@@ -4,23 +4,26 @@
  */
 #include "hud_match.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "game/ball/pong_ball.hpp"
+#include "game/camera/gd_timeline.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/player/pong_player.hpp"
+#include "game/pong_controls.hpp"
+#include "rage/time_manager.hpp"
 #include "hud_match_internal.hpp"
 
 using namespace hudMatch;
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
-extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
-extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
-extern int WrapInclusive(int value, int low, int high);             // @ 0x820DC4E8
 extern int RoundToInt(float value);         // @ 0x8210CB88
 /** 2 when the point is in front of the camera and inside of the picture. @ 0x821528D8 */
 int grcViewport_ProjectPoint(const float (&point)[3], float& x, float& y, const cameraMatrix44& pointToView,
@@ -189,7 +192,7 @@ void hudHUD::UpdateMetersAlpha() {
 
 /** hudHUD::PlaceServeMeter @ 0x822F2B80 | size: 0x128 */
 void hudHUD::PlaceServeMeter() {
-    if (m_server < 0 || static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera == nullptr) {
+    if (m_server < 0 || g_pCameraMgr->m_pView->m_pCamera == nullptr) {
         return;
     }
     const int x = RoundToInt(m_serveMeterX);
@@ -206,7 +209,7 @@ void hudHUD::StartServeMeter() {
     m_serveMeterX = 0.0f;
     m_serveMeterY = 0.0f;
     m_isServerNearCamera =
-        g_pGameData->m_bFarSide[m_server] == static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ;
+        g_pGameData->m_bFarSide[m_server] == g_pActiveCamera->m_isCameraPosZ;
 
     const pongPlayer* const player = plrPlayerMgr::GetPlayer(m_server);
     const int32_t spin = static_cast<int32_t>(player->m_serveSpin);
@@ -370,7 +373,7 @@ void hudHUD::UpdateGamertags() {
         }
         MatchFlashLock lock(this);
         swfCONTEXT* const movie = GetFlashContext();
-        const cameraViewport& viewport = *static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
+        const cameraViewport& viewport = *g_pCameraMgr->m_pView->m_pCamera->m_pViewport;
 
         float headX = 0.0f;
         float headY = 0.0f;

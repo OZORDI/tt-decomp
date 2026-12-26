@@ -25,7 +25,7 @@
 using rage::Matrix34;
 using rage::cmVec4;
 
-extern sysParam g_crowdMergeOption;    // @ 0x825D0F2C
+extern sysParam PARAM_crowdmerge;      // @ 0x825D0F2C
 
 namespace {
 
@@ -296,7 +296,7 @@ void pongDrawable::LoadLocator(const rmcTypeFileParser::Arguments& arguments) {
 
         // Not a part of the matrix: a number from 0 to 5, which the crowd's shader gets with it.
         xAxis.w = static_cast<float>(static_cast<int>(g_random.GetSteps() * kSixthRandomScale));
-        if (!g_crowdMergeOption.IsSet()) {
+        if (!PARAM_crowdmerge.IsSet()) {
             xAxis.w *= 0.125f;
         }
         yAxis.w = 0.0f;

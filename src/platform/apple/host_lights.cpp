@@ -19,8 +19,7 @@
 #include "graphics/fx_light_shaft_beam.hpp"
 #include "graphics/fx_light_shaft_tune.hpp"
 #include "graphics/pong_light_glow.hpp"
-
-extern float g_gameTime;    // @ 0x825CAECC  seconds
+#include "rage/time_manager.hpp"
 
 namespace {
 
@@ -155,7 +154,7 @@ const Air* hostLights_Collect(const Camera& camera) {
         return nullptr;
     }
     s_air = {};
-    s_air.m_time = g_gameTime;
+    s_air.m_time = g_timeManager.m_time;
     SetFog(*pLevel);
     const Vector position = {camera.m_position[0], camera.m_position[1], camera.m_position[2]};
     if (const fxLightShaftMgr* const pManager = g_pLightShaftMgr; pManager != nullptr && pManager->m_bEnabled) {

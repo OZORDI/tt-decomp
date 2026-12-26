@@ -14,7 +14,7 @@
 #include <new>
 
 #include "game/audio/pong_audio_effects.hpp"
-#include "rage/audio/xaudio_api.hpp"
+#include "xdk/xaudio/xaudio_api.hpp"
 
 namespace rage {
 namespace {

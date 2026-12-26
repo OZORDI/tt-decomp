@@ -12,6 +12,9 @@
 #include "rage/math/scaled_sum.hpp"
 
 #include "rage/debug_log.h"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
+#include "physics/ph_math.hpp"
 
 #include <cmath>
 
@@ -60,11 +63,6 @@ extern "C" float WrapValueInRange(float value, float min, float max) {
 }
 
 struct phMat44;
-void Vector_RotateX(float* vector, float angle);                                  // @ 0x8223AB00
-void Vector_RotateY(float* vector, float angle);                                  // @ 0x8223AB70
-void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);       // @ 0x820C3DA0, 3x3 only
-void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // @ 0x820C3BC8, 3x3 only
-void ph_BuildRotationMatrixY(void* outMatrix, float angle);                       // @ 0x820C3F98, 3x3 only
 
 static phMat44* AsPhysicsMatrix(Matrix34& matrix) { return reinterpret_cast<phMat44*>(&matrix); }
 

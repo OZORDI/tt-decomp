@@ -7,9 +7,13 @@
 
 #include "fx_cloth.hpp"
 #include "physics/ph_cloth_topology.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
 #include "pong_creature.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/math/rounded_product.hpp"
 #include "rage/time_manager.hpp"
 
@@ -18,16 +22,9 @@
 
 struct netCallback;
 
-extern "C" void rage_DebugLog(const char* format, ...);
 
-extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused1,
-                                       unsigned int unused2);                         // @ 0x8214B8D8
-extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);    // @ 0x820C3DA0, 3x3 only
-extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);            // @ 0x820C3BC8, 3x3 only
 /** Turns a matrix by the rotation from one direction to another. @ 0x820FE860 */
-extern void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);
 /** Whether the rows are unit vectors at right angles. The tolerance is not used. @ 0x820FE710 */
-extern bool phMatrix33_IsOrthonormal(const phMat44* matrix, float tolerance);
 
 namespace {
 

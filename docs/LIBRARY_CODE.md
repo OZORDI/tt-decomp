@@ -2,6 +2,7 @@
 
 This map says which address ranges are statically linked libraries and which are game code. Library code does not have to be
 written; the game only needs its entry points. All ranges are half open: the end address belongs to the next range.
+Library functions that are written nevertheless stand in `src/xdk` and `src/crt`, see [PLATFORMS.md](PLATFORMS.md).
 
 ## Ranges
 
@@ -36,7 +37,7 @@ written; the game only needs its entry points. All ranges are half open: the end
 |82587000|8259C3E8|Seven sections .embsec_, XMEDIA|high|57|
 |8259C400|825AC1BC|Section BINK, Bink by RAD Game Tools|high|90|
 
-The function numbers come from symbols.txt together with .pdata. "High" for a range means its content; borders were read function by
+The function numbers come from the table of functions in the image (.pdata) and the names found for it. "High" for a range means its content; borders were read function by
 function and are exact unless the table says otherwise.
 
 ## Evidence
@@ -90,8 +91,8 @@ Names in these files that refer to physics, animation or message classes are wro
 
 |File|Really|
 |-|-|
-|src/physics/ph_articulated_collider_state.cpp|Direct3D render and sampler state functions (177); nothing calls them|
-|src/game/misc/cal_*.cpp|XMEDIA; cal_movie_device.cpp is Direct3D. Of these only the two functions for the owner of the Direct3D device are used, by render_thread.cpp|
-|src/game/network/msg_xact*.cpp|XACT; tested against the original and usable as its replacement|
-|src/xam/voice_chat.c|XHV; only xam_D760_sp is used, by xaudio_api.cpp|
+|src/xdk/d3d/d3d_state.cpp|Direct3D render and sampler state functions (177); nothing calls them|
+|src/xdk/xmv/*.cpp|XMEDIA; d3d_device_access.cpp is Direct3D. Of these only the two functions for the owner of the Direct3D device are used, by render_thread.cpp|
+|src/xdk/xact/*.cpp|XACT; tested against the original and usable as its replacement|
+|src/xdk/xhv/voice_chat.c|XHV; only xam_D760_sp is used, by xaudio_api.cpp|
 |src/crt|C runtime and XAPILIB|

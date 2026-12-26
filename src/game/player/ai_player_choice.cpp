@@ -6,13 +6,14 @@
 #include "ai_player.hpp"
 
 #include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
-#include "rage/math/random.hpp"
 #include "rage/math/rounded_product.hpp"
 
 #include <cmath>
+#include "rage/math/random.hpp"
 
 using namespace pongGuest;
 
@@ -169,7 +170,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
 
         const bool hasPositiveX = HasOpponentSpinPositiveX();
         const int32_t zone = ownShot->m_hitZone;
-        const bool isSafeZone = zone == 14 || zone == 6 || IsLungeOrJITZone(zone);
+        const bool isSafeZone = zone == HIT_ZONE_BH_OTT || zone == HIT_ZONE_FH_OTT || IsLungeOrJITZone(zone);
         if ((!hasPositiveX && !isSafeZone) || IsInServeMode(m_pPlayer)) {
             *aimY = -1.0f;
             m_aimsShort = 1;

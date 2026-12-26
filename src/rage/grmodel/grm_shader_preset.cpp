@@ -8,6 +8,7 @@
 #include "rage/fiDevice.hpp"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/fiAssetManager.hpp"
 
 grmShaderPreset* g_shaderPresetArray = nullptr;
 uint32_t         g_shaderPresetCapacity = 0;

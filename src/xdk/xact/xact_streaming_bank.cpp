@@ -2,7 +2,7 @@
  * xact_streaming_bank.cpp — XACT: a wave bank that stays in its file
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from. Only the start of the file, with the list
+ * Part of Microsoft's library; see xact.hpp for where the names come from. Only the start of the file, with the list
  * of the waves, is kept in memory. It is read in the background: the bank is prepared once the engine finds it complete.
  */
 

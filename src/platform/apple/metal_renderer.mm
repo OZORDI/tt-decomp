@@ -733,6 +733,29 @@ void SetTextures(const hostDrawState& state, SharedConstants& constants, id<MTLR
     }
 }
 
+/**
+ * A further stream with fewer vertices than the first, as Solayman's hair has it: behind its end the console reads zeros
+ * (github.com/xenia-canary/xenia-canary, src/xenia/gpu/dxbc_shader_translator_fetch.cc), Metal the next object.
+ */
+void FillUpStream(const hostDrawState& state, uint32_t number, __strong id<MTLBuffer>& buffer,
+                  size_t& offset) {
+    const hostDrawState::Stream& first = state.m_streams[0];
+    const hostDrawState::Stream& stream = state.m_streams[number];
+    if (number == 0 || first.m_stride == 0) {
+        return;
+    }
+    const size_t needed = static_cast<size_t>(first.m_size / first.m_stride) * stream.m_stride;
+    if (stream.m_size >= needed) {
+        return;
+    }
+    const Upload upload = TakeUpload(needed);
+    uint8_t* const pMemory = static_cast<uint8_t*>(upload.m_pMemory);
+    std::memcpy(pMemory, static_cast<const uint8_t*>(buffer.contents) + offset, stream.m_size);
+    std::memset(pMemory + stream.m_size, 0, needed - stream.m_size);
+    buffer = upload.m_buffer;
+    offset = upload.m_offset;
+}
+
 void SetStreams(const hostDrawState& state, const Upload* pVertices, uint32_t vertexStride, SharedConstants& constants,
                 id<MTLRenderCommandEncoder> encoder) {
     for (uint32_t i = 0; i < 14; ++i) {
@@ -746,6 +769,8 @@ void SetStreams(const hostDrawState& state, const Upload* pVertices, uint32_t ve
         } else if (state.m_streams[i].m_address == 0 || stride == 0 ||
                    !FindInHeap(state.m_streams[i].m_address, buffer, offset)) {
             continue;
+        } else {
+            FillUpStream(state, i, buffer, offset);
         }
         [encoder setVertexBuffer:buffer offset:offset atIndex:kFirstStreamBuffer + i];
         for (uint32_t element = 0; element < state.m_vertexElementCount; ++element) {

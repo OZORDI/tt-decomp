@@ -37,14 +37,13 @@
 #include "ui/portraits.hpp"
 #include "xam/xapi.h"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/pong_shell.hpp"
+#include "game/screen_transition.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 
-extern void* g_pAudioManager;                   // @ 0x82606410
-extern void* g_pPlayerMgr;                      // @ 0x82606430
-extern void* g_pDrawBucketManager;              // @ 0x826064F4
-extern gmBallNode* g_activeBallNodePtr;         // @ 0x82606570
-extern pongCutSceneManager* g_pCutSceneManager; // @ 0x8271A824
 
-static sysParam s_noLoadingAudio("noloadingaudio");     // @ 0x825D07E0
+static sysParam PARAM_noloadingaudio("noloadingaudio");  // @ 0x825D07E0
 
 
 namespace {
@@ -53,7 +52,7 @@ const int kWaitForever = -1;
 const uint32_t kNoShadowBone = ~0u;
 
 pongDrawBucketManager* GetDrawBuckets() {
-    return static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
+    return g_pDrawBucketManager;
 }
 
 /** @ 0x823089E8 */
@@ -188,7 +187,7 @@ void pongLoadingContext::BeginLoading() {
     g_pPortraits->LoadForMatch();
     sysIpcSetEvent(m_pHud->m_hPortraitsLoaded);
     static_cast<pongAudioManager*>(g_pAudioManager)->PrepareMatch();
-    if (!s_noLoadingAudio.IsSet()) {
+    if (!PARAM_noloadingaudio.IsSet()) {
         sysIpcSetEvent(m_pHud->m_hUpdateAudio);
     }
 }
@@ -200,7 +199,7 @@ void pongLoadingContext::PrepareLevel() {
         scene->SelectAnimations();
     }
     g_pNetDataMgr->SelectNet();
-    static_cast<fxLightShaftMgr*>(g_pLightShaftMgr)->SetLevel(g_pGameData->m_level);
+    g_pLightShaftMgr->SetLevel(g_pGameData->m_level);
     g_pLightGlowMgr->SetLevel(g_pGameData->m_level);
     g_shadowBones[0][0] = -1;
     g_shadowBones[1][0] = -1;
@@ -221,7 +220,7 @@ void pongLoadingContext::EndLoading() {
         }
         PongNet::Get()->WaitForLoading();
     }
-    SendContextMessage(msgGame::kLoadingStateDone, kEventSendNow, 0, 0);
+    PostGameMessage(msgGame::kLoadingStateDone, kEventSendNow, 0, nullptr);
 
     if (IsRenderThreadRunning()) {
         StopRenderThread();
@@ -241,7 +240,7 @@ void pongLoadingContext::LoadPlayers() {
     for (int i = 0; i < playerCount; ++i) {
         const int variation = g_pGameData->m_players[i].m_variation;
         const int character = g_pGameData->m_players[i].m_character;
-        if (!IsCharacterLoaded(static_cast<PlayerManagerView*>(g_pPlayerMgr), i, character, variation, 0)) {
+        if (!IsCharacterLoaded(g_pPlayerMgr, i, character, variation, 0)) {
             rage_DebugLog("loading Player[%d] from game data: Character[%d], Variation[%d]", i, character, variation);
             GetPlayerManager()->RequestPlayerLoad(i, character, variation, 0, true);
         }
@@ -251,8 +250,8 @@ void pongLoadingContext::LoadPlayers() {
 
 /** pongLoadingContext::LoadLevel @ 0x82308008 | size: 0xC8 */
 void pongLoadingContext::LoadLevel() {
-    static_cast<lvlLevelMgr*>(g_pLevelMgr)->LoadLevel(g_pGameData->m_level);
-    for (const pongPlayer* const player : static_cast<PlayerManagerView*>(g_pPlayerMgr)->m_pPlayers) {
+    g_pLevelMgr->LoadLevel(g_pGameData->m_level);
+    for (const pongPlayer* const player : g_pPlayerMgr->m_pPlayers) {
         if (player != nullptr) {
             const pongCreatureType* const type = player->m_creature->m_type;
             BindTextures(type != nullptr ? type->m_drawable : nullptr);
@@ -288,7 +287,7 @@ void pongTrainingLoadingContext::BeginLoading() {
     g_pPortraits->LoadForMatch();
     sysIpcSetEvent(m_pHud->m_hPortraitsLoaded);
     static_cast<pongAudioManager*>(g_pAudioManager)->PrepareMatch();
-    if (!s_noLoadingAudio.IsSet()) {
+    if (!PARAM_noloadingaudio.IsSet()) {
         sysIpcSetEvent(m_pHud->m_hUpdateAudio);
     }
 }
@@ -297,7 +296,7 @@ void pongTrainingLoadingContext::BeginLoading() {
 void pongTrainingLoadingContext::EndLoading() {
     PrepareLevel();
     m_pHud->PostReady(true);
-    SendContextMessage(msgGame::kLoadingStateDone, kEventSendNow, 0, 0);
+    PostGameMessage(msgGame::kLoadingStateDone, kEventSendNow, 0, nullptr);
     if (IsRenderThreadRunning()) {
         StopRenderThread();
     }
@@ -337,12 +336,12 @@ void pongLoadingState::onEnterState(int previousState) {
     case GAME_STATE_INIT:
     case GAME_STATE_ATTRACT:
     case GAME_STATE_FRONTEND:
-        SendContextMessage(msgGame::kEnterLoadingState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kEnterLoadingState, kEventSendNow, 0, nullptr);
         context->StartScreen();
         GetContextManager()->RequestPush(context);
         break;
     case GAME_STATE_GAME:
-        SendContextMessage(msgGame::kEnterLoadingState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kEnterLoadingState, kEventSendNow, 0, nullptr);
         context->StartScreen();
         GetContextManager()->Push(context);
         break;
@@ -367,7 +366,7 @@ void pongLoadingState::onExitState(int nextState) {
             g_pControllerContext->Hide();
         }
         context->OnScreenLeft();
-        SendContextMessage(msgGame::kExitLoadingState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kExitLoadingState, kEventSendNow, 0, nullptr);
         GetContextManager()->Pop();
         break;
     case GAME_STATE_DIALOG:

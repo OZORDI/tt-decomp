@@ -9,6 +9,7 @@
 
 #include "game/drill/drill_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_save_values.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/pong_states_internal.hpp"
@@ -17,6 +18,9 @@
 #include "game/screen_transition.hpp"
 #include "hud_internal.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "rage/time_manager.hpp"
 
 namespace {
 
@@ -235,13 +239,13 @@ void hudTrainingPopUp::OnEnter() {
         CopyLocalizedText(isBest ? "stxt_t_complete_text_max" : "stxt_t_complete_text", m_completeText,
                           sizeof(m_completeText));
         movie->SetInt("SHOW_UNLOCK", m_isPictureUnlocked);
-        SendContextMessage(msgTraining::kDrillSuccessful, kEventSendNow, 0, 0);
+        PostGameMessage(msgTraining::kDrillSuccessful, kEventSendNow, 0, nullptr);
         break;
     }
     case gmLogicSwingPractice::RESULT_FAILED:
         LoadHelpTip(m_pLogic->m_drill);
         movie->SetInt("STATE_CURRENT", strlen(m_helpTip) != 0 ? m_stateTipFail : m_stateFail);
-        SendContextMessage(msgTraining::kDrillFailed, kEventSendNow, 0, 0);
+        PostGameMessage(msgTraining::kDrillFailed, kEventSendNow, 0, nullptr);
         break;
     default:
         rage_DebugLog("need to handle drill state %d!", m_pLogic->GetDrillResult());

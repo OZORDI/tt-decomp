@@ -9,13 +9,21 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/cutscene/cutscene_manager.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/match/gm_logic.hpp"
 #include "game/match/singles_match.hpp"
 #include "game/match/spectator_match.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
+#include "game/pong_controls.hpp"
 #include "game/pong_motion_blur.hpp"
+#include "game/pong_shell.hpp"
+#include "graphics/draw_frames.h"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/time_manager.hpp"
+#include "xam/input.h"
 #include "hud_live.hpp"
 #include "hud_match_internal.hpp"
 
@@ -23,11 +31,8 @@ using namespace hudMatch;
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
-extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
-extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern int32_t ActiveCamera_GetShot(void* activeCamera);       // @ 0x821E7D90  number of the camera shot
 extern int32_t NextCameraShot(int32_t shot);                    // @ 0x821E7F48
-extern "C" uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);        // @ 0x825670C0
 
 /** The camera button has switched the set of shots, and goes to the next shot now. The name is ours. */
 bool g_hasSwitchedShotSet = false;          // @ 0x8271A838
@@ -337,7 +342,7 @@ bool hudHUD::ShowGamerCard() {
 
 /** hudHUD::ChangeCamera @ 0x822F8460 | size: 0xD0. Each shot is used from both sets. */
 void hudHUD::ChangeCamera() {
-    ActiveCamera* const camera = static_cast<ActiveCamera*>(g_pActiveCamera);
+    ActiveCamera* const camera = g_pActiveCamera;
     const int32_t shot = ActiveCamera_GetShot(camera);
     if (!g_hasSwitchedShotSet && (shot == 0 || shot == 2 || shot == 3)) {
         g_hasSwitchedShotSet = true;

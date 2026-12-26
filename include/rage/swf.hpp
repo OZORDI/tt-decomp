@@ -440,3 +440,7 @@ private:
 };
 
 }  // namespace rage
+
+/** Takes the texts that a movie sends with fscommand. */
+using swfCOMMANDHANDLER = void (*)(const char* command, rage::swfVALUE* arguments);
+extern swfCOMMANDHANDLER g_flashCommandHandler;  // @ 0x826066D4

@@ -13,6 +13,7 @@
 #include "rage/math/random.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rage_allocator.h"
+#include "rage/time_manager.hpp"
 
 namespace {
 
@@ -105,7 +106,7 @@ void fxCrowdPlayer::Update() {
 
     const bool isFading = m_pNext != nullptr && m_delay <= 0.0f;
     if (m_delay > 0.0f) {
-        m_delay -= rage::g_cm_frameTime;
+        m_delay -= g_timeManager.m_frameTime;
     }
 
     Sample(m_pCurrent, m_part, m_phase, m_pFrame);
@@ -148,7 +149,7 @@ void fxCrowdPlayer::AdvancePhase(float& phase, const fxCrowdAnim* pAnim, bool is
     constexpr float kNormalSpeed = 0.75f;
     const float speed = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(g_pReplayMgr) : kNormalSpeed;
     const float duration = pAnim->m_pClips[m_part]->m_duration;
-    const float step = duration > 0.0f ? rage::g_cm_frameTime / duration : 0.0f;
+    const float step = duration > 0.0f ? g_timeManager.m_frameTime / duration : 0.0f;
     phase = std::fmaf(m_speed * step, speed, phase);
     if (phase >= 1.0f) {
         phase = 0.0f;

@@ -8,6 +8,7 @@
 #include "frag_cache_internal.hpp"
 
 #include "game/creature/pong_creature_inst.hpp"
+#include "physics/ph_math.hpp"
 #include "ph_articulated_body.hpp"
 #include "ph_articulated_collider.hpp"
 #include "ph_collider_math.hpp"
@@ -16,6 +17,7 @@
 #include "ph_world.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/data/resource_map.hpp"
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
@@ -24,11 +26,6 @@
 
 #include <string.h>
 
-
-void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
-void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
-void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
-void  FixupResourcePointer(uint32_t* pointer);  // @ 0x82121B00  relocates one pointer
 
 sysParam PARAM_fragcachewarn("fragcachewarn");  // @ 0x825CA1F0  number of warnings that are printed
 int g_fragCacheWarningCount = 0;                // @ 0x826063B4
@@ -42,7 +39,7 @@ const float kPi = 3.14159274f;
 const float kTwoPi = 6.28318548f;
 
 phLevelNew* Level() {
-    return static_cast<phLevelNew*>(g_pPhLevel);
+    return g_pPhLevel;
 }
 
 /** The reverse of fragPackEulers. */
@@ -113,7 +110,7 @@ fragInst::fragInst() {
     m_packedEulers = fragPackEulers(eulers);
 }
 
-/** fragInst::fragInst (SinglesNetworkClient_D3B8_w) @ 0x8211D3B8 | size: 0xB8 */
+/** fragInst::fragInst @ 0x8211D3B8 | size: 0xB8 */
 fragInst::fragInst(const ResourceMap& map) : phInstBreakable(map) {
     m_flags = 0;
     m_pCacheEntry = 0;
@@ -127,7 +124,7 @@ fragInst::fragInst(const ResourceMap& map) : phInstBreakable(map) {
     m_userData = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
 }
 
-/** fragInst::~fragInst (pongCreatureInst_D470_p33) @ 0x8211D470 | size: 0x58 */
+/** fragInst::~fragInst @ 0x8211D470 | size: 0x58 */
 fragInst::~fragInst() {
     fragManager::Call(Manager()->m_onDestruct, m_userData);
 }
@@ -199,7 +196,7 @@ void fragInst::Remove() {
     }
     fragManager::Call(Manager()->m_onRemove, m_userData);
     if (m_levelIndex != kNotInLevel) {
-        static_cast<phSimulator*>(g_phSimulatorPtr)->RemoveInstance(m_levelIndex);
+        g_phSimulatorPtr->RemoveInstance(m_levelIndex);
     }
     if (m_pArchetype != 0) {
         Archetype()->Release(true);
@@ -208,7 +205,7 @@ void fragInst::Remove() {
 
     if (m_pTypeStub != 0) {
         fragList<fragInst>& list = phGuestPtr<fragTypeStub>(m_pTypeStub)->m_instances;
-        if (m_links.m_pPrevious != 0 || m_links.m_pNext != 0 || list.m_pLast == AddressOf(this)) {
+        if (m_links.m_pPrevious != 0 || m_links.m_pNext != 0 || list.m_pLast == phGuestAddress(this)) {
             list.Remove(this);
         }
     }
@@ -230,7 +227,7 @@ void fragInst::Reset() {
         AddToLevel();
     }
     if (m_levelIndex != kNotInLevel && Level()->State(m_levelIndex) == PH_LEVEL_ACTIVE) {
-        static_cast<phSimulator*>(g_phSimulatorPtr)->Deactivate(m_levelIndex);
+        g_phSimulatorPtr->Deactivate(m_levelIndex);
     }
     m_matrix = start;
     if (m_levelIndex != kNotInLevel) {
