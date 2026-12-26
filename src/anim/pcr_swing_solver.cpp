@@ -322,8 +322,12 @@ bool SwingPlan::IsBetterThan(const SwingPlan* other) const {
         return true;
     if (SwingPlan_CanHitBall(self) && !SwingPlan_CanHitBall(rival))
         return true;
-    if (SwingPlan_CanHitBall(self) || SwingPlan_CanHitBall(rival))
+    if (SwingPlan_CanHitBall(self) || SwingPlan_CanHitBall(rival)) {
+        // The original asks both again, although neither answer changes the result.
+        if (SwingPlan_CanHitBall(self) && SwingPlan_CanHitBall(rival))
+            return false;
         return false;
+    }
 
     const bool isAbort = m_flags & kAbort, otherIsAbort = other->m_flags & kAbort;
     if (isAbort != otherIsAbort)
