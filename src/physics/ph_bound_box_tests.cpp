@@ -271,7 +271,7 @@ bool phBoundBox::TestSphere(const phVec4* center, float radius, phSegmentHit* hi
             const float edgeB = Lanes(half)[axisB] * Lanes(kBoxFaceNormals[faceB])[axisB];
             const float awayA = Lanes(local)[axisA] - edgeA;
             const float awayB = Lanes(local)[axisB] - edgeB;
-            const float distanceSq = awayB * awayB + awayA * awayA;
+            const float distanceSq = awayB * awayB + phProduct(awayA, awayA);
             if (distanceSq > radius * radius) {
                 return false;
             }
