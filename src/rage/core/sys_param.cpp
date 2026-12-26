@@ -16,6 +16,7 @@ int rage_stricmp(const char* first, const char* second);    // '=' ends a name, 
 }
 
 sysParam* sysParam::s_first = nullptr;    // @ 0x825EBCF4
+char sysParam::s_noValue[1];              // @ 0x8271A38C
 
 namespace {
 
@@ -24,7 +25,6 @@ int s_argumentCount;                // @ 0x825EBCEC
 const char** s_arguments;           // @ 0x825EBCF0
 bool s_isParsed;                    // @ 0x825EBCA1
 const char* s_argumentBuffer[78];   // @ 0x8271A878
-char s_noValue[1];                  // @ 0x8271A38C  the empty text, for an option without a value
 
 /** Options start with '-' or an en dash. "-5" is a number, not an option. */
 bool IsOption(const char* argument) {
