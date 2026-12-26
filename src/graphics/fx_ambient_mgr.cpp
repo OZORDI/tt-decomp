@@ -32,8 +32,6 @@
 fxAmbientMgr* g_pAmbientMgr = nullptr;  // @ 0x8260668C
 
 
-/** Binds an XML attribute to a field. @ 0x821A8F58 */
-
 int32_t g_ambientVersion = 0;           // @ 0x826064FC  see kFirstVersion
 int32_t g_crowdVersion = 0;             // @ 0x82606504
 bool g_hasPigeon = false;               // @ 0x82606671  set once the English level is loaded

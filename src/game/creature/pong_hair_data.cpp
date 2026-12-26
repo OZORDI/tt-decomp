@@ -20,8 +20,6 @@
 
 #include <cmath>
 
-// Registers a field for the XML reader; type 6 is a float, 9 a vector. @ 0x82177B60
-
 namespace {
 
 constexpr int kFloatField = 6;

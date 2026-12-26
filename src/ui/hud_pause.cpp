@@ -33,8 +33,6 @@
 
 extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 
-/** Changes the use of the buttons of a player during a match. @ 0x821C9C60 */
-
 float g_timeUntilResume = 5.0f;         // @ 0x825D08C8
 
 namespace {

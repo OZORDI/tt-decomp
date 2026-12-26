@@ -57,8 +57,6 @@ sysParam PARAM_dirtyPlayerAssert("dirtyPlayerAssert");  // @ 0x825CAF18
 extern "C" void XMemFreeDefault(void* memory, uint32_t attributes);  // @ 0x82566C20
 namespace rage { void ReleaseSingleton(void* object); } // @ 0x821A9420  rage::xmlNode destructor body
 
-/** Constructs a player over its loaded image. @ 0x82198BA0 */
-
 namespace {
 
 constexpr uint32_t kForever = 0xFFFFFFFF;

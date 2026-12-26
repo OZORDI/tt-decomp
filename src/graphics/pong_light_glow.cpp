@@ -29,8 +29,6 @@ pongLightGlowMgr* g_pLightGlowMgr = nullptr;  // @ 0x82606688
 using rage::Matrix34;
 using rage::cmVec4;
 
-/** Binds an XML attribute to a field. @ 0x821A8F58 */
-
 TT_ASSERT_SIZE(pongLightGlowSquare, 0x40);
 TT_ASSERT_SIZE(pongLightGlowCapsule, 0x50);
 TT_ASSERT_OFFSET(pongLightGlowMgr, m_pCapsules, 0xA0);
