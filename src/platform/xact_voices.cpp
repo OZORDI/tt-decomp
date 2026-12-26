@@ -166,6 +166,7 @@ Voice* DeleteVoiceObject(Voice* voice, uint32_t flags) {
 
 // ── SubmixVoice ─────────────────────────────────────────────────────────────
 
+/** Never called with the game's own files: pong.xgs has no preset for a reverb, so none is made. */
 Result SetReverbParameters(SubmixVoice*, const uint32_t* /*parameters*/) {
     HOST_NOT_IMPLEMENTED("the reverb of the sounds");
     return kOk;
