@@ -61,6 +61,8 @@ template <> void rage::xmlNodeStruct::xmlNodeStructArray<int>::Save(char* text, 
 template <> bool rage::xmlNodeStruct::xmlNodeStructArray<char>::Load(void* field, const char* text) const;
 template <> void rage::xmlNodeStruct::xmlNodeStructArray<char>::Save(char* text, const void* field) const;
 
+extern const rage::xmlNodeStruct::xmlNodeStructArray<char> g_charArrayFieldType; // @ 0x8271ACC8
+
 // The text of a list of numbers: words separated by spaces, the first one the
 // number of elements.
 void xmlReadWord(char* word, const char** text);    // @ 0x821A8718
