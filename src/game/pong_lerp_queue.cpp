@@ -222,6 +222,13 @@ bool replayCrowd_FindNeighborIndices(replayCrowdRing* ring, float time, int32_t*
     return FindNeighbors(*ring, time, outFirst, outSecond, outT);
 }
 
+#if !TT_PLATFORM_XBOX360
+bool replayJudgeRing_FindNeighborIndices(replayJudgeRing* ring, float time, int32_t* outFirst, int32_t* outSecond,
+                                         float* outT) {
+    return FindNeighbors(*ring, time, outFirst, outSecond, outT);
+}
+#endif
+
 /** pongLerpQueue::pongLerpQueue @ 0x821D7668 | size: 0xE8 */
 pongLerpQueue::pongLerpQueue() {
     for (gdBallPredictSample& entry : m_ring.m_entries)
