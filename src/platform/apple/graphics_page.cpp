@@ -1,12 +1,12 @@
 /**
- * graphics_page.cpp — Graphics Settings and Visual Settings in the options, and the line Exit Game in the main menu
+ * graphics_page.cpp — Graphics Settings and Visual Settings in the options, and the line Quit Game in the main menu
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. The movie of the menu (pongui) stays as it is. Its pages are lists in variables: the
  * options get two more lines that lead to the page of the audio options, and while one of them is chosen, the page gets
  * another title and another list. A line of a list is [text, state, number of the value, value 0, value 1, ...]. The
  * movie does the rest: it draws the page and changes the numbers. The state of a line is the page it leads to. That of
- * Exit Game is no page of the movie; when the movie wants to go there, the program ends.
+ * Quit Game is no page of the movie; when the movie wants to go there, the program ends.
  */
 #include "platform/platform.h"
 
@@ -175,18 +175,18 @@ swfVALUE AddLine(const swfVALUE& list, const char* pText, const swfVALUE& state)
 }
 
 #if TT_PLATFORM_MACOS
-const Text kExit = {"EXIT GAME", "SALIR DEL JUEGO", "QUITTER LE JEU", "SPIEL BEENDEN", "ESCI DAL GIOCO"};
+const Text kExit = {"QUIT GAME", "SALIR DEL JUEGO", "QUITTER LE JEU", "SPIEL BEENDEN", "ESCI DAL GIOCO"};
 constexpr int kExitState = 2000;    // the pages of the movie end at 1000
 
 /** Not on iOS, where a program does not end itself. */
 void UpdateExit(swfCONTEXT& movie, int language) {
     const swfVALUE lines = GetVariable(movie, "LIST_MAIN");
     // The stand-in menu (tools/host/make_placeholder_files.py) has no LIST_CURRENT.
-    if (movie.FindVariable("FE_EXIT_GAME") == nullptr && GetLength(lines) != 0 &&
+    if (movie.FindVariable("FE_QUIT_GAME") == nullptr && GetLength(lines) != 0 &&
         GetVariable(movie, "LIST_CURRENT").ToObject() != nullptr) {
         movie.Bind(true);
         const swfVALUE allLines = AddLine(lines, kExit[language], swfVALUE(kExitState));
-        if (swfVALUE* const pVariable = movie.FindOrAddVariable("FE_EXIT_GAME")) {
+        if (swfVALUE* const pVariable = movie.FindOrAddVariable("FE_QUIT_GAME")) {
             *pVariable = swfVALUE(kExitState);
         }
         *movie.FindVariable("LIST_MAIN") = allLines;

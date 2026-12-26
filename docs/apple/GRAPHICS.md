@@ -19,7 +19,7 @@ The brightness is in the options of the game, not on this page. The game turns i
 
 `TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are resolution, aspect, vsync, aa, upscaling, framegen, motionblur, dof, bloom and pcss; the numbers count from 0 in the order of the table. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
 
-The same file adds the line "Exit Game" to the main menu on macOS. iOS has none, because a program does not end itself there.
+The same file adds the line "Quit Game" to the main menu on macOS. iOS has none, because a program does not end itself there.
 
 ## Files
 
