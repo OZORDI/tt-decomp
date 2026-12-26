@@ -103,6 +103,9 @@ void DrawReflections(D3DResource* pFloor, D3DResource* pTable, const Mirror& tab
 void BeginScene(const Camera& camera);
 /** pAir: null without lamps and fog. */
 void EndScene(D3DResource* pCourt, const Air* pAir);
+/** See hostScene_BeginFinished. */
+void BeginFinished(D3DResource* pCourt);
+void EndFinished(D3DResource* pCourt, D3DResource* pDepth);
 void BeginTrail(D3DResource* pPicture);
 void EndTrail();
 void BeginMenuBlur(D3DResource* pPicture, D3DResource* pBlurred);

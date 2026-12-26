@@ -54,12 +54,21 @@ inline float GetInterleavedGradientNoise(float2 pixel) {
     return fract(52.9829189f * fract(dot(pixel, float2(0.06711056f, 0.00583715f))));
 }
 
+inline float2 GetTurned(float2 direction, float2 turn) {
+    return float2(direction.x * turn.x - direction.y * turn.y, direction.x * turn.y + direction.y * turn.x);
+}
+
 // Vogel spiral: radius sqrt((i + 0.5) / n), angle advancing by the golden
 // angle. The direction is advanced by a fixed rotation instead of per-tap trig.
+// It is taken in three rounds of every third point, each of which covers the whole
+// disk: where the first round finds only light or only shadow, the others are left out.
+constant uint kRounds = 3;
+constant float2 kGoldenTurn = float2(-0.73736888f, 0.67549029f);
+constant float2 kRoundTurn = float2(0.60843903f, 0.79360062f);    // three times the golden angle
+
 inline float2 GetNextVogelPoint(thread float2& direction, uint i, uint n) {
-    const float2 golden = float2(-0.73736888f, 0.67549029f);
     const float2 point = sqrt((float(i) + 0.5f) / float(n)) * direction;
-    direction = float2(direction.x * golden.x - direction.y * golden.y, direction.x * golden.y + direction.y * golden.x);
+    direction = GetTurned(direction, kRoundTurn);
     return point;
 }
 
@@ -95,7 +104,7 @@ inline float GetSoftShadowTap(texture2d<float> map, float2 position, thread cons
 inline float GetSoftShadow(texture2d<float> map, SoftShadowPlace place, float bias, SoftShadowLamp light,
                            const device SoftShadowConstants& constants, float2 pixel) {
     constexpr sampler point_sampler(coord::normalized, filter::nearest, address::clamp_to_edge);
-    constexpr uint kSearch = 32, kFilter = 48;
+    constexpr uint kSearch = 18, kFilter = 24;
     if (light.m_depthOffset <= 0.0f) {
         return 0.0f;
     }
@@ -122,18 +131,26 @@ inline float GetSoftShadow(texture2d<float> map, SoftShadowPlace place, float bi
     // the lamp's cone from the receiver; outside the cone it cannot hide any part of the lamp.
     float gap_sum = 0.0f;
     float blockers = 0.0f;
-    float2 direction = rotation;
-    for (uint i = 0; i < kSearch; ++i) {
-        // Tap 0 is the receiver itself, then a 31-point disk.
-        const float2 o = i == 0 ? float2(0.0f) : GetNextVogelPoint(direction, i - 1, kSearch - 1) * radius_cap;
-        const float2 base = floor(f.m_texel + o * texelsPerMetre);
-        const float4 plane = GetPlaneDepths(base, f);
-        const float4 stored = map.gather(point_sampler, (base + 1.0f) * f.m_inverseSize);
-        const float4 blocker = light.m_depthOffset / max(light.m_depthScale - stored, 1.0e-6f);
-        const float4 radius = constants.m_lampRadius * max(distance - blocker, 0.0f) / max(blocker, 0.01f);
-        const float4 hit = select(float4(0.0f), float4(1.0f), (stored <= plane) & (length(o) <= radius + slack));
-        gap_sum += dot(radius, hit);
-        blockers += dot(hit, float4(1.0f));
+    float2 start = rotation;
+    for (uint round = 0; round < kRounds; ++round) {
+        bool hasNearer = false;
+        float2 direction = start;
+        start = GetTurned(start, kGoldenTurn);
+        for (uint i = round; i < kSearch; i += kRounds) {
+            const float2 o = GetNextVogelPoint(direction, i, kSearch) * radius_cap;
+            const float2 base = floor(f.m_texel + o * texelsPerMetre);
+            const float4 plane = GetPlaneDepths(base, f);
+            const float4 stored = map.gather(point_sampler, (base + 1.0f) * f.m_inverseSize);
+            const float4 blocker = light.m_depthOffset / max(light.m_depthScale - stored, 1.0e-6f);
+            const float4 radius = constants.m_lampRadius * max(distance - blocker, 0.0f) / max(blocker, 0.01f);
+            const float4 hit = select(float4(0.0f), float4(1.0f), (stored <= plane) & (length(o) <= radius + slack));
+            gap_sum += dot(radius, hit);
+            blockers += dot(hit, float4(1.0f));
+            hasNearer = hasNearer || any(stored <= plane);
+        }
+        if (round == 0 && !hasNearer && contact == 0.0f) {
+            return 0.0f;
+        }
     }
     // A sampled miss is not proof of full light, so keep the contact filter.
     if (blockers == 0.0f) {
@@ -148,13 +165,22 @@ inline float GetSoftShadow(texture2d<float> map, SoftShadowPlace place, float bi
     }
     // Uniform disk weights approximate a lamp that is equally bright all over. Phase distinct from the search: the
     // rotation turned by 45 degrees.
-    direction = float2(rotation.x - rotation.y, rotation.x + rotation.y) * 0.70710678f;
+    start = float2(rotation.x - rotation.y, rotation.x + rotation.y) * 0.70710678f;
     float shadow = 0.0f;
-    for (uint i = 0; i < kFilter; ++i) {
-        const float2 o = GetNextVogelPoint(direction, i, kFilter) * radius_metres;
-        shadow += GetSoftShadowTap(map, f.m_texel + o * texelsPerMetre, f);
+    uint count = 0;
+    for (uint round = 0; round < kRounds; ++round) {
+        float2 direction = start;
+        start = GetTurned(start, kGoldenTurn);
+        for (uint i = round; i < kFilter; i += kRounds) {
+            const float2 o = GetNextVogelPoint(direction, i, kFilter) * radius_metres;
+            shadow += GetSoftShadowTap(map, f.m_texel + o * texelsPerMetre, f);
+        }
+        count += kFilter / kRounds;
+        if (shadow <= 0.0f || shadow >= float(count)) {
+            break;
+        }
     }
-    return mix(contact, shadow / float(kFilter), t);
+    return mix(contact, shadow / float(count), t);
 }
 
 // The game compares 8 taps of a map with the depth of the surface and takes the mean. With soft shadows each tap is this
@@ -204,7 +230,7 @@ inline float3 GetCasterColor(float3 color, float4 position, float2 size, const d
 inline float3 GetPlaneShadows(texture2d<float> map, float2 pixel, const device SoftShadowConstants& constants) {
     constexpr sampler point_sampler(coord::normalized, filter::nearest, address::clamp_to_edge);
     constexpr sampler linear_sampler(coord::normalized, filter::linear, address::clamp_to_edge);
-    constexpr uint kSearch = 32, kFilter = 48;
+    constexpr uint kSearch = 18, kFilter = 24;
     const float2 size = float2(map.get_width(), map.get_height());
     const float3x3 toScreen = constants.m_plane.m_toScreen;
     const float2 center = pixel / size;
@@ -222,15 +248,24 @@ inline float3 GetPlaneShadows(texture2d<float> map, float2 pixel, const device S
     const float2 rotation = float2(cos(angle), sin(angle));
     float3 radius_sum = 0.0f;
     float3 blockers = 0.0f;
-    float2 direction = rotation;
-    for (uint i = 0; i < kSearch; ++i) {
-        const float2 o = i == 0 ? float2(0.0f) : GetNextVogelPoint(direction, i - 1, kSearch - 1) * constants.m_largestRadius;
-        const float3 stored = map.sample(point_sampler, GetScreenPlace(place + o, toScreen), level(0)).xyz;
-        const float3 height = (2.0f - stored) * kHighestCaster;
-        const float3 radius = constants.m_lampRadius * height / max(lampHeights - height, 0.1f);
-        const float3 hit = select(float3(0.0f), float3(1.0f), (stored > 1.0f) & (length(o) <= radius + slack));
-        radius_sum += radius * hit;
-        blockers += hit;
+    float2 start = rotation;
+    for (uint round = 0; round < kRounds; ++round) {
+        float3 casters = 0.0f;
+        float2 direction = start;
+        start = GetTurned(start, kGoldenTurn);
+        for (uint i = round; i < kSearch; i += kRounds) {
+            const float2 o = GetNextVogelPoint(direction, i, kSearch) * constants.m_largestRadius;
+            const float3 stored = map.sample(point_sampler, GetScreenPlace(place + o, toScreen), level(0)).xyz;
+            const float3 height = (2.0f - stored) * kHighestCaster;
+            const float3 radius = constants.m_lampRadius * height / max(lampHeights - height, 0.1f);
+            const float3 hit = select(float3(0.0f), float3(1.0f), (stored > 1.0f) & (length(o) <= radius + slack));
+            radius_sum += radius * hit;
+            blockers += hit;
+            casters = max(casters, stored);
+        }
+        if (round == 0 && all(max(casters, contact) <= 0.0f)) {
+            return contact;
+        }
     }
     float3 result = contact;
     for (uint lamp = 0; lamp < 3; ++lamp) {
@@ -242,13 +277,22 @@ inline float3 GetPlaneShadows(texture2d<float> map, float2 pixel, const device S
         if (t <= 0.0f) {
             continue;
         }
-        direction = float2(rotation.x - rotation.y, rotation.x + rotation.y) * 0.70710678f;
+        start = float2(rotation.x - rotation.y, rotation.x + rotation.y) * 0.70710678f;
         float shadow = 0.0f;
-        for (uint i = 0; i < kFilter; ++i) {
-            const float2 o = GetNextVogelPoint(direction, i, kFilter) * radius;
-            shadow += min(map.sample(linear_sampler, GetScreenPlace(place + o, toScreen), level(0))[lamp], 1.0f);
+        uint count = 0;
+        for (uint round = 0; round < kRounds; ++round) {
+            float2 direction = start;
+            start = GetTurned(start, kGoldenTurn);
+            for (uint i = round; i < kFilter; i += kRounds) {
+                const float2 o = GetNextVogelPoint(direction, i, kFilter) * radius;
+                shadow += min(map.sample(linear_sampler, GetScreenPlace(place + o, toScreen), level(0))[lamp], 1.0f);
+            }
+            count += kFilter / kRounds;
+            if (shadow <= 0.0f || shadow >= float(count)) {
+                break;
+            }
         }
-        result[lamp] = mix(contact[lamp], shadow / float(kFilter), t);
+        result[lamp] = mix(contact[lamp], shadow / float(count), t);
     }
     return result;
 }

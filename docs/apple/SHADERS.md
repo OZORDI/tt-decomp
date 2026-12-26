@@ -60,6 +60,6 @@ Every library holds an empty function with the version in its name. The program 
 - Vertex streams are the buffers from 16 on. Buffer 30 gives 0, 0, 0, 1 for inputs that a vertex format does not have, as on the console.
 - Function constant 0 holds the alpha test.
 
-The renderer's own shaders (copies between targets, clears, the picture in the window) are in `src/platform/apple/host_shaders.metal`, those of the effects in `scene_shaders.metal` and `liberty_effects.metal`. The build compiles them and puts them into the program.
+The renderer's own shaders (copies between targets, clears, the picture in the window) are in `src/platform/apple/host_shaders.metal`, those of the effects in `scene_shaders.metal`, `interpolate_shaders.metal`, `smaa_shaders.metal` and `liberty_effects.metal`. The build compiles them and puts them into the program.
 
 Apple's page on libraries made ahead of time: https://developer.apple.com/documentation/metal/shader-library-and-archive-creation

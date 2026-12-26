@@ -943,7 +943,8 @@ if(APPLE)
         ${CMAKE_SOURCE_DIR}/src/platform/apple/host_shaders.metal
         ${CMAKE_SOURCE_DIR}/src/platform/apple/interpolate_shaders.metal
         ${CMAKE_SOURCE_DIR}/src/platform/apple/liberty_effects.metal
-        ${CMAKE_SOURCE_DIR}/src/platform/apple/scene_shaders.metal)
+        ${CMAKE_SOURCE_DIR}/src/platform/apple/scene_shaders.metal
+        ${CMAKE_SOURCE_DIR}/src/platform/apple/smaa_shaders.metal)
     add_custom_command(OUTPUT ${TT_HOST_SHADERS}.inc
         COMMAND xcrun -sdk ${TT_METAL_SDK} metal -target ${TT_METAL_TARGET}
                 -o ${TT_HOST_SHADERS}.metallib ${TT_HOST_SHADER_SOURCES}
@@ -996,7 +997,12 @@ endif()
 if(NOT MSVC)
     set(TT_GAME_CODE ${SOURCES} ${LIBRARY_SOURCES})
     list(FILTER TT_GAME_CODE INCLUDE REGEX "^src/(game|physics|rage/math|anim)/")
-    set_property(SOURCE ${TT_GAME_CODE} APPEND PROPERTY COMPILE_OPTIONS "$<$<CONFIG:Release>:-O2>")
+    if(CMAKE_GENERATOR STREQUAL "Xcode")
+        # It has no options for one file and one configuration, so a debug build gets it as well.
+        set_property(SOURCE ${TT_GAME_CODE} APPEND PROPERTY COMPILE_OPTIONS "-O2")
+    else()
+        set_property(SOURCE ${TT_GAME_CODE} APPEND PROPERTY COMPILE_OPTIONS "$<$<CONFIG:Release>:-O2>")
+    endif()
 endif()
 
 # Create executable

@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. The file has a line "name=value" for each setting. For checks, the variable TT_GRAPHICS
- * sets some of them for one run: "aa=1,dof=2". They are not saved then.
+ * sets some of them for one run: "vsync=1,dof=2". They are not saved then.
  */
 #include "platform/platform.h"
 
@@ -35,7 +35,7 @@ constexpr Description kDescriptions[kSettingCount] = {
     {"resolution", kResolutionCount, kResolutionAuto},
     {"aspect", kAspectCount, kAspectAuto},
     {"vsync", 2, 1},
-    {"aa", kAntiAliasingCount, kAntiAliasingMetalFx},
+    {"antialiasing", kAntiAliasingCount, kAntiAliasingMetalFx},
     {"upscaling", kUpscalingCount, kUpscalingNative},
     {"framegen", 2, 0},
     {"pcss", kShadowsCount, kShadowsSoftMedium},
@@ -63,6 +63,12 @@ std::string GetPath() {
 
 /** "name=value" */
 void Read(const char* pText) {
+    // The name from the time before FXAA and SMAA, with the numbers of that time.
+    constexpr int kOldAntiAliasing[] = {kAntiAliasingOff, kAntiAliasingTemporal, kAntiAliasingMetalFx};
+    if (std::strncmp(pText, "aa=", 3) == 0 && pText[3] >= '0' && pText[3] <= '2') {
+        s_values[kAntiAliasing] = kOldAntiAliasing[pText[3] - '0'];
+        return;
+    }
     for (int i = 0; i < kSettingCount; ++i) {
         const size_t length = std::strlen(kDescriptions[i].m_pName);
         if (std::strncmp(pText, kDescriptions[i].m_pName, length) == 0 && pText[length] == '=') {

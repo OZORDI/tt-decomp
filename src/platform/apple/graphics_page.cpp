@@ -82,6 +82,8 @@ const Text k16To9 = {"16:9", "16:9", "16:9", "16:9", "16:9"};
 const Text k16To10 = {"16:10", "16:10", "16:10", "16:10", "16:10"};
 const Text k21To9 = {"21:9", "21:9", "21:9", "21:9", "21:9"};
 const Text k4To3 = {"4:3", "4:3", "4:3", "4:3", "4:3"};
+const Text kFxaa = {"FXAA", "FXAA", "FXAA", "FXAA", "FXAA"};
+const Text kSmaa = {"SMAA 1X", "SMAA 1X", "SMAA 1X", "SMAA 1X", "SMAA 1X"};
 const Text kTemporal = {"TAA", "TAA", "TAA", "TAA", "TAA"};
 const Text kMetalFx = {"METALFX", "METALFX", "METALFX", "METALFX", "METALFX"};
 const Text kNative = {"NATIVE", "NATIVA", "NATIVE", "NATIV", "NATIVA"};
@@ -106,7 +108,7 @@ const std::vector<const Text*> kValues[graphics::kSettingCount] = {
     {&kAuto, &k720, &k900, &k1080, &k1440, &k2160},
     {&kAuto, &k16To9, &k16To10, &k21To9, &k4To3},
     {&kOff, &kOn},
-    {&kOff, &kTemporal, &kMetalFx},
+    {&kOff, &kFxaa, &kSmaa, &kTemporal, &kMetalFx},
     {&kNative, &kQuality, &kBalanced, &kPerformance},
     {&kOff, &kOn},
     {&kOriginal, &kSoftLow, &kSoftMedium, &kSoftHigh},

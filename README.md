@@ -154,4 +154,4 @@ Related: [re3](https://github.com/GTAmodding/re3), [reVC](https://github.com/GTA
 
 This project is for educational and preservation purposes. You must own a legal copy of Rockstar Presents Table Tennis to use this software. No game assets are included in this repository.
 
-The code is under CC0, except `src/platform/apple/liberty_effects.metal` and `tools/assets/liberty_shadows.metal`, which come from LibertyRecomp and are under the [GPL version 3](LICENSES/GPL-3.0.txt). A program that contains them can only be passed on under the terms of the GPL.
+The code is under CC0, except `src/platform/apple/liberty_effects.metal` and `tools/assets/liberty_shadows.metal`, which come from LibertyRecomp and are under the [GPL version 3](LICENSES/GPL-3.0.txt). `src/platform/apple/smaa_shaders.metal` and `smaa_tables.hpp` come from SMAA and have its terms at their beginning. A program that contains the files from LibertyRecomp can only be passed on under the terms of the GPL.

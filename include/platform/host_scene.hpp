@@ -77,6 +77,13 @@ bool  hostScene_ReplacesGrading(bool callsDrawLens);
 /** All that the host has taken over. */
 void  hostScene_DrawLens(grcRenderTarget* pCourt, grcRenderTarget* pDepth, bool hasBloom);
 
+/** After hostScene_DrawLens, if the game has no bloom of its own to add: whether its depth of field would not change a pixel. */
+bool  hostScene_ReplacesFinish();
+/** Then one drawing call between these two copies the finished court to all of the screen. */
+void  hostScene_BeginFinished(grcRenderTarget* pCourt);
+/** Nobody reads the depth of the court in this picture any more. */
+void  hostScene_EndFinished(grcRenderTarget* pCourt, grcRenderTarget* pDepth);
+
 /** Whether to leave out what a picture over the whole screen hides. */
 inline bool hostScene_SkipsHidden() { return true; }
 
@@ -109,6 +116,9 @@ inline float hostScene_TakeDepthOfField(float, float, float largest) { return la
 inline bool hostScene_ReplacesBloom() { return false; }
 inline bool hostScene_ReplacesGrading(bool) { return false; }
 inline void hostScene_DrawLens(grcRenderTarget*, grcRenderTarget*, bool) {}
+inline bool hostScene_ReplacesFinish() { return false; }
+inline void hostScene_BeginFinished(grcRenderTarget*) {}
+inline void hostScene_EndFinished(grcRenderTarget*, grcRenderTarget*) {}
 inline bool hostScene_SkipsHidden() { return false; }
 inline void hostScene_BeginTrail(grcRenderTarget*) {}
 inline void hostScene_EndTrail() {}

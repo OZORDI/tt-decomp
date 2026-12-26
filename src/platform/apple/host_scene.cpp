@@ -289,4 +289,16 @@ void hostScene_DrawLens(grcRenderTarget* pCourt, grcRenderTarget* pDepth, bool h
                              hasBloom && IsSetTo(graphics::kBloom, graphics::kEffectModern), grading);
 }
 
+bool hostScene_ReplacesFinish() {
+    return !IsSetTo(graphics::kDepthOfField, graphics::kEffectOriginal);
+}
+
+void hostScene_BeginFinished(grcRenderTarget* pCourt) {
+    metal::effects::BeginFinished(pCourt->GetTexturePtr());
+}
+
+void hostScene_EndFinished(grcRenderTarget* pCourt, grcRenderTarget* pDepth) {
+    metal::effects::EndFinished(pCourt->GetTexturePtr(), pDepth->GetTexturePtr());
+}
+
 #endif  // TT_PLATFORM_APPLE

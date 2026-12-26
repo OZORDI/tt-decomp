@@ -664,6 +664,15 @@ void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget
     if (hostScene_ReplacesBloom()) {
         hasBloom = false;
     }
+    if (hostScene_ReplacesFinish() && !hasBloom && !g_bDrawsOnTexture && pTarget->GetHeight() == pSource->GetHeight()) {
+        hostScene_BeginFinished(pSource);
+        grcState_Reset();
+        grcSetState(grcsDepthWrite, 1);
+        grcSetState(grcsDepthTest, 0);
+        DrawTexture(nullptr, pSource, m_copyRT);
+        hostScene_EndFinished(pSource, m_pCourtDepth);
+        return;
+    }
     if (hasBloom) {
         grcRenderTarget* const pBloom = m_pQuarter;
         SetVar(m_renderMapLinearVar, pSource);

@@ -71,7 +71,7 @@ struct SceneShaft {
 
 /** The light around a lamp, or around a tube from a to b. */
 struct SceneGlow {
-    simd_float4 m_a, m_b;            // w of a: how far it reaches
+    simd_float4 m_a, m_b;            // w of a: how far it reaches; w of b: square of the radius of the ball around all of it
     simd_float4 m_color;
 };
 
@@ -177,6 +177,13 @@ struct LibertyTemporal {
     float       m_historyWeight;
     float       m_near, m_far;
     unsigned int m_isReset;
+};
+
+/** For FXAA and SMAA. */
+struct SceneEdges {
+    simd_float2 m_pixel;             // 1 / size of the picture
+    simd_float2 m_extent;
+    float       m_depthScale, m_depthOffset;
 };
 
 struct LibertyDepthOfField {

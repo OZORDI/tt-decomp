@@ -108,6 +108,8 @@ struct Target {
     float          m_clearColor[4];
     float          m_clearDepth;
     uint32_t       m_clearStencil;
+    id<MTLTexture> m_lateDepth;          // its contents are those of this scene, but nobody has needed them yet
+    std::unique_ptr<Texture> m_pPlain;   // m_texture for the shaders of the game, see Exchange
 };
 /** Place, format, width, height, and the width and height of the texture */
 typedef std::tuple<uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t> TargetKey;
@@ -152,6 +154,17 @@ struct TileClear {
     uint32_t    m_stencil;
 };
 
+/**
+ * A copy of a whole target that is not made yet. Many are overwritten before anybody reads them, because the effects of the
+ * host stand in for those of the game. It is made when the texture is read or before the source changes.
+ */
+struct LateCopy {
+    Texture*       m_pTexture;
+    id<MTLTexture> m_source;
+    HostCopy       m_copy;
+    bool           m_isDepth;
+};
+
 /** The vertices of a cloth in the last pictures. When a buffer is written again, the graphics chip has done with it. */
 struct KeptCloth {
     static constexpr uint32_t kCount = 4;
@@ -191,6 +204,8 @@ struct State {
     std::atomic<bool>            m_hasScene{false};    // the last picture; see effects::IsKept
     Scene                        m_scene;
     std::vector<TileClear>       m_tileClears;
+    std::vector<LateCopy>        m_lateCopies;
+    bool                         m_coversNextPass = false;    // see CoverNextPass
     id<MTLTexture>               m_gammaRamp;            // one row, for Show
     bool                         m_hasVelocityPass = false;
     bool                         m_isHairBehind = false;
@@ -284,8 +299,20 @@ id<MTLCommandBuffer> GetCommands() {
     return s_state.m_commands;
 }
 
-void EndEncoder() {
+void EndEncoder(bool needsDepth) {
     if (s_state.m_encoder != nil) {
+        if (Target* const pDepth = s_state.m_attachments.m_pDepthStencil) {
+            // What was never put into the pass, see NeedDepth, does not come out of it either.
+            const bool isStored = needsDepth && pDepth->m_lateDepth == nil;
+            const MTLStoreAction store = isStored ? MTLStoreActionStore : MTLStoreActionDontCare;
+            [s_state.m_encoder setDepthStoreAction:store];
+            if (HasStencil(pDepth->m_texture.pixelFormat)) {
+                [s_state.m_encoder setStencilStoreAction:store];
+            }
+            if (!isStored && pDepth->m_lateDepth == nil) {
+                pDepth->m_hasPendingClear = true;    // nothing is left, but no pass may load that
+            }
+        }
         [s_state.m_encoder endEncoding];
         s_state.m_encoder = nil;
     }
@@ -470,11 +497,92 @@ Target* GetTarget(D3DResource* pSurface, bool isDepthStencil) {
     return &target;
 }
 
+void NeedDepth(id<MTLRenderCommandEncoder> encoder);
+
+/** Makes the late copies for which this is true. */
+template <typename Condition>
+void FinishCopies(Condition isWanted) {
+    for (size_t i = s_state.m_lateCopies.size(); i-- > 0;) {
+        if (i < s_state.m_lateCopies.size() && isWanted(s_state.m_lateCopies[i])) {
+            FinishCopy(*s_state.m_lateCopies[i].m_pTexture);
+        }
+    }
+}
+
+/** Before the source changes. */
+void FinishCopiesFrom(id<MTLTexture> source) {
+    FinishCopies([source](const LateCopy& copy) { return copy.m_source == source; });
+}
+
+/** Shadows and mirrored scenes are always read, and that must not interrupt the next pass. */
+void FinishSmallCopies() {
+    FinishCopies([](const LateCopy& copy) {
+        return copy.m_pTexture->m_width != kScreenWidth || copy.m_pTexture->m_height != kScreenHeight;
+    });
+}
+
+/**
+ * Instead of a copy: the texture gets the pixels of the target and the target those of the texture. Only if a clear of the
+ * target is waiting, so nobody misses its pixels.
+ */
+bool Exchange(Texture& texture, const LateCopy& copy) {
+    const auto found = std::find_if(s_state.m_targets.begin(), s_state.m_targets.end(),
+                                    [&copy](const auto& entry) { return entry.second.m_texture == copy.m_source; });
+    if (found == s_state.m_targets.end() || copy.m_isDepth) {
+        return false;
+    }
+    Target& target = found->second;
+    id<MTLTexture> const storage = texture.m_storage;
+    if (!target.m_hasPendingClear || storage.pixelFormat != copy.m_source.pixelFormat || storage.width != copy.m_source.width ||
+        storage.height != copy.m_source.height || storage.usage != copy.m_source.usage) {
+        return false;
+    }
+    const bool isPlain = target.m_pPlain != nullptr && target.m_pPlain->m_storage == target.m_texture &&
+                         target.m_pPlain->m_targetChannels[0] == 0 && target.m_pPlain->m_targetChannels[2] == 2;
+    if (!isPlain) {
+        if (target.m_pPlain != nullptr) {
+            RetireTexture(std::move(target.m_pPlain));
+        }
+        target.m_pPlain = MakePlain(target.m_texture, texture);
+    }
+    std::swap(texture.m_storage, target.m_pPlain->m_storage);
+    std::swap(texture.m_view, target.m_pPlain->m_view);
+    std::swap(texture.m_index, target.m_pPlain->m_index);
+    std::swap(texture.m_targetChannels, target.m_pPlain->m_targetChannels);
+    texture.m_usedByEncoder = target.m_pPlain->m_usedByEncoder = 0;
+    EndEncoder();
+    target.m_texture = target.m_pPlain->m_storage;
+    return true;
+}
+
+/** Makes the late copies that a drawing call reads. */
+void FinishCopiesFor(const hostDrawState& state) {
+    if (s_state.m_lateCopies.empty()) {
+        return;
+    }
+    for (uint32_t slot = 0; slot < kSamplerSlots; ++slot) {
+        if (D3DResource* const pResource = state.m_ppTextures[slot]) {
+            if (Texture* const pTexture = GetTexture(pResource); pTexture != nullptr && pTexture->m_pReplacement == nullptr) {
+                FinishCopy(*pTexture);
+            }
+        }
+    }
+}
+
 /** Begins a pass with these targets if there is none. */
 id<MTLRenderCommandEncoder> GetEncoder(const Attachments& attachments) {
+    for (const Target* const pTarget : attachments.m_pColors) {
+        if (pTarget != nullptr) {
+            FinishCopiesFrom(pTarget->m_texture);
+        }
+    }
+    if (attachments.m_pDepthStencil != nullptr) {
+        FinishCopiesFrom(attachments.m_pDepthStencil->m_texture);
+    }
     if (s_state.m_encoder != nil && s_state.m_attachments == attachments) {
         return s_state.m_encoder;
     }
+    FinishSmallCopies();
     EndEncoder();
     MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
     s_state.m_formats = {};
@@ -500,7 +608,8 @@ id<MTLRenderCommandEncoder> GetEncoder(const Attachments& attachments) {
         s_state.m_formats.m_colors[i] = pTarget->m_texture.pixelFormat;
         MTLRenderPassColorAttachmentDescriptor* const color = pass.colorAttachments[i];
         color.texture = pTarget->m_texture;
-        color.loadAction = pTarget->m_hasPendingClear ? MTLLoadActionClear : MTLLoadActionLoad;
+        color.loadAction = pTarget->m_hasPendingClear ? MTLLoadActionClear
+                           : i == 0 && s_state.m_coversNextPass ? MTLLoadActionDontCare : MTLLoadActionLoad;
         color.storeAction = MTLStoreActionStore;
         color.clearColor = MTLClearColorMake(pTarget->m_clearColor[0], pTarget->m_clearColor[1],
                                              pTarget->m_clearColor[2], pTarget->m_clearColor[3]);
@@ -509,15 +618,16 @@ id<MTLRenderCommandEncoder> GetEncoder(const Attachments& attachments) {
     if (Target* const pTarget = attachments.m_pDepthStencil) {
         add(*pTarget);
         s_state.m_formats.m_depthStencil = pTarget->m_texture.pixelFormat;
-        const MTLLoadAction load = pTarget->m_hasPendingClear ? MTLLoadActionClear : MTLLoadActionLoad;
+        const MTLLoadAction load =
+            pTarget->m_hasPendingClear || pTarget->m_lateDepth != nil ? MTLLoadActionClear : MTLLoadActionLoad;
         pass.depthAttachment.texture = pTarget->m_texture;
         pass.depthAttachment.loadAction = load;
-        pass.depthAttachment.storeAction = MTLStoreActionStore;
+        pass.depthAttachment.storeAction = MTLStoreActionUnknown;    // EndEncoder knows more
         pass.depthAttachment.clearDepth = pTarget->m_clearDepth;
         if (HasStencil(pTarget->m_texture.pixelFormat)) {
             pass.stencilAttachment.texture = pTarget->m_texture;
             pass.stencilAttachment.loadAction = load;
-            pass.stencilAttachment.storeAction = MTLStoreActionStore;
+            pass.stencilAttachment.storeAction = MTLStoreActionUnknown;
             pass.stencilAttachment.clearStencil = pTarget->m_clearStencil;
         }
         pTarget->m_hasPendingClear = false;
@@ -525,6 +635,7 @@ id<MTLRenderCommandEncoder> GetEncoder(const Attachments& attachments) {
     if (!hasTarget) {
         return nil;
     }
+    s_state.m_coversNextPass = false;
     pass.renderTargetWidth = width;
     pass.renderTargetHeight = height;
     s_state.m_width = width;
@@ -863,6 +974,9 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
                                        state.m_streams[0].m_address) != s_state.m_clothVertices.end()) {
         return nil;    // the game's shader knows only the movement of the camera there
     }
+    if (!isVelocity) {
+        FinishCopiesFor(state);
+    }
     id<MTLRenderCommandEncoder> const encoder = GetEncoder(
         isVelocity ? Attachments{{&s_state.m_velocity}, &s_state.m_velocityDepth} : GetAttachments(state));
     if (encoder == nil) {
@@ -883,6 +997,9 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     }
     if (IsTraced()) {
         TraceDraw(state, pipeline.m_state.label, vertexStride);
+    }
+    if (get(D3DRS_ZENABLE) != 0 || get(D3DRS_STENCILENABLE) != 0) {
+        NeedDepth(encoder);
     }
     [encoder setRenderPipelineState:pipeline.m_state];
     if (isVelocity) {
@@ -1035,7 +1152,7 @@ void ClearByDrawing(const Attachments& attachments, const hostRect& rect, uint32
     }
     const bool hasColor = attachments.m_pColors[0] != nullptr;
     id<MTLRenderPipelineState> const pipeline =
-        GetHostPipeline(hasColor ? @"hostFill" : nil, s_state.m_formats, colorMask);
+        GetHostPipeline(hasColor ? @"hostFill" : nil, s_state.m_formats, colorMask & 0xF);
     if (pipeline == nil) {
         return;
     }
@@ -1048,6 +1165,9 @@ void ClearByDrawing(const Attachments& attachments, const hostRect& rect, uint32
     states[D3DRS_STENCILPASS / 4] = 2;
     states[0x88 / 4] = 0xFF;
     states[0x8C / 4] = 0xFF;
+    if (attachments.m_pDepthStencil != nullptr) {
+        NeedDepth(encoder);
+    }
     [encoder setRenderPipelineState:pipeline];
     [encoder setDepthStencilState:GetDepthStencilState(attachments.m_pDepthStencil != nullptr ? states : nullptr)];
     [encoder setStencilReferenceValue:stencil & 0xFF];
@@ -1057,6 +1177,30 @@ void ClearByDrawing(const Attachments& attachments, const hostRect& rect, uint32
     // The texture heaps have to be back in their place for the next drawing call.
     [encoder setVertexBuffer:GetHeapBuffer(kHeap2D) offset:0 atIndex:0];
     [encoder setFragmentBuffer:GetHeapBuffer(kHeap2D) offset:0 atIndex:0];
+}
+
+/** Before the first command of a pass that reads or writes its depth: brings it in, if RestoreDepth has left it for later. */
+void NeedDepth(id<MTLRenderCommandEncoder> encoder) {
+    Target* const pTarget = s_state.m_attachments.m_pDepthStencil;
+    if (encoder == nil || pTarget == nullptr || pTarget->m_lateDepth == nil) {
+        return;
+    }
+    id<MTLTexture> const depth = std::exchange(pTarget->m_lateDepth, nil);
+    id<MTLRenderPipelineState> const pipeline = GetHostPipeline(@"hostRestoreDepth", s_state.m_formats, 0);
+    if (pipeline == nil) {
+        return;
+    }
+    uint32_t states[kRenderStateCount] = {};
+    states[D3DRS_ZENABLE / 4] = 1;
+    states[D3DRS_ZFUNC / 4] = kAlways;
+    states[D3DRS_ZWRITEENABLE / 4] = 1;
+    [encoder setRenderPipelineState:pipeline];
+    [encoder setDepthStencilState:GetDepthStencilState(states)];
+    [encoder setFragmentTexture:depth atIndex:0];
+    SetArea(encoder, {0, 0, static_cast<int32_t>(s_state.m_width), static_cast<int32_t>(s_state.m_height)});
+    Cover(encoder, 0.0f);
+    // The texture heaps have to be back in their place for the next drawing call.
+    [encoder setVertexBuffer:GetHeapBuffer(kHeap2D) offset:0 atIndex:0];
 }
 
 /** Whether these clears of tiles are one clear of all pixels and all parts of their targets. */
@@ -1102,6 +1246,7 @@ void FinishTileClears() {
         }
         if (Target* const pTarget = clear.m_attachments.m_pDepthStencil) {
             pTarget->m_hasPendingClear = true;
+            pTarget->m_lateDepth = nil;
             pTarget->m_clearDepth = clear.m_depth;
             pTarget->m_clearStencil = clear.m_stencil & 0xFF;
         }
@@ -1115,12 +1260,12 @@ void FinishTileClears() {
 
 /** Carries out a clear that no pass has done yet. */
 void FinishClear(Target* pTarget, bool isDepthStencil) {
-    if (!pTarget->m_hasPendingClear) {
+    if (!pTarget->m_hasPendingClear && pTarget->m_lateDepth == nil) {
         return;
     }
     Attachments attachments{};
     (isDepthStencil ? attachments.m_pDepthStencil : attachments.m_pColors[0]) = pTarget;
-    GetEncoder(attachments);
+    NeedDepth(GetEncoder(attachments));
     EndEncoder();
 }
 
@@ -1335,7 +1480,7 @@ void SetSteady(bool isSteady) {
 }
 
 void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bool& hasSolids, bool& isEmpty) {
-    EndEncoder();
+    EndEncoder(s_state.m_attachments.m_pDepthStencil != &s_state.m_velocityDepth);
     color = s_state.m_scene.m_color;
     depth = s_state.m_scene.m_depth;
     hasSolids = s_state.m_scene.m_hasSolids;
@@ -1368,26 +1513,11 @@ void RestoreDepth(id<MTLTexture> depth, bool isEmpty) {
     if (pTarget == nullptr || pTarget->m_texture == depth) {
         return;
     }
-    if (isEmpty) {
-        pTarget->m_hasPendingClear = true;
-        pTarget->m_clearDepth = pSource->m_clearDepth;
-        pTarget->m_clearStencil = pSource->m_clearStencil;
-        return;
-    }
-    id<MTLRenderCommandEncoder> const encoder = GetEncoder({{nullptr}, pTarget});
-    id<MTLRenderPipelineState> const pipeline = GetHostPipeline(@"hostRestoreDepth", s_state.m_formats, 0xF);
-    if (encoder != nil && pipeline != nil) {
-        uint32_t states[kRenderStateCount] = {};
-        states[D3DRS_ZENABLE / 4] = 1;
-        states[D3DRS_ZFUNC / 4] = kAlways;
-        states[D3DRS_ZWRITEENABLE / 4] = 1;
-        [encoder setRenderPipelineState:pipeline];
-        [encoder setDepthStencilState:GetDepthStencilState(states)];
-        [encoder setFragmentTexture:depth atIndex:0];
-        SetArea(encoder, {0, 0, static_cast<int32_t>(s_state.m_width), static_cast<int32_t>(s_state.m_height)});
-        Cover(encoder, 0.0f);
-    }
     EndEncoder();
+    pTarget->m_hasPendingClear = isEmpty;
+    pTarget->m_lateDepth = isEmpty ? nil : depth;    // most pictures clear it before they need it
+    pTarget->m_clearDepth = isEmpty ? pSource->m_clearDepth : 1.0f;
+    pTarget->m_clearStencil = isEmpty ? pSource->m_clearStencil : 0;
 }
 
 void SetHairBehind(bool isBehind) {
@@ -1432,10 +1562,8 @@ void ClearVelocities() {
 }
 
 void FinishVelocities() {
-    for (Target* const pTarget : {&s_state.m_velocity, &s_state.m_velocityDepth}) {
-        if (pTarget->m_texture != nil) {
-            FinishClear(pTarget, pTarget == &s_state.m_velocityDepth);
-        }
+    if (s_state.m_velocity.m_texture != nil) {
+        FinishClear(&s_state.m_velocity, false);
     }
 }
 
@@ -1453,6 +1581,15 @@ bool GetCurrentTargets(id<MTLTexture> __strong& color, id<MTLTexture> __strong& 
     return true;
 }
 
+void CoverNextPass() {
+    EndEncoder();
+    s_state.m_coversNextPass = true;
+}
+
+uint32_t GetDrawCount() {
+    return s_state.m_drawCount;
+}
+
 void SetTrailPicture(id<MTLTexture> picture) {
     s_state.m_trailPicture = picture;
 }
@@ -1465,17 +1602,20 @@ id<MTLTexture> GetCurrentTarget() {
         ? pTarget->m_texture : nil;
 }
 
-void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources, const void* pConstants,
-          size_t constantsSize, bool isBlended) {
-    EndEncoder();
+void DrawAll(NSString* pFragmentName, NSArray<id<MTLTexture>>* pDestinations, NSArray<id<MTLTexture>>* pSources,
+             const void* pConstants, size_t constantsSize, bool isPart, bool isBlended) {
     MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = destination;
-    pass.colorAttachments[0].loadAction = isBlended ? MTLLoadActionLoad : MTLLoadActionDontCare;
-    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
     TargetFormats formats{};
-    formats.m_colors[0] = destination.pixelFormat;
     formats.m_sampleCount = 1;
-    id<MTLRenderPipelineState> const pipeline = GetHostPipeline(pFragmentName, formats, 0xF, isBlended);
+    for (NSUInteger i = 0; i < pDestinations.count; ++i) {
+        FinishCopiesFrom(pDestinations[i]);
+        pass.colorAttachments[i].texture = pDestinations[i];
+        pass.colorAttachments[i].loadAction = isPart || isBlended ? MTLLoadActionLoad : MTLLoadActionDontCare;
+        pass.colorAttachments[i].storeAction = MTLStoreActionStore;
+        formats.m_colors[i] = pDestinations[i].pixelFormat;
+    }
+    EndEncoder();
+    id<MTLRenderPipelineState> const pipeline = GetHostPipeline(pFragmentName, formats, 0xFFFF, isBlended);
     if (pipeline == nil) {
         return;
     }
@@ -1492,12 +1632,51 @@ void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTex
     [encoder endEncoding];
 }
 
-void Copy(id<MTLTexture> source, Texture& destination) {
+void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources, const void* pConstants,
+          size_t constantsSize, bool isBlended) {
+    DrawAll(pFragmentName, @[destination], pSources, pConstants, constantsSize, false, isBlended);
+}
+
+void DropCopy(const Texture& texture) {
+    std::vector<LateCopy>& copies = s_state.m_lateCopies;
+    copies.erase(std::remove_if(copies.begin(), copies.end(),
+                                [&texture](const LateCopy& copy) { return copy.m_pTexture == &texture; }), copies.end());
+}
+
+void FinishCopy(Texture& texture) {
+    const auto found = std::find_if(s_state.m_lateCopies.begin(), s_state.m_lateCopies.end(),
+                                    [&texture](const LateCopy& copy) { return copy.m_pTexture == &texture; });
+    if (found == s_state.m_lateCopies.end()) {
+        return;
+    }
+    const LateCopy copy = *found;
+    s_state.m_lateCopies.erase(found);
+    if (Exchange(texture, copy)) {
+        return;
+    }
+    Draw(copy.m_isDepth ? @"hostCopyDepth" : @"hostCopyColor", texture.m_storage, @[copy.m_source], &copy.m_copy,
+         sizeof(copy.m_copy));
+}
+
+id<MTLTexture> GetReadable(Texture& texture) {
+    for (const LateCopy& copy : s_state.m_lateCopies) {
+        const bool isSame = copy.m_source.width == texture.m_storage.width && copy.m_source.height == texture.m_storage.height &&
+                            copy.m_source.pixelFormat == texture.m_storage.pixelFormat && !copy.m_isDepth;
+        if (copy.m_pTexture == &texture && isSame) {
+            return copy.m_source;
+        }
+    }
+    FinishCopy(texture);
+    return texture.m_view;
+}
+
+void CopyLate(id<MTLTexture> source, Texture& destination) {
     HostCopy copy{};
     copy.m_scale = {static_cast<float>(source.width) / static_cast<float>(destination.m_storage.width),
                     static_cast<float>(source.height) / static_cast<float>(destination.m_storage.height)};
     std::copy_n(destination.m_targetChannels, 4, copy.m_channels);
-    Draw(@"hostCopyColor", destination.m_storage, @[source], &copy, sizeof(copy));
+    DropCopy(destination);
+    s_state.m_lateCopies.push_back({&destination, source, copy, false});
 }
 
 }  // namespace metal
@@ -1631,12 +1810,14 @@ void hostRenderer_Clear(const hostDrawState& state, const hostRect& rect, uint32
             if (isInPass && rect.m_top <= 0) {    // no other clear is waiting then
                 limit(*pTarget);
                 if (clearsDepth && clearsStencil && covers(*pTarget)) {
+                    pTarget->m_lateDepth = nil;
                     pTarget->m_clearDepth = depth;    // for RestoreDepth
                     pTarget->m_clearStencil = stencil & 0xFF;
                 }
                 ClearByDrawing(attachments, drawnRect, 0, clearsDepth, clearsStencil, pColor, depth, stencil);
             } else if (clearsDepth && clearsStencil && covers(*pTarget)) {
                 pTarget->m_hasPendingClear = true;
+                pTarget->m_lateDepth = nil;
                 pTarget->m_clearDepth = depth;
                 pTarget->m_clearStencil = stencil & 0xFF;
                 endsPass = true;
@@ -1687,7 +1868,6 @@ void hostRenderer_Resolve(const hostDrawState& state, uint32_t source, const hos
         if (!isCleared) {
             FinishClear(pTarget, isDepth);
         }
-        EndEncoder();
 
         id<MTLTexture> const from = pTarget->m_texture;
         id<MTLTexture> const to = pTexture->m_storage;
@@ -1723,6 +1903,17 @@ void hostRenderer_Resolve(const hostDrawState& state, uint32_t source, const hos
                 static_cast<int32_t>(std::lround(static_cast<float>(area.m_right) * scaleX)),
                 static_cast<int32_t>(std::lround(static_cast<float>(area.m_bottom) * scaleY))};
 
+        if (isWhole && level == 0) {
+            DropCopy(*pTexture);
+        } else {
+            FinishCopy(*pTexture);
+        }
+        if (isWhole && !isCleared && to.mipmapLevelCount == 1 && to.textureType == MTLTextureType2D) {
+            // The pass goes on: with the same targets, if nobody needs the copy before they change.
+            s_state.m_lateCopies.push_back({pTexture, from, copy, isDepth});
+            return;
+        }
+        EndEncoder();
         MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.colorAttachments[0].texture = to;
         pass.colorAttachments[0].level = level;
@@ -1898,7 +2089,14 @@ static void ForgetTargets(bool (*pIsForgotten)(const Target&)) {
     s_state.m_attachments = {};
     s_state.m_tileClears.clear();
     for (auto entry = s_state.m_targets.begin(); entry != s_state.m_targets.end();) {
-        entry = pIsForgotten(entry->second) ? s_state.m_targets.erase(entry) : std::next(entry);
+        if (!pIsForgotten(entry->second)) {
+            ++entry;
+            continue;
+        }
+        if (entry->second.m_pPlain != nullptr) {
+            RetireTexture(std::move(entry->second.m_pPlain));
+        }
+        entry = s_state.m_targets.erase(entry);
     }
 }
 
@@ -1942,11 +2140,21 @@ static void UpdatePictureSize() {
 void hostRenderer_Present(D3DResource* pFrontBuffer) {
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
     @autoreleasepool {
-        EndEncoder();
+        EndEncoder(false);    // every picture clears the depth before it needs it
         const uint32_t number = ++s_state.m_pictureCount;
         Texture* const pTexture = pFrontBuffer != nullptr ? GetTargetTexture(pFrontBuffer) : nullptr;
         bool isPair = false;
         s_state.m_hasScene = effects::IsKept();
+        if (pTexture != nullptr && GetPictureFolder(number) != nullptr) {
+            FinishCopy(*pTexture);
+        }
+        for (auto& [key, target] : s_state.m_targets) {
+            if (target.m_lateDepth != nil) {
+                target.m_lateDepth = nil;
+                target.m_hasPendingClear = true;
+            }
+        }
+        id<MTLTexture> const shown = pTexture != nullptr ? GetReadable(*pTexture) : nil;
         if (pTexture != nullptr && s_state.m_layer != nil) {
             // A generated picture lies between the last one and this one, so it comes first.
             id<MTLTexture> generated = nil;
@@ -1956,21 +2164,24 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
             if (isPair) {
                 const PicturePair pair = BeginPair(s_state.m_layer, hasGenerated, effects::IsKept());
                 if (hasGenerated) {
-                    Show(pair.m_generated, @[pTexture->m_view, scene, generated]);
+                    Show(pair.m_generated, @[shown, scene, generated]);
                 }
-                Show(pair.m_rendered, @[pTexture->m_view]);
+                Show(pair.m_rendered, @[shown]);
             } else {
                 FinishPairs();
                 if (id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable]) {
-                    Show(drawable.texture, @[pTexture->m_view]);
+                    Show(drawable.texture, @[shown]);
                     [GetCommands() presentDrawable:drawable];
                 }
             }
             if (hasGenerated) {
                 SavePicture(generated, number, "generated");
-                SaveShown(@[pTexture->m_view, scene, generated], number, "shown_generated");
+                SaveShown(@[shown, scene, generated], number, "shown_generated");
             }
-            SaveShown(@[pTexture->m_view], number, "shown");
+            SaveShown(@[shown], number, "shown");
+        }
+        if (pTexture != nullptr) {
+            DropCopy(*pTexture);    // the game never reads a picture that was shown
         }
         if (pTexture != nullptr) {
             const bool isLight = pTexture->m_storage.pixelFormat == kLightFormat;    // converted, so in the usual order

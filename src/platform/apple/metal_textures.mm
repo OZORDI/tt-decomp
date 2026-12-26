@@ -199,6 +199,7 @@ void CopyWords(D3DResource& resource, uint32_t (&words)[6]) {
 }
 
 void Retire(std::unique_ptr<Texture> pTexture) {
+    DropCopy(*pTexture);
     if (pTexture->m_pReplacement != nullptr) {
         Retire(std::move(pTexture->m_pReplacement));
     }
@@ -445,6 +446,37 @@ void ForgetTexture(const D3DResource* pResource) {
         Retire(std::move(found->second));
         s_state.m_textures.erase(found);
     }
+}
+
+void RetireTexture(std::unique_ptr<Texture> pTexture) {
+    Retire(std::move(pTexture));
+}
+
+std::unique_ptr<Texture> MakePlain(id<MTLTexture> storage, const Texture& other) {
+    const auto pick = [&other](MTLTextureSwizzle old, MTLTextureSwizzle own) {
+        return old == MTLTextureSwizzleZero || old == MTLTextureSwizzleOne ? old : own;
+    };
+    const MTLTextureSwizzleChannels old = other.m_view.swizzle;
+    auto pTexture = std::make_unique<Texture>();
+    pTexture->m_storage = storage;
+    pTexture->m_view = [storage newTextureViewWithPixelFormat:storage.pixelFormat
+                                                  textureType:storage.textureType
+                                                       levels:NSMakeRange(0, 1)
+                                                       slices:NSMakeRange(0, 1)
+                                                      swizzle:MTLTextureSwizzleChannelsMake(
+                                                                  pick(old.red, MTLTextureSwizzleRed),
+                                                                  pick(old.green, MTLTextureSwizzleGreen),
+                                                                  pick(old.blue, MTLTextureSwizzleBlue),
+                                                                  pick(old.alpha, MTLTextureSwizzleAlpha))];
+    pTexture->m_heap = other.m_heap;
+    pTexture->m_index = TakePlace(other.m_heap);
+    if (pTexture->m_index != 0) {
+        WriteHeap(pTexture->m_heap, pTexture->m_index, pTexture->m_view.gpuResourceID);
+    }
+    for (int i = 0; i < 4; ++i) {
+        pTexture->m_targetChannels[i] = i;
+    }
+    return pTexture;
 }
 
 void Replace(Texture& texture, id<MTLTexture> replacement) {

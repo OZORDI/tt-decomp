@@ -225,13 +225,16 @@ void pongMotionBlur::Begin() {
     if (!m_bEnabled) {
         return;
     }
+    // Only Restore reads the depth. In a match nobody but the shader of the blur reads the frame.
     if (!m_bActive) {
-        grcDevice_CopySurfaces(m_pFrameCopy, m_pDepthCopy);
+        grcDevice_CopySurfaces(m_pFrameCopy, hostScene_ReplacesMotionBlur() ? nullptr : m_pDepthCopy);
         return;
     }
     grcState_Reset();
     grcSetState(grcsDepthTest, 1);
-    grcDevice_CopySurfaces(nullptr, m_pDepthCopy);
+    if (!hostScene_ReplacesMotionBlur()) {
+        grcDevice_CopySurfaces(nullptr, m_pDepthCopy);
+    }
     m_pShader->m_effect.SetVar(m_blurScaleVar, s_blurScale);
     if (hostScene_ReplacesMotionBlur()) {
         return;
@@ -261,7 +264,9 @@ void pongMotionBlur::Begin() {
 /** pongMotionBlur::End @ 0x820FDCA8 | size: 0x314 */
 void pongMotionBlur::End() {
     if (m_bEnabled && m_bActive) {
-        grcDevice_CopySurfaces(m_pFrameCopy, nullptr);
+        if (!hostScene_ReplacesMotionBlur()) {
+            grcDevice_CopySurfaces(m_pFrameCopy, nullptr);
+        }
         grcSetState(grcsColorWrite, 0);
         EnableAlphaToMask();
         DrawNet(false);

@@ -218,6 +218,77 @@ kernel void libertyTemporal(texture2d<float> color [[texture(0)]],texture2d<floa
  result.write(temporal_finite(float4(temporal_expand(temporal_rgb(mix(filtered,previous,weight)),gain,brightest),current.a)),id);
 }
 
+// ── FXAA ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Without blue, which adds little to the brightness: one gather less for four pixels, and the result is the same.
+static half libertyFxaaLuma(half3 color) {
+  color = min(color, 0.75h + 0.25h * color);  // what is brighter than white counts less: the film curve makes it small
+  return 0.23h * color.r + 0.77h * color.g;
+}
+
+static half4 libertyFxaaLumas(half4 r, half4 g) {
+  return 0.23h * min(r, 0.75h + 0.25h * r) + 0.77h * min(g, 0.75h + 0.25h * g);
+}
+
+fragment half4 libertyFxaa(Corner in [[stage_in]], constant SceneEdges& c [[buffer(0)]], texture2d<half> color [[texture(0)]]) {
+  constexpr sampler linear(filter::linear, address::clamp_to_edge);
+  const float2 pixel = c.m_pixel;
+  const float2 position = in.m_position.xy;
+  const half4 center = color.read(uint2(position));
+  // west, center, north, north-west; then south, south-east, east, center
+  const float2 above = (position - 0.5f) * pixel, below = (position + 0.5f) * pixel;
+  const half4 a = libertyFxaaLumas(color.gather(linear, above, int2(0), component::x),
+                                   color.gather(linear, above, int2(0), component::y));
+  const half4 b = libertyFxaaLumas(color.gather(linear, below, int2(0), component::x),
+                                   color.gather(linear, below, int2(0), component::y));
+  const half m = a.y, w = a.x, n = a.z, s = b.x, e = b.z;
+  const half most = max(m, max(max(n, s), max(w, e))), least = min(m, min(min(n, s), min(w, e)));
+  const half range = most - least;
+  if (range < max(0.0312h, most * 0.125h)) return center;
+
+  const float2 uv = position * pixel;
+  const half nw = a.w, se = b.y;
+  const half ne = libertyFxaaLuma(color.sample(linear, uv + float2(pixel.x, -pixel.y)).rgb);
+  const half sw = libertyFxaaLuma(color.sample(linear, uv + float2(-pixel.x, pixel.y)).rgb);
+  const half horizontal = abs(nw + sw - 2.0h * w) + 2.0h * abs(n + s - 2.0h * m) + abs(ne + se - 2.0h * e);
+  const half vertical = abs(sw + se - 2.0h * s) + 2.0h * abs(w + e - 2.0h * m) + abs(nw + ne - 2.0h * n);
+  const bool is_row = horizontal >= vertical;
+  const half before = is_row ? n : w, after = is_row ? s : e;
+  const bool is_before = abs(before - m) >= abs(after - m);
+  const half gradient = max(abs(before - m), abs(after - m)) * 0.25h;
+  const half edge = ((is_before ? before : after) + m) * 0.5h;
+  const float2 across = (is_row ? float2(0.0f, 1.0f) : float2(1.0f, 0.0f)) * (is_before ? -1.0f : 1.0f);
+  const float2 along = is_row ? float2(1.0f, 0.0f) : float2(0.0f, 1.0f);
+
+  // Between two rows or columns, to both sides until the edge ends.
+  constexpr int kSteps = 8;
+  constexpr float kStep[kSteps] = {1.5f, 2.0f, 2.0f, 2.0f, 2.0f, 4.0f, 8.0f, 0.0f};
+  const float2 start = (position + across * 0.5f) * pixel;
+  float2 way = 1.0f;
+  half2 end = 0.0h;
+  bool2 is_done = false;
+  for (int i = 0; i < kSteps; ++i) {
+    if (!is_done.x) end.x = libertyFxaaLuma(color.sample(linear, start - along * way.x * pixel).rgb) - edge;
+    if (!is_done.y) end.y = libertyFxaaLuma(color.sample(linear, start + along * way.y * pixel).rgb) - edge;
+    is_done = abs(end) >= gradient;
+    if (all(is_done)) break;
+    way += select(float2(kStep[i]), float2(0.0f), is_done);
+  }
+  const bool is_first = way.x < way.y;
+  const bool is_right = ((is_first ? end.x : end.y) < 0.0h) != (m < edge);
+  const half shift = is_right ? half(0.5f - min(way.x, way.y) / (way.x + way.y)) : 0.0h;
+  const half mean = ((n + s + w + e) * 2.0h + nw + sw + ne + se) * (1.0h / 12.0h);
+  half fine = saturate(abs(mean - m) / range);
+  fine = (3.0h - 2.0h * fine) * fine * fine;
+  const half share = max(shift, fine * fine * 0.25h);
+  // The two pixels are mixed as light, and a lamp does not outshine the other one.
+  const float2 other = clamp(position + across, float2(0.5f), c.m_extent - 0.5f);
+  const half3 one = center.rgb, two = color.read(uint2(other)).rgb;
+  half2 shares = half2(1.0h - share, share) / half2(max(max3(one.r, one.g, one.b), 1.0h), max(max3(two.r, two.g, two.b), 1.0h));
+  shares /= shares.x + shares.y;
+  return half4(sqrt(one * one * shares.x + two * two * shares.y), center.a);
+}
+
 // ── Depth of field ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 constant float2 kDiskKernel[16] = {
@@ -245,6 +316,9 @@ fragment float4 libertyDepthOfFieldGather(Corner in [[stage_in]], texture2d<floa
     const float2 uv = in.m_place;
     const float max_radius = c.m_extent.y * kLargestRadius;  // full-resolution pixels
     const float center_amount = saturate(blur_amount(depth, uv, c));
+    if (center_amount * max_radius < 0.25) {
+        return float4(color.sample(dof_linear, uv).rgb, 1.0);    // libertyDepthOfFieldCombine takes the sharp picture here
+    }
     const float2 radius_uv = max_radius * center_amount / c.m_extent;
     float3 samples[16];
     float weights[16];
@@ -730,14 +804,17 @@ static LibertyMirrorPlace libertyMirrorPlace(uint2 id, constant LibertyReflectio
 float4 libertyLimitLight(float4 color);
 
 // One picture with the mirrored scenes of both.
-kernel void libertyKeepMirrored(texture2d<float> color [[texture(0)]], depth2d<float> depth [[texture(1)]],
-                                texture2d<float, access::write> result [[texture(2)]],
-                                texture2d<float, access::write> result_depth [[texture(3)]],
-                                constant LibertyReflection& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
-  if (id.x >= result.get_width() || id.y >= result.get_height()) return;
-  if (c.m_isFloor == 0 && !libertyMirrorPlace(id, c).is_table) return;
-  result.write(libertyLimitLight(color.read(id)), id);
-  result_depth.write(float4(depth.read(id)), id);
+struct LibertyMirrored {
+  float4 color [[color(0)]];
+  float  depth [[color(1)]];
+};
+
+fragment LibertyMirrored libertyKeepMirrored(Corner in [[stage_in]], texture2d<float> color [[texture(0)]],
+                                             depth2d<float> depth [[texture(1)]],
+                                             constant LibertyReflection& c [[buffer(0)]]) {
+  const uint2 id = uint2(in.m_position.xy);
+  if (c.m_isFloor == 0 && !libertyMirrorPlace(id, c).is_table) discard_fragment();
+  return {libertyLimitLight(color.read(id)), depth.read(id)};
 }
 
 // What the floor and the table show, how far each pixel has to be blurred, and what the anti-aliasing needs: the mirrored

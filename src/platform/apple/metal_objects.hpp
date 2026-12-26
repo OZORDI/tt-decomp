@@ -58,6 +58,10 @@ uint32_t GetSampler(const uint32_t* states);
 void     ForgetTexture(const D3DResource* pResource);
 /** From the next drawing call on the shaders of the game read the replacement, until it is null. */
 void     Replace(Texture& texture, id<MTLTexture> replacement);
+/** A texture for the shaders of the game with this storage, whose colours are in their order. Constant parts are as in the other. */
+std::unique_ptr<Texture> MakePlain(id<MTLTexture> storage, const Texture& other);
+/** Destroys it when the commands so far are finished. */
+void     RetireTexture(std::unique_ptr<Texture> pTexture);
 /** Places in the heaps can be used again when the commands up to this fence are finished. */
 void     ReleaseTextures(uint32_t finishedFence);
 
@@ -124,7 +128,8 @@ struct VelocityPass {
 
 std::recursive_mutex& GetMutex();
 id<MTLCommandBuffer> GetCommands();
-void                 EndEncoder();
+/** needsDepth: false if nothing reads the depth of the pass any more. */
+void                 EndEncoder(bool needsDepth = true);
 /** Any thread. */
 PictureSize GetPictureSize();
 
@@ -169,6 +174,10 @@ void FinishVelocities();
 id<MTLTexture> GetCurrentTarget();
 /** All targets of the last drawing call, finished. False if one is missing. */
 bool GetCurrentTargets(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth);
+/** The next drawing call of the game covers all pixels of its target, so the old ones need not be loaded. */
+void CoverNextPass();
+/** Drawing calls of the game in this picture. */
+uint32_t GetDrawCount();
 /** Until it is null, what is drawn bends this picture, see sceneTrail. */
 void SetTrailPicture(id<MTLTexture> picture);
 /** What a screen can show, white is 1. */
@@ -181,10 +190,23 @@ struct Headroom {
 void UpdateHdr(const Headroom& screen);
 /** For checks: writes the numbers of a picture as NAMEnumber.npy, if it is one of TT_PICTURES. */
 void SaveValues(id<MTLTexture> picture, const char* pName);
-/** Draws over all of a texture. The constants are optional. */
+/**
+ * Draws over all of the textures, which have the same size. isPart: the shader leaves out some of the pixels. The constants
+ * are optional.
+ */
+void DrawAll(NSString* pFragmentName, NSArray<id<MTLTexture>>* pDestinations, NSArray<id<MTLTexture>>* pSources,
+             const void* pConstants, size_t constantsSize, bool isPart = false, bool isBlended = false);
+/** The same for one texture. */
 void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources, const void* pConstants,
           size_t constantsSize, bool isBlended = false);
-void Copy(id<MTLTexture> source, Texture& destination);
+/** Copies all of it when somebody needs the destination, or before the renderer draws on the source. */
+void CopyLate(id<MTLTexture> source, Texture& destination);
+/** Makes the late copy to this texture, if there is one. */
+void FinishCopy(Texture& texture);
+/** Something else will be all over the texture, or nobody reads it any more. */
+void DropCopy(const Texture& texture);
+/** The texture in the order red, green, blue: without the copy if its source is the same. */
+id<MTLTexture> GetReadable(Texture& texture);
 
 // ── Pictures in pairs (metal_presenter.mm) ───────────────────────────────────────────────────────────────────────────
 

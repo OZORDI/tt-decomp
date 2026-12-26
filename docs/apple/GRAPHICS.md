@@ -9,7 +9,7 @@ Options, "Graphics Settings" and "Visual Settings". The two pages exist only on 
 |Resolution|Auto, 720p, 900p, 1080p, 1440p, 2160p|Auto: the pixels of the window or screen; no 2160p on iOS|
 |Aspect ratio|Auto, 16:9, 16:10, 21:9, 4:3|Auto: the shape of the window or screen, up to its edges, also beside the camera housing. The others stay below it on the Mac|
 |VSync|Off, On|On, as many pictures as the screen shows; not shown on iOS, where it is always on. Off: as many as the graphics chip draws|
-|Anti-aliasing|Off, TAA, MetalFX|MetalFX, or TAA where there is no MetalFX|
+|Anti-aliasing|Off, FXAA, SMAA 1x, TAA, MetalFX|MetalFX, or TAA where there is no MetalFX|
 |MetalFX upscaling|Native, Quality, Balanced, Performance|Native; needs MetalFX anti-aliasing|
 |Frame generation|Off, On|Off; needs a screen with 100 Hz or more|
 |Shadows|Original, PCSS Low, PCSS Medium, PCSS High: how soft they get|PCSS Medium|
@@ -30,7 +30,7 @@ The multisampling of the game is never used on these systems.
 
 The brightness is in the options of the game, not on this page. The game turns it into a curve for the screen of the console; here the last shader puts the curve on the finished picture (`hostRenderer_SetGammaRamp`). The middle value is not neutral: the game brightens the picture with a gamma of 1.36 there. `TT_PICTURES` saves pictures without the curve.
 
-`TT_GRAPHICS` sets values for one run without saving them, like `aa=1,dof=2`. The names are resolution, aspect, vsync, aa, upscaling, framegen, pcss, gtao, reflections, motionblur, dof, bloom, adaptation, hdr, peak, sepia, radialblur and aberration; the numbers count from 0 in the order of the tables. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
+`TT_GRAPHICS` sets values for one run without saving them, like `antialiasing=1,dof=2`. The names are resolution, aspect, vsync, antialiasing, upscaling, framegen, pcss, gtao, reflections, motionblur, dof, bloom, adaptation, hdr, peak, sepia, radialblur and aberration; the numbers count from 0 in the order of the tables. Files from the time before FXAA and SMAA have the name `aa` instead: 0 for Off, 1 for TAA, 2 for MetalFX. `TT_WINDOW_SIZE=1600x686` sets the size of the window on macOS.
 
 The same file adds the line "Quit Game" to the main menu on macOS. iOS has none, because a program does not end itself there.
 
@@ -81,7 +81,8 @@ Both apps ask for Apple's Game Mode with `LSSupportsGameMode`. macOS turns it on
 |`src/platform/apple/host_lights.cpp`|the fog, beams and lamps of the level for the light in the air|
 |`src/platform/apple/host_surroundings.cpp`|the pictures in five directions for Cubemaps|
 |`src/platform/apple/scene_shaders.metal`|the movement of each pixel, motion blur, the air, the colours|
-|`src/platform/apple/liberty_effects.metal`|TAA, depth of field, bloom, GTAO, SSR and Auto HDR from LibertyRecomp|
+|`src/platform/apple/smaa_shaders.metal`, `smaa_tables.hpp`|SMAA 1x|
+|`src/platform/apple/liberty_effects.metal`|FXAA, TAA, depth of field, bloom, GTAO, SSR and Auto HDR from LibertyRecomp|
 |`tools/assets/liberty_shadows.metal`, `soft_shadows.py`|PCSS from LibertyRecomp, put into the shaders of the game when the library is made|
 
 For the console the four interfaces are empty, and the changed files of the original compile to the same PowerPC code as before.
@@ -111,11 +112,36 @@ As in a real lens, the pictures of the colours have slightly different sizes. `s
 
 The idea of taps with the weights of a spectrum is that of INSIDE by Playdead, which Unity's HDRP uses as well.
 
+## FXAA and SMAA
+
+Both look only at the finished court, in its full size: no other pictures, no movement, so nothing smears, but small things flicker more than with TAA or MetalFX. Texts and menus come later and stay sharp. Upscaling needs MetalFX and is off then.
+
+|Setting|Way|
+|-|-|
+|FXAA|one pass (`libertyFxaa`): finds edges in the brightness, follows them for up to 25 pixels and moves the pixel towards the other side|
+|SMAA 1x|three passes (`smaaEdges`, `smaaWeights`, `smaaBlend`): edges, their shape from a table, then the mix with the neighbours; corners and texts keep their shape|
+
+Both began as those of LibertyRecomp and differ from them:
+
+- FXAA reads the pixels around with four gathers of two colours, searches in eight steps instead of five, and mixes the two pixels as light.
+- SMAA compares all colours, not the brightness, and needs only half the difference where one thing is in front of another, which the depth shows. It mixes light from 3 pixels instead of 8, and has only the part of its table that SMAA 1x uses.
+- A lamp that is brighter than white does not swallow the edge around it.
+
+Compared with a picture of 64 samples for each pixel (random shapes and lines, 1920 x 1080; three pictures):
+
+|Way|Peak signal-to-noise ratio|Time for 2239 x 1447 on an M1 Pro|
+|-|-|-|
+|none|38.0 to 38.5 dB|-|
+|FXAA of LibertyRecomp|41.1 to 42.6 dB|0.23 ms|
+|FXAA|42.9 to 44.5 dB|0.22 ms|
+|SMAA of LibertyRecomp|42.3 to 45.1 dB|0.46 ms|
+|SMAA 1x|46.6 to 47.2 dB|0.40 ms|
+
 ## Reflections
 
 The game draws the court a second time, mirrored, for the floor and the table, in 320 x 180 pixels, and blurs that down to 160 x 90. The levels have pieces for this that stand on their heads below the floor.
 
-Here the mirrored court has the size in which the court itself is rendered, so it follows Resolution and Upscaling. The reflections of floor and table are joined in one picture that has its own depth and movement, and this picture gets the anti-aliasing that is chosen: MetalFX or TAA. It has at most 1080 lines, because MetalFX would otherwise need as long for it as for half the court. Instead of the fixed blur, a reflection gets softer with the distance between the thing and the floor.
+Here the mirrored court has the size in which the court itself is rendered, so it follows Resolution and Upscaling. The reflections of floor and table are joined in one picture that has its own depth and movement, and this picture gets the anti-aliasing that is chosen: FXAA, SMAA, TAA or MetalFX. It has at most 1080 lines, because MetalFX would otherwise need as long for it as for half the court. Instead of the fixed blur, a reflection gets softer with the distance between the thing and the floor.
 
 SSR follows the mirrored view ray through the last picture. Where it finds nothing, the mirrored scene of the game is shown, so nothing is missing at the edge of the picture. The camera sees only the upper side of the table, so a ray that comes from the floor below the table ends there in the dark; the mirrored scene has the legs of the table, but not its top. Cubemaps draws the surroundings in five directions, one direction in each picture, and looks them up with the distance of each pixel, so walls and lamps stay in their places. Then only the players and the ball are drawn mirrored. With MetalFX both are computed in half the size and scaled up by it.
 
@@ -135,13 +161,13 @@ The depth of the first layer hides all hair behind it, and its colour is blended
 
 ## Soft shadows
 
-Players: 19 shaders of the game compare 8 taps of two shadow maps with the depth of the surface. `soft_shadows.py` lets each tap give the result of one PCSS instead: a search for what hides the lamp, a penumbra from its distance, then 48 taps of that size. The number of comparisons is checked, so another shader stops the script.
+Players: 19 shaders of the game compare 8 taps of two shadow maps with the depth of the surface. `soft_shadows.py` lets each tap give the result of one PCSS instead: a search for what hides the lamp, a penumbra from its distance, then taps of that size. The taps, 18 and 24, are taken in three rounds that each cover the whole disk; where the first round finds only light or only shadow, the others are left out. The number of comparisons is checked, so another shader stops the script.
 
 Table and floor: the game draws the players flat on the plane, one colour channel for each lamp. Now the channel also has the height of the caster above the plane, so the blur can grow with it.
 
 ## License
 
-The curve of Auto HDR in `liberty_effects.metal` is that of PumboAutoHDR (MIT). `liberty_effects.metal` and `liberty_shadows.metal` are changed copies from LibertyRecomp and are under the GPL version 3 (`LICENSES/GPL-3.0.txt`), not under the CC0 of this project. A program that contains them can only be passed on under the terms of the GPL.
+The curve of Auto HDR in `liberty_effects.metal` is that of PumboAutoHDR (MIT). `liberty_effects.metal` and `liberty_shadows.metal` are changed copies from LibertyRecomp and are under the GPL version 3 (`LICENSES/GPL-3.0.txt`), not under the CC0 of this project. `smaa_shaders.metal` and `smaa_tables.hpp` come from SMAA by Jorge Jimenez and others, under the terms at their beginning, which allow every use. A program that contains them can only be passed on under the terms of the GPL.
 
 ## Controls on the screen
 

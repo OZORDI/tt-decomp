@@ -39,7 +39,10 @@ enum Resolution {
     kResolutionAuto, kResolution720, kResolution900, kResolution1080, kResolution1440, kResolution2160, kResolutionCount
 };
 enum AspectRatio { kAspectAuto, kAspect16To9, kAspect16To10, kAspect21To9, kAspect4To3, kAspectCount };
-enum AntiAliasing { kAntiAliasingOff, kAntiAliasingTemporal, kAntiAliasingMetalFx, kAntiAliasingCount };
+/** Of the court, and of what the floor and the table reflect. FXAA and SMAA look only at the picture itself. */
+enum AntiAliasing {
+    kAntiAliasingOff, kAntiAliasingFxaa, kAntiAliasingSmaa, kAntiAliasingTemporal, kAntiAliasingMetalFx, kAntiAliasingCount
+};
 enum Upscaling { kUpscalingNative, kUpscalingQuality, kUpscalingBalanced, kUpscalingPerformance, kUpscalingCount };
 enum Effect { kEffectOff, kEffectOriginal, kEffectModern, kEffectCount };
 enum Shadows { kShadowsOriginal, kShadowsSoftLow, kShadowsSoftMedium, kShadowsSoftHigh, kShadowsCount };

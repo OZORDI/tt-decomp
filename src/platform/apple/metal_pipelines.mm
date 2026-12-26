@@ -463,7 +463,7 @@ id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const Target
     descriptor.fragmentFunction = pFragmentName != nil ? [s_state.m_hostLibrary newFunctionWithName:pFragmentName] : nil;
     SetFormats(descriptor, formats);
     for (int i = 0; i < 4; ++i) {
-        descriptor.colorAttachments[i].writeMask = i == 0 ? GetColorMask(colorMask) : MTLColorWriteMaskNone;
+        descriptor.colorAttachments[i].writeMask = GetColorMask(colorMask >> (i * 4) & 0xF);
     }
     if (isBlended) {
         MTLRenderPipelineColorAttachmentDescriptor* const color = descriptor.colorAttachments[0];
