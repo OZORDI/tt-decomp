@@ -182,7 +182,7 @@ struct shotTarget : rage::datBase {
     /** `ball` is the instance of the ball, whose collider keeps the target of a serve off the edge. */
     void UpdateAim(float strengthX, float strengthY, const void* ball, float speed, uint8_t inPlayMode4,
                    uint8_t side, uint8_t isSoftShot);            // @ 0x8219EF38
-    void ApplyAim(const float* playerPosition);                   // @ 0x8219F2A0
+    void ApplyAim(const vec3& playerPosition);                    // @ 0x8219F2A0
     void AddAimError();                                           // @ 0x8219F7B0
     void MoveBySpin(int unused, float left, float right, float up, float down);  // @ 0x8219EE88
 };
@@ -207,6 +207,10 @@ bool pongPlayer_IsInAIBattle(const pongPlayer* player);                    // @ 
 
 inline gdGameData* MatchSlots() {
     return g_pGameData;
+}
+/** Where the player of a slot stands. */
+inline const vec3& PlayerPosition(int32_t slot) {
+    return *reinterpret_cast<const vec3*>(MatchSlots()->GetPlayerMatrix(slot) + 12);
 }
 inline const pongShell* GameShell() {
     return g_pShell;

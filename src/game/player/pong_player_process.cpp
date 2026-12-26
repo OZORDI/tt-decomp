@@ -537,7 +537,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
     const gdGameData* const slots = MatchSlots();
     tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
                        stats.m_approachRate, player->m_playMode == PLAY_MODE_WAITING, slots->m_bFarSide[player->m_inputSlotIdx], isSoft);
-    tracker->ApplyAim(&FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30));
+    tracker->ApplyAim(PlayerPosition(player->m_inputSlotIdx));
 
     if (player->m_pMessageHandler->m_isActive == 1 || !player->CanHitBall()
         || !(shot->m_hitElapsedTime > 0.0f))

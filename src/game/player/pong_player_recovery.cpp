@@ -135,7 +135,7 @@ void pcrServeBlender::Update(bool startClip, bool useAlternate) {
     const int32_t slot = m_creature->m_playerIndex;
     if (m_isWaiting && startClip && !IsLocked()) {
         m_isWaiting = 0;
-        Start(&FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(slot), 0x30), startClip, useAlternate);
+        Start(&PlayerPosition(slot), startClip, useAlternate);
     }
     if (m_isWaiting)
         return;
@@ -190,7 +190,7 @@ void pcrServeBlender::FillPlayback() const {
     entry->m_contactTime = m_startTime + static_cast<float>(m_serve->m_contactFrame) * kSecondsPerFrame;
 
     const pcrSwingBlend* const clips = m_serve->m_blends[m_blend];
-    const vec3 position = FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(m_playerIndex), 0x30);
+    const vec3 position = PlayerPosition(m_playerIndex);
     entry->m_endPosition = AddVec(clips->m_totalMoverTrans, position);
     entry->m_contactPosition = AddVec(clips->GetMotion(0.0f, m_serve->GetPhase(m_serve->m_contactFrame)), position);
 }

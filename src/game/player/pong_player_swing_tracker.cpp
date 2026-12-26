@@ -66,7 +66,7 @@ void shotTarget::ProcessInputVector(uint8_t flags, float x, float y, float z, fl
     m_position = { target.x + offset.x, target.y + offset.y, target.z + offset.z,
                    target.w + offset.w };
 
-    const float side = FieldAt<float>(MatchSlots()->GetPlayerMatrix(m_pOwner->m_inputSlotIdx), 0x38);
+    const float side = PlayerPosition(m_pOwner->m_inputSlotIdx).z;
     const int32_t direction = side * inputX >= 0.0f ? -1 : 1;
 
     int32_t spin = 0;

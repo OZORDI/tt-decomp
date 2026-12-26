@@ -386,7 +386,7 @@ float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const int32_t slot = m_pOwner->m_inputSlotIdx;
     const pongBallHitData* const shot = ShotEntry(slot);
-    const float playerZ = FieldAt<float>(MatchSlots()->GetPlayerMatrix(slot), 0x38);
+    const float playerZ = PlayerPosition(slot).z;
 
     alignas(16) vec3 lower, upper;
     g_pGameData->GetPlayerArea(slot, &lower.x, &upper.x);

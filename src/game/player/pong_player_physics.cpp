@@ -174,7 +174,7 @@ void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* out
     const vec3& nearEdge = mirrored ? lower : upper;
     const vec3& farEdge  = mirrored ? upper : lower;
 
-    const vec3& position = FieldAt<vec3>(slots->GetPlayerMatrix(playerIndex), 0x30);
+    const vec3& position = PlayerPosition(playerIndex);
     const float depth = (position.z - nearEdge.z) / (farEdge.z - nearEdge.z);
     const float width = position.x / farEdge.x;
     *outB = ClampToRange(depth, 0.0f, 1.0f);

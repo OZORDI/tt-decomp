@@ -83,10 +83,6 @@ bool IsZero(const vec3& v) {
     return v.x == 0.0f && v.y == 0.0f && v.z == 0.0f;
 }
 
-const vec3& PlayerPosition(int32_t playerIndex) {
-    return reinterpret_cast<const vec3&>(MatchSlots()->m_pPlayerMatrices[playerIndex]->m_aRows[3]);
-}
-
 /** Turns a vector by the first three rows of a matrix and moves it. */
 vec3 Transform(const vec3& local, const vec3* axes, const vec3& origin) {
     return { axes[0].x * local.x + (axes[2].x * local.z + axes[1].x * local.y) + origin.x,

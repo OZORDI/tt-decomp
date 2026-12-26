@@ -290,11 +290,6 @@ inline float RandomFrom(float base) {
     return g_random.GetSteps() * rage::mthRandom::kStep + base;
 }
 
-/** Position of a player, from its matrix. */
-inline const vec3& PlayerPosition(int32_t slot) {
-    return pongGuest::FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(slot), 0x30);
-}
-
 /** The player on the other side, null when there is none. */
 inline pongPlayer* GetOpponent(const pongPlayer* player) {
     return plrPlayerMgr::GetPlayer(player->m_inputSlotIdx == 0 ? 1 : 0);

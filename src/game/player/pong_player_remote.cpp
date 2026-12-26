@@ -114,7 +114,7 @@ void pongPlayer_MoveRemotePlayer(pongPlayer* player, const vec3& position, const
  */
 void pongCreature_MoveTo(pongCreature* creature, const vec3* position) {
     const int32_t slot = creature->m_playerIndex;
-    const auto& oldPosition = FieldAt<vec3>(g_pGameData->GetPlayerMatrix(slot), 0x30);
+    const vec3& oldPosition = PlayerPosition(slot);
     const vec3 move = {position->x - oldPosition.x, position->y - oldPosition.y,
                        position->z - oldPosition.z, position->w - oldPosition.w};
 

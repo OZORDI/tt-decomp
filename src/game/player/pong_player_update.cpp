@@ -487,5 +487,5 @@ bool pongPlayer_IsOnFarSide(const pongPlayer* player) {
     if (!GameShell()->m_bClearColor)
         return MatchSlots()->m_bFarSide[player->m_inputSlotIdx] != 0;
     return !GameShell()->m_bClearDepth
-        && FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30) < 0.0f;
+        && PlayerPosition(player->m_inputSlotIdx).x < 0.0f;
 }

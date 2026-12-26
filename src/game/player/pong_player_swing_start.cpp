@@ -217,7 +217,7 @@ void pongPlayer::FinalizeSwing() {
     shotTarget* const tracker = m_pShotTarget;
     tracker->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_pBall), stats.m_approachRate,
                        m_playMode == PLAY_MODE_WAITING, MatchSlots()->m_bFarSide[m_inputSlotIdx], isSoftShot);
-    tracker->ApplyAim(MatchSlots()->GetPlayerMatrix(m_inputSlotIdx) + 12);
+    tracker->ApplyAim(PlayerPosition(m_inputSlotIdx));
     tracker->AddAimError();
 
     m_isSpinStickUsed = 0;

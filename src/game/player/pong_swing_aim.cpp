@@ -235,11 +235,11 @@ void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
  * the place of the player into account. A serve from beside the table cannot
  * go straight down the line.
  */
-void shotTarget::ApplyAim(const float* playerPosition) {
+void shotTarget::ApplyAim(const vec3& playerPosition) {
     vec3 lower, upper;
     g_pGameData->GetPlayerArea(m_pOwner->m_inputSlotIdx, &lower.x, &upper.x);
     const float center = (upper.x - lower.x) * 0.5f + lower.x;
-    const float sideways = (playerPosition[0] - center) / (std::fabs(lower.x - upper.x) * 0.5f);
+    const float sideways = (playerPosition.x - center) / (std::fabs(lower.x - upper.x) * 0.5f);
 
     pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
     const bool setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)) != 0;
