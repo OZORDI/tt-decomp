@@ -114,7 +114,7 @@ static float2 GetSpread(float2 movement, constant SceneBlur& c) {
     return size > float(c.m_tileSize) ? spread * (float(c.m_tileSize) / size) : spread;
 }
 
-/** The longest movement in each tile. */
+/** The longest movement in each tile, and how much the others there differ from it at most. */
 kernel void sceneBlurTiles(texture2d<float> motion [[texture(0)]], texture2d<float, access::write> tiles [[texture(1)]],
                            constant SceneBlur& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
     if (id.x >= tiles.get_width() || id.y >= tiles.get_height()) {
@@ -123,13 +123,17 @@ kernel void sceneBlurTiles(texture2d<float> motion [[texture(0)]], texture2d<flo
     const uint2 start = id * uint(c.m_tileSize);
     const uint2 end = min(start + uint(c.m_tileSize), uint2(c.m_motionExtent));
     float2 longest = 0.0;
+    float2 lowest = 1.0e4;
+    float2 highest = -1.0e4;
     for (uint y = start.y; y < end.y; ++y) {
         for (uint x = start.x; x < end.x; ++x) {
             const float2 spread = GetSpread(motion.read(uint2(x, y)).xy, c);
             longest = dot(spread, spread) > dot(longest, longest) ? spread : longest;
+            lowest = min(lowest, spread);
+            highest = max(highest, spread);
         }
     }
-    tiles.write(float4(longest, 0.0, 0.0), id);
+    tiles.write(float4(longest, length(max(highest - longest, longest - lowest)), 0.0), id);
 }
 
 /** And in the tiles around it. */
@@ -146,7 +150,14 @@ kernel void sceneBlurNeighbors(texture2d<float> tiles [[texture(0)]], texture2d<
             longest = dot(spread, spread) > dot(longest, longest) ? spread : longest;
         }
     }
-    result.write(float4(longest, 0.0, 0.0), id);
+    float difference = 0.0;
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            const float3 tile = tiles.read(uint2(clamp(int2(id) + int2(x, y), int2(0), size - 1))).xyz;
+            difference = max(difference, tile.z + distance(tile.xy, longest));
+        }
+    }
+    result.write(float4(longest, difference, 0.0), id);
 }
 
 /** 1 if a is nearer than b, 0 if it is clearly behind it. */
@@ -162,6 +173,54 @@ static float GetCylinder(float distance, float size) {
     return 1.0 - smoothstep(0.95 * size, 1.05 * size + 0.001, distance);
 }
 
+/** What the pictures say about a pixel, for the motion blur. */
+struct Blurred {
+    texture2d<float> m_color, m_depth, m_motion;
+    float4 m_center;
+    float2 m_place, m_pixel, m_longest;
+    float  m_noise;
+};
+
+/**
+ * The colour of a pixel from a number of samples on the way that the longest movement gives. Where everything moves alike, as
+ * most of the picture does when the camera turns, nothing covers anything else, and the colours alone are enough (Jimenez,
+ * "Next Generation Post Processing in Call of Duty: Advanced Warfare").
+ */
+template <int kSamples, bool kIsAlike>
+static float4 GetBlur(Blurred b, constant SceneBlur& c) {
+    constexpr sampler linear(filter::linear, address::clamp_to_edge);
+    constexpr sampler nearest(filter::nearest, address::clamp_to_edge);
+    const float size = length(b.m_longest);
+    if (kIsAlike) {
+        float sum = 1.0 / size;
+        float3 total = b.m_center.rgb * sum;
+        for (int i = 0; i < kSamples; ++i) {
+            const float part = mix(-1.0, 1.0, (float(i) + b.m_noise + 1.0) / float(kSamples + 1));
+            const float weight = 4.0 - 2.0 * abs(part);    // the one below for the same distance and movement
+            sum += weight;
+            total += b.m_color.sample(linear, (b.m_pixel + b.m_longest * part) / c.m_motionExtent).rgb * weight;
+        }
+        return float4(total / sum, b.m_center.a);
+    }
+    const float ownDistance = GetDistance(b.m_depth.sample(nearest, b.m_place).r, c.m_depthScale, c.m_depthOffset);
+    const float ownSize = max(length(GetSpread(b.m_motion.sample(nearest, b.m_place).xy, c)), 0.5);
+    float sum = 1.0 / ownSize;
+    float3 total = b.m_center.rgb * sum;
+    for (int i = 0; i < kSamples; ++i) {
+        const float part = mix(-1.0, 1.0, (float(i) + b.m_noise + 1.0) / float(kSamples + 1));
+        const float2 other = (b.m_pixel + b.m_longest * part) / c.m_motionExtent;
+        const float distance = abs(part) * size;
+        const float otherDistance = GetDistance(b.m_depth.sample(nearest, other).r, c.m_depthScale, c.m_depthOffset);
+        const float otherSize = max(length(GetSpread(b.m_motion.sample(nearest, other).xy, c)), 0.5);
+        const float weight = IsInFront(otherDistance, ownDistance) * GetCone(distance, otherSize) +
+                             IsInFront(ownDistance, otherDistance) * GetCone(distance, ownSize) +
+                             GetCylinder(distance, otherSize) * GetCylinder(distance, ownSize) * 2.0;
+        sum += weight;
+        total += b.m_color.sample(linear, other).rgb * weight;
+    }
+    return float4(total / sum, b.m_center.a);
+}
+
 kernel void sceneBlur(texture2d<float> color [[texture(0)]], texture2d<float> depth [[texture(1)]],
                       texture2d<float> motion [[texture(2)]], texture2d<float> neighbors [[texture(3)]],
                       texture2d<float, access::write> result [[texture(4)]],
@@ -169,37 +228,27 @@ kernel void sceneBlur(texture2d<float> color [[texture(0)]], texture2d<float> de
     if (any(id >= uint2(c.m_extent))) {
         return;
     }
-    constexpr int kSamples = 15;
-    constexpr sampler linear(filter::linear, address::clamp_to_edge);
-    constexpr sampler nearest(filter::nearest, address::clamp_to_edge);
     const float4 center = color.read(id);
     const float2 place = (float2(id) + 0.5) / c.m_extent;
     const float2 pixel = place * c.m_motionExtent;
     const float noise = fract(52.9829189 * fract(dot(float2(id), float2(0.06711056, 0.00583715)))) - 0.5;
     // The noise also hides the edges of the tiles.
     const float2 tile = (pixel + noise * 0.5 * float(c.m_tileSize)) / float(c.m_tileSize);
-    const float2 longest = neighbors.read(uint2(clamp(tile, 0.0, float2(neighbors.get_width(), neighbors.get_height()) - 1.0))).xy;
+    const float3 neighbor = neighbors.read(uint2(clamp(tile, 0.0, float2(neighbors.get_width(), neighbors.get_height()) - 1.0))).xyz;
+    const float2 longest = neighbor.xy;
     if (length(longest) < 0.5) {
         result.write(center, id);
         return;
     }
-    const float ownDistance = GetDistance(depth.sample(nearest, place).r, c.m_depthScale, c.m_depthOffset);
-    const float ownSize = max(length(GetSpread(motion.sample(nearest, place).xy, c)), 0.5);
-    float sum = 1.0 / ownSize;
-    float3 total = center.rgb * sum;
-    for (int i = 0; i < kSamples; ++i) {
-        const float part = mix(-1.0, 1.0, (float(i) + noise + 1.0) / float(kSamples + 1));
-        const float2 other = (pixel + longest * part) / c.m_motionExtent;
-        const float distance = abs(part) * length(longest);
-        const float otherDistance = GetDistance(depth.sample(nearest, other).r, c.m_depthScale, c.m_depthOffset);
-        const float otherSize = max(length(GetSpread(motion.sample(nearest, other).xy, c)), 0.5);
-        const float weight = IsInFront(otherDistance, ownDistance) * GetCone(distance, otherSize) +
-                             IsInFront(ownDistance, otherDistance) * GetCone(distance, ownSize) +
-                             GetCylinder(distance, otherSize) * GetCylinder(distance, ownSize) * 2.0;
-        sum += weight;
-        total += color.sample(linear, other).rgb * weight;
+    // A short way needs fewer samples: they are about a pixel apart.
+    const Blurred blurred = {color, depth, motion, center, place, pixel, longest, noise};
+    const float size = length(longest);
+    if (neighbor.z < max(0.5, 0.15 * size)) {
+        result.write(size <= 4.0 ? GetBlur<7, true>(blurred, c) : GetBlur<15, true>(blurred, c), id);
+    } else {
+        result.write(size <= 2.0 ? GetBlur<5, false>(blurred, c) : size <= 4.0 ? GetBlur<9, false>(blurred, c)
+                                                                               : GetBlur<15, false>(blurred, c), id);
     }
-    result.write(float4(total / sum, center.a), id);
 }
 
 // ── Light in the air ─────────────────────────────────────────────────────────────────────────────────────────────────

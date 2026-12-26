@@ -3,7 +3,8 @@
 //
 // Not part of the original game. MetalFX searches for the movement in the pictures, which takes most of its time. Here the
 // movement comes from the game alone (sceneMotion), so a pixel only has to find out which of a few movements goes through it:
-// its own or one near it. A movement fits if both pictures have it at its ends; then the colours are compared as well. If only
+// its own or one near it. That is searched for in the size of the motion, and the picture then takes its colours in full size.
+// A movement fits if both pictures have it at its ends; then the colours are compared as well. If only
 // one of them has it, the other one hides that place, and is left out.
 
 #include <metal_stdlib>
@@ -58,9 +59,9 @@ struct Corner {
 constexpr sampler interpolate_linear(filter::linear, address::clamp_to_edge);
 constexpr sampler interpolate_nearest(filter::nearest, address::clamp_to_edge);
 
-constant half kSharpness = 120.0h;    // how clearly the best movement wins
 // As differences in colour: if neither picture has the movement, and if one has it
 constant half kNoMatch = 0.20h, kOneMatch = 0.10h;
+constant half kGoodMatch = 0.012h;    // no other movement can be clearly better
 constant half kTrust = 0.6h;          // how much the colours count if both have it
 
 struct Pictures {
@@ -97,11 +98,10 @@ static half3 GetSharp(texture2d<half> picture, float2 place) {
     return clamp(result, min(m, min(min(a, b), min(d, e))), max(m, max(max(a, b), max(d, e))));
 }
 
-/** What is halfway if this movement goes through the place, and how badly it fits. */
+/** How badly it fits if this movement goes through the place. */
 struct Guess {
-    half3 m_color;
-    half  m_cost;
-    half  m_share;    // of this picture in the colour
+    half m_cost;
+    half m_share;    // of this picture in the colour
 };
 
 static half GetMismatch(float2 to, float2 from, thread const Pictures& pictures) {
@@ -152,58 +152,109 @@ static Guess GetGuess(float2 place, float2 movement, thread const Pictures& pict
     const half shareNow = fitsNow * (0.05h + IsInside(pictures.m_motion, to, movement, 0.75 + 0.1 * size, pixel));
     const half shareLast = fitsLast * (0.05h + IsInside(pictures.m_lastMotion, from, movement, 1.0 + 0.2 * size, pixel));
     const half share = (shareNow + 1.0e-3h) / (shareNow + shareLast + 2.0e-3h);
-    result.m_color = mix(last, now, share);
     result.m_share = share;
     return result;
 }
 
-fragment float4 interpolatePicture(Corner in [[stage_in]], constant SceneInterpolation& c [[buffer(0)]],
-                                   texture2d<half> now [[texture(0)]], texture2d<half> last [[texture(1)]],
-                                   texture2d<float> motion [[texture(2)]], texture2d<float> lastMotion [[texture(3)]],
-                                   texture2d<float> neighbors [[texture(4)]]) {
-    const float2 place = in.m_place;
-    const float2 pixel = place * c.m_motionExtent;
-    const float4 near = neighbors.read(uint2(pixel / float(c.m_tileSize)));
-    if (distance(near.xy, near.zw) < 0.2) {
-        // Everything here moves alike.
-        const float2 way = 0.5 * near.xy / c.m_motionExtent;
-        return float4(float3(GetSharp(now, place - way) + GetSharp(last, place + way)) * 0.5, 1.0);
+/**
+ * Which movement goes through each pixel of the motion, the share of this picture in the colour, and 1 if things move in
+ * different ways here. The picture has more pixels, and the search takes most of the time.
+ */
+kernel void interpolateSearch(texture2d<half> now [[texture(0)]], texture2d<half> last [[texture(1)]],
+                              texture2d<float> motion [[texture(2)]], texture2d<float> lastMotion [[texture(3)]],
+                              texture2d<float> neighbors [[texture(4)]], texture2d<float, access::write> result [[texture(5)]],
+                              constant SceneInterpolation& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+    if (any(id >= uint2(c.m_motionExtent))) {
+        return;
     }
+    const float2 pixel = float2(id) + 0.5;
+    const float2 place = pixel / c.m_motionExtent;
+    const float4 near = neighbors.read(id / uint(c.m_tileSize));
     const Pictures pictures = {now, last, motion, lastMotion};
     constexpr int kCount = 8;
     float2 movements[kCount];
     const float2 own = motion.sample(interpolate_nearest, place).xy;
     movements[0] = motion.sample(interpolate_nearest, place - 0.5 * own / c.m_motionExtent).xy;
+    if (distance(near.xy, near.zw) < 1.5) {
+        result.write(float4(movements[0], 0.5, 0.0), id);    // everything here moves alike
+        return;
+    }
     const float2 ownLast = lastMotion.sample(interpolate_nearest, place).xy;
-    movements[1] = lastMotion.sample(interpolate_nearest, place + 0.5 * ownLast / c.m_motionExtent).xy;
-    movements[2] = near.xy;
+    movements[1] = near.xy;
+    movements[2] = lastMotion.sample(interpolate_nearest, place + 0.5 * ownLast / c.m_motionExtent).xy;
     movements[3] = near.zw;
     const float reach = max(6.0, 0.35 * length(near.xy));
     for (int i = 0; i < 4; ++i) {
         const float2 beside = float2(i & 1 ? reach : -reach, i & 2 ? reach : -reach) / c.m_motionExtent;
         movements[4 + i] = motion.sample(interpolate_nearest, place + beside).xy;
     }
-    half3 sum = 0.0h;
-    half weights = 0.0h;
-    Guess best = {0.0h, HALF_MAX, 0.5h};
-    float2 bestMovement = 0.0;
+    // While the camera moves, neighbors differ by less than anybody sees: half of this is the largest error.
+    const float same = 0.4 + 0.02 * length(own);
+    half lowest = HALF_MAX;
+    half share = 0.5h;
+    float2 best = 0.0;
     for (int i = 0; i < kCount; ++i) {
+        // Its own movement fits, and what moves the most near it does not go through here: the others need no look.
+        if (i == 2 && lowest < kGoodMatch) {
+            break;
+        }
         bool isNew = true;
         for (int j = 0; j < i; ++j) {
-            isNew = isNew && distance_squared(movements[i], movements[j]) > 0.04;
+            isNew = isNew && distance_squared(movements[i], movements[j]) > same * same;
         }
         if (isNew) {
             const Guess guess = GetGuess(place, movements[i], pictures, c);
-            const half weight = exp(-guess.m_cost * kSharpness) + 1.0e-4h;
-            sum += guess.m_color * weight;
-            weights += weight;
-            if (guess.m_cost < best.m_cost) {
-                best = guess;
-                bestMovement = movements[i];
+            if (guess.m_cost < lowest) {
+                lowest = guess.m_cost;
+                share = guess.m_share;
+                best = movements[i];
             }
         }
     }
-    const float2 way = 0.5 * bestMovement / c.m_motionExtent;
-    const half3 sharp = mix(GetSharp(last, place + way), GetSharp(now, place - way), best.m_share);
-    return float4(float3(max(sum / weights + sharp - best.m_color, 0.0h)), 1.0);
+    result.write(float4(best, float(share), 1.0), id);
+}
+
+/** With the movements that interpolateSearch has found. */
+fragment float4 interpolateFound(Corner in [[stage_in]], constant SceneInterpolation& c [[buffer(0)]],
+                                 texture2d<half> now [[texture(0)]], texture2d<half> last [[texture(1)]],
+                                 texture2d<float> found [[texture(2)]]) {
+    // The nine pixels of the motion around it, with a quadratic spline. The one in the middle is the nearest.
+    constexpr int kCount = 9;
+    const float2 place = in.m_place;
+    const float2 position = place * c.m_motionExtent;
+    const float2 middle = floor(position);
+    const float2 part = position - middle;
+    const float2 sides[3] = {0.5 * (1.0 - part) * (1.0 - part), 0.75 - (part - 0.5) * (part - 0.5), 0.5 * part * part};
+    const int2 largest = int2(c.m_motionExtent) - 1;
+    const float4 main = found.read(uint2(clamp(int2(middle), int2(0), largest)));
+    float3 movements[kCount];
+    for (int i = 0; i < kCount && main.w > 0.0; ++i) {
+        movements[i] = found.read(uint2(clamp(int2(middle) + int2(i % 3, i / 3) - 1, int2(0), largest))).xyz;
+    }
+    const float2 way = 0.5 * main.xy / c.m_motionExtent;
+    const half share = half(main.z);
+    half3 color;
+    if (share < 0.02h) {
+        color = GetSharp(last, place + way);
+    } else if (share > 0.98h) {
+        color = GetSharp(now, place - way);
+    } else {
+        color = mix(GetSharp(last, place + way), GetSharp(now, place - way), share);
+    }
+    if (main.w == 0.0) {
+        return float4(float3(color), 1.0);
+    }
+    // Between two things that move in different ways the picture has a soft edge.
+    half3 sum = 0.0h;
+    for (int i = 0; i < kCount; ++i) {
+        const float2 movement = movements[i].xy;
+        half3 beside = color;
+        if (distance_squared(movement, main.xy) >= 0.25) {
+            const float2 other = 0.5 * movement / c.m_motionExtent;
+            beside = mix(last.sample(interpolate_linear, place + other).rgb, now.sample(interpolate_linear, place - other).rgb,
+                         half(movements[i].z));
+        }
+        sum += beside * half(sides[i % 3].x * sides[i / 3].y);
+    }
+    return float4(float3(sum), 1.0);
 }
