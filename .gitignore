@@ -150,6 +150,8 @@ ref projects/
 .claude/worktrees/
 
 # Extra build directories
+build_fresh/
+build_test/
 build_check_vmx/
 build_flirt07/
 build_main/
