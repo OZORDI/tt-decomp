@@ -266,25 +266,22 @@ void MakeScaler(Temporal& temporal, MTLFXTemporalScalerDescriptor* descriptor) {
 }
 #endif
 
-/** Null if MetalFX cannot do it, or not yet. */
-id<MTLTexture> Scale(Temporal& temporal, const TemporalInput& input, bool isReset) {
+/** Whether the scaler of MetalFX fits. If not, it is made, if that is possible. */
+bool PrepareScaler(Temporal& temporal, PictureSize from, PictureSize to, MTLPixelFormat colorFormat) {
 #if TT_HAS_METALFX
-    const PictureSize from = input.m_from;
-    const PictureSize to = input.m_to;
-    id<MTLTexture> const color = input.m_color;
-    id<MTLFXTemporalScaler> scaler = temporal.m_scaler;
+    id<MTLFXTemporalScaler> const scaler = temporal.m_scaler;
     if (scaler == nil || scaler.inputWidth != from.m_width || scaler.inputHeight != from.m_height ||
         scaler.outputWidth != to.m_width || scaler.outputHeight != to.m_height ||
-        scaler.colorTextureFormat != color.pixelFormat) {
+        scaler.colorTextureFormat != colorFormat) {
         if (temporal.m_triedScaler || temporal.m_isMakingScaler) {
-            return nil;
+            return false;
         }
         MTLFXTemporalScalerDescriptor* const descriptor = [MTLFXTemporalScalerDescriptor new];
         descriptor.inputWidth = from.m_width;
         descriptor.inputHeight = from.m_height;
         descriptor.outputWidth = to.m_width;
         descriptor.outputHeight = to.m_height;
-        descriptor.colorTextureFormat = color.pixelFormat;
+        descriptor.colorTextureFormat = colorFormat;
         descriptor.depthTextureFormat = MTLPixelFormatR32Float;
         descriptor.motionTextureFormat = MTLPixelFormatRG16Float;
         descriptor.outputTextureFormat = MTLPixelFormatRGBA16Float;
@@ -294,8 +291,28 @@ id<MTLTexture> Scale(Temporal& temporal, const TemporalInput& input, bool isRese
             descriptor.reactiveMaskTextureFormat = MTLPixelFormatR8Unorm;
         }
         MakeScaler(temporal, descriptor);
+        return false;
+    }
+    return true;
+#else
+    (void)temporal;
+    (void)from;
+    (void)to;
+    (void)colorFormat;
+    return false;
+#endif
+}
+
+/** Null if MetalFX cannot do it, or not yet. */
+id<MTLTexture> Scale(Temporal& temporal, const TemporalInput& input, bool isReset) {
+#if TT_HAS_METALFX
+    const PictureSize from = input.m_from;
+    const PictureSize to = input.m_to;
+    id<MTLTexture> const color = input.m_color;
+    if (!PrepareScaler(temporal, from, to, color.pixelFormat)) {
         return nil;
     }
+    id<MTLFXTemporalScaler> const scaler = temporal.m_scaler;
     isReset = isReset || temporal.m_isScalerNew;
     temporal.m_isScalerNew = false;
     id<MTLTexture> const result =
@@ -839,9 +856,22 @@ void EndScene(D3DResource* pCourt, const Air* pAir) {
         s_state.m_isInScene = false;
         id<MTLTexture> color = nil;
         id<MTLTexture> depth = nil;
-        metal::EndScene(color, depth, s_state.m_hasSolids);
+        bool isEmpty = false;
+        metal::EndScene(color, depth, s_state.m_hasSolids, isEmpty);
         if (color == nil || depth == nil) {
             s_state.m_court.m_hasHistory = false;
+            return;
+        }
+        if (isEmpty && pAir == nullptr) {
+            // A menu over a movie or a still picture: every effect would give back the one colour that the scene has. The next
+            // scene begins as after a cut, but with its scaler ready.
+            s_state.m_court.m_hasHistory = false;
+            if (IsSetTo(graphics::kAntiAliasing, graphics::kAntiAliasingMetalFx)) {
+                const bool isLit = graphics::Get(graphics::kAmbientOcclusion) != 0 || GetSceneHeadroom() > 0.0f;
+                PrepareScaler(s_state.m_court, s_state.m_sceneSize, s_state.m_pictureSize,
+                              isLit ? MTLPixelFormatRGBA16Float : color.pixelFormat);
+            }
+            RestoreDepth(depth, true);
             return;
         }
         s_state.m_lastScene = s_state.m_picture;
@@ -867,7 +897,7 @@ void EndScene(D3DResource* pCourt, const Air* pAir) {
                 Copy(result, *pTexture);
             }
         }
-        RestoreDepth(depth);
+        RestoreDepth(depth, isEmpty);
     }
 }
 

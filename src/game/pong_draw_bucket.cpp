@@ -12,10 +12,12 @@
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "game/screen_capture.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
+#include "platform/host_scene.hpp"
 #include "platform/new_memory.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_internal.hpp"
@@ -523,6 +525,36 @@ void pongDrawBucketManager::AddEntry(pongRenderable* renderable, uint32_t bucket
     }
 }
 
+/**
+ * Not part of the original: the place in s_drawOrder where drawing begins. While the match is paused, the still picture of
+ * pongScreenCapture hides everything in front of the bucket "UI". Until it begins to fade, the host leaves that out.
+ */
+static int GetFirstVisible(const pongDrawBucketManager& manager) {
+    if (!hostScene_SkipsHidden()) {
+        return 0;
+    }
+    const uint32_t list = g_phFrameCounter;
+    for (int i = 0; i < manager.m_buckets.GetCount(); ++i) {
+        if (manager.m_uiBucketMask != 1u << s_drawOrder[i]) {
+            continue;
+        }
+        const pongDrawBucket& bucket = *manager.m_buckets[s_drawOrder[i]];
+        for (int entry = 0; bucket.m_bEnabled && entry < bucket.m_entryCounts[list]; ++entry) {
+            for (const pongScreenCapture& capture : g_pScreenCaptureMgr->m_captures) {
+                if (bucket.m_entries[list][entry] == &capture && capture.m_bWanted) {
+                    // As in pongPostEffects_EndCallback.
+                    for (bool(&castsShadow)[pongShadowMap::kFrameCount] : g_pShadowMap->m_bCastsShadow) {
+                        castsShadow[list] = false;
+                    }
+                    return i;
+                }
+            }
+        }
+        break;
+    }
+    return 0;
+}
+
 /** pongDrawBucketManager::Draw @ 0x822279C0 | size: 0xF0 */
 void pongDrawBucketManager::Draw() {
     if (!m_bEnabled) {
@@ -531,7 +563,7 @@ void pongDrawBucketManager::Draw() {
     if (const FXLHANDLE timeVar = pongGetGraphicsManager()->m_globalShaderTimeVar) {
         grcEffect::SetGlobalVar(timeVar, g_timeManager.m_time);
     }
-    for (int i = 0; i < m_buckets.GetCount(); ++i) {
+    for (int i = GetFirstVisible(*this); i < m_buckets.GetCount(); ++i) {
         m_buckets[s_drawOrder[i]]->Draw(s_drawOrder[i]);
     }
 }

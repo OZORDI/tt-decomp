@@ -6,6 +6,9 @@
  * game waited for two of them per picture, it would wait for the screen. So it draws into textures here, and a thread copies
  * them into drawables once the graphics chip has finished them. The generated one comes halfway between two real ones, also
  * when the game has fewer than 60 pictures per second.
+ *
+ * With vertical sync a display link hands out the drawables, one for each picture of the screen. nextDrawable would wait until
+ * one of the three is free, which takes longer than three pictures of a screen with 120 per second: only 80 were shown.
  */
 #include "platform/platform.h"
 
@@ -15,13 +18,50 @@
 #include "platform/apple/metal_objects.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <thread>
 
 #include <mach/mach_time.h>
 #include <pthread.h>
 
+#import <QuartzCore/CAMetalDisplayLink.h>
+
+#include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/host_shader_types.h"
+
+namespace {
+
+/** The drawable for the next picture of the screen. */
+struct DrawableSource {
+    std::mutex              m_mutex;
+    std::condition_variable m_changed;
+    id<CAMetalDrawable>     m_drawable;
+    double                  m_lastTime = 0.0;       // when the screen has asked for a picture; it does not while nobody sees it
+    CAMetalLayer*           m_layer;                // nil: the display link has to end
+    bool                    m_isRunning = false;
+};
+
+/** Never destroyed, like State. */
+DrawableSource& s_source = *new DrawableSource;
+
+}  // namespace
+
+API_AVAILABLE(macos(14.0), ios(17.0))
+@interface HostDisplayLinkDelegate : NSObject <CAMetalDisplayLinkDelegate>
+@end
+
+@implementation HostDisplayLinkDelegate
+- (void)metalDisplayLink:(CAMetalDisplayLink*)link needsUpdate:(CAMetalDisplayLinkUpdate*)update {
+    {
+        std::lock_guard<std::mutex> lock(s_source.m_mutex);
+        s_source.m_drawable = update.drawable;
+        s_source.m_lastTime = CACurrentMediaTime();
+    }
+    s_source.m_changed.notify_all();
+}
+@end
 
 namespace metal {
 
@@ -60,10 +100,82 @@ void SleepUntil(double time) {
     mach_wait_until(static_cast<uint64_t>(time * s_ticksPerSecond));    // CACurrentMediaTime has the same clock
 }
 
+API_AVAILABLE(macos(14.0), ios(17.0))
+void RunDisplayLink(CAMetalLayer* layer) {
+    pthread_setname_np("Display link");
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+    @autoreleasepool {
+        HostDisplayLinkDelegate* const delegate = [HostDisplayLinkDelegate new];
+        CAMetalDisplayLink* const link = [[CAMetalDisplayLink alloc] initWithMetalLayer:layer];
+        link.delegate = delegate;
+        link.preferredFrameLatency = 1.0f;
+        NSRunLoop* const loop = NSRunLoop.currentRunLoop;
+        [link addToRunLoop:loop forMode:NSDefaultRunLoopMode];
+        int lastRate = 0;
+        for (;;) {
+            {
+                std::lock_guard<std::mutex> lock(s_source.m_mutex);
+                if (s_source.m_layer != layer) {
+                    break;
+                }
+            }
+            const int rate = effects::GetRefreshRate();    // the window can move to another screen
+            if (rate != lastRate && rate > 0) {
+                const float highest = static_cast<float>(rate);
+                link.preferredFrameRateRange = CAFrameRateRangeMake(highest, highest, highest);
+                lastRate = rate;
+            }
+            @autoreleasepool {
+                [loop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+            }
+        }
+        [link invalidate];
+    }
+    std::lock_guard<std::mutex> lock(s_source.m_mutex);
+    s_source.m_drawable = nil;
+    s_source.m_isRunning = false;
+    s_source.m_changed.notify_all();
+}
+
+void StopDisplayLink() {
+    std::unique_lock<std::mutex> lock(s_source.m_mutex);
+    s_source.m_layer = nil;
+    s_source.m_changed.wait(lock, [] { return !s_source.m_isRunning; });
+}
+
+/** Nil if the screen does not want a picture now. */
+id<CAMetalDrawable> GetDrawable(CAMetalLayer* layer) {
+    if (@available(macOS 14.0, iOS 17.0, *)) {
+        if (graphics::Get(graphics::kVSync) != 0) {
+            constexpr double kLongestWait = 0.1;
+            std::unique_lock<std::mutex> lock(s_source.m_mutex);
+            if (!s_source.m_isRunning) {
+                s_source.m_isRunning = true;
+                s_source.m_layer = layer;
+                s_source.m_lastTime = CACurrentMediaTime();
+                std::thread([layer] {
+                    if (@available(macOS 14.0, iOS 17.0, *)) {
+                        RunDisplayLink(layer);
+                    }
+                }).detach();
+            }
+            if (CACurrentMediaTime() - s_source.m_lastTime < kLongestWait) {
+                s_source.m_changed.wait_for(lock, std::chrono::duration<double>(kLongestWait),
+                                            [] { return s_source.m_drawable != nil; });
+            }
+            id<CAMetalDrawable> const drawable = s_source.m_drawable;
+            s_source.m_drawable = nil;
+            return drawable;
+        }
+    }
+    StopDisplayLink();
+    return [layer nextDrawable];
+}
+
 /** onFinished: when the graphics chip does not need the texture any more. */
 void ShowTexture(const Entry& entry, id<MTLTexture> texture, void (^onFinished)()) {
     @autoreleasepool {
-        id<CAMetalDrawable> const drawable = [entry.m_layer nextDrawable];
+        id<CAMetalDrawable> const drawable = GetDrawable(entry.m_layer);
         id<MTLCommandBuffer> const commands = [s_state.m_queue commandBuffer];
         if (drawable != nil) {
             // The window can have another size by now.
@@ -206,6 +318,8 @@ void FinishPairs() {
     for (Entry& entry : s_state.m_entries) {
         entry = {};
     }
+    lock.unlock();
+    StopDisplayLink();
 }
 
 }  // namespace metal

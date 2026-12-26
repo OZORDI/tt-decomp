@@ -70,6 +70,9 @@ bool  hostScene_ReplacesGrading(bool callsDrawLens);
 /** All that the host has taken over. */
 void  hostScene_DrawLens(grcRenderTarget* pCourt, grcRenderTarget* pDepth, bool hasBloom);
 
+/** Whether to leave out what a picture over the whole screen hides. */
+inline bool hostScene_SkipsHidden() { return true; }
+
 /** Between these two calls everything bends the picture that is behind it. */
 void hostScene_BeginTrail(grcRenderTarget* pPicture);
 void hostScene_EndTrail();
@@ -97,6 +100,7 @@ inline float hostScene_TakeDepthOfField(float, float, float largest) { return la
 inline bool hostScene_ReplacesBloom() { return false; }
 inline bool hostScene_ReplacesGrading(bool) { return false; }
 inline void hostScene_DrawLens(grcRenderTarget*, grcRenderTarget*, bool) {}
+inline bool hostScene_SkipsHidden() { return false; }
 inline void hostScene_BeginTrail(grcRenderTarget*) {}
 inline void hostScene_EndTrail() {}
 inline void hostScene_BeginMenuBlur(grcRenderTarget*, grcRenderTarget*) {}

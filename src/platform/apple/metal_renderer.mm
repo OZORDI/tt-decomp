@@ -132,6 +132,7 @@ struct Attachments {
 struct Scene {
     bool           m_isActive = false, m_isSteady = false, m_isMirrored = false;
     bool           m_hasSolids = false;    // something was drawn that hides what is behind it
+    bool           m_isEmpty = true;       // nothing was drawn but the mirrored scenes: all pixels are those of the clear
     PictureSize    m_size{};
     float          m_jitter[2] = {};
     id<MTLTexture> m_color, m_depth;    // what was copied from last
@@ -892,6 +893,7 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
         const HostVelocity velocity = GetVelocity(state);
         [encoder setFragmentBytes:&velocity length:sizeof(velocity) atIndex:9];
     } else {
+        s_state.m_scene.m_isEmpty &= s_state.m_scene.m_isMirrored;
         s_state.m_scene.m_hasSolids |= s_state.m_attachments.m_pDepthStencil != nullptr && get(D3DRS_ZENABLE) != 0 &&
                                        get(D3DRS_ZWRITEENABLE) != 0;
         [encoder setDepthStencilState:GetDepthStencilState(s_state.m_attachments.m_pDepthStencil != nullptr
@@ -1056,8 +1058,54 @@ void ClearByDrawing(const Attachments& attachments, const hostRect& rect, uint32
     [encoder setFragmentBuffer:GetHeapBuffer(kHeap2D) offset:0 atIndex:0];
 }
 
+/** Whether these clears of tiles are one clear of all pixels and all parts of their targets. */
+bool AreWholeClear(const std::vector<TileClear>& clears) {
+    if (clears.empty()) {
+        return false;
+    }
+    const TileClear& first = clears.front();
+    const Target* const pColor = first.m_attachments.m_pColors[0];
+    const Target* const pDepth = first.m_attachments.m_pDepthStencil;
+    if ((pColor != nullptr && first.m_colorMask != 0xF) || (pDepth != nullptr && !(first.m_clearsDepth && first.m_clearsStencil))) {
+        return false;
+    }
+    int32_t bottom = 0;
+    for (const TileClear& clear : clears) {
+        const hostRect& rect = clear.m_rect;
+        if (!(clear.m_attachments == first.m_attachments) || clear.m_colorMask != first.m_colorMask ||
+            clear.m_clearsDepth != first.m_clearsDepth || clear.m_clearsStencil != first.m_clearsStencil ||
+            !std::equal(clear.m_color, clear.m_color + 4, first.m_color) || clear.m_depth != first.m_depth ||
+            clear.m_stencil != first.m_stencil || rect.m_left > 0 || rect.m_top > bottom) {
+            return false;
+        }
+        for (const Target* const pTarget : {pColor, pDepth}) {
+            if (pTarget != nullptr && rect.m_right < static_cast<int32_t>(pTarget->m_width)) {
+                return false;
+            }
+        }
+        bottom = std::max(bottom, rect.m_bottom);
+    }
+    return (pColor == nullptr || bottom >= static_cast<int32_t>(pColor->m_height)) &&
+           (pDepth == nullptr || bottom >= static_cast<int32_t>(pDepth->m_height));
+}
+
 void FinishTileClears() {
     const std::vector<TileClear> clears = std::exchange(s_state.m_tileClears, {});
+    if (AreWholeClear(clears)) {
+        // The next pass begins with it, so the old pixels are not even read.
+        EndEncoder();
+        const TileClear& clear = clears.front();
+        if (Target* const pTarget = clear.m_attachments.m_pColors[0]) {
+            pTarget->m_hasPendingClear = true;
+            std::copy_n(clear.m_color, 4, pTarget->m_clearColor);
+        }
+        if (Target* const pTarget = clear.m_attachments.m_pDepthStencil) {
+            pTarget->m_hasPendingClear = true;
+            pTarget->m_clearDepth = clear.m_depth;
+            pTarget->m_clearStencil = clear.m_stencil & 0xFF;
+        }
+        return;
+    }
     for (const TileClear& clear : clears) {
         ClearByDrawing(clear.m_attachments, clear.m_rect, clear.m_colorMask, clear.m_clearsDepth, clear.m_clearsStencil,
                        clear.m_color, clear.m_depth, clear.m_stencil);
@@ -1285,19 +1333,29 @@ void SetSteady(bool isSteady) {
     s_state.m_scene.m_isSteady = isSteady;
 }
 
-void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bool& hasSolids) {
+void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bool& hasSolids, bool& isEmpty) {
     EndEncoder();
     color = s_state.m_scene.m_color;
     depth = s_state.m_scene.m_depth;
     hasSolids = s_state.m_scene.m_hasSolids;
+    isEmpty = s_state.m_scene.m_isEmpty;
+    if (!isEmpty) {
+        for (auto& [key, target] : s_state.m_targets) {
+            if (target.m_texture == color || target.m_texture == depth) {
+                FinishClear(&target, target.m_texture == depth);    // it was copied before anything was drawn
+            }
+        }
+    }
     s_state.m_scene = {};
 }
 
-void RestoreDepth(id<MTLTexture> depth) {
+void RestoreDepth(id<MTLTexture> depth, bool isEmpty) {
     // The game goes on with the target at the same place in the fast memory, but in the size of the picture.
+    const Target* pSource = nullptr;
     Target* pTarget = nullptr;
     for (const auto& [key, target] : s_state.m_targets) {
         if (target.m_texture == depth) {
+            pSource = &target;
             TargetKey other = key;
             std::get<4>(other) = s_state.m_pictureSize.m_width;
             std::get<5>(other) = s_state.m_pictureSize.m_height;
@@ -1307,6 +1365,12 @@ void RestoreDepth(id<MTLTexture> depth) {
         }
     }
     if (pTarget == nullptr || pTarget->m_texture == depth) {
+        return;
+    }
+    if (isEmpty) {
+        pTarget->m_hasPendingClear = true;
+        pTarget->m_clearDepth = pSource->m_clearDepth;
+        pTarget->m_clearStencil = pSource->m_clearStencil;
         return;
     }
     id<MTLRenderCommandEncoder> const encoder = GetEncoder({{nullptr}, pTarget});
@@ -1551,8 +1615,18 @@ void hostRenderer_Clear(const hostDrawState& state, const hostRect& rect, uint32
                 limit(*pTarget);
             }
         }
+        // The masks of the menus clear the depth while a picture is drawn. A new pass for it would store and load all pixels.
+        const bool isInPass = s_state.m_encoder != nil && s_state.m_attachments == attachments && colorMask == 0 &&
+                              attachments.m_pColors[0] != nullptr && attachments.m_pColors[1] == nullptr;
         if (Target* const pTarget = attachments.m_pDepthStencil; pTarget != nullptr && (clearsDepth || clearsStencil)) {
-            if (clearsDepth && clearsStencil && covers(*pTarget)) {
+            if (isInPass && rect.m_top <= 0) {    // no other clear is waiting then
+                limit(*pTarget);
+                if (clearsDepth && clearsStencil && covers(*pTarget)) {
+                    pTarget->m_clearDepth = depth;    // for RestoreDepth
+                    pTarget->m_clearStencil = stencil & 0xFF;
+                }
+                ClearByDrawing(attachments, drawnRect, 0, clearsDepth, clearsStencil, pColor, depth, stencil);
+            } else if (clearsDepth && clearsStencil && covers(*pTarget)) {
                 pTarget->m_hasPendingClear = true;
                 pTarget->m_clearDepth = depth;
                 pTarget->m_clearStencil = stencil & 0xFF;
@@ -1569,7 +1643,7 @@ void hostRenderer_Clear(const hostDrawState& state, const hostRect& rect, uint32
         if (drawn.m_pColors[0] != nullptr || drawn.m_pDepthStencil != nullptr) {
             s_state.m_tileClears.push_back({drawn, drawnRect, drawn.m_pColors[0] != nullptr ? colorMask : 0, clearsDepth,
                                             clearsStencil, {pColor[0], pColor[1], pColor[2], pColor[3]}, depth, stencil});
-            if (!s_state.m_scene.m_isActive) {
+            if (!s_state.m_scene.m_isActive && s_state.m_tiledWidth == 0) {
                 FinishTileClears();
             }
         }
@@ -1592,15 +1666,18 @@ void hostRenderer_Resolve(const hostDrawState& state, uint32_t source, const hos
             std::fprintf(stderr, "[trace] resolve %u: %lu x %lu to %lu x %lu\n", source, pTarget->m_texture.width,
                          pTarget->m_texture.height, pTexture->m_storage.width, pTexture->m_storage.height);
         }
-        // The next tile is below those that wait for their clear.
-        const bool isNextTile = pRect != nullptr && std::all_of(
-            s_state.m_tileClears.begin(), s_state.m_tileClears.end(), [pRect](const TileClear& clear) {
-                return pRect->m_top > clear.m_rect.m_top && pRect->m_bottom > clear.m_rect.m_bottom;
-            });
-        if (!isNextTile) {
-            FinishTileClears();
+        // All tiles are drawn at once, so the first copy takes the whole picture and the others have nothing left to do.
+        const bool isTile = s_state.m_tiledWidth != 0 && pRect != nullptr && pRect->m_left == destinationX &&
+                            pRect->m_top == destinationY;
+        if (isTile && pRect->m_top > 0) {
+            return;
         }
-        FinishClear(pTarget, isDepth);
+        FinishTileClears();
+        // Nothing was drawn since the clear. In a scene only while it is empty: EndScene gives its targets to the effects.
+        const bool isCleared = pTarget->m_hasPendingClear && (!s_state.m_scene.m_isActive || s_state.m_scene.m_isEmpty);
+        if (!isCleared) {
+            FinishClear(pTarget, isDepth);
+        }
         EndEncoder();
 
         id<MTLTexture> const from = pTarget->m_texture;
@@ -1612,7 +1689,7 @@ void hostRenderer_Resolve(const hostDrawState& state, uint32_t source, const hos
         const int32_t width = static_cast<int32_t>(std::max(pTexture->m_width >> level, 1u));
         const int32_t height = static_cast<int32_t>(std::max(pTexture->m_height >> level, 1u));
         hostRect rect = {0, 0, static_cast<int32_t>(pTarget->m_width), static_cast<int32_t>(pTarget->m_height)};
-        if (pRect != nullptr) {
+        if (pRect != nullptr && !isTile) {
             rect = {std::max(pRect->m_left, 0), std::max(pRect->m_top, 0), std::min(pRect->m_right, rect.m_right),
                     std::min(pRect->m_bottom, rect.m_bottom)};
         }
@@ -1643,6 +1720,21 @@ void hostRenderer_Resolve(const hostDrawState& state, uint32_t source, const hos
         pass.colorAttachments[0].slice = face;
         pass.colorAttachments[0].loadAction = isWhole ? MTLLoadActionDontCare : MTLLoadActionLoad;
         pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        if (isCleared && isWhole) {
+            // As hostCopyColor and hostCopyDepth do it, but the chip only notes the colour.
+            float parts[4];
+            for (int i = 0; i < 4; ++i) {
+                parts[i] = isDepth ? pTarget->m_clearDepth
+                                   : copy.m_channels[i] >= 0 ? pTarget->m_clearColor[copy.m_channels[i]] : 0.0f;
+            }
+            pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+            pass.colorAttachments[0].clearColor = MTLClearColorMake(parts[0], parts[1], parts[2], parts[3]);
+            [[GetCommands() renderCommandEncoderWithDescriptor:pass] endEncoding];
+            return;
+        }
+        if (isCleared) {
+            FinishClear(pTarget, isDepth);
+        }
         TargetFormats formats{};
         formats.m_colors[0] = to.pixelFormat;
         formats.m_sampleCount = 1;
@@ -1851,7 +1943,7 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
             id<MTLTexture> generated = nil;
             id<MTLTexture> scene = nil;
             const bool hasGenerated = effects::Interpolate(scene, generated);
-            isPair = effects::ShowsPairs();
+            isPair = effects::ShowsPairs() || graphics::Get(graphics::kVSync) != 0;
             if (isPair) {
                 const PicturePair pair = BeginPair(s_state.m_layer, hasGenerated, effects::IsKept());
                 if (hasGenerated) {

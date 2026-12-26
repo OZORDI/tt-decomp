@@ -151,10 +151,10 @@ void BeginScene(PictureSize size, float jitterX, float jitterY);
 void EndMirroredScenes();
 /** Moves nothing while it is steady. */
 void SetSteady(bool isSteady);
-/** What was copied from last. Null if the scene has drawn nothing. */
-void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bool& hasSolids);
-/** The depth of a smaller scene in the size of the picture, for what is drawn on it. */
-void RestoreDepth(id<MTLTexture> depth);
+/** What was copied from last. Null if nothing was copied. isEmpty: nothing was drawn, all pixels are those of the clear. */
+void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bool& hasSolids, bool& isEmpty);
+/** The depth of a smaller scene in the size of the picture, for what is drawn on it. isEmpty: as from EndScene. */
+void RestoreDepth(id<MTLTexture> depth, bool isEmpty);
 /** Null: back to normal. */
 void SetVelocityPass(const VelocityPass* pPass);
 /** See hostScene_SetCloth. The renderer adds the position in the target and the stride. */
@@ -195,7 +195,7 @@ struct PicturePair {
 PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated, bool isPaced);
 /** Another thread shows them as soon as the commands with this fence are finished. */
 void ShowPair(uint32_t fence);
-/** Waits until all of them are shown. The textures go away. */
+/** Waits until all of them are shown. The textures go away, and nothing uses the layer any more. */
 void FinishPairs();
 
 }  // namespace metal
