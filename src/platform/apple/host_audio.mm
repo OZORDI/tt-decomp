@@ -69,8 +69,8 @@ void MixToStereo(const float* pSamples, uint32_t frameCount, float* pLeft, float
 /** In the thread of the output. */
 void Fill(Source& source, uint32_t frameCount, AudioBufferList* pOutput) {
     const uint32_t outputCount = pOutput->mNumberBuffers;    // one buffer for each channel
-    const uint32_t channelCount = source.m_channelCount;
     os_unfair_lock_lock(&source.m_lock);
+    const uint32_t channelCount = source.m_channelCount;
     for (uint32_t done = 0; done < frameCount;) {
         const uint32_t count = std::min(frameCount - done, kChunk);
         if (source.m_fill != nullptr) {
@@ -214,8 +214,8 @@ bool hostAudio_Open(HostAudioSource which, uint32_t sampleRate, uint32_t channel
     __block bool isOpen = false;
     dispatch_sync(s_output.m_queue, ^{
         source.m_sampleRate = sampleRate;
-        source.m_channelCount = channelCount;
         os_unfair_lock_lock(&source.m_lock);
+        source.m_channelCount = channelCount;
         source.m_fill = fill;
         source.m_context = context;
         os_unfair_lock_unlock(&source.m_lock);

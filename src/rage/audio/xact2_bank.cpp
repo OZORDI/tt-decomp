@@ -7,6 +7,7 @@
 #include <cstddef>
 
 #include "platform/big_endian.hpp"
+#include "platform/shared_flag.hpp"
 #include "rage/debug_log.h"
 #include "rage/pgStreamer.hpp"
 #include "rage/rage_string.h"
@@ -66,7 +67,7 @@ static xactOverlapped* NewOverlapped() {
 void xact2OnReadDone(void* userData, void*, int32_t, int32_t size) {
     auto* const context = static_cast<xactOverlapped*>(userData);
     context->m_bytesRead = size;
-    context->m_status = 0;
+    hostFlag_Set(context->m_status, 0);
 }
 
 static bool StartRead(int32_t file, void* buffer, uint32_t size, xactOverlapped* overlapped) {
@@ -81,7 +82,7 @@ int32_t xact2ReadFile(int32_t file, void* buffer, uint32_t size, uint32_t*, xact
 
 /** xact2GetOverlappedResult @ 0x821AD040 | size: 0x58 — replaces the system's GetOverlappedResult inside XACT. */
 int32_t xact2GetOverlappedResult(int32_t, xactOverlapped* overlapped, uint32_t* bytesRead, bool) {
-    if (overlapped->m_status == kXactIoPending) {
+    if (hostFlag_Get(overlapped->m_status) == kXactIoPending) {
         Crt_SetLastError(kErrorIoIncomplete);
         return 0;
     }
@@ -161,10 +162,10 @@ void xact2Bank::Load(const char* pName, bool openFlag, int32_t streamBuffer) {
  * Creates the XACT banks once the files are in memory; called on every update of a bank that is loading.
  */
 void xact2Bank::FinishLoading() {
-    if (m_pSoundRead->m_status == kXactIoPending) {
+    if (hostFlag_Get(m_pSoundRead->m_status) == kXactIoPending) {
         return;
     }
-    if (!m_isStreaming && m_pWaveRead->m_status == kXactIoPending) {
+    if (!m_isStreaming && hostFlag_Get(m_pWaveRead->m_status) == kXactIoPending) {
         return;
     }
 
