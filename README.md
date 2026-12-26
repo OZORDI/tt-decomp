@@ -18,13 +18,13 @@ How well that is proven, counted again under a stricter rule on 25 December 2026
 
 |Game and engine functions|Count|Share of the functions|Share of the code size|
 |-|-|-|-|
-|Proven to do what the original does|9,766|82.2%|66.9%|
-|Tested, but not thoroughly enough|1,149|9.7%|21.3%|
-|Differ from the original in at least one test case, with no newer test or explanation|422|3.6%|8.7%|
-|No valid proof yet|517|4.4%|2.9%|
+|Proven to do what the original does|9,868|83.0%|68.3%|
+|Tested, but not thoroughly enough|1,109|9.3%|20.5%|
+|Differ from the original in at least one test case, with no newer test or explanation|407|3.4%|8.3%|
+|No valid proof yet|470|4.0%|2.6%|
 |Standard library templates: only the original was checked, ours are those of the compiler|30|0.3%|0.2%|
 
-A function counts as proven only if the present tester compared it with at least 30 inputs, the function had an effect in at least 10 of them (not asked of functions that only return a constant) and at least 90% of its code ran, or if there is other evidence that it is the same, such as a constant read from the image. Inputs that the original can never get are left out; for 458 of the proven functions that leaves 10 to 29 inputs, and these are being tested again. 24 of the proven functions have a known, explained deviation: a value that differs for an understood reason is left out of the comparison, and everything else agrees. Two groups of the proven functions are being tested again as well: at least 1,513 whose code was changed after their test, mostly by new names or small corrections, and 233 whose older test could have missed a difference in the last digits of a number (127 are in both groups). Earlier versions of this page gave higher numbers, because they also counted old tests that did not record how they were made.
+A function counts as proven only if the present tester compared it with at least 30 inputs, the function had an effect in at least 10 of them (not asked of functions that only return a constant) and at least 90% of its code ran, or if there is other evidence that it is the same, such as a constant read from the image. Inputs that the original can never get are left out; for 452 of the proven functions that leaves 10 to 29 inputs, and these are being tested again. 24 of the proven functions have a known, explained deviation: a value that differs for an understood reason is left out of the comparison, and everything else agrees. Two groups of the proven functions are being tested again as well: at least 1,499 whose code was changed after their test, mostly by new names or small corrections, and 231 whose older test could have missed a difference in the last digits of a number (124 are in both groups). Earlier versions of this page gave higher numbers, because they also counted old tests that did not record how they were made.
 
 **What works**
 
@@ -34,8 +34,8 @@ A function counts as proven only if the present tester compared it with at least
 
 **What does not work yet**
 
-- **It is not finished.** The ball is not drawn in a match yet, the end of a match has not been reached in a test, and not all characters and arenas have been tried. The reverb of the original is missing, and online matches do not work ([details](docs/LINKING.md)).
-- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 2,088 functions a valid proof is missing. Some still differ, for some the tester itself is at fault, and for others the test reaches too little of the code or has to be run again. The large functions are the ones most often missing.
+- **It is not finished.** The end of a match has not been reached in a test, and not all characters and arenas have been tried. The reverb of the original is missing, and online matches do not work ([details](docs/LINKING.md)).
+- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 1,986 functions a valid proof is missing. Some still differ, for some the tester itself is at fault, and for others the test reaches too little of the code or has to be run again. The large functions are the ones most often missing.
 - The original game files are in Xbox 360 format. They are converted ahead of time by separate scripts ([tools](tools/README.md)). The files themselves are not part of this repository.
 - Some code still shows where it came from: raw offsets, `unk` names and calls by slot number. It is being cleaned up step by step.
 
