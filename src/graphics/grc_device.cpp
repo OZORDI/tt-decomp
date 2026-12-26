@@ -396,10 +396,7 @@ void grcDevice_shutdownAlt() {
 
 /** grcDevice_BeginFrame @ 0x8214FC30 | size: 0x60 */
 void grcDevice_BeginFrame() {
-    g_pVertexDeclaration = nullptr;
-    D3DDevice_SetRenderTarget(g_pD3DDevice, 0, g_pBackBufferSurface);
-    D3DDevice_SetDepthStencilSurface(g_pD3DDevice, g_pDepthBufferSurface);
-    grcState_Reset();
+    grcDevice_BeginFrameInline();
 }
 
 /** 0xAARRGGBB to red, green, blue, alpha */
