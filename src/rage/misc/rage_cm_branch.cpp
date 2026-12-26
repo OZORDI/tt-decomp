@@ -32,16 +32,16 @@ const cmNodePort& cmCond<N>::Select() const {
 // ── cmLookup ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmLookup::RegisterPorts @ 0x8226D840 | size: 0x40 */
-template <int N>
-void cmLookup<N>::RegisterPorts() {
+template <int N, class Compare>
+void cmLookup<N, Compare>::RegisterPorts() {
     this->m_outputType = this->m_aPorts[2].GetDim();
 }
 
-template <int N>
-const cmNodePort& cmLookup<N>::Select() const {
+template <int N, class Compare>
+const cmNodePort& cmLookup<N, Compare>::Select() const {
     const float input = this->m_aPorts[0].GetFloat();
     for (int32_t i = 0; i < N; ++i) {
-        if (input <= this->m_aPorts[2 * i + 1].GetFloat()) {
+        if (Compare()(input, this->m_aPorts[2 * i + 1].GetFloat())) {
             return this->m_aPorts[2 * i + 2];
         }
     }
@@ -70,8 +70,8 @@ const cmNodePort& cmSwitch<N>::Select() const {
 // ── cmRemap ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmRemap::RegisterPorts @ 0x8226D840 | size: 0x40 */
-template <int N>
-void cmRemap<N>::RegisterPorts() {
+template <class Operator, int N>
+void cmRemap<Operator, N>::RegisterPorts() {
     this->m_outputType = this->m_aPorts[2].GetDim();
 }
 
@@ -98,8 +98,8 @@ static float FindSegment(const cmNodePort* pPorts, int32_t numPoints, int32_t* p
     return 1.0f;
 }
 
-template <int N>
-void cmRemap<N>::EvaluateVector(cmVec4* pOut) {
+template <class Operator, int N>
+void cmRemap<Operator, N>::EvaluateVector(cmVec4* pOut) {
     int32_t index;
     const float t = FindSegment(this->m_aPorts, N, &index);
     const cmVec4 to = this->m_aPorts[2 * index + 2].GetVector();
@@ -108,11 +108,11 @@ void cmRemap<N>::EvaluateVector(cmVec4* pOut) {
         return;
     }
     const cmVec4 from = this->m_aPorts[2 * index].GetVector();
-    *pOut = AddScaled(from, to - from, Ease(t));
+    *pOut = AddScaled(from, to - from, Operator::Ease(t));
 }
 
-template <int N>
-void cmRemap<N>::EvaluateFloat(float* pOut) {
+template <class Operator, int N>
+void cmRemap<Operator, N>::EvaluateFloat(float* pOut) {
     int32_t index;
     const float t = FindSegment(this->m_aPorts, N, &index);
     const float to = this->m_aPorts[2 * index + 2].GetFloat();
@@ -121,7 +121,7 @@ void cmRemap<N>::EvaluateFloat(float* pOut) {
         return;
     }
     const float from = this->m_aPorts[2 * index].GetFloat();
-    *pOut = from + (to - from) * Ease(t);
+    *pOut = from + (to - from) * Operator::Ease(t);
 }
 
 // ── Instantiations ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -135,11 +135,11 @@ template class cmCond<4>;  // 0x8226D340, 0x8226D2B8, 0x8226D248, 0x8226D1D8, 0x
 template class cmCond<5>;  // 0x8226D588, 0x8226D500, 0x8226D490, 0x8226D420, 0x8226D3B0
 template class cmCond<6>;  // 0x8226D7D0, 0x8226D748, 0x8226D6D8, 0x8226D668, 0x8226D5F8
 
-template class cmLookup<2>;  // 0x8226DB18, 0x8226D9C0, 0x8226DA78, 0x8226D920, 0x8226D880
-template class cmLookup<3>;  // 0x8226DE50, 0x8226DCF8, 0x8226DDB0, 0x8226DC58, 0x8226DBB8
-template class cmLookup<4>;  // 0x8226E188, 0x8226E030, 0x8226E0E8, 0x8226DF90, 0x8226DEF0
-template class cmLookup<5>;  // 0x8226E4C0, 0x8226E368, 0x8226E420, 0x8226E2C8, 0x8226E228
-template class cmLookup<6>;  // 0x8226E7F8, 0x8226E6A0, 0x8226E758, 0x8226E600, 0x8226E560
+template class cmLookup<2, cmCmp_less_equal>;  // 0x8226DB18, 0x8226D9C0, 0x8226DA78, 0x8226D920, 0x8226D880
+template class cmLookup<3, cmCmp_less_equal>;  // 0x8226DE50, 0x8226DCF8, 0x8226DDB0, 0x8226DC58, 0x8226DBB8
+template class cmLookup<4, cmCmp_less_equal>;  // 0x8226E188, 0x8226E030, 0x8226E0E8, 0x8226DF90, 0x8226DEF0
+template class cmLookup<5, cmCmp_less_equal>;  // 0x8226E4C0, 0x8226E368, 0x8226E420, 0x8226E2C8, 0x8226E228
+template class cmLookup<6, cmCmp_less_equal>;  // 0x8226E7F8, 0x8226E6A0, 0x8226E758, 0x8226E600, 0x8226E560
 
 template class cmSwitch<2>;  // 0x8226EA90, 0x8226E988, 0x8226EA18, 0x8226E910, 0x8226E898
 template class cmSwitch<3>;  // 0x8226ED00, 0x8226EBF8, 0x8226EC88, 0x8226EB80, 0x8226EB08

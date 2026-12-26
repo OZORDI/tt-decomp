@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "platform/host_address.h"
+#include "platform/virtual_functions.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/rounded_product.hpp"
@@ -41,9 +42,8 @@ inline uint32_t phGuestAddress(const void* pointer) {
 
 /** Calls virtual slot `Slot` (vtable byte offset Slot * 4) of a guest object. */
 template <int Slot, class R = void, class... Args> inline R phGuestVCall(void* self, Args... args) {
-    const uint32_t* vtable = phGuestPtr<const uint32_t>(*static_cast<const uint32_t*>(self));
     typedef R (*Method)(void*, Args...);
-    return reinterpret_cast<Method>(static_cast<uintptr_t>(vtable[Slot]))(self, args...);
+    return reinterpret_cast<Method>(VirtualFunction(self, Slot))(self, args...);
 }
 
 // ── Vectors ─────────────────────────────────────────────────────────────────
