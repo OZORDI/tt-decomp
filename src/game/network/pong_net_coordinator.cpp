@@ -282,19 +282,19 @@ void PongNetGameModeCoordinator::OnGamerLeft(void* session, Gamer* gamer) {
 }
 
 /** PongNetGameModeCoordinator::OnSessionEvent @ 0x823A0120 | size: 0x8C */
-void PongNetGameModeCoordinator::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code,
+void PongNetGameModeCoordinator::OnSessionEvent(rage::snSession* session, rage::snSession::NotifyCode code,
                                                 rage::snNotifyBase* /*notification*/) {
     const int index = GetSession(kMatchSession) == session ? kMatchSession : kSpectatorSession;
     int32_t& state = m_sessions[index].m_state;
     switch (code) {
-    case rage::kSnJoined:
+    case rage::snSession::kJoined:
         state = SessionEntry::kJoined;
         break;
-    case rage::kSnLeft:
+    case rage::snSession::kLeft:
         state = SessionEntry::kNone;
         break;
-    case rage::kSnCreateFailed:
-    case rage::kSnJoinFailed:
+    case rage::snSession::kCreateFailed:
+    case rage::snSession::kJoinFailed:
         state = SessionEntry::kFailed;
         break;
     default:
