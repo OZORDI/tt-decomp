@@ -26,7 +26,6 @@
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
 
-extern MatchData* g_pMatchData;                 // @ 0x825EAB2C
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
@@ -104,7 +103,7 @@ hudPause::~hudPause() {
 void hudPause::OnEnter() {
     m_bDone = false;
     g_timeUntilResume = kResumeDelay;
-    if (g_pShell->m_bClearStencil != 0) {
+    if (g_pShell->m_bInMatch != 0) {
         m_bCoverWithTransition = g_pScreenTransitions->IsRunning();
         if (m_bCoverWithTransition) {
             g_pScreenTransitions->CancelNext();
@@ -240,7 +239,7 @@ void hudPause::Draw() {
 
 /** hudPause::CanResume @ 0x82314F78 | size: 0xE0 */
 bool hudPause::CanResume() {
-    if (g_pShell->m_bClearStencil == 0 || g_pGameData->m_bQuitRequested) {
+    if (g_pShell->m_bInMatch == 0 || g_pGameData->m_bQuitRequested) {
         return true;
     }
     if (g_pMatchData->IsMatchOver() &&

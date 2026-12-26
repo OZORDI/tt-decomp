@@ -21,6 +21,8 @@ using rage::grcRenderTargetXenon;
 
 /** Settings of one texture in a .textune file. */
 struct grcTextureTune {
+    grcTextureTune() {}  // sets the members only, not the two bytes between them
+
     bool    m_bWrapU = false;      // +0x00  "clamps"
     bool    m_bWrapV = false;      // +0x01  "clampt"
     float   m_lodBias = 0.0f;      // +0x04  "d3d_bias"
@@ -348,15 +350,13 @@ public:
     virtual const grcTexture* GetFrontBuffer() = 0;                                   // [4]
     virtual const grcTexture* GetBackBufferDepth(bool resolve) = 0;                   // [5]
     virtual grcRenderTarget* CreateRenderTarget(const char* pName, uint32_t type, int width, int height,
-                                                int bitsPerPixel, const grcRenderTargetParams* pParams) {
-        return nullptr;
-    }                                                                                 // [6]
+                                                int bitsPerPixel, const grcRenderTargetParams* pParams) = 0;  // [6]
     virtual void LockRenderTarget(int index, grcRenderTarget* pColor, grcRenderTarget* pDepth, uint32_t layer,
-                                  bool lockDepth) {}                                  // [7]
-    virtual void UnlockRenderTarget(int index, const grcResolveFlags* pFlags) {}      // [8]
+                                  bool lockDepth) = 0;                                // [7]
+    virtual void UnlockRenderTarget(int index, const grcResolveFlags* pFlags) = 0;    // [8]
     virtual void OnReservedAfterUnlockRenderTarget() {}                               // [9] no caller found, purpose unknown
-    virtual void PlaceTexture(const grcResourceMap& map, grcTexture** ppTextures, int count) {}  // [10]
-    virtual void OnReservedAfterPlaceTexture() {}                                     // [11] no caller found, purpose unknown
+    virtual void PlaceTexture(const grcResourceMap& map, grcTexture** ppTextures, int count) = 0;  // [10]
+    virtual void OnReservedAfterPlaceTexture() = 0;                                   // [11] no caller found, purpose unknown
     virtual int  GetReservedBeforeFindTune() { return 0; }                            // [12] no caller found, purpose unknown
     virtual const grcTextureTune* FindTune(const char* pName) const;                  // [13] @ 0x821514E8
     virtual bool LoadTune(const char* pFileName);                                     // [14] @ 0x821515A0
@@ -375,6 +375,15 @@ public:
     const grcTexture* GetBackBuffer(bool resolve) override;                           // [3]  @ 0x82160038
     const grcTexture* GetFrontBuffer() override;                                      // [4]  @ 0x82160038
     const grcTexture* GetBackBufferDepth(bool resolve) override;                      // [5]  @ 0x82160038
+    grcRenderTarget* CreateRenderTarget(const char* /*pName*/, uint32_t /*type*/, int /*width*/, int /*height*/,
+                                        int /*bitsPerPixel*/, const grcRenderTargetParams* /*pParams*/) override {
+        return nullptr;
+    }                                                                                 // [6]
+    void LockRenderTarget(int /*index*/, grcRenderTarget* /*pColor*/, grcRenderTarget* /*pDepth*/, uint32_t /*layer*/,
+                          bool /*lockDepth*/) override {}                             // [7]
+    void UnlockRenderTarget(int /*index*/, const grcResolveFlags* /*pFlags*/) override {}  // [8]
+    void PlaceTexture(const grcResourceMap& /*map*/, grcTexture** /*ppTextures*/, int /*count*/) override {}  // [10]
+    void OnReservedAfterPlaceTexture() override {}                                    // [11]
 };
 
 }  // namespace rage

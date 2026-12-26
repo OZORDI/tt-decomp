@@ -13,6 +13,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/math/random.hpp"
 
 #include <cmath>
 
@@ -96,15 +97,12 @@ void aiPlayer::AddPositionError(vec3* position) const {
     const gdaiSkillStats* stats = AiSkillStats(data);
     const float worst = stats ? stats->m_worstPositioning : 0.0f;
     const float range = (1.0f - data->GetPositioning()) * worst;
-    const uint64_t next = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(next);
-    g_prngState[1] = static_cast<uint32_t>(next >> 32);
-    const float error = range * static_cast<float>(g_prngState[0] & 0x7FFFFF) * 1.1920929e-07f;
-    if (NextRandomFraction() < 0.5f)
+    const float error = range * g_random.GetSteps() * rage::mthRandom::kStep;
+    if (g_random.GetFloat() < 0.5f)
         position->x += error;
     else
         position->x -= error;
-    if (NextRandomFraction() < 0.5f)
+    if (g_random.GetFloat() < 0.5f)
         position->z += error;
     else
         position->z -= error;
@@ -129,18 +127,18 @@ void aiPlayer::UpdateWander() {
     const float z = MatchSlots()->m_bFarSide[m_pPlayer->m_inputSlotIdx] ? m_extraDepth + position.z
                                                                     : position.z - m_extraDepth;
     m_wanderOffset = {};
-    m_wanderOffset.x = NextRandomFrom(m_wanderOffset.x) + m_wanderDistance;
-    m_wanderOffset.z = NextRandomFrom(m_wanderOffset.z) + m_wanderDistance;
-    if (NextRandomFraction() > 0.5f)
+    m_wanderOffset.x = RandomFrom(m_wanderOffset.x) + m_wanderDistance;
+    m_wanderOffset.z = RandomFrom(m_wanderOffset.z) + m_wanderDistance;
+    if (g_random.GetFloat() > 0.5f)
         m_wanderOffset.x *= -1.0f;
-    if (NextRandomFraction() > 0.5f)
+    if (g_random.GetFloat() > 0.5f)
         m_wanderOffset.z *= -1.0f;
 
     vec3 target;
     target.x = m_wanderOffset.x + position.x;
     target.y = 0.0f;
     target.z = m_wanderOffset.z + z;
-    m_wanderTimeLeft = NextRandomFrom(m_wanderInterval);
+    m_wanderTimeLeft = RandomFrom(m_wanderInterval);
     AddPositionError(&target);
     target.x = ClampToRange(target.x, -1.0f, 1.0f);
     WalkTo(&target, kWalkHoldTime, 0.5f);
@@ -150,7 +148,8 @@ void aiPlayer::UpdateWander() {
  * aiPlayer::UpdateReadyPosition @ 0x821A41A0 | size: 0x3E0
  *
  * After its own shot the computer walks once to where it waits for the next one:
- * the rest position, further back after hard shots, or aside.
+ * the rest position, further back after hard shots, or aside. If it is not aware
+ * enough and still inside its safe zone, it does not move.
  */
 void aiPlayer::UpdateReadyPosition() {
     const vec3 rest = RestPosition(m_pPlayer);
@@ -168,7 +167,7 @@ void aiPlayer::UpdateReadyPosition() {
     AddPositionError(&m_readyPosition);
 
     const gdaiDataMgr* data = AiData();
-    const float random = std::fabs(NextRandomFraction());
+    const float random = std::fabs(g_random.GetFloat());
     const float awareness = data->GetDefPosAwareness();
     const gdaiSkillStats* stats = AiSkillStats(data);
     const bool isOutside = std::fabs(position.x) > (stats ? stats->m_safeZoneX : 0.0f)
@@ -177,7 +176,7 @@ void aiPlayer::UpdateReadyPosition() {
         m_readyPosition.x = 0.0f;
         if (slots->m_onFire[0][2].m_isSet || slots->m_onFire[1][2].m_isSet) {
             m_extraDepth += 0.2f;
-        } else if (NextRandomFraction() <= data->GetDefendSlam()) {
+        } else if (g_random.GetFloat() <= data->GetDefendSlam()) {
             const pongBallHitData* shot = ShotEntry(m_pPlayer->m_inputSlotIdx);
             if (shot->m_kickPitchOffset > 5) {
                 m_extraDepth += 0.2f;
@@ -195,7 +194,7 @@ void aiPlayer::UpdateReadyPosition() {
             m_readyPosition.z -= m_extraDepth;
         m_readyPosition.x += m_sideOffset;
     } else {
-        m_readyPosition = rest;
+        m_readyPosition = position;     // stays where it is
     }
 
     // A better computer walks at most 0.2 back or forth when nothing asks for more.
@@ -223,7 +222,7 @@ void aiPlayer::UpdateReadyPosition() {
 void aiPlayer::ReconsiderReadyPosition() {
     const gdaiDataMgr* data = AiData();
     const vec3 position = PlayerPosition(m_pPlayer->m_inputSlotIdx);
-    const bool mustMoveAside = NextRandomFraction() <= data->GetIntelligence()
+    const bool mustMoveAside = g_random.GetFloat() <= data->GetIntelligence()
                             && ShotEntry(g_currentInputSlot)->m_kickPitchOffset > 5;
     bool hasMoved = false;
     if (GetOpponent(m_pPlayer) && mustMoveAside) {
@@ -235,7 +234,7 @@ void aiPlayer::ReconsiderReadyPosition() {
         else
             offset = targetX < 0.0f ? 0.05f : -0.05f;
         if (isInPlace) {
-            if (NextRandomFraction() <= 0.75f)
+            if (g_random.GetFloat() <= 0.75f)
                 m_sideOffset = 0.0f;
             else if (offset > 0.0f)
                 m_sideOffset = offset * -0.75f;
@@ -250,7 +249,7 @@ void aiPlayer::ReconsiderReadyPosition() {
         m_readyTimeLeft -= g_timeManager.m_realFrameTime;
         return;
     }
-    const float random = NextRandomFraction();
+    const float random = g_random.GetFloat();
     if (random < 1.0f - data->GetDecisiveness() || hasMoved)
         m_hasReadyPosition = 0;
     m_readyTimeLeft = 0.25f;
@@ -273,7 +272,7 @@ void aiPlayer::UpdateCatchPosition() {
         position = {};
     FindPositionsBesideBall();
     const float choice = AiData()->GetChooseBestPosition();
-    m_catchPosition = NextRandomFraction() <= choice ? *ChooseNearestPosition() : *ChooseOnFurtherSide();
+    m_catchPosition = g_random.GetFloat() <= choice ? *ChooseNearestPosition() : *ChooseOnFurtherSide();
     AddPositionError(&m_catchPosition);
     for (int32_t i = 0; i < m_catchPositionCount; ++i)
         AddPositionError(&m_catchPositions[i]);

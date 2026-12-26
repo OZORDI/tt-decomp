@@ -10,6 +10,8 @@
  */
 #pragma once
 
+#include "rage/math/rounded_product.hpp"
+
 // ── Matrices ────────────────────────────────────────────────────────────────
 
 /** out = local * parent, treating both as 3x4 transforms. out may alias either. @ 0x820DEDC0 */
@@ -64,6 +66,38 @@ void Matrix_PreMultiplyRotation(float* matrix, const float* transform);
 
 /** Writes the 3x3 rotation for a unit quaternion. @ 0x8223AD30 */
 void Quat_ToMatrix(float* matrix, const float* quat);
+
+/**
+ * The code of Quat_ToMatrix, for places where the original has it inline.
+ * Scaling the quaternion by sqrt(2) first turns every "2ab" term into "ab".
+ */
+inline void Quat_ToMatrixInline(float* matrix, const float* quat) {
+    constexpr float kSqrtTwo = 1.4142135381698608f;  // @ 0x82079B3C
+    const float x = quat[0] * kSqrtTwo;
+    const float y = quat[1] * kSqrtTwo;
+    const float z = quat[2] * kSqrtTwo;
+    const float w = quat[3] * kSqrtTwo;
+
+    const float xx = rage::RoundedProduct(x, x);
+    const float yy = rage::RoundedProduct(y, y);
+    const float zz = rage::RoundedProduct(z, z);
+    const float xy = rage::RoundedProduct(y, x);
+    const float xz = rage::RoundedProduct(z, x);
+    const float yz = rage::RoundedProduct(z, y);
+    const float wx = rage::RoundedProduct(w, x);
+    const float wy = rage::RoundedProduct(w, y);
+    const float wz = rage::RoundedProduct(w, z);
+
+    matrix[0]  = 1.0f - (yy + zz);
+    matrix[1]  = xy + wz;
+    matrix[2]  = xz - wy;
+    matrix[4]  = xy - wz;
+    matrix[5]  = 1.0f - (xx + zz);
+    matrix[6]  = wx + yz;
+    matrix[8]  = xz + wy;
+    matrix[9]  = yz - wx;
+    matrix[10] = 1.0f - (xx + yy);
+}
 
 /** Quaternion for the rotation part of a matrix. @ 0x8223B218 */
 void Quat_FromMatrix(float* quat, const float* matrix);

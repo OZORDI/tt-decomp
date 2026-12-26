@@ -88,7 +88,7 @@ bool IsSystemOrDialogOpen() {
 
 /** A match is running, or is about to. */
 bool IsMatchState() {
-    return g_pShell->m_bClearStencil || g_pShell->m_currentState == GAME_STATE_LOADING;
+    return g_pShell->m_bInMatch || g_pShell->m_currentState == GAME_STATE_LOADING;
 }
 
 ActiveCamera* GetActiveCamera() {
@@ -180,7 +180,7 @@ void pongGameContext::Load() {
 
     phDemoWorld::InitPhysics();
     m_pWorld = new phDemoWorld;
-    const float frameTime = g_pShell->m_fTargetFPS;
+    const float frameTime = g_pShell->m_framelock;
     m_pWorld->SetFrameRate(frameTime != 0.0f ? g_pShell->m_fRefreshRate / frameTime : g_pShell->m_fRefreshRate);
     rage_DebugLog("Game framerate: %.2f Hz", m_pWorld->m_frameRate);
     m_pWorld->m_waitsForFrameTime = 0;
@@ -290,7 +290,7 @@ void pongGameContext::OnDraw() {
             m_pHud->Draw();
         }
     }
-    m_bFrozen = g_pShell->m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    m_bFrozen = g_pShell->m_bPaused || g_pScreenCaptureMgr->m_captures[0].m_bActive;
     m_bOnlinePictureShown = g_pScreenCaptureMgr->m_captures[1].m_bActive;
 }
 
@@ -360,7 +360,7 @@ void pongGameContext::StartNextTournamentMatch() {
 
 /** The gamer wants to join a game from the system's menu. Asks whether this match may be left. */
 void pongGameContext::AskToJoin() {
-    if (g_pShell->m_bClearColor || g_pGameData->m_bQuitRequested
+    if (g_pShell->m_bInFrontEnd || g_pGameData->m_bQuitRequested
         || g_pDialogManager->Contains(DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_ONLINE_MATCH)
         || g_pDialogManager->Contains(DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_UNRANKED_MATCH)
         || g_pDialogManager->Contains(DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_RANKED_MATCH)
@@ -395,7 +395,7 @@ void pongGameContext::TellSignInChange(const pongMessage* message) {
         return;
     }
     int32_t controller;
-    Message_ReadArguments(message, kIntArgument, &controller);
+    message->ReadArguments(kIntArgument, &controller);
     bool isPlaying = false;
     for (int i = 0; i < gdGameData::kMaxPlayers && !isPlaying; ++i) {
         isPlaying = g_pGameData->m_controlModes[i] == gdGameData::CONTROL_HUMAN
@@ -425,7 +425,7 @@ void pongGameContext::Process(const pongMessage* message) {
     case msgGame::kMatchComplete:
         if (g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P) {
             int32_t isTournamentOver;
-            Message_ReadArguments(message, kIntArgument, &isTournamentOver);
+            message->ReadArguments(kIntArgument, &isTournamentOver);
             if (isTournamentOver == 0) {
                 m_pState->m_bLoadNextMatch = true;
             } else if (g_pGameData->m_bRematchChosen == 0) {
@@ -454,7 +454,7 @@ void pongGameContext::Process(const pongMessage* message) {
 
     case msgNet::kExternalSpectatorJoinSucceeded: {
         int32_t mustLoad;
-        Message_ReadArguments(message, kIntArgument, &mustLoad);
+        message->ReadArguments(kIntArgument, &mustLoad);
         if (mustLoad != 0) {
             m_pState->m_bLoadNextMatch = true;
         }
@@ -475,7 +475,7 @@ void pongGameContext::Process(const pongMessage* message) {
             g_pGameData->m_bShowTrainingMenu = false;
         } else {
             float delay;
-            Message_ReadArguments(message, "f", &delay);
+            message->ReadArguments("f", &delay);
             if (m_pState->m_trainingMenuDelay < 0.0f) {
                 m_pState->m_trainingMenuDelay = delay;
             }
@@ -509,7 +509,7 @@ void pongGameContext::Process(const pongMessage* message) {
     case msgUI::kUserSignedOffline:
         if (g_pGameData->IsInOnlineSession() && IsMatchState()) {
             int32_t controller;
-            Message_ReadArguments(message, kIntArgument, &controller);
+            message->ReadArguments(kIntArgument, &controller);
             if (controller == g_pInputDataMgr->m_activeIndex) {
                 ShowDialog(MakeRequest(this, OnSignedOfflineSeen, DIALOG_TYPE_SIGNED_OFFLINE, DIALOG_SIGNED_OFFLINE, 2,
                                        1, controller));
@@ -519,7 +519,7 @@ void pongGameContext::Process(const pongMessage* message) {
 
     case msgGame::kSetNextLogic: {
         int32_t logic;
-        Message_ReadArguments(message, kIntArgument, &logic);
+        message->ReadArguments(kIntArgument, &logic);
         m_pState->m_nextLogic = logic;
         break;
     }

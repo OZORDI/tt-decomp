@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/creature/pong_creature.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/pong_context.hpp"
@@ -25,7 +26,6 @@ extern float   g_replayRequestTime;    // @ 0x825C9A20  match time of the last r
 extern uint8_t g_isLet;                // @ 0x826063A2  the serve is repeated, nobody gets a point
 }
 
-int  GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
 void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block);    // @ 0x82195010
 
 namespace {
@@ -41,8 +41,8 @@ enum GameEvent : uint16_t {
 };
 
 /** Player that the event is about. */
-int PlayerOf(const pongGameEvent& event) {
-    return GetPlayerID(const_cast<pongGameEvent*>(&event), 1);
+int PlayerOf(const pongMessage& event) {
+    return event.GetPlayerID();
 }
 
 /** Text with the kinds of the arguments of an event, for example "ii". */
@@ -59,14 +59,10 @@ const char* GetEventFormat(uint16_t eventId) {
                                     : "???";
 }
 
-const pongMessage* AsMessage(const pongGameEvent& event) {
-    return reinterpret_cast<const pongMessage*>(&event);
-}
-
 /** The int argument of an event that has one. */
-int32_t ReadArgument(const pongGameEvent& event) {
+int32_t ReadArgument(const pongMessage& event) {
     int32_t value;
-    Message_ReadArguments(AsMessage(event), "i", &value);
+    event.ReadArguments("i", &value);
     return value;
 }
 
@@ -91,7 +87,7 @@ void SinglesNetworkClient::SendWithAcknowledgement(Message& message, void* onAck
 
 /** Sends the hit of a serve for the last time. Part of OnEvent. */
 void SinglesNetworkClient::SendFinalHit(int playerIndex) {
-    if (g_ballHitData[playerIndex].m_hit.IsServe()) {
+    if (g_playerShots[playerIndex].m_hit.SentData().IsServe()) {
         return;
     }
     m_sentHit.Set(NetworkIndex(playerIndex));
@@ -172,14 +168,14 @@ void SinglesNetworkClient::UseReceivedHit(int playerIndex) {
     const PongBallHitDataStack& received = hits->m_receivedHits;
     const netBallHitData* hit =
         received.m_count != 0 ? &received.m_records[received.m_count - 1]->m_hit : nullptr;
-    g_ballHitData[playerIndex].MergeHit(GetNetworkTuning()->m_mergeTime, *hit, false);
+    g_playerShots[playerIndex].MergeHit(GetNetworkTuning()->m_mergeTime, *hit, false);
 }
 
 /** Sends any game event to the other machines, and handles it here, too. Part of OnEvent. */
-void SinglesNetworkClient::RelayGameEvent(const pongGameEvent& event) {
+void SinglesNetworkClient::RelayGameEvent(const pongMessage& event) {
     int32_t relayedId;
     int32_t arguments[2];
-    Message_ReadArguments(AsMessage(event), "iii", &relayedId, &arguments[0], &arguments[1]);
+    event.ReadArguments("iii", &relayedId, &arguments[0], &arguments[1]);
     const PooledMessage<InternalMessageRelay> message;
     const auto eventId = static_cast<uint16_t>(relayedId);
     message->Set(eventId, GetEventFormat(eventId), sizeof(arguments), arguments);
@@ -198,7 +194,7 @@ void SinglesNetworkClient::ForgetPeer() {
 // ── Events while there is another player ────────────────────────────────────
 
 /** Events of a player. True if it is one of them. Part of OnEvent. */
-bool SinglesNetworkClient::OnPlayerEvent(const pongGameEvent& event) {
+bool SinglesNetworkClient::OnPlayerEvent(const pongMessage& event) {
     switch (event.m_id) {
     case msgPlyr::kBallHitDataDone:
         SendFinalHit(PlayerOf(event));
@@ -297,7 +293,7 @@ bool SinglesNetworkClient::OnPlayerEvent(const pongGameEvent& event) {
 }
 
 /** Events of the match. True if it is one of them. Part of OnEvent. */
-bool SinglesNetworkClient::OnMatchEvent(const pongGameEvent& event) {
+bool SinglesNetworkClient::OnMatchEvent(const pongMessage& event) {
     switch (event.m_id) {
     case msgNet::kRequestData: {
         const int32_t dataId = ReadArgument(event);
@@ -367,7 +363,7 @@ bool SinglesNetworkClient::OnMatchEvent(const pongGameEvent& event) {
 // ── Events with and without another player ──────────────────────────────────
 
 /** Part of OnEvent */
-void SinglesNetworkClient::SendBallHit(const pongGameEvent& event) {
+void SinglesNetworkClient::SendBallHit(const pongMessage& event) {
     const int32_t isOwnHit = ReadArgument(event);
     if (m_connection != kNoConnection && isOwnHit != 0) {
         const PooledMessage<BallHitMessage> message;
@@ -401,11 +397,11 @@ void SinglesNetworkClient::SendReplayScore(int8_t emotePlayer, bool isEmoteChose
 }
 
 /** Part of OnEvent */
-void SinglesNetworkClient::SendReplayEmote(const pongGameEvent& event) {
+void SinglesNetworkClient::SendReplayEmote(const pongMessage& event) {
     int32_t isEmoteChosen;
     int32_t player;
     int32_t isReplayChosen;
-    Message_ReadArguments(AsMessage(event), "iii", &isEmoteChosen, &player, &isReplayChosen);
+    event.ReadArguments("iii", &isEmoteChosen, &player, &isReplayChosen);
     if (m_connection != kNoConnection) {
         const PooledMessage<ReplayEmoteMessage> message;
         message->m_player = static_cast<int8_t>(player);
@@ -436,7 +432,7 @@ void SinglesNetworkClient::EndRallyLater() {
  *
  * The result is true if there is another player or if OnDataEvent uses the event.
  */
-bool SinglesNetworkClient::OnEvent(const pongGameEvent& event) {
+bool SinglesNetworkClient::OnEvent(const pongMessage& event) {
     bool isHandled = m_connection != kNoConnection;
     if (isHandled && !OnEventBase(event) && !OnPlayerEvent(event)) {
         OnMatchEvent(event);
@@ -485,7 +481,7 @@ bool SinglesNetworkClient::OnEvent(const pongGameEvent& event) {
 }
 
 /** SinglesNetworkClient::OnSpectatorEvent @ 0x82396828 | size: 0x810 */
-bool SinglesNetworkClient::OnSpectatorEvent(const pongGameEvent& event) {
+bool SinglesNetworkClient::OnSpectatorEvent(const pongMessage& event) {
     const bool hasSpectators = m_spectators.m_count != 0;
     switch (event.m_id) {
     case msgGame::kEnterPrePreServe:
@@ -567,7 +563,7 @@ void SinglesNetworkClient::AnswerDataRequest(const Block& block) {
 }
 
 /** SinglesNetworkClient::OnDataEvent @ 0x82393B58 | size: 0x2F0 */
-bool SinglesNetworkClient::OnDataEvent(const pongGameEvent& event) {
+bool SinglesNetworkClient::OnDataEvent(const pongMessage& event) {
     switch (event.m_id) {
     case msgNet::kScoreDataQuery: {
         // The players are the other way round on the other machine.

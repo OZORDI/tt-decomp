@@ -24,7 +24,6 @@
 
 using namespace pongGuest;
 
-constexpr uint32_t kDatBaseVtable = 0x820276C4;
 
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern uint32_t g_frameNumber;            // @ 0x825CAEE0  compared as a frame number
@@ -212,8 +211,8 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
 /**
  * pongBallInstance::HandleNetCollision @ 0x8227FDB0 | size: 0x184
  *
- * Lets the net react to the ball with 1.5 times its velocity, unless byte
- * +0x240 of the game loop is set. The time passed along is the frame time
+ * Lets the net react to the ball with 1.5 times its velocity, except in
+ * the front end. The time passed along is the frame time
  * scaled by z / (z + velocity z), with z taken from the last matrix.
  */
 void pongBallInstance::HandleNetCollision() {
@@ -229,7 +228,7 @@ void pongBallInstance::HandleNetCollision() {
         return;
 
     const float time = std::fabs(GetLastMatrix()->row[3].z / sum) * frameTime;
-    if (static_cast<const pongShell*>(g_pShell)->m_bClearColor)
+    if (static_cast<const pongShell*>(g_pShell)->m_bInFrontEnd)
         return;
     lvlTable* const table = static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
     if (!table)
@@ -296,7 +295,7 @@ void pongBallInstance::Process(const pongMessage* message) {
     case msgCS::kSceneEnd:
     case msgCS::kSceneBypass:
     case msgGame::kEnterSpectatorMode:
-        if (static_cast<const pongShell*>(g_pShell)->m_bClearStencil) {
+        if (static_cast<const pongShell*>(g_pShell)->m_bInMatch) {
             if (!isInactive())
                 rage::phSimulator_Current()->Activate(m_levelIndex, 0, 0, 0, 0);
             hitFlags = 0xFFFFFFFF;
@@ -360,19 +359,4 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
 
     gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
     PostGameMessage(msgBall::kBecomesPhysical, kEventSendNow, 0, nullptr);
-}
-
-// ── pongBallHit ───────────────────────────────────────────
-
-namespace rage {
-void ReleaseSingleton(void* object);               // @ 0x821A9420  rage::xmlNode destructor body
-}
-
-/** pongBallHit::DeletingDestructor @ 0x822824A8 | size: 0x60 */
-pongBallHit* pongBallHit::DeletingDestructor(int flags) {
-    rage::ReleaseSingleton(m_node);
-    m_pVtable = kDatBaseVtable;
-    if (flags & 1)
-        rage_free(this);
-    return this;
 }

@@ -13,6 +13,9 @@ not always choose the same places: where the original rounds a product first, ou
 therefore differ from the console in its last bit. Places where that is known and matters use `rage::RoundedProduct`
 (src/rage/math/rounded_product.hpp). The tester of the decompilation compiles without inlining and does not show it.
 
+The proofs of the tester hold for the PowerPC build of our source. The Mac program can differ from it in the last bits of a
+float, because its compiler joins products and sums in other places.
+
 ## Names that the host must supply
 
 ### Direct3D (D3D9LTCG) and shader effects, declared in src/graphics/d3d_device.hpp

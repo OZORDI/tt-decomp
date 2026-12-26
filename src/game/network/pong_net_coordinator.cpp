@@ -197,8 +197,8 @@ bool PongNetGameModeCoordinator::HasPlayerLeft(int index) const {
     return !IsPresent(gamer, index) || HasQuit(gamer, kMatchSession);
 }
 
-/** PongNetGameModeCoordinator::SendGamerUpdate @ 0x8239F718 | size: 0x104 */
-bool PongNetGameModeCoordinator::SendGamerUpdate(const netGamerId& gamer) {
+/** PongNetGameModeCoordinator::SendGamerUpdateTo @ 0x8239F718 | size: 0x104 */
+bool PongNetGameModeCoordinator::SendGamerUpdateTo(const netGamerId& gamer, int /*receiver*/) {
     const auto find = [](const netGamerId& id) {
         Gamer* found = g_pLiveManager->FindGamer(kMatchSession, id);
         return found != nullptr ? found : g_pLiveManager->FindGamer(kSpectatorSession, id);
@@ -282,19 +282,19 @@ void PongNetGameModeCoordinator::OnGamerLeft(void* session, Gamer* gamer) {
 }
 
 /** PongNetGameModeCoordinator::OnSessionEvent @ 0x823A0120 | size: 0x8C */
-void PongNetGameModeCoordinator::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code,
+void PongNetGameModeCoordinator::OnSessionEvent(rage::snSession* session, rage::snSession::NotifyCode code,
                                                 rage::snNotifyBase* /*notification*/) {
     const int index = GetSession(kMatchSession) == session ? kMatchSession : kSpectatorSession;
     int32_t& state = m_sessions[index].m_state;
     switch (code) {
-    case rage::kSnJoined:
+    case rage::snSession::kJoined:
         state = SessionEntry::kJoined;
         break;
-    case rage::kSnLeft:
+    case rage::snSession::kLeft:
         state = SessionEntry::kNone;
         break;
-    case rage::kSnCreateFailed:
-    case rage::kSnJoinFailed:
+    case rage::snSession::kCreateFailed:
+    case rage::snSession::kJoinFailed:
         state = SessionEntry::kFailed;
         break;
     default:
@@ -358,7 +358,7 @@ void PongNetGameModeCoordinator::OnNextMatch(NextMatchMessage& message) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** PongNetGameModeCoordinator::OnEvent @ 0x8239E9E8 | size: 0x2BC */
-bool PongNetGameModeCoordinator::OnEvent(const pongGameEvent& event) {
+bool PongNetGameModeCoordinator::OnEvent(const pongMessage& event) {
     switch (event.m_id) {
     case msgGame::kQuitMatch: {
         if (!GetLocalGamer()->IsOnline() || g_pLiveManager->IsLocalGamerWatching()) {

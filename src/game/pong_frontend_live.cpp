@@ -12,6 +12,7 @@
 #include "ui/hud_front_end.hpp"
 #include "ui/localized_text.hpp"
 #include "xam/xapi.h"
+#include "game/match/pong_message.hpp"
 
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 
@@ -96,20 +97,20 @@ void pongFrontendLive::Process(const pongMessage* message) {
     // The front end is the only state that clears the picture.
     if (message->m_id == msgUI::kUserSignedOut) {
         int32_t controller;
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         m_hasAskedToSignIn[controller] = false;
-    } else if (message->m_id == msgUI::kUserSignedOffline && g_pShell->m_bClearColor && g_pGameData->IsInOnlineSession()) {
+    } else if (message->m_id == msgUI::kUserSignedOffline && g_pShell->m_bInFrontEnd && g_pGameData->IsInOnlineSession()) {
         int32_t controller;
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         if (controller == g_pInputDataMgr->m_activeIndex) {
             m_hasLostLive = true;
         }
     }
 
-    if (g_pShell->m_bClearColor) {
+    if (g_pShell->m_bInFrontEnd) {
         if (message->m_id == msgNet::kStartLobbyCountdown) {
             float time;
-            Message_ReadArguments(message, "f", &time);
+            message->ReadArguments("f", &time);
             StartCountdown(time);
         } else if (message->m_id == msgNet::kCancelLobbyCountdown) {
             m_isCountdownRunning = false;

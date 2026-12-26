@@ -16,6 +16,7 @@
 #include "game/pong_controls.hpp"
 #include "ui/hud.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/math/random.hpp"
 
 namespace {
 
@@ -220,7 +221,7 @@ void pongTrainingDrill::SetUpBallSpeed(pongBallHitData* pShot) {
         return;
     }
     pShot->m_postHitSpeed =
-        minimum == maximum ? minimum : std::fma(maximum - minimum, RandomFraction(), minimum);
+        minimum == maximum ? minimum : std::fma(maximum - minimum, g_random.GetFloat(), minimum);
 }
 
 /** pongTrainingDrill::SetUpBallSpin @ 0x8210D738 | size: 0x174. Spin along one axis, in a random direction. */
@@ -269,7 +270,7 @@ void pongTrainingDrill::ChooseRobotTarget(pongBallHitData* pShot) {
 
     if (m_targetIndex < 0) {
         UseRobotTarget(pShot, RandomIndex(kTargetCount));
-    } else if (RandomFraction() < m_pConfig->m_probSameShot) {
+    } else if (g_random.GetFloat() < m_pConfig->m_probSameShot) {
         UseRobotTarget(pShot, m_targetIndex);
     } else {
         int others[kTargetCount];

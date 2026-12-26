@@ -107,7 +107,8 @@ POINTERS = {
     "fxReticleGrid": {"m_pFrameColor": "u32", "m_pSelectedTileColor": "u32", "m_pDefaultTileColor": "u32"},     # 0x82385340
     "fxBoneSpringAnimSpring": {"m_pReservedAfterCollider": "rage::phInst", "m_pReservedBeforeFrames": "rage::phBound",
                                "m_pReservedAtEnd": "text"},
-    "pongPlayerShaderParams": {"m_pPositiveSource": "AnimLocalBone", "m_pNegativeSource": "AnimLocalBone"},
+    # Two bones, but 0x82198BA0 leaves them at their addresses in the file; nothing reads what comes of them.
+    "pongPlayerShaderParams": {"m_pPositiveSource": "none", "m_pNegativeSource": "none"},
     # The creature 0x820C8138 and its type 0x820C30F8
     "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragType",
                          "m_pSkeletonData": "crSkeletonData"},
@@ -124,6 +125,13 @@ POINTERS = {
                 "m_pullOffsets": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]",
                 "m_maxDistances": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]",
                 "m_pullFactors": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]"},
+    # 0x820FFBD8 (the group), 0x820FEB38. Init (0x820FF078) looks for the bones by their names.
+    "fxHair": {"m_simulation": "rage::phVerletCloth", "m_topology": "rage::phClothTopology", "m_parentBone": "none",
+               "m_parentMatrix": "none", "m_parentLocalBone": "none"},
+    "fxHair::Segment": {"m_localBone": "none"},
+    # 0x8233E848; the sizes of the elements from 0x8233E920
+    "rage::phClothTopology": {"m_triangleEdges": "i32[3 * m_count]", "m_edgeTriangles": "i32[2 * m_count]",
+                              "m_vertexEdges": "i32[23 * m_count]", "m_triangleVertices": "i32[3 * m_count]"},
     # The breakable type 0x8211BD60, its children 0x82122EC8. The constructor empties the players of events.
     "rage::fragInst": {"m_pType": "rage::fragType", "m_pTypeStub": "none", "m_pCacheEntry": "none"},
     "rage::fragType": {
@@ -146,12 +154,16 @@ POINTERS = {
     # The blender 0x820CE658 with its clips
     "AnimDofList": {"m_elements": "=[m_count]"},
     "pcrAnimEvent": {"m_frames": "=[m_frameCount]", "m_phases": "=[m_phaseCount]"},                   # 0x820DE8A8
+    "pcrAnimObserver": {"m_files": "=[m_fileCount]"},                                                 # 0x820CF848
     "pcrAnimObserved": {"m_events": "=[m_eventCount]"},                                               # 0x820CF598
     "FaceClipList": {"m_clips": "=[m_count]"},
+    "LocomotionStateAnim::ClipList": {"m_choices": "=[m_count]"},      # 0x820E7350
+    "rage::crIKBoneList": {"m_bones": "=[m_count]"},                    # 0x82137940
+    "rage::crIKSolverSimple": {"m_lastMatrices": "=[m_matrixCount]"},
     "EmotePath": {"m_x": "f32[m_pointCount]", "m_z": "f32[m_pointCount]"},                            # 0x820EBB50
     "pcrFaceAnimBlender": {"m_reservedAfterIdleFrame": "crBoneData", "m_reservedAfterPostPointClips": "pongCreature"},                         # 0x820C0CA0
     "FaceBlockTable::Entry": {"m_data": "text", "m_reservedAfterData": "ClipPlayer"},                               # 0x820C2CF0
-    "pcrJunkSwingBlender": {"m_reservedAfterWaitTime": "text"},
+    "pcrJunkSwingBlender": {"m_reservedAfterWaitTime": "text", "m_swings": "=[m_swingCount]"},       # 0x820DCA40
     "pongBlender": {"m_pReservedBeforeSkeleton": "pongCreature"},
     "rage::crAnimPlayer": {"m_reservedAfterFlags": "crSkeletonData"},
     "rage::crAnimWeightSet": {"m_weights": "f32[m_reservedBeforeWeights]"},
@@ -192,15 +204,15 @@ POINTERS = {
 SIZES = {"D3DResource": 0x28}
 
 # Classes that end with a text of any length: the object goes on behind the end of the class.
-TAILS = {"rage::swfFONT": "m_name"}
+TAILS = {"rage::swfFONT": "m_name", "fxHair::Segment": "m_boneName"}
 
 # The host's library keeps these in another form, so they are empty there, which is all bits zero. The only ones in the files are
 # the names in rage::mfMotionClip, which no code reads.
 EMPTY_ON_HOST = ("std::string",)
 
 # How large the converted file may be, compared with the original. The game reads most files into a buffer that was made for the
-# largest original; the host makes it an eighth larger (hostResource_GetMemorySize).
-LARGEST = 9 / 8
+# largest original; the host makes it a quarter larger (hostResource_GetMemorySize).
+LARGEST = 5 / 4
 # rage_LoadBuild takes memory with the size in the file, so these may have any size.
 ANY_SIZE = ("rage::swfFILE",)
 # rage_ReloadBuild compares the size with that of the buffer in the game's settings.
@@ -269,3 +281,7 @@ def without_member(classes):
     return [
             f"{owner}.{member}" if member else owner for owner, member in wanted
             if owner not in members or member and member not in members[owner]]
+
+# Nodes of a tree that the game does not reach, because it builds the tree again from another list (Resource.missed). The map
+# of an event file has only the clips that the character has; the others stay behind with their events. 0x820CF0F0
+UNREGISTERED = ("pcrAnimObserved",)

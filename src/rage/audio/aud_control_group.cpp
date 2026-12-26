@@ -44,11 +44,17 @@ audControlGroup::~audControlGroup() {
     *ppLink = m_pNext;
 }
 
-/** Gives up one use and deletes the group after the last one. Inlined in the original; also at 0x82162708. */
-void audControlGroup::Release() {
-    if (--m_numUsers == 0) {
+/**
+ * audControlGroup::Release @ 0x82162708 | size: 0x50
+ *
+ * Gives up one use and deletes the group after the last one. Returns the number of uses that are left.
+ */
+int32_t audControlGroup::Release() {
+    const int32_t numUsers = --m_numUsers;
+    if (numUsers == 0) {
         delete this;
     }
+    return numUsers;
 }
 
 /** audControlGroup::GetMasterVolume @ 0x82162888 | size: 0x3C — silent while paused, unless the driver does that. */

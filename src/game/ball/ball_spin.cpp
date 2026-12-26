@@ -52,7 +52,7 @@ constexpr float kFullTurn     = 6.2831855f;    // @ 0x8202C02C
 constexpr float kTooLargeSq   = 1000000.0f;    // @ 0x82079C9C
 constexpr int   kArcPoints    = 31;            // pictures in an arc
 constexpr float kPointSize    = 0.002f;        // @ 0x82079E28
-constexpr float kPointGrowth  = 0.008f;        // @ 0x8207A3A4
+constexpr float kPointGrowth  = 0.01f - kPointSize;    // @ 0x8207A3A4
 alignas(16) constexpr float kWorldUp[4] = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
 
 const char* const kColorNames[kNumSpins] = {    // @ 0x825C2DD0
@@ -386,7 +386,7 @@ void fxBallSpinTex::Render(int bucket) {
     const int direction = m_pData->GetDirection(&spin, &velocity);
     for (int i = 0; i < 4; ++i)
         color[i] = m_pData->m_colors[direction][i];
-    const float power = pongShot_GetSpinPower(&spin, &velocity);
+    const float power = pongBallHit_GetSpinPower(&spin, &velocity);
     color[3] = power * power * g_activeBallNodePtr->m_fadeValue * m_spinAmount *
                color[3] * m_frameFade[frame];
     viewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);

@@ -24,7 +24,7 @@ public:
 
     void Update() override;                                    // [2] @ 0x823A53B0
     void Reset() override;                                     // [3] @ 0x823A4490
-    bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x823A4258
+    bool OnEvent(const pongMessage& event) override;         // [5] @ 0x823A4258
     int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x823A5598
     void RequestGameModeData() override;                       // [9] @ 0x823A58C0
     bool IsFinished() const override { return m_isFinished; }  // [10] @ 0x823A5970

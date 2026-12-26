@@ -50,34 +50,6 @@ static_assert(sizeof(netBallHitData) == 0xC0, "wrong netBallHitData layout");
 extern const char* const kHitZoneNames[19];      // @ 0x825C7620  by hit zone
 extern const char* const kSwingTypeNames[12];    // @ 0x825C766C  by swing type
 
-/**
- * Last hit of one player, 0x1A0 bytes. The two records are at 0x8261A3D0,
- * indexed by the player index. The parts without a name are not used by the
- * network messages.
- */
-struct alignas(16) netPlayerHitRecord {
-    uint8_t m_skippedBeforeHit[0x30 + 4 * sizeof(void*)];  // +0x000  with the links of the node of pongBallHitData
-    netBallHitData m_hit;            // +0x040
-    int32_t m_swingState;            // +0x100  set to 2 when a remote hit is final
-    bool    m_isLocked;              // +0x104
-    bool    m_isLockingEnabled;      // +0x105
-    uint8_t m_skippedAfterLock[0x5E];  // +0x106
-    float   m_hitElapsedTime;        // +0x164  as in pongBallHitData, which starts at +0x30
-    uint8_t m_skippedAfterTime[0x1A];       // +0x168
-    uint8_t m_isFocusShot;           // +0x182  as in pongBallHitData
-    uint8_t m_skippedAfterFocusShot[0x1D];  // +0x183
-
-    // Unlocks the record, replaces the hit and locks the record again.
-    void SetHit(const netBallHitData& hit);          // @ 0x82287040
-    /**
-     * Takes a hit that the other machine has sent and moves the ball accordingly, within `mergeTime` seconds
-     * if `isBlended` is set. False if the hit is known or if the ball could not be launched. The name is
-     * ours. pong_ball_predict.cpp @ 0x82282A50
-     */
-    bool MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended);
-};
-static_assert(sizeof(void*) != 4 || sizeof(netPlayerHitRecord) == 0x1A0, "wrong netPlayerHitRecord layout");
-
 /** Clock value split into whole and fractional seconds. */
 struct netClockTime {
     int32_t m_seconds = 0;       // +0x00
@@ -173,6 +145,7 @@ struct netMatchState {
     bool    m_isTimeExpired = false;  // +0x62
     int32_t m_matchWinner = -1;  // +0x64
     bool    m_isPointOver = false;  // +0x68
+    uint8_t m_reservedAtEnd[3];     // +0x69  never set, but copied: the original copies 27 words
 
     void Read(rage::datBitBuffer& buffer);          // @ 0x82100640
     void Write(rage::datBitBuffer& buffer) const;   // @ 0x82100860

@@ -18,12 +18,13 @@
 #include "graphics/grc_texture.hpp"
 #include "platform/host_window.hpp"
 #include "game/pong_post_effects.hpp"
-#include "rage/game_loop_types.h"
+#include "game/pong_shell.hpp"
+#include "rage/math/random.hpp"
 #include "rage/time_manager.hpp"
 #include "random_order.hpp"
 #include "screen_capture.hpp"
 
-extern gameLoop* g_pShell;                  // @ 0x825EAB30
+extern pongShell* g_pShell;                  // @ 0x825EAB30
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
 extern "C" uint8_t g_pauseFlag;             // @ 0x82606670
 extern int32_t g_screenWidth;               // @ 0x825C9014
@@ -38,7 +39,7 @@ const float kTwoPi = 6.28318548f;
 /** The screen shows only the kept frame while this is off, so the scene does not have to be drawn. */
 void SetSceneDrawn(bool drawn) {
     static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_bEnabled = drawn;
-    g_pShell->m_bFullscreenMode = drawn;
+    g_pShell->m_bClearScreen = drawn;
 }
 
 /** The low byte of the truncated value, as the original does it. */
@@ -49,7 +50,7 @@ uint32_t ToColorByte(float value) {
 /** Nothing moves while rendering is skipped or the pause picture is up. */
 bool IsHeld() {
     const pongScreenCapture* const captures = g_pScreenCaptureMgr->m_captures;
-    return g_pShell->m_bSkipRender != 0 || captures[0].m_bActive || captures[1].m_bActive;
+    return g_pShell->m_bPaused != 0 || captures[0].m_bActive || captures[1].m_bActive;
 }
 
 }  // namespace
@@ -223,7 +224,7 @@ void pongScrnTransSwipe::Begin() {
         }
     } else {
         const int kRandomRange = 0x800000;
-        const float random = static_cast<float>(NextRandom() & (kRandomRange - 1));
+        const float random = static_cast<float>(g_random.GetInt() & (kRandomRange - 1));
         m_pattern = static_cast<int32_t>(random * (static_cast<float>(patternCount) / kRandomRange));
     }
     const SwipePattern& pattern = g_swipePatterns[m_pattern];

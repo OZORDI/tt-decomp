@@ -16,6 +16,8 @@
 #include "ai_player.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_remote_player.hpp"
+#include "game/audio/pong_announcer.hpp"
+#include "game/audio/pong_audio_manager.hpp"
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/random_order.hpp"
 #include "pong_blender.hpp"
@@ -117,7 +119,7 @@ void pongPlayer::Update1() {
     const bool isPreMatch  = g_gameLogicType == GAME_LOGIC_MATCH
                           && g_pGameLogic->m_currentState == gmLogicSinglesMatch::kPreMatch;
     const bool isRunning   = IsInPlay(this) && !m_isPointOver;
-    const bool isUnseen    = isRunning && !GameShell()->m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    const bool isUnseen    = isRunning && !GameShell()->m_bPaused && !g_pScreenCaptureMgr->m_captures[0].m_bActive;
     if (MatchSlots()->m_trainingType <= 0) {
         m_swingLogic.Update(isRunning, m_targetIntensity, m_inputSlotIdx, isUnseen);
     }
@@ -168,8 +170,8 @@ void pongPlayer::Update2() {
                               && hitTime >= GetMatchTiming()->m_time);
     const bool isBeforeServe = BallSampleCount() == 0 && mode != 4 && !m_creature->IsHoldingBall();
     const bool isFlagSet = isAfterHit || isBeforeServe;
-    if (void* object = ReadGuestPtr<void>(GuestPtr<void>(m_creature->m_pInstance), 0x04)) {
-        uint32_t& flags = FieldAt<uint32_t>(object, 0x14);
+    if (rage::phArchetype* const archetype = GuestPtr<rage::phInst>(m_creature->m_pInstance)->Archetype()) {
+        uint32_t& flags = archetype->m_includeFlags;
         if (((flags & 2) != 0) != isFlagSet)
             flags = isFlagSet ? flags | 2 : flags & ~2u;
     }
@@ -265,7 +267,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
     const float elapsed = g_gameTime - player->m_preServeStartTime;
     if (!player->m_isServeReminderDone && player->m_preServeStartTime >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
         if (g_pGameData->m_bHost && g_gameLogicType == GAME_LOGIC_MATCH) {
-            const int32_t voice = ReadGuestPtr<aRandomizer>(g_pAudioManager, 0x90)->Next();
+            const int32_t voice = static_cast<pongAudioManager*>(g_pAudioManager)->m_pAnnouncer->m_boredomCues.Next();
             PostGameMessagef(msgNet::kNetRebroadcast_ii, 0xC0, "iii", msgAudio::kNetBoredomCallout, -1, voice);
         }
         player->m_isServeReminderDone = 1;
@@ -445,7 +447,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
         const pongAudioTuning& tuning = *g_pAudioTuning;
         int sound = msgAudio::kFootSideStep;
         if (!isServing) {
-            const float random = NextRandomFraction();
+            const float random = g_random.GetFloat();
             const float chanceA = tuning.m_rallyFootworkProbabilities[0];
             if (random < chanceA)
                 sound = msgAudio::kFootContact;
@@ -482,14 +484,14 @@ void pongPlayer_UpdateOnFire(pongPlayer* player) {
     const int lightGroup =
         pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHAR : gdLevelData::LIGHTS_NEAR_CHAR;
     const int32_t level =
-        GameShell()->m_bClearColor ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
+        GameShell()->m_bInFrontEnd ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
     g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_onFireAmount);
 }
 
 /** pongPlayer_IsOnFarSide @ 0x8218E5C8 | size: 0x78 */
 bool pongPlayer_IsOnFarSide(const pongPlayer* player) {
-    if (!GameShell()->m_bClearColor)
+    if (!GameShell()->m_bInFrontEnd)
         return MatchSlots()->m_bFarSide[player->m_inputSlotIdx] != 0;
-    return !GameShell()->m_bClearDepth
+    return !GameShell()->m_bInCharacterView
         && FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30) < 0.0f;
 }

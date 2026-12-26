@@ -18,6 +18,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/match/gm_logic.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cmath>
 
@@ -107,7 +108,7 @@ plrSwingLogic::plrSwingLogic() {
  * isRunning and targetIntensity are not read.
  */
 void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_t slot, bool isDraining) {
-    if (!GameShell()->m_bClearStencil)
+    if (!GameShell()->m_bInMatch)
         return;
 
     const auto isFull = [this] { return m_focusMeter.m_value * kMeterScale == 1.0f && m_focusMeterGhost.m_value * kMeterScale == 1.0f; };
@@ -163,7 +164,7 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_
         && MatchSlots()->m_onFire[slot][m_focusLevel.m_value].m_isSet) {
         gdGameData* const slots = MatchSlots();
         const float duration = g_onFireTimes[m_focusLevel.m_value];
-        const float left = m_focusMeter.m_value * kMeterScale * duration;
+        const float left = rage::RoundedProduct(m_focusMeter.m_value * kMeterScale, duration);
         if (slots->m_onFireStartTime[slot] <= 0.0f)
             slots->m_onFireStartTime[slot] = g_gameTime;
         // Four times slower while both players are on fire at the third level.

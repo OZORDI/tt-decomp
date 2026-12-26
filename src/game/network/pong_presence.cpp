@@ -22,8 +22,7 @@
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);       // @ 0x821C9C00
 extern pongLiveManager* g_pLiveManager;                  // @ 0x8271A7B0
 extern gdInputDataMgr* g_pInputDataMgr;                  // @ 0x8271A31C
-extern gameLoop* g_pShell;                                  // @ 0x825EAB30
-extern void* g_pMatchData;                                  // @ 0x825EAB2C  the MatchData
+extern pongShell* g_pShell;                                  // @ 0x825EAB30
 extern uint8_t g_gamerTypeDescriptor[];                     // @ 0x825DEECC  type descriptor of Gamer
 
 namespace {
@@ -53,7 +52,7 @@ enum Value : uint32_t {
 };
 
 const MatchData* GetScore() {
-    return static_cast<const MatchData*>(g_pMatchData);
+    return g_pMatchData;
 }
 
 /** Name of the model of the character of a player. */
@@ -277,7 +276,7 @@ void pongPresence::Process(const pongMessage* message) {
             }
         } else if (HasId(message, msgGame::kEnterGameState) || HasId(message, msgGame::kSetScores)
                    || HasId(message, msgGame::kSetGames) || HasId(message, msgGame::kScoreUpdated)) {
-            if (g_pShell->m_bClearStencil) {        // in a match
+            if (g_pShell->m_bInMatch) {        // in a match
                 SetInGamePresence(gamer);
             }
         }

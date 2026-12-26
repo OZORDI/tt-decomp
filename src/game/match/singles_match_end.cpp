@@ -4,6 +4,7 @@
  */
 
 #include "singles_match_states.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <algorithm>
 
@@ -15,12 +16,13 @@
 #include "game/pong_controls.hpp"
 #include "pong_ladder.hpp"
 #include "pong_overlays.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/time_manager.hpp"
 #include "ui/hud_match.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
+#include "game/pong_shell.hpp"
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
+extern pongShell* g_pShell;                      // @ 0x825EAB30
 extern hudHUD* g_pMatchHud;                     // @ 0x82606610
 
 using namespace matchLogic;
@@ -103,7 +105,7 @@ void gmLogicSinglesMatch::statePostGame::OnMessage(const pongMessage* message) {
     }
     m_isFinished = true;
     int32_t controller;
-    Message_ReadArguments(message, "i", &controller);
+    message->ReadArguments("i", &controller);
     if (controller >= 0 && controller < 4) {
         rage_DebugLog("Pushing Unlock Context for user %d", controller);
         g_pUnlockContext->Show(controller);
@@ -166,7 +168,7 @@ void gmLogicSinglesMatch::statePostTourneyMovie::onEnterState(int /*previousStat
 void gmLogicSinglesMatch::statePostTourneyMovie::OnMessage(const pongMessage* message) {
     if (message->m_id == msgUI::kPostTourneyUIEnd) {
         if (!g_pGameData->IsOnlineMatch()) {
-            --g_pShell->m_nPendingUpdates;
+            --g_pShell->m_pauseCount;
         }
         SetNextState(kUnlockDialog);
     }
@@ -235,9 +237,9 @@ void gmLogicSinglesMatch::statePostMatch::onEnterState(int /*previousState*/) {
     if (!g_pCutScenePlayer->m_isPlaying) {
         Send(msgCS::kPlayCSPostMatchUI, kEventSendNow);
     }
-    for (netPlayerHitRecord& record : g_ballHitData) {
-        record.m_isLockingEnabled = false;
-        record.m_isLocked = true;
+    for (pongBallHit& shot : g_playerShots) {
+        shot.m_hit.m_isLockingEnabled = false;
+        shot.m_hit.m_isLocked = true;
     }
 }
 

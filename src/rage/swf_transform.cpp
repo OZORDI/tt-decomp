@@ -4,6 +4,7 @@
  */
 
 #include "rage/swf_internal.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cmath>
 
@@ -26,12 +27,12 @@ void swfMATRIX::SetRotation(float degrees) {
 
 /** swfMATRIX::SetProduct @ 0x823FA1E0 | size: 0xC0  neither argument may be this matrix */
 void swfMATRIX::SetProduct(const swfMATRIX& first, const swfMATRIX& second) {
-    m_a = first.m_a * second.m_a + first.m_b * second.m_c;
-    m_b = first.m_b * second.m_d + first.m_a * second.m_b;
-    m_c = first.m_d * second.m_c + first.m_c * second.m_a;
-    m_d = first.m_d * second.m_d + first.m_c * second.m_b;
-    m_x = first.m_y * second.m_c + first.m_x * second.m_a + second.m_x;
-    m_y = first.m_y * second.m_d + first.m_x * second.m_b + second.m_y;
+    m_a = first.m_a * second.m_a + RoundedProduct(first.m_b, second.m_c);
+    m_b = first.m_b * second.m_d + RoundedProduct(first.m_a, second.m_b);
+    m_c = first.m_d * second.m_c + RoundedProduct(first.m_c, second.m_a);
+    m_d = first.m_d * second.m_d + RoundedProduct(first.m_c, second.m_b);
+    m_x = first.m_y * second.m_c + RoundedProduct(first.m_x, second.m_a) + second.m_x;
+    m_y = first.m_y * second.m_d + RoundedProduct(first.m_x, second.m_b) + second.m_y;
 }
 
 void swfCXFORM::SetIdentity() {
@@ -90,7 +91,7 @@ void swfDRAWSTATE::UpdateMatrix() {
 }
 
 static float InverseLength(float x, float y) {
-    const float square = x * x + y * y;
+    const float square = y * y + RoundedProduct(x, x);
     return square == 0.0f ? 0.0f : 1.0f / sqrtf(square);
 }
 
@@ -107,7 +108,7 @@ void swfDRAWSTATE::SetPlacement(const swfMATRIX& matrix) {
         const float x = inverseLength * rest.m_d;
         const float y = inverseLength * -rest.m_c;
         const float correction = InverseLength(x, y);
-        const float degrees = asinf(correction * y) * kDegreesPerRadian;
+        const float degrees = RoundedProduct(asinf(correction * y), kDegreesPerRadian);
         m_placedRotation += degrees;
         if (!(degrees > 1.0e-6f || degrees < -1.0e-6f)) {
             break;

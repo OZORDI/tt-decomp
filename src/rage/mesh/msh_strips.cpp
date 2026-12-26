@@ -429,7 +429,18 @@ uint32_t mshMakeStrip(int triangleCount, const uint16_t* pIndices, int /*unused1
     mshTriangleNeighbors neighbors(triangleCount, pIndices);
     mshStripList* const strips = new mshStripList(static_cast<uint32_t>(triangleCount));
     neighbors.FindStrips(*strips, kMaxStripIndexCount, false, true, true);
-    const uint32_t indexCount = neighbors.JoinStrips(*strips, ppStrip);
+    uint16_t* pJoined;
+    const uint32_t indexCount = neighbors.JoinStrips(*strips, &pJoined);
+    uint32_t result = 0;
+    if (indexCount < UINT32_MAX) {
+        if (*ppStrip != nullptr) {
+            delete[] *ppStrip;
+        }
+        *ppStrip = pJoined;
+        result = indexCount;
+    } else {
+        delete[] pJoined;
+    }
     delete strips;
-    return indexCount;
+    return result;
 }

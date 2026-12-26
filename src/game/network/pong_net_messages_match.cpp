@@ -17,12 +17,12 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "game/match/event_targets.hpp"
+#include "game/pong_shell.hpp"
 
 extern "C" {
 
-extern gameLoop* g_pShell;                    // @ 0x825EAB30
+extern pongShell* g_pShell;                    // @ 0x825EAB30
 }
 
 namespace {
@@ -266,25 +266,35 @@ void InternalMessageRelay::Set(int eventId, const char* format, int /*argumentCo
 /**
  * InternalMessageRelay::Use @ 0x823BE0E0 | size: 0x1F4
  *
- * An event with more than four arguments is dropped. The original posts events
- * with arguments through 0x8225E480, which counts only the characters 'i' and
- * 'f' of the format as arguments and copies them as words. It would also accept
- * 's', a pointer to a string, but that cannot work between two machines.
+ * An event with more than four arguments is dropped, as in the original. Every
+ * argument is a word of the event as it stands, also that of the letter 'f', so
+ * all go to PostGameMessagef as 'i'. The original hands on the letters of the
+ * message; its PostGameMessagef takes a word for 'f' as well.
  */
 void InternalMessageRelay::Use() {
     constexpr int kMaxArguments = 4;
 
     m_event.m_readPosition = 0;
     const int length = m_event.Take<uint16_t>();
-    m_event.m_readPosition = static_cast<int16_t>(m_event.m_readPosition + length);   // format
+    const auto* letters = reinterpret_cast<const char*>(m_event.m_data + m_event.m_readPosition);
+    m_event.m_readPosition = static_cast<int16_t>(m_event.m_readPosition + length);
 
     const int targets = SendNowUnlessLoading();
     if (length <= kMaxArguments) {
-        int32_t arguments[kMaxArguments] = {};
-        for (int index = 0; index < length; ++index) {
-            arguments[index] = m_event.Take<int32_t>();
+        char format[kMaxArguments + 1] = {};
+        int32_t words[kMaxArguments] = {};
+        for (int i = 0; i < length; ++i) {
+            format[i] = letters[i] == 'f' ? 'i' : letters[i];
+            words[i] = m_event.Take<int32_t>();
         }
-        PostEvent(static_cast<uint16_t>(m_event.m_tag), targets, length, arguments);
+        const auto eventId = static_cast<uint16_t>(m_event.m_tag);
+        switch (length) {
+        case 0: PostGameMessage(eventId, targets, 0, nullptr); break;
+        case 1: PostGameMessagef(eventId, targets, format, words[0]); break;
+        case 2: PostGameMessagef(eventId, targets, format, words[0], words[1]); break;
+        case 3: PostGameMessagef(eventId, targets, format, words[0], words[1], words[2]); break;
+        default: PostGameMessagef(eventId, targets, format, words[0], words[1], words[2], words[3]); break;
+        }
     }
     m_event.m_readPosition = -1;
 }
@@ -393,7 +403,7 @@ void TournamentCompleteMessage::Write(Buffer& buffer) {
 /** TournamentCompleteMessage::Use @ 0x823BC8C8 | size: 0x98 */
 void TournamentCompleteMessage::Use() {
     rage_DebugLog("**** REACHED THE END OF THE ROUND ROBIN TOURNAMENT ****");
-    if (g_pShell->m_bClearStencil || IsGameLoading(false)) {
+    if (g_pShell->m_bInMatch || IsGameLoading(false)) {
         GetMatchSettings()->m_quitReason = 4;
     }
     PostEvent(msgNet::kTourneyFinished, kEventToEveryone, static_cast<int32_t>(m_winner));
@@ -476,14 +486,14 @@ void EnteringReplayMessage::Use() {
 
 /** UserRequestReplayMessage::Read @ 0x823BC400 | size: 0x70 */
 void UserRequestReplayMessage::Read(Buffer& buffer) {
-    // The current time stays if the buffer is empty.
+    // Stays if the buffer is empty; the original then takes what is left in a local.
     m_time = GetFrameTime();
     ReadTime(buffer);
 }
 
 /** SkipReplayMessage::Read @ 0x823BC400 | size: 0x70 */
 void SkipReplayMessage::Read(Buffer& buffer) {
-    // The current time stays if the buffer is empty.
+    // Stays if the buffer is empty; the original then takes what is left in a local.
     m_time = GetFrameTime();
     ReadTime(buffer);
 }

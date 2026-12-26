@@ -18,10 +18,35 @@ namespace rage {
 
 using namespace ik;
 
+/**
+ * How FindTurn rounds its products. The original has it inline three times, and the compiler ordered the terms anew
+ * each time: for the spine at 0x82138700, for the neck at 0x82139498 and for the head at 0x82139CB4.
+ */
+struct TurnOrders {
+    ProductOrder m_toRotation;
+    ProductOrder m_turn;
+};
+
 namespace {
+
+constexpr TurnOrders kSpineOrders = {
+    {TermOrder::kWOwnCross, TermOrder::kWCrossOwn, TermOrder::kWCrossOwn},
+    {TermOrder::kWOwnCross, TermOrder::kWCrossOwn, TermOrder::kWCrossOwn}};
+constexpr TurnOrders kNeckOrders = {
+    {TermOrder::kOwnWCross, TermOrder::kWCrossOwn, TermOrder::kWCrossOwn},
+    {TermOrder::kOwnCrossW, TermOrder::kOwnWCross, TermOrder::kCrossWOwn}};
+constexpr TurnOrders kHeadOrders = {
+    {TermOrder::kCrossOwnW, TermOrder::kOwnWCross, TermOrder::kOwnCrossW},
+    {TermOrder::kCrossWOwn, TermOrder::kWCrossOwn, TermOrder::kWOwnCross}};
+constexpr ProductOrder kTiltOrder = {TermOrder::kWOwnCross, TermOrder::kOwnCrossW, TermOrder::kOwnCrossW};
 
 const float kMinWeight = 0.001f;
 const float kFullWeight = 0.999f;
+
+/** Rounded after every step, unlike phDot3. */
+inline float DotInSteps(const phVec4& a, const phVec4& b) {
+    return RoundedProduct(a.x, b.x) + a.y * b.y + a.z * b.z;
+}
 
 /** The inverse of a rotation and translation. */
 phMat44 Inverse(const phMat44& m) {
@@ -29,12 +54,13 @@ phMat44 Inverse(const phMat44& m) {
     inverse.row[0] = {m.row[0].x, m.row[1].x, m.row[2].x, 0.0f};
     inverse.row[1] = {m.row[0].y, m.row[1].y, m.row[2].y, 0.0f};
     inverse.row[2] = {m.row[0].z, m.row[1].z, m.row[2].z, 0.0f};
-    inverse.row[3] = {-phDot3(m.row[3], m.row[0]), -phDot3(m.row[3], m.row[1]), -phDot3(m.row[3], m.row[2]), 0.0f};
+    inverse.row[3] = {-DotInSteps(m.row[3], m.row[0]), -DotInSteps(m.row[3], m.row[1]), -DotInSteps(m.row[3], m.row[2]),
+                      0.0f};
     return inverse;
 }
 
 phVec4 Normalized(const phVec4& quat) {
-    const float lengthSq = quat.x * quat.x + quat.y * quat.y + quat.z * quat.z + quat.w * quat.w;
+    const float lengthSq = RoundedProduct(quat.z, quat.z) + quat.x * quat.x + quat.y * quat.y + quat.w * quat.w;
     return quat * (lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq));
 }
 
@@ -57,7 +83,7 @@ crIKSolverSimple::~crIKSolverSimple() {
 /** Keeps the pose from before. If there is no solution of the last frame, this is taken for it. */
 void crIKSolverSimple::SaveMatrices(const AnimSkeleton* skeleton, const Chain& chain, phMat44* saved) {
     for (int i = 0; i < chain.m_count; i++) {
-        saved[i] = GetLocal(skeleton, chain.GetBone(i));
+        ReadLocal(skeleton, chain.GetBone(i), &saved[i]);
         if (!m_hasLastMatrices) {
             m_lastMatrices[i] = saved[i];
         }
@@ -67,11 +93,12 @@ void crIKSolverSimple::SaveMatrices(const AnimSkeleton* skeleton, const Chain& c
 
 /**
  * The turn that the end bone needs, in its own space. A rotation of the target
- * comes first; a position is reached by a turn about the up axis and, with
- * `withTilt`, one towards the height of the target.
+ * comes first; a position is reached by a turn about the up axis and, if there
+ * is a `tilt`, one towards the height of the target. Without a position and a
+ * rotation the turn stays as it is.
  */
-phVec4 crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& chain, const crIKTarget* target,
-                                  bool withTilt) const {
+void crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& chain, const crIKTarget* target,
+                                phVec4* turn, phVec4* tilt, const TurnOrders& orders) const {
     const phMat44 toBone = Inverse(GetWorld(skeleton, chain.m_part->GetEndBone()));
     const float* const effectorRotation = m_effector.m_rotation;
     const bool hasRotation = (target->m_flags & crIKTarget::kHasRotation) != 0;
@@ -83,10 +110,13 @@ phVec4 crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& cha
         if (wanted.w < 0.0f) {
             wanted = -wanted;
         }
-        toRotation = Product(QuatOf(toBone), wanted);
+        toRotation = Product(QuatOf(toBone), wanted, orders.m_toRotation);
     }
     if ((target->m_flags & crIKTarget::kHasPosition) == 0) {
-        return toRotation;
+        if (hasRotation) {
+            *turn = toRotation;
+        }
+        return;
     }
 
     const phVec4 effectorOffset = *reinterpret_cast<const phVec4*>(m_effector.m_translation);
@@ -102,20 +132,24 @@ phVec4 crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& cha
     }
 
     alignas(16) const phVec4 level = phSubtractScaled(direction, up, phDot3(up, direction));
-    phVec4 turn = TurnBetweenAbout(forward, level, up);
-    if (withTilt) {
-        turn = Product(TurnBetween(level, direction), turn);
+    Quat_FromTwoDirectionsAbout(&turn->x, &forward.x, &level.x, &up.x);
+    if (tilt != nullptr) {
+        Quat_FromTwoDirections(&tilt->x, &level.x, &direction.x);
+        *turn = Product(*tilt, *turn, kTiltOrder);
     }
-    return hasRotation ? Product(turn, toRotation) : turn;
+    if (hasRotation) {
+        *turn = Product(*turn, toRotation, orders.m_turn);
+    }
 }
 
 /** Turns one bone within its limits. Returns by how much it differs from the last frame. */
-float crIKSolverSimple::TurnBone(AnimSkeleton* skeleton, const crBoneData* bone, const phVec4& turn,
+float crIKSolverSimple::TurnBone(AnimSkeleton* skeleton, const crBoneData* bone, const phMat44& turnMatrix,
                                  const phMat44& last) const {
-    alignas(16) phMat44 turnMatrix;
-    Quat_ToMatrix(Floats(turnMatrix), &turn.x);
-
-    alignas(16) phMat44 local = GetLocal(skeleton, bone);
+    alignas(16) phMat44 space;
+    phMat44& local = m_hasPlainMatrices ? OwnLocal(skeleton, bone) : space;
+    if (!m_hasPlainMatrices) {
+        AnimSkeleton_GetLocalMatrix(skeleton, bone, Floats(local));
+    }
     Matrix_PreMultiplyRotation(Floats(local), Floats(turnMatrix));
     if (m_hasLimits) {
         alignas(16) phVec4 eulers;
@@ -125,7 +159,9 @@ float crIKSolverSimple::TurnBone(AnimSkeleton* skeleton, const crBoneData* bone,
         Eulers_Clamp(&eulers.x, bone->m_lowEulers, bone->m_highEulers, &lastEulers.x);
         Matrix_FromEulersXYZ(&local, &eulers);
     }
-    SetLocal(skeleton, bone, local);
+    if (!m_hasPlainMatrices) {
+        AnimSkeleton_SetLocalMatrix(skeleton, bone, Floats(local));
+    }
 
     alignas(16) const phVec4 lastRotation = QuatOf(last);
     alignas(16) const phVec4 rotation = QuatOf(local);
@@ -137,7 +173,11 @@ void crIKSolverSimple::Finish(AnimSkeleton* skeleton, const Chain& chain, const 
                               float weight) {
     for (int i = 0; i < chain.m_count; i++) {
         const crBoneData* bone = chain.GetBone(i);
-        alignas(16) phMat44 local = GetLocal(skeleton, bone);
+        alignas(16) phMat44 space;
+        phMat44& local = m_hasPlainMatrices ? OwnLocal(skeleton, bone) : space;
+        if (!m_hasPlainMatrices) {
+            AnimSkeleton_GetLocalMatrixInline(skeleton, bone, Floats(local));
+        }
         if (speedScale < kFullWeight) {
             Matrix_Interpolate(Floats(local), Floats(m_lastMatrices[i]), Floats(local), speedScale);
         }
@@ -145,7 +185,9 @@ void crIKSolverSimple::Finish(AnimSkeleton* skeleton, const Chain& chain, const 
         if (weight < kFullWeight) {
             Matrix_Interpolate(Floats(local), Floats(saved[i]), Floats(local), weight);
         }
-        SetLocal(skeleton, bone, local);
+        if (!m_hasPlainMatrices) {
+            AnimSkeleton_SetLocalMatrixInline(skeleton, bone, Floats(local));
+        }
     }
     AnimSkeleton_CalcBoneMatrices(skeleton);
 }
@@ -177,13 +219,16 @@ void crIKSolverSimpleSpine::Solve(AnimSkeleton* skeleton, const crIKPart* part, 
     phMat44* const saved = static_cast<phMat44*>(__builtin_alloca(count * sizeof(phMat44)));
     SaveMatrices(skeleton, chain, saved);
 
-    alignas(16) phVec4 turn = FindTurn(skeleton, chain, target, false);
+    alignas(16) phVec4 turn = kIdentityQuat;
+    FindTurn(skeleton, chain, target, &turn, nullptr, kSpineOrders);
     Quat_ScaleAngle(&turn.x, 1.0f / static_cast<float>(count));
     turn = Normalized(turn);
+    alignas(16) phMat44 turnMatrix;
+    Quat_ToMatrix(Floats(turnMatrix), &turn.x);
 
     float angle = 0.0f;
     for (int i = 0; i < count; i++) {
-        angle += TurnBone(skeleton, chain.GetBone(i), turn, m_lastMatrices[i]);
+        angle += TurnBone(skeleton, chain.GetBone(i), turnMatrix, m_lastMatrices[i]);
     }
     Finish(skeleton, chain, saved, SpeedScale(spine->m_maxSpeed, angle, timeStep), target->m_weight);
 }
@@ -220,18 +265,23 @@ void crIKSolverSimpleHead::Solve(AnimSkeleton* skeleton, const crIKPart* part, c
     phMat44* const saved = static_cast<phMat44*>(__builtin_alloca(chain.m_count * sizeof(phMat44)));
     SaveMatrices(skeleton, chain, saved);
 
-    alignas(16) phVec4 turn = FindTurn(skeleton, chain, target, true);
+    alignas(16) phVec4 turn = kIdentityQuat;
+    alignas(16) phVec4 tilt = kIdentityQuat;
+    FindTurn(skeleton, chain, target, &turn, &tilt, kNeckOrders);
     Quat_ScaleAngle(&turn.x, 1.0f / (static_cast<float>(neckCount) + 1.0f));
     turn = Normalized(turn);
+    alignas(16) phMat44 turnMatrix;
+    Quat_ToMatrix(Floats(turnMatrix), &turn.x);
 
     float angle = 0.0f;
     for (int i = 0; i < neckCount; i++) {
-        angle += TurnBone(skeleton, chain.GetBone(i), turn, m_lastMatrices[i]);
+        angle += TurnBone(skeleton, chain.GetBone(i), turnMatrix, m_lastMatrices[i]);
     }
     AnimSkeleton_CalcBoneMatrices(skeleton);
 
-    turn = FindTurn(skeleton, chain, target, true);
-    angle += TurnBone(skeleton, head->m_headBone, turn, m_lastMatrices[neckCount]);
+    FindTurn(skeleton, chain, target, &turn, &tilt, kHeadOrders);
+    Quat_ToMatrixInline(Floats(turnMatrix), &turn.x);
+    angle += TurnBone(skeleton, head->m_headBone, turnMatrix, m_lastMatrices[neckCount]);
     Finish(skeleton, chain, saved, SpeedScale(head->m_maxSpeed, angle, timeStep), target->m_weight);
 }
 

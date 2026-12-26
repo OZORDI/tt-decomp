@@ -33,7 +33,7 @@ namespace metal {
 
 namespace {
 
-constexpr int kLibraryVersion = 2;    // VERSION in tools/assets/shader_library.py
+constexpr int kLibraryVersion = 3;    // VERSION in tools/assets/shader_library.py
 
 // Function constant 0 of the game's shaders
 constexpr uint32_t kAlphaTest = 1 << 1;
@@ -71,9 +71,7 @@ struct State {
 State& s_state = *new State();
 
 std::string GetLibraryPath() {
-#if TARGET_OS_SIMULATOR
-    const char* const pPlatform = "simulator";
-#elif TARGET_OS_IOS
+#if TARGET_OS_IOS
     const char* const pPlatform = "ios";
 #else
     const char* const pPlatform = "macos";
@@ -272,7 +270,8 @@ void SetFormats(MTLRenderPipelineDescriptor* descriptor, const TargetFormats& fo
         descriptor.colorAttachments[i].pixelFormat = formats.m_colors[i];
     }
     descriptor.depthAttachmentPixelFormat = formats.m_depthStencil;
-    descriptor.stencilAttachmentPixelFormat = formats.m_depthStencil;
+    descriptor.stencilAttachmentPixelFormat =
+        HasStencil(formats.m_depthStencil) ? formats.m_depthStencil : MTLPixelFormatInvalid;
     descriptor.rasterSampleCount = formats.m_sampleCount;
 }
 
@@ -444,7 +443,7 @@ id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const Target
         return found->second;
     }
     MTLRenderPipelineDescriptor* const descriptor = [MTLRenderPipelineDescriptor new];
-    descriptor.label = pFragmentName;
+    descriptor.label = pFragmentName != nil ? pFragmentName : @"depth only";    // Metal ends the program for nil
     descriptor.vertexFunction = [s_state.m_hostLibrary newFunctionWithName:@"hostCover"];
     descriptor.fragmentFunction = pFragmentName != nil ? [s_state.m_hostLibrary newFunctionWithName:pFragmentName] : nil;
     SetFormats(descriptor, formats);

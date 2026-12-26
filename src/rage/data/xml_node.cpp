@@ -8,6 +8,7 @@
 
 #include "../../game/data/xml_data_node.hpp"
 #include "platform/host_address.h"
+#include "platform/virtual_functions.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
@@ -76,8 +77,8 @@ const char* xmlNode::FindPropertyValue(const char* name) const {
     return nullptr;
 }
 
-/** xmlNode::GetName @ 0x821AA2B0 | size: 0x14 */
-const char* xmlNode::GetName() const {
+/** xmlNodeString::GetName @ 0x821AA2B0 | size: 0x14, also in the table of xmlNodeStruct */
+const char* xmlNodeString::GetName() const {
     return GetPropertyName(0);
 }
 
@@ -268,8 +269,7 @@ void ReleaseSingleton(void* object) {
     while (node->m_firstChild != 0) {
         auto* child = GuestPointer<GuestXmlNode>(node->m_firstChild);
         using DestroyFn = void (*)(void* self, int flags);
-        const auto* vtable = GuestPointer<const uint32_t>(child->m_vtable);
-        reinterpret_cast<DestroyFn>(static_cast<uintptr_t>(vtable[0]))(child, 1);
+        reinterpret_cast<DestroyFn>(VirtualFunction(child, 0))(child, 1);
     }
     node->m_vtable = 0x820276C4;
 }

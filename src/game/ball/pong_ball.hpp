@@ -15,6 +15,8 @@
 #include "game/match/pong_context.hpp"
 #include "game/player/pong_player.hpp"
 #include "physics/ph_inst.hpp"
+#include "platform/layout.h"
+#include "rage/data/dat_base.hpp"
 #include "scene/sg_physical.hpp"
 #include "rage/debug_log.h"
 
@@ -89,16 +91,7 @@ static_assert(sizeof(void*) != 4 || sizeof(gmBallNode) == 0x150, "gmBallNode siz
 
 struct netBallHitData;
 
-/** pongBallHit  [vtable @ 0x820573A8] */
-struct pongBallHit {
-    uint32_t m_pVtable;            // +0x00
-    uint8_t  m_skippedBeforeNode[0x2C];  // +0x04  not described here
-    uint8_t  m_node[4];            // +0x30  embedded rage::xmlNode, size not established
-
-    pongBallHit* DeletingDestructor(int flags);  // [0] @ 0x822824A8
-};
-
-/** What a simulated flight met on its way. Filled by pongShot::Simulate, which sets only what happens. */
+/** What a simulated flight met on its way. Filled by pongBallHit::Simulate, which sets only what happens. */
 struct pongShotFlight {
     vec3    m_bounce;              // +0x00  where a serve meets the table for the first time
     vec3    m_edgeEntry;           // +0x10  the last place beside the table before the ball came in under it
@@ -148,18 +141,18 @@ struct pongServeSearch {
 };
 
 /**
- * Entry of the shot table at 0x8261A3D0, one for each player slot. The class is
- * pongBallHit of the original. What the members without a name are for is not
- * established; their values are those that the program sets at its start.
+ * pongBallHit  [vtable @ 0x820573A8]
+ *
+ * The shot of a player, from the plan to the flight of the ball. There is one for each
+ * player slot, in the table at 0x8261A3D0. What the members without a name are for is
+ * not established; their values are those that the program sets at its start.
  */
-struct pongShot {
-    uint32_t m_pVtable = 0x820573A8;  // +0x00
+struct pongBallHit : rage::datBase {
     uint8_t m_isServeReady;        // +0x04  the contact point has been found
     uint8_t m_isServeWanted;       // +0x05  look for it in the next update
     uint8_t m_paddingAfterServeFlags[2];  // +0x06
     float   m_reservedAfterServeFlags = 0.75f;  // +0x08  purpose unknown
-    uint8_t m_paddingBeforeReservedValues[4];  // +0x0C
-    float   m_reservedValues[3] = {0.25f, 0.25f, 0.25f};  // +0x10  purpose unknown
+    alignas(16) float m_reservedValues[3] = {0.25f, 0.25f, 0.25f};  // +0x10  purpose unknown
     uint8_t m_paddingAfterReservedValues[4];  // +0x1C
     float   m_reservedAfterValues = 1e-4f;  // +0x20  purpose unknown
     uint8_t m_reservedFlag = 1;    // +0x24  purpose unknown
@@ -170,10 +163,17 @@ struct pongShot {
     pongBallHitData m_hit;         // +0x30
 
     // pong_ball_flight.cpp
-    pongShot();
-    ~pongShot();
+    pongBallHit();
+    ~pongBallHit() override;                                         // [0] @ 0x822824A8
     void OnHit();                                                    // @ 0x82282758
     bool Launch(float time, bool unused, bool keepsQueue, bool isHit);      // @ 0x822827E8
+    /** Unlocks the shot, replaces what is sent of it and locks it again. The name is ours. */
+    void SetHit(const netBallHitData& hit);                          // @ 0x82287040
+    /**
+     * Takes a hit that the other machine has sent and moves the ball accordingly, within `mergeTime` seconds
+     * if `isBlended` is set. False if the hit is known or if the ball could not be launched. The name is ours.
+     */
+    bool MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended);  // @ 0x82282A50
     void PostSpinMessage() const;                                    // @ 0x82282C50
     vec3 GetAcceleration(const vec3* velocity, const vec3* spin) const;   // @ 0x822832D0
     void Bounce(const vec3* normal, vec3* position, vec3* velocity, vec3* spin, float radius,
@@ -201,10 +201,10 @@ struct pongShot {
     void InsertServe(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285E98
     void InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285FB8
 };
-static_assert(sizeof(void*) != 4 || sizeof(pongShot) == 0x1A0, "pongShot size");
-static_assert(offsetof(pongShot, m_allowsSoftShot) == 0x25 && offsetof(pongShot, m_hit) == 0x30, "pongShot layout");
-extern "C" pongShot g_playerShots[2];           // @ 0x8261A3D0, also seen as netPlayerHitRecord
-float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
+TT_ASSERT_SIZE(pongBallHit, 0x1A0);
+static_assert(offsetof(pongBallHit, m_allowsSoftShot) == 0x25 && offsetof(pongBallHit, m_hit) == 0x30, "pongBallHit layout");
+extern pongBallHit g_playerShots[2];               // @ 0x8261A3D0, by player index
+float pongBallHit_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
 static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100, "pongServeSearch layout");
 
 /** Scales a vector so that its length is between the limits; zero becomes {0, minimum, 0}. @ 0x821D4EA0 */

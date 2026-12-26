@@ -12,10 +12,16 @@
 #if TT_PLATFORM_APPLE
 
 #import <AVFAudio/AVFAudio.h>
+#include <mach/mach.h>
+#include <mach/mach_error.h>
+#include <mach/mach_time.h>
 #include <os/lock.h>
+#include <pthread.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include "platform/host_audio.h"
@@ -42,21 +48,29 @@ struct Output {
     Source            m_sources[HOST_AUDIO_SOURCE_COUNT];
 } s_output;
 
+/** Rounds off what is louder than the output can play: the hit of a ball reaches 1.2. Most samples stay as they are. */
+float LimitPeak(float sample) {
+    constexpr float kExact = 0.9f;
+    constexpr float kRest = 1.0f - kExact;
+    const float size = std::fabs(sample);
+    return size <= kExact ? sample : std::copysign(kExact + kRest * std::tanh((size - kExact) / kRest), sample);
+}
+
 /** The channels of the center and the back go to both sides with half their power, as usual for this layout. */
 void MixToStereo(const float* pSamples, uint32_t frameCount, float* pLeft, float* pRight) {
     constexpr float kHalfPower = 0.70710678f;
     for (uint32_t i = 0; i < frameCount; ++i) {
         const float* const pFrame = pSamples + i * kSurroundChannels;
-        pLeft[i] = pFrame[0] + kHalfPower * (pFrame[2] + pFrame[4]);
-        pRight[i] = pFrame[1] + kHalfPower * (pFrame[2] + pFrame[5]);
+        pLeft[i] = LimitPeak(pFrame[0] + kHalfPower * (pFrame[2] + pFrame[4]));
+        pRight[i] = LimitPeak(pFrame[1] + kHalfPower * (pFrame[2] + pFrame[5]));
     }
 }
 
 /** In the thread of the output. */
 void Fill(Source& source, uint32_t frameCount, AudioBufferList* pOutput) {
     const uint32_t outputCount = pOutput->mNumberBuffers;    // one buffer for each channel
-    const uint32_t channelCount = source.m_channelCount;
     os_unfair_lock_lock(&source.m_lock);
+    const uint32_t channelCount = source.m_channelCount;
     for (uint32_t done = 0; done < frameCount;) {
         const uint32_t count = std::min(frameCount - done, kChunk);
         if (source.m_fill != nullptr) {
@@ -148,6 +162,9 @@ bool Build() {
         std::fprintf(stderr, "[audio] there is no output\n");
         return false;
     }
+    if (std::getenv("TT_SOUND_FILE") != nullptr) {    // a check: the sound goes to a file, see host_mixer.cpp
+        engine.mainMixerNode.outputVolume = 0.0f;
+    }
     s_output.m_engine = engine;
     for (Source& source : s_output.m_sources) {
         if (source.m_sampleRate != 0) {
@@ -197,8 +214,8 @@ bool hostAudio_Open(HostAudioSource which, uint32_t sampleRate, uint32_t channel
     __block bool isOpen = false;
     dispatch_sync(s_output.m_queue, ^{
         source.m_sampleRate = sampleRate;
-        source.m_channelCount = channelCount;
         os_unfair_lock_lock(&source.m_lock);
+        source.m_channelCount = channelCount;
         source.m_fill = fill;
         source.m_context = context;
         os_unfair_lock_unlock(&source.m_lock);
@@ -243,6 +260,20 @@ void hostAudio_Close(HostAudioSource which) {
         }
         source.m_node = nil;
     });
+}
+
+/** Real-time priority: with an ordinary one the thread was woken up to 44 ms late on a busy Mac. */
+void hostAudio_SetThreadPriority(uint32_t periodMicroseconds) {
+    mach_timebase_info_data_t base;
+    mach_timebase_info(&base);
+    const auto period = static_cast<uint32_t>(uint64_t(periodMicroseconds) * 1000 * base.denom / base.numer);
+    thread_time_constraint_policy_data_t policy = {period, period / 4, period, TRUE};
+    const kern_return_t result =
+        thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY,
+                          reinterpret_cast<thread_policy_t>(&policy), THREAD_TIME_CONSTRAINT_POLICY_COUNT);
+    if (result != KERN_SUCCESS) {
+        std::fprintf(stderr, "[audio] priority of a thread: %s\n", mach_error_string(result));
+    }
 }
 
 #endif  // TT_PLATFORM_APPLE

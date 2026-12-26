@@ -160,14 +160,15 @@ int32_t MatrixMND::Solve(MatrixMND* right) {
             if (row == pivot) {
                 continue;
             }
-            const double factor = -m_pRowPtrs[row][pivot];
+            // Written so that an element that becomes zero is -0, as in the original.
+            const double factor = m_pRowPtrs[row][pivot];
             m_pRowPtrs[row][pivot] = 0.0;
             for (int32_t column = 0; column < size; ++column) {
-                m_pRowPtrs[row][column] = std::fma(m_pRowPtrs[pivot][column], factor, m_pRowPtrs[row][column]);
+                m_pRowPtrs[row][column] = -std::fma(m_pRowPtrs[pivot][column], factor, -m_pRowPtrs[row][column]);
             }
             for (int32_t column = 0; column < rightCols; ++column) {
                 right->m_pRowPtrs[row][column] =
-                    std::fma(right->m_pRowPtrs[pivot][column], factor, right->m_pRowPtrs[row][column]);
+                    -std::fma(right->m_pRowPtrs[pivot][column], factor, -right->m_pRowPtrs[row][column]);
             }
         }
     }

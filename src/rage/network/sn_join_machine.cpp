@@ -44,18 +44,17 @@ void snJoinMachine::OnEnter() {
 
 /** snJoinMachine::OnInitialEntry [vtable slot 13] @ 0x823F0A70 | size: 0x2F8 */
 void snJoinMachine::OnInitialEntry() {
-    const hsmEvent& event = *GetContext()->GetEvent();
-    if (Is<EvtJoin>(event)) {
+    if (IsEvent<EvtJoin>()) {
         if (m_pSession->IsHost()) {
             GoTo(m_localJoinPending);
         } else {
             GoTo(m_requestingJoin);
         }
-    } else if (Is<EvtRemoteJoin>(event) &&
-               !m_pSession->HasMember(static_cast<const EvtRemoteJoin&>(event).m_info.m_gamerId)) {
+    } else if (IsEvent<EvtRemoteJoin>() &&
+               !m_pSession->HasMember(GetEvent<EvtRemoteJoin>().m_info.m_gamerId)) {
         GoTo(m_remoteJoinPending);
-    } else if (Is<EvtJoinRequest>(event) &&
-               !m_pSession->HasMember(static_cast<const EvtJoinRequest&>(event).m_request.m_info.m_gamerId)) {
+    } else if (IsEvent<EvtJoinRequest>() &&
+               !m_pSession->HasMember(GetEvent<EvtJoinRequest>().m_request.m_info.m_gamerId)) {
         GoTo(m_acceptingJoinRequest);
     } else {
         Post(EvtJoinFailed());
@@ -71,46 +70,46 @@ void snJoinMachine::OnNotify(rlSession*, rlSession::NotifyCode code, void*) {
     }
 }
 
-void snJoinMachine::NotifyJoin(snNotifyCode code, const datBitBuffer* data) const {
+void snJoinMachine::NotifyJoin(bool hasSucceeded, const datBitBuffer* data) const {
     snNotifyJoin argument;
     argument.Set(m_pGamer, data);
-    m_pSession->Notify(code, &argument);
+    m_pSession->Notify(hasSucceeded ? snSession::kJoined : snSession::kJoinFailed, &argument);
 }
 
 void snJoinMachine::NotifyGamerAdded() const {
     snNotifyGamerAdded argument(m_pGamer);
-    m_pSession->Notify(kSnGamerAdded, &argument);
+    m_pSession->Notify(snSession::kGamerAdded, &argument);
 }
 
 /** snJoinMachine::OnEvent [vtable slot 12] @ 0x823DF138 | size: 0x4F0 */
-void snJoinMachine::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snJoinMachine::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtLocalJoinSucceeded>(event)) {
+    if (IsEvent<EvtLocalJoinSucceeded>()) {
         m_pSession->SendAddGamer(*m_pGamer);
-        NotifyJoin(kSnJoined, nullptr);
+        NotifyJoin(true, nullptr);
         NotifyGamerAdded();
         Post(EvtJoinSucceeded());
-    } else if (Is<EvtLocalJoinFailed>(event)) {
+    } else if (IsEvent<EvtLocalJoinFailed>()) {
         m_pSession->RemoveMember(m_pGamer->GetId());
-        NotifyJoin(kSnJoinFailed, nullptr);
+        NotifyJoin(false, nullptr);
         Post(EvtJoinFailed());
-    } else if (Is<EvtRemoteJoinSucceeded>(event)) {
+    } else if (IsEvent<EvtRemoteJoinSucceeded>()) {
         NotifyGamerAdded();
         Post(EvtJoinSucceeded());
-    } else if (Is<EvtRemoteJoinFailed>(event)) {
+    } else if (IsEvent<EvtRemoteJoinFailed>()) {
         m_pSession->RemoveMember(m_gamerId);
         Post(EvtJoinFailed());
-    } else if (Is<EvtRequestJoinSucceeded>(event)) {
-        NotifyJoin(kSnJoined, &m_reply.m_reply.m_data);
+    } else if (IsEvent<EvtRequestJoinSucceeded>()) {
+        NotifyJoin(true, &m_reply.m_reply.m_data);
         NotifyGamerAdded();
         Post(EvtJoinSucceeded());
-    } else if (Is<EvtRequestJoinFailed>(event)) {
+    } else if (IsEvent<EvtRequestJoinFailed>()) {
         UndoJoinRequest();
         Post(EvtJoinFailed());
-    } else if (Is<EvtAcceptJoinRequestSucceeded>(event)) {
+    } else if (IsEvent<EvtAcceptJoinRequestSucceeded>()) {
         SendAcceptance();
         Post(EvtJoinSucceeded());
-    } else if (Is<EvtAcceptJoinRequestFailed>(event)) {
+    } else if (IsEvent<EvtAcceptJoinRequestFailed>()) {
         SendDenial();
         Post(EvtJoinFailed());
     } else {
@@ -151,7 +150,7 @@ bool snJoinMachine::PrepareLocalJoin() {
     if (!m_pSession->Exists() || !m_pSession->IsHost()) {
         return false;
     }
-    const EvtJoin& event = GetEvent<EvtJoin>(*this);
+    const EvtJoin& event = GetEvent<EvtJoin>();
     m_pGamer = event.m_pGamer;
     m_gamerId = event.m_pGamer->GetId();
     m_slotType = ChooseSlotType(event.m_slotType);
@@ -166,11 +165,11 @@ void snJoinMachine::snHsmLocalJoinPending::OnEnter() {
 }
 
 /** snHsmLocalJoinPending::OnEvent [vtable slot 12] @ 0x823DF6A8 | size: 0x158 */
-void snJoinMachine::snHsmLocalJoinPending::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snJoinMachine::snHsmLocalJoinPending::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtSessionJoinSucceeded>(event)) {
+    if (IsEvent<EvtSessionJoinSucceeded>()) {
         Post(EvtLocalJoinSucceeded());
-    } else if (Is<EvtSessionJoinFailed>(event)) {
+    } else if (IsEvent<EvtSessionJoinFailed>()) {
         Post(EvtLocalJoinFailed());
     } else {
         isHandled = false;
@@ -198,7 +197,7 @@ bool snJoinMachine::SendJoinRequest() {
     if (!m_pSession->Exists() || m_pSession->IsHost()) {
         return false;
     }
-    const EvtJoin& event = GetEvent<EvtJoin>(*this);
+    const EvtJoin& event = GetEvent<EvtJoin>();
     m_pGamer = event.m_pGamer;
     m_gamerId = event.m_pGamer->GetId();
     if (!m_pSession->AddLocalGamer(m_pGamer)) {
@@ -236,7 +235,7 @@ void snJoinMachine::UndoJoinRequest() {
             m_pSession->GetConnections().Close(host, m_pSession);
         }
     }
-    NotifyJoin(kSnJoinFailed, &m_reply.m_reply.m_data);
+    NotifyJoin(false, &m_reply.m_reply.m_data);
 }
 
 /** snHsmWaitingForReply::OnEnter [vtable slot 14] @ 0x823DF870 | size: 0xB8 */
@@ -274,14 +273,14 @@ uint32_t snJoinMachine::snHsmRequestingJoin::snHsmWaitingForReply::OnMessage(con
 }
 
 /** snHsmWaitingForReply::OnEvent [vtable slot 12] @ 0x823DF928 | size: 0x1B8 */
-void snJoinMachine::snHsmRequestingJoin::snHsmWaitingForReply::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snJoinMachine::snHsmRequestingJoin::snHsmWaitingForReply::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtJoinAccepted>(event)) {
+    if (IsEvent<EvtJoinAccepted>()) {
         GoTo(m_pMachine->m_requestingJoin.m_joinPending);
-    } else if (Is<EvtJoinDenied>(event)) {
-        m_pMachine->m_reply = GetEvent<EvtJoinDenied>(*this);
+    } else if (IsEvent<EvtJoinDenied>()) {
+        m_pMachine->m_reply = GetEvent<EvtJoinDenied>();
         Post(EvtRequestJoinFailed());
-    } else if (event.GetType() == hsmEvent::kTimeout) {
+    } else if (IsTimeout()) {
         Post(EvtRequestJoinFailed());
     } else {
         isHandled = false;
@@ -290,7 +289,7 @@ void snJoinMachine::snHsmRequestingJoin::snHsmWaitingForReply::OnEvent(const hsm
 
 /** snHsmJoinPending::OnEnter [vtable slot 14] @ 0x823DFAF0 | size: 0xC8 */
 void snJoinMachine::snHsmRequestingJoin::snHsmJoinPending::OnEnter() {
-    m_pMachine->m_reply = GetEvent<EvtJoinAccepted>(*this);
+    m_pMachine->m_reply = GetEvent<EvtJoinAccepted>();
     m_pMachine->m_slotType = m_pMachine->m_reply.m_reply.m_slotType;
     if (!m_pMachine->JoinSession()) {
         Post(EvtSessionJoinFailed());
@@ -298,11 +297,11 @@ void snJoinMachine::snHsmRequestingJoin::snHsmJoinPending::OnEnter() {
 }
 
 /** snHsmJoinPending::OnEvent [vtable slot 12] @ 0x823DFBB8 | size: 0x168 */
-void snJoinMachine::snHsmRequestingJoin::snHsmJoinPending::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snJoinMachine::snHsmRequestingJoin::snHsmJoinPending::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtSessionJoinSucceeded>(event)) {
+    if (IsEvent<EvtSessionJoinSucceeded>()) {
         Post(EvtRequestJoinSucceeded());
-    } else if (Is<EvtSessionJoinFailed>(event)) {
+    } else if (IsEvent<EvtSessionJoinFailed>()) {
         GoTo(m_pMachine->m_requestingJoin.m_undoing);
     } else {
         isHandled = false;
@@ -316,7 +315,7 @@ bool snJoinMachine::PrepareRemoteJoin() {
     if (!m_pSession->Exists()) {
         return false;
     }
-    const snJoinInfo& info = GetEvent<EvtRemoteJoin>(*this).m_info;
+    const snJoinInfo& info = GetEvent<EvtRemoteJoin>().m_info;
     m_gamerId = info.m_gamerId;
     m_slotType = info.m_slotType;
     m_address = info.m_address;
@@ -332,11 +331,11 @@ void snJoinMachine::snHsmRemoteJoinPending::OnEnter() {
 }
 
 /** snHsmRemoteJoinPending::OnEvent [vtable slot 12] @ 0x823DFEE0 | size: 0x158 */
-void snJoinMachine::snHsmRemoteJoinPending::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snJoinMachine::snHsmRemoteJoinPending::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtSessionJoinSucceeded>(event)) {
+    if (IsEvent<EvtSessionJoinSucceeded>()) {
         Post(EvtRemoteJoinSucceeded());
-    } else if (Is<EvtSessionJoinFailed>(event)) {
+    } else if (IsEvent<EvtSessionJoinFailed>()) {
         Post(EvtRemoteJoinFailed());
     } else {
         isHandled = false;
@@ -353,7 +352,7 @@ bool snJoinMachine::AcceptGamer(const snJoinRequest& request) {
     argument.m_includesPrivate = request.m_includesPrivate;
     argument.m_requestData.Set(&request.m_info.m_data);
     argument.m_replyData.Set(nullptr);
-    m_pSession->Notify(kSnJoinRequested, &argument);
+    m_pSession->Notify(snSession::kJoinRequested, &argument);
     m_data = argument.m_replyData;
     return argument.m_isAccepted;
 }
@@ -363,7 +362,7 @@ bool snJoinMachine::PrepareAccept() {
     if (!m_pSession->Exists() || !m_pSession->IsHost()) {
         return false;
     }
-    const snJoinRequest& request = GetEvent<EvtJoinRequest>(*this).m_request;
+    const snJoinRequest& request = GetEvent<EvtJoinRequest>().m_request;
     const snJoinInfo& info = request.m_info;
     m_gamerId = info.m_gamerId;
     m_address = info.m_address;
@@ -395,11 +394,11 @@ void snJoinMachine::snHsmAcceptingJoinRequest::OnEnter() {
 }
 
 /** snHsmAcceptingJoinRequest::OnEvent [vtable slot 12] @ 0x823E00B8 | size: 0x100 */
-void snJoinMachine::snHsmAcceptingJoinRequest::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snJoinMachine::snHsmAcceptingJoinRequest::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtSessionJoinSucceeded>(event)) {
+    if (IsEvent<EvtSessionJoinSucceeded>()) {
         GoTo(m_pMachine->m_sendingGamerData);
-    } else if (Is<EvtSessionJoinFailed>(event)) {
+    } else if (IsEvent<EvtSessionJoinFailed>()) {
         Post(EvtAcceptJoinRequestFailed());
     } else {
         isHandled = false;

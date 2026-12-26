@@ -118,7 +118,7 @@ void LogicNetworkClient::ResetBase() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** LogicNetworkClient::OnEventBase @ 0x8239A718 | size: 0x14C */
-bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
+bool LogicNetworkClient::OnEventBase(const pongMessage& event) {
     // Posted by NetStateSync, with the same three arguments.
     if (event.m_id != msgNet::kRequestSyncState && event.m_id != msgNet::kSyncState) {
         return false;
@@ -127,7 +127,7 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
     int32_t connection = kNoConnection;
     int32_t syncState = 0;
     float waitTime = 0.0f;
-    Message_ReadArguments(reinterpret_cast<const pongMessage*>(&event), "iif", &connection,
+    event.ReadArguments("iif", &connection,
                           &syncState, &waitTime);
     if (event.m_id == msgNet::kRequestSyncState) {
         if (connection == kNoConnection) {

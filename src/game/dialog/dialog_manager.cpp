@@ -11,6 +11,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/pong_states_internal.hpp"
 #include "ui/localized_text.hpp"
+#include "game/match/pong_message.hpp"
 
 namespace {
 
@@ -167,7 +168,7 @@ void dialogManager::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgUI::kUserSignedIn:
     case msgUI::kUserSignedOut:
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         for (int i = 0; i < m_list.m_count; ++i) {
             dialogPage& page = m_list.m_pages[i];
             if (page.m_controller == controller && DependsOnUser(page.m_type)) {
@@ -181,7 +182,7 @@ void dialogManager::Process(const pongMessage* message) {
         break;
 
     case msgUI::kUserSignedOffline:
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         CloseOnlineDialogs(controller);
         break;
 
@@ -194,7 +195,7 @@ void dialogManager::Process(const pongMessage* message) {
     case msgUI::kTerminateDialog: {
         int32_t type;
         int32_t dialogId;
-        Message_ReadArguments(message, "ii", &type, &dialogId);
+        message->ReadArguments("ii", &type, &dialogId);
         Close(type, dialogId);
         break;
     }

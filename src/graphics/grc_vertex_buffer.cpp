@@ -47,13 +47,11 @@ static inline float FloatOf(uint32_t bits) {
 
 /** One field of a packed vector: the lowest bits of 3 + value * scale, within limits. */
 static inline uint32_t PackField(float value, float scale, int32_t lowest, int32_t highest) {
-    int32_t field = static_cast<int32_t>(BitsOf(fmaf(value, scale, 3.0f)) - BitsOf(3.0f));
-    if (field < lowest) {
-        field = lowest;
-    } else if (field > highest) {
-        field = highest;
-    }
-    return static_cast<uint32_t>(field);
+    // The limits are those of the sum: its bits as a number would turn a large negative value into a large positive one.
+    const float sum = fmaf(value, scale, 3.0f);
+    const float low = FloatOf(BitsOf(3.0f) + lowest);
+    const float high = FloatOf(BitsOf(3.0f) + highest);
+    return BitsOf(sum > low ? (sum < high ? sum : high) : low) - BitsOf(3.0f);
 }
 
 /** Signed normalised 10:10:10, and 2 bits for w, rounded to the nearest. */

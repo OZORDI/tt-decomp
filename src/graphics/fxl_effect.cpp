@@ -90,10 +90,10 @@ void FXLEffect_SetVectorArray(FXLEffect* pEffect, FXLHANDLE handle, const FXLCon
     }
 }
 
-/** Turns the rows of a matrix into the registers of a parameter, or back. */
+/** Turns the rows of a matrix into the registers of a parameter, or back. The classes above the last matrix are transposed too. */
 static void ConvertMatrix(const FXLParameter* pParameter, const FXLConstant* pIn, FXLConstant* pOut) {
     const FXLConstant rows[4] = {pIn[0], pIn[1], pIn[2], pIn[3]};
-    const bool transpose = pParameter->GetClass() == FXLParameter::kMatrixColumns;
+    const bool transpose = pParameter->GetClass() >= FXLParameter::kMatrixColumns;
     for (int row = 0; row < 4; ++row) {
         for (int column = 0; column < 4; ++column) {
             pOut[row].u[column] = transpose ? rows[column].u[row] : rows[row].u[column];

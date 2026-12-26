@@ -11,7 +11,9 @@
 extern "C" void rage_free(void* ptr);  // @ 0x820C00C0
 extern "C" void rage_DebugLog(const char* format, ...);
 
-extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
+// @ 0x8271A370. The image reads it at four places (8211BBC8, 82122DFC, 82221D68, 82221E00) and has no direct write to it, so it
+// seems to stay null in the shipped game; a write through another base address is not excluded.
+extern "C" uint32_t g_pEventTypes;
 
 namespace rage {
 
@@ -84,6 +86,17 @@ evtInstance* evtInstance_Create(const void* element) {
     event->m_reservedAfterFlags = 0;
     event->m_reservedAtEnd = 0;
     return event;
+}
+
+static evtTypeLayout* s_instanceType = nullptr;  // @ 0x826064E8
+
+/**
+ * evtInstance_GetClassType @ 0x82221E80 | size: 0xC
+ *
+ * The type that belongs to the class of the event. The base class has none: nothing in the game sets it.
+ */
+evtTypeLayout* evtInstance_GetClassType(const evtInstance*) {
+    return s_instanceType;
 }
 
 /** @ 0x82221E90 | size: 0x3C */

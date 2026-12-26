@@ -14,6 +14,7 @@
 #include "ui/hud_internal.hpp"
 #include "ui/hud_training_popup.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 extern int g_trainingPopUpVersion;              // @ 0x82606538  "TrainingPopUp" in versions.xml
 
@@ -78,13 +79,13 @@ void pongTrainingUIContext::Process(const pongMessage* message) {
         m_isSaveRequested = true;
         break;
     case msgUI::kUnlocksChanged:
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         if (controller == g_pInputDataMgr->m_activeIndex) {
             m_pHud->m_isListOutdated = true;
         }
         break;
     case msgUI::kGamerPictureUnlocked:
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         if (controller == g_pInputDataMgr->m_activeIndex) {
             m_pHud->m_isPictureUnlocked = true;
         }
@@ -130,7 +131,7 @@ void pongTrainingUIState::onEnterState(int previousState) {
     m_pContext->m_pHud->m_bReportButtons = 1;
     switch (previousState) {
     case GAME_STATE_GAME:
-        ++g_pShell->m_nPendingUpdates;
+        ++g_pShell->m_pauseCount;
         m_pContext->m_pHud->OnEnter();
         m_pContext->m_isSaving = false;
         GetContextManager()->Push(m_pContext);
@@ -152,7 +153,7 @@ void pongTrainingUIState::onExitState(int nextState) {
     switch (nextState) {
     case GAME_STATE_GAME:
         SendContextMessage(msgGame::kExitTrainingUIState, kEventSendNow, 0, 0);
-        --g_pShell->m_nPendingUpdates;
+        --g_pShell->m_pauseCount;
         GetContextManager()->Pop();
         break;
     case GAME_STATE_DIALOG:

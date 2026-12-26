@@ -13,11 +13,12 @@
 #include "gd_options_data.hpp"
 #include "player_slots.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "rage/par_register.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/match/pong_message.hpp"
+#include "game/pong_shell.hpp"
 
-extern gameLoop* g_pShell;                          // @ 0x825EAB30
+extern pongShell* g_pShell;                          // @ 0x825EAB30
 
 rage::parStructure* g_pTourneySaveValuesStructure = nullptr;    // @ 0x826064A8
 rage::parStructure* g_pTrainingSaveValuesStructure = nullptr;   // @ 0x826064DC
@@ -115,7 +116,7 @@ void gdTourneySaveData::Process(const pongMessage* message) {
         case msgUI::kUserSignedOut:
         case msgUI::kUserSignedIn: {
             int controller;
-            Message_ReadArguments(message, "i", &controller);
+            message->ReadArguments("i", &controller);
             Clear(controller);
             break;
         }
@@ -139,7 +140,7 @@ int gdTourneySaveData::AddProfileTo(rage::parRTStructure* list, int controller) 
 void gdTourneySaveData::Clear(int controller) {
     gdTourneySaveValues& values = m_values[controller];
     values.Clear();
-    if (!g_pShell->m_bClearColor) {
+    if (!g_pShell->m_bInFrontEnd) {
         // A match is on the screen, and it is not the new gamer's.
         values.m_bCanStore = false;
     }
@@ -225,7 +226,7 @@ void gdTrainingSaveData::Process(const pongMessage* message) {
         return;
     }
     int controller;
-    Message_ReadArguments(message, "i", &controller);
+    message->ReadArguments("i", &controller);
     for (int32_t& rank : m_values[controller].m_highestRanks) {
         rank = 0;
     }

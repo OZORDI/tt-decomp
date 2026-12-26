@@ -7,7 +7,6 @@
 #include <cmath>
 #include <cstddef>
 
-#include "game/random_order.hpp"
 #include "graphics/fx_light_shaft.hpp"
 #include "graphics/fx_light_shaft_tune.hpp"
 #include "graphics/grc_device.hpp"
@@ -22,6 +21,7 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/random.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
@@ -65,7 +65,7 @@ const cameraViewport& GetViewport() {
 
 /** From -1 to 1. */
 float RandomSigned() {
-    return static_cast<float>(NextRandom() & 0x7FFFFF) * 2.38418579e-07f - 1.0f;
+    return g_random.GetSteps() * 2.38418579e-07f - 1.0f;
 }
 
 /** The unit vector that is upright on both, or zero if they are parallel. */
@@ -198,7 +198,7 @@ fxLightShaft::fxLightShaft() {
         g_lightShaftReservedSmallOffsets[i].z = 0.0f;
         g_lightShaftReservedSmallOffsets[i].y = RandomSigned() * 0.001f;
         g_lightShaftReservedSmallOffsets[i].x = RandomSigned() * 0.001f;
-        g_lightShaftReservedAmounts[i] = static_cast<float>(NextRandom() & 0x7FFFFF) * 2.98023224e-08f;
+        g_lightShaftReservedAmounts[i] = g_random.GetSteps() * 2.98023224e-08f;
     }
 
     m_world.Identity();
@@ -304,7 +304,9 @@ void fxLightShaft::UpdateCorners() {
         m_center = m_center + m_pNearCorners[i];
         m_center = m_center + m_pFarCorners[i];
     }
-    m_center = m_center * (1.0f / 8.0f);
+    // The division of the original leaves a zero in the fourth lane.
+    const float share = 1.0f / (2 * kCornerCount);
+    m_center = {m_center.x * share, m_center.y * share, m_center.z * share, m_center.w * 0.0f};
 }
 
 /** fxLightShaft::DrawEdges @ 0x8237B220 | size: 0x218 */

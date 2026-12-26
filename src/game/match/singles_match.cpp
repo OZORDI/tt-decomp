@@ -18,14 +18,15 @@
 #include "game/player/pong_player.hpp"
 #include "game/pong_controls.hpp"
 #include "pong_ladder.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
+#include "game/pong_shell.hpp"
 
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
+extern pongShell* g_pShell;                      // @ 0x825EAB30
 extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
 extern void* g_pActiveCamera;                   // @ 0x8271A32C
 
@@ -299,7 +300,7 @@ bool gmLogicSinglesMatch::onIsStateChangeOK(int state) {
 /** The peer can only be missed while a match is played or loaded. */
 static bool IsMatchRunning() {
     constexpr int32_t kLoopStateMatch = 8;
-    return g_pShell->m_bClearStencil || g_pShell->m_currentState == kLoopStateMatch;
+    return g_pShell->m_bInMatch || g_pShell->m_currentState == kLoopStateMatch;
 }
 
 /** gmLogicSinglesMatch::OnMessage @ 0x82106458 | size: 0x330 */
@@ -352,7 +353,7 @@ void gmLogicSinglesMatch::OnMessage(const pongMessage* message) {
         pState->OnMessage(message);
     }
     if (m_pClient != nullptr) {
-        m_pClient->OnEvent(*reinterpret_cast<const pongGameEvent*>(message));
+        m_pClient->OnEvent(*message);
     }
     // While the ball flies, the next message may belong to the next state.
     switch (m_requestedState) {
@@ -586,7 +587,7 @@ void gmLogicSinglesMatch::AwardPoint() {
 /** Expanded inline in the original. */
 void gmLogicSinglesMatch::DecideEmote() {
     statePostPointCS* const pState = static_cast<statePostPointCS*>(m_pStates[kPostPointCS]);
-    pState->onReset();
+    pState->statePostPointCS::onReset();
     pState->DecideEmote();
 }
 
@@ -684,7 +685,7 @@ void gmLogicSinglesMatch::stateBase::SetPostPointDelay(uint16_t message) {
 /** gmLogicSinglesMatch::stateBase::OnPointDeclared @ 0x82107040 | size: 0x80 */
 int gmLogicSinglesMatch::stateBase::OnPointDeclared(const pongMessage* message) {
     int32_t reason;
-    Message_ReadArguments(message, "i", &reason);
+    message->ReadArguments("i", &reason);
     ScorePoint(GetScore()->m_hitter == 1 ? 0 : 1, static_cast<uint16_t>(reason));
     AnnouncePoint();
     return reason;

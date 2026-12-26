@@ -1,11 +1,12 @@
 /**
- * graphics_page.cpp — the page Graphics Settings in the options of the main menu
+ * graphics_page.cpp — the page Graphics Settings in the options, and the line Exit Game in the main menu
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. The movie of the menu (pongui) stays as it is. Its pages are lists in variables: the options
- * get one more line that leads to the page of the audio options, and while that line is chosen, the page gets another title
- * and another list. A line of a list is [text, state, number of the value, value 0, value 1, ...]. The movie does the rest:
- * it draws the page and changes the numbers.
+ * Not part of the original game. The movie of the menu (pongui) stays as it is. Its pages are lists in variables: the
+ * options get one more line that leads to the page of the audio options, and while that line is chosen, the page gets
+ * another title and another list. A line of a list is [text, state, number of the value, value 0, value 1, ...]. The
+ * movie does the rest: it draws the page and changes the numbers. The state of a line is the page it leads to. That of
+ * Exit Game is no page of the movie; when the movie wants to go there, the program ends.
  */
 #include "platform/platform.h"
 
@@ -14,6 +15,10 @@
 #include "platform/host_graphics_page.hpp"
 
 #include <vector>
+
+#if TT_PLATFORM_MACOS
+#include <SDL.h>
+#endif
 
 #include "platform/apple/graphics_settings.hpp"
 #include "rage/swf.hpp"
@@ -26,7 +31,8 @@ using rage::swfVALUE;
 
 namespace {
 
-constexpr int kOptionsMenu = 6;    // indices in the lists of the menus
+constexpr int kMainMenu = 2;       // indices in the lists of the menus
+constexpr int kOptionsMenu = 6;
 constexpr int kAudioMenu = 9;
 constexpr int kValueColumn = 2;
 
@@ -37,6 +43,7 @@ const Text kTitle = {"GRAPHICS SETTINGS", "AJUSTES GRÁFICOS", "PARAMÈTRES GRAP
                      "IMPOSTAZIONI GRAFICHE"};
 
 const Text kNames[graphics::kSettingCount] = {
+    {"RESOLUTION", "RESOLUCIÓN", "RÉSOLUTION", "AUFLÖSUNG", "RISOLUZIONE"},
     {"ASPECT RATIO", "RELACIÓN DE ASPECTO", "FORMAT D'IMAGE", "SEITENVERHÄLTNIS", "PROPORZIONI"},
     {"VSYNC", "VSYNC", "VSYNC", "VSYNC", "VSYNC"},
     {"ANTI-ALIASING", "ANTIALIASING", "ANTICRÉNELAGE", "KANTENGLÄTTUNG", "ANTI-ALIASING"},
@@ -46,7 +53,6 @@ const Text kNames[graphics::kSettingCount] = {
     {"DEPTH OF FIELD", "PROFUNDIDAD DE CAMPO", "PROFONDEUR DE CHAMP", "TIEFENSCHÄRFE", "PROFONDITÀ DI CAMPO"},
     {"BLOOM", "RESPLANDOR", "BLOOM", "BLOOM", "BLOOM"},
     {"SHADOWS", "SOMBRAS", "OMBRES", "SCHATTEN", "OMBRE"},
-    {"SHADOW SOFTNESS", "SUAVIDAD DE SOMBRAS", "DOUCEUR DES OMBRES", "SCHATTENWEICHHEIT", "MORBIDEZZA OMBRE"},
 };
 
 const Text kOff = {"OFF", "NO", "NON", "AUS", "NO"};
@@ -54,6 +60,11 @@ const Text kOn = {"ON", "SÍ", "OUI", "EIN", "SÌ"};
 const Text kOriginal = {"ORIGINAL", "ORIGINAL", "ORIGINAL", "ORIGINAL", "ORIGINALE"};
 const Text kModern = {"MODERN", "MODERNO", "MODERNE", "MODERN", "MODERNO"};
 const Text kAuto = {"AUTO", "AUTO", "AUTO", "AUTO", "AUTO"};
+const Text k720 = {"720P", "720P", "720P", "720P", "720P"};
+const Text k900 = {"900P", "900P", "900P", "900P", "900P"};
+const Text k1080 = {"1080P", "1080P", "1080P", "1080P", "1080P"};
+const Text k1440 = {"1440P", "1440P", "1440P", "1440P", "1440P"};
+const Text k2160 = {"2160P", "2160P", "2160P", "2160P", "2160P"};
 const Text k16To9 = {"16:9", "16:9", "16:9", "16:9", "16:9"};
 const Text k16To10 = {"16:10", "16:10", "16:10", "16:10", "16:10"};
 const Text k21To9 = {"21:9", "21:9", "21:9", "21:9", "21:9"};
@@ -64,12 +75,12 @@ const Text kNative = {"NATIVE", "NATIVA", "NATIVE", "NATIV", "NATIVA"};
 const Text kQuality = {"QUALITY", "CALIDAD", "QUALITÉ", "QUALITÄT", "QUALITÀ"};
 const Text kBalanced = {"BALANCED", "EQUILIBRADO", "ÉQUILIBRÉ", "AUSGEWOGEN", "BILANCIATO"};
 const Text kPerformance = {"PERFORMANCE", "RENDIMIENTO", "PERFORMANCE", "LEISTUNG", "PRESTAZIONI"};
-const Text kSoft = {"PCSS", "PCSS", "PCSS", "PCSS", "PCSS"};
-const Text kLow = {"LOW", "BAJA", "FAIBLE", "GERING", "BASSA"};
-const Text kMedium = {"MEDIUM", "MEDIA", "MOYENNE", "MITTEL", "MEDIA"};
-const Text kHigh = {"HIGH", "ALTA", "FORTE", "HOCH", "ALTA"};
+const Text kSoftLow = {"PCSS LOW", "PCSS BAJO", "PCSS FAIBLE", "PCSS GERING", "PCSS BASSO"};
+const Text kSoftMedium = {"PCSS MEDIUM", "PCSS MEDIO", "PCSS MOYEN", "PCSS MITTEL", "PCSS MEDIO"};
+const Text kSoftHigh = {"PCSS HIGH", "PCSS ALTO", "PCSS FORT", "PCSS HOCH", "PCSS ALTO"};
 
 const std::vector<const Text*> kValues[graphics::kSettingCount] = {
+    {&kAuto, &k720, &k900, &k1080, &k1440, &k2160},
     {&kAuto, &k16To9, &k16To10, &k21To9, &k4To3},
     {&kOff, &kOn},
     {&kOff, &kTemporal, &kMetalFx},
@@ -78,8 +89,7 @@ const std::vector<const Text*> kValues[graphics::kSettingCount] = {
     {&kOff, &kOriginal, &kModern},
     {&kOff, &kOriginal, &kModern},
     {&kOff, &kOriginal, &kModern},
-    {&kOriginal, &kSoft},
-    {&kLow, &kMedium, &kHigh},
+    {&kOriginal, &kSoftLow, &kSoftMedium, &kSoftHigh},
 };
 
 bool                           s_isChosen = false;    // the line in the options, and so the page
@@ -126,6 +136,47 @@ bool IsShown(graphics::Setting setting) {
            : setting == graphics::kFrameGeneration ? graphics::SupportsFrameGeneration() : true;
 }
 
+/** The list with one more line at its end. The memory of the movie has to be bound. */
+swfVALUE AddLine(const swfVALUE& list, const char* pText, const swfVALUE& state) {
+    std::vector<swfVALUE> lines;
+    for (int i = 0; i < GetLength(list); ++i) {
+        lines.push_back(GetElement(list, i));
+    }
+    std::vector<swfVALUE> line = {swfVALUE(pText), state, swfVALUE(-1)};
+    lines.push_back(MakeArray(line));
+    return MakeArray(lines);
+}
+
+#if TT_PLATFORM_MACOS
+const Text kExit = {"EXIT GAME", "SALIR DEL JUEGO", "QUITTER LE JEU", "SPIEL BEENDEN", "ESCI DAL GIOCO"};
+constexpr int kExitState = 2000;    // the pages of the movie end at 1000
+
+/** Not on iOS, where a program does not end itself. */
+void UpdateExit(swfCONTEXT& movie, int language) {
+    const swfVALUE lines = GetVariable(movie, "LIST_MAIN");
+    // The stand-in menu (tools/host/make_placeholder_files.py) has no LIST_CURRENT.
+    if (movie.FindVariable("FE_EXIT_GAME") == nullptr && GetLength(lines) != 0 &&
+        GetVariable(movie, "LIST_CURRENT").ToObject() != nullptr) {
+        movie.Bind(true);
+        const swfVALUE allLines = AddLine(lines, kExit[language], swfVALUE(kExitState));
+        if (swfVALUE* const pVariable = movie.FindOrAddVariable("FE_EXIT_GAME")) {
+            *pVariable = swfVALUE(kExitState);
+        }
+        *movie.FindVariable("LIST_MAIN") = allLines;
+        movie.Unbind();
+        movie.SetArrayElement("LIST_CURRENT", kMainMenu, allLines);
+    }
+    if (GetVariable(movie, "target_STATE_NEW").ToInt() == kExitState) {
+        // The same way as with the button of the window.
+        SDL_Event event{};
+        event.type = SDL_QUIT;
+        SDL_PushEvent(&event);
+    }
+}
+#else
+void UpdateExit(swfCONTEXT&, int) {}
+#endif
+
 /** Adds the line to the options and makes the list of the page. The movie keeps only what a variable leads to. */
 void AddPage(swfCONTEXT& movie, int language) {
     const swfVALUE options = GetVariable(movie, "LIST_OPTIONS");
@@ -154,13 +205,7 @@ void AddPage(swfCONTEXT& movie, int language) {
     const swfVALUE page = MakeArray(list);
     const swfVALUE defaultValues = MakeArray(defaults);
 
-    std::vector<swfVALUE> newOptions;
-    for (int i = 0; i < GetLength(options); ++i) {
-        newOptions.push_back(GetElement(options, i));
-    }
-    std::vector<swfVALUE> line = {swfVALUE(kTitle[language]), state, swfVALUE(-1)};
-    newOptions.push_back(MakeArray(line));
-    const swfVALUE allOptions = MakeArray(newOptions);
+    const swfVALUE allOptions = AddLine(options, kTitle[language], state);
     if (swfVALUE* const pVariable = movie.FindOrAddVariable("LIST_GRAPHICS_OPTIONS")) {
         *pVariable = page;
     }
@@ -200,6 +245,7 @@ void ExchangeAudioOptions(swfCONTEXT& movie, bool isOpen) {
 
 bool hostGraphicsPage_Update(swfCONTEXT& movie, int page, int language) {
     const int text = language >= 0 && language < kLanguageCount ? language : static_cast<int>(kEnglish);
+    UpdateExit(movie, text);
     if (page == FE_OPTIONS) {
         AddPage(movie, text);
         const int line = GetElement(GetVariable(movie, "MENU_SELECTIONS"), kOptionsMenu).ToInt();

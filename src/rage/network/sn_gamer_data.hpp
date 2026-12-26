@@ -35,9 +35,7 @@ struct snJoinInfo {
     /** `data` can be null. @ 0x823DD328 */
     void Set(const netGamerId& gamerId, uint64_t nonce, const rlPeerDescriptor& address, int32_t slotType,
              const datBitBuffer* data);
-    /** These two leave the data out. */
-    bool Write(datBitBuffer& buffer) const;      // @ 0x823E91F0
-    bool Read(datBitBuffer& buffer);             // @ 0x823DD258
+    bool Read(datBitBuffer& buffer);             // @ 0x823DD258, leaves the data out
 
     netGamerId    m_gamerId;       // +0x00
     uint64_t      m_nonce = 0;     // +0x18  that of the session
@@ -45,6 +43,9 @@ struct snJoinInfo {
     int32_t       m_slotType = rlSession::kInvalidSlot;   // +0x44
     snGamerData   m_data;          // +0x48
 };   // constructor @ 0x823E72A8
+
+/** Leaves the data out. */
+bool AppendJoinInfo(datBitBuffer& buffer, const snJoinInfo& info);   // @ 0x823E91F0
 
 /** Answer of the host, size 0x90 */
 struct snJoinReply {

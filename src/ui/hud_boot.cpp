@@ -81,7 +81,7 @@ void hudBoot::RunFrame(void* argument) {
 }
 
 /** StartBootScreen @ 0x822BE040 | size: 0x140 — method of the game loop, unless -nobootmovie is given. */
-void StartBootScreen(gameLoop* loop) {
+void StartBootScreen(pongShell* loop) {
     if (g_noBootMovies.IsSet()) {
         return;
     }

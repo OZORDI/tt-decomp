@@ -32,6 +32,7 @@
 #include "rage/time_manager.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
@@ -40,7 +41,6 @@ extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 
 
 extern "C" {
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408
 void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns the scenery
 }
 
@@ -284,7 +284,7 @@ void pongCharViewContext::OnDraw() {
     }
 
     const lvlLevelMgr& levels = *g_pLevelMgr;
-    lvlLevel* const level = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
+    lvlLevel* const level = g_pShell->m_bInFrontEnd ? levels.m_pFrontEndLevel : levels.m_pLevel;
     level->Draw();
 
     bool isDrawn = false;
@@ -306,7 +306,7 @@ void pongCharViewContext::Process(const pongMessage* message) {
         return;
     }
     if (message->m_id == msgPlyr::kEmoteAnimDone) {
-        const int slot = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
+        const int slot = message->GetPlayerID();
         if (m_slotStates[slot] == SLOT_READY) {
             StartIdleAnimation(slot, false);
         }
@@ -680,7 +680,7 @@ void pongCharViewState::onEnterState(int previousState) {
         GetContextManager()->RequestPush(m_pContext);
         m_pContext->Enter();
         g_pCharEmotionManager->Reset();
-        g_pShell->m_bClearDepth = 1;
+        g_pShell->m_bInCharacterView = 1;
         SendContextMessage(msgGame::kEnterCharViewState, kEventSendNow, 0, 0);
         break;
     case GAME_STATE_DIALOG:
@@ -701,7 +701,7 @@ void pongCharViewState::onExitState(int nextState) {
         static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kMatchCamera);
         ResetViewBound(m_pContext, nullptr);
         g_pCharEmotionManager->Reset();
-        g_pShell->m_bClearDepth = 0;
+        g_pShell->m_bInCharacterView = 0;
         SendContextMessage(msgGame::kExitCharViewState, kEventSendNow, 0, 0);
         break;
     case GAME_STATE_DIALOG:
