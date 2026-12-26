@@ -462,7 +462,7 @@ void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotify
 
 /** pongLiveManager::OnPing @ 0x823B2EE8 | size: 0xF0, called by 0x823B3ED0 */
 void pongLiveManager::OnPing(rage::rlQos* query, rage::rlQos::NotifyCode code,
-                             const rage::rlQos::QosResult* report) {
+                             rage::rlQos::QosResult* report) {
     const int index = static_cast<int>(query - m_pingQueries);
     PingReport& result = m_pingReports[index];
     switch (static_cast<int>(code)) {

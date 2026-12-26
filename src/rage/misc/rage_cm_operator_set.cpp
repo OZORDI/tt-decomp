@@ -130,11 +130,11 @@ void cmOperatorSet::RegisterAll() {
     Add<cmDevArg>("DevArg");                                                                    // @ 0x822694F0
     Add<cmDrawVec>("DrawVec");                                                                  // @ 0x82269568
     Add<cmInfo>("Info");                                                                        // @ 0x82269608
-    Add<cmLookup<2>>("StdLookup2");                                                             // @ 0x82269680
-    Add<cmLookup<3>>("StdLookup3");                                                             // @ 0x82269738
-    Add<cmLookup<4>>("StdLookup4");                                                             // @ 0x82269800
-    Add<cmLookup<5>>("StdLookup5");                                                             // @ 0x822698D8
-    Add<cmLookup<6>>("StdLookup6");                                                             // @ 0x82269990
+    Add<cmLookup<2, cmCmp_less_equal>>("StdLookup2");                                           // @ 0x82269680
+    Add<cmLookup<3, cmCmp_less_equal>>("StdLookup3");                                           // @ 0x82269738
+    Add<cmLookup<4, cmCmp_less_equal>>("StdLookup4");                                           // @ 0x82269800
+    Add<cmLookup<5, cmCmp_less_equal>>("StdLookup5");                                           // @ 0x822698D8
+    Add<cmLookup<6, cmCmp_less_equal>>("StdLookup6");                                           // @ 0x82269990
     Add<cmSwitch<2>>("Switch2");                                                                // @ 0x82269A48
     Add<cmSwitch<3>>("Switch3");                                                                // @ 0x82269B00
     Add<cmSwitch<4>>("Switch4");                                                                // @ 0x82269BC8
