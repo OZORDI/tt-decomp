@@ -303,12 +303,12 @@ void phJoint1Dof::ApplyDrive() {
     float fromAngle = 0.0f;
     if (DrivesAngle()) {
         UpdateAngle();
-        fromAngle = (m_targetAngle - m_angle) * m_angleGain;
+        fromAngle = rage::RoundedProduct(m_targetAngle - m_angle, m_angleGain);
     }
     float fromSpeed = 0.0f;
     if (DrivesSpeed()) {
         m_speed = ComputeSpeed(*this);
-        fromSpeed = (m_targetSpeed - m_speed) * m_speedGain;
+        fromSpeed = rage::RoundedProduct(m_targetSpeed - m_speed, m_speedGain);
     }
 
     const float response = GetAxisResponse(&m_axis.m_angular);
