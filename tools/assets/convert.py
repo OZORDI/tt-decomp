@@ -31,7 +31,7 @@ from .store import Store
 VERSION = 2             # to be raised when a change of the converter changes what it writes; the game wants the same number
 MARK = 0x54544356       # "TTCV" at +0x10 of a converted resource file, a word that the game does not read
 SOUNDS = "audio"        # the folder of the sound banks: the game opens that archive itself, see src/platform/apple/host_assets.cpp
-FIRST = "assets/assets.rpf"     # the game does not start without the files in it
+FIRST = "assets/assets.rpf"     # small, and the game does not start without the files in it: always converted
 LIMIT = 0xFFFFFFFF      # the game keeps the places of the files in 32 bits
 
 # The class of the first object, by the path of the file
@@ -98,7 +98,7 @@ class Converter:
             raise SystemExit(f"macOS and iOS lay out {len(different)} classes differently ({different[:3]}): this needs two sets")
 
     def is_wanted(self, path):
-        return not self.wanted or any(all(part in path for part in w.split("/")) for w in self.wanted)
+        return not self.wanted or path.startswith(FIRST) or any(all(part in path for part in w.split("/")) for w in self.wanted)
 
     def is_new(self, path, source):
         old = self.store.files.get(path)
@@ -237,8 +237,6 @@ def main():
         return
     started = time.time()
     converter = Converter(Store(options.output), options.wanted, options.check)
-    if not converter.is_wanted(FIRST) and not any(name.startswith(FIRST) for name in converter.store.files):
-        raise SystemExit(f"nothing of {FIRST} is converted yet, and the game does not start without it: name it too")
     for path in archives:
         name = path.relative_to(options.game).as_posix()
         try:
