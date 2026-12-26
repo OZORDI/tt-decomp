@@ -374,8 +374,11 @@ void phConstrainedCollider::KeepRotationInLimits() {
     if (m_turnLimit == TURN_FROM_REST) {
         if (m_turnFreedom == FREEDOM_ALL || m_turnFreedom == FREEDOM_ALONG_AXIS) {
             alignas(16) float rotation[4];
+            alignas(16) float turnedBack[4];
+            float* limited = rotation;
             float angle;
             if (m_turnFreedom == FREEDOM_ALL) {
+                limited = turnedBack;
                 Quat_FromMatrix(rotation, &m_matrix.row[0].x);
                 angle = Quat_AngleBetween(rotation, m_restRotation);
                 if (angle > m_maxAngle.x) {
@@ -387,9 +390,9 @@ void phConstrainedCollider::KeepRotationInLimits() {
                 angle = GetAngleFromRest(rotation);
             }
             if (angle > m_maxAngle.x) {
-                Quat_Slerp(rotation, (angle - m_maxAngle.x) / angle, rotation, m_restRotation);
-                Quat_ToMatrix(&m_matrix.row[0].x, rotation);
-                alignas(16) const phVec4 fromRest = AxisFromRest(rotation, m_restRotation);
+                Quat_Slerp(limited, (angle - m_maxAngle.x) / angle, rotation, m_restRotation);
+                Quat_ToMatrix(&m_matrix.row[0].x, limited);
+                alignas(16) const phVec4 fromRest = AxisFromRest(limited, m_restRotation);
                 BounceTurn(&fromRest);
             }
         } else if (m_turnFreedom == FREEDOM_ACROSS_AXIS) {
