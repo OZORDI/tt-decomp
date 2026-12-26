@@ -208,17 +208,20 @@ void hudDialog::UpdateButtons() {
     }
 }
 
+/** Part of PollFinished. */
+bool hudDialog::IsMovieDone() {
+    // The original reads an uninitialised stack word when the movie has no
+    // "iDone" variable; OnEnter always creates it.
+    int32_t done = 0;
+    FlashLock lock(this);
+    GetFlashContext()->ReadInt("iDone", &done);
+    return done > 0;
+}
+
 /** hudDialog::PollFinished @ 0x82322470 | size: 0xC0 */
 bool hudDialog::PollFinished() {
     if (m_bActive) {
-        // The original reads an uninitialised stack word when the movie has no
-        // "iDone" variable; OnEnter always creates it.
-        int32_t done = 0;
-        {
-            FlashLock lock(this);
-            GetFlashContext()->ReadInt("iDone", &done);
-        }
-        if (done <= 0) {
+        if (!IsMovieDone()) {
             return false;
         }
     }

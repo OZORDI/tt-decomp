@@ -298,6 +298,9 @@ public:
     /** On the host after each frame of the movie, see hudFlashBase::AdvanceByTime. */
     void ReleaseButtons();
 
+    /** Whether the box is closed. The movie says so for one of its frames only. */
+    bool IsMovieDone();
+
     enum { kMaxButtons = 3 };
     bool m_bHasPage;                // +0x60
     uint8_t m_bActive;              // +0x61  cleared by OnEnter; PollFinished asks the movie only when set

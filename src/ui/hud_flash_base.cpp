@@ -210,6 +210,9 @@ void hudFlashBase::AdvanceByTime(float seconds) {
         }
         if (hasRunFrame && this == g_pHudDialog) {
             g_pHudDialog->ReleaseButtons();
+            if (g_pHudDialog->IsMovieDone()) {
+                break;  // the next frame takes "iDone" back, and then the box would never close
+            }
         }
     }
 }
