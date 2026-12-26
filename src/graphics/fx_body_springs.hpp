@@ -144,7 +144,7 @@ public:
 
 private:
     void UpdateSpring(fxBoneSpringAnimSpring* spring);
-    float SetAxisWeights(fxBoneSpringAnimSpring* spring, float shift, fxBoneSpringAnimSpring::Pose positive,
-                         fxBoneSpringAnimSpring::Pose negative);
+    void SetAxisWeights(fxBoneSpringAnimSpring* spring, float shift, float weight,
+                        fxBoneSpringAnimSpring::Pose positive, fxBoneSpringAnimSpring::Pose negative);
 };
 TT_ASSERT_SIZE(fxBoneSpringAnim, 0x40);

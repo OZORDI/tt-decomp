@@ -12,6 +12,7 @@
 #include "rage/fiStreamBuf.h"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/memory/alternate_allocator.hpp"
+#include "platform/resource_arrays.hpp"
 
 #if defined(__powerpc__)
 static_assert(sizeof(grmEdgeModel) == 0x3C, "size of grmEdgeModel");
@@ -226,7 +227,7 @@ void grmEdgeModel::PlacePackets(const grcResourceMap& map, Packet*& pPackets, in
 
 /** grmEdgeModel::~grmEdgeModel @ 0x82375DB8 | size: 0x74 */
 grmEdgeModel::~grmEdgeModel() {
-    delete[] m_pPackets;
+    hostResource_DeleteArray(m_pPackets, m_packetCount);
 }
 
 /** grmEdgeModel::Load @ 0x823764A0 | size: 0x176C (growing the arrays: 0x82377C10, 0x82377D88, 0x82377EE8, 0x82378040) */

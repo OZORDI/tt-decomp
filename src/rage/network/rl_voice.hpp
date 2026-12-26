@@ -40,11 +40,7 @@ public:
     rlVoice() : m_isEnabled(0), m_isTimerRunning(0) {}   // inlined in 0x822BFBC8
     rlVoice(const rlVoice&) = delete;
     rlVoice& operator=(const rlVoice&) = delete;
-    ~rlVoice() {                                          // inlined in 0x822BC850
-        Shutdown();
-        m_remoteTalkers.Clear();
-        m_localTalkers.Clear();
-    }
+    ~rlVoice() { Shutdown(); }                            // inlined in 0x822BC850
 
     /**
      * Opens the socket and, if the voices of this console are wanted, creates the engine. True if that was
@@ -155,5 +151,5 @@ private:
 } // namespace rage
 
 extern rage::rlVoice* g_pVoice;                 // @ 0x8271A828
-/** Makes g_pVoice, which gameLoop then initialises. The name is ours. @ 0x822BFBC8 */
+/** Makes g_pVoice, which pongShell then initialises. The name is ours. @ 0x822BFBC8 */
 void CreateVoice();

@@ -921,14 +921,25 @@ using rage::phBoundSphere;
 using rage::phBoundSurface;
 using rage::phBoundTaperedCapsule;
 
+/** Constructs a phBoundRef over a `phBound*`. A pointer of the host is wider than the address in a phBoundRef. */
+#if TT_PLATFORM_XBOX360
+#define PLACE_BOUND_POINTER(pointer) new (&(pointer)) phBoundRef
+#else
+#define PLACE_BOUND_POINTER(pointer) phBoundRef::PlaceHostPointer(pointer)
+#endif
+
 /** A pointer to a bound in an array or an object that can be part of a resource. */
 struct phBoundRef {
     phBoundRef() { Init(); }
     /** The bound of a saved pointer. For the initialiser of that same member. */
     static rage::phBound* Place(rage::phBound*& saved) {
-        new (&saved) phBoundRef;
+        PLACE_BOUND_POINTER(saved);
         return saved;
     }
+#if !TT_PLATFORM_XBOX360
+    /** Init for a pointer of the host, which is wider than m_address. */
+    static void PlaceHostPointer(rage::phBound*& pointer);
+#endif
 
     /** Null, or, while the resource is loading, relocated, and the bound becomes a live object. */
     void Init();         // @ 0x823D8108

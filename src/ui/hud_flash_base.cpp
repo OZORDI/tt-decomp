@@ -18,9 +18,9 @@
 #include "../game/match/render_thread.hpp"
 #include "../game/pong_controls.hpp"
 #include "../graphics/grc_texture.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/resource_memory.hpp"
 #include "rage/time_manager.hpp"
 

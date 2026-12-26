@@ -89,7 +89,7 @@ fragLocatorMap::Node* fragLocatorMap::Find(const ConstString& name, Node** pPare
 
 /**
  * fragLocatorMap::Insert @ 0x82125688 | size: 0x100
- * Without a parent the original searches again, which finds nothing: the tree is empty then.
+ * Without a parent the tree is empty. The search is then done again with the new node and finds nothing.
  */
 bool fragLocatorMap::Insert(const ConstString& name, const fragLocator& locator) {
     Node* pParent = nullptr;
@@ -97,6 +97,9 @@ bool fragLocatorMap::Insert(const ConstString& name, const fragLocator& locator)
         return false;
     }
     Node* const pNode = m_pPool != nullptr ? new (m_pPool->Allocate()) Node(name, locator) : new Node(name, locator);
+    if (pParent == nullptr && Find(pNode->m_name, &pParent) != nullptr) {
+        return true;
+    }
     if (pParent != nullptr) {
         Attach(pNode, pParent);
     } else {
@@ -253,7 +256,7 @@ fragDrawable* fragDrawable::Create() {
 template <> template <> atArray<rage::phBound*>::atArray(const grcResourceMap& map) {
     map.Fixup(m_data);
     for (int i = 0; i < m_count; ++i) {
-        new (&m_data[i]) phBoundRef;
+        PLACE_BOUND_POINTER(m_data[i]);
     }
 }
 
@@ -355,7 +358,7 @@ void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
         if (m_extraBounds.GetCapacity() == 0) {
             m_extraBounds.Resize(kMaxExtraBounds);
             for (phBound*& pExtraBound : m_extraBounds) {
-                new (&pExtraBound) phBoundRef;
+                PLACE_BOUND_POINTER(pExtraBound);
             }
             m_pExtraBoundMatrices = new phMat44[kMaxExtraBounds];
         }

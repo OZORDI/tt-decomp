@@ -8,9 +8,9 @@
 
 #include "../network/pong_live_manager.hpp"
 #include "../pong_controls.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
+extern pongShell* g_pShell;                      // @ 0x825EAB30
 
 const int kControllerCount = 4;

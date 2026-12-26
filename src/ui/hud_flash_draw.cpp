@@ -15,8 +15,8 @@
 #include "../graphics/grc_state.hpp"
 #include "../graphics/grc_texture.hpp"
 #include "../graphics/grc_tiling.hpp"
+#include "game/pong_shell.hpp"
 #include "platform/host_display.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/misc/rage_cm_types.hpp"
 
 extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cameraViewport

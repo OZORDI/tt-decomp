@@ -238,7 +238,8 @@ static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const frag
         least = kBrokenHealth;
     }
     if (GetGroup(type, 0)->m_firstChild == index && type->m_damageRegions > 1) {
-        alignas(16) const phVec4 point = phToLocal(inst->m_matrix, position - inst->m_matrix.row[3]);
+        alignas(16) phVec4 point = phToLocal(inst->m_matrix, position - inst->m_matrix.row[3]);
+        point.w = point.y;  // as the vector code leaves it
         index += fragType_GetDamageRegion(type, &point);
     }
 

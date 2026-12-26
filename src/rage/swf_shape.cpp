@@ -91,12 +91,14 @@ static void DrawLine(float x1, float y1, float x2, float y2, float width) {
 uint32_t swfGRADIENT::GetColor(float x, float y) const {
     // A gradient covers the square from -16384 to 16384.
     constexpr float kHalfSize = 16384.0f;
+    // Rounded twice: one unit in the last place below 255 / 16384, as in the original.
+    constexpr float kRadialScale = 1.0f / (kHalfSize / 255.0f);
 
     const float gradientX = SumOfProducts(m_matrix.m_c, y, m_matrix.m_a, x, m_matrix.m_x);
     const float gradientY = SumOfProducts(m_matrix.m_b, x, m_matrix.m_d, y, m_matrix.m_y);
     float position;
     if (m_bRadial) {
-        position = std::sqrt(gradientX * gradientX + gradientY * gradientY) * (255.0f / kHalfSize);
+        position = std::sqrt(gradientX * gradientX + gradientY * gradientY) * kRadialScale;
     } else {
         position = (gradientX + kHalfSize) * (255.0f / (2.0f * kHalfSize));
     }

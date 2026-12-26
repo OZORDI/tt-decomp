@@ -51,8 +51,7 @@ struct phInst : datBase {
     virtual void ApplyImpulse(const phVec4* impulse, const phVec4* position, int32_t part,
                               const phVec4* push);                                                  // [10] @ 0x822C90A0
     virtual void ApplyForce(const phVec4* force, const phVec4* position, int32_t part);             // [11] @ 0x822C90D0
-    virtual void ApplyAngImpulse(const phVec4* /*impulse*/, const phVec4* /*position*/,
-                                 int32_t /*part*/) {}                                               // [12] shared
+    virtual void ApplyAngImpulse(const phVec4* /*impulse*/) {}                                      // [12] shared
     virtual void ApplyTorque(const phVec4* /*torque*/) {}                                           // [13] shared
     virtual void ApplyImpulseWithoutPush(const phVec4* impulse, const phVec4* position, int32_t part);  // [14] @ 0x822C90E0
     virtual void OnImpulse(const phVec4* /*impulse*/, const phVec4* /*position*/, int32_t /*part*/) {}  // [15] shared
