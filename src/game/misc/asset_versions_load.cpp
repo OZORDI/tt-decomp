@@ -88,7 +88,8 @@ void UseCharacterVersions(const assetVersionsChar& versions) {
         }
         const auto* const character = static_cast<const assetVersionsCharSpecific*>(node);
         // As in the original there is no check for more than kMaxCharacterVersions.
-        snprintf(g_characterVersionNames[g_characterVersionCount], kCharacterVersionNameSize, "%s", character->m_pName);
+        // The name itself is the format, as in the original.
+        snprintf(g_characterVersionNames[g_characterVersionCount], kCharacterVersionNameSize, character->m_pName);
         g_characterVersions[g_characterVersionCount][0] = character->m_version;
         g_characterVersions[g_characterVersionCount][1] = character->m_lowResVer;
         ++g_characterVersionCount;

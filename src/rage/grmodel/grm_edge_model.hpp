@@ -52,7 +52,7 @@ public:
     };
 
     grmEdgeModel() : m_pPackets(nullptr), m_packetCount(0) {}
-    /** For an object in a resource file. The packets are at 0x82378118. */
+    /** For an object in a resource file. */
     explicit grmEdgeModel(const grcResourceMap& map);
     virtual ~grmEdgeModel();    // [0] @ 0x82375DB8
 
@@ -69,6 +69,10 @@ public:
     int32_t m_packetCount;     // +0x0C
     char    m_name[40];        // +0x10
     int32_t m_boneCount;       // +0x38
+
+private:
+    /** Moves an array of packets of an object in a resource file, and the arrays in them. */
+    static void PlacePackets(const grcResourceMap& map, Packet*& pPackets, int count);    // @ 0x82378118
 };
 
 }  // namespace rage

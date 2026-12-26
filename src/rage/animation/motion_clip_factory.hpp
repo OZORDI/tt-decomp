@@ -25,7 +25,8 @@ struct mfHierarchy {
     virtual void OnReservedAfterFreeWork() = 0;      // [3] no caller found, purpose unknown
     virtual void OnSecondReservedAfterFreeWork() = 0;  // [4] no caller found, purpose unknown
     virtual void OnThirdReservedAfterFreeWork() = 0; // [5] no caller found, purpose unknown
-    virtual void OnLastReserved() = 0;               // [6] no caller found, purpose unknown
+    virtual void OnFourthReservedAfterFreeWork() = 0;  // [6] no caller found, purpose unknown
+    virtual void OnLastReserved() = 0;               // [7] no caller found, purpose unknown
 };
 
 /** The bones of a skeleton, which it owns. Vtable @ 0x8205A0D4. */
@@ -36,9 +37,10 @@ struct mfHierarchyRAGE : mfHierarchy {
     ~mfHierarchyRAGE() override;                         // [0] @ 0x822E07F8
     int GetBoneCount() const override;                   // [1] @ 0x822E0870
     void FreeWork(void* unused, void** work) override;   // [2] @ 0x822E0880
-    void OnReservedAfterFreeWork() override {}           // [3] to [6] are empty
+    void OnReservedAfterFreeWork() override {}           // [3] to [7] are empty
     void OnSecondReservedAfterFreeWork() override {}
     void OnThirdReservedAfterFreeWork() override {}
+    void OnFourthReservedAfterFreeWork() override {}
     void OnLastReserved() override {}
 
     AnimSkeleton* m_skeleton;  // +0x04

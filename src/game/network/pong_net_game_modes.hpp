@@ -42,10 +42,10 @@ public:
     struct SessionEntry {
         // Values of m_state, named after what sets them.
         enum State : int32_t {
-            kNone = 0,           // after a reset and after kSnLeft
+            kNone = 0,           // after a reset and after rage::snSession::kLeft
             kStateSet = 1,       // SetState, and event 0x3838 for the second session
-            kFailed = 2,         // kSnCreateFailed, kSnJoinFailed
-            kJoined = 3,         // kSnJoined
+            kFailed = 2,         // rage::snSession::kCreateFailed, rage::snSession::kJoinFailed
+            kJoined = 3,         // rage::snSession::kJoined
             kStarted = 4,        // StartSession
         };
 
@@ -115,7 +115,7 @@ private:
     void Clear();
 
     /** Called by the sessions. @ 0x823A8410, body @ 0x823A0120 */
-    void OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification);
+    void OnSessionEvent(rage::snSession* session, rage::snSession::NotifyCode code, rage::snNotifyBase* notification);
 
     void OnLevelConfig(rage::datBitBuffer& buffer);            // these are inlined in the original
     void OnJoinSpectatorSession(rage::datBitBuffer& buffer);
