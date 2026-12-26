@@ -36,7 +36,7 @@ float MeasureStep(const float* from, const float* to, float* direction) {
     direction[1] = 0.0f;
     direction[2] = z * scale;
     direction[3] = 0.0f;
-    return lengthSquared * scale;
+    return RoundedProduct(lengthSquared, scale);
 }
 
 bool IsZero(const float* vector) {
@@ -46,6 +46,10 @@ bool IsZero(const float* vector) {
 }  // namespace
 
 // ── mfMotionClip ────────────────────────────────────────────────────────────
+
+void mfName::Set(const char* first, const char* last) {
+    m_text.assign(first, last);
+}
 
 mfMotionClip::mfMotionClip(int id) : m_id(id) {}
 
@@ -137,8 +141,8 @@ bool mfMotionClipRAGE::Init(crAnimation* animation, mfHierarchyRAGE* hierarchy, 
     m_hierarchy = hierarchy;
     m_firstFrame = 0;
     m_lastFrame = static_cast<int>(m_animation->m_duration * kFrameRate + 1.5f) - 1;
-    if (m_animation->m_name != nullptr) {
-        m_name.m_text = m_animation->m_name;
+    if (const char* const name = m_animation->m_name) {
+        m_name.Set(name, name + std::strlen(name));
     }
     Measure();
     return true;

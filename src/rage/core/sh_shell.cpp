@@ -127,6 +127,14 @@ static void SetUpDisplay(grmSetup& setup) {
     }
 }
 
+/** What grcDevice_BeginFrame does. The original has it expanded three times in DrawDemoText. */
+static void BeginTextFrame() {
+    g_pVertexDeclaration = nullptr;
+    D3DDevice_SetRenderTarget(g_pD3DDevice, 0, g_pBackBufferSurface);
+    D3DDevice_SetDepthStencilSurface(g_pD3DDevice, g_pDepthBufferSurface);
+    grcState_Reset();
+}
+
 /** DrawDemoText @ 0x82228C68 | size: 0x198 — what is on the screen of a demo without its memory card. */
 static void DrawDemoText(const char* text) {
     const uint32_t black = 0xFF000000;
@@ -137,14 +145,14 @@ static void DrawDemoText(const char* text) {
         grcDevice_EndFrame(nullptr);
     }
     for (int i = 0; i < 2; ++i) {
-        grcDevice_BeginFrame();
+        BeginTextFrame();
         grcClear(true, black, true, 1.0f, 0);
         char copy[0x100];
         rage_snprintf(copy, sizeof(copy), "%s", text);
         g_pGrcFont->Draw(60.0f, 300.0f, 0.0f, g_pGrcFont->m_color, 1.0f, 1.0f, copy);
         grcDevice_EndFrame(nullptr);
     }
-    grcDevice_BeginFrame();
+    BeginTextFrame();
 }
 
 /** shShell::Start @ 0x82228F30 | size: 0x588 */

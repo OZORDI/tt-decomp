@@ -209,9 +209,9 @@ float GetPointDistance(const std::vector<mfPoint>& a, const std::vector<mfPoint>
             const float cosine = cosf(fit.m_heading);
             const float x = point[0];
             const float z = point[2];
-            point[0] = x * cosine + z * sine + fit.m_position[0];
+            point[0] = x * cosine + RoundedProduct(z, sine) + fit.m_position[0];
             point[1] += fit.m_position[1];
-            point[2] = cosine * z - x * sine + fit.m_position[2];
+            point[2] = cosine * z - RoundedProduct(x, sine) + fit.m_position[2];
         }
         const float difference[3] = {a[i].m_values[0] - point[0], a[i].m_values[1] - point[1],
                                      a[i].m_values[2] - point[2]};

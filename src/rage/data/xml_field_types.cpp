@@ -219,6 +219,15 @@ void xmlReadInt(const char** text, int* value) {
     }
 }
 
+/** The same for a character, which stands in the text as a number. Always inline in the original. */
+static inline void ReadCharacterCode(const char** text, signed char* value) {
+    char word[16];
+    xmlReadWord(word, text);
+    if (word[0] != '\0') {
+        *value = static_cast<signed char>(atoi(word));
+    }
+}
+
 namespace {
 
 template <typename T>
@@ -227,10 +236,10 @@ struct ArrayField {
     uint16_t m_count;       // +0x04
     uint16_t m_capacity;    // +0x06
 
-    /** Gets the memory. The count and the old elements are left alone. @ 0x821DC490 for signed char | size: 0x64 */
-    void Allocate(uint16_t capacity) {
+    /** Gets the memory; only the stored capacity has 16 bits. The count and the old elements are left alone. @ 0x821DC490 for signed char | size: 0x64 */
+    void Allocate(uint32_t capacity) {
         m_pElements = static_cast<T*>(rage_Alloc(capacity * sizeof(T)));
-        m_capacity = capacity;
+        m_capacity = static_cast<uint16_t>(capacity);
     }
 };
 
@@ -241,7 +250,7 @@ void ResetArray(ArrayField<T>* array, int count) {
     array->m_count = 0;
     array->m_capacity = 0;
     if (count != 0) {
-        array->Allocate(static_cast<uint16_t>(count));
+        array->Allocate(static_cast<uint32_t>(count));
     }
 }
 
@@ -297,10 +306,10 @@ bool rage::xmlNodeStruct::xmlNodeStructArray<char>::Load(void* field, const char
     int count = 0;
     xmlReadInt(&text, &count);
     ResetArray(array, count);
-    int value = 0;
+    signed char value = 0;
     for (int i = 0; i < count; ++i) {
-        xmlReadInt(&text, &value);
-        array->m_pElements[array->m_count++] = static_cast<signed char>(value);
+        ReadCharacterCode(&text, &value);
+        array->m_pElements[array->m_count++] = value;
     }
     return true;
 }
