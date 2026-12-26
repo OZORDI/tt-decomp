@@ -2,8 +2,7 @@
  * rage_cm_base.hpp — base classes of the rage::cm* operators.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Only the class names come from the binary (RTTI). Method names, and the bases cmEvaluatedOperator and
- * cmSourceOperator, are descriptive.
+ * Only the class names come from the binary (RTTI). Method names and the base cmEvaluatedOperator are descriptive.
  *
  * Operators:
  *   rage_cm_types.hpp          values, ports, port signatures and helpers    rage_cm.cpp
@@ -154,13 +153,6 @@ public:
     void EvaluateInteger(int32_t* pOut) override;  // @ 0x82262228
 };
 
-/** cmSourceOperator — operator without ports. */
-class cmSourceOperator : public cmEvaluatedOperator {
-public:
-    void SetPort(int32_t /*index*/, const cmNodePort* /*pPort*/) override {}
-    void VisitPorts(cmPortVisitor* /*pVisitor*/) override {}
-};
-
 // Whether the port types equal the signature's inputs.
 bool cmMatchPorts(const cmNodePort* pPorts, int32_t numPorts, const cmPortSignature& signature);
 
@@ -198,6 +190,16 @@ protected:
             }
         }
     }
+};
+
+/** cmNaryOperator<0> — operator without ports. */
+template <>
+class cmNaryOperator<0> : public cmEvaluatedOperator {
+public:
+    static constexpr int kNumPorts = 0;
+
+    void SetPort(int32_t /*index*/, const cmNodePort* /*pPort*/) override {}
+    void VisitPorts(cmPortVisitor* /*pVisitor*/) override {}
 };
 
 /** cmUnaryOperator — operator with one port. Named in the type information of the derived classes. */
