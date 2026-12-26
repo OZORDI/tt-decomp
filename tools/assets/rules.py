@@ -29,7 +29,7 @@ POINTERS = {
     # sgPhysicalObject and what it has: 0x8227DB78 (phDemoObject), 0x82243DA0 (archetype)
     "sgPhysicalObject": {"m_pInstance": "rage::phInst", "m_pArchetype": "rage::phArchetype", "m_pObject": "phDemoObject"},
     "phDemoObject": {"m_pInstance": "rage::phInst", "m_pDrawable": "pongDrawable", "m_pTextureDictionary": "rage::pgDictionary<rage::grcTexture>",
-                     "m_pMatrixOverride": "none", "m_pCloth": "none", "m_pFrameMatrices": "phMat44[2]"},
+                     "m_pMatrixOverride": "none", "m_pSkeleton": "AnimSkeleton", "m_pFrameMatrices": "phMat44[2]"},
     "rage::phInst": {"m_pArchetype": "rage::phArchetype"},
     "rage::phArchetype": {"m_pName": "text", "m_pBound": "rage::phBound"},
     # Bounds: 0x822AFFD8, 0x82291310, 0x82290E50, 0x8229D5D0, 0x822A2668
@@ -78,6 +78,9 @@ POINTERS = {
     "pongDrawable": {"m_pBound": "rage::phBound", "m_pHairComb": "f32[4 * m_hairVertexCount]"},
     # 0x82228AF0
     "pongDrawable::Animation": {"m_pBones": "i32[m_boneCount]"},
+    # The map of these animations, 0x82177478, with the node 0x82224A88. Only a map that takes its nodes from a pool sets m_pPool.
+    "atStringMap": {"m_pPool": "none", "m_ppBuckets": "atStringMap::Node*[m_bucketCount]"},
+    "atStringMap::Node": {"m_pKey": "text", "m_pValue": "pongDrawable::Animation"},
     # grmModelGeom 0x820F1ED8. With more than one part there is a sphere for all and one for each.
     "rage::grmModel": {"m_pGeometries": "grmGeometry[m_geometryCount]", "m_pShaderIndices": "u16[m_geometryCount]",
                  "m_pSpheres": "grcVector4[m_geometryCount + 1 if m_geometryCount > 1 else 1]"},
