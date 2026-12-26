@@ -187,6 +187,7 @@ struct State {
 
     PictureSize                  m_pictureSize = {kScreenWidth, kScreenHeight};
     hostPictureFit               m_fit = kHostFitStretch;
+    std::atomic<bool>            m_hasScene{false};    // the last picture; see effects::IsKept
     Scene                        m_scene;
     std::vector<TileClear>       m_tileClears;
     id<MTLTexture>               m_gammaRamp;            // one row, for Show
@@ -1716,12 +1717,14 @@ static void Show(id<MTLTexture> target, NSArray<id<MTLTexture>>* pSources) {
     const float width = static_cast<float>(area.m_right - area.m_left);
     const float height = static_cast<float>(area.m_bottom - area.m_top);
     // The game moves everything by half a pixel of its own; that leaves an edge empty if the pixels are smaller.
+    const effects::Fade& fade = effects::GetFade();
     const HostShow show = {{static_cast<float>(area.m_left), static_cast<float>(area.m_top)}, {width, height},
                            {std::floor(static_cast<float>(pSources[0].width) * 0.5f / kScreenWidth),
                             std::floor(static_cast<float>(pSources[0].height) * 0.5f / kScreenHeight)},
                            s_state.m_layerHdr == graphics::kHdrAuto ? s_state.m_headroom.m_now : 0.0f,
                            s_state.m_layerHdr != graphics::kHdrNative ? 0.0f
-                               : effects::IsFinished() ? std::max(s_state.m_sceneHeadroom, 1.0f) : 1.0f};
+                               : effects::IsFinished() ? std::max(s_state.m_sceneHeadroom, 1.0f) : 1.0f,
+                           fade.m_now, fade.m_made};
     MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
     pass.colorAttachments[0].texture = target;
     pass.colorAttachments[0].loadAction = MTLLoadActionClear;
@@ -1744,6 +1747,8 @@ static void Show(id<MTLTexture> target, NSArray<id<MTLTexture>>* pSources) {
     }
     constexpr NSUInteger kGammaRampTexture = 3;
     [encoder setFragmentTexture:s_state.m_gammaRamp atIndex:kGammaRampTexture];
+    constexpr NSUInteger kCoverTexture = 4;
+    [encoder setFragmentTexture:fade.m_cover atIndex:kCoverTexture];
     [encoder setFragmentBytes:&show length:sizeof(show) atIndex:0];
     SetArea(encoder, area);
     Cover(encoder, 0.0f);
@@ -1840,6 +1845,7 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         const uint32_t number = ++s_state.m_pictureCount;
         Texture* const pTexture = pFrontBuffer != nullptr ? GetTargetTexture(pFrontBuffer) : nullptr;
         bool isPair = false;
+        s_state.m_hasScene = effects::IsKept();
         if (pTexture != nullptr && s_state.m_layer != nil) {
             // A generated picture lies between the last one and this one, so it comes first.
             id<MTLTexture> generated = nil;
@@ -1847,7 +1853,7 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
             const bool hasGenerated = effects::Interpolate(scene, generated);
             isPair = effects::ShowsPairs();
             if (isPair) {
-                const PicturePair pair = BeginPair(s_state.m_layer, hasGenerated);
+                const PicturePair pair = BeginPair(s_state.m_layer, hasGenerated, effects::IsKept());
                 if (hasGenerated) {
                     Show(pair.m_generated, @[pTexture->m_view, scene, generated]);
                 }
@@ -1895,7 +1901,8 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
 double hostRenderer_GetHighestFrameRate() {
     const double refreshRate = effects::GetRefreshRate();
     if (effects::ShowsPairs()) {
-        return refreshRate / 2.0;    // every second picture on the screen is a generated one
+        // Every second picture on the screen is a generated one, but not in menus and where the scene stands still.
+        return s_state.m_hasScene ? refreshRate / 2.0 : refreshRate;
     }
     // The screen sets the pace. The clock is only there for a window that nobody sees, which does not wait for the screen, and
     // must not be slower than it.

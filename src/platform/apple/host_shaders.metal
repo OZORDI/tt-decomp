@@ -103,15 +103,22 @@ fragment float4 hostShow(Corner in [[stage_in]], constant HostShow& show [[buffe
 /**
  * A generated picture with the texts and menus of the real one, which come after the scene: where the real picture differs
  * from its scene, it is shown as it is. If nothing was generated for a pixel, which then is exactly black, it shows the
- * scene: a generated picture that failed must not make the window dark.
+ * scene: a generated picture that failed must not make the window dark. While the screen fades, the cover lies over both.
  */
 fragment float4 hostShowGenerated(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]],
                                   texture2d<float> picture [[texture(0)]], texture2d<float> scene [[texture(1)]],
-                                  texture2d<float> generated [[texture(2)]], texture2d<float> ramp [[texture(3)]]) {
+                                  texture2d<float> generated [[texture(2)]], texture2d<float> ramp [[texture(3)]],
+                                  texture2d<float> cover [[texture(4)]]) {
     const float3 real = GetShown(in.m_position, picture, show).rgb;
-    const float3 drawn = GetShown(in.m_position, scene, show).rgb;
+    float3 drawn = GetShown(in.m_position, scene, show).rgb;
+    float3 made = GetShown(in.m_position, generated, show).rgb;
+    made = any(made > 0.0) ? made : drawn;
+    if (show.m_fade.a > 0.0) {
+        const float3 color = is_null_texture(cover) ? float3(1.0) : GetShown(in.m_position, cover, show).rgb;
+        drawn = mix(drawn, color * show.m_fade.rgb, show.m_fade.a);
+        made = mix(made, color * show.m_fadeMade.rgb, show.m_fadeMade.a);
+    }
     const float3 difference = abs(real - drawn);
     const float overlay = smoothstep(0.01, 0.06, max3(difference.r, difference.g, difference.b));
-    const float3 made = GetShown(in.m_position, generated, show).rgb;
-    return Finish(mix(any(made > 0.0) ? made : drawn, real, overlay), ramp, show);
+    return Finish(mix(made, real, overlay), ramp, show);
 }

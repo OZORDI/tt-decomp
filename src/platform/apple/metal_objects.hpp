@@ -188,8 +188,11 @@ void Copy(id<MTLTexture> source, Texture& destination);
 struct PicturePair {
     id<MTLTexture> m_generated, m_rendered;
 };
-/** Textures as large as the window for the next two pictures. Waits while all of them are in use. */
-PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated);
+/**
+ * Textures as large as the window for the next two pictures. Waits while all of them are in use. isPaced: it has its share of
+ * the time like those with a generated picture; the others are shown as soon as they are finished.
+ */
+PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated, bool isPaced);
 /** Another thread shows them as soon as the commands with this fence are finished. */
 void ShowPair(uint32_t fence);
 /** Waits until all of them are shown. The textures go away. */

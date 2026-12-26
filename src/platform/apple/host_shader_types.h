@@ -20,6 +20,8 @@ struct HostShow {
     simd_float2 m_margin;         // columns on the left and rows at the top that the game leaves empty
     float       m_headroom;       // for Auto HDR: the largest value of the screen, white is 1. 0 = without it
     float       m_brightest;      // for native HDR: the largest value of this picture. 0 = without it
+    simd_float4 m_fade;           // what lies evenly over the scene of this picture: the factor of its colour, and its alpha
+    simd_float4 m_fadeMade;       // the same for the generated picture
 };
 
 /** The velocity pass: how what moves gets from its place on the screen to the place in the last picture. */

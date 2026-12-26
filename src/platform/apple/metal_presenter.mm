@@ -33,6 +33,7 @@ constexpr double kLongestTime = 1.0 / 10.0;     // longer ones are pauses, for e
 struct Entry {
     PicturePair                m_pair;
     bool                       m_hasGenerated;
+    bool                       m_isPaced;
     uint32_t                   m_fence;
     CAMetalLayer*              m_layer;
     id<MTLRenderPipelineState> m_pipeline;
@@ -119,7 +120,9 @@ void RunPresenter() {
             pEntry = &s_state.m_entries[s_state.m_shownCount % kPairCount];
         }
         WaitUntilFinished(pEntry->m_fence);
-        if (IsLate()) {
+        if (!pEntry->m_isPaced) {
+            start = CACurrentMediaTime();
+        } else if (IsLate()) {
             start = CACurrentMediaTime() - pictureTime * 0.5;
         } else {
             start = std::max(CACurrentMediaTime(), start + pictureTime * kPart);
@@ -153,7 +156,7 @@ void Prepare(id<MTLTexture> __strong& texture, NSUInteger width, NSUInteger heig
 
 }  // namespace
 
-PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated) {
+PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated, bool isPaced) {
     if (s_state.m_queue == nil) {
         s_state.m_queue = [GetDevice() newCommandQueue];
         s_state.m_queue.label = @"presenter";
@@ -176,6 +179,7 @@ PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated) {
     formats.m_sampleCount = 1;
     pEntry->m_pipeline = GetHostPipeline(@"hostCopyColor", formats, 0xF);
     pEntry->m_hasGenerated = hasGenerated;
+    pEntry->m_isPaced = isPaced;
     pEntry->m_layer = pLayer;
     return pEntry->m_pair;
 }
@@ -185,12 +189,13 @@ void ShowPair(uint32_t fence) {
     const double now = CACurrentMediaTime();
     const double pictureTime = now - s_state.m_lastQueued;
     s_state.m_lastQueued = now;
-    if (pictureTime < kLongestTime * 2.0) {
+    Entry& entry = s_state.m_entries[s_state.m_queuedCount % kPairCount];
+    if (entry.m_isPaced && pictureTime < kLongestTime * 2.0) {
         constexpr double kWeight = 1.0 / 16.0;
         const double shortestTime = 2.0 / effects::GetRefreshRate();
         s_state.m_pictureTime += (std::clamp(pictureTime, shortestTime, kLongestTime) - s_state.m_pictureTime) * kWeight;
     }
-    s_state.m_entries[s_state.m_queuedCount % kPairCount].m_fence = fence;
+    entry.m_fence = fence;
     ++s_state.m_queuedCount;
     s_state.m_changed.notify_all();
 }

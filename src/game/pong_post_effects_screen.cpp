@@ -8,12 +8,14 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
+#include "platform/host_scene.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 
 /** pongPostEffects::DrawKeptFrame @ 0x821403C0 | size: 0x5C */
 void pongPostEffects::DrawKeptFrame(const uint32_t& color) {
     if (m_pKeptFrame != nullptr) {
         DrawTexture(nullptr, m_pKeptFrame, m_crossFade, 0, false, &color);
+        hostScene_FadePicture(m_pKeptFrame, color);
     }
 }
 
@@ -36,6 +38,11 @@ void pongPostEffects::DrawMovingFrame(const float (&offset)[2], const float (&si
     const int height = static_cast<int>(screenHeight * size[1]);
     SetVar(m_renderMapVar, const_cast<grcTexture*>(pPicture));
     m_pShader->Blit(left, top, left + width, top + height, 0.1f, 0.0f, 0.0f, 1.0f, 1.0f, color, m_crossFade);
+    if (!isLive && left == 0 && top == 0 && width == g_screenWidth && height == g_screenHeight) {
+        hostScene_FadePicture(m_pKeptFrame, color);
+    } else {
+        hostScene_CoverPicture();
+    }
 }
 
 /** pongPostEffects::DrawBlurred @ 0x82140F08 | size: 0x568 */
@@ -84,5 +91,6 @@ void pongPostEffects::DrawBlurred(int /*unused*/, float blur, float secondAlpha,
     SetVar(m_dofParamsVar, FXLConstant{{blur, blur, 1.0f, 1.0f}});
     SetVar(m_fullResMapVar, m_pCourt);
     DrawTexture(nullptr, m_pQuarter, m_crossBlend, m_renderMapLinearVar);
+    hostScene_CoverPicture();
     grcSetState(grcsDepthFunc, depthFunc);
 }

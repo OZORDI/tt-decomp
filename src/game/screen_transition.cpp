@@ -18,6 +18,7 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
+#include "platform/host_scene.hpp"
 #include "platform/host_window.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/pong_shell.hpp"
@@ -153,6 +154,7 @@ void pongScrnTransFadeIn::Draw() {
     const grcColor32 color = {ToColorByte(m_alpha) << 24 | ToColorByte(m_color[0]) << 16 | ToColorByte(m_color[1]) << 8 |
                               ToColorByte(m_color[2])};
     grcBlit(0, 0, g_screenWidth, g_screenHeight, 0.0f, 0, 0, 0, 0, color);
+    hostScene_FadePicture(nullptr, color.m_argb);
 }
 
 /** pongScrnTransFadeIn::Reset @ 0x82378900 | size: 0x38 */

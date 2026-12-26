@@ -12,6 +12,7 @@
 
 #if defined(__OBJC__)
 #import <Metal/Metal.h>
+#include <simd/simd.h>
 #endif
 
 struct D3DResource;
@@ -108,6 +109,9 @@ void BeginMenuBlur(D3DResource* pPicture, D3DResource* pBlurred);
 void EndMenuBlur(D3DResource* pBlurred);
 void SetSteady(bool isSteady);
 void KeepPicture();
+void CoverPicture();
+/** pCover: null for a plain colour. */
+void FadePicture(D3DResource* pCover, uint32_t color);
 bool BeginVelocities(hostMovingThings things, float blurScale);
 void SetCloth(const void* pCloth, int vertexCount, const float (&now)[4][4], const float (&last)[4][4]);
 void EndVelocities();
@@ -122,6 +126,13 @@ void BeginPicture();
 bool IsFinished();
 /** The thread of metal_presenter.mm shows the pictures, with or without generated ones between them. */
 bool ShowsPairs();
+/** The scene of this picture is on the screen, so that a generated one can come before the next. */
+bool IsKept();
+struct Fade {
+    simd_float4    m_now, m_made;    // factor of the colour and alpha, in this picture and in the generated one before it
+    id<MTLTexture> m_cover;          // nil: a plain colour
+};
+const Fade& GetFade();
 /** False if there is no picture to put before this one. scene: this one without texts and menus. */
 bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& generated);
 #endif

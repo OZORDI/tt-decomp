@@ -11,6 +11,8 @@
 
 #include "platform/platform.h"
 
+#include <cstdint>
+
 struct cameraViewport;
 struct pongReflections;
 namespace rage {
@@ -45,6 +47,10 @@ bool hostScene_ReplacesLights();
 void hostScene_SetSteady(bool isSteady);
 /** After the effects of the game and before texts and menus. */
 void hostScene_KeepPicture();
+/** After hostScene_KeepPicture: something else than the scene is all over the picture, or moves over it. */
+void hostScene_CoverPicture();
+/** The same for a picture or, without one, a colour that lies evenly over all of it. color: ARGB, with the alpha of the blend. */
+void hostScene_FadePicture(grcRenderTarget* pCover, uint32_t color);
 
 bool hostScene_ReplacesMotionBlur();
 /** blurScale: of the game's shader. False: nobody needs the velocities. */
@@ -81,6 +87,8 @@ inline void hostScene_End(grcRenderTarget*, bool) {}
 inline bool hostScene_ReplacesLights() { return false; }
 inline void hostScene_SetSteady(bool) {}
 inline void hostScene_KeepPicture() {}
+inline void hostScene_CoverPicture() {}
+inline void hostScene_FadePicture(grcRenderTarget*, uint32_t) {}
 inline bool hostScene_ReplacesMotionBlur() { return false; }
 inline bool hostScene_BeginVelocities(hostMovingThings, float) { return false; }
 inline void hostScene_SetCloth(const void*, int, const float (&)[4][4], const float (&)[4][4]) {}

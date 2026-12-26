@@ -212,6 +212,14 @@ void hostScene_KeepPicture() {
     metal::effects::KeepPicture();
 }
 
+void hostScene_CoverPicture() {
+    metal::effects::CoverPicture();
+}
+
+void hostScene_FadePicture(grcRenderTarget* pCover, uint32_t color) {
+    metal::effects::FadePicture(pCover != nullptr ? pCover->GetTexturePtr() : nullptr, color);
+}
+
 bool hostScene_ReplacesMotionBlur() {
     return !IsSetTo(graphics::kMotionBlur, graphics::kEffectOriginal);
 }

@@ -50,6 +50,7 @@ constexpr int kMaxBloomLevels = 8;
 struct Temporal {
     int            m_current = 0;    // of the pairs
     bool           m_hasHistory = false, m_triedScaler = false;
+    bool           m_isMakingScaler = false, m_isScalerNew = false;
     id<MTLTexture> m_history[2], m_historyDepth[2], m_lock[2];
     id             m_scaler;         // of MetalFX
 };
@@ -67,6 +68,8 @@ struct State {
     bool     m_hasSolids = false;        // this picture shows more than a movie or a menu
     bool     m_isKept = false;           // KeepPicture was called for this picture
     bool     m_isFinished = false;       // so was DrawLens
+    Fade     m_fade{};
+    uint32_t m_lastFade = 0;             // the picture of m_fade
     bool     m_hasVelocities = false;    // of this picture
     bool     m_isCut = true;
     uint32_t m_picture = 1;              // the one that is drawn now
@@ -239,7 +242,26 @@ void ComputeMotion(id<MTLTexture> depth) {
     s_state.m_hasMotion = true;
 }
 
-/** Null if MetalFX cannot do it. */
+#if TT_HAS_METALFX
+/** In another thread: it takes 0.1 s, and the first mirror comes in the middle of a fade. */
+void MakeScaler(Temporal& temporal, MTLFXTemporalScalerDescriptor* descriptor) {
+    temporal.m_isMakingScaler = true;
+    Temporal* const pTemporal = &temporal;    // a part of s_state
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        id<MTLFXTemporalScaler> const scaler = [descriptor newTemporalScalerWithDevice:GetDevice()];
+        std::fprintf(stderr, "[metal] MetalFX: %lu x %lu to %lu x %lu%s\n", static_cast<unsigned long>(descriptor.inputWidth),
+                     static_cast<unsigned long>(descriptor.inputHeight), static_cast<unsigned long>(descriptor.outputWidth),
+                     static_cast<unsigned long>(descriptor.outputHeight), scaler == nil ? " is not possible" : "");
+        std::lock_guard<std::recursive_mutex> lock(GetMutex());
+        pTemporal->m_scaler = scaler;
+        pTemporal->m_triedScaler = scaler == nil;
+        pTemporal->m_isScalerNew = true;
+        pTemporal->m_isMakingScaler = false;
+    });
+}
+#endif
+
+/** Null if MetalFX cannot do it, or not yet. */
 id<MTLTexture> Scale(Temporal& temporal, const TemporalInput& input, bool isReset) {
 #if TT_HAS_METALFX
     const PictureSize from = input.m_from;
@@ -249,7 +271,7 @@ id<MTLTexture> Scale(Temporal& temporal, const TemporalInput& input, bool isRese
     if (scaler == nil || scaler.inputWidth != from.m_width || scaler.inputHeight != from.m_height ||
         scaler.outputWidth != to.m_width || scaler.outputHeight != to.m_height ||
         scaler.colorTextureFormat != color.pixelFormat) {
-        if (temporal.m_triedScaler) {
+        if (temporal.m_triedScaler || temporal.m_isMakingScaler) {
             return nil;
         }
         MTLFXTemporalScalerDescriptor* const descriptor = [MTLFXTemporalScalerDescriptor new];
@@ -266,16 +288,11 @@ id<MTLTexture> Scale(Temporal& temporal, const TemporalInput& input, bool isRese
             descriptor.reactiveMaskTextureEnabled = YES;
             descriptor.reactiveMaskTextureFormat = MTLPixelFormatR8Unorm;
         }
-        scaler = [descriptor newTemporalScalerWithDevice:GetDevice()];
-        temporal.m_scaler = scaler;
-        isReset = true;
-        std::fprintf(stderr, "[metal] MetalFX: %u x %u to %u x %u%s\n", from.m_width, from.m_height, to.m_width,
-                     to.m_height, scaler == nil ? " is not possible" : "");
-        if (scaler == nil) {
-            temporal.m_triedScaler = true;
-            return nil;
-        }
+        MakeScaler(temporal, descriptor);
+        return nil;
     }
+    isReset = isReset || temporal.m_isScalerNew;
+    temporal.m_isScalerNew = false;
     id<MTLTexture> const result =
         Prepare(temporal.m_history[0], MTLPixelFormatRGBA16Float, to.m_width, to.m_height);
     scaler.colorTexture = color;
@@ -338,8 +355,8 @@ id<MTLTexture> Smooth(Temporal& temporal, const TemporalInput& input) {
     temporal.m_hasHistory = true;
     id<MTLTexture> const result = IsSetTo(graphics::kAntiAliasing, graphics::kAntiAliasingMetalFx)
         ? Scale(temporal, input, isReset) : nil;
-    if (result != nil) {
-        return result;
+    if (result != nil || temporal.m_isMakingScaler) {
+        return result != nil ? result : input.m_color;
     }
     // The shader has no other size for its result; a smaller picture then stays without smooth edges.
     return input.m_from == input.m_to ? Accumulate(temporal, input, isReset) : input.m_color;
@@ -964,6 +981,35 @@ void KeepPicture() {
         Draw(@"hostCopyColor", kept, @[target], &copy, sizeof(copy));
         s_state.m_isKept = true;
     }
+}
+
+void CoverPicture() {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    s_state.m_isKept = false;
+}
+
+void FadePicture(D3DResource* pCover, uint32_t color) {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    Texture* const pTexture = pCover != nullptr ? GetTargetTexture(pCover) : nullptr;
+    const bool isSecond = s_state.m_lastFade == s_state.m_picture;
+    const simd_float4 now = simd_make_float4(static_cast<float>(color >> 16 & 0xFF), static_cast<float>(color >> 8 & 0xFF),
+                                             static_cast<float>(color & 0xFF), static_cast<float>(color >> 24)) / 255.0f;
+    if (isSecond || (pCover != nullptr && pTexture == nullptr) || now.w >= 1.0f) {
+        s_state.m_isKept = false;
+    }
+    id<MTLTexture> const cover = pTexture != nullptr ? pTexture->m_view : nil;
+    const bool goesOn = s_state.m_lastFade + 1 == s_state.m_picture && s_state.m_fade.m_cover == cover;
+    s_state.m_fade = {now, goesOn ? (s_state.m_fade.m_now + now) * 0.5f : now, cover};
+    s_state.m_lastFade = s_state.m_picture;
+}
+
+const Fade& GetFade() {
+    static const Fade s_none{};
+    return s_state.m_lastFade == s_state.m_picture ? s_state.m_fade : s_none;
+}
+
+bool IsKept() {
+    return s_state.m_isKept;
 }
 
 void BeginPicture() {
