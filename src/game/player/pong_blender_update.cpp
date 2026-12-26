@@ -91,8 +91,8 @@ void UpdateServe(pongBlender* blender, ActionPhase* action) {
     const pongLocomotionController* const movement = blender->m_locomotion;
     serve->Update(movement->m_mode == 0 && movement->m_action == 3, movement->m_side == 1);
 
-    if (serve->m_phase >= serve->GetBlendOutPhase() && serve->m_previousPhase < serve->GetBlendOutPhase()
-        && blender->m_locomotion)
+    const float end = serve->GetBlendOutPhase();
+    if (WasPassed(serve->m_phase, serve->m_previousPhase, end) && blender->m_locomotion)
         StartMovementAfterClip(blender, &serve->m_frame.m_dofs);
 
     if (serve->m_isWaiting) {
@@ -112,7 +112,8 @@ void UpdateJunkSwing(pongBlender* blender, ActionPhase* action) {
 
     swing->Update();
     if (blender->m_locomotion) {
-        if (swing->GetPhase() >= swing->GetBlendOutPhase() && swing->GetPreviousPhase() < swing->GetBlendOutPhase())
+        const float end = swing->GetBlendOutPhase();
+        if (WasPassed(swing->GetPhase(), swing->GetPreviousPhase(), end))
             StartMovementAfterClip(blender, &swing->m_frame.m_dofs);
     }
 
