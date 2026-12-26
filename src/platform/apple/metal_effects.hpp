@@ -107,7 +107,7 @@ void EndMenuBlur(D3DResource* pBlurred);
 void SetSteady(bool isSteady);
 void KeepPicture();
 bool BeginVelocities(hostMovingThings things, float blurScale);
-void SetCloth(const float (&now)[4][4], const float (&last)[4][4]);
+void SetCloth(const void* pCloth, int vertexCount, const float (&now)[4][4], const float (&last)[4][4]);
 void EndVelocities();
 /** pDepthOfField: null without the modern one. */
 void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, const DepthOfField* pDepthOfField, bool hasBloom,

@@ -150,8 +150,8 @@ void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bo
 void RestoreDepth(id<MTLTexture> depth);
 /** Null: back to normal. */
 void SetVelocityPass(const VelocityPass* pPass);
-/** For kHostMovingCloth. The renderer adds the position in the target. */
-void SetCloth(const SceneCloth& cloth);
+/** See hostScene_SetCloth. The renderer adds the position in the target and the stride. */
+void SetCloth(const void* pCloth, uint32_t vertexCount, const SceneCloth& cloth);
 /** Before the first velocity pass of a picture and after the last one. */
 void ClearVelocities();
 void FinishVelocities();

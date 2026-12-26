@@ -61,23 +61,63 @@ constexpr sampler interpolate_nearest(filter::nearest, address::clamp_to_edge);
 constant half kSharpness = 120.0h;    // how clearly the best movement wins
 // As differences in colour: if neither picture has the movement, and if one has it
 constant half kNoMatch = 0.20h, kOneMatch = 0.10h;
-constant half kTrust = 0.15h;         // how much the colours count if both have it
+constant half kTrust = 0.6h;          // how much the colours count if both have it
 
 struct Pictures {
     texture2d<half>  m_now, m_last;
     texture2d<float> m_motion, m_lastMotion;
 };
 
+/**
+ * Between pixels a linear filter blurs. This is that of Catmull and Rom with five samples (Jimenez, "Filmic SMAA"), without
+ * its rings.
+ */
+static half3 GetSharp(texture2d<half> picture, float2 place) {
+    const float2 size = float2(picture.get_width(), picture.get_height());
+    const float2 position = place * size;
+    const float2 center = floor(position - 0.5) + 0.5;
+    const float2 f = position - center;
+    const float2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+    const float2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+    const float2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+    const float2 w3 = f * f * (-0.5 + 0.5 * f);
+    const float2 w12 = w1 + w2;
+    const float2 before = (center - 1.0) / size;
+    const float2 middle = (center + w2 / w12) / size;
+    const float2 after = (center + 2.0) / size;
+    const half3 a = picture.sample(interpolate_linear, float2(middle.x, before.y)).rgb;
+    const half3 b = picture.sample(interpolate_linear, float2(before.x, middle.y)).rgb;
+    const half3 m = picture.sample(interpolate_linear, middle).rgb;
+    const half3 d = picture.sample(interpolate_linear, float2(after.x, middle.y)).rgb;
+    const half3 e = picture.sample(interpolate_linear, float2(middle.x, after.y)).rgb;
+    const float4 weights = float4(w12.x * w0.y, w0.x * w12.y, w3.x * w12.y, w12.x * w3.y);
+    const float weight = w12.x * w12.y;
+    const half3 sum = a * half(weights.x) + b * half(weights.y) + m * half(weight) + d * half(weights.z) + e * half(weights.w);
+    const half3 result = sum / half(weight + weights.x + weights.y + weights.z + weights.w);
+    return clamp(result, min(m, min(min(a, b), min(d, e))), max(m, max(max(a, b), max(d, e))));
+}
+
 /** What is halfway if this movement goes through the place, and how badly it fits. */
 struct Guess {
     half3 m_color;
     half  m_cost;
+    half  m_share;    // of this picture in the colour
 };
 
 static half GetMismatch(float2 to, float2 from, thread const Pictures& pictures) {
     const half3 difference = abs(pictures.m_now.sample(interpolate_linear, to).rgb -
                                  pictures.m_last.sample(interpolate_linear, from).rgb);
     return max3(difference.r, difference.g, difference.b);
+}
+
+/** Whether all of the pixels around the place move like this. At an edge a pixel has colours of both sides. */
+static half IsInside(texture2d<float> motion, float2 place, float2 movement, float tolerance, float2 pixel) {
+    half fits = 1.0h;
+    for (const float2 beside : {float2(-1.0, -1.0), float2(1.0, -1.0), float2(-1.0, 1.0), float2(1.0, 1.0)}) {
+        fits = min(fits, half(saturate(2.0 - length(
+            motion.sample(interpolate_nearest, place + beside * pixel).xy - movement) / tolerance)));
+    }
+    return fits;
 }
 
 static Guess GetGuess(float2 place, float2 movement, thread const Pictures& pictures, constant SceneInterpolation& c) {
@@ -108,8 +148,12 @@ static Guess GetGuess(float2 place, float2 movement, thread const Pictures& pict
     // With one of them, the other picture says nothing. With none, only the colours speak for this movement.
     Guess result;
     result.m_cost = mix(mix(mismatch + kNoMatch, kOneMatch, one), mismatch * kTrust, both);
-    const half share = one == 0.0h ? 0.5h : fitsNow / (fitsNow + fitsLast);
+    const float2 pixel = 1.0 / c.m_motionExtent;
+    const half shareNow = fitsNow * (0.05h + IsInside(pictures.m_motion, to, movement, 0.75 + 0.1 * size, pixel));
+    const half shareLast = fitsLast * (0.05h + IsInside(pictures.m_lastMotion, from, movement, 1.0 + 0.2 * size, pixel));
+    const half share = (shareNow + 1.0e-3h) / (shareNow + shareLast + 2.0e-3h);
     result.m_color = mix(last, now, share);
+    result.m_share = share;
     return result;
 }
 
@@ -120,11 +164,10 @@ fragment float4 interpolatePicture(Corner in [[stage_in]], constant SceneInterpo
     const float2 place = in.m_place;
     const float2 pixel = place * c.m_motionExtent;
     const float4 near = neighbors.read(uint2(pixel / float(c.m_tileSize)));
-    if (distance(near.xy, near.zw) < 0.5) {
+    if (distance(near.xy, near.zw) < 0.2) {
         // Everything here moves alike.
         const float2 way = 0.5 * near.xy / c.m_motionExtent;
-        return float4(float3(now.sample(interpolate_linear, place - way).rgb +
-                             last.sample(interpolate_linear, place + way).rgb) * 0.5, 1.0);
+        return float4(float3(GetSharp(now, place - way) + GetSharp(last, place + way)) * 0.5, 1.0);
     }
     const Pictures pictures = {now, last, motion, lastMotion};
     constexpr int kCount = 8;
@@ -142,17 +185,25 @@ fragment float4 interpolatePicture(Corner in [[stage_in]], constant SceneInterpo
     }
     half3 sum = 0.0h;
     half weights = 0.0h;
+    Guess best = {0.0h, HALF_MAX, 0.5h};
+    float2 bestMovement = 0.0;
     for (int i = 0; i < kCount; ++i) {
         bool isNew = true;
         for (int j = 0; j < i; ++j) {
-            isNew = isNew && distance_squared(movements[i], movements[j]) > 0.25;
+            isNew = isNew && distance_squared(movements[i], movements[j]) > 0.04;
         }
         if (isNew) {
             const Guess guess = GetGuess(place, movements[i], pictures, c);
             const half weight = exp(-guess.m_cost * kSharpness) + 1.0e-4h;
             sum += guess.m_color * weight;
             weights += weight;
+            if (guess.m_cost < best.m_cost) {
+                best = guess;
+                bestMovement = movements[i];
+            }
         }
     }
-    return float4(float3(sum / weights), 1.0);
+    const float2 way = 0.5 * bestMovement / c.m_motionExtent;
+    const half3 sharp = mix(GetSharp(last, place + way), GetSharp(now, place - way), best.m_share);
+    return float4(float3(max(sum / weights + sharp - best.m_color, 0.0h)), 1.0);
 }

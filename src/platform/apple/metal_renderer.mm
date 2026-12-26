@@ -151,6 +151,13 @@ struct TileClear {
     uint32_t    m_stencil;
 };
 
+/** The vertices of a cloth in the last pictures. When a buffer is written again, the graphics chip has done with it. */
+struct KeptCloth {
+    static constexpr uint32_t kCount = 4;
+    id<MTLBuffer> m_vertices[kCount];
+    uint32_t      m_picture = 0;    // the last one
+};
+
 struct State {
     std::recursive_mutex         m_mutex;
     id<MTLCommandQueue>          m_queue;
@@ -186,6 +193,9 @@ struct State {
     bool                         m_hasVelocityPass = false;
     VelocityPass                 m_velocityPass;
     SceneCloth                   m_cloth{};
+    const void*                  m_pCloth = nullptr;
+    uint32_t                     m_clothVertexCount = 0;
+    std::unordered_map<const void*, KeptCloth> m_keptCloths;
     std::vector<uint32_t>        m_clothVertices;    // what kHostMovingCloth has drawn in this picture
     Target                       m_velocity{}, m_velocityDepth{};
     float                        m_ball[2] = {}, m_lastBall[2] = {};    // its centre, after the projection
@@ -780,6 +790,31 @@ float GetAlphaThreshold(const hostDrawState& state) {
 
 void FinishTileClears();
 
+/**
+ * Keeps the vertices of the cloth and returns those of the last picture, or the new ones if there are none. The buffers of the
+ * game do not do: while this picture is still drawn, the game may write to that of the last one but two.
+ */
+id<MTLBuffer> KeepCloth(uint32_t address, uint32_t stride) {
+    const uint32_t picture = s_state.m_pictureCount;
+    const size_t size = static_cast<size_t>(s_state.m_clothVertexCount) * stride;
+    if (s_state.m_keptCloths.find(s_state.m_pCloth) == s_state.m_keptCloths.end()) {
+        // Another player: those of players who have left are not needed any more.
+        for (auto entry = s_state.m_keptCloths.begin(); entry != s_state.m_keptCloths.end();) {
+            entry = entry->second.m_picture + 1 < picture ? s_state.m_keptCloths.erase(entry) : std::next(entry);
+        }
+    }
+    KeptCloth& kept = s_state.m_keptCloths[s_state.m_pCloth];
+    id<MTLBuffer> __strong& now = kept.m_vertices[picture % KeptCloth::kCount];
+    if (now == nil || now.length != size) {
+        now = [GetDevice() newBufferWithLength:size options:MTLResourceStorageModeShared];
+    }
+    std::memcpy(now.contents, HostPointerTo<const uint8_t>(address), size);
+    id<MTLBuffer> const last = kept.m_vertices[(picture + KeptCloth::kCount - 1) % KeptCloth::kCount];
+    const bool hasLast = kept.m_picture + 1 == picture && last != nil && last.length == size;
+    kept.m_picture = picture;
+    return hasLast ? last : now;
+}
+
 /** Everything but the drawing call. Null if nothing can be drawn. */
 id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Upload* pVertices, uint32_t vertexStride) {
     const auto get = [&state](uint32_t renderState) { return state.m_pRenderStates[renderState / 4]; };
@@ -859,8 +894,8 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
         cloth.m_scale = {constants.m_positionScale[0], constants.m_positionScale[1]};
         cloth.m_offset = {constants.m_positionOffset[0], constants.m_positionOffset[1]};
         cloth.m_stride = state.m_streams[0].m_stride;
-        cloth.m_lastStride = state.m_streams[kHostLastVertices].m_stride;
         [encoder setVertexBytes:&cloth length:sizeof(cloth) atIndex:9];
+        [encoder setVertexBuffer:KeepCloth(state.m_streams[0].m_address, cloth.m_stride) offset:0 atIndex:10];
     }
     constants.m_softShadows = GetSoftShadows();
     constants.m_softShadows.m_targetSize[0] = static_cast<float>(s_state.m_width);
@@ -1194,7 +1229,9 @@ void SetVelocityPass(const VelocityPass* pPass) {
     set(s_state.m_velocityDepth, pPass->m_depth);
 }
 
-void SetCloth(const SceneCloth& cloth) {
+void SetCloth(const void* pCloth, uint32_t vertexCount, const SceneCloth& cloth) {
+    s_state.m_pCloth = pCloth;
+    s_state.m_clothVertexCount = vertexCount;
     s_state.m_cloth = cloth;
 }
 

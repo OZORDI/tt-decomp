@@ -39,7 +39,9 @@ The game draws both pictures into textures, and a thread of its own puts them on
 
 The generated picture is made by `interpolate_shaders.metal`, in the full size, from the last two pictures and the movement of each pixel, which the game knows. A pixel chooses between up to eight movements: its own, those a little way beside it, and the longest and shortest one near it. The best one is the one that both pictures have at its ends, with the same colours; close ones are mixed. Where one picture hides the place, the other one is used alone. What moves without a movement of its own, such as a shadow or a reflection, takes one near it if the colours fit, and is otherwise mixed from both pictures.
 
-This takes 1 to 3 ms on an M1 Pro at 2560 x 1440, more the more moves. MetalFX took 13 ms for the same, two thirds of it for a search for the movement in the pictures, which cannot be turned off; that is why it is not used here.
+This takes 1 to 5 ms on an M1 Pro at 2560 x 1440, more the more moves, measured while other programs used the graphics chip as well. MetalFX took 13 ms for the same on a free chip and 17 to 28 ms under that load, two thirds of it for a search for the movement in the pictures, which cannot be turned off; that is why it is not used here. In ten moments of a match, with every second picture left out and made again, MetalFX is slightly closer to the real picture: 47.9 dB, this one 47.6 dB.
+
+The game computes the vertices of the shirts for each picture and gives its own blur only the movement of the camera for them. The velocity pass therefore draws them once more with the vertices of this picture and of the last one, which the renderer keeps.
 
 If the graphics chip cannot hold 60 real pictures per second together with the generated ones, the renderer leaves them out for a moment to see what they cost. They come back if the screen shows at least 1.3 times as many pictures with them. The log says what was decided.
 

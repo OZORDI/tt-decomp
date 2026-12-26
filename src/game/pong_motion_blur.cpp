@@ -352,8 +352,7 @@ inline void pongMotionBlur::DrawMovingCloth(int index) {
     };
     viewport.SetWorldMatrix(m_pBones[index][0], m_pBones[index][0]);
     const cameraMatrix44 now = viewport.m_worldViewProjection;
-    hostScene_SetCloth(now.m, getMatrix(m_previousViewProjection, m_previousBones[index][0]).m);
-    const uint32_t lastFrame = (g_grmMemExportFrame + g_grmMemExportFrameCount - 1) % g_grmMemExportFrameCount;
+    const cameraMatrix44 last = getMatrix(m_previousViewProjection, m_previousBones[index][0]);
     for (int i = 0; i < pModels->GetCount(); ++i) {
         const grmModel* const pModel = (*pModels)[i];
         if (pModel == nullptr || pModel->m_bSkinned) {
@@ -362,13 +361,11 @@ inline void pongMotionBlur::DrawMovingCloth(int index) {
         for (int geometry = 0; geometry < pModel->m_geometryCount; ++geometry) {
             const grmGeometry& part = pModel->m_pGeometries[geometry];
             if (part.m_bUsesFrames) {
-                const grcVertexBuffer& last = *part.m_pBuffers->m_pVertices[lastFrame];
-                D3DDevice_SetStreamSource(g_pD3DDevice, kHostLastVertices, last.m_pBuffer, 0, last.m_stride);
+                hostScene_SetCloth(&part, part.m_pBuffers->m_pVertices[g_grmMemExportFrame]->m_count, now.m, last.m);
                 pModel->Draw(geometry);
             }
         }
     }
-    D3DDevice_SetStreamSource(g_pD3DDevice, kHostLastVertices, nullptr, 0, 0);
     SetIdentity();
 }
 

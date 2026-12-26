@@ -41,9 +41,9 @@ struct ClothCorner {
 /** The game computes the vertices of cloth for each picture, and its own blur knows only the movement of the camera there. */
 vertex ClothCorner sceneClothVertex(uint id [[vertex_id]], constant SceneCloth& c [[buffer(9)]],
                                     device const uchar* pVertices [[buffer(16)]],
-                                    device const uchar* pLastVertices [[buffer(18)]]) {
+                                    device const uchar* pLastVertices [[buffer(10)]]) {
     const packed_float3 now = *reinterpret_cast<device const packed_float3*>(pVertices + id * c.m_stride);
-    const packed_float3 last = *reinterpret_cast<device const packed_float3*>(pLastVertices + id * c.m_lastStride);
+    const packed_float3 last = *reinterpret_cast<device const packed_float3*>(pLastVertices + id * c.m_stride);
     ClothCorner out;
     out.m_now = c.m_now * float4(now, 1.0);
     out.m_last = c.m_last * float4(last, 1.0);
