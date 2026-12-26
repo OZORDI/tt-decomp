@@ -18,6 +18,10 @@
 #include "graphics/grc_device.hpp"
 #include "xam/kernel.h"
 
+#if !TT_PLATFORM_XBOX360
+#include "platform/host_renderer.hpp"
+#endif
+
 extern "C" int   KeGetCurrentProcessType();                          // @ 0x82585E9C
 extern "C" void* GetCurrentThreadId(void);                           // @ 0x82566B78  returns the current thread id
 
@@ -223,6 +227,10 @@ grcTextureXenon::grcTextureXenon(const grcResourceMap& map) : grcTextureXenonPro
     if (mipAddress != 0) {
         m_pTexture->m_mipAddress += static_cast<int32_t>(map.GetOffset(mipAddress)) >> 12 << 12;
     }
+#if !TT_PLATFORM_XBOX360
+    // The portraits are read into the same memory again and again: same place, same settings, another picture.
+    hostRenderer_ForgetTexture(m_pTexture);
+#endif
 }
 
 /** grcTextureXenon::~grcTextureXenon @ 0x8215F198 | size: 0x88 */
