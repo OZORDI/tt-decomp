@@ -413,95 +413,172 @@ fragment float4 libertyBloomComposite(float4 position [[position]],
 // ── Ambient occlusion ────────────────────────────────────────────────────────────────────────────────────────────────
 
 // GTAO (Jimenez et al. 2016, XeGTAO structure). View space here has z in front of the camera.
-static float3 libertyViewPosition(float2 uv, float depth, constant LibertyOcclusion& c) {
-  const float2 ndc = float2(uv.x * 2.0f - 1.0f, 1.0f - uv.y * 2.0f);
-  const float d = c.m_depthOffset / max(c.m_depthScale - depth, 1.0e-6f);
-  return float3(ndc * c.m_tangents * d, d);
+//
+// The search goes far, and far samples are never beside each other in the memory. So it reads a copy of the depth in half the
+// size, already as distances, and the smaller levels of it for what is further away (McGuire et al., "Scalable Ambient
+// Obscurance"). A level takes one of four pixels, a different one each time, and never a mean: that would be a surface that is
+// not there.
+constant int kOcclusionLevels = 4;
+
+// Which of the four pixels below it a pixel of the next level is.
+static int2 libertyFinerPixel(int2 pixel) {
+  return pixel * 2 + ((pixel.yx & 1) ^ 1);
 }
 
-static float3 libertyViewAt(texture2d<float> depth, int2 p, constant LibertyOcclusion& c) {
-  p = clamp(p, int2(0), int2(c.m_extent) - 1);
-  return libertyViewPosition((float2(p) + 0.5f) / c.m_extent, depth.read(uint2(p)).x, c);
+kernel void libertyOcclusionDepth(texture2d<float> depth [[texture(0)]],
+                                  array<texture2d<float, access::write>, kOcclusionLevels> levels [[texture(1)]],
+                                  constant LibertyOcclusion& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+  if (id.x >= levels[0].get_width() || id.y >= levels[0].get_height()) return;
+  const float raw = depth.read(min(id * 2, uint2(c.m_extent) - 1)).x;
+  const float4 distance = c.m_depthOffset / max(c.m_depthScale - raw, 1.0e-6f);
+  levels[0].write(distance, id);
+  int2 pixel = int2(id);
+  for (int level = 1; level < kOcclusionLevels; ++level) {
+    const int2 coarser = pixel >> 1;
+    if (any(libertyFinerPixel(coarser) != pixel)) return;
+    pixel = coarser;
+    levels[level].write(distance, uint2(pixel));
+  }
+}
+
+// The place of a pixel of the half size.
+static float3 libertyViewPosition(int2 pixel, float distance, constant LibertyOcclusion& c) {
+  const float2 uv = (float2(pixel) * 2.0f + 0.5f) / c.m_extent;
+  return float3((uv * float2(2.0f, -2.0f) + float2(-1.0f, 1.0f)) * c.m_tangents * distance, distance);
+}
+
+static float3 libertyViewAt(texture2d<float> distances, int2 pixel, constant LibertyOcclusion& c) {
+  return libertyViewPosition(pixel, distances.read(uint2(pixel)).x, c);
 }
 
 // View-space normal from depth, choosing the smaller neighbour difference on
 // each axis so silhouettes do not smear.
-static float3 libertyViewNormal(texture2d<float> depth, int2 pixel, float3 center, constant LibertyOcclusion& c) {
-  const float3 r = libertyViewAt(depth, pixel + int2(1, 0), c) - center;
-  const float3 l = center - libertyViewAt(depth, pixel - int2(1, 0), c);
-  const float3 d = libertyViewAt(depth, pixel + int2(0, 1), c) - center;
-  const float3 u = center - libertyViewAt(depth, pixel - int2(0, 1), c);
-  const float3 dx = pixel.x == 0 || (pixel.x + 1 < int(c.m_extent.x) && abs(r.z) < abs(l.z)) ? r : l;
-  const float3 dy = pixel.y == 0 || (pixel.y + 1 < int(c.m_extent.y) && abs(d.z) < abs(u.z)) ? d : u;
+static float3 libertyViewNormal(texture2d<float> distances, int2 pixel, int2 last, float3 center,
+                                constant LibertyOcclusion& c) {
+  const float3 r = libertyViewAt(distances, min(pixel + int2(1, 0), last), c) - center;
+  const float3 l = center - libertyViewAt(distances, max(pixel - int2(1, 0), 0), c);
+  const float3 d = libertyViewAt(distances, min(pixel + int2(0, 1), last), c) - center;
+  const float3 u = center - libertyViewAt(distances, max(pixel - int2(0, 1), 0), c);
+  const float3 dx = pixel.x == 0 || (pixel.x < last.x && abs(r.z) < abs(l.z)) ? r : l;
+  const float3 dy = pixel.y == 0 || (pixel.y < last.y && abs(d.z) < abs(u.z)) ? d : u;
   const float3 n = normalize(cross(dy, dx));
   return dot(n, center) > 0.0f ? -n : n;  // face the camera
 }
 
-kernel void libertyOcclusion(texture2d<float> depth [[texture(0)]], texture2d<float, access::write> result [[texture(1)]],
-                             constant LibertyOcclusion& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
-  if (id.x >= result.get_width() || id.y >= result.get_height()) return;
-  const int2 size = int2(c.m_extent);
-  const int2 pixel = min(int2(id) * 2, size - 1);
-  const float2 uv = (float2(pixel) + 0.5f) / c.m_extent;
-  const float raw = depth.read(uint2(pixel)).x;
-  const float3 v = libertyViewPosition(uv, raw, c);
-  if (!(v.z > 0.05f) || v.z > c.m_farthest) {
-    result.write(float4(1.0f), id);
-    return;
-  }
-  const float3 n = libertyViewNormal(depth, pixel, v, c);
-  const float3 view_dir = normalize(-v);
-  const float pixels_per_unit = 0.5f * c.m_extent.y / (c.m_tangents.y * v.z);
-  const float radius_px = clamp(c.m_radius * pixels_per_unit, 3.0f, 0.15f * c.m_extent.y);
-  const int kSlices = 3, kSteps = 4;
-  float visibility = 0.0f, open_visibility = 0.0f;
-  // Interleave four quadrature phases across neighbouring pixels.
-  const int phase = int(id.x & 1) + 2 * int(id.y & 1);
-  const float jitter = fract((float(phase) + 0.5f) * 0.25f + c.m_phase);
+// Lagarde, "Inverse trigonometric functions GPU optimization for AMD GCN architecture": wrong by 0.02 at most.
+static half libertyAcos(half x) {
+  const half a = abs(x);
+  const half angle = (M_PI_2_H - 0.156583h * a) * sqrt(1.0h - a);
+  return x >= 0.0h ? angle : M_PI_H - angle;
+}
+
+template <int kSlices, int kSteps>
+static float libertyOcclusionAt(texture2d<float> distances, uint2 id, constant LibertyOcclusion& c) {
+  const int2 pixel = int2(id);
+  const int2 last = int2(distances.get_width(), distances.get_height()) - 1;
+  const float3 v = libertyViewAt(distances, pixel, c);
+  if (!(v.z > 0.05f) || v.z > c.m_farthest) return 1.0f;
+  const float3 n = libertyViewNormal(distances, pixel, last, v, c);
+  const half3 normal = half3(n);
+  const half3 view_dir = half3(normalize(-v));
+  const float radius_px = clamp(0.25f * c.m_radius * c.m_extent.y / (c.m_tangents.y * v.z), 2.0f, 0.075f * c.m_extent.y);
+  const float inverse_radius = 1.0f / c.m_radius;
+  half visibility = 0.0h, open_visibility = 0.0h;
+  // Jimenez et al.: sixteen pixels have sixteen directions, and four places along each of them. libertyOcclusionBlur then
+  // takes the mean of sixteen pixels.
+  const float turn = float(((pixel.x + pixel.y) & 3) * 4 + (pixel.x & 3)) * (1.0f / 16.0f) + c.m_phase;
+  const float shift = float((pixel.y - pixel.x) & 3) * 0.25f + c.m_phase;
   for (int slice = 0; slice < kSlices; ++slice) {
-    const float phi = (float(slice) + jitter) * M_PI_F / float(kSlices);
-    const float2 dir2 = float2(cos(phi), sin(phi));
-    // View-space direction of +dir2 on screen at this depth.
-    const float3 dir3 = normalize(libertyViewPosition(uv + dir2 / c.m_extent, raw, c) - v);
-    const float3 ortho = dir3 - dot(dir3, view_dir) * view_dir;
-    const float3 axis = normalize(cross(ortho, view_dir));
-    const float3 projected = n - axis * dot(n, axis);
-    const float projected_length = max(length(projected), 1.0e-4f);
-    const float cos_n = clamp(dot(projected, view_dir) / projected_length, -1.0f, 1.0f);
-    const float sign_n = dot(ortho, projected) < 0.0f ? -1.0f : 1.0f;
-    const float angle_n = sign_n * acos(cos_n);
-    // XeGTAO: fall off toward the hemisphere horizon, not toward -1.
-    const float low0 = cos(angle_n + M_PI_2_F), low1 = cos(angle_n - M_PI_2_F);
-    float horizon[2];
+    const float phi = (float(slice) + fract(turn)) * M_PI_F / float(kSlices);
+    float cos_phi;
+    const float sin_phi = sincos(phi, cos_phi);
+    const float2 dir2 = float2(cos_phi, sin_phi);
+    // View-space direction of +dir2 on screen at this depth; pixels are squares.
+    const half3 dir3 = half3(half(cos_phi), half(-sin_phi), 0.0h);
+    const half3 ortho = dir3 - dot(dir3, view_dir) * view_dir;
+    const half3 axis = normalize(cross(ortho, view_dir));
+    const half3 projected = normal - axis * dot(normal, axis);
+    const half projected_length = max(length(projected), 1.0e-3h);
+    const half cos_n = clamp(dot(projected, view_dir) / projected_length, -1.0h, 1.0h);
+    const half sign_n = dot(ortho, projected) < 0.0h ? -1.0h : 1.0h;
+    const half angle_n = sign_n * libertyAcos(cos_n);
+    const half sin_n = sign_n * sqrt(1.0h - cos_n * cos_n);
+    const float start = fract(shift + float(slice) * 0.61803399f);
+    half horizon[2];
     for (int side = 0; side < 2; ++side) {
-      const float s = side == 0 ? 1.0f : -1.0f;
-      const float low = side == 0 ? low0 : low1;
-      float best = low;
+      // XeGTAO: fall off toward the hemisphere horizon, not toward -1.
+      const half low = side == 0 ? -sin_n : sin_n;
+      half best = low;
       for (int step = 0; step < kSteps; ++step) {
-        const float t = (float(step) + fract(jitter + float(slice) * 0.61803399f)) / float(kSteps);
-        const float2 offset = s * dir2 * max(radius_px * t * t, float(step) + 1.0f);
-        const int2 sample_pixel = clamp(pixel + int2(round(offset)), int2(0), size - 1);
-        const float3 delta = libertyViewAt(depth, sample_pixel, c) - v;
+        const float t = (float(step) + start) / float(kSteps);
+        const float way = max(radius_px * t * t, float(step) + 1.0f);
+        const int level = clamp(int(log2(way)) - 3, 0, kOcclusionLevels - 1);
+        const int2 place = clamp(pixel + int2(round((side == 0 ? way : -way) * dir2)), int2(0), last);
+        // Pixels beside each other must not all get the same one of a small level: that would show its pixels.
+        const int size = 1 << level;
+        const int2 spread = (pixel.yx & (size - 1)) - size / 2;
+        int2 sample_pixel = min(max(place + spread, 0) >> level, max((last >> level) - 1, 0));
+        const float distance = distances.read(uint2(sample_pixel), uint(level)).x;
+        for (int i = 0; i < level; ++i) sample_pixel = libertyFinerPixel(sample_pixel);
+        const float3 delta = libertyViewPosition(sample_pixel, distance, c) - v;
         const float dist = length(delta);
         // Suppress self-occlusion from rounded offsets and quantized depth on flat receivers.
-        const float clearance = smoothstep(0.001f, 0.009f, dot(delta, n));
+        const half clearance = half(smoothstep(0.001f, 0.009f, dot(delta, n)));
         // XeGTAO falloff: full weight to 0.385 R, then linear to zero at R.
-        const float falloff = clearance * saturate((1.0f - dist / c.m_radius) * (1.0f / 0.615f));
-        best = max(best, mix(low, dot(delta / max(dist, 1.0e-4f), view_dir), falloff));
+        const half falloff = clearance * half(saturate((1.0f - dist * inverse_radius) * (1.0f / 0.615f)));
+        best = max(best, mix(low, dot(half3(delta / max(dist, 1.0e-4f)), view_dir), falloff));
       }
-      horizon[side] = acos(clamp(best, -1.0f, 1.0f));
+      horizon[side] = libertyAcos(clamp(best, -1.0h, 1.0h));
     }
-    const float h0 = angle_n + max(-horizon[1] - angle_n, -M_PI_2_F);
-    const float h1 = angle_n + min(horizon[0] - angle_n, M_PI_2_F);
-    const float arc = 0.25f * (-cos(2.0f * h0 - angle_n) + cos_n + 2.0f * h0 * sin(angle_n)) +
-                      0.25f * (-cos(2.0f * h1 - angle_n) + cos_n + 2.0f * h1 * sin(angle_n));
+    const half h0 = max(-horizon[1], angle_n - M_PI_2_H);
+    const half h1 = min(horizon[0], angle_n + M_PI_2_H);
+    const half arc = 0.25h * (2.0h * cos_n - cos(2.0h * h0 - angle_n) - cos(2.0h * h1 - angle_n) +
+                              2.0h * (h0 + h1) * sin_n);
     visibility += projected_length * arc;
     // Integrate the unobstructed slice with the same directions. This keeps
     // a tilted, open plane at unit visibility even with finite angular sampling.
-    open_visibility += projected_length * (cos_n + angle_n * sin(angle_n));
+    open_visibility += projected_length * (cos_n + angle_n * sin_n);
   }
-  const float open = pow(saturate(visibility / max(open_visibility, 1.0e-5f)), c.m_strength);
-  result.write(float4(mix(open, 1.0f, smoothstep(0.7f, 1.0f, v.z / c.m_farthest))), id);
+  const float open = pow(float(saturate(visibility / max(open_visibility, 1.0e-3h))), c.m_strength);
+  return mix(open, 1.0f, smoothstep(0.7f, 1.0f, v.z / c.m_farthest));
+}
+
+kernel void libertyOcclusion(texture2d<float> distances [[texture(0)]], texture2d<float, access::write> result [[texture(1)]],
+                             constant LibertyOcclusion& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+  if (id.x >= result.get_width() || id.y >= result.get_height()) return;
+  result.write(float4(libertyOcclusionAt<2, 4>(distances, id, c)), id);
+}
+
+// The mean of the sixteen pixels with all directions, without those of another surface.
+kernel void libertyOcclusionBlur(texture2d<float> occlusion [[texture(0)]], texture2d<float> distances [[texture(1)]],
+                                 texture2d<float, access::write> result [[texture(2)]],
+                                 uint2 id [[thread_position_in_grid]]) {
+  if (id.x >= result.get_width() || id.y >= result.get_height()) return;
+  constexpr sampler nearest(coord::normalized, filter::nearest, address::clamp_to_edge);
+  const float2 size = float2(result.get_width(), result.get_height());
+  const uint2 last = uint2(size) - 1;
+  const float own = distances.read(id).x;
+  const float right = distances.read(uint2(min(id.x + 1, last.x), id.y)).x - own;
+  const float left = own - distances.read(uint2(id.x - min(id.x, 1u), id.y)).x;
+  const float below = distances.read(uint2(id.x, min(id.y + 1, last.y))).x - own;
+  const float above = own - distances.read(uint2(id.x, id.y - min(id.y, 1u))).x;
+  // How the surface goes on: a floor gets further away from one pixel to the next as well.
+  const float2 slope = float2(abs(right) < abs(left) ? right : left, abs(below) < abs(above) ? below : above);
+  const float scale = 1.0f / (0.01f * own + 0.005f);
+  float sum = 0.0f, total = 0.0f;
+  for (int i = 0; i < 4; ++i) {
+    // The first of four pixels; sceneCompose looks at pixels to the right and below, so this goes the other way.
+    const float2 first = float2(float(i & 1), float(i >> 1)) * 2.0f - 2.0f;
+    const float2 corner = (float2(id) + first + 1.0f) / size;
+    const float4 open = occlusion.gather(nearest, corner, int2(0), component::x);
+    const float4 distance = distances.gather(nearest, corner, int2(0), component::x);
+    const float4 expected = own + slope.x * (first.x + float4(0.0f, 1.0f, 1.0f, 0.0f)) +
+                            slope.y * (first.y + float4(1.0f, 1.0f, 0.0f, 0.0f));
+    const float4 weights = saturate(1.5f - abs(distance - expected) * scale) + 1.0e-3f;
+    sum += dot(open, weights);
+    total += dot(weights, 1.0f);
+  }
+  result.write(float4(sum / total), id);
 }
 
 // ── Reflections ──────────────────────────────────────────────────────────────────────────────────────────────────────

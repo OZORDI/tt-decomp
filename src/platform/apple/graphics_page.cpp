@@ -66,6 +66,8 @@ const Text kNames[graphics::kSettingCount] = {
     {"HDR PEAK", "PICO HDR", "PIC HDR", "HDR-SPITZENWERT", "PICCO HDR"},
     {"SEPIA", "SEPIA", "SÉPIA", "SEPIA", "SEPPIA"},
     {"RADIAL BLUR", "DESENFOQUE RADIAL", "FLOU RADIAL", "RADIALE UNSCHÄRFE", "SFOCATURA RADIALE"},
+    {"CHROMATIC ABERRATION", "ABERRACIÓN CROMÁTICA", "ABERRATION CHROMATIQUE", "CHROMATISCHE ABERRATION",
+     "ABERRAZIONE CROMATICA"},
 };
 
 const Text kOriginal = {"ORIGINAL", "ORIGINAL", "ORIGINAL", "ORIGINAL", "ORIGINALE"};
@@ -116,6 +118,7 @@ const std::vector<const Text*> kValues[graphics::kSettingCount] = {
     {&kOff, &kOn},
     {&kOff, &kHdrAuto, &kHdrNative},
     {&kAuto, &k2X, &k3X, &k4X, &k6X, &k8X},
+    {&kOff, &kOn},
     {&kOff, &kOn},
     {&kOff, &kOn},
 };

@@ -45,6 +45,7 @@ namespace {
 
 constexpr int kGroupSize = 8;    // of the kernels, in both directions
 constexpr int kMaxBloomLevels = 8;
+constexpr int kDistanceLevels = 4;    // kOcclusionLevels of the shader
 
 /** A picture that is made from the last ones. */
 struct Temporal {
@@ -91,6 +92,9 @@ struct State {
     id<MTLTexture> m_found;                         // the movement through each pixel of it, and the share of the later picture
 
     id<MTLTexture> m_occlusion, m_air, m_lit;       // half the size of the scene; m_lit all of it
+    id<MTLTexture> m_noisyOcclusion;                // before the mean of sixteen pixels
+    id<MTLTexture> m_distances;                     // for the occlusion
+    id<MTLTexture> m_distanceLevels[kDistanceLevels];
     id<MTLTexture> m_airVoxels, m_airSums;
     id<MTLTexture> m_finished;                      // the court without loss, for DrawLens
     id<MTLTexture> m_exposure[2], m_neutral;
@@ -472,6 +476,27 @@ id<MTLTexture> MakeVoxels() {
     return [GetDevice() newTextureWithDescriptor:descriptor];
 }
 
+/** The distances in half the size of the scene, with smaller levels, for the ambient occlusion. */
+void PrepareDistances(const PictureSize& half) {
+    if (s_state.m_distances != nil && s_state.m_distances.width == half.m_width && s_state.m_distances.height == half.m_height) {
+        return;
+    }
+    MTLTextureDescriptor* const descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR32Float
+                                                                                               width:half.m_width
+                                                                                              height:half.m_height
+                                                                                           mipmapped:YES];
+    descriptor.mipmapLevelCount = kDistanceLevels;
+    descriptor.storageMode = MTLStorageModePrivate;
+    descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+    s_state.m_distances = [GetDevice() newTextureWithDescriptor:descriptor];
+    for (NSUInteger i = 0; i < kDistanceLevels; ++i) {
+        s_state.m_distanceLevels[i] = [s_state.m_distances newTextureViewWithPixelFormat:MTLPixelFormatR32Float
+                                                                             textureType:MTLTextureType2D
+                                                                                  levels:NSMakeRange(i, 1)
+                                                                                  slices:NSMakeRange(0, 1)];
+    }
+}
+
 /** The scene with ambient occlusion and the light of the air. */
 id<MTLTexture> LightScene(id<MTLTexture> color, const Air* pAir) {
     const bool hasOcclusion = graphics::Get(graphics::kAmbientOcclusion) != 0;
@@ -500,7 +525,13 @@ id<MTLTexture> LightScene(id<MTLTexture> color, const Air* pAir) {
         constants.m_strength = 1.2f;
         constants.m_farthest = 40.0f;
         constants.m_phase = GetPhase() * kGolden;
-        Run(@"libertyOcclusion", {s_state.m_depth, s_state.m_occlusion}, &constants, sizeof(constants), half);
+        PrepareDistances(half);
+        Prepare(s_state.m_noisyOcclusion, MTLPixelFormatR8Unorm, half.m_width, half.m_height);
+        id<MTLTexture> __strong* const pLevels = s_state.m_distanceLevels;
+        Run(@"libertyOcclusionDepth", {s_state.m_depth, pLevels[0], pLevels[1], pLevels[2], pLevels[3]}, &constants,
+            sizeof(constants), half);
+        Run(@"libertyOcclusion", {s_state.m_distances, s_state.m_noisyOcclusion}, &constants, sizeof(constants), half);
+        Run(@"libertyOcclusionBlur", {s_state.m_noisyOcclusion, s_state.m_distances, s_state.m_occlusion}, nullptr, 0, half);
     }
     if (pAir != nullptr) {
         SceneAir constants{};
@@ -908,6 +939,7 @@ void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, co
         constants.m_bloom = hasBloom ? DrawBloom(result) : 0.0f;
         constants.m_sepia = graphics::Get(graphics::kSepia) != 0 ? 0.9f : 0.0f;
         constants.m_radialBlur = isScene && graphics::Get(graphics::kRadialBlur) != 0 ? 0.12f : 0.0f;
+        constants.m_fringe = isScene && graphics::Get(graphics::kChromaticAberration) != 0 ? 0.008f : 0.0f;
         constants.m_noise = static_cast<float>(s_state.m_picture % 64);
         constants.m_headroom = GetSceneHeadroom();
         s_state.m_isFinished = true;
