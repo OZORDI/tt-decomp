@@ -246,6 +246,7 @@ set(SOURCES
     src/rage/core/timer.cpp
     src/rage/core/demo_check.cpp
     src/rage/core/rage_core_utils.cpp
+    src/rage/core/fsm_machine.cpp
     src/rage/core/sh_shell.cpp
     src/rage/misc/rage_cm.cpp
     src/rage/animation/anim_blend.cpp

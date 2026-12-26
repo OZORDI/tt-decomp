@@ -11,8 +11,8 @@
 #include "cm_cam_actions.hpp"
 #include "scene/sg_node.hpp"
 #include "game/match/pong_context.hpp"
-#include "game/network/pong_net_state_machine.hpp"
 #include "pong_cm_camera.hpp"
+#include "rage/core/fsm_machine.hpp"
 #include "rage/parFileIO.hpp"
 
 class CMtoCSAdapter;

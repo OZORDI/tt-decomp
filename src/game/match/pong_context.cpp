@@ -8,7 +8,6 @@
 #include <cstdarg>
 #include <cstring>
 
-#include "game/network/pong_net_state_machine.hpp"
 #include "rage/debug_log.h"
 
 ctxManager* g_pCtxManager = nullptr;  // @ 0x8271A358

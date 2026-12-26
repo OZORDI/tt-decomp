@@ -20,7 +20,6 @@
 #include "game/misc/pong_save_file.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_events.hpp"
-#include "game/network/pong_net_state_machine.hpp"
 #include "game/pong_controls.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/fx_light_shaft.hpp"

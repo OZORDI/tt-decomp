@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-#include "game/network/pong_net_state_machine.hpp"
+#include "rage/core/fsm_machine.hpp"
 #include "rage/data/dat_base.hpp"
 #include "xam/content.h"
 

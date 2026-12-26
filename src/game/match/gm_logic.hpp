@@ -4,8 +4,8 @@
  */
 #pragma once
 
-#include "game/network/pong_net_state_machine.hpp"
 #include "pong_context.hpp"
+#include "rage/core/fsm_machine.hpp"
 
 /** The rules a match is played by. msgGame::kSetGameLogicType sets it. */
 enum gameLogicType : int32_t {

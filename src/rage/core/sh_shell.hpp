@@ -10,7 +10,7 @@
 #include <cstdint>
 
 #include "game/match/pong_context.hpp"
-#include "game/network/pong_net_state_machine.hpp"
+#include "rage/core/fsm_machine.hpp"
 #include "rage/grmodel/grm_setup.hpp"
 
 /** What a program tells its shell. 0x30 bytes */
