@@ -7,7 +7,7 @@
 #include <cstdint>
 
 #include "game/network/pong_net_client.hpp"
-#include "game/network/pong_net_state_machine.hpp"
+#include "rage/core/fsm_machine.hpp"
 
 /**
  * SessionMessageRequester — vtable @ 0x82070AB4, 0x40 bytes

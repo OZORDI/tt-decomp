@@ -11,7 +11,8 @@
 
 class NetTuningData;
 
-extern void* g_pPongNet;                    // @ 0x8271A328
+class PongNet;
+extern PongNet* g_pPongNet;  // @ 0x8271A328
 
 class NetBallHitManager;
 struct NetTimedMessageSortedQueue;
@@ -67,7 +68,7 @@ public:
     /** Values of m_loadingState. Known from the function that waits for the last. */
     enum LoadingState : int32_t { kLoadingStarted = 1, kLoadingWaiting = 2, kLoadingDone = 3 };
 
-    static PongNet* Get() { return static_cast<PongNet*>(g_pPongNet); }
+    static PongNet* Get() { return g_pPongNet; }
 
     PongNet();                               // @ 0x823908C0
     ~PongNet() override;                     // [0] @ 0x82390B00, body @ 0x82390B50

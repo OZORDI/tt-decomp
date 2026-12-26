@@ -163,8 +163,6 @@ extern int32_t g_swfConstantCount;                              // @ 0x826066D8
 extern rage::swfFUNCTIONLIST g_swfFunctions;                    // @ 0x82715F98
 extern bool g_bSwfTeardown;                                     // @ 0x825F5CFD  set while the instances are deleted
 
-using swfCOMMANDHANDLER = void (*)(const char* command, rage::swfVALUE* arguments);
-extern swfCOMMANDHANDLER g_flashCommandHandler;                 // @ 0x826066D4
 
 // ─── Input ───────────────────────────────────────────────────────────────────
 

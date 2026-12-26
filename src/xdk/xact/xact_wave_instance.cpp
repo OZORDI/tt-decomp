@@ -2,7 +2,7 @@
  * xact_wave_instance.cpp — XACT: one wave being played, and the kind that lies in memory
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from.
+ * Part of Microsoft's library; see xact.hpp for where the names come from.
  */
 #include "xdk/xact/xact_voice.hpp"
 

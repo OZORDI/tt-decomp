@@ -20,13 +20,12 @@
 #include "match_timing.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/match_logic_common.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/player/pong_player.hpp"
 
 struct pongPlayer;
 
-extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
-
-/** Whether the player serves. */
-bool pongPlayer_IsServing(const pongPlayer* player);                        // @ 0x8218C690
 
 using namespace matchLogic;
 
@@ -119,7 +118,7 @@ void gmLogicSinglesMatch::stateAnticipationCam::onEnterState(int /*previousState
     const AnticipationPlayer chosen = m_pLogic->ChooseAnticipationPlayer();
     if (chosen == kFirstPlayer || chosen == kSecondPlayer) {
         // The original asks for the player and does not use the answer: nobody is ever chosen below.
-        const plrPlayerMgr* const pPlayers = static_cast<const plrPlayerMgr*>(g_pPlayerMgr);
+        const plrPlayerMgr* const pPlayers = g_pPlayerMgr;
         pongPlayer_IsServing(
             pPlayers->m_pPlayers[pPlayers->m_slotPlayers[0]]);
     }

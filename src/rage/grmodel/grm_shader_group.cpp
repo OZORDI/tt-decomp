@@ -10,6 +10,8 @@
 
 #include "rage/fiDevice.hpp"
 #include "rage/grmodel/grm_internal.hpp"
+#include "graphics/grc_texture.hpp"
+#include "rage/fiAssetManager.hpp"
 
 bool grmShaderGroup::s_createsTextureDictionary = false;
 bool grmShaderGroup::s_keepsSources = false;

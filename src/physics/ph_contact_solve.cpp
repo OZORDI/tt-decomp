@@ -7,15 +7,14 @@
 #include "ph_contact_solver.hpp"
 
 #include "../rage/memory/miniheap.hpp"
+#include "physics/ph_contact_groups.hpp"
+#include "physics/ph_world.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_heap.hpp"
 #include "rage/debug_log.h"
 
 bool phSimulator_ActivateFor(void* context, rage::phInst* instance);  // @ 0x822D5400
 
-extern void*    g_phContactGroupsPtr;            // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
-extern "C" uint32_t g_savedHeaps[8];     // @ 0x825EBCC0  heaps of the thread that others replace for a while
-extern "C" int32_t  g_savedHeapCount;    // @ 0x825EBCE0
 
 uint8_t g_phUseContactSweeps = 0;        // @ 0x8260659B
 float   g_phLimitSlack = 0.03f;          // @ 0x825C48E4
@@ -43,7 +42,7 @@ void UseMiniheap(uint32_t start, uint32_t size) {
     g_miniheap.end = start + size;
     uint32_t& heap = rage_GetThreadBlock()[kThreadCurrentHeap];
     g_savedHeaps[g_savedHeapCount++] = heap;
-    heap = AddressOf(&g_miniheapAllocator);
+    heap = phGuestAddress(&g_miniheapAllocator);
 }
 
 void RestoreHeap() {
@@ -55,7 +54,7 @@ template <class T> uint32_t AllocateArray(uint32_t count) {
 }
 
 template <class Row> void AllocateRows(phGuestArray<Row>* rows, uint32_t count) {
-    rows->m_pData = count != 0 ? AddressOf(phSweepRows_Allocate<Row>(count)) : 0;
+    rows->m_pData = count != 0 ? phGuestAddress(phSweepRows_Allocate<Row>(count)) : 0;
     rows->m_capacity = static_cast<uint16_t>(count);
 }
 
@@ -79,7 +78,7 @@ void AllocateSweeps(phContactGroups* contacts, phContact* first, phContactProble
     if (sweeps != nullptr) {
         *sweeps = phContactSweeps();
     }
-    problem->m_pSweeps = AddressOf(sweeps);
+    problem->m_pSweeps = phGuestAddress(sweeps);
     problem->m_pArticulatedCounts = AllocateArray<uint16_t>(count);
 
     int32_t oneCount = 0;
@@ -129,7 +128,7 @@ void SolveVelocities(phContactGroups* contacts, phContact* first, int32_t count,
 } // namespace
 
 /**
- * phContactGroups::Solve (phJoint3Dof_FBF0) @ 0x822CFBF0 | size: 0xCF8
+ * phContactGroups::Solve @ 0x822CFBF0 | size: 0xCF8
  *
  * Adds a contact for each point constraint, drops the contacts that were not
  * found again, and gives the objects the impulses that stop them. `problems`
@@ -182,7 +181,7 @@ void phContactGroups::Solve(float timeStep, phContactProblem* problems) {
     for (int32_t i = 0; i < m_groupCount; i++) {
         phContactProblem* problem = &problems[i];
         g_phOverRelax = 0;
-        SolveVelocities(static_cast<phContactGroups*>(g_phContactGroupsPtr), phGuestPtr<phContact>(problem->m_pContacts),
+        SolveVelocities(g_phContactGroupsPtr, phGuestPtr<phContact>(problem->m_pContacts),
                         problem->m_contactCount, problem->m_timeStep, problem->m_invTimeStep, problem, true);
     }
     for (int32_t i = 0; i < m_groupCount; i++) {
@@ -213,9 +212,9 @@ void phContactGroups::Free(phContact* contact) {
     contact->m_isCurrent = 0;
     if (m_pFreeContacts != 0) {
         contact->m_pNext = m_pFreeContacts;
-        phGuestPtr<phContact>(m_pFreeContacts)->m_pPrevious = AddressOf(contact);
+        phGuestPtr<phContact>(m_pFreeContacts)->m_pPrevious = phGuestAddress(contact);
     }
-    m_pFreeContacts = AddressOf(contact);
+    m_pFreeContacts = phGuestAddress(contact);
 }
 
 /** Part of Solve. */
@@ -238,7 +237,7 @@ void phContactGroups::RemoveEmptyGroups() {
 // ── Applying the impulses ────────────────────────────────────────────────────
 
 /**
- * phContactGroups::ApplySolution (atSingleton_4680_2h) @ 0x822D4680 | size: 0x4CC
+ * phContactGroups::ApplySolution @ 0x822D4680 | size: 0x4CC
  *
  * Gives the solution to the objects, unless some of them break: then only those
  * get impulses, and the result is true because the group has to be solved again.
@@ -262,7 +261,7 @@ bool phContactGroups::ApplySolution(int32_t group, phContactProblem* problem) {
 
     const bool didBreak = BreakInstances(first, impulses);
     if (!didBreak) {
-        const phFunctor onImpulses = static_cast<phSimulator*>(g_phSimulatorPtr)->m_onImpulses;
+        const phFunctor onImpulses = g_phSimulatorPtr->m_onImpulses;
         for (int side = 0; side < 2; side++) {
             ReportImpulses(onImpulses, Sorted(side) + problem->m_firstContact, count, side);
         }
@@ -302,18 +301,18 @@ void phContactGroups::ReportImpulses(const phFunctor& functor, const uint32_t* s
     for (int32_t i = 1; i < count; i++) {
         const uint32_t next = phGuestPtr<phContact>(sorted[i])->m_pInst[side];
         if (next != instance) {
-            phImpulseReport report = {AddressOf(&sorted[start]), 0, instance, 0, i - start};
+            phImpulseReport report = {phGuestAddress(&sorted[start]), 0, instance, 0, i - start};
             invoke(&functor, &report);
             instance = next;
             start = i;
         }
     }
-    phImpulseReport report = {AddressOf(&sorted[start]), 0, instance, 0, count > 1 ? count - start : 1};
+    phImpulseReport report = {phGuestAddress(&sorted[start]), 0, instance, 0, count > 1 ? count - start : 1};
     invoke(&functor, &report);
 }
 
 /**
- * phContactGroups::BreakInstances (pongBallInstance_4E10_h) @ 0x822D4E10 | size: 0x3A8
+ * phContactGroups::BreakInstances @ 0x822D4E10 | size: 0x3A8
  *
  * Breaks, one after the other, the instances that the impulses are too strong
  * for. An instance gets the part of the impulses that breaks it, and so do the
@@ -352,7 +351,7 @@ bool phContactGroups::BreakInstances(phContact* first, phVec4* impulses) {
 
         auto* const instance = phGuestPtr<phInstBreakable>(best);
         phCollider* collider =
-            static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(instance->m_levelIndex);
+            g_phSimulatorPtr->GetCollider(instance->m_levelIndex);
         const phVec4* impulse = impulses;
         for (phContact* contact = first; contact != nullptr; contact = contact->Next(), impulse++) {
             const bool isFirst = best == contact->m_pInst[0];
@@ -389,7 +388,7 @@ void phContactGroups::ApplyImpulseTo(const phContact& contact, uint32_t instance
 }
 
 /**
- * phContactGroups::CollectImpulses (pongBallInstance_51B8_fw) @ 0x822D51B8 | size: 0x248
+ * phContactGroups::CollectImpulses @ 0x822D51B8 | size: 0x248
  *
  * Lists the instances that may break (their slot 8) and adds up the impulses on
  * each part of them. Returns how many there are.
@@ -625,7 +624,7 @@ void PreparePushSweeps(phContact* first, int32_t count, phContactProblem* proble
 } // namespace
 
 /**
- * phContactGroups::SolvePushes (phSimulator_08E8) @ 0x822D08E8 | size: 0x1020
+ * phContactGroups::SolvePushes @ 0x822D08E8 | size: 0x1020
  *
  * Moves the objects of each group apart, and the joints back into their limits.
  * A part of the penetration is left.

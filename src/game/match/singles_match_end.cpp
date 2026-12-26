@@ -20,10 +20,11 @@
 #include "ui/hud_match.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/screen_transition.hpp"
+#include "game/cutscene/cutscene_manager.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/pong_shell.hpp"
 
-extern pongShell* g_pShell;                      // @ 0x825EAB30
-extern hudHUD* g_pMatchHud;                     // @ 0x82606610
 
 using namespace matchLogic;
 

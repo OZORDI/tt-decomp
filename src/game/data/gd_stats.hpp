@@ -167,7 +167,7 @@ public:
         VALUE_FOREHAND_POINTS = 6,
         VALUE_BACKHANDS = 7,            // and every other hit that is no forehand
         VALUE_BACKHAND_POINTS = 8,
-        VALUE_SPECIAL_SHOTS = 9,        // pongBallHitData::xmlNodeStructSwingType 6 and 11
+        VALUE_SLAM_SHOTS = 9,
         VALUE_SLAM_POINTS = 10,
         VALUE_STRETCHED_HITS = 11,      // lunges and shots from too close, too far or too late
         VALUE_STRETCHED_HIT_POINTS = 12,
@@ -264,7 +264,7 @@ public:
         VALUE_SOFT_SHOTS = 15,
         VALUE_SOFT_SHOT_POINTS = 16,
         VALUE_SOFT_SHOT_POINTS_LOST = 17,
-        VALUE_SPECIAL_SHOTS = 18,
+        VALUE_SLAM_SHOTS = 18,
         VALUE_SLAM_POINTS = 19,
         VALUE_SLAM_POINTS_LOST = 20,
         VALUE_STRETCHED_HITS = 21,

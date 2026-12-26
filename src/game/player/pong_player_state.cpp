@@ -12,6 +12,7 @@
 #include "anim/pcr_swing_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/player/player_char_data.hpp"
+#include "physics/ph_math.hpp"
 #include "pong_blender.hpp"
 
 #include <initializer_list>
@@ -134,10 +135,10 @@ vec3 pongBlender::GetSwingTargetVector() const {
 
         const uint8_t facesNegZ = GetPlayerCharData(playerIndex).m_pCreature->m_bFacingDownNegZ;
         if (facesNegZ != MatchSlots()->m_bFarSide[playerIndex]) {
-            target.x    = g_hitVectorFlip.x - target.x;
-            target.y    = g_hitVectorFlip.y - target.y;
-            target.z    = g_hitVectorFlip.z - target.z;
-            target.w = g_hitVectorFlip.w - target.w;
+            target.x    = g_zeroVector.x - target.x;
+            target.y    = g_zeroVector.y - target.y;
+            target.z    = g_zeroVector.z - target.z;
+            target.w = g_zeroVector.w - target.w;
         }
         return target;
     }
@@ -226,13 +227,13 @@ bool pongBlender::IsPastBlendOut() const {
         return false;
 
     if (IsSwinging() && m_selectedSolver) {
-        if (!(m_selectedSolver->m_plan.m_snapshot.m_time > g_kZero))
+        if (!(m_selectedSolver->m_plan.m_snapshot.m_time > 0.0f))
             return true;
 
         const float speed = m_selectedSolver->m_plan.m_clips.m_clips[0]->m_duration;
-        float clipEnd = g_kZero;
-        if (speed > g_kZero)
-            clipEnd = (float)m_selectedSolver->m_plan.m_blendOutFrame * g_clipFrameTime / speed;
+        float clipEnd = 0.0f;
+        if (speed > 0.0f)
+            clipEnd = (float)m_selectedSolver->m_plan.m_blendOutFrame * kClipFrameTime / speed;
         return m_swingBlender->m_phase > clipEnd;
     }
 
@@ -309,9 +310,9 @@ bool pongBlender::IsInReturnPosition() const {
             return false;
 
         const float speed = m_selectedSolver->m_plan.m_clips.m_clips[0]->m_duration;
-        float clipEnd = g_kZero;
-        if (speed > g_kZero)
-            clipEnd = (float)m_selectedSolver->m_plan.m_blendOutFrame * g_clipFrameTime / speed;
+        float clipEnd = 0.0f;
+        if (speed > 0.0f)
+            clipEnd = (float)m_selectedSolver->m_plan.m_blendOutFrame * kClipFrameTime / speed;
         return m_swingBlender->m_phase >= clipEnd;
     }
 

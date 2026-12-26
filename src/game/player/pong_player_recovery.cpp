@@ -17,8 +17,10 @@
 #include "game/match/gm_logic.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "physics/ph_math.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/time_manager.hpp"
 
 using namespace pongGuest;
 
@@ -133,7 +135,7 @@ void pcrServeBlender::Update(bool startClip, bool useAlternate) {
     const int32_t slot = m_creature->m_playerIndex;
     if (m_isWaiting && startClip && !IsLocked()) {
         m_isWaiting = 0;
-        Start(&FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(slot), 0x30), startClip, useAlternate);
+        Start(&PlayerPosition(slot), startClip, useAlternate);
     }
     if (m_isWaiting)
         return;
@@ -143,14 +145,14 @@ void pcrServeBlender::Update(bool startClip, bool useAlternate) {
         // The original takes the clip from address 0x24 here, a null pointer it
         // must have found at compile time. m_fixedClip is not known to be ever set.
         const uint32_t animation = *GuestPtr<const volatile uint32_t>(0x24);
-        const float length = FieldAt<float>(GuestPtr<void>(animation), 0x0C);
+        const float length = GuestPtr<const crAnimation>(animation)->m_duration;
         m_phase = length > 0.0f
             ? static_cast<float>(static_cast<int32_t>(m_fixedFrame)) * kSecondsPerFrame / length
             : 0.0f;
     } else {
         if (m_startTime != MatchClock()) {
             const float frames = (m_serve->m_lowClip->m_duration * 30.0f + 1.0f) - 1.0f;
-            const float step = g_cm_frameTime / (1.0f - frames >= 0.0f ? 1.0f : frames);
+            const float step = g_timeManager.m_frameTime / (1.0f - frames >= 0.0f ? 1.0f : frames);
             m_phase = ClampToRange(step * 30.0f + m_phase, 0.0f, 1.0f);
         }
         const float release = m_serve->GetPhase(m_serve->m_releaseFrame);
@@ -167,8 +169,8 @@ void pcrServeBlender::Update(bool startClip, bool useAlternate) {
     m_motion = reinterpret_cast<const vec3&>(motion.m_translation);
     if (!MatchSlots()->m_bFarSide[slot]) {
         const vec3 movement = m_motion;
-        m_motion = { g_hitVectorFlip.x - movement.x, g_hitVectorFlip.y - movement.y,
-                     g_hitVectorFlip.z - movement.z, g_hitVectorFlip.w - movement.w };
+        m_motion = { g_zeroVector.x - movement.x, g_zeroVector.y - movement.y,
+                     g_zeroVector.z - movement.z, g_zeroVector.w - movement.w };
     }
 
     m_creature->m_animObserver->OnClipPlayed(clips->GetHeaviestClip()->m_name, m_previousPhase, m_phase);
@@ -188,7 +190,7 @@ void pcrServeBlender::FillPlayback() const {
     entry->m_contactTime = m_startTime + static_cast<float>(m_serve->m_contactFrame) * kSecondsPerFrame;
 
     const pcrSwingBlend* const clips = m_serve->m_blends[m_blend];
-    const vec3 position = FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(m_playerIndex), 0x30);
+    const vec3 position = PlayerPosition(m_playerIndex);
     entry->m_endPosition = AddVec(clips->m_totalMoverTrans, position);
     entry->m_contactPosition = AddVec(clips->GetMotion(0.0f, m_serve->GetPhase(m_serve->m_contactFrame)), position);
 }

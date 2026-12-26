@@ -6,6 +6,7 @@
 #include "match/pong_states_internal.hpp"
 
 #include "../ui/hud.hpp"
+#include "game/pong_shell.hpp"
 #include "ui/movies.hpp"
 
 

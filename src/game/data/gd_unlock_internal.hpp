@@ -11,6 +11,5 @@
 #include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
 
-extern pongShell* g_pShell;                      // @ 0x825EAB30
 
 const int kControllerCount = 4;

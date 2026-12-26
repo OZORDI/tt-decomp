@@ -20,7 +20,6 @@
 #include "game/misc/pong_save_file.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_events.hpp"
-#include "game/network/pong_net_state_machine.hpp"
 #include "game/pong_controls.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/fx_light_shaft.hpp"
@@ -31,14 +30,18 @@
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/match/match_logic_common.hpp"
+#include "game/pong_shell.hpp"
+#include "game/screen_capture.hpp"
+#include "game/screen_transition.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 
-extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
-extern float g_swingPracticeFadeTime;       // @ 0x825C9A28
 extern uint8_t g_canSkipCutScenes;          // @ 0x825C2CDB
-extern "C" uint8_t g_pauseFlag;             // @ 0x82606670
+uint8_t g_pauseFlag = 0;  // @ 0x82606670
 extern sysParam PARAM_nodof;                // @ 0x825CA360
 
-sysParam g_forceSpectator("forcespectator");    // @ 0x825D1768
+sysParam PARAM_forcespectator("forcespectator");  // @ 0x825D1768
 
 namespace {
 
@@ -46,7 +49,7 @@ namespace {
 /** The effects that only a match has. */
 void SetMatchEffects(bool enabled) {
     if (!PARAM_nodof.IsSet()) {
-        static_cast<pongPostEffects*>(g_renderContext)->m_bHasDepthOfField = enabled;
+        g_renderContext->m_bHasDepthOfField = enabled;
     }
     g_pLightShaftMgr->m_bEnabled = enabled;
     g_pLightGlowMgr->m_bEnabled = false;
@@ -207,7 +210,7 @@ void pongGameState::onEnterState(int previousState) {
         m_pContext->m_bFrozen = false;
         m_pContext->m_bOnlinePictureShown = false;
         if (m_pContext->m_pHud != nullptr) {
-            const bool isSpectator = g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
+            const bool isSpectator = g_gameLogicType == GAME_LOGIC_SPECTATOR || PARAM_forcespectator.IsSet();
             if (isSpectator || g_gameLogicType != GAME_LOGIC_NONE) {
                 m_pContext->m_pHud->m_bIsShown = true;
                 m_pContext->m_pHud->SetSpectatorMode(isSpectator ? hudHUD::SPECTATOR_WATCHING

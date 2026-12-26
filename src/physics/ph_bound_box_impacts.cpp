@@ -13,13 +13,13 @@
 #include "ph_polygon_overlap.hpp"
 #include "ph_segment_tests.hpp"
 #include "rage/debug_log.h"
+#include "physics/ph_bound.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
 extern float g_phNearlyStillDistance;    // @ 0x825C48E0
 
-extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8
-extern "C" float g_cm_frameTime;         // @ 0x825CAEC0
 
 /** The corners of each face, in order around it. @ 0x8202CF10 */
 static const uint16_t kFaceCorners[6][4] = {
@@ -710,7 +710,7 @@ static bool SameSign(float a, float b) {
  */
 bool phBoundBox::FindImpactsToBox(phImpactListLayout* impacts) {
     if (kMaxImpacts - impacts->m_count < 8) {
-        if (g_phCollisionFlags & 0x200) {
+        if (g_phCollisionFlags & kReportProblems) {
             rage_DebugLog("phBoundBox::FindImpactsToBox() exceeded MAX_NUM_IMPACTS\n");
         }
         return false;
@@ -724,7 +724,7 @@ bool phBoundBox::FindImpactsToBox(phImpactListLayout* impacts) {
         }
     }
     memset(s_edgePairs, 0, sizeof s_edgePairs);
-    s_timeLimit = g_cm_frameTime * 1.5f;
+    s_timeLimit = g_timeManager.m_frameTime * 1.5f;
 
     phVec4 toA = -(matrixB->row[3] - matrixA->row[3]);
     if (m_hasCentroidOffset) {

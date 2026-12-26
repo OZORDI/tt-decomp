@@ -9,6 +9,7 @@
 namespace rage {
 
 cmReporterFactory* g_pReporterFactory = nullptr;
+float g_cm_timeScale = 1.0f;  // @ 0x825C4958
 
 /** cmMachineRunner::cmMachineRunner @ 0x82261748 | size: 0x11C */
 cmMachineRunner::cmMachineRunner(const char* pName, const uint32_t& allSlots) : m_pName(pName), m_allSlots(allSlots) {

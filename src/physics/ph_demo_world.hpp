@@ -7,7 +7,6 @@
  */
 #pragma once
 
-#include "ph_field_access.hpp"
 #include "ph_level.hpp"
 #include "ph_update_object.hpp"
 #include "ph_world.hpp"
@@ -89,3 +88,5 @@ PH_CHECK_OFFSET32(phDemoWorld, m_reservedFrameRate, 0x74);
 PH_CHECK_OFFSET32(phDemoWorld, m_frameEndTicks, 0xA8);
 PH_CHECK_OFFSET32(phDemoWorld, m_reservedWords, 0xE4);
 static_assert(sizeof(void*) != 4 || sizeof(phDemoWorld) == 0x130, "phDemoWorld");
+
+extern phDemoWorld* g_physicsSystem;  // @ 0x82606568  the current phDemoWorld

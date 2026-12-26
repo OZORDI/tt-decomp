@@ -15,9 +15,11 @@
 #include "game/network/pong_remote_player.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/pong_controls.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/pong_shell.hpp"
+#include "rage/debug_log.h"
 #include "rage/math/rounded_product.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/network/sn_session.hpp"
@@ -26,17 +28,6 @@
 #include <cmath>
 #include <cstdio>
 
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
-extern pongShell* g_pShell;                    // @ 0x825EAB30
-
-extern int32_t g_gameLogicType;               // @ 0x825C9A2C
-}
-extern gdInputDataMgr* g_pInputDataMgr;    // @ 0x8271A31C
-
-void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0
-void PostGameMessagef(int eventId, int targets, const char* format, ...);            // @ 0x8225E480
 
 // ── game events ─────────────────────────────────────────────────────────────
 
@@ -154,7 +145,7 @@ int GetNetworkMode() {
 }
 
 gmLogic* GetGameLogic() {
-    return static_cast<gmLogic*>(g_pGameLogic);
+    return g_pGameLogic;
 }
 
 int GetMatchLogicState() {

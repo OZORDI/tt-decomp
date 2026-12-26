@@ -234,7 +234,7 @@ private:
     void SetVar(FXLHANDLE var, const FXLConstant& vector);
 };
 
-extern "C" void* g_renderContext;    // @ 0x826063D4  the pongPostEffects
+extern pongPostEffects* g_renderContext;  // @ 0x826063D4  post effects object
 inline pongPostEffects* GetPostEffects() {
-    return static_cast<pongPostEffects*>(g_renderContext);
+    return g_renderContext;
 }

@@ -11,13 +11,13 @@
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "physics/ph_math.hpp"
 #include "pong_player_internal.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 using namespace pongGuest;
 
-extern float ph_ClampAndSin(float t);            // @ 0x820CB6A0  the sine of a quarter turn
 
 uint8_t g_blendsInByBodyPart = 0;  // @ 0x82606334
 int32_t g_blendInCurve       = 0;  // @ 0x82606330  1 slow at first, 2 slow at the end, 3 both

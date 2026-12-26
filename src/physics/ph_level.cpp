@@ -13,6 +13,8 @@
 #include "ph_world.hpp"
 #include "rage/debug_log.h"
 
+rage::phLevelNew* g_pPhLevel = nullptr;  // @ 0x826065E4
+
 namespace rage {
 
 namespace {
@@ -77,7 +79,7 @@ uint32_t Add(phLevelNew* level, phInst* instance, uint32_t state) {
     const uint16_t levelIndex = phGuestPtr<const uint16_t>(level->m_pFreeIndices)[level->m_instanceCount];
     level->m_instanceCount++;
     instance->m_levelIndex = levelIndex;
-    level->Entry(levelIndex)->m_pInstance = AddressOf(instance);
+    level->Entry(levelIndex)->m_pInstance = phGuestAddress(instance);
     SetState(level, levelIndex, state);
 
     alignas(16) const phVec4 center = phLevel_GetCenter(instance);
@@ -91,7 +93,7 @@ uint32_t Add(phLevelNew* level, phInst* instance, uint32_t state) {
 // Set-up
 // =============================================================================
 
-/** phLevelBase::InitStates (xe_E328) @ 0x822DE328 | size: 0x8C */
+/** phLevelBase::InitStates @ 0x822DE328 | size: 0x8C */
 void phLevelBase::InitStates() {
     m_pStates = phHeap_Allocate(m_maxInstances);
     for (int i = 0; i < m_maxInstances; i++) {
@@ -140,7 +142,7 @@ void phLevelNew::Init() {
             node.m_halfWidth = 0.0f;
         }
     }
-    m_pNodes = AddressOf(nodes);
+    m_pNodes = phGuestAddress(nodes);
     m_pFreeNodes = phHeap_Allocate(m_maxNodes * sizeof(uint16_t));
     uint16_t* freeNodes = phGuestPtr<uint16_t>(m_pFreeNodes);
     for (int i = 0; i < m_maxNodes; i++) {
@@ -349,7 +351,7 @@ void phLevelNew::UpdateLocation(uint32_t levelIndex) {
 }
 
 /**
- * phLevelNew::UpdateRadius (pongCreatureInst_5D78_g) @ 0x822C5D78 | size: 0x338
+ * phLevelNew::UpdateRadius @ 0x822C5D78 | size: 0x338
  *
  * After the bound of an instance has changed its size, then slot 11.
  */
@@ -460,7 +462,7 @@ void phLevelNew::AddToActive(uint32_t levelIndex, phCollider* collider) {
         colliders[i] = colliders[i - 1];
     }
     indices[position] = static_cast<uint16_t>(levelIndex);
-    colliders[position] = AddressOf(collider);
+    colliders[position] = phGuestAddress(collider);
 }
 
 /** phLevelNew::RemoveFromActive @ 0x822C6EE0 | size: 0x80 — the caller changes the count */

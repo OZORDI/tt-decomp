@@ -6,7 +6,6 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_demo_world.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_update_object.hpp"
 
@@ -15,6 +14,7 @@
 #include "platform/layout.h"
 #include "rage/data/resource_map.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/fiAssetManager.hpp"
 
 #include <new>
 #include <string.h>
@@ -23,8 +23,8 @@
 struct AnimInstanceRef;
 int ReleaseAnimInstance(AnimInstanceRef* object);  // drops a reference @ 0x820C36A8, in clip_player.cpp
 
-extern int32_t g_loadedTristripCount;    // @ 0x825EB18C
-extern int32_t g_loadedVertexCount;      // @ 0x825EAB84
+int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
+int32_t g_loadedVertexCount = 0;  // @ 0x825EAB84
 
 namespace {
 
@@ -83,15 +83,15 @@ grcTextureDictionary* LoadTextureDictionary() {
 
 } // namespace
 
-/** phDemoObject::phDemoObject (xe_CDC8) @ 0x8227CDC8 | size: 0x184 */
+/** phDemoObject::phDemoObject @ 0x8227CDC8 | size: 0x184 */
 phDemoObject::phDemoObject() {
     phMat44* const frames = phGuestPtr<phMat44>(phHeap_Allocate(2 * sizeof(phMat44)));
-    m_pFrameMatrices = AddressOf(frames);
+    m_pFrameMatrices = phGuestAddress(frames);
     SetIdentity(frames[0]);
     SetIdentity(frames[1]);
 }
 
-/** phDemoObject::~phDemoObject (rage_CFA0) @ 0x8227CFA0 | size: 0x9C */
+/** phDemoObject::~phDemoObject @ 0x8227CFA0 | size: 0x9C */
 phDemoObject::~phDemoObject() {
     delete phGuestPtr<pongDrawable>(m_pDrawable);
     delete phGuestPtr<grcTextureDictionary>(m_pTextureDictionary);
@@ -100,14 +100,14 @@ phDemoObject::~phDemoObject() {
 }
 
 /**
- * phDemoObject::SetInstance (util_D150) @ 0x8227D150 | size: 0xCC
+ * phDemoObject::SetInstance @ 0x8227D150 | size: 0xCC
  *
  * Gives the object its instance and reset matrix, moves the instance there and,
  * if it is in the level, updates the level through its slot 11.
  */
 void phDemoObject::SetInstance(rage::phInst* instance, const phMat44* matrix) {
     m_resetMatrix = *matrix;
-    m_pInstance = AddressOf(instance);
+    m_pInstance = phGuestAddress(instance);
     instance->m_matrix = m_resetMatrix;
 
     const uint16_t levelIndex = instance->m_levelIndex;
@@ -117,7 +117,7 @@ void phDemoObject::SetInstance(rage::phInst* instance, const phMat44* matrix) {
 }
 
 /**
- * phDemoObject::Load (rage_D220) @ 0x8227D220 | size: 0x390
+ * phDemoObject::Load @ 0x8227D220 | size: 0x390
  *
  * Loads the drawable "entity" from an asset folder. If the folder has an
  * entityTextureList.txt, its textures are loaded first and their dictionary is
@@ -125,7 +125,7 @@ void phDemoObject::SetInstance(rage::phInst* instance, const phMat44* matrix) {
  */
 void phDemoObject::Load(const char* assetFolder) {
     void* drawable = phGuestPtr(phHeap_Allocate(sizeof(pongDrawable)));
-    m_pDrawable = drawable != nullptr ? AddressOf(new (drawable) pongDrawable) : 0;
+    m_pDrawable = drawable != nullptr ? phGuestAddress(new (drawable) pongDrawable) : 0;
     rage_DebugLog("\nloading phDemoObject: %s", assetFolder);
 
     g_loadedTristripCount = 0;
@@ -138,7 +138,7 @@ void phDemoObject::Load(const char* assetFolder) {
     if (hasTextureList) {
         fiStream_Close(static_cast<fiStream*>(listFile));
         grcTextureDictionary* const dictionary = LoadTextureDictionary();
-        m_pTextureDictionary = AddressOf(dictionary);
+        m_pTextureDictionary = phGuestAddress(dictionary);
         previousDictionary = SwapCurrentDictionary(dictionary);
     }
 
@@ -159,7 +159,7 @@ void phDemoObject::Load(const char* assetFolder) {
     rage_DebugLog("\tphDemoObject load complete");
 }
 
-/** phDemoWorld_AddObject (xe_F4C0) @ 0x8227F4C0 | size: 0xC0 — creates an object in the first free entry */
+/** phDemoWorld_AddObject @ 0x8227F4C0 | size: 0xC0 — creates an object in the first free entry */
 phDemoObject* phDemoWorld_AddObject(void* demoWorld) {
     phDemoWorld* world = static_cast<phDemoWorld*>(demoWorld);
     uint32_t* objects = phGuestPtr<uint32_t>(world->m_pObjects);
@@ -172,7 +172,7 @@ phDemoObject* phDemoWorld_AddObject(void* demoWorld) {
     }
 
     auto* const object = new phDemoObject;
-    phGuestPtr<uint32_t>(world->m_pObjects)[index] = AddressOf(object);
+    phGuestPtr<uint32_t>(world->m_pObjects)[index] = phGuestAddress(object);
     return object;
 }
 
@@ -197,7 +197,7 @@ static void RestorePlainInstance(const rage::ResourceMap& map, uint32_t& instanc
 /** phDemoObject::phDemoObject (phDemoObject_Restore) @ 0x8227DB78 | size: 0x1A8 */
 phDemoObject::phDemoObject(const rage::ResourceMap& map)
     : m_updateMode(m_updateMode), m_pInstance(m_pInstance), m_resetMatrix(m_resetMatrix), m_pDrawable(m_pDrawable),
-      m_pTextureDictionary(m_pTextureDictionary), m_pMatrixOverride(m_pMatrixOverride), m_pCloth(m_pCloth),
+      m_pTextureDictionary(m_pTextureDictionary), m_pMatrixOverride(m_pMatrixOverride), m_pSkeleton(m_pSkeleton),
       m_scale{m_scale[0], m_scale[1], m_scale[2], m_scale[3]}, m_pFrameMatrices(m_pFrameMatrices), m_isOwnedByWorld(m_isOwnedByWorld),
       m_isVisible(m_isVisible), m_ownsInstance(m_ownsInstance) {
     if (m_ownsInstance != 0) {
@@ -213,6 +213,6 @@ phDemoObject::phDemoObject(const rage::ResourceMap& map)
     if (m_pDrawable != 0) {
         new (phGuestPtr<void>(m_pDrawable)) pongDrawable(map);
     }
-    rage::Relocate(m_pCloth, map);
+    rage::Relocate(m_pSkeleton, map);
     rage::Relocate(m_pFrameMatrices, map);
 }

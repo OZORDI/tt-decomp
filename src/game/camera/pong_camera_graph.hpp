@@ -131,3 +131,6 @@ private:
 
 /** The camera of a node in the set of shots "Replay", or null. @ 0x82167950 */
 const gdCamData* GetReplayCamera(const gdCameraInst* pNode);
+
+extern uint8_t g_isFinishedShotLeft;  // @ 0x82606419  set when a transition follows a finished shot
+extern const char* g_lastCameraCondition;  // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp

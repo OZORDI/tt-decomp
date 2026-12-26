@@ -138,9 +138,8 @@ void* memmove(void* dst, const void* src, size_t count)
  *  - Falls back to 4-byte word copies otherwise
  *  - Byte tail for remainder
  *
- * NOTE: The original implementation has a subtle cache prefetch
- * management section and a loop-tail edge case around CR1 tracking
- * a trailing dcbtst. Faithfully reconstructed to match behavior.
+ * The original also prefetches the target's cache lines, which the copied
+ * bytes do not depend on.
  */
 void* memcpy(void* dst, const void* src, size_t count)
 {
@@ -159,11 +158,9 @@ void* memcpy(void* dst, const void* src, size_t count)
     }
 
     if (count >= 128 && (((uintptr_t)s & 7) == 0)) {
-        /* Large aligned copy: 128-byte unrolled loop with dcbt prefetch */
+        /* Large aligned copy: 128-byte unrolled loop */
         size_t blocks = count >> 7;
         count        &= 127;
-
-        /* Prefetch ahead */
         while (blocks--) {
             uint64_t* dq = (uint64_t*)d;
             const uint64_t* sq = (const uint64_t*)s;

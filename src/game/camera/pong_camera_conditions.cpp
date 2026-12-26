@@ -12,22 +12,22 @@
 #include <cmath>
 #include <initializer_list>
 
-extern int32_t  g_cameraState;            // @ 0x825C5EB8
-extern float    g_cameraCounterLimit;     // @ 0x825C5EBC — no code writes this; initially 99999
-extern float    g_cameraTimeLimit;        // @ 0x825C5EC0 — look-ahead limit; 99999 = none
-extern float    g_cameraTransitionTime;   // @ 0x826064BC — clock value at the last transition
-extern int32_t  g_cameraOnceTimerState;   // @ 0x826064C0 — 2 disables the once-timers
-extern int32_t  g_cameraHitCount;         // @ 0x826064C4 — paddle hits since the last transition
-extern float    g_cameraBallSpeedScale;   // @ 0x826064C8 — divisor for the ball's z travel
-extern uint8_t  g_swapNearFar;            // @ 0x826064CC — swaps the near/far sides
-extern uint8_t  g_isPreviousCameraRequested;        // @ 0x826064CD
-extern uint8_t  g_isNextCameraRequested;        // @ 0x826064CE
-extern uint32_t g_cameraShotMasks;        // @ 0x826064D0
-extern float    g_cameraBallPosPrev[4];   // @ 0x82619AD0
-extern float    g_cameraBallPos[4];       // @ 0x82619AE0
-extern uint8_t  g_poiInFrustumPPBB;       // @ 0x825EDD3E
-extern uint8_t  g_poiInFrustumPPB;        // @ 0x825EDD3F
-extern uint8_t  g_poiInFrustumPPBA;       // @ 0x825EE294
+int32_t g_cameraState = -1;  // @ 0x825C5EB8
+float g_cameraCounterLimit = 99999.0f;  // @ 0x825C5EBC
+float g_cameraTimeLimit = 99999.0f;  // @ 0x825C5EC0
+float g_cameraTransitionTime = 0.0f;  // @ 0x826064BC
+int32_t g_cameraOnceTimerState = 0;  // @ 0x826064C0
+int32_t g_cameraHitCount = 0;  // @ 0x826064C4
+float g_cameraBallSpeedScale = 0.0f;  // @ 0x826064C8
+uint8_t g_swapNearFar = 0;  // @ 0x826064CC
+uint8_t g_isPreviousCameraRequested = 0;  // @ 0x826064CD
+uint8_t g_isNextCameraRequested = 0;  // @ 0x826064CE
+uint32_t g_cameraShotMasks = 0;  // @ 0x826064D0
+float g_cameraBallPosPrev[4] = {};  // @ 0x82619AD0
+float g_cameraBallPos[4] = {};  // @ 0x82619AE0
+uint8_t g_poiInFrustumPPBB = 0;  // @ 0x825EDD3E
+uint8_t g_poiInFrustumPPB = 0;  // @ 0x825EDD3F
+uint8_t g_poiInFrustumPPBA = 0;  // @ 0x825EE294
 
 namespace {
 
@@ -118,17 +118,17 @@ bool MatchConditionsUpToLimit(EventQuery* query, gdTimeline* timeline, int event
     return true;
 }
 
-// pongCameraMgr_3500_fw @ 0x821F3500 | size: 0x9C
+// MatchUpToLimit @ 0x821F3500 | size: 0x9C
 bool MatchUpToLimit(EventQuery* query, gdTimeline* timeline, int eventType) {
     return MatchConditionsUpToLimit(query, timeline, eventType);
 }
 
-// pongCameraMgr_35A0_fw @ 0x821F35A0 | size: 0xAC
+// MatchUpToLimitA @ 0x821F35A0 | size: 0xAC
 bool MatchUpToLimitA(EventQuery* query, gdTimeline* timeline, int eventType) {
     return MatchConditionsUpToLimit(query, timeline, eventType, {kPlayerA});
 }
 
-// pongCameraMgr_3650_fw @ 0x821F3650 | size: 0xAC
+// MatchUpToLimitB @ 0x821F3650 | size: 0xAC
 bool MatchUpToLimitB(EventQuery* query, gdTimeline* timeline, int eventType) {
     return MatchConditionsUpToLimit(query, timeline, eventType, {kPlayerB});
 }
@@ -145,7 +145,7 @@ bool ScoresBeforeNextHit(const EventQuery& hit, gdTimeline* timeline, gdAttribut
            next.time < hit.time;
 }
 
-// pongCameraMgr_3ED8_2h @ 0x821F3ED8 | size: 0x124
+// FindPaddleHitThenScore @ 0x821F3ED8 | size: 0x124
 bool FindPaddleHitThenScore(EventQuery* query, gdTimeline* timeline, int playerIndex) {
     const gdAttribute player = {kAttributePlayer, playerIndex};
 
@@ -214,7 +214,7 @@ bool OnceTimerElapsed(float seconds) {
     return TimeSinceTransition() >= seconds;
 }
 
-// pg_7CD8_2h @ 0x821F7CD8 | size: 0x11C
+// HitCountReached @ 0x821F7CD8 | size: 0x11C
 //
 // True when a paddle hit in the window will bring the hit count to `hits`. A second
 // hit just after the window (within 1 ms of the first) counts one fewer.
@@ -240,14 +240,14 @@ bool NoEventBefore(const EventQuery* query, gdTimeline* timeline, int eventType,
     return !timeline->FindNextEvent(&copy, eventType, nullptr, -1) || copy.time > latest;
 }
 
-// pongCameraMgr_83B8_fw @ 0x821F83B8 | size: 0x6C
+// NoEventBeforeA @ 0x821F83B8 | size: 0x6C
 bool NoEventBeforeA(const EventQuery* query, gdTimeline* timeline, int eventType, float latest) {
     const gdAttribute player = kPlayerA;
     EventQuery           copy   = *query;
     return !timeline->FindNextEvent(&copy, eventType, &player, 1) || copy.time > latest;
 }
 
-// pongCameraMgr_8428_fw @ 0x821F8428 | size: 0x6C
+// NoEventBeforeB @ 0x821F8428 | size: 0x6C
 bool NoEventBeforeB(const EventQuery* query, gdTimeline* timeline, int eventType, float latest) {
     const gdAttribute player = kPlayerB;
     EventQuery           copy   = *query;
@@ -1367,7 +1367,7 @@ bool MatchChoiceTwentyTwo(EventQuery*, gdTimeline*, float, float) {
 // Per-frame updates
 // ─────────────────────────────────────────────────────────────────────────────
 
-// pg_7818 @ 0x821F7818 | size: 0xBC
+// UpdatePaddleHitCount @ 0x821F7818 | size: 0xBC
 void UpdatePaddleHitCount(const EventQuery* query) {
     gdTimeline* const timeline = CurrentTimeline();
     EventQuery copy = *query;
@@ -1377,7 +1377,7 @@ void UpdatePaddleHitCount(const EventQuery* query) {
     }
 }
 
-// pongCameraMgr_78D8_2h @ 0x821F78D8 | size: 0x3FC
+// UpdateShotMasks @ 0x821F78D8 | size: 0x3FC
 //
 // Looks 0.65 s ahead of the query. If a rally-ending hit is coming, the masks are
 // cleared; otherwise each shot type found in that span sets its bit.

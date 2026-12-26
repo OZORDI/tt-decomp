@@ -20,8 +20,12 @@
 #include "ui/hud_internal.hpp"
 #include "ui/movies.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/time_manager.hpp"
 
-extern void* g_pAudioManager;                   // @ 0x82606410
 
 namespace {
 

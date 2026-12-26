@@ -9,7 +9,6 @@
 #include "../rage/animation/anim_math.hpp"
 #include "ph_articulated_body.hpp"
 #include "ph_collider_math.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 
 namespace rage {
@@ -59,7 +58,7 @@ template <class Row> void SolveHold(Row* row) {
 
 // ── Contacts of two objects without joints ───────────────────────────────────
 
-/** phHoldRow::SetArm (phJoint3Dof_E680_2h) @ 0x822CE680 | size: 0x148 */
+/** phHoldRow::SetArm @ 0x822CE680 | size: 0x148 */
 void phHoldRow::SetArm(int side, const phVec4* point, const phVec4* center, const phMat44* axes) {
     alignas(16) const phVec4 arm = *point - *center;
     for (int i = 0; i < 3; i++) {
@@ -70,7 +69,7 @@ void phHoldRow::SetArm(int side, const phVec4* point, const phVec4* center, cons
     Transpose(&m_axes);
 }
 
-/** phHoldRow::SetAngular (phJoint3Dof_E7C8_2h) @ 0x822CE7C8 | size: 0x90 */
+/** phHoldRow::SetAngular @ 0x822CE7C8 | size: 0x90 */
 void phHoldRow::SetAngular(int side) {
     phMat44& arms = m_arms[side];
     for (int i = 0; i < 3; i++) {  // w stays
@@ -85,7 +84,7 @@ void phHoldRow::SetAngular(int side) {
 }
 
 /**
- * phHoldRow::GetVelocity (phSimulator_6E88_2h) @ 0x822D6E88 | size: 0x180
+ * phHoldRow::GetVelocity @ 0x822D6E88 | size: 0x180
  * Velocity of the first object relative to the second along the axes.
  */
 phVec4 phHoldRow::GetVelocity() const {
@@ -95,7 +94,7 @@ phVec4 phHoldRow::GetVelocity() const {
            phToWorld(m_axes, a->m_velocity) - phToWorld(m_axes, b->m_velocity);
 }
 
-/** phHoldRow::Apply (phSimulator_7008_2h) @ 0x822D7008 | size: 0x1D0 */
+/** phHoldRow::Apply @ 0x822D7008 | size: 0x1D0 */
 void phHoldRow::Apply(const phVec4* impulse) {
     phSolverBody* a = Body(0);
     phSolverBody* b = Body(1);
@@ -106,7 +105,7 @@ void phHoldRow::Apply(const phVec4* impulse) {
 }
 
 /**
- * phHoldRow::GetResponse (phSimulator_9398) @ 0x822D9398 | size: 0x2D4
+ * phHoldRow::GetResponse @ 0x822D9398 | size: 0x2D4
  * Change of the relative velocity for an impulse along each axis.
  */
 void phHoldRow::GetResponse(phMat44* out) const {
@@ -132,13 +131,13 @@ void phHoldRow::GetResponse(phMat44* out) const {
     }
 }
 
-/** phHoldRow::Solve (phSimulator_76B0) @ 0x822D76B0 | size: 0xD4 */
+/** phHoldRow::Solve @ 0x822D76B0 | size: 0xD4 */
 void phHoldRow::Solve() {
     SolveHold(this);
 }
 
 /**
- * phContactRow::LimitImpulse (phSimulator_71D8_2h) @ 0x822D71D8 | size: 0x118
+ * phContactRow::LimitImpulse @ 0x822D71D8 | size: 0x118
  *
  * Moves an impulse along the sliding direction onto the friction cone if it is
  * outside. There is no impulse if the objects would pull at each other.
@@ -159,14 +158,14 @@ void phContactRow::LimitImpulse(phVec4* impulse) const {
     impulse->w = 0.0f;
 }
 
-/** phContactRow::Solve (phSimulator_72F0) @ 0x822D72F0 | size: 0x12C */
+/** phContactRow::Solve @ 0x822D72F0 | size: 0x12C */
 void phContactRow::Solve(const phVec4* relaxation) {
     SolveContact(this, phScale(Correction(*this, GetVelocity()), *relaxation));
 }
 
 // ── Contacts without friction ────────────────────────────────────────────────
 
-/** phNormalRow::UpdateResponse (phSimulator_9670_2h) @ 0x822D9670 | size: 0x160 */
+/** phNormalRow::UpdateResponse @ 0x822D9670 | size: 0x160 */
 void phNormalRow::UpdateResponse() {
     float response = Body(0)->m_invMass.x + Body(1)->m_invMass.x;
     for (int side = 0; side < 2; side++) {
@@ -176,7 +175,7 @@ void phNormalRow::UpdateResponse() {
     m_invResponse = kZero - phDivide3(phSplat(1.0f), response);
 }
 
-/** phNormalRow::Apply (phSimulator_7420_2hr) @ 0x822D7420 | size: 0x158 */
+/** phNormalRow::Apply @ 0x822D7420 | size: 0x158 */
 void phNormalRow::Apply(const phVec4* impulse) {
     alignas(16) const phVec4 vector = phScale(*impulse, m_normal);
     phSolverBody* a = Body(0);
@@ -187,7 +186,7 @@ void phNormalRow::Apply(const phVec4* impulse) {
     b->m_angVelocity = b->m_angVelocity - phToWorld(b->m_invInertia, phCross3(m_arm[1], vector));
 }
 
-/** phNormalRow::Solve (phSimulator_7578) @ 0x822D7578 | size: 0x134 */
+/** phNormalRow::Solve @ 0x822D7578 | size: 0x134 */
 void phNormalRow::Solve() {
     const phSolverBody* a = Body(0);
     const phSolverBody* b = Body(1);
@@ -206,14 +205,14 @@ void phNormalRow::Solve() {
 
 // ── Contacts of a link ───────────────────────────────────────────────────────
 
-/** phLink_AddImpulseAt (phSimulator_7BA8) @ 0x822D7BA8 | size: 0x5C | `position` is relative to the collider's. */
+/** phLink_AddImpulseAt @ 0x822D7BA8 | size: 0x5C | `position` is relative to the collider's. */
 void phLink_AddImpulseAt(const phArticulatedCollider* collider, int32_t part, const phVec4* position,
                          const phVec4* impulse) {
     alignas(16) const phLinkForce force = {*impulse, phCross3(*position, *impulse)};
     collider->Body()->AddTestImpulse(part, &force);
 }
 
-/** phLink_GetVelocityAt (phSimulator_7C08) @ 0x822D7C08 | size: 0x84 | After the impulses that were added. */
+/** phLink_GetVelocityAt @ 0x822D7C08 | size: 0x84 | After the impulses that were added. */
 void phLink_GetVelocityAt(const phArticulatedCollider* collider, int32_t part, const phVec4* position, phVec4* out) {
     phArticulatedBody* body = collider->Body();
     body->PassTestImpulses(part);
@@ -254,33 +253,33 @@ void SumResponses(phHoldRow* row, const phMat44& linkResponse, const phVec4& inv
 
 } // namespace
 
-/** phLinkContactRow::GetVelocity (phSimulator_97D0) @ 0x822D97D0 | size: 0x14C */
+/** phLinkContactRow::GetVelocity @ 0x822D97D0 | size: 0x14C */
 phVec4 phLinkContactRow::GetVelocity() const {
     alignas(16) phVec4 velocity;
     phLink_GetVelocityAt(Collider(0), m_part, &m_position, &velocity);
     return phToWorld(m_axes, velocity) - OtherVelocity(*this) - OtherTurning(*this);
 }
 
-/** phLinkContactRow::Apply (phSimulator_9920) @ 0x822D9920 | size: 0x174 */
+/** phLinkContactRow::Apply @ 0x822D9920 | size: 0x174 */
 void phLinkContactRow::Apply(const phVec4* impulse) {
     ApplyToOther(this, *impulse);
     alignas(16) const phVec4 vector = phToLocal(m_axes, *impulse);
     phLink_AddImpulseAt(Collider(0), m_part, &m_position, &vector);
 }
 
-/** phLinkContactRow::SetResponse (phSimulator_9A98) @ 0x822D9A98 | size: 0x214 */
+/** phLinkContactRow::SetResponse @ 0x822D9A98 | size: 0x214 */
 void phLinkContactRow::SetResponse(const phMat44* linkResponse) {
     SumResponses(this, *linkResponse, Body(1)->m_invMass);
     m_normalResponse = m_invResponse.row[0] * (1.0f / m_invResponse.row[0].x);
     phMatrix33_InvertPositive(&m_invResponse.row[0].x, 4);
 }
 
-/** phLinkContactRow::Solve (phSimulator_7788) @ 0x822D7788 | size: 0x110 */
+/** phLinkContactRow::Solve @ 0x822D7788 | size: 0x110 */
 void phLinkContactRow::Solve() {
     SolveContact(this, Correction(*this, GetVelocity()));
 }
 
-/** phLinkPairRow::GetVelocity (phSimulator_9CB0) @ 0x822D9CB0 | size: 0x104 */
+/** phLinkPairRow::GetVelocity @ 0x822D9CB0 | size: 0x104 */
 phVec4 phLinkPairRow::GetVelocity() const {
     alignas(16) phVec4 velocity[2];
     for (int side = 0; side < 2; side++) {
@@ -289,7 +288,7 @@ phVec4 phLinkPairRow::GetVelocity() const {
     return phToWorld(m_axes, velocity[0]) - phToWorld(m_axes, velocity[1]);
 }
 
-/** phLinkPairRow::Apply (phSimulator_9DB8) @ 0x822D9DB8 | size: 0x108 */
+/** phLinkPairRow::Apply @ 0x822D9DB8 | size: 0x108 */
 void phLinkPairRow::Apply(const phVec4* impulse) {
     alignas(16) const phVec4 vector = phToLocal(m_axes, *impulse);
     phLink_AddImpulseAt(Collider(0), m_part[0], &m_position[0], &vector);
@@ -297,12 +296,12 @@ void phLinkPairRow::Apply(const phVec4* impulse) {
     phLink_AddImpulseAt(Collider(1), m_part[1], &m_position[1], &opposite);
 }
 
-/** phLinkPairRow::Solve (phSimulator_7898) @ 0x822D7898 | size: 0x110 */
+/** phLinkPairRow::Solve @ 0x822D7898 | size: 0x110 */
 void phLinkPairRow::Solve() {
     SolveContact(this, Correction(*this, GetVelocity()));
 }
 
-/** phLinkHoldRow::GetVelocity (phSimulator_A120) @ 0x822DA120 | size: 0x1AC */
+/** phLinkHoldRow::GetVelocity @ 0x822DA120 | size: 0x1AC */
 phVec4 phLinkHoldRow::GetVelocity() const {
     alignas(16) phVec4 velocity;
     if (m_isAngular) {
@@ -317,7 +316,7 @@ phVec4 phLinkHoldRow::GetVelocity() const {
     return velocity - OtherVelocity(*this) - OtherTurning(*this);
 }
 
-/** phLinkHoldRow::Apply (phSimulator_A2D0) @ 0x822DA2D0 | size: 0x1A0 */
+/** phLinkHoldRow::Apply @ 0x822DA2D0 | size: 0x1A0 */
 void phLinkHoldRow::Apply(const phVec4* impulse) {
     ApplyToOther(this, *impulse);
     if (m_isAngular) {
@@ -329,18 +328,18 @@ void phLinkHoldRow::Apply(const phVec4* impulse) {
     }
 }
 
-/** phLinkHoldRow::SetResponse (phSimulator_A470) @ 0x822DA470 | size: 0x204 */
+/** phLinkHoldRow::SetResponse @ 0x822DA470 | size: 0x204 */
 void phLinkHoldRow::SetResponse(const phMat44* linkResponse) {
     SumResponses(this, *linkResponse, m_isAngular ? kZero : Body(1)->m_invMass);
     phMatrix33_InvertPositive(&m_invResponse.row[0].x, 4);
 }
 
-/** phLinkHoldRow::Solve (phSimulator_7AC8) @ 0x822D7AC8 | size: 0xD4 */
+/** phLinkHoldRow::Solve @ 0x822D7AC8 | size: 0xD4 */
 void phLinkHoldRow::Solve() {
     SolveHold(this);
 }
 
-/** phLimitRow::Solve (phSimulator_79A8) @ 0x822D79A8 | size: 0x120 */
+/** phLimitRow::Solve @ 0x822D79A8 | size: 0x120 */
 void phLimitRow::Solve() {
     const phArticulatedCollider* collider = Collider(0);
     phArticulatedBody* body = collider->Body();
@@ -358,7 +357,7 @@ void phLimitRow::Solve() {
 
 // ── Growing arrays ───────────────────────────────────────────────────────────
 
-/** phHoldRow::Copy (phJoint3Dof_61C8_g) @ 0x822D61C8 | size: 0x13C */
+/** phHoldRow::Copy @ 0x822D61C8 | size: 0x13C */
 void phHoldRow::Copy(const phHoldRow& other) {
     m_impulse = other.m_impulse;
     m_target = other.m_target;
@@ -414,30 +413,30 @@ template <class Row> Row* AppendRow(phGuestArray<Row>* rows) {
         if (rows->m_pData != 0) {
             phHeap_Free(rows->m_pData);
         }
-        rows->m_pData = AddressOf(moved);
+        rows->m_pData = phGuestAddress(moved);
     }
     return &(*rows)[rows->m_count++];
 }
 
 } // namespace
 
-/** phLinkContactRows_Append (phJoint3Dof_5BC0_g) @ 0x822D5BC0 | size: 0x184 */
+/** phLinkContactRows_Append @ 0x822D5BC0 | size: 0x184 */
 phLinkContactRow* phLinkContactRows_Append(phGuestArray<phLinkContactRow>* rows) {
     return AppendRow(rows);
 }
 
-/** phLinkPairRows_Allocate (phJoint3Dof_5D48_h) @ 0x822D5D48 | size: 0xDC | Memory for an array that has none yet. */
+/** phLinkPairRows_Allocate @ 0x822D5D48 | size: 0xDC | Memory for an array that has none yet. */
 void phLinkPairRows_Allocate(phGuestArray<phLinkPairRow>* rows, uint32_t count) {
-    rows->m_pData = count != 0 ? AddressOf(phSweepRows_Allocate<phLinkPairRow>(count)) : 0;
+    rows->m_pData = count != 0 ? phGuestAddress(phSweepRows_Allocate<phLinkPairRow>(count)) : 0;
     rows->m_capacity = static_cast<uint16_t>(count);
 }
 
-/** phLinkPairRows_Append (phJoint3Dof_5E28_g) @ 0x822D5E28 | size: 0x1DC */
+/** phLinkPairRows_Append @ 0x822D5E28 | size: 0x1DC */
 phLinkPairRow* phLinkPairRows_Append(phGuestArray<phLinkPairRow>* rows) {
     return AppendRow(rows);
 }
 
-/** phLimitRows_Append (phJoint3Dof_6008_g) @ 0x822D6008 | size: 0x1BC */
+/** phLimitRows_Append @ 0x822D6008 | size: 0x1BC */
 phLimitRow* phLimitRows_Append(phGuestArray<phLimitRow>* rows) {
     return AppendRow(rows);
 }
@@ -445,7 +444,7 @@ phLimitRow* phLimitRows_Append(phGuestArray<phLimitRow>* rows) {
 // ── All rows ─────────────────────────────────────────────────────────────────
 
 /**
- * phContactSweeps::ClearRows (phJoint3Dof_E858_h) @ 0x822CE858 | size: 0xE4
+ * phContactSweeps::ClearRows @ 0x822CE858 | size: 0xE4
  * Empties the arrays and forgets the memory of those without room.
  */
 void phContactSweeps::ClearRows() {
@@ -458,7 +457,7 @@ void phContactSweeps::ClearRows() {
     }
 }
 
-/** phContactSweeps::ClearImpulses (phSimulator_9EC0_fw) @ 0x822D9EC0 | size: 0x260 */
+/** phContactSweeps::ClearImpulses @ 0x822D9EC0 | size: 0x260 */
 void phContactSweeps::ClearImpulses() {
     for (int i = 0; i < m_linkContacts.m_count; i++) {
         m_linkContacts[i].Collider(0)->Body()->ClearTestImpulses();
@@ -508,7 +507,7 @@ template <class Row> void SolveAll(const phGuestArray<Row>& rows) {
 } // namespace
 
 /**
- * phContactSweeps::Solve (phSimulator_A678_2h) @ 0x822DA678 | size: 0x16C
+ * phContactSweeps::Solve @ 0x822DA678 | size: 0x16C
  * The first argument is the number of sweeps in one caller, but it is not read.
  */
 void phContactSweeps::Solve(int /*unused*/, float relaxation) {

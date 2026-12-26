@@ -9,16 +9,17 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "game/camera/inline_cinematics.hpp"
+#include "game/data/gd_options_data.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" float g_cm_frameTime;     // @ 0x825CAEC0
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
-extern void* g_pInlineCinematics;    // @ 0x82606424
 
 /** Moves a value towards a target by rate * timeStep @ 0x820C99B0. */
 bool Float_Approach(float* value, float target, float rate, float timeStep);
 
-static sysParam g_optionNoDynMix("nodynmix");  // @ 0x825CB08C
+static sysParam PARAM_nodynmix("nodynmix");    // @ 0x825CB08C
 
 bool g_audIsEmoteActive = false;
 bool g_audIsSlowMotion = false;
@@ -35,7 +36,7 @@ float s_focus = 0.0f;      // @ 0x82606488  0 to 1
 constexpr float kFadeStep = 0.001f;  // @ 0x8202D168
 
 bool IsMixFixed() {
-    return g_optionNoDynMix.IsSet();
+    return PARAM_nodynmix.IsSet();
 }
 
 float GetFadedVolume(float volume, const pongVolumeFade& fade) {
@@ -71,7 +72,7 @@ void pongVolumeFade::Return() {
 bool pongVolumeFade::Update() {
     m_isRequested = false;
     if (std::fabs(m_value - m_target) > kFadeStep) {
-        Float_Approach(&m_value, m_target, m_rate, g_cm_frameTime);
+        Float_Approach(&m_value, m_target, m_rate, g_timeManager.m_frameTime);
         return true;
     }
     return false;
@@ -147,7 +148,7 @@ float pongControlGroup::GetEffectVolume() const {
 void pongControlGroup::RequestSlowMotionFades() {
     // Unsigned: without a scene the type is -1, and nothing is requested either.
     const auto scene = static_cast<uint32_t>(
-        static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->m_camera.m_request.m_type);
+        g_pInlineCinematics->m_camera.m_request.m_type);
     if (scene >= 2 || !g_audIsSlowMotion) {
         return;
     }

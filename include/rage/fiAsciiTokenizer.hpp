@@ -66,3 +66,8 @@ private:
 class fiTokenizer : public fiAsciiTokenizer {};
 
 } // namespace rage
+
+/** Reads one token and returns whether it is `name`. One that does not match goes back, one that does only if not `consume`. */
+bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);          // @ 0x822E5908
+bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);     // @ 0x822E59C8  ignores case
+void fiAsciiTokenizer_SkipBlock(void* tokenizer);                                           // @ 0x822E5CC8  up to the "}"

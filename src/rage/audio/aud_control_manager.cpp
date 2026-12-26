@@ -7,8 +7,11 @@
 #include "aud_bank.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
+#include "rage/audio/aud_control_mgr.hpp"
 
 #include <cstring>
+
+rage::audControlMgr* g_pAudioManager = nullptr;  // @ 0x82606410
 
 namespace rage {
 

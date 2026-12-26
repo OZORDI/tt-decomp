@@ -11,26 +11,26 @@
 #include "ph_collider.hpp"
 #include "ph_contact_solver.hpp"
 #include "ph_world.hpp"
+#include "rage/data/resource_map.hpp"
+#include "physics/ph_bound.hpp"
+#include "physics/ph_math.hpp"
 
-extern "C" float g_hitVectorFlip[4];  // @ 0x82606750  zero
-extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1  references are only counted when this is set
-void FixupResourcePointer(uint32_t* pointer);  // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
 
 namespace rage {
 
 namespace {
 
 phCollider* ColliderOf(const phInst* instance) {
-    return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(instance->m_levelIndex);
+    return g_phSimulatorPtr->GetCollider(instance->m_levelIndex);
 }
 
 const phVec4& Zero() {
-    return *reinterpret_cast<const phVec4*>(g_hitVectorFlip);
+    return g_zeroVector;
 }
 
 } // namespace
 
-/** phInst::phInst (ke_8F70) @ 0x822C8F70 | size: 0x60 — the matrix is left as it is */
+/** phInst::phInst @ 0x822C8F70 | size: 0x60 — the matrix is left as it is */
 phInst::phInst() {
     FixupResourcePointer(&m_pArchetype);
     m_pArchetype = 0;
@@ -58,7 +58,7 @@ void phInst::SetArchetype(phArchetype* archetype) {
     if (m_pArchetype != 0) {
         Archetype()->Release(true);
     }
-    m_pArchetype = AddressOf(archetype);
+    m_pArchetype = phGuestAddress(archetype);
 }
 
 /** phInst::GetVelocity @ 0x822C90F8 | size: 0x10 | slots 4 and 5 */
@@ -111,7 +111,7 @@ void phInst::GetInvMassMatrix(phMat44* out, const phVec4* /*point*/, const phVec
     }
 }
 
-/** phInst::GetMotion (pongCreatureInst_9238) @ 0x822C9238 | size: 0xA0 — of the center of gravity; only for active instances */
+/** phInst::GetMotion @ 0x822C9238 | size: 0xA0 — of the center of gravity; only for active instances */
 void phInst::GetMotion(phVec4* outCenter, phVec4* outVelocity, phVec4* outAngVelocity) const {
     const phCollider* collider = ColliderOf(this);
     phGuestPtr<const phInst>(collider->m_pInstance)->Bound()->GetWorldCG(&m_matrix, outCenter);
@@ -120,7 +120,7 @@ void phInst::GetMotion(phVec4* outCenter, phVec4* outVelocity, phVec4* outAngVel
 }
 
 /**
- * phInst::SetMotion (pongCreatureInst_9330) @ 0x822C9330 | size: 0xEC
+ * phInst::SetMotion @ 0x822C9330 | size: 0xEC
  *
  * Makes the instance, which must be active, turn with `angVelocity` while its
  * point at `center` moves with `velocity`.

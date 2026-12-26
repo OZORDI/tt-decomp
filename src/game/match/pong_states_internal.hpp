@@ -12,7 +12,4 @@
 #include "../screen_transition.hpp"
 #include "game/pong_shell.hpp"
 
-extern pongShell* g_pShell;                  // @ 0x825EAB30
-
-extern void SendContextMessage(int message, int targets, int argumentCount, int arguments); // @ 0x8225E6E0
 

@@ -154,4 +154,4 @@ private:
     bool m_isSilent = false;                // +0x127F0  no messages, and most problems are ignored
 };
 
-extern pongSaveFile* g_pSaveFile;               // @ 0x8271A350
+extern pongSaveFile* g_pSaveFile;  // @ 0x8271A350  a pongSaveFile

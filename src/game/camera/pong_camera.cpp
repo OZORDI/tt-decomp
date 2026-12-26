@@ -11,6 +11,8 @@
 #include <cstdint>
 
 #include "game/ball/pong_ball.hpp"
+#include "game/camera/camera_viewport.hpp"
+#include "game/camera/pong_camera_conditions.hpp"
 #include "game/char_view/char_view_camera.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_clip_data.hpp"
@@ -30,39 +32,29 @@
 #include "rage/sys_param.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "platform/host_display.hpp"
 
-void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80  sends its matrices to the device
-void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 // These globals have names from other files. What they hold is given here.
-extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
-extern void* g_pCamShotMgr;                  // @ 0x8271A318  camShotMgr*
+pongCameraMgr* g_pCameraMgr = nullptr;  // @ 0x8260641C
+camShotMgr* g_pCamShotMgr = nullptr;  // @ 0x8271A318
 extern void* gdShotMultiSet_Cast(void* shotSet);    // @ 0x82101700  null for a set of another type
-extern void* g_pActiveCamera;                // @ 0x8271A32C  ActiveCamera*
-extern pongShell* g_pShell;                  // @ 0x825EAB30
-extern void* g_pHudOverlay;                  // @ 0x825EBAA0  cameraViewport* that is being drawn
-extern void* g_pShotDataMgr;                 // @ 0x8271A314  gdShotDataMgr*
-extern void* g_pLogicalClipDataMgr;          // @ 0x8271A380  gdLogicalClipDataMgr*
-extern void* g_renderContext;                // @ 0x826063D4
-extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
+ActiveCamera* g_pActiveCamera = nullptr;  // @ 0x8271A32C
 extern sysParam PARAM_nodof;  // @ 0x825CA360
-sysParam g_optionCamPrintDebug("camprintdebug");  // @ 0x825CA98C
-extern uint8_t  g_isPreviousCameraRequested;           // @ 0x826064CD
-extern uint8_t  g_isNextCameraRequested;           // @ 0x826064CE
-extern uint8_t  g_isFinishedShotLeft;                // @ 0x82606419  set when a transition follows a finished shot
-extern const char* g_lastCameraCondition;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
+sysParam PARAM_camprintdebug("camprintdebug");    // @ 0x825CA98C
 
 static pongCameraMgr* GetCameraManager() {
-    return static_cast<pongCameraMgr*>(g_pCameraMgr);
+    return g_pCameraMgr;
 }
 
 static const gdShotDataMgr* GetShotData() {
-    return static_cast<const gdShotDataMgr*>(g_pShotDataMgr);
+    return g_pShotDataMgr;
 }
 
 static ActiveCamera* GetActiveCamera() {
-    return static_cast<ActiveCamera*>(g_pActiveCamera);
+    return g_pActiveCamera;
 }
 
 // ── Tuning values ───────────────────────────────────────────────────────────
@@ -122,7 +114,7 @@ void pongCameraMgr::Initialize() {
 
     m_pViewport = new cameraViewport;
     m_pFrameViewports = new cameraViewport[kFrameCount];
-    if (const cameraViewport* const pScreen = static_cast<const cameraViewport*>(g_pHudOverlay)) {
+    if (const cameraViewport* const pScreen = g_pHudOverlay) {
         constexpr float kNearClip = 0.01f;           // @ 0x825C8078
         const float farClip = pScreen->m_farClip;
         const float aspectRatio = pScreen->GetAspectRatio();
@@ -142,7 +134,7 @@ void pongCameraMgr::Initialize() {
 
     pongCineCamMgr* const pCinematics = new pongCineCamMgr;
     m_pCinematics = pCinematics;
-    const gdLogicalClipDataMgr* const pClips = static_cast<const gdLogicalClipDataMgr*>(g_pLogicalClipDataMgr);
+    const gdLogicalClipDataMgr* const pClips = g_pLogicalClipDataMgr;
     if (pClips->FindDef("ReplayTestRoot") == nullptr) {
         rage_DebugLog("replay system failed to load a description.  please check 'assets/tune/camera/clips.xml' "
                       "for errors");
@@ -183,7 +175,7 @@ void pongCameraMgr::Initialize() {
  * The view and the cinematics are not deleted.
  */
 void pongCameraMgr::Terminate() {
-    delete static_cast<camShotMgr*>(g_pCamShotMgr);
+    delete g_pCamShotMgr;
     g_pCamShotMgr = nullptr;
     delete m_pCameras[0];
     delete m_pCameras[1];
@@ -204,12 +196,12 @@ void pongCameraMgr::Reset() {
     }
 
     GetActiveCamera()->m_pMatrix = &m_pView->m_pCamera->m_matrix;
-    static_cast<camShotMgr*>(g_pCamShotMgr)->fsmMachine::Reset();
+    g_pCamShotMgr->fsmMachine::Reset();
 }
 
 /** pongCameraMgr::Update @ 0x82166118 | size: 0x168 */
 void pongCameraMgr::Update() {
-    camShotMgr* const pShots = static_cast<camShotMgr*>(g_pCamShotMgr);
+    camShotMgr* const pShots = g_pCamShotMgr;
     ActiveCamera* const pActive = GetActiveCamera();
 
     m_pCameras[m_currentCamera]->ApplyToViewport();
@@ -271,11 +263,6 @@ void pongCameraMgr::SetCamera(Camera camera) {
     rage_DebugLog("camera change: %s", kCameraNames[m_currentCamera]);
 }
 
-/** Entry point for the callers that do not have the class. */
-extern "C" void pongCameraMgr_CaptureFrameViewport(void* pManager) {
-    static_cast<pongCameraMgr*>(pManager)->CaptureFrameViewport();
-}
-
 /** The point that the depth of field follows. */
 static const float* GetFocusPoint(int32_t target) {
     const gdGameData* const pSlots = g_pGameData;
@@ -303,7 +290,7 @@ void pongCameraMgr::ApplyShot(const camShot* pShot) {
     m_pMatchCamera->SetShot(pShot);
     GetActiveCamera()->m_isCameraPosZ = m_pMatchCamera->m_isCameraPosZ;
 
-    pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
+    pongPostEffects* const pEffects = g_renderContext;
     const bool isAllowed = !PARAM_nodof.IsSet();
     const gdCamData* const pCamera = pShot->m_pDefinition->m_pCam;
     if (!(pCamera->m_dofFalloffRange >= 0.0f)) {
@@ -344,7 +331,7 @@ void ActiveCamera::SelectShot(int32_t position) const {
     // One flag for each frame in flight: the picture does not follow on the last.
     g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
 
-    camShotMgr* const pShotMgr = static_cast<camShotMgr*>(g_pCamShotMgr);
+    camShotMgr* const pShotMgr = g_pCamShotMgr;
     pShotMgr->m_shotSetIndex = setIndex;
     pShotMgr->SetShot(pSet);
 }
@@ -366,7 +353,7 @@ void ActiveCamera::SwitchShotSet() const {
 
     g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
 
-    camShotMgr* const pShotMgr = static_cast<camShotMgr*>(g_pCamShotMgr);
+    camShotMgr* const pShotMgr = g_pCamShotMgr;
     pShotMgr->m_shotSetIndex = setIndex;
     pShotMgr->SetShot(GetShotData()->m_shotSets[setIndex]);
 }
@@ -462,7 +449,7 @@ void camViewCS::Update() {
 
 /** camViewCS::ApplyToViewport @ 0x8216CD88 | size: 0xB4 */
 void camViewCS::ApplyToViewport() {
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetCameraMatrix(&m_pCamera->m_matrix);
+    g_pHudOverlay->SetCameraMatrix(&m_pCamera->m_matrix);
 
     const float aspectRatio = g_pShell->GetDisplayAspectRatio();
     m_pViewport->SetPerspective(hostDisplay_GetFieldOfView(m_pCamera->m_fieldOfView), aspectRatio,
@@ -586,7 +573,7 @@ bool camShotMgr::onIsStateChangeOK(int state) {
 void camShotMgr::OnTransition() {
     const camShot* const pShot = static_cast<const camShot*>(m_pStates[m_shotIndex + 1]);
     GetCameraManager()->ApplyShot(pShot);
-    if (g_optionCamPrintDebug.IsSet()) {
+    if (PARAM_camprintdebug.IsSet()) {
         rage_DebugLog("shot change: %s", pShot->m_pDefinition->m_pName);
     }
 }

@@ -7,12 +7,11 @@
 #include "ph_mesh_cuts.hpp"
 #include "ph_segment_tests.hpp"
 #include "ph_sphere_sweep.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cfloat>
 #include <cmath>
 
-extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
-extern "C" float g_cm_frameRate;  // @ 0x825CAEC4
 
 /**
  * @ 0x8228D840 | size: 0x138
@@ -71,18 +70,18 @@ static bool IsFaceNormalInFold(const phMeshCut& cut, const phMat44& otherMatrix)
     }
     const int side = cut.m_edge & 3;
     const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(cut.m_pBound);
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
-    const phPolygonLayout& polygon = polygons[polygonIndex];
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
+    const phPolygon& polygon = polygons[polygonIndex];
     const int neighbor = polygon.m_neighbor[side];
     if (neighbor == 0xFFFF) {
         return true;
     }
     const phVec4* corners = phMesh_Corners(bound);
-    const phVec4 normal = phPolygonLayout_Normal(polygon);
+    const phVec4 normal = polygon.GetNormal();
     const phVec4 neighborNormal = phMesh_NormalAt(polygons, neighbor);
     const phVec4 fold = phCross3(normal, neighborNormal);
     const phVec4 edge =
-        corners[polygon.m_vertex[(side + 1) % phPolygonLayout_VertexCount(polygon)]] - corners[polygon.m_vertex[side]];
+        corners[polygon.m_vertex[(side + 1) % polygon.GetVertexCount()]] - corners[polygon.m_vertex[side]];
     if (!(phDot3(fold, edge) > 0.0f)) {
         return false;
     }
@@ -128,8 +127,8 @@ static bool IsVertexUnderFace(const phMeshCut& cut, const phMat44& otherMatrix, 
     segment.end = phUnrotate(otherMatrix, start - otherMatrix.row[3]);
     phSegmentHit hit;
     phSegmentHit_Reset(&hit);
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(other->m_pPolygons);
-    return phPolygonLayout_TestSegment(&polygons[cut.m_part], phMesh_Corners(other), &segment, &hit, 2.0f);
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(other->m_pPolygons);
+    return polygons[cut.m_part].TestSegment(phMesh_Corners(other), &segment, &hit, 2.0f);
 }
 
 /** The best cut of a vertex so far. */
@@ -155,12 +154,12 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
     const int otherSide = isA != 0 ? 1 : 0;
     const phMat44& otherMatrix = *phGuestPtr<const phMat44>(list->m_pMatrix[otherSide]);
     const phBoundPolyhedron* other = phGuestPtr<const phBoundPolyhedron>(list->m_pBound[otherSide]);
-    const float timeLimit = g_cm_frameTime * 1.5f;
+    const float timeLimit = g_timeManager.m_frameTime * 1.5f;
 
     phVec4 travelA, travelB;
     phMat44_TravelOfPoint(phGuestPtr<const phMat44>(list->m_pMatrix[0]), &list->m_lastMatrix[0], &cuts->m_end, &travelA);
     phMat44_TravelOfPoint(phGuestPtr<const phMat44>(list->m_pMatrix[1]), &list->m_lastMatrix[1], &cuts->m_end, &travelB);
-    phVec4 velocity = travelB * g_cm_frameRate - travelA * g_cm_frameRate;  // of the other mesh
+    phVec4 velocity = travelB * g_timeManager.m_frameRate - travelA * g_timeManager.m_frameRate;  // of the other mesh
     if (isA == 0) {
         velocity = g_phZeroVector - velocity;
     }
@@ -189,7 +188,7 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
         const bool isPath = (cut->m_flags & PH_CUT_VERTEX_PATH) != 0;
         float time;
         if (isPath) {
-            time = (1.0f - cut->m_t) * g_cm_frameTime * 0.9f;
+            time = (1.0f - cut->m_t) * g_timeManager.m_frameTime * 0.9f;
             cut->m_flags |= PH_CUT_APPROACHES;
         } else {
             const float speed = phDot3(velocity, cut->m_normal);

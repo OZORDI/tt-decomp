@@ -19,8 +19,8 @@ int  rage_main_stub(void* argc, void* argv);          /* @ 0x82186970 */
 int  atexit(void (*fn)(void));
 void rage_DebugLog(const char* format, ...);          /* @ 0x8240E6D0 */
 
-extern uint32_t* g_sda_base;                          /* r13 */
-extern uint32_t  g_allocatorInitFlag;                 /* @ 0x8271B1D8, bit 0: heap made */
+uint32_t* g_sda_base = NULL;
+uint32_t g_allocatorInitFlag = 0;  // @ 0x8271B1D8  bit 0: heap made
 
 /* @ 0x8271B114 */
 static sysMemSimpleAllocator s_mainHeap;

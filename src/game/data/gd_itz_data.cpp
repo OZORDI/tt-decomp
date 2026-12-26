@@ -8,6 +8,8 @@
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
+gdITZDataMgr* g_pITZDataMgr = nullptr;  // @ 0x8271A39C
+
 namespace {
 
 float Clamp(float value, float lowest, float highest) {

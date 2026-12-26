@@ -15,7 +15,7 @@
 #include "platform/sound_effects.hpp"
 #include "rage/audio/xact2_sound.hpp"
 #include "rage/audio/xact2_types.hpp"
-#include "rage/audio/xaudio_api.hpp"
+#include "xdk/xaudio/xaudio_api.hpp"
 
 namespace {
 
@@ -29,7 +29,7 @@ int32_t RefuseEffect() {
 
 }  // namespace
 
-// ── Effects that belong to the library; number 1 is in rage/audio/xaudio_effects.cpp, the reverb in reverb.cpp ────────────
+// ── Effects that belong to the library; number 1 is in xdk/xaudio/xaudio_effects.cpp ─────────────────────────────────────
 
 int32_t xaudEffect0_GetSize(const audEffectFormat* /*format*/, uint32_t* /*size*/) { return RefuseEffect(); }
 int32_t xaudEffect0_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**) { return RefuseEffect(); }

@@ -7,6 +7,8 @@
 
 #include "xam/input.h"
 
+alignas(16) rage::ioPad g_ioPads[rage::IO_PAD_COUNT] = {};  // @ 0x82619AF0
+
 /** Nothing in the game sets one. */
 rage::ioUpdateCallback g_ioUpdateCallbacks[rage::IO_UPDATE_CALLBACK_COUNT] = {};     // @ 0x825F2E18
 
@@ -20,11 +22,6 @@ uint32_t XInputGetState(uint32_t userIndex, XINPUT_STATE* state) {
 /** XInputSetState @ 0x82567090 | size: 0x18 */
 uint32_t XInputSetState(uint32_t userIndex, const XINPUT_VIBRATION* vibration) {
     return XamInputSetState(userIndex, 0, vibration, 0, 0, 0);
-}
-
-/** @ 0x8221EFB8 under its name in the C code. */
-void SinglesNetworkClient_TickAll(void) {
-    rage::ioPad::UpdateAll();
 }
 
 }  // extern "C"

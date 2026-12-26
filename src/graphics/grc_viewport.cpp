@@ -12,7 +12,6 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_matrix.hpp"
 
-extern void* g_pHudOverlay;              // @ 0x825EBAA0  the current cameraViewport
 
 /** Matrix that maps -1..1 to the pixels of a window. y points up before and down after it. */
 static void SetScreenMatrix(cameraMatrix44& matrix, int x, int y, int width, int height, float minZ) {
@@ -230,7 +229,7 @@ void grcViewport_SetShaderConstants(void* pViewport) {
 
 /** Makes the current viewport known to the device. @ 0x82152E30 | size: 0x50 */
 void grcViewport_Apply() {
-    cameraViewport* const pViewport = static_cast<cameraViewport*>(g_pHudOverlay);
+    cameraViewport* const pViewport = g_pHudOverlay;
     pViewport->UpdateScreenMatrix();
     grcViewport_SetShaderConstants(pViewport);
     grcDevice_SetViewport(pViewport->m_window);

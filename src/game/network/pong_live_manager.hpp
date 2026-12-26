@@ -432,4 +432,4 @@ static_assert(offsetof(pongLiveManager, m_pRequester) == 0x1F5E8, "pongLiveManag
 static_assert(sizeof(pongLiveManager::Session) == 0x94, "Session layout");
 #endif
 
-extern pongLiveManager* g_pLiveManager;         // @ 0x8271A7B0
+extern pongLiveManager* g_pLiveManager;  // @ 0x8271A7B0

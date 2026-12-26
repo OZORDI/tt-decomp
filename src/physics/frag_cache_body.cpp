@@ -6,6 +6,9 @@
 
 #include "frag_cache_internal.hpp"
 
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
 #include "ph_articulated_body.hpp"
 #include "ph_articulated_collider.hpp"
 #include "ph_collider_math.hpp"
@@ -16,18 +19,15 @@
 #include "ph_segment_tests.hpp"
 #include "ph_world.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/rage_allocator.h"
 #include "rage/math/rounded_product.hpp"
 #include "rage/sys_param.hpp"
 
 #include <float.h>
 
-extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 
-void  Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
-void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);              // @ 0x820C3BC8
 struct crBoneData;
 void  AnimBone_GetJointRotation(const crBoneData* bone, float* matrix);             // @ 0x8214E718
-float ph_Atan2fSafe(float y, float x);                                            // @ 0x820D0550
 
 sysParam PARAM_nofragarticulation("nofragarticulation");  // @ 0x825CA2A0
 
@@ -219,8 +219,8 @@ void BodyBuilder::AddChild(int index) {
         joint->m_stiffness = Group(child->m_groupIndex)->m_jointStiffness;
 
         const int newLink = body->m_linkCount;
-        body->m_pLinks[newLink] = AddressOf(link);
-        body->m_pJoints[newLink - 1] = AddressOf(joint);
+        body->m_pLinks[newLink] = phGuestAddress(link);
+        body->m_pJoints[newLink - 1] = phGuestAddress(joint);
         body->m_parentLink[newLink - 1] = parentLink;
         m_linkOfBone[bone] = newLink;
         body->m_linkCount++;
@@ -272,14 +272,14 @@ void BodyBuilder::CreateRoot(const fragTypeChild* child, int index) {
     if (body != nullptr) {
         body->m_linkCount = 0;
     }
-    state.m_pBody = AddressOf(body);
-    body->m_pLinks[0] = AddressOf(root);
+    state.m_pBody = phGuestAddress(body);
+    body->m_pLinks[0] = phGuestAddress(root);
     body->m_linkCount = 1;
     body->m_gravityFactor = m_entry->Inst()->Archetype()->GetGravityFactor();
 
     void* memory = rage_Alloc(sizeof(phArticulatedCollider));
     phArticulatedCollider* collider = memory != nullptr ? new (memory) phArticulatedCollider : nullptr;
-    state.m_pCollider = AddressOf(collider);
+    state.m_pCollider = phGuestAddress(collider);
     collider->m_pBody = state.m_pBody;
     collider->m_pInstance = m_entry->m_pInst;
     if (collider->m_pInstance != 0) {
@@ -599,16 +599,16 @@ void fragCacheEntry::ConstrainRoot() {
     }
     if (m_state.m_pCollider != 0 || m_state.m_pRope != 0) {
         const phVec4* position = &Inst()->m_matrix.row[3];
-        phContactGroups* contacts = static_cast<phSimulator*>(g_phSimulatorPtr)->Contacts();
+        phContactGroups* contacts = g_phSimulatorPtr->Contacts();
         m_state.m_pConstraints[0] =
-            AddressOf(contacts->AddPointConstraint(position, position, phGuestPtr(m_pInst), 0, 0.0f));
+            phGuestAddress(contacts->AddPointConstraint(position, position, phGuestPtr(m_pInst), 0, 0.0f));
         return;
     }
 
     void* memory = rage_Alloc(sizeof(phConstrainedCollider));
     phConstrainedCollider* collider =
         memory != nullptr ? new (memory) phConstrainedCollider : nullptr;
-    m_state.m_pCollider = AddressOf(collider);
+    m_state.m_pCollider = phGuestAddress(collider);
 
     // It turns about its origin, not about its center of gravity.
     phBound* bound = phGuestPtr<phBound>(m_archetype.m_pBound);

@@ -15,16 +15,14 @@
 #include "rage/fiStreamBuf.h"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
+#include "physics/ph_spatial_math.hpp"
 
 #include <cstring>
 #include <new>
 #include <utility>
 
 struct phMat44;
-extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @ 0x820C3BC8, 3x3 only
 
-extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);       // @ 0x822E5908
-extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8
 
 using rage::fiAsciiTokenizer;
 using rage::fiBaseTokenizer;

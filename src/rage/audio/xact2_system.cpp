@@ -8,10 +8,11 @@
 
 #include "aud_text_file.hpp"
 #include "rage/debug_log.h"
+#include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
 #include "xact2_effect_buses.hpp"
 #include "xact2_sound.hpp"
-#include "xaudio_api.hpp"
+#include "xdk/xaudio/xaudio_api.hpp"
 
 namespace rage {
 

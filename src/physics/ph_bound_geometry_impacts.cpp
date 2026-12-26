@@ -38,10 +38,10 @@ bool phBoundPolyhedron::FindImpactsToSphere(phImpactListLayout* impacts) {
     bool found = false;
     for (int i = 0; i < selection.count; i++) {
         const int index = selection.Index(i);
-        const phPolygonLayout& polygon = selection.polygons[index];
+        const phPolygon& polygon = selection.polygons[index];
         phVec4 corners[4];
         const int cornerCount = selection.CopyCorners(polygon, corners);
-        const phVec4 polygonNormal = phPolygonLayout_Normal(polygon);
+        const phVec4 polygonNormal = polygon.GetNormal();
         phVec4 onSphere, onPolygon, normal;
         float depth;
         int element;
@@ -65,7 +65,7 @@ bool phBoundPolyhedron::FindImpactsToSphere(phImpactListLayout* impacts) {
                 continue;
             }
             const phSegment path = {center - localTravel, center};
-            if (!phPolygonLayout_TestSegment(&polygon, phGuestPtr<const phVec4>(m_pVertices), &path, &hit,
+            if (!polygon.TestSegment(phGuestPtr<const phVec4>(m_pVertices), &path, &hit,
                                              2.0f)) {
                 continue;
             }

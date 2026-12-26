@@ -243,4 +243,4 @@ extern int32_t g_netShadowVariant;       // @ 0x825C90A4
 extern int32_t g_blurShadowVariant;      // @ 0x825C90A8
 extern int32_t g_noBlurShadowVariant;    // @ 0x825C90AC
 
-extern "C" void* g_pShadowMap;    // @ 0x825EB2FC  the pongShadowMap
+extern pongShadowMap* g_pShadowMap;  // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440

@@ -98,8 +98,8 @@ static_assert(sizeof(void*) != 4 || sizeof(lvlLevelMgr) == 100, "lvlLevelMgr");
 
 enum : uint32_t { TYPE_LVL_LEVEL_MGR = 0x825C5844 };
 
-extern lvlLevelMgr* g_pLevelMgr;        // @ 0x82606564
+extern lvlLevelMgr* g_pLevelMgr;  // @ 0x82606564
 
-extern sysParam g_noLevelDrawOption;    // @ 0x825CB930
-extern sysParam g_noTableDrawOption;    // @ 0x825CB944
-extern sysParam g_clothNetOption;       // @ 0x825CB958
+extern sysParam PARAM_noleveldraw;      // @ 0x825CB930
+extern sysParam PARAM_notabledraw;      // @ 0x825CB944
+extern sysParam PARAM_clothnet;         // @ 0x825CB958

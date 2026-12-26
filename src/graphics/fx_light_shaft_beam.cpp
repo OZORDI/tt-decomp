@@ -14,6 +14,7 @@
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
+#include "physics/ph_math.hpp"
 #include "physics/ph_segment_tests.hpp"
 #include "platform/layout.h"
 #include "rage/animation/anim_math.hpp"
@@ -26,14 +27,12 @@
 #include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/camera/camera_viewport.hpp"
+#include "rage/time_manager.hpp"
 
 using rage::Matrix34;
 using rage::cmVec4;
 
-extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
-extern float g_gameTime;                                            // @ 0x825CAECC  seconds
-extern void ph_BuildRotationMatrixX(void* outMatrix, float angle);  // @ 0x820C3F10
-extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);  // @ 0x820C3F98
 
 TT_ASSERT_OFFSET(fxLightShaft, m_pTune, 0x338);
 TT_ASSERT_SIZE(fxLightShaft, 0x350);
@@ -60,7 +59,7 @@ constexpr float kNoiseTurnSpeeds[kNoiseLayerCount] = {};                        
 constexpr float kNoiseSpeed = 0.05f;
 
 const cameraViewport& GetViewport() {
-    return *static_cast<const cameraViewport*>(g_pHudOverlay);
+    return *g_pHudOverlay;
 }
 
 /** From -1 to 1. */
@@ -264,7 +263,7 @@ void fxLightShaft::SetClipPlanes() {
     setSide(4, pNear[3], pFar[2], pNear[2]);
     setSide(5, pFar[0], pFar[1], pFar[2]);
 
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_FlushIfNeeded();
     for (int i = 0; i < kSideCount; ++i) {
         m_sides[i].w *= -1.0f;
@@ -311,7 +310,7 @@ void fxLightShaft::UpdateCorners() {
 
 /** fxLightShaft::DrawEdges @ 0x8237B220 | size: 0x218 */
 void fxLightShaft::DrawEdges() const {
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     g_grcImmediateColor = 0xFFFFFFFF;
     for (const cmVec4* const pCorners : {m_pNearCorners, m_pFarCorners}) {
         grcBegin(grcdmLineStrip, kCornerCount + 1);
@@ -330,7 +329,7 @@ void fxLightShaft::DrawEdges() const {
 
 /** fxLightShaft::UpdateBounds @ 0x8237B438 | size: 0x3A8 */
 void fxLightShaft::UpdateBounds() {
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(m_world, m_world);
+    g_pHudOverlay->SetWorldMatrix(m_world, m_world);
     const cameraMatrix44 view = Inverse(ToMatrix44(m_camera));
 
     float low[3] = {100000.0f, 100000.0f, 100000.0f};
@@ -371,7 +370,7 @@ void fxLightShaft::SetMatrices(const Matrix34& plane) {
     grcMultiply(toCookie, m_projection.m_projection);
     grcMultiply(toCookie, toTexture);
 
-    const fxLightShaftMgr& manager = *static_cast<const fxLightShaftMgr*>(g_pLightShaftMgr);
+    const fxLightShaftMgr& manager = *g_pLightShaftMgr;
     const auto setMatrix = [&manager](FXLHANDLE var, const cameraMatrix44& matrix) {
         if (var != 0) {
             manager.m_pShader->m_effect.SetMatrix(var, reinterpret_cast<const FXLConstant*>(&matrix));
@@ -386,9 +385,9 @@ void fxLightShaft::SetMatrices(const Matrix34& plane) {
         for (int row = 0; row < 3; ++row) {
             noise.m_aRows[row] = noise.m_aRows[row] * kNoiseSizes[i];
         }
-        const float angle = std::fmod(static_cast<double>(kNoiseTurnSpeeds[i] * g_gameTime * kNoiseSpeed),
+        const float angle = std::fmod(static_cast<double>(kNoiseTurnSpeeds[i] * g_timeManager.m_time * kNoiseSpeed),
                                       static_cast<double>(kPi));
-        const float offset = std::fmod(static_cast<double>(kNoiseMoveSpeeds[i] * g_gameTime * kNoiseSpeed), 1.0);
+        const float offset = std::fmod(static_cast<double>(kNoiseMoveSpeeds[i] * g_timeManager.m_time * kNoiseSpeed), 1.0);
         Matrix34 rotation;
         ph_BuildRotationMatrixY(&rotation, angle);
         RotateAxes(noise, rotation);
@@ -450,9 +449,9 @@ void fxLightShaft::Draw() {
     }
     const cmVec4 size = m_boundsMax - m_boundsMin;
     Matrix34 plane = {{axisX * size.x, axisY * size.y, axisZ * size.z, m_center}};
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
-    const fxLightShaftMgr& manager = *static_cast<const fxLightShaftMgr*>(g_pLightShaftMgr);
+    const fxLightShaftMgr& manager = *g_pLightShaftMgr;
     g_pGrmOverrideShader = manager.m_pShader;
     const float distanceX = viewport.m_camera.m_aRows[3].x - m_center.x;
     const float distanceZ = viewport.m_camera.m_aRows[3].z - m_center.z;

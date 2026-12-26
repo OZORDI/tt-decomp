@@ -13,21 +13,18 @@
 #include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rage_string.h"
+#include "rage/animation/anim_frame.hpp"
+#include "physics/ph_math.hpp"
+#include "rage/rage_allocator.h"
+#include "physics/ph_bound.hpp"
 
 #include <initializer_list>
 #include <string.h>
 
-void  AnimSkeleton_CalcBoneMatrices(void* skeleton);                              // @ 0x8214C8F8
-void  AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);  // @ 0x8214C320
-void  AnimSkeleton_Init(AnimSkeleton* skeleton, crSkeletonData* data, const float* rootTransform);  // @ 0x8214C6D0
-void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused2,       // @ 0x8214B8D8
-                                unsigned int unused3);
+struct AnimSkeleton;
+struct crSkeletonData;
 void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIndex, float* matrix);  // @ 0x821183B0  one bone matrix
 
-void  phMatrix34TransposeMultiply(float* matrix, const float* parent);           // @ 0x821181C8
-
-extern const float g_phVectorOne[4];                    // @ 0x825CB7C0  { 1, 1, 1, 0 }
-extern "C" void* rage_Alloc(uint32_t size);                 // @ 0x820DEC88
 
 namespace rage {
 
@@ -257,7 +254,7 @@ void LoadWithoutGroups(fragType* type, void* tokenizer, const char* name) {
         child = fragTypeChild_Constructor(child, nullptr, nullptr, 100.0f, 1000.0f, 0.8f, -1.0f, -1.0f,
                                           fragTypeGroupLayout::kNone, false, 0);
     }
-    child->m_pDrawable = AddressOf(drawable);
+    child->m_pDrawable = phGuestAddress(drawable);
     const float mass = fragTypeChild_GetBoundMass(child, drawable);
     child->m_damagedMass = mass != 0.0f ? mass : 1.0f;
     child->m_pristineMass = child->m_damagedMass;
@@ -269,7 +266,7 @@ void LoadWithoutGroups(fragType* type, void* tokenizer, const char* name) {
     type->m_groupCount = 1;
 
     fragTypeGroupLayout* group = static_cast<fragTypeGroupLayout*>(rage_Alloc(sizeof(fragTypeGroupLayout)));
-    phGuestPtr<uint32_t>(type->m_pGroups)[0] = AddressOf(group);
+    phGuestPtr<uint32_t>(type->m_pGroups)[0] = phGuestAddress(group);
     group->m_firstChild = 0;
     group->m_childCount = static_cast<uint8_t>(drawable->m_extraBoundCount + 1);
     group->m_groupCount = 0;
@@ -297,7 +294,7 @@ void LoadWithoutGroups(fragType* type, void* tokenizer, const char* name) {
                                              child->m_latchBreak, child->m_pristineMass, child->m_damagedMass, 0,
                                              false, child->m_boneIndex);
         }
-        children[i + 1] = AddressOf(copy);
+        children[i + 1] = phGuestAddress(copy);
     }
 
     if (const char* slash = strrchr(name, '/')) {
@@ -307,16 +304,16 @@ void LoadWithoutGroups(fragType* type, void* tokenizer, const char* name) {
         group->m_name[0] = '\0';
     }
 
-    child->m_pContinuousEvents = AddressOf(evtSet_Create());
+    child->m_pContinuousEvents = phGuestAddress(evtSet_Create());
     evtSet* collisionEvents = evtSet_Create();
-    child->m_pCollisionEvents = AddressOf(collisionEvents);
+    child->m_pCollisionEvents = phGuestAddress(collisionEvents);
     evtPlayer_SetEventSet(&child->m_collisionPlayer, collisionEvents);
     evtSet* breakEvents = evtSet_Create();
-    child->m_pBreakEvents = AddressOf(breakEvents);
+    child->m_pBreakEvents = phGuestAddress(breakEvents);
     evtPlayer_SetEventSet(&child->m_breakPlayer, breakEvents);
 
     type->m_childCount = static_cast<uint8_t>(drawable->m_extraBoundCount + 1);
-    children[0] = AddressOf(child);
+    children[0] = phGuestAddress(child);
 }
 
 /** Moves the lists of groups and children to the heap and puts the groups in their final order. */
@@ -368,7 +365,7 @@ void LoadCommonModel(fragType* type, void* tokenizer) {
 /** A composite bound with room for the children, and an archetype. */
 void CreateBoundAndArchetype(fragType* type) {
     phBoundComposite* composite = new phBoundComposite;
-    type->m_pBound = AddressOf(composite);
+    type->m_pBound = phGuestAddress(composite);
 
     type->m_pChildMatrices = phHeap_Allocate(phHeap_ArraySize(type->m_childCount, sizeof(phMat44)));
     for (int i = 0; i < type->m_childCount; i++) {
@@ -376,7 +373,7 @@ void CreateBoundAndArchetype(fragType* type) {
     }
     composite->Allocate(type->m_childCount, phGuestPtr<phMat44>(type->m_pChildMatrices));
 
-    type->m_pArchetype = AddressOf(new phArchetypeDamp);
+    type->m_pArchetype = phGuestAddress(new phArchetypeDamp);
     if (g_phBoundRefCounting != 0) {
         phGuestPtr<phArchetype>(type->m_pArchetype)->m_refCount++;
     }
@@ -422,7 +419,7 @@ void CreateSkeletons(fragType* type, crSkeletonData* data, phMat44* boneMatrices
     }
 
     AnimSkeleton* rest = CreateSkeleton(data);
-    type->m_pSkeletons[1] = AddressOf(rest);
+    type->m_pSkeletons[1] = phGuestAddress(rest);
     if (UsesJointFrames()) {
         ClearRotations(rest, data);
         AnimSkeleton_CalcBoneMatrices(rest);
@@ -438,7 +435,7 @@ void CreateSkeletons(fragType* type, crSkeletonData* data, phMat44* boneMatrices
     }
 
     AnimSkeleton* armsDown = CreateSkeleton(data);
-    type->m_pSkeletons[0] = AddressOf(armsDown);
+    type->m_pSkeletons[0] = phGuestAddress(armsDown);
     ClearRotations(armsDown, data);
     TurnBone(armsDown, data, "arm_l", -kQuarterPi);
     TurnBone(armsDown, data, "arm_r", kQuarterPi);
@@ -521,7 +518,7 @@ float AddChildBound(fragType* type, int index, bool* hasNestedBounds) {
         if (bound != 0) {
             withDamagedBound = phGuestPtr<const fragTypeChild>(type->m_pWholeChild);
         } else {
-            bound = AddressOf(DrawableOf(child)->m_pBound);
+            bound = phGuestAddress(DrawableOf(child)->m_pBound);
             if (bound != 0) {
                 if (!*hasNestedBounds && phGuestPtr<const phBound>(bound)->m_type == kComposite) {
                     *hasNestedBounds = true;
@@ -535,7 +532,7 @@ float AddChildBound(fragType* type, int index, bool* hasNestedBounds) {
     }
     uint32_t damagedBound = 0;
     if (withDamagedBound != nullptr && withDamagedBound->m_pDamagedDrawable != 0) {
-        damagedBound = AddressOf(phGuestPtr<const fragDrawable>(withDamagedBound->m_pDamagedDrawable)->m_pBound);
+        damagedBound = phGuestAddress(phGuestPtr<const fragDrawable>(withDamagedBound->m_pDamagedDrawable)->m_pBound);
     }
 
     const phVec4& unitInertia = *reinterpret_cast<const phVec4*>(g_phVectorOne);
@@ -630,7 +627,7 @@ uint32_t CreateSimpleArchetype(const fragDrawable* drawable) {
         archetype->m_refCount++;
     }
     archetype->SetBound(drawable->m_pBound);
-    return AddressOf(archetype);
+    return phGuestAddress(archetype);
 }
 
 /** For an object with a child, but no groups. */
@@ -673,9 +670,9 @@ bool fragType_Load(fragType* type, void* tokenizer, const char* name, bool isMai
     type->m_childCount = 0;
     type->m_placedChildCount = 0;
     type->m_pChildMatrices = 0;
-    type->m_pGroups = AddressOf(groups);
-    type->m_pChildren = AddressOf(children);
-    type->m_pCommonDrawable = AddressOf(fragDrawable::Create());
+    type->m_pGroups = phGuestAddress(groups);
+    type->m_pChildren = phGuestAddress(children);
+    type->m_pCommonDrawable = phGuestAddress(fragDrawable::Create());
 
     {
         rmcTypeFileParser parser;
@@ -696,7 +693,7 @@ bool fragType_Load(fragType* type, void* tokenizer, const char* name, bool isMai
 
     type->m_pGroupNames = phHeap_Allocate(type->m_groupCount * static_cast<uint32_t>(sizeof(uint32_t)));
     for (int i = 0; i < type->m_groupCount; i++) {
-        phGuestPtr<uint32_t>(type->m_pGroupNames)[i] = AddressOf(GetGroup(type, i)->m_name);
+        phGuestPtr<uint32_t>(type->m_pGroupNames)[i] = phGuestAddress(GetGroup(type, i)->m_name);
     }
     return true;
 }

@@ -4,21 +4,21 @@
  */
 
 #include "rage/fiAssetManager.hpp"
+#include "rage/rage_string.h"
 
 #include <cstdio>
 #include <cstring>
 
 #include "rage/sys_param.hpp"
+#include "rage/debug_log.h"
 
-extern "C" {
-int _stricmp(const char* first, const char* second);        // @ 0x82433A40
-extern "C" void rage_DebugLog(const char* format, ...);                // empty in this build @ 0x8240E6D0
-}
+fiAssetManager g_assetManager = {.m_rootCount = 1};  // @ 0x825D0080
+
 
 namespace {
 
-sysParam s_pathParam("path");                               // @ 0x825D0688
-sysParam s_checkNameLength("everybodytothelimit");          // @ 0x825D069C
+sysParam PARAM_path("path");                                // @ 0x825D0688
+sysParam PARAM_everybodytothelimit("everybodytothelimit");  // @ 0x825D069C
 
 bool IsSlash(char character) {
     return character == '/' || character == '\\';
@@ -117,7 +117,7 @@ void AppendName(fiAssetManager* /*manager*/, char* out, int outSize, const char*
     char* const slash = strrchr(out, '/');
     if (slash != nullptr && static_cast<int>(strlen(slash + 1)) > kMaxFileName) {
         rage_DebugLog("Filename '%s' is too long!", slash + 1);
-        if (s_checkNameLength.IsSet()) {
+        if (PARAM_everybodytothelimit.IsSet()) {
             strcpy(slash, "FilenameTooLong");
         }
     }
@@ -128,8 +128,8 @@ void AppendName(fiAssetManager* /*manager*/, char* out, int outSize, const char*
 /** fiAssetManager_SetRoots @ 0x822E26E8 | size: 0x148 */
 void fiAssetManager_SetRoots(fiAssetManager* manager, const char* paths) {
     manager->m_rootCount = 0;
-    if (s_pathParam.IsSet()) {
-        paths = s_pathParam.GetValue();
+    if (PARAM_path.IsSet()) {
+        paths = PARAM_path.GetValue();
     }
     char text[0x100];
     CopyBounded(text, paths, sizeof(text));

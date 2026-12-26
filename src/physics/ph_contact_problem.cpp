@@ -85,7 +85,7 @@ phVec4 ImpactVelocity(const phContact& contact, const phMat44& axes, const phVec
 
 // ── Response of one contact to an impulse at another ─────────────────────────
 
-/** phResponse_ToContactAxes (phJoint3Dof_ECA0_w) @ 0x822CECA0 | size: 0xF4 */
+/** phResponse_ToContactAxes @ 0x822CECA0 | size: 0xF4 */
 void phResponse_ToContactAxes(const phMat44* response, const phMat44* axesA, const phMat44* axesB, phMat44* out) {
     phMatrix33_Multiply(&out->row[0].x, &axesA->row[0].x, &response->row[0].x);
     for (int i = 0; i < 3; i++) {
@@ -110,7 +110,7 @@ void GetPointResponse(void* instance, phCollider* collider, phMat44* out, const 
 } // namespace
 
 /**
- * phContact_GetResponse (phJoint3Dof_EE18_w) @ 0x822CEE18 | size: 0x1E8
+ * phContact_GetResponse @ 0x822CEE18 | size: 0x1E8
  *
  * Velocity of a point of the instance along `axesA`, for impulses along the
  * axes `axesB` of the contact. `side` is the one that `point` belongs to; the
@@ -118,7 +118,7 @@ void GetPointResponse(void* instance, phCollider* collider, phMat44* out, const 
  */
 void phContact_GetResponse(const phContact* contact, void* instance, phCollider* collider, int side, int32_t part,
                            const phVec4* point, const phMat44* axesA, const phMat44* axesB, phMat44* out) {
-    const uint32_t address = AddressOf(instance);
+    const uint32_t address = phGuestAddress(instance);
     alignas(16) phMat44 response;
     if (contact->m_type != phContact::TYPE_ANGULAR) {
         alignas(16) const phVec4 position = phContact_PositionOn(*contact, address);
@@ -140,13 +140,13 @@ void phContact_GetResponse(const phContact* contact, void* instance, phCollider*
 }
 
 /**
- * phContact_GetAngResponse (phJoint3Dof_F000_2h) @ 0x822CF000 | size: 0x248
+ * phContact_GetAngResponse @ 0x822CF000 | size: 0x248
  * The same for the angular velocity of the instance.
  */
 void phContact_GetAngResponse(const phContact* contact, void* instance, phCollider* collider, int side,
                               int32_t /*part*/, const phVec4* /*point*/, const phMat44* /*axesA*/,
                               const phMat44* axesB, phMat44* out) {
-    const uint32_t address = AddressOf(instance);
+    const uint32_t address = phGuestAddress(instance);
     if (contact->m_type != phContact::TYPE_ANGULAR) {
         alignas(16) const phVec4 position = phContact_PositionOn(*contact, address);
         if (collider != nullptr) {
@@ -170,7 +170,7 @@ void phContact_GetAngResponse(const phContact* contact, void* instance, phCollid
 }
 
 /**
- * phContact_GetLinkResponse (phJoint3Dof_F250_w) @ 0x822CF250 | size: 0x44C
+ * phContact_GetLinkResponse @ 0x822CF250 | size: 0x44C
  *
  * As phContact_GetResponse, for an articulated body; its test impulse is at
  * `point` already. Both sides of the contact may be on the body. The numbers of
@@ -180,7 +180,7 @@ void phContact_GetAngResponse(const phContact* contact, void* instance, phCollid
 void phContact_GetLinkResponse(const phContact* contact, void* instance, phCollider* collider, int side, int32_t part,
                                const phVec4* point, const phMat44* axesA, const phMat44* axesB, phMat44* out,
                                int32_t number, int32_t otherNumber) {
-    const uint32_t address = AddressOf(instance);
+    const uint32_t address = phGuestAddress(instance);
     alignas(16) phMat44 response;
     for (int i = 0; i < 3; i++) {
         response.row[i] = kZero;
@@ -236,13 +236,13 @@ void phContact_GetLinkResponse(const phContact* contact, void* instance, phColli
 
 // ── Dense system ─────────────────────────────────────────────────────────────
 
-/** phCollider_IsNewArticulated (phJoint3Dof_ED98_2hr) @ 0x822CED98 | size: 0x80 | Whether `list` lacks the collider. */
+/** phCollider_IsNewArticulated @ 0x822CED98 | size: 0x80 | Whether `list` lacks the collider. */
 bool phCollider_IsNewArticulated(phCollider* collider, int32_t count, const uint32_t* list) {
     if (collider == nullptr || !phCollider_IsArticulated(collider)) {
         return false;
     }
     for (int32_t i = 0; i < count; i++) {
-        if (list[i] == AddressOf(collider)) {
+        if (list[i] == phGuestAddress(collider)) {
             return false;
         }
     }
@@ -273,7 +273,7 @@ void AddLinkColumns(phContactProblem* problem, phContact* first, const phContact
 
     int32_t otherNumber = 0;
     for (const phContact* other = first; other != nullptr; other = other->Next(), otherNumber++) {
-        if (Touches(*other, AddressOf(instance))) {
+        if (Touches(*other, phGuestAddress(instance))) {
             alignas(16) phMat44 block;
             phContact_GetLinkResponse(other, instance, collider, side, part, point, axes, problem->Axes(otherNumber),
                                       &block, number, otherNumber);
@@ -387,7 +387,7 @@ void SetRightSide(phContactProblem* problem, const phContact& contact, int32_t n
 } // namespace
 
 /**
- * phContactGroups_BuildRows (phJoint3Dof_1A58) @ 0x822D1A58 | size: 0x123C
+ * phContactGroups_BuildRows @ 0x822D1A58 | size: 0x123C
  *
  * `isNew` is false when the group is solved again after an object broke; then
  * the memory is kept if it is large enough, and so is what is in it.
@@ -403,7 +403,7 @@ void phContactGroups_BuildRows(phContactGroups* contacts, phContact* first, int3
         for (int side = 0; side < SIDE_COUNT; side++) {
             if (phCollider_IsNewArticulated(phContact_GetCollider(*contact, side), problem->m_colliderCount,
                                             problem->m_pColliders)) {
-                problem->m_pColliders[problem->m_colliderCount] = AddressOf(phContact_GetCollider(*contact, side));
+                problem->m_pColliders[problem->m_colliderCount] = phGuestAddress(phContact_GetCollider(*contact, side));
                 problem->m_colliderCount++;
             }
         }
@@ -492,7 +492,7 @@ void phContactGroups_BuildRows(phContactGroups* contacts, phContact* first, int3
 // ── Sweeps ───────────────────────────────────────────────────────────────────
 
 /**
- * phContactGroups_CountArticulated (atSingleton_2C98_2h) @ 0x822D2C98 | size: 0x2E0
+ * phContactGroups_CountArticulated @ 0x822D2C98 | size: 0x2E0
  *
  * Lists the articulated colliders of a group. Counts the contacts with one and
  * those with two of them, and writes the number for each contact to `counts`.
@@ -508,11 +508,11 @@ void phContactGroups_CountArticulated(phContactGroups* /*unused*/, const phConta
             }
             articulated++;
             int32_t i = 0;
-            while (i < *colliderCount && colliders[i] != AddressOf(both[side])) {
+            while (i < *colliderCount && colliders[i] != phGuestAddress(both[side])) {
                 i++;
             }
             if (i == *colliderCount) {
-                colliders[i] = AddressOf(phContact_GetCollider(*contact, side));
+                colliders[i] = phGuestAddress(phContact_GetCollider(*contact, side));
                 (*colliderCount)++;
             }
         }
@@ -526,7 +526,7 @@ void phContactGroups_CountArticulated(phContactGroups* /*unused*/, const phConta
 }
 
 /**
- * phContactProblem_FindBody (phJoint3Dof_2F78_2h) @ 0x822D2F78 | size: 0x170
+ * phContactProblem_FindBody @ 0x822D2F78 | size: 0x170
  *
  * Index of the copy of an object, which is made at the first request. An
  * object without a collider is body 0, which does not move.
@@ -587,7 +587,7 @@ void AddLinkPair(phContactProblem* problem, const phContact& contact, phMat44* a
     row->m_axes = *axes;
     Transpose(&row->m_axes);
     for (int side = 0; side < SIDE_COUNT; side++) {
-        row->m_pObject[side] = AddressOf(colliders[side]);
+        row->m_pObject[side] = phGuestAddress(colliders[side]);
         row->m_part[side] = parts[side];
         row->m_position[side] = points[side] - colliders[side]->m_matrix.row[3];
     }
@@ -662,9 +662,9 @@ void AddLinkContact(phContactProblem* problem, const phContact& contact, phMat44
     if (contact.m_type != phContact::TYPE_ANGULAR && contact.m_type != phContact::TYPE_HOLD) {
         phLinkContactRow* row = phLinkContactRows_Append(&problem->Sweeps()->m_linkContacts);
         row->SetArm(1, &otherPoint, &center, axes);
-        row->m_pObject[0] = AddressOf(link);
+        row->m_pObject[0] = phGuestAddress(link);
         row->m_part = part;
-        row->m_pObject[1] = AddressOf(&problem->Sweeps()->m_bodies[body]);
+        row->m_pObject[1] = phGuestAddress(&problem->Sweeps()->m_bodies[body]);
         row->m_position = point - link->m_matrix.row[3];
         link->GetPointResponseMatrix(part, &point, &response);
         Transpose(&response);
@@ -685,9 +685,9 @@ void AddLinkContact(phContactProblem* problem, const phContact& contact, phMat44
         row->m_isAngular = 0;
         link->GetPointResponseMatrix(part, &point, &response);
     }
-    row->m_pObject[0] = AddressOf(link);
+    row->m_pObject[0] = phGuestAddress(link);
     row->m_part = part;
-    row->m_pObject[1] = AddressOf(&problem->Sweeps()->m_bodies[body]);
+    row->m_pObject[1] = phGuestAddress(&problem->Sweeps()->m_bodies[body]);
     row->m_position = point - link->m_matrix.row[3];
     Transpose(&response);
     phResponse_ToContactAxes(&response, axes, axes, &alongAxes);
@@ -715,8 +715,8 @@ void AddBodyContact(phContactProblem* problem, const phContact& contact, phMat44
         phHoldRow* row = TakeRow(&sweeps->m_holds);
         row->SetAngular(0);
         row->SetAngular(1);
-        row->m_pObject[0] = AddressOf(&sweeps->m_bodies[bodies[0]]);
-        row->m_pObject[1] = AddressOf(&sweeps->m_bodies[bodies[1]]);
+        row->m_pObject[0] = phGuestAddress(&sweeps->m_bodies[bodies[0]]);
+        row->m_pObject[1] = phGuestAddress(&sweeps->m_bodies[bodies[1]]);
         row->GetResponse(&row->m_invResponse);
         phMatrix33_InvertPositive(&row->m_invResponse.row[0].x, 4);
         phCollider* first = phContact_GetCollider(contact, 0);
@@ -733,8 +733,8 @@ void AddBodyContact(phContactProblem* problem, const phContact& contact, phMat44
     phHoldRow* row = isHold ? TakeRow(&sweeps->m_holds) : TakeRow(&sweeps->m_contacts);
     row->SetArm(0, &contact.m_position[0], &centers[0], axes);
     row->SetArm(1, &contact.m_position[1], &centers[1], axes);
-    row->m_pObject[0] = AddressOf(&sweeps->m_bodies[bodies[0]]);
-    row->m_pObject[1] = AddressOf(&sweeps->m_bodies[bodies[1]]);
+    row->m_pObject[0] = phGuestAddress(&sweeps->m_bodies[bodies[0]]);
+    row->m_pObject[1] = phGuestAddress(&sweeps->m_bodies[bodies[1]]);
     row->GetResponse(&row->m_invResponse);
     if (isHold) {
         phMatrix33_InvertPositive(&row->m_invResponse.row[0].x, 4);
@@ -760,7 +760,7 @@ void AddBodyContact(phContactProblem* problem, const phContact& contact, phMat44
 } // namespace
 
 /**
- * phContactGroups_BuildSweeps (phJoint3Dof_30E8) @ 0x822D30E8 | size: 0x1594
+ * phContactGroups_BuildSweeps @ 0x822D30E8 | size: 0x1594
  *
  * phContactGroups_BuildRows for the other solver. It ignores
  * phContact::m_relativeVelocity.
@@ -824,7 +824,7 @@ void phContactGroups_BuildSweeps(phContactGroups* contacts, phContact* first, in
             row->m_response = {response, response, response, 0.0f};  // the original leaves w undefined, here as below
             row->m_invResponse = kZero - phDivide3({1.0f, 1.0f, 1.0f, 0.0f}, response);
             row->m_dof = limit;
-            row->m_pObject[0] = AddressOf(collider);
+            row->m_pObject[0] = phGuestAddress(collider);
         }
     }
 }
@@ -846,7 +846,7 @@ void StoreImpulse(float* solution, const phVec4& impulse, float sign) {
 } // namespace
 
 /**
- * phContactProblem_StoreSweeps (phSimulator_F6A0_2h) @ 0x822CF6A0 | size: 0x548
+ * phContactProblem_StoreSweeps @ 0x822CF6A0 | size: 0x548
  *
  * For pushes a contact has one row in the solution and it is 0 if an
  * articulated body takes part; a hold has three in both cases. Where the second

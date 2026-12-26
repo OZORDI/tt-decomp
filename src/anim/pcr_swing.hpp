@@ -464,3 +464,8 @@ gdBallPredictSample* gdBallPredictData_FindNearestDepth(gdBallPredictData* ball,
 void  TableBox_Update(const vec3* position);                                // @ 0x820E8CD8
 int   Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint);  // @ 0x8223C3B8
 vec3* TransformPointInPlace(vec3* point, const vec3* matrix);               // @ 0x820D7DE0
+
+extern vec3 g_kCourtBoxInnerMax;  // @ 0x82607230
+extern vec3 g_kCourtBoxInnerMin;  // @ 0x82607240
+extern vec3 g_kCourtBoxOuterMax;  // @ 0x82607220
+extern vec3 g_kCourtBoxOuterMin;  // @ 0x82607210

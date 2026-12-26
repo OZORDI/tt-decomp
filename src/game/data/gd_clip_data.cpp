@@ -10,11 +10,10 @@
 #include "gd_shot_data.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // debug text, compiled out
 
-extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
-extern void* g_pLogicalClipDataMgr;     // @ 0x8271A380  gdLogicalClipDataMgr
+gdLogicalClipDataMgr* g_pLogicalClipDataMgr = nullptr;  // @ 0x8271A380
 
 namespace {
 
@@ -324,7 +323,7 @@ void gdLogicalClipDataMgr::Load() {
         }
     }
 
-    const gdShotDataMgr* const pShots = static_cast<const gdShotDataMgr*>(g_pShotDataMgr);
+    const gdShotDataMgr* const pShots = g_pShotDataMgr;
     for (int i = 0; i < m_defs.m_count; ++i) {
         gdCameraDef* const pDef = m_defs[i];
         for (int j = 0; j < pDef->m_insts.m_count; ++j) {
@@ -336,7 +335,7 @@ void gdLogicalClipDataMgr::Load() {
                     rage_DebugLog("gdCameraInst - could not bind to ShotDef %s\n", pInst->m_pDefinitionName);
                 }
             } else {
-                pInst->m_pDef = static_cast<gdLogicalClipDataMgr*>(g_pLogicalClipDataMgr)->FindDef(pInst->m_pDefinitionName);
+                pInst->m_pDef = g_pLogicalClipDataMgr->FindDef(pInst->m_pDefinitionName);
                 if (pInst->m_pDef == nullptr) {
                     rage_DebugLog("gdCameraInst - could not bind to CameraDef %s\n", pInst->m_pDefinitionName);
                 }

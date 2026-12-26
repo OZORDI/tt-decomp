@@ -180,3 +180,5 @@ struct pongFrontendState : public pongStateBase {
 
     pongFrontendContext* m_pContext = nullptr;      // +0x08
 };
+
+extern pongStatsContext* g_pStatsContext;  // @ 0x8260662C

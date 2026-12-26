@@ -11,10 +11,9 @@
 #include "game/random_order.hpp"
 #include "rage/debug_log.h"
 
-extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
 extern int32_t g_cutSceneShotSetIndex;  // @ 0x825C46C4  which shot set is "CutScene"; -1 until it is found
 
 /** The shots cut scenes choose from. */
 inline gdShotSet* GetCutSceneShotSet() {
-    return static_cast<const gdShotDataMgr*>(g_pShotDataMgr)->m_shotSets[g_cutSceneShotSetIndex];
+    return g_pShotDataMgr->m_shotSets[g_cutSceneShotSetIndex];
 }

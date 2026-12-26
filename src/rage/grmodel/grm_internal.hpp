@@ -15,10 +15,6 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-/** Lower case, and '/' instead of '\\'. */
-void phNormalizePath(char* out, const char* path, int size);                                // @ 0x820F0908
-bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);          // @ 0x822E5908
-bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);     // @ 0x822E59C8
 
 /** Prepares a tokenizer for a file. The name is only for messages. */
 inline void grmStartTokenizer(rage::fiBaseTokenizer& tokenizer, const char* pName, fiStream* pStream) {

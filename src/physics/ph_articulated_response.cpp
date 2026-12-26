@@ -181,7 +181,7 @@ void phArticulatedBody::UpdateAngResponse(int link) {
 }
 
 /**
- * phArticulatedBody::GetResponseMatrix (phJoint_7A30_fw) @ 0x82257A30 | size: 0x19C
+ * phArticulatedBody::GetResponseMatrix @ 0x82257A30 | size: 0x19C
  *
  * Velocity change of the point at `offset` of one link for a unit impulse along
  * each axis, from the m_axisResponse that UpdateResponse stored. Row 3 of `out`

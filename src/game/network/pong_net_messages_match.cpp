@@ -20,10 +20,6 @@
 #include "game/match/event_targets.hpp"
 #include "game/pong_shell.hpp"
 
-extern "C" {
-
-extern pongShell* g_pShell;                    // @ 0x825EAB30
-}
 
 namespace {
 

@@ -11,11 +11,14 @@
 
 #include "game/ball/pong_paddle.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/data/gd_level_data.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/color.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "graphics/grc_draw.hpp"
@@ -25,11 +28,7 @@
 
 using namespace pongGuest;
 
-extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
-extern void*    g_pDrawBucketManager;         // @ 0x826064F4
-extern uint32_t g_phFrameIndex;               // @ 0x826065DC  the frame that is being filled
-extern "C" void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8  selects a texture
-extern grcTexture* g_pNoneTexture;            // @ 0x825EBA20
+extern sysParam PARAM_noplayerdraw;    // @ 0x825C9F28
 
 extern sysParam PARAM_nopaddledraw;
 sysParam PARAM_nopaddledraw("nopaddledraw");    // @ 0x825CAF40
@@ -48,10 +47,10 @@ void pongPlayer::Draw(bool isFrontEnd) {
         rage_DebugLog("pongPlayer::Draw() - player is not active");
         return;
     }
-    static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[m_inputSlotIdx][g_phFrameIndex] =
+    g_pShadowMap->m_bCastsShadow[m_inputSlotIdx][g_phFrameIndex] =
         m_creature->m_isVisible != 0;
     m_lightGroup = 0;
-    if (g_optionNoPlayerDraw.IsSet()) {
+    if (PARAM_noplayerdraw.IsSet()) {
         return;
     }
 
@@ -61,7 +60,7 @@ void pongPlayer::Draw(bool isFrontEnd) {
         uint8_t lod = 0;
         bool isVisible = true;
         if (!isFrontEnd) {
-            const camBaseCS* const camera = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera;
+            const camBaseCS* const camera = g_pCameraMgr->m_pView->m_pCamera;
             const auto* const matrix =
                 MatchSlots()->m_pPlayerMatrices[m_inputSlotIdx];
             isVisible = GetDrawable(creature)->IsVisible(*matrix, *camera->m_pViewport, lod, &distance) != 0;
@@ -69,7 +68,7 @@ void pongPlayer::Draw(bool isFrontEnd) {
         if (isVisible) {
             m_sortKey = distance;
             m_lod     = lod;
-            static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+            g_pDrawBucketManager->AddEntry(
                     static_cast<pongRenderable*>(this), GetDrawable(m_creature)->GetBucketMask(lod));
         } else {
             SaveDrawData();
@@ -156,7 +155,7 @@ void pongPlayer::Render(int bucket) {
     }
     const grcLightGroup& lights = pongPlayer_GetLights(this);
     grcState_SetLightingGroup(lights);
-    static_cast<pongGraphicsManager*>(g_phShadowState)->m_pShadowMap->SetShaderVars(m_inputSlotIdx + 1);
+    g_phShadowState->m_pShadowMap->SetShaderVars(m_inputSlotIdx + 1);
     if (g_pLevelDataManager->GetLevel(pongGetCurrentLevelIndex())->m_drawsLights) {
         pongPlayer_DrawLights(this, lights);
     }

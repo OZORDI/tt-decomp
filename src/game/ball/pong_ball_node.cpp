@@ -22,7 +22,6 @@
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_effect.hpp"
 #include "physics/ph_bound_layout.hpp"
-#include "physics/ph_field_access.hpp"
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
@@ -30,34 +29,31 @@
 #include "game/pong_draw_bucket.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/gm_logic.hpp"
-#include "rage/data/xml_field_types.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
+#include "rage/animation/anim_math.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/normalize.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/rage_allocator.h"
+#include "game/ball/pong_ball.hpp"
+#include "physics/ph_segment_tests.hpp"
+#include "rage/data/xml_field_types.hpp"
+#include "rage/time_manager.hpp"
 
 #include <algorithm>
 #include <cmath>
 
 using namespace pongGuest;
 
-extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570
-extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its folder stack is at +0x600
-extern void*    g_pDrawBucketManager;          // @ 0x826064F4
-extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
-
+gmBallNode* g_activeBallNodePtr = nullptr;  // @ 0x82606570
 
 uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second sound of the ball along X
 
-struct fiAssetManager;
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
 extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 struct pongDrawBucketManager;
-extern void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);            // @ 0x820D2038
-extern void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
-extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);           // @ 0x820C3BC8
-extern void Matrix_Orthonormalize(float* matrix);  // @ 0x820C9220
 
 namespace {
 
@@ -86,8 +82,8 @@ void SetSoundPosition(rage::audControl3d& control, const vec3& position) {
 }
 
 void AddToDrawBucket(pongRenderable* renderable) {
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
-            renderable, static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_effectsBucketMask);
+    g_pDrawBucketManager->AddEntry(
+            renderable, g_pDrawBucketManager->m_effectsBucketMask);
 }
 
 /** The last component of the rotation rows stays as it is. */
@@ -174,12 +170,12 @@ void gmBallNode::AddValues() {
  * publishes the pace of the game in the match settings.
  */
 void gmBallNode::Initialize() {
-    fiAssetManager_PushFolder(reinterpret_cast<fiAssetManager*>(g_assetManager), "$/props");
+    fiAssetManager_PushFolder(&g_assetManager, "$/props");
     m_matrix.row[3].x = 0.0f;
     m_matrix.row[3].y = 4.0f;  // @ 0x825C90BC
     m_matrix.row[3].z = 0.0f;
     sgPhysicalObject::Initialize();
-    --g_assetManager[0x600 / 4];
+    --g_assetManager.m_folderDepth;
 
     void* const instance  = GuestPtr<void>(m_pInstance);
     rage::phArchetype* const archetype = rage::phInst_GetArchetype(instance);
@@ -202,19 +198,19 @@ void gmBallNode::Initialize() {
     m_popFlyMinHeight = ClampToRange(m_popFlyMinHeight, 0.0f, 10.0f);
 
     for (uint32_t& trail : m_pTrails) {
-        trail = AddressOf(new fxBallTrail);
+        trail = phGuestAddress(new fxBallTrail);
         GuestPtr<fxTrail>(trail)->SetLook(fxTrailDataMgr::kBallNormal, 0, &g_ballTrailShader);
     }
 
-    m_pShadow = AddressOf(new fxBallShadow);
+    m_pShadow = phGuestAddress(new fxBallShadow);
 
     fxBallSpin* const spin = new fxBallSpinTex;
-    m_pSpinEffect = AddressOf(spin);
+    m_pSpinEffect = phGuestAddress(spin);
     spin->Init();
     GuestPtr<fxBallSpin>(m_pSpinEffect)->SetData(g_ballSpinLooks->m_looks[g_ballSpinLooks->m_currentLook].m_pTexture);
 
     fxBallSplash2D* const splash = new fxBallSplash2D;
-    m_pSplash = AddressOf(splash);
+    m_pSplash = phGuestAddress(splash);
     splash->Reset();
     RegisterMessageSink(splash, 1);
     for (auto& marks : splash->m_frameMarks) {
@@ -302,7 +298,7 @@ void gmBallNode::Reset() {
  * velocity, feeds the trails and moves the sounds, the effects and the fade.
  */
 void gmBallNode::Update() {
-    static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[pongShadowMap::kPlayerCount][g_phFrameIndex] = IsVisible();
+    g_pShadowMap->m_bCastsShadow[pongShadowMap::kPlayerCount][g_phFrameIndex] = IsVisible();
     if (IsReplayPlaying()) {
         PlaceFromReplay();
         gdBallPredictManager_CopyForFrame(g_pBallPredictManager);
@@ -310,11 +306,11 @@ void gmBallNode::Update() {
     }
 
     auto* instance = GuestPtr<pongBallInstance>(m_pInstance);
-    const float perSecond = rage::RefinedReciprocal(g_cm_frameTime);
+    const float perSecond = rage::RefinedReciprocal(g_timeManager.m_frameTime);
     const vec3& now  = instance->Position();
     const vec3& last = m_lastMatrix[3];
     m_velocity = { (now.x - last.x) * perSecond, (now.y - last.y) * perSecond,
-                   (now.z - last.z) * perSecond, (now.w - last.w) * rage::RefinedReciprocalFourthLane(g_cm_frameTime) };
+                   (now.z - last.z) * perSecond, (now.w - last.w) * rage::RefinedReciprocalFourthLane(g_timeManager.m_frameTime) };
     for (int row = 0; row < 3; ++row)
         m_lastMatrix[row] = instance->Rows()[row];
     m_lastMatrix[3] = instance->Position();
@@ -383,7 +379,7 @@ void gmBallNode::Update() {
     }
 
     if (m_fadeTime >= 0.0f) {
-        m_fadeTime += g_cm_frameTime;
+        m_fadeTime += g_timeManager.m_frameTime;
         if (m_fadeTime > m_fadeDuration) {
             m_fadeValue = m_fadeEnd;
             m_fadeTime  = -1.0f;  // @ 0x825C5938

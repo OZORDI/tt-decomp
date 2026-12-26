@@ -10,7 +10,7 @@
 #include <cstdint>
 
 #include "game/match/pong_context.hpp"
-#include "game/network/pong_net_state_machine.hpp"
+#include "rage/core/fsm_machine.hpp"
 #include "rage/grmodel/grm_setup.hpp"
 
 /** What a program tells its shell. 0x30 bytes */
@@ -122,3 +122,5 @@ public:
 };
 
 extern bool g_quitRequested;            // @ 0x825EB9ED  the program is to end
+
+extern uint8_t g_bInitComplete;  // @ 0x825EE296

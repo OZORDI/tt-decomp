@@ -6,10 +6,10 @@
 #include "registration_curve.hpp"
 
 #include "motion_clip.hpp"
+#include "rage/debug_log.h"
 
 #include <new>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 
 namespace rage {
 

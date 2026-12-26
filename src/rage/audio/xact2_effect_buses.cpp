@@ -13,6 +13,7 @@
 
 #include "aud_text_file.hpp"
 #include "rage/debug_log.h"
+#include "rage/fiAssetManager.hpp"
 #include "rage/rage_string.h"
 
 namespace rage {
