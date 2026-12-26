@@ -486,14 +486,14 @@ void EnteringReplayMessage::Use() {
 
 /** UserRequestReplayMessage::Read @ 0x823BC400 | size: 0x70 */
 void UserRequestReplayMessage::Read(Buffer& buffer) {
-    // The current time stays if the buffer is empty.
+    // Stays if the buffer is empty; the original then takes what is left in a local.
     m_time = GetFrameTime();
     ReadTime(buffer);
 }
 
 /** SkipReplayMessage::Read @ 0x823BC400 | size: 0x70 */
 void SkipReplayMessage::Read(Buffer& buffer) {
-    // The current time stays if the buffer is empty.
+    // Stays if the buffer is empty; the original then takes what is left in a local.
     m_time = GetFrameTime();
     ReadTime(buffer);
 }
