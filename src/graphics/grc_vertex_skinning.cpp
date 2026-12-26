@@ -3,15 +3,21 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "graphics/grc_vertex_buffer.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cstring>
 
-/** v * matrix, with w = 1. The original does this for directions too, so they get the translation as well. */
+/**
+ * v * matrix, with w = 1. The original does this for directions too, so they get the translation as well.
+ * Each lane is one vmsum4fp, so it is rounded once.
+ */
 static grcVector3 Transform(const grcVector4& v, const float (&matrix)[16]) {
+    const grcVector4 point = {v.x, v.y, v.z, 1.0f};
     float result[3];
     for (int column = 0; column < 3; ++column) {
-        result[column] = v.x * matrix[column] + v.y * matrix[4 + column] + v.z * matrix[8 + column] +
-                         matrix[12 + column];
+        const grcVector4 lane = {matrix[column], matrix[4 + column], matrix[8 + column], matrix[12 + column]};
+        result[column] = rage::DotProduct4(point, lane);
     }
     return {result[0], result[1], result[2]};
 }
@@ -55,7 +61,8 @@ void grcVertexBuffer::Skin(const float (*pMatrices)[16], int /*matrixCount*/, co
         const float* const pW = pMatrices[pBones[bones >> 24]];
         float matrix[16];
         for (int j = 0; j < 16; ++j) {
-            matrix[j] = pX[j] * weights.x + pY[j] * weights.y + pZ[j] * weights.z + pW[j] * weights.w;
+            matrix[j] = rage::RoundedProduct(pX[j], weights.x) + rage::RoundedProduct(pY[j], weights.y) +
+                        rage::RoundedProduct(pZ[j], weights.z) + rage::RoundedProduct(pW[j], weights.w);
         }
 
         const grcVector4 position = ReadCursorVector(*this, grcFvf::kPosition);
