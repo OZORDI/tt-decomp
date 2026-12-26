@@ -334,29 +334,67 @@ const cmNodePort& cmControlRef::GetControl() const {
     return (*m_pBlock->m_pPorts)[m_index];
 }
 
+// The getters below are not those of cmNodePort: the operator gets the caller's memory, so one that leaves its output
+// alone leaves the caller's value alone.
+
 /** cmControlRef::EvaluatePointer @ 0x8227CD68 */
 void cmControlRef::EvaluatePointer(void** ppOut) {
-    *ppOut = GetControl().GetPointer();
+    const cmNodePort& control = GetControl();
+    if (control.m_type == CM_PORT_VALUE) {
+        *ppOut = control.m_pValue->m_pointer;
+    } else if (control.m_type == CM_PORT_OPERATOR) {
+        control.m_pOperator->EvaluatePointer(ppOut);
+    } else {
+        *ppOut = nullptr;
+    }
 }
 
 /** cmControlRef::EvaluateVector @ 0x8227CD08 */
 void cmControlRef::EvaluateVector(cmVec4* pOut) {
-    *pOut = GetControl().GetVector();
+    const cmNodePort& control = GetControl();
+    if (control.m_type == CM_PORT_VALUE) {
+        *pOut = control.m_pValue->m_vector;
+    } else if (control.m_type == CM_PORT_OPERATOR) {
+        control.m_pOperator->EvaluateVector(pOut);
+    } else {
+        *pOut = cmVec4();
+    }
 }
 
 /** cmControlRef::EvaluateBool @ 0x8227CCA8 */
 void cmControlRef::EvaluateBool(bool* pOut) {
-    *pOut = GetControl().GetBool();
+    const cmNodePort& control = GetControl();
+    if (control.m_type == CM_PORT_VALUE) {
+        *pOut = control.m_pValue->m_bool;
+    } else if (control.m_type == CM_PORT_OPERATOR) {
+        control.m_pOperator->EvaluateBool(pOut);
+    } else {
+        *pOut = false;
+    }
 }
 
 /** cmControlRef::EvaluateFloat @ 0x8227CC48 */
 void cmControlRef::EvaluateFloat(float* pOut) {
-    *pOut = GetControl().GetFloat();
+    const cmNodePort& control = GetControl();
+    if (control.m_type == CM_PORT_VALUE) {
+        *pOut = control.m_pValue->m_float;
+    } else if (control.m_type == CM_PORT_OPERATOR) {
+        control.m_pOperator->EvaluateFloat(pOut);
+    } else {
+        *pOut = 0.0f;
+    }
 }
 
 /** cmControlRef::EvaluateInteger @ 0x8227CBE8 */
 void cmControlRef::EvaluateInteger(int32_t* pOut) {
-    *pOut = GetControl().GetInt();
+    const cmNodePort& control = GetControl();
+    if (control.m_type == CM_PORT_VALUE) {
+        *pOut = control.m_pValue->m_int;
+    } else if (control.m_type == CM_PORT_OPERATOR) {
+        control.m_pOperator->EvaluateInteger(pOut);
+    } else {
+        *pOut = 0;
+    }
 }
 
 }  // namespace rage

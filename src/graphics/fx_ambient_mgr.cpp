@@ -23,7 +23,6 @@
 #include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/rage_string.h"
 #include "rage/resource_memory.hpp"
 #include "rage/sys_param.hpp"
@@ -314,7 +313,7 @@ void fxAmbientMgr::LoadLevel() {
     fiAssetManager_PushFolder(&g_assetManager, kAmbientFolder);
     if (pLevel != nullptr) {
         const lvlLevelMgr& levels = *g_pLevelMgr;
-        const lvlLevel* const pModel = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
+        const lvlLevel* const pModel = g_pShell->m_bInFrontEnd ? levels.m_pFrontEndLevel : levels.m_pLevel;
         m_pLevelAnimations = pModel != nullptr ? pModel->m_pAnimations : nullptr;
         if (isNew) {
             LoadAmbients(*pLevel);

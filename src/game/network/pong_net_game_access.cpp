@@ -20,7 +20,6 @@
 #include "game/pong_lerp_queue.hpp"
 #include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "rage/math/rounded_product.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/network/sn_session.hpp"

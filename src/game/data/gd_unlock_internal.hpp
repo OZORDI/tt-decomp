@@ -8,8 +8,8 @@
 
 #include "../network/pong_live_manager.hpp"
 #include "../pong_controls.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 
 
 const int kControllerCount = 4;

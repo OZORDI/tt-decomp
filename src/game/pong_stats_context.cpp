@@ -45,7 +45,7 @@ void PlayHudSound(const char* name) {
 
 /** Nothing is drawn, or the last picture is shown again. */
 bool IsPictureKept() {
-    return g_pShell->m_bSkipRender != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    return g_pShell->m_bPaused != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
 uiList* GetStatistics() {
@@ -205,7 +205,7 @@ void pongStatsContext::OnUpdate() {
     if (m_pListHud->m_bClosed || m_bCloseAtOnce) {
         m_bFinished = true;
         m_bActive = false;
-        if (g_pShell->m_bClearColor != 0) {
+        if (g_pShell->m_bInFrontEnd != 0) {
             GetContextManager()->RequestPop();
         }
     }
@@ -232,7 +232,7 @@ void pongStatsContext::OnDraw() {
     if (IsPictureKept()) {
         return;
     }
-    if (g_pShell->m_bClearColor != 0) {
+    if (g_pShell->m_bInFrontEnd != 0) {
         g_pMovieMgr->Draw();
     }
     m_pListHud->Draw();

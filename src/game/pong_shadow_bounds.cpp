@@ -23,6 +23,7 @@
 #include "rage/math/dot_product.hpp"
 #include "rage/math/normalize.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 using rage::Matrix34;
@@ -146,7 +147,7 @@ void pongShadowBounds::Add(const pongShadowBounds& other) {
 
 /** Positive outside. */
 static float GetDistance(const cmVec4& plane, const cmVec4& point) {
-    return plane.x * point.x + (plane.y * point.y + plane.z * point.z) + plane.w;
+    return plane.x * point.x + (plane.y * point.y + rage::RoundedProduct(plane.z, point.z)) + plane.w;
 }
 
 /** Whether a plane can be left out, see ClipBounds. */
@@ -162,7 +163,10 @@ void pongShadowMap::ClipPolygon(int count, const cmVec4* pPoints, int* pResultCo
     for (int i = 0; i < count; ++i) {
         const cmVec4 current = pPoints[i];
         const float currentDistance = GetDistance(plane, current);
-        const float previousDistance = GetDistance(plane, previous);
+        // Summed in another order than the other one, so the two can differ in the last digit for the same point.
+        const float previousDistance =
+            plane.z * previous.z +
+            (plane.x * previous.x + rage::RoundedProduct(plane.y, previous.y)) + plane.w;
         const auto getIntersection = [&] {
             return previous + (current - previous) * (previousDistance / (previousDistance - currentDistance));
         };

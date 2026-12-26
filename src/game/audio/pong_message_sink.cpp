@@ -23,7 +23,6 @@
 #include "pong_audio_tuning.hpp"
 #include "rage/audio/aud_driver.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "rage/math/rounded_product.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"

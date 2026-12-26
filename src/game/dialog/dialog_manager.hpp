@@ -42,7 +42,7 @@ struct dialogRequest {
     void* m_pCallbackEvent = nullptr;   // +0x28  passed to m_callback
     int32_t m_controller = DIALOG_CONTROLLER_ANY;   // +0x2C
     int32_t m_extraLines = 0;       // +0x30  more lines than the text of the id has
-    bool m_pausesGame = false;      // +0x34  counts in gameLoop::m_nPendingUpdates while the dialog is shown
+    bool m_pausesGame = false;      // +0x34  counts in shShell::m_pauseCount while the dialog is shown
     int32_t m_icon = 0;             // +0x38
     int32_t m_inputMode = 0;        // +0x3C  which buttons it listens to, see hudDialog::UpdateButtons
 };

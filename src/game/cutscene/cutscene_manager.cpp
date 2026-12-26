@@ -35,7 +35,7 @@ bool IsCutSceneMessage(uint16_t id) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const gdLevelData* GetActiveLevel() {
-    const int32_t index = g_pShell->m_bClearColor != 0 ? g_pLevelDataManager->m_frontEndLevel
+    const int32_t index = g_pShell->m_bInFrontEnd != 0 ? g_pLevelDataManager->m_frontEndLevel
                                                        : g_pLevelMgr->m_currentLevel;
     return index > -1 ? g_pLevelDataManager->GetLevel(index) : nullptr;
 }

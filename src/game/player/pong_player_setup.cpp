@@ -21,7 +21,6 @@
 #include "game/creature/fx_hair.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/creature/look_at_driver.hpp"
-#include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/match/pong_context.hpp"
@@ -443,7 +442,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_isSpinLeftPressed = 0;
     player->m_isSpinRightPressed = 0;
     player->m_isServeMeterSideKnown = 0;
-    if (!g_pShell->m_bClearColor)
+    if (!g_pShell->m_bInFrontEnd)
         pongPlayer_SetSide(player, MatchSlots()->m_bFarSide[player->m_inputSlotIdx]);
     player->m_pReticle->m_isVisible = 1;
     player->m_isServeStarted.Clear();

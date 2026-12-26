@@ -26,7 +26,6 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
 #include "rage/fiPackfile.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/pgStreamer.hpp"
 #include "rage/rage_allocator.h"
@@ -200,7 +199,7 @@ static int GameMain() {
     g_pShell = new atSingleton<pongShell>;
     g_pShell->Start(&params);
     g_isStarting = false;
-    g_pShell->m_bUpdateEnabled = true;
+    g_pShell->m_bQuitAllowed = true;
 
     if (IsStartedFromDisc()) {
         UnmountMainArchive();

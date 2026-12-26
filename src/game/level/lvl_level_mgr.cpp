@@ -28,7 +28,6 @@
 #include "rage/debug_log.h"
 #include "rage/endian.hpp"
 #include "rage/fiAssetManager.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/pgStreamer.hpp"
 #include "rage/resource_memory.hpp"
 #include "rage/sys_param.hpp"
@@ -262,7 +261,7 @@ void lvlLevelMgr::Process(const pongMessage* message) {
 
 /** lvlLevelMgr::UpdateVisiblePieces @ 0x822404B8 | size: 0x80 */
 void lvlLevelMgr::UpdateVisiblePieces(bool checksCinematic) {
-    const bool isFrontEnd = g_pShell->m_bClearColor;
+    const bool isFrontEnd = g_pShell->m_bInFrontEnd;
     const int32_t index = isFrontEnd ? g_pLevelDataManager->m_frontEndLevel : m_currentLevel;
     if (index <= -1) {
         return;
@@ -296,7 +295,7 @@ void lvlLevelMgr::CollectEdgeModels() {
     for (grmEdgeModel*& entry : g_levelEdgeModels) {
         entry = nullptr;
     }
-    const bool isFrontEnd = g_pShell->m_bClearColor;
+    const bool isFrontEnd = g_pShell->m_bInFrontEnd;
     if (const lvlLevel* const level = isFrontEnd ? m_pFrontEndLevel : m_pLevel) {
         AddEdgeModels(level->m_edgeModels);
     }

@@ -81,7 +81,7 @@ void hudDialog::SendRequestToMovie() {
         SetPromptTexts();
         SetPrompts();
         if (m_page.m_pausesGame) {
-            ++g_pShell->m_nPendingUpdates;
+            ++g_pShell->m_pauseCount;
         }
         m_bHasPage = true;
     } else {
@@ -175,7 +175,7 @@ void hudDialog::Update() {
         }
     }
     if (m_page.m_pausesGame) {
-        --g_pShell->m_nPendingUpdates;
+        --g_pShell->m_pauseCount;
     }
     SendRequestToMovie();
 }

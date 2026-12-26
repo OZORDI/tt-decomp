@@ -89,7 +89,7 @@ fragLocatorMap::Node* fragLocatorMap::Find(const ConstString& name, Node** pPare
 
 /**
  * fragLocatorMap::Insert @ 0x82125688 | size: 0x100
- * Without a parent the original searches again, which finds nothing: the tree is empty then.
+ * Without a parent the tree is empty. The search is then done again with the new node and finds nothing.
  */
 bool fragLocatorMap::Insert(const ConstString& name, const fragLocator& locator) {
     Node* pParent = nullptr;
@@ -97,6 +97,9 @@ bool fragLocatorMap::Insert(const ConstString& name, const fragLocator& locator)
         return false;
     }
     Node* const pNode = m_pPool != nullptr ? new (m_pPool->Allocate()) Node(name, locator) : new Node(name, locator);
+    if (pParent == nullptr && Find(pNode->m_name, &pParent) != nullptr) {
+        return true;
+    }
     if (pParent != nullptr) {
         Attach(pNode, pParent);
     } else {

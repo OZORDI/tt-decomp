@@ -215,8 +215,8 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
 /**
  * pongBallInstance::HandleNetCollision @ 0x8227FDB0 | size: 0x184
  *
- * Lets the net react to the ball with 1.5 times its velocity, unless byte
- * +0x240 of the game loop is set. The time passed along is the frame time
+ * Lets the net react to the ball with 1.5 times its velocity, except in
+ * the front end. The time passed along is the frame time
  * scaled by z / (z + velocity z), with z taken from the last matrix.
  */
 void pongBallInstance::HandleNetCollision() {
@@ -232,7 +232,7 @@ void pongBallInstance::HandleNetCollision() {
         return;
 
     const float time = std::fabs(GetLastMatrix()->row[3].z / sum) * frameTime;
-    if (g_pShell->m_bClearColor)
+    if (g_pShell->m_bInFrontEnd)
         return;
     lvlTable* const table = g_pLevelMgr->m_pTable;
     if (!table)
@@ -299,7 +299,7 @@ void pongBallInstance::Process(const pongMessage* message) {
     case msgCS::kSceneEnd:
     case msgCS::kSceneBypass:
     case msgGame::kEnterSpectatorMode:
-        if (g_pShell->m_bClearStencil) {
+        if (g_pShell->m_bInMatch) {
             if (!isInactive())
                 rage::phSimulator_Current()->Activate(m_levelIndex, 0, 0, 0, 0);
             hitFlags = 0xFFFFFFFF;

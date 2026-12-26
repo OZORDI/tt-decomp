@@ -9,11 +9,10 @@
 
 #include <cstdint>
 
+#include "game/pong_shell.hpp"
 #include "rage/data/dat_base.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/net_callback.hpp"
 #include "xam/xapi.h"
-#include "game/pong_shell.hpp"
 
 /** What the thread does for each frame. */
 using renderThreadJob = netCallback;

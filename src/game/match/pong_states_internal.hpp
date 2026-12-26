@@ -8,8 +8,8 @@
 #include "pong_context.hpp"
 #include "pong_states.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "../screen_capture.hpp"
 #include "../screen_transition.hpp"
+#include "game/pong_shell.hpp"
 
 

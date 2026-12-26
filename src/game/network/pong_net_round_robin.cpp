@@ -20,7 +20,6 @@
 #include "game/network/pong_network.hpp"
 #include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "rage/network/rl_gamer.hpp"
 #include "rage/sys_param.hpp"
 #include "xam/xapi.h"
@@ -286,7 +285,7 @@ void PongNetRoundRobinCoordinator::SendNextMatch(int player, int opponent, bool 
 /** PongNetRoundRobinCoordinator::OnNextMatch @ 0x823A30D0 | size: 0xD0 */
 void PongNetRoundRobinCoordinator::OnNextMatch(NextMatchMessage& message) {
     SetPlaying(GetLocalGamer(), true);
-    if (g_pShell->m_bClearColor) {   // set before the first round, says the debug text
+    if (g_pShell->m_bInFrontEnd) {   // set before the first round, says the debug text
         rage_DebugLog("HandleNextMatchMessage: Got first round next match message");
         PongNetGameModeCoordinator::OnNextMatch(message);
         return;

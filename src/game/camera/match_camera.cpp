@@ -777,9 +777,13 @@ void CMtoCSAdapter::Update() {
     setBool(CAM_PARAM_INLINE_BACKHAND, scene.m_isBack);
     setBool(CAM_PARAM_INLINE_NEAR, scene.m_isNear);
     setBool(CAM_PARAM_INLINE_DONE, pInline->m_camera.m_isDone);
-    setBool(CAM_PARAM_INLINE_TRANS_OUT,
-            clock.m_isActive && clock.m_time > clock.m_timewarp.GetEndTime(inlineCinematicClock::kTransitionOut - 1) &&
-                clock.m_time <= clock.m_timewarp.GetEndTime(inlineCinematicClock::kTransitionOut));
+    bool isTransitionOut = false;
+    if (clock.m_isActive) {
+        const float begin = clock.m_timewarp.GetEndTime(inlineCinematicClock::kTransitionOut - 1);
+        const float end = clock.m_timewarp.GetEndTime(inlineCinematicClock::kTransitionOut);
+        isTransitionOut = clock.m_time > begin && clock.m_time <= end;
+    }
+    setBool(CAM_PARAM_INLINE_TRANS_OUT, isTransitionOut);
 
     // The rally.
     setInt(CAM_PARAM_RALLY_COUNT, m_rallyCount);
@@ -819,10 +823,12 @@ void CMtoCSAdapter::Update() {
     // Keep the camera inside the hall. In scenes during play that depends on what they show.
     const bool isClipped = !PARAM_noreplayclipper.IsSet() && isReplay();
     const bool isCutScene = m_isCutSceneCameraAllowed && g_pCutScenePlayer->m_isPlaying;
-    const bool isInline = m_isInlineCameraAllowed && pInline->IsRunning();
-    const bool isInlineX = isInline && scene.m_type != 11 && scene.m_type != 10;
-    const bool isInlineTop = isInlineX && scene.m_type != 0;
-    const bool isInlineBottom = isInlineTop && scene.m_type != 2;
+    const auto isInline = [this, pInline] { return m_isInlineCameraAllowed && pInline->IsRunning(); };
+    const bool isInlineX = isInline() && scene.m_type != 11 && scene.m_type != 10;
+    const bool isHighScene = isInline() && scene.m_type != 0;
+    const bool isLowScene = isInline() && scene.m_type != 2;
+    const bool isInlineTop = isInlineX && isHighScene;
+    const bool isInlineBottom = isInlineTop && isLowScene;
     const boxSides minSides = {isCutScene || isInlineX || isClipped, isInlineBottom, isCutScene || isClipped};
     const boxSides maxSides = {isCutScene || isInlineX || isClipped, isCutScene || isInlineTop || isClipped,
                                isCutScene || isClipped};

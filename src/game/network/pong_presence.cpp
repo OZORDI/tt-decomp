@@ -273,7 +273,7 @@ void pongPresence::Process(const pongMessage* message) {
             }
         } else if (HasId(message, msgGame::kEnterGameState) || HasId(message, msgGame::kSetScores)
                    || HasId(message, msgGame::kSetGames) || HasId(message, msgGame::kScoreUpdated)) {
-            if (g_pShell->m_bClearStencil) {        // in a match
+            if (g_pShell->m_bInMatch) {        // in a match
                 SetInGamePresence(gamer);
             }
         }

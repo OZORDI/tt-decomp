@@ -95,7 +95,7 @@ void pongFrontendState::Init() {
  * table treats that as an invalid previous state.
  */
 void pongFrontendState::onEnterState(int previousState) {
-    g_pShell->m_bClearColor = 1;
+    g_pShell->m_bInFrontEnd = 1;
     SetScreensCurrent(m_pContext, true);
 
     switch (previousState) {
@@ -154,7 +154,7 @@ void pongFrontendState::onExitState(int nextState) {
 
     switch (nextState) {
     case GAME_STATE_END:
-        g_pShell->m_bClearColor = 0;
+        g_pShell->m_bInFrontEnd = 0;
         SendFrontendMessage(msgGame::kExitFrontend);
         GetContextManager()->RequestPop();
         break;
@@ -170,7 +170,7 @@ void pongFrontendState::onExitState(int nextState) {
         break;
 
     case GAME_STATE_LOADING:
-        g_pShell->m_bClearColor = 0;
+        g_pShell->m_bInFrontEnd = 0;
         SendFrontendMessage(msgGame::kExitFrontend);
         StopAllCharacterLoad(GetPlayerManager());
         RequestDeactivationOfBothPlayers();

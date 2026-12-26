@@ -109,7 +109,7 @@ void pongGameState::onUpdate() {
     }
 
     if (m_bWaitsForSaveFile && !g_pSaveFile->HasWork() && !g_pShellContext->IsOverlayVisible()) {
-        --g_pShell->m_nPendingUpdates;
+        --g_pShell->m_pauseCount;
         m_bWaitsForSaveFile = false;
         GoToFrontEnd();
         return;
@@ -159,7 +159,7 @@ void pongGameState::GoToFrontEnd() {
 /** pongGameState::SaveAndLeave @ 0x823D7858 | size: 0xD0 */
 void pongGameState::SaveAndLeave() {
     m_bWaitsForSaveFile = true;
-    ++g_pShell->m_nPendingUpdates;
+    ++g_pShell->m_pauseCount;
     for (int i = 0; i < gdGameData::kMaxPlayers; ++i) {
         if (g_pGameData->m_controlModes[i] != gdGameData::CONTROL_HUMAN) {
             continue;
@@ -195,7 +195,7 @@ void pongGameState::onEnterState(int previousState) {
     m_nextLogic = GAME_LOGIC_NONE;
     SetHudGetsButtons(m_pContext, true);
     g_pauseFlag = 0;
-    g_pShell->m_bClearStencil = 1;
+    g_pShell->m_bInMatch = 1;
 
     switch (previousState) {
     case GAME_STATE_INIT:
@@ -293,7 +293,7 @@ void pongGameState::onExitState(int nextState) {
     }
 
     if (m_bWaitsForSaveFile) {
-        --g_pShell->m_nPendingUpdates;
+        --g_pShell->m_pauseCount;
         m_bWaitsForSaveFile = false;
     }
     m_bLoadNextMatch = false;
@@ -301,7 +301,7 @@ void pongGameState::onExitState(int nextState) {
     m_bGoToCredits = false;
     g_pScreenCaptureMgr->m_captures[0].m_bCut = true;
     g_pScreenCaptureMgr->m_onlinePauseCount = 0;
-    g_pShell->m_bClearStencil = 0;
+    g_pShell->m_bInMatch = 0;
     if (g_pCutScenePlayer->m_isPlaying) {
         int32_t isFadeWanted = 0;
         PostGameMessage(msgCS::kEndCurCutScene, kEventSendNow, 1, &isFadeWanted);

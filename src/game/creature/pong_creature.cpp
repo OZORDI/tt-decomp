@@ -34,7 +34,6 @@
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_reflections.hpp"
 #include "graphics/draw_frames.h"
-#include "graphics/fx_body_springs.hpp"
 #include "physics/frag_cache.hpp"
 #include "physics/frag_type_child.hpp"
 #include "physics/ph_archetype.hpp"
@@ -71,7 +70,7 @@ constexpr int kLastBucketWithoutHairVars = 7;
 
 constexpr int kReflectionLod = 2;
 
-/** The byte +0x240 of g_pShell selects one, as in pongGetCurrentLevelIndex. @ 0x825C9F80 */
+/** The second one is that of the front end, see pongShell::m_bInFrontEnd. @ 0x825C9F80 */
 const FXLConstant kSilhouetteColors[2] = {{1.0f, 1.0f, 1.0f, 1.0f}, {0.1f, 0.1f, 0.1f, 1.0f}};
 
 template <typename T>

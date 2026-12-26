@@ -254,7 +254,7 @@ void gdUnlockMgr::ResetProfile(int controller) {
         }
     }
     // The flag has the name of the renderer's use of it; it is set in the front end.
-    if (!g_pShell->m_bClearColor) {
+    if (!g_pShell->m_bInFrontEnd) {
         m_profiles[controller].m_bCanUnlock = false;
     }
     PostUnlocksChanged(controller);

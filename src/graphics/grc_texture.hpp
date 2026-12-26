@@ -21,6 +21,8 @@ using rage::grcRenderTargetXenon;
 
 /** Settings of one texture in a .textune file. */
 struct grcTextureTune {
+    grcTextureTune() {}  // sets the members only, not the two bytes between them
+
     bool    m_bWrapU = false;      // +0x00  "clamps"
     bool    m_bWrapV = false;      // +0x01  "clampt"
     float   m_lodBias = 0.0f;      // +0x04  "d3d_bias"

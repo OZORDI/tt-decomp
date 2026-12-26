@@ -42,7 +42,7 @@ namespace {
 constexpr float kFrameRate = 30.0f;           // @ 0x82079BBC
 constexpr float kEndingFrames = 3.0f;         // @ 0x825C2EA0
 constexpr float kMinBlinkDelay = 3.0f;        // @ 0x825C2EA0
-constexpr float kBlinkDelayScale = 7.0f / 8388607.0f;  // @ 0x8207A084  adds up to 7 s
+constexpr float kBlinkDelayScale = 7.0f * rage::mthRandom::kStep;  // @ 0x8207A084  adds up to 7 s
 
 float MatchTime() {
     return GetMatchTiming()->m_time;
@@ -338,7 +338,7 @@ void pcrFaceAnimBlender::ScheduleActive() {
  * The first clip of the list is not chosen again.
  */
 void pcrFaceAnimBlender::ChooseIdle() {
-    const FaceClipList* list = m_lists[g_pShell->m_bClearColor ? FACE_LIST_IDLE_ALTERNATE : FACE_LIST_IDLE];
+    const FaceClipList* list = m_lists[g_pShell->m_bInFrontEnd ? FACE_LIST_IDLE_ALTERNATE : FACE_LIST_IDLE];
     if (m_idle) {
         m_idle->m_phase = 0.0f;
     }

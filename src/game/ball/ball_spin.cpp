@@ -48,7 +48,7 @@ constexpr float kFullTurn     = 6.2831855f;    // @ 0x8202C02C
 constexpr float kTooLargeSq   = 1000000.0f;    // @ 0x82079C9C
 constexpr int   kArcPoints    = 31;            // pictures in an arc
 constexpr float kPointSize    = 0.002f;        // @ 0x82079E28
-constexpr float kPointGrowth  = 0.008f;        // @ 0x8207A3A4
+constexpr float kPointGrowth  = 0.01f - kPointSize;    // @ 0x8207A3A4
 alignas(16) constexpr float kWorldUp[4] = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
 
 const char* const kColorNames[kNumSpins] = {    // @ 0x825C2DD0

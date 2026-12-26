@@ -23,7 +23,6 @@
 #include "pong_blender.hpp"
 #include "pong_hit_timing.hpp"
 
-#include "game/audio/pong_audio_tuning.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/fx_hair.hpp"
 #include "game/data/gd_cr_data.hpp"
@@ -113,7 +112,7 @@ void pongPlayer::Update1() {
     const bool isPreMatch  = g_gameLogicType == GAME_LOGIC_MATCH
                           && g_pGameLogic->m_currentState == gmLogicSinglesMatch::kPreMatch;
     const bool isRunning   = IsInPlay(this) && !m_isPointOver;
-    const bool isUnseen    = isRunning && !GameShell()->m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    const bool isUnseen    = isRunning && !GameShell()->m_bPaused && !g_pScreenCaptureMgr->m_captures[0].m_bActive;
     if (MatchSlots()->m_trainingType <= 0) {
         m_swingLogic.Update(isRunning, m_targetIntensity, m_inputSlotIdx, isUnseen);
     }
@@ -478,14 +477,14 @@ void pongPlayer_UpdateOnFire(pongPlayer* player) {
     const int lightGroup =
         pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHAR : gdLevelData::LIGHTS_NEAR_CHAR;
     const int32_t level =
-        GameShell()->m_bClearColor ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
+        GameShell()->m_bInFrontEnd ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
     g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_onFireAmount);
 }
 
 /** pongPlayer_IsOnFarSide @ 0x8218E5C8 | size: 0x78 */
 bool pongPlayer_IsOnFarSide(const pongPlayer* player) {
-    if (!GameShell()->m_bClearColor)
+    if (!GameShell()->m_bInFrontEnd)
         return MatchSlots()->m_bFarSide[player->m_inputSlotIdx] != 0;
-    return !GameShell()->m_bClearDepth
+    return !GameShell()->m_bInCharacterView
         && PlayerPosition(player->m_inputSlotIdx).x < 0.0f;
 }

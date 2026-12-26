@@ -8,7 +8,6 @@
 #include "game/match/pong_context.hpp"
 #include "game/match/pong_pause.hpp"
 #include "game/pong_shell.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/time_manager.hpp"
 #include "hud.hpp"
 #include "xam/xapi.h"

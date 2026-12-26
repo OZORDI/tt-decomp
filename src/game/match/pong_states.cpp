@@ -27,7 +27,7 @@ namespace {
 // The credits stand still while rendering is skipped or a screen capture sets
 // this flag.
 bool IsScreenBlocked() {
-    return g_pShell->m_bSkipRender != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    return g_pShell->m_bPaused != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
 
@@ -156,7 +156,7 @@ void pongCreditsState::onEnterState(int previousState) {
         break;
     case GAME_STATE_GAME:
         g_creditsRollVisible = 1;
-        g_pShell->m_bClearColor = 1;
+        g_pShell->m_bInFrontEnd = 1;
         GetContextManager()->Push(m_pContext);
         m_pContext->Restart(false);
         break;

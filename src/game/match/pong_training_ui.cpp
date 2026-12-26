@@ -135,7 +135,7 @@ void pongTrainingUIState::onEnterState(int previousState) {
     m_pContext->m_pHud->m_bReportButtons = 1;
     switch (previousState) {
     case GAME_STATE_GAME:
-        ++g_pShell->m_nPendingUpdates;
+        ++g_pShell->m_pauseCount;
         m_pContext->m_pHud->OnEnter();
         m_pContext->m_isSaving = false;
         GetContextManager()->Push(m_pContext);
@@ -157,7 +157,7 @@ void pongTrainingUIState::onExitState(int nextState) {
     switch (nextState) {
     case GAME_STATE_GAME:
         PostGameMessage(msgGame::kExitTrainingUIState, kEventSendNow, 0, nullptr);
-        --g_pShell->m_nPendingUpdates;
+        --g_pShell->m_pauseCount;
         GetContextManager()->Pop();
         break;
     case GAME_STATE_DIALOG:

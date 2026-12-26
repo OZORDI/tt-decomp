@@ -121,7 +121,7 @@ void gmPracticeTarget::Load() {
     if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, "fx_target2", "fx", false, true)) {
         rage::fiTokenizer file;
         file.Start("fx_target2", pStream);
-        m_look2.Load(file);
+        m_secondLook.Load(file);
         fiStream_Close(pStream);
     }
 

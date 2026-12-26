@@ -93,7 +93,7 @@ int GetPlayer(const pongMessage* message) {
 
 /** Nothing is drawn, or the last picture is shown again. */
 bool IsPictureKept() {
-    return g_pShell->m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    return g_pShell->m_bPaused || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
 const gdCrData* GetSlotCreature(int slot) {
@@ -120,7 +120,7 @@ xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {
 
 void DrawBackground() {
     const lvlLevelMgr& levels = *g_pLevelMgr;
-    lvlLevel* const level = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
+    lvlLevel* const level = g_pShell->m_bInFrontEnd ? levels.m_pFrontEndLevel : levels.m_pLevel;
     level->Draw();
 }
 
@@ -862,7 +862,7 @@ void pongFrontendContext::SignInChanged(int32_t controller) {
     if (controller < 0 || controller >= kControllerCount) {
         return;
     }
-    if (g_pShell->m_bClearColor && m_bPastStart && !g_pGameData->IsInOnlineSession()) {
+    if (g_pShell->m_bInFrontEnd && m_bPastStart && !g_pGameData->IsInOnlineSession()) {
         g_pSaveFile->SetRequest(controller, pongSaveFile::REQUEST_LOAD);
     } else {
         m_gamers[controller].m_bMustLoad = true;

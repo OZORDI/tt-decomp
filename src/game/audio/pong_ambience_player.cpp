@@ -19,7 +19,7 @@
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
-#include "rage/game_loop_types.h"
+#include "rage/math/random.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_shell.hpp"

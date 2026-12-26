@@ -83,7 +83,7 @@ pongShell::~pongShell() = default;
 
 /** pongShell::onBeginUpdate @ 0x822BDC38 | size: 0x44 */
 void pongShell::onBeginUpdate() {
-    if (!m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
+    if (!m_bPaused && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         g_pongMatchTiming->Update();
     }
 }
@@ -114,23 +114,23 @@ void pongShell::UpdateNotifications() {
     }
 
     if (m_bSystemUIOpen) {
-        if (m_bClearStencil && !m_bClear5) {
+        if (m_bInMatch && !m_bPausedBySystemUI) {
             if (g_pGameData->IsOnlineMatch()) {
                 ++g_pScreenCaptureMgr->m_onlinePauseCount;
             } else {
-                ++m_nPendingUpdates;
+                ++m_pauseCount;
             }
             PostGameMessage(EVENT_SYSTEM_PAUSE, kEventSendNow, 0, nullptr);
-            m_bClear5 = true;
+            m_bPausedBySystemUI = true;
         }
-    } else if (m_bClear5) {
+    } else if (m_bPausedBySystemUI) {
         if (!g_pGameData->IsOnlineMatch()) {
-            --m_nPendingUpdates;
+            --m_pauseCount;
         } else if (g_pScreenCaptureMgr->m_onlinePauseCount > 0) {
             --g_pScreenCaptureMgr->m_onlinePauseCount;
         }
         PostGameMessage(EVENT_SYSTEM_RESUME, kEventSendNow, 0, nullptr);
-        m_bClear5 = false;
+        m_bPausedBySystemUI = false;
     }
 }
 
@@ -157,7 +157,7 @@ void pongShell::OnBeforeUpdate() {
 void pongShell::CheckControllers() {
     enum { DIALOG_CONTROLLER_LOST = 0x2E, CONTROL_MODE_PAD = 1 };
 
-    const bool isLocalMatch = !g_pGameData->IsOnlineMatch() && m_bClearStencil;
+    const bool isLocalMatch = !g_pGameData->IsOnlineMatch() && m_bInMatch;
     if (g_pDialogManager->Contains(9, DIALOG_CONTROLLER_LOST) || !isLocalMatch) {
         return;
     }
@@ -186,11 +186,11 @@ void pongShell::CheckControllers() {
 void pongShell::OnAfterUpdate() {
     CheckControllers();
 
-    const bool isPaused = m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
-    if (!m_bClear6 && isPaused) {
+    const bool isPaused = m_bPaused || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    if (!m_bWasPaused && isPaused) {
         g_pVibMgr->StopAll();
     }
-    m_bClear6 = isPaused;
+    m_bWasPaused = isPaused;
     g_pVibMgr->Update();
 
     g_pInputDataMgr->Update();
@@ -199,9 +199,9 @@ void pongShell::OnAfterUpdate() {
     g_pScreenTransitions->Update();
 
     pongScreenCaptureMgr* const captures = g_pScreenCaptureMgr;
-    if (g_pShell->m_nPendingUpdates > 0) {
+    if (g_pShell->m_pauseCount > 0) {
         captures->m_captures[0].m_bWanted = true;
-    } else if (!g_pShell->m_bSkipRender) {
+    } else if (!g_pShell->m_bPaused) {
         captures->m_captures[0].m_bWanted = false;
     }
     captures->m_captures[1].m_bWanted = captures->m_onlinePauseCount > 0;
@@ -281,7 +281,7 @@ void pongShell::onEndRender() {
             }
         }
     }
-    m_fLastSceneTime = static_cast<float>(ReadTimeBase() - start) * TIME_BASE_MILLISECONDS;
+    m_clothTime = static_cast<float>(ReadTimeBase() - start) * TIME_BASE_MILLISECONDS;
 }
 
 /** pongShell::onDraw @ 0x822BD6C0 | size: 0xF0 */
@@ -319,13 +319,13 @@ void pongShell::onAfterDraw() {
 void pongShell::NextFrame() {
     const pongShell& shell = *g_pShell;
     uint32_t effects = 0;
-    if (shell.m_bClearColor) {
+    if (shell.m_bInFrontEnd) {
         effects |= pongDrawBucketManager::kPostEffect2;
     }
-    if (shell.m_bClearDepth) {
+    if (shell.m_bInCharacterView) {
         effects |= pongDrawBucketManager::kPostEffect4;
     }
-    if (shell.m_bClearStencil) {
+    if (shell.m_bInMatch) {
         effects |= pongDrawBucketManager::kPostEffect1;
     }
     GetDrawBuckets()->m_postEffects[g_phFrameIndex] = effects;
@@ -339,17 +339,17 @@ void pongShell::NextFrame() {
     g_grmMemExportFrame = g_grmWriteFrame;
     g_grmWriteFrame = (static_cast<int32_t>(g_grmWriteFrame) + 1) % g_grmMemExportFrameCount;
 
-    if (shell.m_bClearColor) {
+    if (shell.m_bInFrontEnd) {
         g_pPlayerMgr->UpdateLoading();
     }
-    if (shell.m_bClearColor || shell.m_bClearStencil) {
+    if (shell.m_bInFrontEnd || shell.m_bInMatch) {
         g_pMovieMgr->Update();
     }
     g_pScreenTransitions->ApplyNext();
 
-    g_pMotionBlur->m_bActive = shell.m_bClearStencil;
+    g_pMotionBlur->m_bActive = shell.m_bInMatch;
     g_pMotionBlur->m_bDrawsBall = false;
-    if (shell.m_bClearStencil) {
+    if (shell.m_bInMatch) {
         g_pMotionBlur->m_bDrawsBall = g_activeBallNodePtr->IsVisible();
     }
 

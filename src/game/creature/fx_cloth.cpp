@@ -44,7 +44,7 @@ constexpr uint32_t kWaitForever = 0xFFFFFFFF;
 
 /** Whether a character is shown from near by in the character viewer. */
 bool IsCharacterViewedClosely() {
-    return g_pShell->m_bClearDepth &&
+    return g_pShell->m_bInCharacterView &&
            reinterpret_cast<const pongCharViewState*>(g_pShell->m_pStates[GAME_STATE_CHAR_VIEW])->m_pContext->m_view ==
                pongCharViewContext::VIEW_NEAR;
 }

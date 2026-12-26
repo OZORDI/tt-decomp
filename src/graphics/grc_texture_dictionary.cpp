@@ -34,8 +34,10 @@ template <class T> pgDictionary<T>::pgDictionary(uint32_t capacity)
       m_ppEntries(capacity != 0 ? new T*[capacity] : nullptr), m_entryCount(0),
       m_entryCapacity(static_cast<uint16_t>(capacity)) {
     if (m_ppEntries != nullptr) {
-        for (uint32_t i = 0; i < capacity; ++i) {
-            PlaceTexture(m_ppEntries[i]);
+        // Counted down as a signed number, like every array of objects that the original's compiler constructs.
+        T** ppEntry = m_ppEntries;
+        for (int last = static_cast<int>(capacity - 1); last >= 0; --last) {
+            PlaceTexture(*ppEntry++);
         }
     }
 }

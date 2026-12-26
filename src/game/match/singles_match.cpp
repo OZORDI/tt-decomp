@@ -18,7 +18,6 @@
 #include "game/player/pong_player.hpp"
 #include "game/pong_controls.hpp"
 #include "pong_ladder.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -306,7 +305,7 @@ bool gmLogicSinglesMatch::onIsStateChangeOK(int state) {
 /** The peer can only be missed while a match is played or loaded. */
 static bool IsMatchRunning() {
     constexpr int32_t kLoopStateMatch = 8;
-    return g_pShell->m_bClearStencil || g_pShell->m_currentState == kLoopStateMatch;
+    return g_pShell->m_bInMatch || g_pShell->m_currentState == kLoopStateMatch;
 }
 
 /** gmLogicSinglesMatch::OnMessage @ 0x82106458 | size: 0x330 */

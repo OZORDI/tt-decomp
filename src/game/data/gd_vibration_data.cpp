@@ -13,7 +13,6 @@
 #include "game/pong_controls.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/io_pad.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/pong_message.hpp"

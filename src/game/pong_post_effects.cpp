@@ -473,7 +473,7 @@ void pongPostEffects::Begin(bool isCleared, bool isDirect, bool usesCourt) {
     if (PARAM_nodof.IsSet()) {
         m_bHasDepthOfField = false;
     }
-    g_bIsPlain = !g_pShell->m_bClearStencil;
+    g_bIsPlain = !g_pShell->m_bInMatch;
     g_bIsTiled = !isDirect;
 
     if (g_bIsTiled) {

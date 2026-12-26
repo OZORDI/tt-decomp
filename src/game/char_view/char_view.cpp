@@ -286,7 +286,7 @@ void pongCharViewContext::OnDraw() {
     }
 
     const lvlLevelMgr& levels = *g_pLevelMgr;
-    lvlLevel* const level = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
+    lvlLevel* const level = g_pShell->m_bInFrontEnd ? levels.m_pFrontEndLevel : levels.m_pLevel;
     level->Draw();
 
     bool isDrawn = false;
@@ -681,7 +681,7 @@ void pongCharViewState::onEnterState(int previousState) {
         GetContextManager()->RequestPush(m_pContext);
         m_pContext->Enter();
         g_pCharEmotionManager->Reset();
-        g_pShell->m_bClearDepth = 1;
+        g_pShell->m_bInCharacterView = 1;
         PostGameMessage(msgGame::kEnterCharViewState, kEventSendNow, 0, nullptr);
         break;
     case GAME_STATE_DIALOG:
@@ -702,7 +702,7 @@ void pongCharViewState::onExitState(int nextState) {
         g_pCameraMgr->SetCamera(pongCameraMgr::kMatchCamera);
         ResetViewBound(m_pContext, nullptr);
         g_pCharEmotionManager->Reset();
-        g_pShell->m_bClearDepth = 0;
+        g_pShell->m_bInCharacterView = 0;
         PostGameMessage(msgGame::kExitCharViewState, kEventSendNow, 0, nullptr);
         break;
     case GAME_STATE_DIALOG:

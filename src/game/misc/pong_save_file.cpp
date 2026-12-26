@@ -26,7 +26,6 @@
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
-#include "rage/game_loop_types.h"
 #include "rage/par_manager.hpp"
 #include "rage/save_game.hpp"
 #include "rage/sys_param.hpp"
@@ -464,7 +463,7 @@ void pongSaveFile::HideStatus() {
 void pongSaveFile::ShowDialog(dialogRequest& dialog, int slot) {
     dialog.m_type = slot == SLOT_SETTINGS ? 4 : 3;
     dialog.m_controller = slot;
-    dialog.m_pausesGame = !(g_pShell->m_bClearStencil && g_pGameData->IsOnlineMatch());
+    dialog.m_pausesGame = !(g_pShell->m_bInMatch && g_pGameData->IsOnlineMatch());
     g_pDialogManager->Add(dialog, true, nullptr);
     g_pDialogManager->EnterDialogState();
 }

@@ -9,7 +9,6 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "rage/time_manager.hpp"
 #include "xam/xapi.h"
 

@@ -64,7 +64,7 @@ void hudLegals::RunFrame(void* argument) {
 }
 
 /** StartLegalsScreen @ 0x822BE180 | size: 0xE8 — method of the game loop, unless -nobootmovie is given. */
-void StartLegalsScreen(gameLoop* loop) {
+void StartLegalsScreen(pongShell* loop) {
     if (PARAM_nobootmovie.IsSet()) {
         return;
     }

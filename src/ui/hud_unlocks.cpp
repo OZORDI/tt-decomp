@@ -42,12 +42,12 @@ const char* const s_listNames[] = {
 
 /** In the front end; the flag has the name of the renderer's use of it. */
 bool IsInFrontEnd() {
-    return g_pShell->m_bClearColor != 0;
+    return g_pShell->m_bInFrontEnd != 0;
 }
 
 /** In the screens after a match. */
 bool IsAfterMatch() {
-    return g_pShell->m_bClearStencil != 0;
+    return g_pShell->m_bInMatch != 0;
 }
 
 /** Whether a rule may still unlock something, so that its hint is worth giving. */
