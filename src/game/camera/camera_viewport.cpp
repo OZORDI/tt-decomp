@@ -8,8 +8,9 @@
 #include <cmath>
 #include <cstddef>
 
-#include "rage/animation/anim_math.hpp"
 #include "game/pong_graphics_manager.hpp"
+#include "rage/animation/anim_math.hpp"
+#include "rage/math/rounded_product.hpp"
 
 cameraViewport* g_pGrcDeviceAlt = nullptr;  // @ 0x825EBA9C
 
@@ -25,11 +26,12 @@ static cameraMatrix44 Multiply(const cameraMatrix44& a, const cameraMatrix44& b)
     cameraMatrix44 result;
     for (int row = 0; row < 4; ++row) {
         for (int column = 0; column < 4; ++column) {
-            float sum = 0.0f;
-            for (int i = 0; i < 4; ++i) {
-                sum += a.m[row][i] * b.m[i][column];
+            // vmsum4fp: the sum is rounded once.
+            double sum = static_cast<double>(a.m[row][0]) * b.m[0][column];
+            for (int i = 1; i < 4; ++i) {
+                sum += static_cast<double>(a.m[row][i]) * b.m[i][column];
             }
-            result.m[row][column] = sum;
+            result.m[row][column] = static_cast<float>(sum);
         }
     }
     return result;
@@ -91,7 +93,7 @@ void cameraViewport::UpdateMatrices() {
 static void SetPlaneNormals(float (&normals)[2][2], float halfAngle) {
     const float cosine = std::cos(halfAngle);
     const float sine = std::sin(halfAngle);
-    const float scale = 1.0f / std::sqrt(sine * sine + cosine * cosine);
+    const float scale = 1.0f / std::sqrt(sine * sine + rage::RoundedProduct(cosine, cosine));
     normals[0][0] = -(scale * cosine);
     normals[0][1] = -(scale * sine);
     normals[1][0] = scale * cosine;
