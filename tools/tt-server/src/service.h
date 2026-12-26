@@ -160,6 +160,7 @@ class Service {
   Response SignIn(const http::Request& request, const Json& body);
   Response GetToken(const Json& body);
   Response SignOut(const Json& body);
+  Response LeaveConsole(const Caller& caller);
   Response ChangePassword(const Caller& caller, const Json& body);
   Response DeleteAccount(const Caller& caller, const Json& body);
   Response MakePageCode(const Caller& caller);

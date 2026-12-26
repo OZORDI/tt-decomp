@@ -8,6 +8,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /** Creates a folder of the host and those above it. */
 bool Content_MakeFolders(const char* path);
 
@@ -16,3 +20,7 @@ bool Content_MakeFolders(const char* path);
  * drive's name with its colon.
  */
 bool Content_GetFolderOfDrive(const char* path, char* folder, size_t folderSize, size_t* prefixLength);
+
+#ifdef __cplusplus
+}
+#endif

@@ -77,7 +77,7 @@ players do and say in a match, unencrypted, as between two consoles.
 | `web/` | the page |
 
 The game signs in with `/sign-in` or `/accounts` and keeps the refresh token, never the password. `/token`
-exchanges it for an access token of one hour, an address 240.x.x.x that stands for the console, and the key
+exchanges it for an access token of one hour, an address from 240.0.0.0 up that stands for the console, and the key
 for the relay. `/events` waits until something happens: an invitation, or a friend who comes online. The game's
 own client is in `src/xam/live`.
 

@@ -1,6 +1,8 @@
 /**
  * voice.c - Xbox 360 voice imports, not available on the host
  * Rockstar Presents Table Tennis
+ *
+ * Voice chat goes through xhv.cpp, which does not use them. XMsgCancelIORequest is in live/requests.cpp.
  */
 
 #include "xam/voice.h"
@@ -26,11 +28,4 @@ int32_t XamVoiceSubmitPacket(XVOICE_HANDLE hVoice, uint32_t dwCount, void* pPack
     (void)dwCount;
     (void)pPackets;
     return (int32_t)0x8007048Fu;    /* HRESULT of ERROR_DEVICE_NOT_CONNECTED */
-}
-
-uint32_t XMsgCancelIORequest(void* overlapped, uint32_t bWait)
-{
-    (void)overlapped;
-    (void)bWait;
-    return 0;
 }

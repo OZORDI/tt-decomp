@@ -4,8 +4,8 @@
  *
  * The NetDll functions are the imports. They take the caller's identity first;
  * the game always passes 1. The XNet functions are the game's own wrappers,
- * without that parameter. There is no Xbox Live on the host: sockets work,
- * everything that needs the service fails.
+ * without that parameter. Xbox Live is a server that runs tools/tt-server, see
+ * docs/ONLINE.md; without one only the local network works.
  */
 
 #pragma once
@@ -99,14 +99,14 @@ int NetDll_XNetStartup(int caller, void* params);                 /* @ 0x8258603
 uint32_t XNetStartup(void* params);                               /* @ 0x82481C60 */
 uint32_t XNetCleanup(void);                                       /* @ 0x82481C70 */
 
-/** Reports that there is no address and clears *pAddr. @ 0x82481D40 */
+/** Returns XNET_GET_XNADDR bits. @ 0x82481D40 */
 uint32_t XNetGetTitleXnAddr(XNADDR* pAddr);
-/* These two fail: there is no session to translate addresses for. */
+/* These two return an error for a console that cannot be reached. */
 uint32_t XNetXnAddrToInAddr(const XNADDR* pxna, const XNKID* pxnkid,
                             uint32_t* pina);                      /* @ 0x82481C78 */
 uint32_t XNetInAddrToXnAddr(uint32_t ina, XNADDR* pxna, XNKID* pxnkid);   /* @ 0x82481C90 */
 
-/* Not implemented: both fail. */
+/** Whether this console answers those who measure the way to its session. */
 uint32_t XNetQosListen(const XNKID* pxnkid, const uint8_t* pb, uint32_t cb,
                        uint32_t dwBitsPerSec, uint32_t dwFlags);  /* @ 0x82481CA8 */
 /** The first three are arrays of pointers. @ 0x82481CC8 */

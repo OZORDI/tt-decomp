@@ -330,6 +330,7 @@ Response Service::Route(const http::Request& request, const Path& path) {
   if (is_post && first == "page-code") return MakePageCode(*caller);
   if (is_post && first == "password") return ChangePassword(*caller, body);
   if (is_post && first == "delete-account") return DeleteAccount(*caller, body);
+  if (is_post && first == "offline") return LeaveConsole(*caller);
 
   bool is_known = true;
   Response response = RouteSession(method, path, body, *caller, &is_known);
@@ -555,6 +556,14 @@ Response Service::SignOut(const json& body) {
     is_changed_ = true;
     if (body.value("is_console", false)) DropConsoleLocked(xuid);
   }
+  return {};
+}
+
+// The game ends. Without this its console is dropped after a while, see kConsoleSilence.
+Response Service::LeaveConsole(const Caller& caller) {
+  if (!caller.is_console) return Fail(403, "console_only", "Only the game can do this.");
+  const std::lock_guard lock(mutex_);
+  DropConsoleLocked(caller.xuid);
   return {};
 }
 

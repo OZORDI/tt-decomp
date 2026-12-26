@@ -24,8 +24,15 @@
 	<string>14.0</string>
 	<key>LSSupportsGameMode</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Players talk to each other in matches over the network.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

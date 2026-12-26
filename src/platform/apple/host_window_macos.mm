@@ -77,7 +77,7 @@ void WatchFullScreen(NSWindow* window) {
 void UpdateCover() {
     NSWindow* const window = appWindow_Get();
     NSScreen* const screen = window.screen;
-    // A panel of Game Center would be covered.
+    // The sign-in screen or a panel of Game Center would be covered.
     const bool hasPanel = NSApp.keyWindow != nil && NSApp.keyWindow != window;
     const bool isWanted = s_window.m_isFullScreen && !hasPanel && screen != nil && screen.safeAreaInsets.top > 0.0 &&
                           graphics::Get(graphics::kAspectRatio) == graphics::kAspectAuto;

@@ -19,11 +19,13 @@
 #include <pthread.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
+#include "platform/apple/audio_session.hpp"
 #include "platform/host_audio.h"
 
 namespace {
@@ -99,11 +101,21 @@ void Report(const char* pWhat, NSError* error) {
 }
 
 #if TT_PLATFORM_IOS
+std::atomic<bool> s_isRecording{false};
+
 bool ActivateSession() {
     AVAudioSession* const session = AVAudioSession.sharedInstance;
     NSError* error = nil;
-    // Follows the switch for silence and does not stop the music of other programs.
-    if (![session setCategory:AVAudioSessionCategoryAmbient error:&error] || ![session setActive:YES error:&error]) {
+    // Without the microphone the sound follows the switch for silence. It never stops the music of other programs.
+    const bool isRecording = s_isRecording;
+    const AVAudioSessionCategoryOptions options =
+        isRecording ? AVAudioSessionCategoryOptionMixWithOthers | AVAudioSessionCategoryOptionDefaultToSpeaker |
+                          AVAudioSessionCategoryOptionAllowBluetoothA2DP
+                    : 0;
+    if (![session setCategory:isRecording ? AVAudioSessionCategoryPlayAndRecord : AVAudioSessionCategoryAmbient
+                  withOptions:options
+                        error:&error] ||
+        ![session setActive:YES error:&error]) {
         Report("session", error);
         return false;
     }
@@ -203,6 +215,15 @@ void AddObservers() {
 }
 
 }  // namespace
+
+void audioSession_SetRecording(bool isRecording) {
+#if TT_PLATFORM_IOS
+    s_isRecording = isRecording;
+    ActivateSession();      // the engine starts itself again if that changes the output
+#else
+    (void)isRecording;
+#endif
+}
 
 bool hostAudio_Open(HostAudioSource which, uint32_t sampleRate, uint32_t channelCount, HostAudioFill fill, void* context) {
     if (channelCount == 0 || channelCount > kSurroundChannels) {

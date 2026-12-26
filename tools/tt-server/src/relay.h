@@ -11,7 +11,7 @@
 //   4 probe          tag, to[4], session[8], payload                 tag, from[4], session[8], payload
 //   5 probe answer   tag, to[4], session[8], payload                 tag, from[4], session[8], payload
 //
-// `to` and `from` are the made-up addresses 240.x.x.x of the consoles. A console may send data to those
+// `to` and `from` are the made-up addresses of the consoles, from 240.0.0.0 up. A console may send data to those
 // that are in a session with it, and probes to the host of any session whose id it knows.
 #pragma once
 

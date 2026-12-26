@@ -7,7 +7,10 @@
 
 #include "xam/input.h"
 
+#include "live/player.h"
+#include "platform/host_achievements.h"
 #include "platform/host_input.h"
+#include "user.h"
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -34,6 +37,9 @@ uint32_t XamInputGetState(uint32_t dwUserIndex, uint32_t dwFlags, XINPUT_STATE* 
     s_pads[dwUserIndex].m_isConnected = hostInput_GetPad(dwUserIndex, &pad);
     if (!s_pads[dwUserIndex].m_isConnected) {
         return ERROR_DEVICE_NOT_CONNECTED;
+    }
+    if (User_IsScreenOpen()) {
+        memset(&pad, 0, sizeof(pad));       /* the player is typing his password */
     }
     XINPUT_STATE* const state = &s_pads[dwUserIndex].m_state;
     if (!wasConnected) {
@@ -78,30 +84,34 @@ static uint32_t FailScreen(const char* function)
     return ERROR_FUNCTION_FAILED;
 }
 
+/** The page of the online service takes the place of the guide. */
+static uint32_t ShowPage(const char* tab, uint64_t xuid)
+{
+    return livePlayer_ShowPage(tab, xuid) ? ERROR_SUCCESS : ERROR_FUNCTION_FAILED;
+}
+
 uint32_t XamShowFriendsUI(uint32_t dwUserIndex)
 {
     (void)dwUserIndex;
-    return FailScreen(__func__);
+    return ShowPage("friends", 0);
 }
 
 uint32_t XamShowGamerCardUIForXUID(uint32_t dwUserIndex, uint64_t xuid)
 {
     (void)dwUserIndex;
-    (void)xuid;
-    return FailScreen(__func__);
+    return ShowPage("recent", xuid);
 }
 
 uint32_t XamShowAchievementsUI(uint32_t dwUserIndex)
 {
     (void)dwUserIndex;
-    return FailScreen(__func__);
+    return HostAchievements_ShowUI() ? ERROR_SUCCESS : ShowPage("achievements", 0);
 }
 
 uint32_t XamShowPlayerReviewUI(uint32_t dwUserIndex, uint64_t xuid)
 {
     (void)dwUserIndex;
-    (void)xuid;
-    return FailScreen(__func__);
+    return ShowPage("recent", xuid);
 }
 
 uint32_t XamShowDirtyDiscErrorUI(uint32_t dwUserIndex)

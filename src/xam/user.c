@@ -2,20 +2,21 @@
  * user.c - the players that are signed in to the console, on the host
  * Rockstar Presents Table Tennis
  *
- * User 0 is always signed in, nobody else is. He is the player of the host's game service if there is one
- * (platform/host_player.h) and counts as signed in to Xbox Live then; otherwise he is the local player. Each of them has
- * his own saved games, and his settings in a text file of the folder for saved data. See include/xam/input.h and
- * include/xam/session.h.
+ * User 0 is always signed in, nobody else is. He has an account on the online service (live/player.h) and counts as signed
+ * in to Xbox Live while it can be reached, or he is the local player. Each of them has his own saved games, and his settings
+ * and achievements in a text file of the folder for saved data. See include/xam/input.h and include/xam/session.h.
  */
 
 #include "xam/input.h"
 
 #include "content_drives.h"
 #include "kernel_object.h"
+#include "live/player.h"
+#include "live/settings.h"
 #include "overlapped.h"
+#include "platform/host_achievements.h"
 #include "platform/host_files.h"
 #include "platform/host_input.h"
-#include "platform/host_player.h"
 #include "user.h"
 #include "xam/session.h"
 #include "xam/xapi.h"
@@ -48,17 +49,16 @@ static const ProfileSetting kNewSettings[] = {
     { XPROFILE_OPTION_VOICE_VOLUME, 100, false },
     { XPROFILE_GAMER_DIFFICULTY, 0, false },                /* normal */
 };
-enum { kSettingCount = sizeof(kNewSettings) / sizeof(kNewSettings[0]) };
+enum { kSettingCount = sizeof(kNewSettings) / sizeof(kNewSettings[0]), kAchievementLimit = 64 };
 
 typedef struct Profile {
     char m_fileName[24];                /* of his folder for content, and with .txt of his settings */
-    char m_name[kHostPlayerNameSize];
+    char m_name[kLiveNameSize];
     uint64_t m_xuid;
     bool m_isOnline;
-    bool m_canPlayOnline;
-    bool m_canTalk;
-    bool m_wasAsked;                    /* local player: the game service has once asked him by itself */
     ProfileSetting m_settings[kSettingCount];
+    uint32_t m_achievementCount;
+    uint32_t m_achievements[kAchievementLimit];     /* ids */
 } Profile;
 
 /* Other players see the name in a match over the network, so it is not that of the account on this computer. */
@@ -70,8 +70,9 @@ static bool s_isStarted;
 static Profile s_localPlayer;
 static Profile s_accountPlayer;
 static Profile* s_pPlayer;              /* one of them: user 0 */
-static uint32_t s_accountChangeCount;   /* of the game service, when s_pPlayer was chosen */
-static uint32_t s_signinCount;          /* how often another player has become user 0 */
+static uint32_t s_accountChangeCount;   /* of the online service, when s_pPlayer was chosen */
+static uint32_t s_signinCount;          /* how often another player has become user 0, or has come or gone online */
+static uint32_t s_profileCount;         /* how often his settings have changed */
 
 /* The screen for signing in, see XNotifyGetNext. It stays open for longer than any picture of the game takes. */
 enum { kLeastOpenTime = 250 };          /* milliseconds */
@@ -105,17 +106,32 @@ static bool StoreProfile(const Profile* profile)
         return false;
     }
     fprintf(file, "xuid %016" PRIx64 "\n", profile->m_xuid);
-    if (profile->m_wasAsked) {
-        fprintf(file, "asked\n");
-    }
     for (int i = 0; i < kSettingCount; ++i) {
         if (profile->m_settings[i].m_isStored) {
             fprintf(file, "setting %08" PRIx32 " %" PRId32 "\n", profile->m_settings[i].m_id,
                     profile->m_settings[i].m_value);
         }
     }
+    for (uint32_t i = 0; i < profile->m_achievementCount; ++i) {
+        fprintf(file, "achievement %" PRIu32 "\n", profile->m_achievements[i]);
+    }
     const bool isWritten = ferror(file) == 0;
     return fclose(file) == 0 && isWritten && rename(newPath, path) == 0;
+}
+
+/** False if he has it already. */
+static bool AddAchievement(Profile* profile, uint32_t id)
+{
+    for (uint32_t i = 0; i < profile->m_achievementCount; ++i) {
+        if (profile->m_achievements[i] == id) {
+            return false;
+        }
+    }
+    if (profile->m_achievementCount == kAchievementLimit) {
+        return false;
+    }
+    profile->m_achievements[profile->m_achievementCount++] = id;
+    return true;
 }
 
 /** False if there is no file for this player. */
@@ -134,8 +150,8 @@ static bool ReadProfile(Profile* profile)
         int32_t value;
         if (sscanf(line, "xuid %" SCNx64, &xuid) == 1) {
             profile->m_xuid = xuid;
-        } else if (strcmp(line, "asked\n") == 0) {
-            profile->m_wasAsked = true;
+        } else if (sscanf(line, "achievement %" SCNu32, &id) == 1) {
+            AddAchievement(profile, id);
         } else if (sscanf(line, "setting %" SCNx32 " %" SCNd32, &id, &value) == 2) {
             ProfileSetting* const setting = FindSetting(profile, id);
             if (setting != NULL) {
@@ -165,7 +181,7 @@ static uint64_t MakeRandomBits(void)
     return (bits & 0xFFFFFFFFFFFFu) | 1;
 }
 
-/* ── The game service ────────────────────────────────────────────────────── */
+/* ── The online service ──────────────────────────────────────────────────── */
 
 static bool CopyFile(const char* from, const char* to)
 {
@@ -233,15 +249,30 @@ static void StartAccountLocked(void)
         return;                         /* tried again at the next start */
     }
     memcpy(s_accountPlayer.m_settings, s_localPlayer.m_settings, sizeof(s_accountPlayer.m_settings));
+    memcpy(s_accountPlayer.m_achievements, s_localPlayer.m_achievements, sizeof(s_accountPlayer.m_achievements));
+    s_accountPlayer.m_achievementCount = s_localPlayer.m_achievementCount;
     StoreProfile(&s_accountPlayer);
 }
 
-/** Asks the game service who plays, and starts it the first time. */
+/** Other consoles ask the service for these. */
+static void SendProfileLocked(void)
+{
+    uint32_t ids[kSettingCount];
+    int32_t values[kSettingCount];
+    for (int i = 0; i < kSettingCount; ++i) {
+        ids[i] = s_pPlayer->m_settings[i].m_id;
+        values[i] = s_pPlayer->m_settings[i].m_value;
+    }
+    livePlayer_SendSettings(ids, values, kSettingCount);
+    livePlayer_SendAchievements(s_pPlayer->m_achievements, s_pPlayer->m_achievementCount);
+}
+
+/** Asks the online service who plays, and starts it the first time. */
 static void UpdatePlayerLocked(void)
 {
     if (!s_isStarted) {
         s_isStarted = true;
-        s_localPlayer = (Profile){ .m_canPlayOnline = false };
+        s_localPlayer = (Profile){ .m_isOnline = false };
         memcpy(s_localPlayer.m_settings, kNewSettings, sizeof(kNewSettings));
         strcpy(s_localPlayer.m_fileName, kLocalFileName);
         strcpy(s_localPlayer.m_name, kLocalName);
@@ -251,34 +282,34 @@ static void UpdatePlayerLocked(void)
             StoreProfile(&s_localPlayer);
         }
         s_pPlayer = &s_localPlayer;
-        hostPlayer_Start(!s_localPlayer.m_wasAsked);
+        livePlayer_Start();
+        HostAchievements_Start();
+        HostAchievements_Unlock(s_localPlayer.m_achievements, s_localPlayer.m_achievementCount);
     }
 
-    const uint32_t changeCount = hostPlayer_GetChangeCount();
+    const uint32_t changeCount = livePlayer_GetChangeCount();
     if (changeCount == s_accountChangeCount) {
         return;
     }
     s_accountChangeCount = changeCount;
-    hostPlayer account;
-    if (!hostPlayer_Get(&account)) {
+    livePlayer account;
+    if (!livePlayer_Get(&account)) {
         s_pPlayer = &s_localPlayer;
     } else {
-        s_accountPlayer = (Profile){
-            .m_isOnline = true,
-            .m_canPlayOnline = account.m_canPlayOnline,
-            .m_canTalk = account.m_canTalk,
-        };
+        s_accountPlayer = (Profile){ .m_isOnline = account.m_isOnline };
         memcpy(s_accountPlayer.m_settings, kNewSettings, sizeof(kNewSettings));
-        const uint64_t xuid = 0x0009000000000000u | (account.m_accountHash & 0xFFFFFFFFFFFFu);
-        s_accountPlayer.m_xuid = xuid;
-        snprintf(s_accountPlayer.m_fileName, sizeof(s_accountPlayer.m_fileName), "%016" PRIx64, xuid);
-        snprintf(s_accountPlayer.m_name, sizeof(s_accountPlayer.m_name), "%s",
-                 account.m_name[0] != '\0' ? account.m_name : kLocalName);
+        s_accountPlayer.m_xuid = account.m_xuid;
+        snprintf(s_accountPlayer.m_fileName, sizeof(s_accountPlayer.m_fileName), "%016" PRIx64, account.m_xuid);
+        snprintf(s_accountPlayer.m_name, sizeof(s_accountPlayer.m_name), "%s", account.m_name);
         if (!ReadProfile(&s_accountPlayer)) {
             StartAccountLocked();
         }
-        s_accountPlayer.m_xuid = xuid;
+        s_accountPlayer.m_xuid = account.m_xuid;
         s_pPlayer = &s_accountPlayer;
+        HostAchievements_Unlock(s_accountPlayer.m_achievements, s_accountPlayer.m_achievementCount);
+        if (account.m_isOnline) {
+            SendProfileLocked();
+        }
     }
     ++s_signinCount;
     /* The game waits for a fixed time after the screen has closed, so it has to hear of the player before. */
@@ -361,10 +392,8 @@ uint32_t XamUserCheckPrivilege(uint32_t dwUserIndex, uint32_t dwPrivilege, int32
     }
     const Profile* const player = TakePlayer();
     const bool isOnline = player->m_isOnline;
-    if (dwPrivilege == kMultiplayerSessions) {
-        *pfResult = player->m_canPlayOnline;
-    } else if (dwPrivilege == kCommunications) {
-        *pfResult = player->m_canTalk;
+    if (dwPrivilege == kMultiplayerSessions || dwPrivilege == kCommunications) {
+        *pfResult = isOnline;
     }
     ReturnPlayer();
     return isOnline ? ERROR_SUCCESS : ERROR_NOT_LOGGED_ON;
@@ -379,12 +408,11 @@ uint32_t XamUserReadProfileSettings(uint32_t title, uint32_t user, uint32_t xuid
     enum { kErrorInsufficientBuffer = 122 };
 
     (void)title;
-    (void)xuids;
     if (user >= kUserCount || idCount == 0 || ids == NULL || resultSize == NULL) {
         return ERROR_INVALID_PARAMETER;
     }
-    if (xuidCount != 0) {
-        return ERROR_NOT_SUPPORTED;     /* only Xbox Live knows the settings of other players */
+    if (xuidCount > 1) {
+        return ERROR_NOT_SUPPORTED;     /* the game asks about one player at a time */
     }
     if (!IsSignedIn(user)) {
         return ERROR_NO_SUCH_USER;
@@ -394,6 +422,13 @@ uint32_t XamUserReadProfileSettings(uint32_t title, uint32_t user, uint32_t xuid
     if (results == NULL || *resultSize < size) {
         *resultSize = size;
         return kErrorInsufficientBuffer;
+    }
+    if (xuidCount == 1) {
+        uint64_t own;
+        XamUserGetXUID(user, 0, &own);
+        if (xuids[0] != own) {
+            return LiveSettings_Read(xuids[0], idCount, ids, results, size, overlapped);
+        }
     }
 
     XUSER_READ_PROFILE_SETTING_RESULT* const list = (XUSER_READ_PROFILE_SETTING_RESULT*)results;
@@ -444,37 +479,110 @@ uint32_t XamUserWriteProfileSettings(uint32_t title, uint32_t user, uint32_t cou
     if (error == ERROR_SUCCESS && !StoreProfile(player)) {
         error = kErrorWriteFault;
     }
+    if (error == ERROR_SUCCESS) {
+        ++s_profileCount;
+        SendProfileLocked();
+    }
     ReturnPlayer();
     return error == ERROR_INVALID_PARAMETER ? error : FinishOverlapped(overlapped, error, 0);
 }
 
+/* ── Achievements ────────────────────────────────────────────────────────── */
+
+void User_AddAchievements(uint64_t xuid, const uint32_t* ids, uint32_t count)
+{
+    Profile* const player = TakePlayer();
+    bool isChanged = false;
+    for (uint32_t i = 0; i < count && player->m_xuid == xuid; ++i) {
+        isChanged |= AddAchievement(player, ids[i]);
+    }
+    if (isChanged) {
+        StoreProfile(player);
+        ++s_profileCount;
+    }
+    ReturnPlayer();
+}
+
+uint32_t User_GetAchievements(uint32_t* ids, uint32_t maxCount)
+{
+    const Profile* const player = TakePlayer();
+    const uint32_t count = player->m_achievementCount;
+    memcpy(ids, player->m_achievements, (count < maxCount ? count : maxCount) * sizeof(*ids));
+    ReturnPlayer();
+    return count;
+}
+
 /* ── Notifications ───────────────────────────────────────────────────────── */
 
+/** Notifications have their area in the highest bits. */
 enum {
-    kSystemUiChanged = 0x09,            /* XN_SYS_UI, 1 while a screen of the system is open */
-    kSigninChanged   = 0x0A             /* XN_SYS_SIGNINCHANGED, a bit for each user who is signed in */
+    kSystemArea       = 1,
+    kLiveArea         = 2,
+    kFriendsArea      = 4,
+    kSystemUiChanged  = 0x09,           /* XN_SYS_UI, 1 while a screen of the system is open */
+    kSigninChanged    = 0x0A,           /* XN_SYS_SIGNINCHANGED, a bit for each user who is signed in */
+    kProfileChanged   = 0x0E,           /* XN_SYS_PROFILESETTINGCHANGED, a bit for each user */
+    kMutesChanged     = 0x11,           /* XN_SYS_MUTELISTCHANGED */
+    kInviteAccepted   = 0x02000002,     /* XN_LIVE_INVITE_ACCEPTED, the index of the user */
+    kFriendsChanged   = 0x04000001      /* XN_FRIENDS_PRESENCE_CHANGED, the index of the user */
+};
+
+/** Everything that a listener is told about, and how often it has changed. */
+typedef enum News {
+    NEWS_SIGNIN,                        /* first: the game has to know the player before it hears the rest */
+    NEWS_UI,
+    NEWS_PROFILE,
+    NEWS_MUTES,
+    NEWS_INVITE,
+    NEWS_FRIENDS,
+    NEWS_COUNT
+} News;
+
+static const struct { uint32_t m_area, m_id, m_parameter; } kNews[NEWS_COUNT] = {
+    [NEWS_SIGNIN]  = { kSystemArea, kSigninChanged, 1 },
+    [NEWS_UI]      = { kSystemArea, kSystemUiChanged, 0 },
+    [NEWS_PROFILE] = { kSystemArea, kProfileChanged, 1 },
+    [NEWS_MUTES]   = { kSystemArea, kMutesChanged, 0 },
+    [NEWS_INVITE]  = { kLiveArea, kInviteAccepted, 0 },
+    [NEWS_FRIENDS] = { kFriendsArea, kFriendsChanged, 0 },
 };
 
 /** What a listener knows. Nobody waits for the handles, so they are always signalled. */
 typedef struct Listener {
     uint64_t m_areas;                   /* a bit for each group of notifications */
-    bool m_isUiOpen;
-    uint32_t m_signinCount;
+    uint32_t m_known[NEWS_COUNT];
 } Listener;
 
-/** Follows the screen of the game service. */
+static uint32_t GetNewsLocked(News news)
+{
+    switch (news) {
+    case NEWS_SIGNIN:  return s_signinCount;
+    case NEWS_UI:      return s_isUiOpen;
+    case NEWS_PROFILE: return s_profileCount;
+    case NEWS_MUTES:   return livePlayer_GetNewsCount(LIVE_NEWS_MUTES);
+    case NEWS_INVITE:  return livePlayer_GetNewsCount(LIVE_NEWS_INVITE);
+    case NEWS_FRIENDS: return livePlayer_GetNewsCount(LIVE_NEWS_FRIENDS);
+    default:           return 0;
+    }
+}
+
+/** Follows the screen of the online service. */
 static void UpdateScreenLocked(void)
 {
-    const bool isAsking = hostPlayer_IsAsking();
-    if (isAsking) {
-        if (!s_localPlayer.m_wasAsked) {
-            s_localPlayer.m_wasAsked = true;    /* from now on only when the game wants it */
-            StoreProfile(&s_localPlayer);
-        }
+    if (livePlayer_IsAsking()) {
         s_isUiOpen = true;
+        s_uiCloseTime = GetTickCount() + kLeastOpenTime;
     } else if (s_isUiOpen && (int32_t)(GetTickCount() - s_uiCloseTime) >= 0) {
         s_isUiOpen = false;
     }
+}
+
+bool User_IsScreenOpen(void)
+{
+    TakePlayer();
+    const bool isOpen = s_isUiOpen;
+    ReturnPlayer();
+    return isOpen;
 }
 
 void* XamNotifyCreateListener(uint64_t qwAreas, uint32_t dwMaxVersion)
@@ -486,8 +594,9 @@ void* XamNotifyCreateListener(uint64_t qwAreas, uint32_t dwMaxVersion)
     }
     listener->m_areas = qwAreas;
     TakePlayer();
-    listener->m_isUiOpen = s_isUiOpen;
-    listener->m_signinCount = s_signinCount;
+    for (int i = 0; i < NEWS_COUNT; ++i) {
+        listener->m_known[i] = GetNewsLocked((News)i);
+    }
     ReturnPlayer();
 
     HANDLE handle;
@@ -502,8 +611,6 @@ void* XNotifyCreateListener(uint64_t qwAreas)
 
 int32_t XNotifyGetNext(void* hListener, uint32_t dwMsgFilter, uint32_t* pdwId, uint32_t* pParam)
 {
-    enum { kSystemArea = 1, kFirstUser = 1 };
-
     void* object;
     Listener* const listener = (Listener*)KernelObject_GetData(hListener, KERNEL_OBJECT_LISTENER, &object);
     if (listener == NULL) {
@@ -512,18 +619,15 @@ int32_t XNotifyGetNext(void* hListener, uint32_t dwMsgFilter, uint32_t* pdwId, u
     TakePlayer();
     UpdateScreenLocked();
     int32_t isTold = 0;
-    if ((listener->m_areas & kSystemArea) == 0) {
-        /* The host has no notifications of the other groups. */
-    } else if (listener->m_signinCount != s_signinCount && (dwMsgFilter == 0 || dwMsgFilter == kSigninChanged)) {
-        listener->m_signinCount = s_signinCount;
-        *pdwId = kSigninChanged;
-        *pParam = kFirstUser;
-        isTold = 1;
-    } else if (listener->m_isUiOpen != s_isUiOpen && (dwMsgFilter == 0 || dwMsgFilter == kSystemUiChanged)) {
-        listener->m_isUiOpen = s_isUiOpen;
-        *pdwId = kSystemUiChanged;
-        *pParam = s_isUiOpen;
-        isTold = 1;
+    for (int i = 0; i < NEWS_COUNT && !isTold; ++i) {
+        const uint32_t now = GetNewsLocked((News)i);
+        if ((listener->m_areas & kNews[i].m_area) != 0 && listener->m_known[i] != now &&
+            (dwMsgFilter == 0 || dwMsgFilter == kNews[i].m_id)) {
+            listener->m_known[i] = now;
+            *pdwId = kNews[i].m_id;
+            *pParam = i == NEWS_UI ? now : kNews[i].m_parameter;
+            isTold = 1;
+        }
     }
     ReturnPlayer();
     ObDereferenceObject(object);
@@ -531,8 +635,8 @@ int32_t XNotifyGetNext(void* hListener, uint32_t dwMsgFilter, uint32_t* pdwId, u
 }
 
 /**
- * Opens the sign-in screen of the game service. The game waits until a screen has opened and closed again, so without a
- * service it is told just that, as if the player had left the screen without signing in.
+ * Opens the sign-in screen of the online service. The game waits until a screen has opened and closed again, so without one
+ * it is told just that, as if the player had left the screen without signing in.
  */
 uint32_t XamShowSigninUI(uint32_t cPanes, uint32_t dwFlags)
 {
@@ -542,9 +646,9 @@ uint32_t XamShowSigninUI(uint32_t cPanes, uint32_t dwFlags)
     s_isUiOpen = true;
     s_uiCloseTime = GetTickCount() + kLeastOpenTime;
     ReturnPlayer();
-    if (!hostPlayer_ShowSignIn()) {
-        fprintf(stderr, "[host] there is no game service to sign in to: the local player goes on. On Apple's systems it "
-                        "is Game Center and needs a signed program, see docs/PLATFORMS.md\n");
+    if (!livePlayer_ShowSignIn()) {
+        fprintf(stderr, "[live] there is no screen for signing in here: set TT_SERVER, TT_GAMERTAG and TT_PASSWORD, see "
+                        "docs/ONLINE.md\n");
     }
     return ERROR_SUCCESS;
 }

@@ -335,8 +335,13 @@ uint32_t XUserReadStats(uint32_t title, uint32_t xuidCount, const uint64_t* xuid
                         const XUSER_STATS_SPEC* specs, uint32_t* resultSize, void* results,
                         XOVERLAPPED* overlapped)
 {
-    /* Sizes of the parts of the results. */
-    enum { kHeaderSize = 8, kViewSize = 0x10, kRowSize = 0x34, kColumnSize = 0x1C };
+    /* Sizes of the parts of the results: on the console 8, 0x10, 0x34 and 0x1C. */
+    enum {
+        kHeaderSize = sizeof(XUSER_STATS_READ_RESULTS),
+        kViewSize = sizeof(XUSER_STATS_VIEW),
+        kRowSize = sizeof(XUSER_STATS_ROW) + 4,
+        kColumnSize = sizeof(XUSER_STATS_COLUMN) + 4
+    };
 
     uint32_t size = (xuidCount * kRowSize + kViewSize) * specCount + kHeaderSize;
     for (uint32_t i = 0; i < specCount; ++i) {

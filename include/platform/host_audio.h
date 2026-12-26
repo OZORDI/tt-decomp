@@ -2,8 +2,8 @@
  * host_audio.h - the sound output of the host
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. Its users are src/xam/audio.c, which stands for the kernel's sound driver, and
- * src/platform/movies.cpp: the Bink library plays the sound of a movie itself.
+ * Not part of the original game. Its users are src/xam/audio.c, which stands for the kernel's sound driver,
+ * src/platform/movies.cpp, because the Bink library plays the sound of a movie itself, and src/xam/xhv.cpp for voices.
  */
 #pragma once
 
@@ -15,7 +15,12 @@ extern "C" {
 #endif
 
 /** Each has an output of its own; the platform adds them. */
-typedef enum HostAudioSource { HOST_AUDIO_GAME, HOST_AUDIO_MOVIE, HOST_AUDIO_SOURCE_COUNT } HostAudioSource;
+typedef enum HostAudioSource {
+    HOST_AUDIO_GAME,
+    HOST_AUDIO_MOVIE,
+    HOST_AUDIO_VOICE,                   /* what the gamers on other consoles say */
+    HOST_AUDIO_SOURCE_COUNT
+} HostAudioSource;
 
 /**
  * Fills `samples` with frameCount * channelCount floats, the channels of one moment side by side. Called in the thread of the

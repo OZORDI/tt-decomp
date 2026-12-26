@@ -19,11 +19,12 @@ static inline uint32_t FinishOverlapped(XOVERLAPPED* overlapped, uint32_t error,
     if (overlapped == NULL) {
         return error;
     }
+    void* const event = overlapped->hEvent;
     overlapped->InternalHigh = result;
     overlapped->dwExtendedError = error == 0 ? 0 : 0x80070000u | error;    /* HRESULT_FROM_WIN32 */
-    overlapped->InternalLow = error;
-    if (overlapped->hEvent != NULL) {
-        NtSetEvent(overlapped->hEvent, NULL);
+    __atomic_store_n(&overlapped->InternalLow, error, __ATOMIC_RELEASE);   /* the game may look from another thread */
+    if (event != NULL) {
+        NtSetEvent(event, NULL);
     }
     return kErrorIoPending;
 }

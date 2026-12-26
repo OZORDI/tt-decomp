@@ -112,7 +112,17 @@ set(SOURCES
     src/xam/network.c
     src/xam/winsock.c
     src/xam/video.c
-    src/xam/session.c
+    src/xam/live/account_file.cpp
+    src/xam/live/console_network.cpp
+    src/xam/live/lists.cpp
+    src/xam/live/player_script.cpp
+    src/xam/live/quality.cpp
+    src/xam/live/requests.cpp
+    src/xam/live/service.cpp
+    src/xam/live/sessions.cpp
+    src/xam/live/settings.cpp
+    src/xam/live/stats.cpp
+    src/xam/live/voice_codec.cpp
     src/xam/voice.c
     src/xam/xhv.cpp
     src/xam/xe_buffers.c
@@ -854,6 +864,16 @@ if(NOT MSVC)
     target_compile_options(tt_library_code PRIVATE -fvisibility=hidden)
 endif()
 
+# The client of the online service reads JSON with the library that the server has.
+set_property(SOURCE
+    src/xam/live/account_file.cpp
+    src/xam/live/lists.cpp
+    src/xam/live/service.cpp
+    src/xam/live/sessions.cpp
+    src/xam/live/settings.cpp
+    src/xam/live/stats.cpp
+    APPEND PROPERTY INCLUDE_DIRECTORIES ${CMAKE_SOURCE_DIR}/tools/tt-server/third_party)
+
 # One implementation of each interface in include/platform; see include/platform/platform.h
 if(APPLE)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -883,9 +903,11 @@ if(APPLE)
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
         src/platform/apple/host_audio.mm
+        src/platform/apple/host_http.mm
         src/platform/apple/host_input.mm
+        src/platform/apple/host_microphone.mm
         src/platform/apple/host_movies.mm
-        src/platform/apple/host_player.mm
+        src/platform/apple/host_screens.mm
     )
     set_source_files_properties(
         ${TT_WINDOW}
@@ -893,9 +915,11 @@ if(APPLE)
         src/platform/apple/host_achievements.mm
         src/platform/apple/host_audio.mm
         src/platform/apple/host_files.mm
+        src/platform/apple/host_http.mm
         src/platform/apple/host_input.mm
+        src/platform/apple/host_microphone.mm
         src/platform/apple/host_movies.mm
-        src/platform/apple/host_player.mm
+        src/platform/apple/host_screens.mm
         src/platform/apple/metal_effects.mm
         src/platform/apple/metal_pipelines.mm
         src/platform/apple/metal_presenter.mm
@@ -952,10 +976,12 @@ else()
         src/platform/desktop/host_assets.c
         src/platform/desktop/host_audio_sdl.c
         src/platform/desktop/host_files.c
+        src/platform/desktop/host_http.c
         src/platform/desktop/host_input_sdl.c
+        src/platform/desktop/host_microphone_sdl.c
         src/platform/desktop/host_movies.cpp
-        src/platform/desktop/host_player.c
         src/platform/desktop/host_renderer.cpp
+        src/platform/desktop/host_screens.c
         src/platform/desktop/host_window.cpp
     )
 endif()
@@ -982,6 +1008,14 @@ target_link_libraries(${PROJECT_NAME}
 )
 if(NOT APPLE)
     target_link_libraries(${PROJECT_NAME} ${OPENGL_LIBRARIES} GLEW::GLEW)
+    # Requests to the online service. Without it the game runs, and only the local network works.
+    find_package(CURL)
+    if(CURL_FOUND)
+        set_source_files_properties(src/platform/desktop/host_http.c PROPERTIES COMPILE_DEFINITIONS TT_HAS_LIBCURL=1)
+        target_link_libraries(${PROJECT_NAME} CURL::libcurl)
+    else()
+        message(WARNING "libcurl was not found: the game cannot sign in to a server")
+    endif()
 endif()
 
 # The decoder for XMA, the format of most sounds: libavcodec of FFmpeg. Without it the game runs and these sounds are silent.
@@ -1026,6 +1060,7 @@ elseif(APPLE)
     find_library(COREVIDEO_LIBRARY CoreVideo REQUIRED)
     find_library(AVFAUDIO_LIBRARY AVFAudio REQUIRED)
     find_library(AVFOUNDATION_LIBRARY AVFoundation REQUIRED)
+    find_library(AUDIOTOOLBOX_LIBRARY AudioToolbox REQUIRED)
     find_library(COREMEDIA_LIBRARY CoreMedia REQUIRED)
     find_library(COREHAPTICS_LIBRARY CoreHaptics REQUIRED)
     find_library(GAMECONTROLLER_LIBRARY GameController REQUIRED)
@@ -1038,6 +1073,7 @@ elseif(APPLE)
         ${COREVIDEO_LIBRARY}
         ${AVFAUDIO_LIBRARY}
         ${AVFOUNDATION_LIBRARY}
+        ${AUDIOTOOLBOX_LIBRARY}
         ${COREMEDIA_LIBRARY}
         ${COREHAPTICS_LIBRARY}
         ${GAMECONTROLLER_LIBRARY}
@@ -1148,4 +1184,14 @@ option(TT_BUILD_NATIVE_TESTS "Build the isolated native render regression tests"
 if(TT_BUILD_NATIVE_TESTS)
     enable_testing()
     add_subdirectory(tools/tests)
+endif()
+
+# A console without a game, for tools/tt-server/tests/client_test.py. The linker takes only what src/xam needs of the game.
+if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    add_library(tt_game_objects STATIC EXCLUDE_FROM_ALL $<TARGET_OBJECTS:${PROJECT_NAME}>)
+    set_target_properties(tt_game_objects PROPERTIES LINKER_LANGUAGE CXX)
+    add_executable(client_console EXCLUDE_FROM_ALL tools/tt-server/tests/client_console.cpp)
+    target_include_directories(client_console PRIVATE include src tools/tt-server/third_party)
+    get_target_property(TT_GAME_LIBRARIES ${PROJECT_NAME} LINK_LIBRARIES)
+    target_link_libraries(client_console PRIVATE tt_game_objects ${TT_GAME_LIBRARIES} "-Wl,-e,_RunConsole")
 endif()

@@ -2,10 +2,14 @@
  * network.c - Xbox 360 network imports on BSD sockets
  * Rockstar Presents Table Tennis
  *
+ * The packets that consoles send each other go through live/console_network.cpp; XNetQos is in live/quality.cpp.
+ *
  * See include/xam/network.h.
  */
 
 #include "xam/network.h"
+
+#include "live/console_network.h"
 
 #include <arpa/inet.h>
 #include <errno.h>
@@ -40,70 +44,22 @@ uint32_t XNetCleanup(void)
 
 uint32_t XNetGetTitleXnAddr(XNADDR* pAddr)
 {
-    memset(pAddr, 0, sizeof(*pAddr));
-    return XNET_GET_XNADDR_NONE;
+    return ConsoleNetwork_GetOwnAddress(pAddr);
 }
 
 uint32_t XNetXnAddrToInAddr(const XNADDR* pxna, const XNKID* pxnkid, uint32_t* pina)
 {
-    (void)pxna;
-    (void)pxnkid;
-    *pina = 0;
-    return WSAEINVAL;
+    return ConsoleNetwork_FindIp(pxna, pxnkid, pina) ? ERROR_SUCCESS : WSAEINVAL;
 }
 
+/** The session is not known. The game does not ask for it. */
 uint32_t XNetInAddrToXnAddr(uint32_t ina, XNADDR* pxna, XNKID* pxnkid)
 {
-    (void)ina;
-    if (pxna != NULL) {
-        memset(pxna, 0, sizeof(*pxna));
-    }
+    XNADDR console;
     if (pxnkid != NULL) {
         memset(pxnkid, 0, sizeof(*pxnkid));
     }
-    return WSAEINVAL;
-}
-
-uint32_t XNetQosListen(const XNKID* pxnkid, const uint8_t* pb, uint32_t cb,
-                       uint32_t dwBitsPerSec, uint32_t dwFlags)
-{
-    (void)pxnkid;
-    (void)pb;
-    (void)cb;
-    (void)dwBitsPerSec;
-    (void)dwFlags;
-    return ERROR_NOT_SUPPORTED;
-}
-
-uint32_t XNetQosLookup(uint32_t cxna, const XNADDR* const* apxna, const XNKID* const* apxnkid,
-                       const XNKEY* const* apxnkey, uint32_t cina, const uint32_t* aina,
-                       const uint32_t* ainaService, uint32_t cProbes,
-                       uint32_t dwBitsPerSec, uint32_t dwFlags, void** phEvent,
-                       XNQOS** pxnqos)
-{
-    (void)cxna;
-    (void)apxna;
-    (void)apxnkid;
-    (void)apxnkey;
-    (void)cina;
-    (void)aina;
-    (void)ainaService;
-    (void)cProbes;
-    (void)dwBitsPerSec;
-    (void)dwFlags;
-    if (phEvent != NULL) {
-        *phEvent = NULL;
-    }
-    if (pxnqos != NULL) {
-        *pxnqos = NULL;
-    }
-    return ERROR_NOT_SUPPORTED;
-}
-
-uint32_t XNetQosRelease(XNQOS* pxnqos)
-{
-    (void)pxnqos;       /* XNetQosLookup never hands one out */
-    return ERROR_SUCCESS;
+    return ConsoleNetwork_FindConsole(ina, pxna != NULL ? pxna : &console) ? ERROR_SUCCESS : WSAEINVAL;
 }
 
 /* ── Sockets ─────────────────────────────────────────────────────────────── */
@@ -173,6 +129,7 @@ int32_t NetDll_socket(int caller, int32_t family, int32_t type, int32_t protocol
 int NetDll_closesocket(int caller, int32_t s)
 {
     (void)caller;
+    ConsoleNetwork_OnClose(s);
     return close(s);
 }
 
@@ -246,9 +203,12 @@ int NetDll_bind(int caller, int32_t s, const SOCKADDR_IN* name, int32_t length)
     if (result != 0 && errno == EADDRINUSE && host.sin_port != 0) {
         /* On the console the ports belong to the game alone, and it does not expect this to fail. */
         fprintf(stderr, "[host] port %u belongs to another program: a free port is used, "
-                        "other computers will not find this game\n", (unsigned)ntohs(host.sin_port));
+                        "other computers in the local network will not find this game\n", (unsigned)ntohs(host.sin_port));
         host.sin_port = 0;
         result = bind(s, (const struct sockaddr*)&host, sizeof(host));
+    }
+    if (result == 0) {
+        ConsoleNetwork_OnBind(s, ntohs(name->sin_port));
     }
     return result;
 }
@@ -305,8 +265,7 @@ int NetDll_sendto(int caller, int32_t s, const void* buffer, int32_t length, int
         return -1;
     }
     const struct sockaddr_in host = ToHostAddress(to);
-    return (int)sendto(s, buffer, (size_t)length, flags, (const struct sockaddr*)&host,
-                       sizeof(host));
+    return ConsoleNetwork_Send(s, buffer, length, flags, &host);
 }
 
 int NetDll_recvfrom(int caller, int32_t s, void* buffer, int32_t length, int32_t flags,
@@ -315,9 +274,7 @@ int NetDll_recvfrom(int caller, int32_t s, void* buffer, int32_t length, int32_t
     (void)caller;
 
     struct sockaddr_in host = {0};
-    socklen_t hostLength = sizeof(host);
-    const int received = (int)recvfrom(s, buffer, (size_t)length, flags,
-                                       (struct sockaddr*)&host, &hostLength);
+    const int received = ConsoleNetwork_Receive(s, buffer, length, flags, &host);
     if (received >= 0) {
         FromHostAddress(&host, from, fromLength);
     }

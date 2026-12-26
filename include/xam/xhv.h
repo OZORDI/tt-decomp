@@ -3,8 +3,7 @@
  * Rockstar Presents Table Tennis
  *
  * An engine records the headsets of this console and plays what the gamers on
- * other consoles say. The host has no voice chat: its engine finds no headset and
- * plays nothing.
+ * other consoles say. The engine of the host is in src/xam/xhv.cpp.
  */
 
 #pragma once

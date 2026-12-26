@@ -34,11 +34,14 @@ The code of the game is written for the Xbox 360 and stays as the original has i
 |`host_input.h`|controllers, keyboard|GameController, CoreHaptics|the same and controls on the screen|SDL2|
 |`host_files.h`|folders for the disc, the cache and saved data|yes|same code, not tested|yes|
 |`host_assets.h`|converted archives|yes|same code, not tested|no|
-|`host_player.h`|the account that counts as signed in to Xbox Live|Game Center, see below|same code, not tested|none|
+|`host_http.h`|requests to the online service, see [ONLINE.md](ONLINE.md)|NSURLSession|same code, not tested|libcurl, not tested|
+|`host_screens.h`|the sign-in screen, an invitation, a page in the browser|AppKit|UIKit, not tested|no sign-in screen: variables, see [ONLINE.md](ONLINE.md)|
+|`host_microphone.h`|the microphone for voice chat|AudioQueue|same code, not tested|SDL2, not tested|
+|`host_achievements.h`|achievements outside the game|Game Center, see [ACHIEVEMENTS.md](ACHIEVEMENTS.md)|same code, not tested|only stored|
 |`host_display.hpp`, `host_scene.hpp`, `host_shadows.hpp`, `host_graphics_page.hpp`|shape of the picture, effects, soft shadows and their page in the options, see [apple/GRAPHICS.md](apple/GRAPHICS.md)|yes|same code|empty|
 |`host_heap.h`, `host_thread.h`|memory in the 32-bit range, thread-local block|yes|not tested|yes|
 
-The replacement of the console's libraries that all hosts share is in `src/platform` (Direct3D, effects, resource files) and `src/xam` (kernel, network, profiles).
+The replacement of the console's libraries that all hosts share is in `src/platform` (Direct3D, effects, resource files) and `src/xam` (kernel, network, profiles; `src/xam/live` for Xbox Live).
 
 Code that is not the game's own stands in four folders:
 
@@ -60,7 +63,8 @@ On Apple's systems the program reads only files that were converted ahead of tim
 |`TT_GAME_PATH`|folder with the files of the disc|
 |`TT_CONVERTED_PATH`|folder with the converted archives, `converted/assets` if it is not set|
 |`TT_CACHE_PATH`|folder for everything the program writes; settings and saved games are in its folder `saved`|
-|`TT_PLAYERS`|on Apple's systems, players who sign in and out at certain pictures instead of Game Center: `1500:Anna,2000:-,ask:Zoe`; `-` is nobody, `ask` is who comes out of the sign-in screen|
+|`TT_SERVER`, `TT_GAMERTAG`, `TT_PASSWORD`|signs in to an online service at the start, see [ONLINE.md](ONLINE.md)|
+|`TT_PLAYERS`|players who sign in and out at certain pictures, without a server; for checks of the menus: `1500:Anna,2000:-,ask:Zoe`; `-` is nobody, `ask` is who comes out of the sign-in screen|
 |`TT_GAME_CENTER`|1 uses GameKit without the entitlement, to see its errors; 0 never uses it|
 |`TT_PICTURES`, `TT_PICTURE_PATH`|numbers of pictures to save, and where; for checks of the renderer. They have the brightness of the window|
 |`TT_SOUND_FILE`, `TT_SOUND_SECONDS`|a WAV file (six channels, 48000 Hz) that the mixed sound is written to, for 60 seconds or another time; the program itself is silent then; for checks of the sound|
@@ -93,45 +97,35 @@ The game's own engine, XACT, runs on every platform (`src/xdk/xact`). It reads t
 - `src/platform/sound_effects.cpp` creates the game's own effects (compressor, delay, filters) and lets the mixer run them.
 - `src/platform/reverb.cpp` is the reverb of the arenas. It belongs to XAudio and not to the game, so it is written anew after the original's code: the same network, lengths and factors.
 
-Still missing: voice chat. It says so in the log.
+Voice chat is in `src/xam/xhv.cpp`, see [ONLINE.md](ONLINE.md).
 
 **License.** Homebrew's FFmpeg is built under the GPL. That is fine on the machine of a user, but a program that is given away needs a build of libavcodec under the LGPL, with only the decoders `xma1` and `xma2`. iOS needs such a build for the device inside the app; until then its sounds in XMA are silent.
 
 ## Player and saved games
 
-User 0 is signed in from the start, nobody else is. Without Game Center he is the local player: "Player 1", signed in locally and not to Xbox Live, with a random id that is made at the first start. The name is a fixed one, because other players see it in a match over the network. He can play everything that needs no network service.
+User 0 is signed in from the start, nobody else is. Without an account on an online service he is the local player: "Player 1", signed in locally and not to Xbox Live, with a random id that is made at the first start. The name is a fixed one, because other players see it in a match over the network. He can play everything that needs no network service.
 
 |Folder or file below `saved`|Content|
 |-|-|
-|`player1.txt`|the player's id and the settings of his console profile, such as vibration|
+|`player1.txt`|the player's id, the settings of his console profile, such as vibration, and his achievements|
 |`content/player1/00000001/NAME/`|a saved game, the file as the game writes it|
-|`0009….txt`, `content/0009…/`|the same for a player of Game Center|
+|`0009….txt`, `content/0009…/`|the same for a player with an account on the online service|
+|`live.txt`|the account that is signed in, see [ONLINE.md](ONLINE.md); only the user of the computer can read it|
+|`unsent_achievements.txt`|achievements that Game Center does not have yet|
 |`content/shared/00000003/NAME/`|the settings of the game, which belong to no player|
 |`NAME.title`, `NAME.png`|what the console shows for a package: its name (UTF-16) and its picture|
 
 There is one storage device, so the game never has to ask which one.
 
+An account that plays for the first time gets a copy of the local player's saved games, settings and achievements. The local player keeps his. A player with an account stays user 0 when the server cannot be reached; the game then says that he is not connected to Xbox Live.
+
 ## Game Center
 
-The game's own sign-in screen ("Sign-In Now", Xbox Live) opens Game Center, and its player becomes user 0, signed in to Xbox Live. `src/xam/user.c` knows only `include/platform/host_player.h`; GameKit is in `src/platform/apple/host_player.mm`.
-
-|Console|Here|
-|-|-|
-|online id|`0009` and 48 bits of the SHA-256 of `gamePlayerID`; the plain id is neither stored nor printed|
-|gamertag|the alias in Latin letters, digits and spaces, 15 characters; "Player 1" if nothing is left of it|
-|right to play matches, to talk|`isMultiplayerGamingRestricted`; `isPersonalizedCommunicationRestricted` and `isUnderage`|
-|the console's screen opens and closes|Game Center's panel; the game waits at most 10 seconds for it|
-|another player signs in|`GKPlayerAuthenticationDidChange`|
-
-- GameKit gets its handler at the start. Its panel opens by itself once, at the first start, as Apple asks for, and afterwards only from the game's sign-in screen.
-- An account that plays for the first time gets a copy of the local player's saved games and settings. The local player keeps his.
-- Without Game Center (not signed for it, no network, declined, game not registered) the local player goes on, and the game shows its own text that he may not play online. The log says why.
-- An id that GameKit calls not persistent (`scopedIDsArePersistent`) is not used, since its saved games could not be found again.
-- There is no replacement for Xbox Live's sessions yet, so searching for a match online ends with the game's own error.
+Only the achievements go to Game Center, see [ACHIEVEMENTS.md](ACHIEVEMENTS.md). Everything else that Xbox Live did for the game is done by a server of our own, see [ONLINE.md](ONLINE.md).
 
 ### Switching it on
 
-The normal build has neither a team nor the entitlement, because macOS does not start a program that claims it without a profile. It only needs the two values of the steps below, no change of the code. Game Center is part of the paid Apple Developer Program: in Apple's tables of capabilities for [iOS](https://developer.apple.com/help/account/reference/supported-capabilities-ios/) and [macOS](https://developer.apple.com/help/account/reference/supported-capabilities-macos/) it is marked for "ADP" only, not for a free account and not for Developer ID. So a Mac program that is given away outside the App Store cannot have it, and there everybody plays as the local player.
+The normal build has neither a team nor the entitlement, because macOS does not start a program that claims it without a profile. It only needs the two values of the steps below, no change of the code. Game Center is part of the paid Apple Developer Program: in Apple's tables of capabilities for [iOS](https://developer.apple.com/help/account/reference/supported-capabilities-ios/) and [macOS](https://developer.apple.com/help/account/reference/supported-capabilities-macos/) it is marked for "ADP" only, not for a free account and not for Developer ID. So a Mac program that is given away outside the App Store cannot have it, and there the achievements stay on the computer and on the online service.
 
 1. Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/) ("Start your enrollment"; 99 USD per year when this was written; an Apple Account with two-factor authentication).
 2. Choose a bundle ID of your own, like `com.your-domain.table-tennis`. On the developer page, "Certificates, Identifiers & Profiles": "Identifiers", "+", "App IDs", "Continue", "Explicit App ID", mark "Game Center", "Continue", "Register" ([help](https://developer.apple.com/help/account/manage-identifiers/register-an-app-id/)).
@@ -146,15 +140,7 @@ The normal build has neither a team nor the entitlement, because macOS does not 
 6. The tab "Signing & Capabilities" of the target shows Game Center, and on the Mac "App Sandbox" with "Incoming Connections" and "Outgoing Connections". Nothing has to be added there.
 7. Start it. To try features without App Store Connect: "Product > Scheme > Edit Scheme", "Options", "GameKit Configuration", "Enable Debug Mode", then "Debug > GameKit > Manage Game Progress" (a real device, iOS 18.4 or macOS 15.4).
 
-Not tried, because it needs steps 1 to 4: a real sign-in, the real panel, a restricted account, and the signed builds themselves.
-
-### Proposal for matches over the internet, not started
-
-`GKMatch` could take the place of Xbox Live's sessions, without a server of our own. The game's session calls (`src/xam/session.c`) would become a `GKMatchRequest` for 2 players, with the kind of match as `playerGroup`; `chooseBestHostingPlayer` names the host. The game's own network code stays: `src/xam/network.c` gives each `GKPlayer` a made-up address and sends its UDP packets with `sendData` in the mode without repetition. Open are the size of the packets, spectators, ranked matches (leaderboards) and speech: `GKVoiceChat` is deprecated, so the game's own voice packets would have to be used. It needs the membership and two accounts for the first test. Apple's pages: [GKMatch](https://developer.apple.com/documentation/gamekit/gkmatch), [GKMatchRequest](https://developer.apple.com/documentation/gamekit/gkmatchrequest).
-
-### Apple's pages
-
-This follows [Authenticating a player](https://developer.apple.com/documentation/gamekit/authenticating-a-player), [Initializing and configuring Game Center](https://developer.apple.com/documentation/gamekit/initializing-and-configuring-game-center), [gamePlayerID](https://developer.apple.com/documentation/gamekit/gkplayer/gameplayerid), [GKDialogController](https://developer.apple.com/documentation/gamekit/gkdialogcontroller), [Human Interface Guidelines, Game Center](https://developer.apple.com/design/human-interface-guidelines/game-center), [the entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.game-center).
+Not tried, because it needs steps 1 to 4: a real sign-in, the real panel, and the signed builds themselves.
 
 ## Memory
 

@@ -153,6 +153,11 @@ void* KernelObject_GetData(HANDLE handle, KernelObjectKind kind, void** object)
     return found != NULL ? found->m_pData : NULL;
 }
 
+void* KernelObject_GetDataOf(void* object)
+{
+    return ((const KernelObject*)object)->m_pData;
+}
+
 NTSTATUS ObReferenceObjectByHandle(HANDLE Handle, void* ObjectType, void** Object)
 {
     (void)ObjectType;

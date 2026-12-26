@@ -12,6 +12,7 @@
 
 #include "content_drives.h"
 #include "kernel_object.h"
+#include "live/lists.h"
 #include "overlapped.h"
 #include "platform/host_files.h"
 #include "user.h"
@@ -248,18 +249,19 @@ uint32_t XContentCreateEnumerator(uint32_t user, uint32_t device, uint32_t conte
 uint32_t XamEnumerate(void* enumerator, uint32_t flags, void* buffer, uint32_t bufferSize, uint32_t* itemCount,
                       void* overlapped);
 
-/** XamEnumerate. Lists of content are the only ones on the host. @ 0x825861FC */
+/** @ 0x825861FC */
 uint32_t XamEnumerate(void* enumerator, uint32_t flags, void* buffer, uint32_t bufferSize, uint32_t* itemCount,
                       void* overlapped)
 {
     (void)flags;
     void* object;
     Enumerator* const list = (Enumerator*)KernelObject_GetData(enumerator, KERNEL_OBJECT_ENUMERATOR, &object);
+    uint32_t error = ERROR_SUCCESS;
     if (list == NULL) {
-        return kErrorInvalidHandle;
+        return LiveList_Enumerate(enumerator, buffer, bufferSize, itemCount, (XOVERLAPPED*)overlapped, &error)
+            ? error : kErrorInvalidHandle;
     }
 
-    uint32_t error = ERROR_SUCCESS;
     uint32_t count = 0;
     if (buffer == NULL || bufferSize < list->m_countPerCall * sizeof(XCONTENT_DATA)) {
         error = ERROR_INVALID_PARAMETER;

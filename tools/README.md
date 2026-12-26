@@ -8,6 +8,7 @@ Nothing here belongs to the game itself, and nothing that was taken out of the g
 | `assets/` | converts the files of the game for macOS and iOS, once, before the game runs. Start with its README |
 | `assets/shaders/` | the changes to the shader translator as a patch, and the first scripts that took single shaders apart |
 | `XenosRecomp/` | translates the shaders of the console to Metal; an open-source program (MIT license) with changes for this game. See `docs/apple/SHADERS.md` |
+| `tt-server/` | a server for the online features of the game, in the place of Xbox Live. See its README and `docs/ONLINE.md` |
 | `host/` | small files that stand in for those of the game, for a start without them, and a test of the rounding |
 
 All files of the game, converted for macOS, from the folder of the project:
