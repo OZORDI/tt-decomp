@@ -2,7 +2,7 @@
  * xact_varied_play_event.cpp — XACT: the event that plays one of several waves
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from.
+ * Part of Microsoft's library; see xact.hpp for where the names come from.
  */
 #include "xdk/xact/xact_varied_play_event.hpp"
 

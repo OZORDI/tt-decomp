@@ -86,3 +86,6 @@ struct cameraViewport {
     void SetPerspective(float fieldOfView, float aspectRatio, float nearClip, float farClip);
 };
 static_assert(sizeof(cameraViewport) == 0x390, "cameraViewport size");
+
+extern cameraViewport* g_pHudOverlay;  // @ 0x825EBAA0  cameraViewport* that is being drawn
+extern cameraViewport* g_pGrcDeviceAlt;  // @ 0x825EBA9C  the default cameraViewport

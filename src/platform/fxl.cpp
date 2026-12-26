@@ -24,7 +24,6 @@
 #include "platform/host_log.h"
 #include "platform/host_renderer.hpp"
 
-extern "C" uint32_t g_isPoolStateShared;    // @ 0x825B1F70  see FXLEffect_BeginPass
 
 namespace {
 
@@ -37,6 +36,7 @@ constexpr char kMark[] = "TT-HOST-PLACEHOLDER-EFFECT";
 constexpr uint32_t kStructure = 1;     // bits 0-1 of FXLParameter::m_info
 constexpr uint32_t kArray = 2;
 constexpr uint32_t kMaxNumeric = 1024;    // bits in the lists of changed parameters
+constexpr uint32_t kMaxPoolEntries = 2 * kMaxNumeric;    // with the containers; each has at least one parameter
 
 inline uint16_t ReadBE16(const uint8_t* p) {
     return static_cast<uint16_t>((static_cast<uint16_t>(p[0]) << 8) | p[1]);
@@ -192,7 +192,7 @@ public:
         for (uint32_t s = 0; s < span; ++s) {
             const uint8_t* pItem = body + paramTableOff + static_cast<size_t>(entryIdx + s) * 8u;
             FXLParameter entry{};
-            entry.m_info = ReadBE32(pItem) & 0x001FFFFFu;    // annotations not yet populated
+            entry.m_info = ReadBE32(pItem);
             entry.m_reservedInWords = ReadBE16(pItem + 4);
             entry.m_register = ReadBE16(pItem + 6);
             if (!entry.IsContainer()) {
@@ -306,6 +306,7 @@ struct HostPass {
 
 struct HostTechnique {
     std::string                              m_name;
+    uint32_t                                 m_annotationCount = 0;
     std::vector<std::unique_ptr<HostPass>>   m_passes;
     std::vector<FXLPass*>                    m_passPtrs;
     std::vector<uint8_t>                     m_storage;    // FXLTechnique with trailing m_aPasses[]
@@ -321,7 +322,15 @@ struct HostEffect : FXLEffect {
     std::vector<FXLTechnique*>                  m_techniqueList;
     std::vector<FXLPass>                        m_passes;
     std::vector<std::unique_ptr<HostShaderRecord>> m_shaderRecords;
-    std::vector<uint16_t>                       m_noAnnotations;    // zeros, one for each entry of any table
+    std::vector<FXLHANDLE>                      m_topParameters;
+    std::vector<FXLParameter>                   m_annotations;
+    std::vector<const char*>                    m_annotationNames;
+    std::vector<char>                           m_annotationTexts;    // texts as in the file, numbers in the host's byte order
+    std::vector<uint16_t>                       m_techniqueAnnotations;    // for each its first annotation
+    std::vector<uint16_t>                       m_passAnnotations;
+    std::vector<uint16_t>                       m_parameterAnnotations;
+    std::vector<uint16_t>                       m_poolAnnotations;         // by the entry in our pool, which still grows
+    std::vector<uint16_t>                       m_poolAnnotationCounts;
     D3DVertexShader*                            m_pNoVertexShader = nullptr;
     D3DPixelShader*                             m_pNoPixelShader = nullptr;
     FXLRenderStates                             m_noRenderStates{};
@@ -538,6 +547,100 @@ bool ReadStates(const uint8_t* body, size_t bodySize, uint32_t offset, uint32_t 
     return true;
 }
 
+/** The handles of all parameters that are not part of another one, in the order of the file. */
+bool ReadTopParameters(HostEffect* pEffect, const uint8_t* body, size_t bodySize, const EntryMap& own, const EntryMap& pool) {
+    const uint32_t offset = ReadBE32(body + 0x2A8);
+    const uint32_t count = ReadBE32(body + 0x2AC);
+    if (!InRange(offset, static_cast<size_t>(count) * 4u, bodySize)) {
+        return false;
+    }
+    for (uint32_t i = 0; i < count; ++i) {
+        const FXLHANDLE handle = ReadBE32(body + offset + i * 4u);
+        const EntryMap& map = FXLEffect::IsPooled(handle) ? pool : own;
+        const uint32_t entry = handle >> 18;
+        const uint32_t numeric = FXLEffect::GetIndex(handle);
+        if (entry < map.m_entries.size() && numeric < map.m_numerics.size() &&
+            map.m_entries[entry] != ParameterTable::kNone && map.m_numerics[numeric] != ParameterTable::kNone) {
+            pEffect->m_topParameters.push_back(map.m_entries[entry] << 18 | map.m_numerics[numeric] << 1 | (handle & 1));
+        }
+    }
+    return true;
+}
+
+/** Copies a list with one number for each entry of a table to the places of our own table. */
+bool ReadAnnotationList(const uint8_t* body, size_t bodySize, uint32_t offset, const EntryMap& map,
+                        std::vector<uint16_t>* pList) {
+    if (!InRange(offset, map.m_entries.size() * 2u, bodySize)) {
+        return false;
+    }
+    for (size_t i = 1; i < map.m_entries.size(); ++i) {
+        if (map.m_entries[i] < pList->size()) {
+            (*pList)[map.m_entries[i]] = ReadBE16(body + offset + i * 2u);
+        }
+    }
+    return true;
+}
+
+/** The additional values of the parameters, techniques and passes; see FXLEffect::m_pAnnotations. */
+bool ReadAnnotations(HostEffect* pEffect, const uint8_t* body, size_t bodySize, const EntryMap& own, const EntryMap& pool) {
+    const uint32_t table = ReadBE32(body + 0x260);
+    const uint32_t count = ReadBE32(body + 0x264);
+    const uint32_t texts = ReadBE32(body + 0x26C);
+    const uint32_t textBytes = ReadBE32(body + 0x270);
+    const uint32_t names = ReadBE32(body + 0x2A0);
+    if (count == 0) {
+        return true;
+    }
+    if (!InRange(table, static_cast<size_t>(count) * 8u, bodySize) || !InRange(texts, textBytes, bodySize) ||
+        !InRange(names, static_cast<size_t>(count) * 4u, bodySize)) {
+        return false;
+    }
+    pEffect->m_annotationTexts.assign(body + texts, body + texts + textBytes);
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint8_t* const pRaw = body + table + i * 8u;
+        const FXLParameter annotation = {ReadBE32(pRaw), ReadBE16(pRaw + 4), ReadBE16(pRaw + 6)};
+        pEffect->m_annotations.push_back(annotation);
+        pEffect->m_annotationNames.push_back(ReadCStr(body, bodySize, ReadBE32(body + names + i * 4u)));
+        if (annotation.IsContainer()) {
+            continue;
+        }
+        const size_t place = annotation.m_register * 4u;
+        if (annotation.GetType() == FXLParameter::kText) {
+            if (place >= textBytes || std::memchr(body + texts + place, '\0', textBytes - place) == nullptr) {
+                return false;
+            }
+            continue;
+        }
+        const uint32_t numbers = annotation.GetRows() * annotation.GetColumns();
+        if (!InRange(place, numbers * 4u, textBytes)) {
+            return false;
+        }
+        for (uint32_t k = 0; k < numbers; ++k) {
+            const uint32_t value = ReadBE32(body + texts + place + k * 4u);
+            std::memcpy(pEffect->m_annotationTexts.data() + place + k * 4u, &value, sizeof(value));
+        }
+    }
+
+    pEffect->m_ownAnnotationCount = ReadBE32(body + 0x268);
+    const auto readAll = [&](uint32_t offset, size_t number, std::vector<uint16_t>* pList) {
+        if (!InRange(offset, number * 2u, bodySize)) {
+            return false;
+        }
+        for (size_t i = 0; i < number; ++i) {
+            pList->push_back(ReadBE16(body + offset + i * 2u));
+        }
+        return true;
+    };
+    pEffect->m_parameterAnnotations.assign(pEffect->m_table.m_entries.size(), 0);
+    pEffect->m_poolAnnotations.assign(kMaxPoolEntries, 0);
+    pEffect->m_poolAnnotationCounts.assign(kMaxPoolEntries, 0);
+    return readAll(ReadBE32(body + 0x274), ReadBE32(body + 0x20C), &pEffect->m_techniqueAnnotations) &&
+           readAll(ReadBE32(body + 0x278), ReadBE32(body + 0x220), &pEffect->m_passAnnotations) &&
+           ReadAnnotationList(body, bodySize, ReadBE32(body + 0x27C), own, &pEffect->m_parameterAnnotations) &&
+           ReadAnnotationList(body, bodySize, ReadBE32(body + 0x280), pool, &pEffect->m_poolAnnotations) &&
+           ReadAnnotationList(body, bodySize, ReadBE32(body + 0x284), pool, &pEffect->m_poolAnnotationCounts);
+}
+
 /** Parses a real big-endian Xbox 360 FXLite binary (magic 0xA3D70101). */
 bool ReadBinaryFXL(HostEffect* pEffect, const uint8_t* data, size_t totalBytes) {
     if (totalBytes < kFxlHeaderBytes + 0x2B0u) {
@@ -600,6 +703,12 @@ bool ReadBinaryFXL(HostEffect* pEffect, const uint8_t* data, size_t totalBytes) 
         }
     }
 
+    if (pEffect->m_pPool->m_table.m_entries.size() > kMaxPoolEntries ||
+        !ReadTopParameters(pEffect, body, bodySize, ownMap, poolMap) ||
+        !ReadAnnotations(pEffect, body, bodySize, ownMap, poolMap)) {
+        return false;
+    }
+
     // 3. Techniques, passes, and embedded Xenos shader containers
     const uint32_t techPtrsOff = ReadBE32(body + 0x200);
     const uint32_t techCount = ReadBE32(body + 0x20C);
@@ -620,10 +729,12 @@ bool ReadBinaryFXL(HostEffect* pEffect, const uint8_t* data, size_t totalBytes) 
         }
         auto pTech = std::make_unique<HostTechnique>();
         pTech->m_name = ReadCStr(body, bodySize, nameOff);
+        pTech->m_annotationCount = ReadBE32(body + techOff + 8u);
         for (uint32_t p = 0; p < passCount; ++p) {
             const uint32_t passOff = ReadBE32(body + techOff + 12u + p * 4u);
             auto pPass = std::make_unique<HostPass>();
             if (InRange(passOff, 20u, bodySize)) {
+                pPass->m_pass.m_annotationCount = ReadBE32(body + passOff + 4u);
                 const uint32_t shadersOff = ReadBE32(body + passOff + 8u);
                 if (shadersOff != 0 && InRange(shadersOff, 0x50u, bodySize)) {
                     const uint32_t vsSlot = ReadBE32(body + shadersOff + 0x48u);
@@ -683,7 +794,6 @@ void Publish(HostEffect* pEffect) {
             pPass->m_shaders = {};
             pPass->m_shaders.m_ppVertexShader = pPass->m_pVertexShader ? &pPass->m_pVertexShader : &pEffect->m_pNoVertexShader;
             pPass->m_shaders.m_ppPixelShader = pPass->m_pPixelShader ? &pPass->m_pPixelShader : &pEffect->m_pNoPixelShader;
-            pPass->m_pass = {};
             pPass->m_pass.m_pShaders = &pPass->m_shaders;
             pPass->m_pass.m_pRenderStates = pPass->m_renderStates.empty()
                 ? &pEffect->m_noRenderStates : reinterpret_cast<FXLRenderStates*>(pPass->m_renderStates.data());
@@ -697,7 +807,7 @@ void Publish(HostEffect* pEffect) {
         auto* const techStruct = reinterpret_cast<FXLTechnique*>(pTech->m_storage.data());
         techStruct->m_pName = pTech->m_name.c_str();
         techStruct->m_passCount = passCount;
-        techStruct->m_annotationCount = 0;
+        techStruct->m_annotationCount = pTech->m_annotationCount;
         for (uint32_t i = 0; i < passCount; ++i) {
             techStruct->m_aPasses[i] = pTech->m_passPtrs[i];
         }
@@ -708,13 +818,26 @@ void Publish(HostEffect* pEffect) {
     pEffect->m_techniqueCount = static_cast<uint32_t>(pEffect->m_techniqueList.size());
     pEffect->m_pPasses = pEffect->m_passes.data();
 
-    pEffect->m_noAnnotations.assign(0x4000, 0);    // an entry number has 14 bits
-    uint16_t* const pZeros = pEffect->m_noAnnotations.data();
-    pEffect->m_pTechniqueAnnotations = pZeros;
-    pEffect->m_pPassAnnotations = pZeros;
-    pEffect->m_pParameterAnnotations = pZeros;
-    pEffect->m_pPoolAnnotations = pZeros;
-    pEffect->m_pPoolAnnotationCounts = pZeros;
+    pEffect->m_passCount = static_cast<uint32_t>(pEffect->m_passes.size());
+
+    pEffect->m_pTopParameters = pEffect->m_topParameters.data();
+    pEffect->m_topParameterCount = static_cast<uint32_t>(pEffect->m_topParameters.size());
+
+    pEffect->m_pAnnotations = pEffect->m_annotations.data();
+    pEffect->m_annotationCount = static_cast<uint32_t>(pEffect->m_annotations.size());
+    pEffect->m_ppAnnotationNames = pEffect->m_annotationNames.data();
+    pEffect->m_pAnnotationTexts = pEffect->m_annotationTexts.data();
+    // FXLEffect_GetAnnotation looks into the lists also if there is no annotation.
+    pEffect->m_techniqueAnnotations.resize(pEffect->m_techniques.size());
+    pEffect->m_passAnnotations.resize(pEffect->m_passes.size());
+    pEffect->m_parameterAnnotations.resize(table.m_entries.size());
+    pEffect->m_poolAnnotations.resize(kMaxPoolEntries);
+    pEffect->m_poolAnnotationCounts.resize(kMaxPoolEntries);
+    pEffect->m_pTechniqueAnnotations = pEffect->m_techniqueAnnotations.data();
+    pEffect->m_pPassAnnotations = pEffect->m_passAnnotations.data();
+    pEffect->m_pParameterAnnotations = pEffect->m_parameterAnnotations.data();
+    pEffect->m_pPoolAnnotations = pEffect->m_poolAnnotations.data();
+    pEffect->m_pPoolAnnotationCounts = pEffect->m_poolAnnotationCounts.data();
 }
 
 int32_t CreateFromText(void* pDevice, const std::string& source, HostEffectPool* pPool, FXLEffect** ppEffect) {
@@ -910,10 +1033,19 @@ void FXLEffect_FlushConstants(FXLEffect* pEffect) {
     std::memset(pEffect->m_pPoolDirtyBits, 0, 0x80);
 }
 
-/** Reads an annotation; not decoded yet. @ 0x82446330 */
-void FXLEffect_GetScalar(const FXLEffect* /*pEffect*/, FXLHANDLE /*handle*/, void* pOut) {
-    HOST_NOT_IMPLEMENTED("annotations");
-    *static_cast<uint32_t*>(pOut) = 0;
+/** Copies the value of an annotation: a text with its end, or all its numbers. @ 0x82446330, the copy @ 0x82445EF0 */
+void FXLEffect_GetScalar(const FXLEffect* pEffect, FXLHANDLE handle, void* pOut) {
+    const FXLParameter& annotation = pEffect->m_pAnnotations[handle >> 18];
+    if (annotation.IsContainer()) {
+        HOST_NOT_IMPLEMENTED("annotations with more than one element");    // no effect of the game has them
+        return;
+    }
+    const char* const pValue = pEffect->GetAnnotationText(handle);
+    if (annotation.GetType() == FXLParameter::kText) {
+        std::memcpy(pOut, pValue, std::strlen(pValue) + 1);
+    } else {
+        std::memcpy(pOut, pValue, annotation.GetRows() * annotation.GetColumns() * sizeof(uint32_t));
+    }
 }
 
 }  // extern "C"

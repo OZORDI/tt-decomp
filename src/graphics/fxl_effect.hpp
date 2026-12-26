@@ -27,7 +27,7 @@ union alignas(16) FXLConstant {
 
 /** One entry of a parameter table. Elements of an array or a structure follow their container. */
 struct FXLParameter {
-    enum Type { kFloat = 0, kInt = 1, kBool = 2, kTexture = 3 };
+    enum Type { kFloat = 0, kInt = 1, kBool = 2, kTexture = 3, kText = 3 /* of an annotation */ };
     enum Class { kScalar = 0, kVector = 1, kMatrixRows = 2, kMatrixColumns = 3 };
 
     uint32_t m_info;       // +0x00  see the accessors
@@ -276,9 +276,12 @@ void FXLEffect_BeginPass(FXLEffect* pEffect, FXLPass* pPass);                   
 // Library functions, not rewritten.
 extern "C" {
 void    FXLEffect_FlushConstants(FXLEffect* pEffect);                                       // @ 0x82446370
-/** Reads a number as its own type: int32_t or float. */
+/** Reads an annotation as its own type: int32_t, float or a text. */
 void    FXLEffect_GetScalar(const FXLEffect* pEffect, FXLHANDLE handle, void* pOut);        // @ 0x82446330
 int32_t FXLEffect_Release(FXLEffect* pEffect);                                              // @ 0x82445BF8
 int32_t FXLEffect_Clone(const FXLEffect* pEffect, FXLEffect** ppClone);                     // @ 0x82445D00
 int32_t FXLCreateEffect(void* pDevice, const void* pData, FXLEffectPool* pPool, FXLEffect** ppEffect);  // @ 0x82445778
 }
+
+// @ 0x825B1F70  one state block serves the pool of all effects; 0 once there is a second pool
+extern uint32_t g_isPoolStateShared;

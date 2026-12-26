@@ -12,9 +12,9 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/rage_string.h"
+#include "physics/ph_bound.hpp"
 
-extern uint8_t g_phBoundRefCounting;                     // @ 0x826064E1
-extern "C" int _stricmp(const char* a, const char* b);    // @ 0x82433A40
 
 namespace rage {
 
@@ -256,7 +256,7 @@ fragDrawable* fragDrawable::Create() {
 template <> template <> atArray<rage::phBound*>::atArray(const grcResourceMap& map) {
     map.Fixup(m_data);
     for (int i = 0; i < m_count; ++i) {
-        new (&m_data[i]) phBoundRef;
+        PLACE_BOUND_POINTER(m_data[i]);
     }
 }
 
@@ -358,7 +358,7 @@ void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
         if (m_extraBounds.GetCapacity() == 0) {
             m_extraBounds.Resize(kMaxExtraBounds);
             for (phBound*& pExtraBound : m_extraBounds) {
-                new (&pExtraBound) phBoundRef;
+                PLACE_BOUND_POINTER(pExtraBound);
             }
             m_pExtraBoundMatrices = new phMat44[kMaxExtraBounds];
         }

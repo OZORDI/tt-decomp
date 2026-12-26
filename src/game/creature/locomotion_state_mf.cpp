@@ -20,14 +20,13 @@
 #include "rage/fiStreamBuf.h"
 #include "rage/io/fiSerialize.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "physics/ph_spatial_math.hpp"
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 
 struct phMat44;
-extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @ 0x820C3BC8
-
 
 namespace {
 

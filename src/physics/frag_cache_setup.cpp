@@ -15,20 +15,15 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
 #include "rage/event/evt_player.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 #include <string.h>
 
 #include <new>
 
-extern "C" uint32_t g_savedHeaps[8];   // @ 0x825EBCC0  heaps of the thread that others replace for a while
-extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
 
-extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
-
-void  AnimSkeleton_CalcBoneMatrices(void* skeleton);          // @ 0x8214C8F8
-void  AnimSkeleton_CalcLocalMatrices(void* skeleton);         // @ 0x8214CAA0
-void  AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);  // @ 0x8214C320
-void  AnimSkeleton_Init(AnimSkeleton* skeleton, crSkeletonData* data, const float* rootTransform);  // @ 0x8214C6D0
+struct AnimSkeleton;
+struct crSkeletonData;
 
 namespace rage {
 
@@ -48,7 +43,7 @@ BitSet* CreateBitSet() {
 
 /** Puts a copy of a child's bound in its place. Returns the copy. */
 uint32_t CloneChild(phBoundComposite* composite, int index) {
-    const uint32_t clone = AddressOf(composite->GetChild(index)->Clone());
+    const uint32_t clone = phGuestAddress(composite->GetChild(index)->Clone());
     SetChildBound(composite, index, clone);
     return clone;
 }
@@ -62,8 +57,8 @@ void fragCacheEntry::CreateDamage(const fragState* from) {
     const fragType* type = GetType(Inst());
     const int healthCount = type->m_damageRegions + type->m_childCount - 1;
     m_state.m_pDamageHealth = phHeap_Allocate(phHeap_ArraySize(healthCount, sizeof(float)));
-    m_state.m_pMissingGroups = AddressOf(CreateBitSet());
-    m_state.m_pMissingChildren = AddressOf(CreateBitSet());
+    m_state.m_pMissingGroups = phGuestAddress(CreateBitSet());
+    m_state.m_pMissingChildren = phGuestAddress(CreateBitSet());
 
     if (from != nullptr) {
         *phGuestPtr<BitSet>(m_state.m_pMissingGroups) = *phGuestPtr<const BitSet>(from->m_pMissingGroups);
@@ -85,8 +80,8 @@ void fragCacheEntry::CreateBound(const fragState* from) {
     m_state.m_pMatrices = phHeap_Allocate(matricesSize);
     m_state.m_pLastMatrices = phHeap_Allocate(matricesSize);
     if (type->m_artAssetId != fragType::kNoArtAsset) {
-        m_state.m_pReservedMatrices[0] = AddressOf(rage_Alloc(matricesSize));
-        m_state.m_pReservedMatrices[1] = AddressOf(rage_Alloc(matricesSize));
+        m_state.m_pReservedMatrices[0] = phGuestAddress(rage_Alloc(matricesSize));
+        m_state.m_pReservedMatrices[1] = phGuestAddress(rage_Alloc(matricesSize));
     }
 
     phMat44* matrices = phGuestPtr<phMat44>(m_state.m_pMatrices);
@@ -107,7 +102,7 @@ void fragCacheEntry::CreateBound(const fragState* from) {
 
     const phBoundComposite* source = phGuestPtr<const phBoundComposite>(type->m_pBound);
     phBoundComposite* bound = new phBoundComposite;
-    m_pBound = AddressOf(bound);
+    m_pBound = phGuestAddress(bound);
     AddBoundReference(m_pBound);
     bound->Allocate(source->m_maxChildren, phGuestPtr<phMat44>(source->m_pOwnMatrices));
     bound->m_pChildMatrices = m_state.m_pMatrices;
@@ -199,7 +194,7 @@ void fragCacheEntry::InitArchetype(uint16_t group) {
     inst = Inst();
     if (inst->m_levelIndex != kNotInLevel &&
         phGuestPtr<const phBound>(m_pBound)->m_radiusAboutCentroid != oldRadius) {
-        static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(inst->m_levelIndex, oldRadius);
+        g_pPhLevel->UpdateRadius(inst->m_levelIndex, oldRadius);
     }
 }
 
@@ -229,7 +224,7 @@ void fragCacheEntry::CreateRope() {
 
     void* const memory = phGuestPtr(phHeap_Allocate(sizeof(phRope)));
     phRope* const rope = memory != nullptr ? new (memory) phRope : nullptr;
-    m_state.m_pRope = AddressOf(rope);
+    m_state.m_pRope = phGuestAddress(rope);
     rope->Init(phGuestPtr<phInst>(m_pInst), phGuestPtr<phMat44>(m_state.m_pMatrices),
                phGuestPtr<phMat44>(m_state.m_pLastMatrices), 0.4f);
 }
@@ -257,13 +252,13 @@ void fragCacheEntry::CreateEventPlayers() {
         if (player != nullptr) {
             evtPlayer_Init(player);
         }
-        phGuestPtr<uint32_t>(m_state.m_pEventPlayers)[i] = AddressOf(player);
+        phGuestPtr<uint32_t>(m_state.m_pEventPlayers)[i] = phGuestAddress(player);
 
-        uint32_t matrix = AddressOf(&Inst()->m_matrix);
+        uint32_t matrix = phGuestAddress(&Inst()->m_matrix);
         const AnimSkeleton* skeleton = Inst()->GetSkeleton();
         if (skeleton != nullptr) {
             const int16_t bone = static_cast<int16_t>(GetChild(type, i)->m_boneIndex);
-            matrix = AddressOf(fragBoneMatrices(skeleton) + bone);
+            matrix = phGuestAddress(fragBoneMatrices(skeleton) + bone);
         }
         evtPlayer_CopyParameters(player, reinterpret_cast<const phAnyArrayLayout*>(g_continuousEventParameters));
         phAny_SetMatrix(evtPlayer_GetParameter(player, g_matrixEventParameter), &matrix);
@@ -352,9 +347,9 @@ void fragCacheEntry::SetUser(uint32_t typeStub, uint32_t type, const phMat44* ma
                              uint16_t group, const AnimSkeleton* pose, const fragState* from) {
     m_flags |= kIsRequested;
     if (inst != nullptr) {
-        m_pInst = AddressOf(inst);
+        m_pInst = phGuestAddress(inst);
     } else {
-        m_pInst = AddressOf(&m_ownInst);
+        m_pInst = phGuestAddress(&m_ownInst);
         m_ownInst.m_matrix = *matrix;
         m_ownInst.m_viewCenter = matrix->row[3];
         m_ownInst.m_pTypeStub = typeStub;
@@ -363,12 +358,12 @@ void fragCacheEntry::SetUser(uint32_t typeStub, uint32_t type, const phMat44* ma
         Matrix_GetEulersZYX(&matrix->row[0].x, eulers);
         m_ownInst.m_packedEulers = fragPackEulers(eulers);
     }
-    Inst()->m_pCacheEntry = AddressOf(this);
+    Inst()->m_pCacheEntry = phGuestAddress(this);
     if (GetType(Inst()) != nullptr) {
         Create(group, pose, from);
     } else {
         m_group = group;
-        m_pPose = AddressOf(pose);
+        m_pPose = phGuestAddress(pose);
     }
 }
 
@@ -383,9 +378,9 @@ void fragCacheEntry::Create(uint16_t group, const AnimSkeleton* pose, const frag
 
     // All that follows takes its memory from the entry.
     phHeapSelection* heaps = phHeap_Selection();
-    g_fragHeapEntry = AddressOf(this);
+    g_fragHeapEntry = phGuestAddress(this);
     g_savedHeaps[g_savedHeapCount++] = heaps->m_pCurrent;
-    heaps->m_pCurrent = AddressOf(&g_fragHeapAllocator);
+    heaps->m_pCurrent = phGuestAddress(&g_fragHeapAllocator);
 
     m_state.m_pSkeleton = 0;
     const uint32_t drawable = GetType(Inst())->m_pCommonDrawable;
@@ -398,7 +393,7 @@ void fragCacheEntry::Create(uint16_t group, const AnimSkeleton* pose, const frag
             if (skeleton != nullptr) {
                 AnimSkeleton_Construct(skeleton, boneCount, 1);
             }
-            m_state.m_pSkeleton = AddressOf(skeleton);
+            m_state.m_pSkeleton = phGuestAddress(skeleton);
             AnimSkeleton_Init(skeleton, bones, &Inst()->m_matrix.row[0].x);
         }
     }
@@ -415,7 +410,7 @@ void fragCacheEntry::Create(uint16_t group, const AnimSkeleton* pose, const frag
 
     StartContinuousEvents();
     if (m_state.m_pRope != 0) {
-        static_cast<phSimulator*>(g_phSimulatorPtr)->AddEntry(phGuestPtr<phInstBehavior>(m_state.m_pRope));
+        g_phSimulatorPtr->AddEntry(phGuestPtr<phInstBehavior>(m_state.m_pRope));
     }
 
     fragCacheMap* map = phGuestPtr<fragCacheMap>(Cache()->m_pMap);

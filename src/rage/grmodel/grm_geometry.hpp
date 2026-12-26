@@ -128,7 +128,10 @@ struct grmGeometry {
     void ComputeNormals();
 };
 
-extern "C" int32_t g_grmMemExportFrameCount;    // @ 0x825C9A6C
+extern int32_t g_grmMemExportFrameCount;  // @ 0x825C9A6C  copies of the vertices that shaders write to memory
 
 TT_ASSERT_SIZE(grmGeometryBuffers, 72);
 TT_ASSERT_SIZE(grmGeometry, 40);
+
+extern uint32_t g_grmMemExportFrame;  // @ 0x8260634C
+extern uint32_t g_grmWriteFrame;  // @ 0x82606348  the frame whose vertices the CPU writes; the next g_grmMemExportFrame

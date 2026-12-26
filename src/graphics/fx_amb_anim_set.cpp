@@ -9,6 +9,7 @@
 
 #include "anim/clip_player.hpp"
 #include "game/camera/replay_data.hpp"
+#include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/const_string.hpp"
 #include "rage/data/resource_map.hpp"
@@ -19,10 +20,8 @@
 #include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/memory/alternate_allocator.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" float g_cm_frameTime;                        // @ 0x825CAEC0
-extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);    // @ 0x822E5908
-extern void* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);         // @ 0x82248F98
 
 namespace {
 
@@ -186,14 +185,14 @@ void fxAmbAnimSet::Update(AnimSkeleton* pSkeleton, rage::Matrix34& matrix, bool 
 
     if (m_state == kPausing) {
         ApplyToSkeleton(pSkeleton);
-        m_timer -= g_cm_frameTime * timeScale;
+        m_timer -= g_timeManager.m_frameTime * timeScale;
         if (m_timer <= 0.0f) {
             m_state = kPlaying;
             m_timer = 0.0f;
         }
     } else if (m_state == kPlaying) {
         ApplyToSkeleton(pSkeleton);
-        m_time += m_speed * g_cm_frameTime * timeScale;
+        m_time += m_speed * g_timeManager.m_frameTime * timeScale;
         bool isQueuedStarted = false;
         bool isFinished = false;
         if (m_time >= m_pCurrent->m_pClip->m_duration) {
@@ -217,7 +216,7 @@ void fxAmbAnimSet::Update(AnimSkeleton* pSkeleton, rage::Matrix34& matrix, bool 
         }
         if (!isQueuedStarted) {
             if (data.m_isMoving) {
-                m_timer += g_cm_frameTime * timeScale;
+                m_timer += g_timeManager.m_frameTime * timeScale;
                 if (m_timer < data.m_moveTime) {
                     matrix.m_aRows[3] = rage::AddScaled(data.m_position, data.m_end - data.m_position, m_timer / data.m_moveTime);
                 } else {

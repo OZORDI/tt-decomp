@@ -4,7 +4,6 @@
  */
 #include "fx_crowd_gfx.hpp"
 
-#include <cmath>
 #include <cstring>
 
 #include "d3d_device.hpp"
@@ -15,20 +14,20 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/pong_draw_bucket.hpp"
+#include "graphics/draw_frames.h"
 #include "grc_state.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern void* g_pDrawBucketManager;              // @ 0x826064F4
-extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
 
-sysParam g_crowdMergeOption("crowdmerge");      // @ 0x825D0F2C  the first part of the model contains the second one
+sysParam PARAM_crowdmerge("crowdmerge");        // @ 0x825D0F2C  the first part of the model contains the second one
 
 namespace {
 
@@ -64,9 +63,9 @@ void SetVolumeFilter(bool isLinear) {
 /** The direction to a light that is infinitely far away. */
 FXLConstant GetDirectionTo(const grcLight& light) {
     const float* const d = light.m_direction.f;
-    const float lengthSquared = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-    const float scale = lengthSquared == 0.0f ? 0.0f : -1.0f / std::sqrt(lengthSquared);
-    return {{d[0] * scale, d[1] * scale, d[2] * scale, 0.0f}};
+    const vec3 back = {-d[0], -d[1], -d[2], 0.0f};
+    const float scale = rage::RefinedInverseRoot(rage::DotProduct3(back, back));
+    return {{back.x * scale, back.y * scale, back.z * scale, 0.0f}};
 }
 
 }  // namespace
@@ -85,7 +84,7 @@ fxCrowdGfx::fxCrowdGfx(const rage::ResourceMap& map)
     m_pShaders[1] = static_cast<grmShaderFx*>(m_pDrawable->m_pShaders->GetShader(1));
     const grmGeometry* const pGeometries = (*m_pDrawable->m_lodGroup.m_pLods[0])[0]->m_pGeometries;
     m_pGeometries[0] = &pGeometries[0];
-    m_pGeometries[1] = g_crowdMergeOption.IsSet() ? nullptr : &pGeometries[1];
+    m_pGeometries[1] = PARAM_crowdmerge.IsSet() ? nullptr : &pGeometries[1];
     m_visibleCount = 0;
     DisableShaderParameters();
 }
@@ -114,7 +113,7 @@ void fxCrowdGfx::AddToBuckets() {
     m_sortKey = 0.0f;
     m_lod = 0;
     m_lightGroup = kLightGroup;
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+    g_pDrawBucketManager->AddEntry(
             this, m_pDrawable->GetBucketMask(0));
 }
 
@@ -130,7 +129,7 @@ void fxCrowdGfx::SaveDrawData() {
 
 /** fxCrowdGfx::Render @ 0x82385AB0 | size: 0x1D8 */
 void fxCrowdGfx::Render(int /*bucket*/) {
-    cameraViewport& viewport = *static_cast<cameraViewport*>(g_pHudOverlay);
+    cameraViewport& viewport = *g_pHudOverlay;
     viewport.SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_FlushIfNeeded();
     SetVolumeFilter(false);
@@ -224,7 +223,7 @@ void fxCrowdGfx::SetLights() {
 void fxCrowdGfx::FindVisibleSlots() {
     constexpr float kRadius = 1.0f;
     const cameraViewport& viewport =
-        static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pFrameViewports[g_phFrameCounter];
+        g_pCameraMgr->m_pFrameViewports[g_phFrameCounter];
     m_visibleCount = 0;
     ForEachVisiblePiece([&](pongDrawable& drawable) {
         const pongDrawable::CrowdSlotList* const pList = drawable.m_pCrowdSlots[m_slotList];

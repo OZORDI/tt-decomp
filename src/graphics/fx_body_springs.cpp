@@ -14,10 +14,10 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "game/camera/replay_data.hpp"
+#include "rage/time_manager.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;                                   // @ 0x8271A2EC
-extern "C" float g_cm_frameTime;                                    // @ 0x825CAEC0
 
 extern bool Float_Approach(float* value, float target, float rate, float timeStep);     // @ 0x820C99B0
 
@@ -159,7 +159,7 @@ void fxBoobs::Update() {
     const float back = phSelect(m_shift.z - -1.0f, m_shift.z, -1.0f);
     m_shift.z = -phSelect(back, 0.0f, back);
 
-    const float backWeight = m_backWeight * m_shift.z;
+    const float backWeight = rage::RoundedProduct(m_backWeight, m_shift.z);
     const float rest = 1.0f - backWeight;
     Weights()[0] = (m_shift.y * 0.25f + 0.25f) * rest;
     Weights()[1] = (m_shift.x * 0.25f + 0.25f) * rest;
@@ -262,7 +262,7 @@ void fxBoneSpringAnim::UpdateAmount() {
     }
     const float goal = m_section ? 1.0f : 0.0f;
     if (m_duration > 0.0f) {
-        if (Float_Approach(&m_amount, goal, 1.0f / m_duration, g_cm_frameTime)) {
+        if (Float_Approach(&m_amount, goal, 1.0f / m_duration, g_timeManager.m_frameTime)) {
             m_reached = m_section;
         }
     } else {
@@ -271,14 +271,12 @@ void fxBoneSpringAnim::UpdateAmount() {
     }
 }
 
-/** Sets the weights of the two poses of an axis; returns their sum. */
-float fxBoneSpringAnim::SetAxisWeights(fxBoneSpringAnimSpring* spring, float shift,
-                                       fxBoneSpringAnimSpring::Pose positive, fxBoneSpringAnimSpring::Pose negative) {
-    const float weight = shift * shift * GetAmount();
+/** Gives one of the two poses of an axis the weight, by the direction of the shift, and the other none. */
+void fxBoneSpringAnim::SetAxisWeights(fxBoneSpringAnimSpring* spring, float shift, float weight,
+                                      fxBoneSpringAnimSpring::Pose positive, fxBoneSpringAnimSpring::Pose negative) {
     const bool isNegative = shift < 0.0f;
     spring->m_weights[spring->m_poses[positive]] = isNegative ? 0.0f : weight;
     spring->m_weights[spring->m_poses[negative]] = isNegative ? weight : 0.0f;
-    return weight;
 }
 
 /** Mixes the poses of a spring into the pose of the skeleton. */
@@ -299,15 +297,25 @@ void fxBoneSpringAnim::UpdateSpring(fxBoneSpringAnimSpring* spring) {
     spring->m_shift.y = Clamp(shift.y, -fabsf(limit.y), fabsf(limit.y));
     spring->m_shift.z = Clamp(shift.z, -fabsf(limit.z), fabsf(limit.z));
 
+    // The weight is the square of the shift times the amount. The original forms the products of x in another order
+    // than those of y and z, and rounds each before it is added.
     float sum = 0.0f;
     if (spring->m_hasAxis[0]) {
-        sum = SetAxisWeights(spring, spring->m_shift.x, spring->PLUS_X, spring->MINUS_X);
+        const float shiftX = spring->m_shift.x;
+        sum = rage::RoundedProduct(shiftX * shiftX, GetAmount());
+        SetAxisWeights(spring, shiftX, sum, spring->PLUS_X, spring->MINUS_X);
     }
     if (spring->m_hasAxis[1]) {
-        sum += SetAxisWeights(spring, spring->m_shift.y, spring->PLUS_Y, spring->MINUS_Y);
+        const float shiftY = spring->m_shift.y;
+        const float weight = rage::RoundedProduct(GetAmount() * shiftY, shiftY);
+        sum += weight;
+        SetAxisWeights(spring, shiftY, weight, spring->PLUS_Y, spring->MINUS_Y);
     }
     if (spring->m_hasAxis[2]) {
-        sum += SetAxisWeights(spring, spring->m_shift.z, spring->PLUS_Z, spring->MINUS_Z);
+        const float shiftZ = spring->m_shift.z;
+        const float weight = rage::RoundedProduct(GetAmount() * shiftZ, shiftZ);
+        sum += weight;
+        SetAxisWeights(spring, shiftZ, weight, spring->PLUS_Z, spring->MINUS_Z);
     }
     const float rest = 1.0f - sum >= 0.0f ? 1.0f - sum : 0.0f;
     spring->m_weights[spring->m_poses[spring->REST]] = rest * GetAmount();

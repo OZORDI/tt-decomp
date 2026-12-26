@@ -122,3 +122,5 @@ void pongPostEffects_EndCallback();
 /** The callbacks "MotionBlurBeginCB" and "MotionBlurEndCB". @ 0x82226EC0, 0x82226EF0 */
 void pongMotionBlur_BeginCallback();
 void pongMotionBlur_EndCallback();
+
+extern pongDrawBucketManager* g_pDrawBucketManager;  // @ 0x826064F4  the pongDrawBucketManager

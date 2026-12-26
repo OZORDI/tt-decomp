@@ -11,10 +11,13 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "game/pong_shell.hpp"
+#include "graphics/grc_texture.hpp"
 #include "hud_internal.hpp"
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/debug_log.h"
 #include "rage/endian.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/resource_map.hpp"
 #include "rage/resource_memory.hpp"
 

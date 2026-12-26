@@ -29,7 +29,7 @@ inline uint32_t* evtPlayer_GetParameter(evtPlayerLayout* player, int32_t number)
 }  // namespace rage
 
 // Numbers of the parameters. The names say what the objects here put in.
-extern "C" int32_t g_matrixEventParameter;     // @ 0x825F33C8
+extern int32_t g_matrixEventParameter;  // @ 0x825F33C8
 // of a break
 extern "C" int32_t g_positionEventParameter;   // @ 0x825EB2A8
 extern "C" int32_t g_childEventParameter;      // @ 0x825EB2B0
@@ -49,3 +49,5 @@ extern "C" int32_t g_hitOtherElementEventParameter;  // @ 0x825EB2D0
 extern "C" int32_t g_hitSpeedEventParameter;         // @ 0x825EB2D4
 extern "C" int32_t g_hitOldHealthEventParameter;     // @ 0x825EB2D8
 extern "C" int32_t g_hitOtherPartEventParameter;     // @ 0x825EB2E4
+
+extern uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout

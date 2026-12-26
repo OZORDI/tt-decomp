@@ -12,8 +12,6 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 
-/** Whether the next token is this one. Another one stays in the stream. @ 0x822E5908 */
-extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);
 
 SpectatorHudElement g_spectatorHudElements[kSpectatorHudElementCount] = {      // @ 0x825D0820
     {0, "TableTennisLogo", false, nullptr, nullptr, nullptr, nullptr},

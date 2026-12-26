@@ -6,9 +6,12 @@
 #include <cstring>
 
 #include "graphics/grc_state.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "graphics/grc_device.hpp"
+#include "rage/grmodel/grm_geometry.hpp"
 
 grmShaderTemplate* g_grmTemplates[kGrmTemplateCount] = {};
 char    g_grmVariantNames[kGrmMaxVariants][kGrmVariantNameSize] = {};
@@ -22,7 +25,6 @@ bool     g_grmMatrixCacheActive = false;
 bool     g_grmMatrixCacheEnabled = false;
 int32_t  g_grmMatrixCacheCount = -1;
 uint16_t g_grmMatrixCache[kGrmMatrixCacheSize] = {};
-extern uint32_t g_grmMemExportFrame;    // @ 0x8260634C
 
 static const char* const s_techniqueNames[grmdtCount] = {    // @ 0x825D354C
     "draw", "drawskinned", "drawblit", "drawmemexport"};

@@ -8,12 +8,12 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/player/player_char_data.hpp"
+#include "physics/ph_math.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern void* g_pPlayerMgr;      // @ 0x82606430
 
-extern uint8_t g_useDebugRestMatrix;    // @ 0x82606327, 0; the original name is not known
-extern float g_debugRestMatrix[16];     // @ 0x82606910
+uint8_t g_useDebugRestMatrix = 0;  // @ 0x82606327
+alignas(16) float g_debugRestMatrix[16] = {};  // @ 0x82606910
 
 namespace {
 
@@ -21,7 +21,7 @@ constexpr float kServeOffset = 0.25f;  // @ 0x825C8080, negated @ 0x8207A080
 
 /** Half turn about the up axis: negates the x and z rows. */
 void TurnRound(float* matrix) {
-    const float* const flip = &g_hitVectorFlip.x;  // a vector is flipped as g_hitVectorFlip - v
+    const float* const flip = &g_zeroVector.x;  // a vector is flipped as g_zeroVector - v
     for (int lane = 0; lane < 4; lane++) {
         matrix[lane] = flip[lane] - matrix[lane];
         matrix[8 + lane] = flip[lane] - matrix[8 + lane];

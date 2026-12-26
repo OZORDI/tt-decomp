@@ -125,7 +125,7 @@ struct D3DDevice {
     }
 };
 
-extern "C" D3DDevice* g_pD3DDevice;  // @ 0x825EB988
+extern D3DDevice* g_pD3DDevice;  // @ 0x825EB988  the graphics device
 
 /** Shares the 128 registers of the shader processor. 0 and 0 = as usual. @ 0x82357580 */
 extern "C" void D3DDevice_SetShaderGPRAllocation(D3DDevice* pDevice, uint32_t flags, uint32_t vertexRegisters,
@@ -142,8 +142,8 @@ struct SamplerStateDefault {
     uint16_t m_state;  // D3DSAMPLERSTATETYPE
     uint32_t m_value;
 };
-extern "C" RenderStateDefault g_renderStateCache[87];    // @ 0x825B1F90
-extern "C" SamplerStateDefault g_samplerStateCache[20];  // @ 0x825B2248
+extern RenderStateDefault g_renderStateCache[87];  // @ 0x825B1F90  device offset, value
+extern SamplerStateDefault g_samplerStateCache[20];  // @ 0x825B2248
 
 inline void SetRenderStateDefault(uint32_t state, uint32_t value) {
     for (RenderStateDefault& entry : g_renderStateCache) {

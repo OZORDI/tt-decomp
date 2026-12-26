@@ -188,7 +188,6 @@ void phMorphGeometry::Update() {
         phGuestPtr<phVec4>(m_pVertices)[vertex] = position;
     }
     for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
-        phPolygon_ComputeNormalAndArea(phGuestPtr<phPolygonLayout>(m_pPolygons) + i,
-                                       phGuestPtr<const phVec4>(m_pVertices));
+        (phGuestPtr<phPolygon>(m_pPolygons) + i)->ComputeNormalAndArea(phGuestPtr<const phVec4>(m_pVertices));
     }
 }

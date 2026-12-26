@@ -16,7 +16,6 @@
 #include "game/pong_shell.hpp"
 #include "rage/debug_log.h"
 
-extern pongShell* g_pShell;                    // @ 0x825EAB30
 
 SpectateRequest g_spectateRequest = {{SpectateRequest::kNotAsked, SpectateRequest::kNotAsked}, -1, 0, 0};   // @ 0x825D1754
 int32_t g_spectateRequestUsers = 0;   // @ 0x826066BC

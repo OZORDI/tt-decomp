@@ -29,3 +29,5 @@ struct pongTableDims {
 private:
     uint8_t m_paddingAtEnd[0x0C];  // +0x44
 };
+
+extern pongTableDims* g_pTableDims;  // @ 0x8271A304  measures of the table, despite the name

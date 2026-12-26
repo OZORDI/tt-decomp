@@ -5,12 +5,15 @@
 #include "rage_cm_math.hpp"
 
 #include "physics/ph_segment_tests.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
+#include "physics/ph_rotation.hpp"
 
 #include <cmath>
 
-void Vector_RotateX(float* vector, float angle);  // @ 0x8223AB00
-void Vector_RotateY(float* vector, float angle);  // @ 0x8223AB70
+
+const rage::Matrix34 g_identityMatrix = {  // @ 0x825CB800
+    {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}};
 
 namespace rage {
 
@@ -26,7 +29,7 @@ static void SetXYZ(cmVec4* pOut, float x, float y, float z) {
 }
 
 static float DotXZ(const cmVec4& a, const cmVec4& b) {
-    return a.z * b.z + a.x * b.x;    // z first, as in the original
+    return a.z * b.z + RoundedProduct(a.x, b.x);    // only the product of x is rounded by itself, as in the original
 }
 
 /** The y component of a × b: its sign tells on which side of b the vector a lies, seen from above. */

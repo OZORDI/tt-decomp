@@ -7,7 +7,6 @@
 #include "ph_collider.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_contact_groups.hpp"
-#include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 #include "ph_spatial_math.hpp"
 
@@ -69,7 +68,7 @@ bool IsOpenImpactOf(const phImpact& impact, uint32_t instance) {
 // The default functions of the simulator's functors, and the functions that call
 // them. phSimulator::Construct stores their addresses.
 
-/** phInst_OnImpacts (pongXMVMovie_1B20_h) @ 0x822C1B20 | size: 0x10 — calls slot 24 */
+/** phInst_OnImpacts @ 0x822C1B20 | size: 0x10 — calls slot 24 */
 void phInst_OnImpacts(phInst* instance, phImpactList* impacts, phInst* other) {
     instance->OnImpacts(impacts, other);
 }
@@ -90,7 +89,7 @@ float phImpulseReport::GetDepth() const {
     return m_ppContacts != 0 ? Contact()->m_depth : Impact()->m_depth;
 }
 
-/** phInst_OnImpulses (atSingleton_1B30_2h) @ 0x822C1B30 | size: 0x68 — calls slot 26 of the instance with a copy */
+/** phInst_OnImpulses @ 0x822C1B30 | size: 0x68 — calls slot 26 of the instance with a copy */
 void phInst_OnImpulses(const phImpulseReport* event) {
     if (event->m_pInst != 0) {
         phImpulseReport copy = *event;
@@ -98,7 +97,7 @@ void phInst_OnImpulses(const phImpulseReport* event) {
     }
 }
 
-/** phFunctor_InvokeOnImpulses (atSingleton_4D10_2h) @ 0x822C4D10 | size: 0x58 */
+/** phFunctor_InvokeOnImpulses @ 0x822C4D10 | size: 0x58 */
 void phFunctor_InvokeOnImpulses(const phFunctor* functor, const phImpulseReport* event) {
     typedef void (*Function)(phImpulseReport*);
     phImpulseReport copy = *event;
@@ -136,7 +135,7 @@ void phSimulator::ReportImpulses(const phImpactList* impacts) {
     const uint32_t instances[2] = {impacts->m_pInst[0], impacts->m_pInst[1]};
     for (uint32_t inst : instances) {
         if (inst != 0) {
-            const phImpulseReport event = {0, AddressOf(impacts), inst, 0, impacts->m_count};
+            const phImpulseReport event = {0, phGuestAddress(impacts), inst, 0, impacts->m_count};
             BreakFunctor_Invoke(&m_onImpulses, &event);
         }
     }
@@ -247,7 +246,7 @@ void phSimulator::ProcessImpacts(phImpactList* impacts) {
     ReportImpulses(impacts);
     for (uint32_t instance : breaking) {
         if (instance != 0) {
-            const phImpulseReport event = {0, AddressOf(impacts), instance, 0, impacts->m_count};
+            const phImpulseReport event = {0, phGuestAddress(impacts), instance, 0, impacts->m_count};
             BreakFunctor_Invoke(&m_onImpulses, &event);
         }
     }
@@ -257,7 +256,7 @@ void phSimulator::ProcessImpacts(phImpactList* impacts) {
 // ── Impulses ─────────────────────────────────────────────────────────────────
 
 /**
- * phSimulator::SkipDuplicates (phSimulator_3FA8_wrh) @ 0x822C3FA8 | size: 0x118
+ * phSimulator::SkipDuplicates @ 0x822C3FA8 | size: 0x118
  *
  * Of impacts at nearly the same position on one of the objects, keeps the
  * first. Returns how many of `openCount` are left. The first argument is not used.
@@ -310,7 +309,7 @@ bool ImpactFriction_Solve(const phVec4* tangent, float tangentSq, const phVec4* 
 }
 
 /**
- * phSimulator::ComputeImpulse (phSimulator_3C58) @ 0x822C3C58 | size: 0x238
+ * phSimulator::ComputeImpulse @ 0x822C3C58 | size: 0x238
  *
  * The impulse that stops the relative velocity at an impact, within the
  * friction, times 1 + restitution. The first and last argument are not used.
@@ -352,7 +351,7 @@ void phSimulator::ComputeImpulse(void* /*unused*/, phImpactList* impacts, int32_
 }
 
 /**
- * phSimulator::RecomputeImpulses (phSimulator_39E8_h) @ 0x822C39E8 | size: 0x198
+ * phSimulator::RecomputeImpulses @ 0x822C39E8 | size: 0x198
  *
  * Impulses of the impacts of new instances. Several impacts of one instance
  * share the impulse equally.
@@ -418,7 +417,7 @@ phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, const uint32_t
         alignas(16) phVec4 partImpulses[kMaxBreakableParts];
         memset(partImpulses, 0, sizeof(partImpulses[0]) * (partCount > 1 ? partCount : 1));
 
-        const uint32_t instAddress = AddressOf(inst);
+        const uint32_t instAddress = phGuestAddress(inst);
         for (int32_t j = 0; j < impacts->m_count; j++) {
             const phImpact& impact = impacts->m_impacts[j];
             int32_t part;
@@ -461,8 +460,8 @@ void phSimulator::SolveBreaking(phImpactList* impacts, const uint32_t* instances
                                 phImpact* /*unused*/) {
     uint32_t partsA[kMaxBreakableParts];
     uint32_t partsB[kMaxBreakableParts];
-    uint32_t bestParts = AddressOf(partsA);
-    uint32_t scratchParts = AddressOf(partsB);
+    uint32_t bestParts = phGuestAddress(partsA);
+    uint32_t scratchParts = phGuestAddress(partsB);
     float score;
     phInst* weakest = FindWeakestInst(impacts, instances, instanceCount, &score, 0, &bestParts, &scratchParts);
     if (weakest == nullptr) {

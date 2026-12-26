@@ -13,8 +13,8 @@
 
 pongConfig* g_pConfig = nullptr;                            // @ 0x8271A7C4
 
-static sysParam s_regionOption("region");                   // @ 0x825D1C58
-static sysParam s_languageOption("lang");                   // @ 0x825D1C6C
+static sysParam PARAM_region("region");                     // @ 0x825D1C58
+static sysParam PARAM_lang("lang");                         // @ 0x825D1C6C
 
 namespace {
 
@@ -34,14 +34,14 @@ void pongConfig::Create() {
 /** pongConfig::Init @ 0x82412A90 | size: 0x188 */
 void pongConfig::Init() {
     int region = 0;
-    if (s_regionOption.Get(region) && (region < 0 || region >= REGION_COUNT)) {
+    if (PARAM_region.Get(region) && (region < 0 || region >= REGION_COUNT)) {
         region = 0;
     }
     m_region = region;
     rage_DebugLog("current region: %d", region);
 
     int language = 0;
-    if (s_languageOption.Get(language) && (language < 0 || language >= LANGUAGE_COUNT)) {
+    if (PARAM_lang.Get(language) && (language < 0 || language >= LANGUAGE_COUNT)) {
         language = 0;
     }
     m_language = language;

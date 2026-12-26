@@ -318,3 +318,5 @@ PH_CHECK_OFFSET32(phJoint3Dof, m_swingResponse, 0x684);
 static_assert(sizeof(void*) != 4 || sizeof(phJoint3Dof) == 0x690, "phJoint3Dof");
 
 } // namespace rage
+
+extern float g_phRangeFactor;  // @ 0x825C5834  1.2

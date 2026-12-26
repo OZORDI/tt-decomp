@@ -6,9 +6,13 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_load.hpp"
 #include "ph_impact_list.hpp"
+#include "physics/ph_bound.hpp"
+#include "platform/resource_arrays.hpp"
 
 #include <cmath>
 #include <cstring>
+
+uint32_t g_phCollisionFlags = 0xFFFFFFFFu;  // @ 0x825C48E8
 
 /** @ 0x8229B4E0 | size: 0x70 */
 phBoundOTGrid::phBoundOTGrid()
@@ -50,7 +54,7 @@ void phBoundOTGrid::FreeCells() {
             GetCell(i)->Release(true);
         }
     } else {
-        delete[] phGuestPtr<phBoundOctree>(m_pCells);
+        hostResource_DeleteArray(phGuestPtr<phBoundOctree>(m_pCells), m_cellCountZ * m_cellCountX);
     }
     m_pCells = 0;
 }

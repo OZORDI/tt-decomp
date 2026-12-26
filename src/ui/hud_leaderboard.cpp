@@ -18,15 +18,18 @@
 #include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 #include "xam/input.h"
+#include "game/camera/gd_timeline.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
+#include "rage/time_manager.hpp"
 
 using rage::rlStatsReader;
 using rage::rlStatsView;
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
-extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 
-sysParam g_debugBoards("debugboards");                  // @ 0x825D0908
+sysParam PARAM_debugboards("debugboards");              // @ 0x825D0908
 
 int g_leaderboardDebugLevel = 0;                        // @ 0x82606630
 bool g_otherColumnsRequested = false;                   // @ 0x82606634  the read is the second one of the page
@@ -227,7 +230,7 @@ hudLeaderboard::hudLeaderboard() {
     }
     ClearRows(false);
 
-    g_debugBoards.Get(g_leaderboardDebugLevel);
+    PARAM_debugboards.Get(g_leaderboardDebugLevel);
     rage_DebugLog("hudLeaderboard: Debug Level %d", g_leaderboardDebugLevel);
 }
 

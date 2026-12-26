@@ -9,23 +9,18 @@
 
 #include "ph_constrained_collider.hpp"
 #include "ph_collider_math.hpp"
-#include "ph_field_access.hpp"
 #include "ph_inst.hpp"
 #include "ph_spatial_math.hpp"
 
 #include "rage/animation/anim_math.hpp"
 #include "rage/rage_allocator.h"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_world.hpp"
 
 #include <float.h>
 #include <math.h>
 
-void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
-float ph_Atan2fSafe(float y, float x);                      // @ 0x820D0550
-void Matrix_RotateLocalX(phMat44* matrix, float angle);     // @ 0x820D05A0
-void Matrix_RotateLocalY(phMat44* matrix, float angle);     // @ 0x82111EA0
-void Matrix_RotateLocalZ(phMat44* matrix, float angle);     // @ 0x82175D88
-
-extern float g_gravity[];                                   // @ 0x825CBCE0  gravity vector
 
 namespace rage {
 
@@ -82,6 +77,15 @@ phVec4 AxisFromRest(const float* rotation, const float* rest) {
     return {restW * x - phProduct(w, restX) - z * restY + y * restZ,
             y * restW - (restZ * x + phProduct(restY, w)) + z * restX,
             z * restW - (restX * y + phProduct(restZ, w)) + restY * x, 0.0f};
+}
+
+/** The same axis with the products added in the order of the original's code for a turn along the axis. */
+phVec4 AxisFromRestAlongAxis(const float* rotation, const float* rest) {
+    const float x = rotation[0], y = rotation[1], z = rotation[2], w = rotation[3];
+    const float restX = rest[0], restY = rest[1], restZ = rest[2], restW = rest[3];
+    return {restW * x - phProduct(restY, z) - w * restX + y * restZ,
+            restW * y - phProduct(restZ, x) - restY * w + z * restX,
+            restW * z - phProduct(restZ, w) - y * restX + restY * x, 0.0f};
 }
 
 /** Angle between two unit vectors. */
@@ -374,8 +378,11 @@ void phConstrainedCollider::KeepRotationInLimits() {
     if (m_turnLimit == TURN_FROM_REST) {
         if (m_turnFreedom == FREEDOM_ALL || m_turnFreedom == FREEDOM_ALONG_AXIS) {
             alignas(16) float rotation[4];
+            alignas(16) float turnedBack[4];
+            float* limited = rotation;
             float angle;
             if (m_turnFreedom == FREEDOM_ALL) {
+                limited = turnedBack;
                 Quat_FromMatrix(rotation, &m_matrix.row[0].x);
                 angle = Quat_AngleBetween(rotation, m_restRotation);
                 if (angle > m_maxAngle.x) {
@@ -387,9 +394,11 @@ void phConstrainedCollider::KeepRotationInLimits() {
                 angle = GetAngleFromRest(rotation);
             }
             if (angle > m_maxAngle.x) {
-                Quat_Slerp(rotation, (angle - m_maxAngle.x) / angle, rotation, m_restRotation);
-                Quat_ToMatrix(&m_matrix.row[0].x, rotation);
-                alignas(16) const phVec4 fromRest = AxisFromRest(rotation, m_restRotation);
+                Quat_Slerp(limited, (angle - m_maxAngle.x) / angle, rotation, m_restRotation);
+                Quat_ToMatrix(&m_matrix.row[0].x, limited);
+                alignas(16) const phVec4 fromRest = m_turnFreedom == FREEDOM_ALL
+                                                    ? AxisFromRest(limited, m_restRotation)
+                                                    : AxisFromRestAlongAxis(limited, m_restRotation);
                 BounceTurn(&fromRest);
             }
         } else if (m_turnFreedom == FREEDOM_ACROSS_AXIS) {

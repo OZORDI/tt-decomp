@@ -14,6 +14,9 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/pong_message.hpp"
 
+gdCharEmotionManager* g_pCharEmotionManager = nullptr;  // @ 0x8271A2F0
+
+
 int RoundToInt(float value);                    // @ 0x8210CB88
 
 int32_t g_rallyCount = 0;                       // @ 0x82606490  hits of the rally so far

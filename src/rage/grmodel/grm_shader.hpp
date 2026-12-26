@@ -133,7 +133,8 @@ extern int32_t g_grmUnlitVariant;      // @ 0x825C9A64
 /** Index of a variant, which is added if necessary. Shaders created before do not have it. @ 0x820EFF10 */
 int32_t grmRegisterVariant(const char* pName);
 
-extern "C" grmShader* g_pGrmOverrideShader;    // @ 0x82606350  draws every model, instead of the model's own shaders
+// @ 0x82606350  grmShader* that draws everything instead of a model's own
+extern rage::grmShader* g_pGrmOverrideShader;
 extern grmShader* g_pActiveShader;    // @ 0x825EBA68  between BeginDraw and EndDraw
 
 namespace rage {

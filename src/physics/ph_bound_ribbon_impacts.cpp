@@ -27,7 +27,6 @@ const uint32_t kIsInside = 0x2000;      // below the surface
 
 const float kNormalTolerance = 0.003f;  // @ 0x82079F84
 const float kMinSpeedShare = 0.707f;    // @ 0x8207A008
-const uint32_t kReportFullList = 0x200;  // in g_phCollisionFlags
 
 /** `offset` of a bound in world axes. The w lane gets the x of the result. */
 phVec4 RotatedOffset(const phMat44& matrix, const phVec4& offset) {
@@ -82,14 +81,14 @@ void Cut_SetSurface(phMeshCut* cut, const phBoundRibbon* bound, float t, float d
 }
 
 /** Sum of the normals on both sides of a mesh edge. False if the normal of the cut is not between them. */
-bool Cut_SetEdgeNormal(phMeshCut* cut, const phPolygonLayout* polygons, const phPolygonLayout* polygon, int neighbor,
+bool Cut_SetEdgeNormal(phMeshCut* cut, const phPolygon* polygons, const phPolygon* polygon, int neighbor,
                        const phMat44* matrix) {
-    cut->m_edgeNormal = phPolygonLayout_Normal(*polygon);
+    cut->m_edgeNormal = polygon->GetNormal();
     if (neighbor == 0xFFFF) {
         return !(phDot3(cut->m_normal, cut->m_edgeNormal) > 0.0f);
     }
-    const phVec4 otherNormal = phPolygonLayout_Normal(polygons[neighbor]);
-    const phVec4 normal = phPolygonLayout_Normal(*polygon);
+    const phVec4 otherNormal = polygons[neighbor].GetNormal();
+    const phVec4 normal = polygon->GetNormal();
     if (!phEdge_IsNormalBetween(&cut->m_normal, &normal, &otherNormal, matrix, 1, kNormalTolerance)) {
         return false;
     }
@@ -409,7 +408,7 @@ bool phBoundRibbon::TouchesMesh(const phBound* bound, const phMat44* matrix) con
 bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix, const phMat44* lastMatrix,
                                  float /* unused */, phMeshCut* /* cuts */, int32_t* outCount, bool isMoving) {
     const phVec4* vertices = phGuestPtr<const phVec4>(mesh->m_pVertices);
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons);
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(mesh->m_pPolygons);
     const int vertexCount = static_cast<int>(mesh->m_vertexCount);
     const int lastPolygon = static_cast<int>(mesh->m_NumPolygons) - 1;
 
@@ -443,7 +442,7 @@ bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix,
         cut->m_start = points[vertexCount + i];
         cut->m_end = points[i];
         cut->m_pOther = phGuestAddress(this);
-        cut->m_pBound = phGuestAddress(mesh);
+        cut->m_pBound = phGuestAddress(this);  // sic, the strip and not the mesh
         cut->m_pFace = 0;
         cut->m_part = 0;
         cut->m_edge = i;
@@ -455,8 +454,8 @@ bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix,
 
     // Edges through the surface
     for (int p = 0; p < lastPolygon; p++) {
-        const phPolygonLayout* polygon = &polygons[p];
-        for (int side = 0; side < phPolygonLayout_VertexCount(*polygon); side++) {
+        const phPolygon* polygon = &polygons[p];
+        for (int side = 0; side < polygon->GetVertexCount(); side++) {
             const int neighbor = polygon->m_neighbor[side];
             const int startVertex = polygon->m_vertex[side];
             const int endVertex = polygon->m_vertex[phMesh_NextSide(*polygon, side)];
@@ -488,8 +487,8 @@ bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix,
 
     // Edges below the surface that move down fast enough
     for (int p = 0; p < lastPolygon; p++) {
-        const phPolygonLayout* polygon = &polygons[p];
-        for (int side = 0; side < phPolygonLayout_VertexCount(*polygon); side++) {
+        const phPolygon* polygon = &polygons[p];
+        for (int side = 0; side < polygon->GetVertexCount(); side++) {
             const int neighbor = polygon->m_neighbor[side];
             const int startVertex = polygon->m_vertex[side];
             const int endVertex = polygon->m_vertex[phMesh_NextSide(*polygon, side)];
@@ -542,7 +541,7 @@ bool phBoundRibbon::AddImpactsFromCuts(phMeshCut* /* cuts */, phImpactListLayout
                          &cut.m_position, &cut.m_normal, 0);
         }
     }
-    if (room <= 0 && (g_phCollisionFlags & kReportFullList) != 0) {
+    if (room <= 0 && (g_phCollisionFlags & kReportProblems) != 0) {
         rage_DebugLog("FindImpacts: Completely filled intersection table!");
     }
     if (count > 0) {
