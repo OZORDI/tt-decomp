@@ -4,7 +4,6 @@
  */
 #include "fx_crowd_gfx.hpp"
 
-#include <cmath>
 #include <cstring>
 
 #include "d3d_device.hpp"
@@ -23,6 +22,7 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
@@ -63,9 +63,9 @@ void SetVolumeFilter(bool isLinear) {
 /** The direction to a light that is infinitely far away. */
 FXLConstant GetDirectionTo(const grcLight& light) {
     const float* const d = light.m_direction.f;
-    const float lengthSquared = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-    const float scale = lengthSquared == 0.0f ? 0.0f : -1.0f / std::sqrt(lengthSquared);
-    return {{d[0] * scale, d[1] * scale, d[2] * scale, 0.0f}};
+    const vec3 back = {-d[0], -d[1], -d[2], 0.0f};
+    const float scale = rage::RefinedInverseRoot(rage::DotProduct3(back, back));
+    return {{back.x * scale, back.y * scale, back.z * scale, 0.0f}};
 }
 
 }  // namespace

@@ -706,7 +706,7 @@ float phArticulatedCollider::GetDofValue(int index) const {
 
 /** phArticulatedCollider::GetDofCorrection @ 0x822508E0 | size: 0x30 | slot 57 */
 float phArticulatedCollider::GetDofCorrection(int index) const {
-    return m_dofMaxOffset[index] * 0.12f + m_dofRange[index] * g_phRangeFactor;
+    return phProduct(m_dofMaxOffset[index], 0.12f) + m_dofRange[index] * g_phRangeFactor;
 }
 
 /** phArticulatedCollider::GetDofRange @ 0x8224E260 | size: 0x10 | slot 60 */
