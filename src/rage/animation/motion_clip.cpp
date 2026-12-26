@@ -36,7 +36,7 @@ float MeasureStep(const float* from, const float* to, float* direction) {
     direction[1] = 0.0f;
     direction[2] = z * scale;
     direction[3] = 0.0f;
-    return lengthSquared * scale;
+    return RoundedProduct(lengthSquared, scale);
 }
 
 bool IsZero(const float* vector) {
