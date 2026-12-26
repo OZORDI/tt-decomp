@@ -26,6 +26,8 @@
 #include <numeric>
 #include <utility>
 
+#import <QuartzCore/CABase.h>
+
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/host_shader_types.h"
 #include "platform/apple/metal_objects.hpp"
@@ -44,6 +46,7 @@ namespace {
 
 constexpr int kGroupSize = 8;    // of the kernels, in both directions
 constexpr int kMaxBloomLevels = 8;
+constexpr uint32_t kFirstPause = 10 * 60;    // pictures, see CheckSpeed
 
 /** What stays from picture to picture. */
 struct State {
@@ -70,6 +73,7 @@ struct State {
     id<MTLTexture> m_kept[2], m_generated;
 
     id<MTLTexture> m_occlusion, m_air, m_lit;       // half the size of the scene; m_lit all of it
+    id<MTLTexture> m_airVoxels, m_airSums;
     id<MTLTexture> m_finished;                      // the court without loss, for DrawLens
     id<MTLTexture> m_exposure[2], m_neutral;
     int            m_currentExposure = 0;
@@ -83,6 +87,12 @@ struct State {
     float          m_probe[3] = {};
     uint32_t       m_facesDrawn = 0;                // one bit for each
     id<MTLTexture> m_menuBlur[4];
+
+    bool     m_hasGenerated = false;     // for this picture
+    uint32_t m_checkCount = 0;           // pictures since the start of the check
+    double   m_checkTime = 0.0, m_checkWorkTime = 0.0;
+    uint32_t m_pause = 0;                // pictures without generated ones that are left
+    uint32_t m_nextPause = kFirstPause;
 
     bool m_triedScaler = false, m_triedInterpolator = false;
     id   m_scaler, m_interpolator;    // of MetalFX
@@ -103,8 +113,7 @@ bool HasAntiAliasing() {
 }
 
 bool NeedsMotion() {
-    return HasAntiAliasing() || graphics::Get(graphics::kFrameGeneration) != 0 ||
-           IsSetTo(graphics::kMotionBlur, graphics::kEffectModern);
+    return HasAntiAliasing() || IsGenerating() || IsSetTo(graphics::kMotionBlur, graphics::kEffectModern);
 }
 
 /** Pixels of the scene for a pixel of the picture. */
@@ -135,7 +144,7 @@ id<MTLTexture> Prepare(id<MTLTexture> __strong& texture, MTLPixelFormat format, 
 }
 
 void Run(NSString* pKernelName, std::initializer_list<id<MTLTexture>> textures, const void* pConstants, size_t constantsSize,
-         PictureSize size) {
+         PictureSize size, uint32_t depth = 1) {
     id<MTLComputePipelineState> const pipeline = GetHostKernel(pKernelName);
     if (pipeline == nil) {
         return;
@@ -151,7 +160,7 @@ void Run(NSString* pKernelName, std::initializer_list<id<MTLTexture>> textures, 
         [encoder setBytes:pConstants length:constantsSize atIndex:0];
     }
     [encoder dispatchThreadgroups:MTLSizeMake((size.m_width + kGroupSize - 1) / kGroupSize,
-                                              (size.m_height + kGroupSize - 1) / kGroupSize, 1)
+                                              (size.m_height + kGroupSize - 1) / kGroupSize, depth)
             threadsPerThreadgroup:MTLSizeMake(kGroupSize, kGroupSize, 1)];
     [encoder endEncoding];
 }
@@ -402,6 +411,22 @@ float GetPhase() {
     return HasAntiAliasing() ? static_cast<float>(s_state.m_picture % 32) : 0.0f;
 }
 
+constexpr uint32_t kAirWidth = 160;
+constexpr uint32_t kAirHeight = 90;
+constexpr uint32_t kAirDepth = 64;
+
+id<MTLTexture> MakeVoxels() {
+    MTLTextureDescriptor* const descriptor = [MTLTextureDescriptor new];
+    descriptor.textureType = MTLTextureType3D;
+    descriptor.pixelFormat = MTLPixelFormatRGBA16Float;
+    descriptor.width = kAirWidth;
+    descriptor.height = kAirHeight;
+    descriptor.depth = kAirDepth;
+    descriptor.storageMode = MTLStorageModePrivate;
+    descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+    return [GetDevice() newTextureWithDescriptor:descriptor];
+}
+
 /** The scene with ambient occlusion and the light of the air. */
 id<MTLTexture> LightScene(id<MTLTexture> color, const Air* pAir) {
     const bool hasOcclusion = graphics::Get(graphics::kAmbientOcclusion) != 0;
@@ -442,7 +467,6 @@ id<MTLTexture> LightScene(id<MTLTexture> color, const Air* pAir) {
         constants.m_fogStart = pAir->m_fogStart;
         constants.m_fogHeight = pAir->m_fogHeight;
         constants.m_time = pAir->m_time;
-        constants.m_phase = GetPhase();
         constants.m_shaftCount = std::min(pAir->m_shaftCount, kMaxShafts);
         for (int i = 0; i < constants.m_shaftCount; ++i) {
             const Shaft& from = pAir->m_pShafts[i];
@@ -457,7 +481,14 @@ id<MTLTexture> LightScene(id<MTLTexture> color, const Air* pAir) {
             constants.m_glows[i] = {ToVector(from.m_a, from.m_size), ToVector(from.m_b), ToVector(from.m_color)};
         }
         static_assert(sizeof(SceneAir) <= 4096, "more needs a buffer");
-        Run(@"sceneAir", {s_state.m_depth, s_state.m_air}, &constants, sizeof(constants), half);
+        for (id<MTLTexture> __strong* pVoxels : {&s_state.m_airVoxels, &s_state.m_airSums}) {
+            if (*pVoxels == nil) {
+                *pVoxels = MakeVoxels();
+            }
+        }
+        Run(@"sceneAirVoxels", {s_state.m_airVoxels}, &constants, sizeof(constants), {kAirWidth, kAirHeight}, kAirDepth);
+        Run(@"sceneAirSum", {s_state.m_airVoxels, s_state.m_airSums}, &constants, sizeof(constants), {kAirWidth, kAirHeight});
+        Run(@"sceneAir", {s_state.m_depth, s_state.m_airSums, s_state.m_air}, &constants, sizeof(constants), half);
     }
     const SceneCompose constants = {camera.m_depthScale, camera.m_depthOffset, hasOcclusion ? 1 : 0, pAir != nullptr ? 1 : 0};
     Run(@"sceneCompose", {color, s_state.m_depth, s_state.m_occlusion, s_state.m_air, s_state.m_lit}, &constants,
@@ -570,6 +601,8 @@ void BeginScene(const Camera& camera) {
             s_state.m_hasHistory = false;
             s_state.m_triedScaler = s_state.m_triedInterpolator = false;
             s_state.m_lastKept = 0;
+            s_state.m_pause = 0;
+            s_state.m_nextPause = kFirstPause;
         }
         s_state.m_isInScene = true;
         s_state.m_hasMotion = s_state.m_hasVelocities = s_state.m_isKept = false;
@@ -832,9 +865,63 @@ void EndMenuBlur(D3DResource* pBlurred) {
 
 // ── Generated pictures ───────────────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * If the graphics chip cannot draw 60 pictures per second together with the generated ones, the game becomes slower. Then it
+ * goes on without them, and tries again later if there is room. After each picture.
+ */
+static void CheckSpeed() {
+    constexpr double kPictureTime = 1.0 / 60.0;
+    constexpr uint32_t kIgnoredCount = 5;
+    constexpr uint32_t kCheckedCount = 20;
+    constexpr uint32_t kLongestPause = 10 * 60 * 60;
+    if (graphics::Get(graphics::kFrameGeneration) == 0) {
+        s_state.m_pause = s_state.m_checkCount = 0;
+        s_state.m_nextPause = kFirstPause;
+        return;
+    }
+    const bool isPaused = s_state.m_pause != 0;
+    if (isPaused ? --s_state.m_pause == 0 : !s_state.m_hasGenerated) {
+        s_state.m_checkCount = 0;
+        return;
+    }
+    if (++s_state.m_checkCount < kIgnoredCount) {
+        return;
+    }
+    const double time = CACurrentMediaTime();
+    const double workTime = GetWorkTime();
+    if (s_state.m_checkCount == kIgnoredCount + kCheckedCount) {
+        const double pictureTime = (time - s_state.m_checkTime) / kCheckedCount;
+        const double pictureWorkTime = (workTime - s_state.m_checkWorkTime) / kCheckedCount;
+        s_state.m_checkCount = kIgnoredCount;
+        if (isPaused) {
+            if (pictureWorkTime > kPictureTime * 0.75) {
+                s_state.m_pause = std::max(s_state.m_pause, 2 * kCheckedCount);
+            }
+        } else if (pictureTime > kPictureTime * 1.1 && pictureWorkTime > pictureTime * 0.9) {
+            std::fprintf(stderr, "[metal] no generated pictures for now: %.1f ms of work for each picture\n",
+                         pictureWorkTime * 1000.0);
+            s_state.m_pause = s_state.m_nextPause;
+            s_state.m_nextPause = std::min(s_state.m_nextPause * 2, kLongestPause);
+            s_state.m_checkCount = 0;
+            return;
+        } else {
+            s_state.m_nextPause = std::max(s_state.m_nextPause - kCheckedCount, kFirstPause);
+        }
+    }
+    if (s_state.m_checkCount == kIgnoredCount) {
+        s_state.m_checkTime = time;
+        s_state.m_checkWorkTime = workTime;
+    }
+}
+
+bool IsGenerating() {
+    constexpr int kLowestRate = 100;    // the game has 60 pictures per second
+    return graphics::Get(graphics::kFrameGeneration) != 0 && s_refreshRate >= kLowestRate && s_state.m_pause == 0;
+}
+
 void KeepPicture() {
     std::lock_guard<std::recursive_mutex> lock(GetMutex());
-    if (graphics::Get(graphics::kFrameGeneration) == 0 || !s_state.m_hasMotion) {
+    if (!IsGenerating() || !s_state.m_hasMotion) {
         return;
     }
     @autoreleasepool {
@@ -856,22 +943,19 @@ void KeepPicture() {
 
 void BeginPicture() {
     ++s_state.m_picture;
-    s_state.m_hasMotion = s_state.m_isKept = false;
+    CheckSpeed();
+    s_state.m_hasMotion = s_state.m_isKept = s_state.m_hasGenerated = false;
     s_state.m_finished = nil;
 }
 
 bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& generated) {
 #if TT_HAS_METALFX
-    constexpr int kLowestRate = 100;    // the game has 60 pictures per second
     if (!s_state.m_isKept) {
         return false;
     }
     const uint32_t picture = s_state.m_picture;
     const bool isReset = s_state.m_isCut || s_state.m_lastKept + 1 != picture;
     s_state.m_lastKept = picture;
-    if (s_refreshRate < kLowestRate) {
-        return false;
-    }
     if (@available(macOS 26.0, iOS 26.0, *)) {
         id<MTLTexture> const now = s_state.m_kept[picture % 2];
         id<MTLTexture> const last = s_state.m_kept[(picture + 1) % 2];
@@ -922,6 +1006,7 @@ bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& genera
         [interpolator encodeToCommandBuffer:GetCommands()];
         scene = now;
         generated = s_state.m_generated;
+        s_state.m_hasGenerated = true;
         return true;
     }
 #else

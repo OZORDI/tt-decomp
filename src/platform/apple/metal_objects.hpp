@@ -130,6 +130,11 @@ constexpr MTLPixelFormat kShadowPlaneFormat = MTLPixelFormatRGBA16Float;
 bool        HasShadowPlanes(const host::Size& size);
 PictureSize GetShadowPlaneSize();
 void        SetFit(hostPictureFit fit);
+/** Until the graphics chip has finished the commands with this fence. Any thread. */
+void     WaitUntilFinished(uint32_t fence);
+uint32_t GetFinishedFence();
+/** Seconds that the graphics chip has worked for the renderer since the start. Any thread. */
+double   GetWorkTime();
 /** Until EndScene the targets of the size of the screen have this size, and everything is moved by the jitter, in pixels. */
 void BeginScene(PictureSize size, float jitterX, float jitterY);
 /** Moves nothing while it is steady. */
@@ -155,5 +160,17 @@ void UpdateHdr(float headroom);
 void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources, const void* pConstants,
           size_t constantsSize, bool isBlended = false);
 void Copy(id<MTLTexture> source, Texture& destination);
+
+// ── Pictures in pairs (metal_presenter.mm) ───────────────────────────────────────────────────────────────────────────
+
+struct PicturePair {
+    id<MTLTexture> m_generated, m_rendered;
+};
+/** Textures as large as the window for the next two pictures. Waits while all of them are in use. */
+PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated);
+/** Another thread shows them as soon as the commands with this fence are finished. */
+void ShowPair(uint32_t fence);
+/** Waits until all of them are shown. The textures go away. */
+void FinishPairs();
 
 }  // namespace metal

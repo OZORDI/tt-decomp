@@ -73,7 +73,6 @@ struct SceneAir {
     float         m_depthScale, m_depthOffset;
     float         m_fogStart, m_fogHeight;
     float         m_time;
-    float         m_phase;           // of the noise, another one in each picture
     int           m_shaftCount, m_glowCount;
     SceneShaft    m_shafts[kMaxShafts];
     SceneGlow     m_glows[kMaxGlows];

@@ -201,6 +201,9 @@ State& s_state = *new State();
 std::mutex&              s_fenceMutex = *new std::mutex;
 std::condition_variable& s_fenceReached = *new std::condition_variable;
 uint32_t                 s_finishedFence = 0;
+double                   s_lastEnd = 0.0, s_workTime = 0.0;    // of finished commands, in seconds
+
+}  // namespace
 
 uint32_t GetFinishedFence() {
     std::lock_guard<std::mutex> lock(s_fenceMutex);
@@ -213,6 +216,13 @@ void WaitUntilFinished(uint32_t fence) {
         std::fprintf(stderr, "[metal] the graphics chip has not finished its work after 5 seconds\n");
     }
 }
+
+double GetWorkTime() {
+    std::lock_guard<std::mutex> lock(s_fenceMutex);
+    return s_workTime;
+}
+
+namespace {
 
 // ── Command buffers ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -302,6 +312,8 @@ void Commit() {
             std::fprintf(stderr, "[metal] commands %u: %s\n", fence, commands.error.localizedDescription.UTF8String);
         }
         std::lock_guard<std::mutex> lock(s_fenceMutex);
+        s_workTime += std::max(commands.GPUEndTime - std::max(commands.GPUStartTime, s_lastEnd), 0.0);
+        s_lastEnd = std::max(s_lastEnd, commands.GPUEndTime);
         s_finishedFence = std::max(s_finishedFence, fence);
         s_fenceReached.notify_all();
     }];
@@ -1005,6 +1017,7 @@ id<MTLDevice> GetDevice() {
 
 void SetLayer(CAMetalLayer* pLayer) {
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
+    FinishPairs();
     s_state.m_layer = pLayer;
 }
 
@@ -1017,6 +1030,7 @@ void UpdateHdr(float headroom) {
     if (layer == nil || layer.pixelFormat == format) {
         return;
     }
+    FinishPairs();
     layer.pixelFormat = format;
     layer.wantsExtendedDynamicRangeContent = isHdr;
     CGColorSpaceRef const space = isHdr ? CGColorSpaceCreateWithName(kCGColorSpaceExtendedLinearSRGB) : nullptr;
@@ -1176,16 +1190,6 @@ void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTex
     }
     Cover(encoder, 0.0f);
     [encoder endEncoding];
-}
-
-/** One of the two pictures for one of the game. */
-void PresentHalf(id<CAMetalDrawable> drawable) {
-#if TARGET_OS_SIMULATOR    // has neither this nor generated pictures
-    [GetCommands() presentDrawable:drawable];
-#else
-    constexpr double kHalfPicture = 1.0 / 120.0;
-    [GetCommands() presentDrawable:drawable afterMinimumDuration:kHalfPicture];
-#endif
 }
 
 void Copy(id<MTLTexture> source, Texture& destination) {
@@ -1480,22 +1484,21 @@ void hostRenderer_SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, con
 }
 
 /** sources: the picture, and for a generated one its scene and the generated scene. */
-static void Show(id<CAMetalDrawable> drawable, NSArray<id<MTLTexture>>* pSources) {
-    const hostRect area = GetShownArea(static_cast<double>(drawable.texture.width),
-                                       static_cast<double>(drawable.texture.height));
+static void Show(id<MTLTexture> target, NSArray<id<MTLTexture>>* pSources) {
+    const hostRect area = GetShownArea(static_cast<double>(target.width), static_cast<double>(target.height));
     const float width = static_cast<float>(area.m_right - area.m_left);
     const float height = static_cast<float>(area.m_bottom - area.m_top);
     // The game moves everything by half a pixel of its own; that leaves an edge empty if the pixels are smaller.
     const HostShow show = {{static_cast<float>(area.m_left), static_cast<float>(area.m_top)}, {width, height},
                            {std::floor(static_cast<float>(pSources[0].width) * 0.5f / kScreenWidth),
                             std::floor(static_cast<float>(pSources[0].height) * 0.5f / kScreenHeight)},
-                           drawable.texture.pixelFormat == MTLPixelFormatRGBA16Float ? s_state.m_headroom : 0.0f};
+                           target.pixelFormat == MTLPixelFormatRGBA16Float ? s_state.m_headroom : 0.0f};
     MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = drawable.texture;
+    pass.colorAttachments[0].texture = target;
     pass.colorAttachments[0].loadAction = MTLLoadActionClear;
     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
     TargetFormats formats{};
-    formats.m_colors[0] = drawable.texture.pixelFormat;
+    formats.m_colors[0] = target.pixelFormat;
     formats.m_sampleCount = 1;
     id<MTLRenderPipelineState> const pipeline =
         GetHostPipeline(pSources.count > 1 ? @"hostShowGenerated" : @"hostShow", formats, 0xF);
@@ -1558,22 +1561,23 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         EndEncoder();
         const uint32_t number = ++s_state.m_pictureCount;
         Texture* const pTexture = pFrontBuffer != nullptr ? GetTargetTexture(pFrontBuffer) : nullptr;
+        bool isPair = false;
         if (pTexture != nullptr && s_state.m_layer != nil) {
             // A generated picture lies between the last one and this one, so it comes first.
             id<MTLTexture> generated = nil;
             id<MTLTexture> scene = nil;
             const bool hasGenerated = effects::Interpolate(scene, generated);
-            if (hasGenerated) {
-                if (id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable]) {
-                    Show(drawable, @[pTexture->m_view, scene, generated]);
-                    PresentHalf(drawable);
-                }
-            }
-            if (id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable]) {
-                Show(drawable, @[pTexture->m_view]);
+            isPair = effects::IsGenerating();
+            if (isPair) {
+                const PicturePair pair = BeginPair(s_state.m_layer, hasGenerated);
                 if (hasGenerated) {
-                    PresentHalf(drawable);
-                } else {
+                    Show(pair.m_generated, @[pTexture->m_view, scene, generated]);
+                }
+                Show(pair.m_rendered, @[pTexture->m_view]);
+            } else {
+                FinishPairs();
+                if (id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable]) {
+                    Show(drawable.texture, @[pTexture->m_view]);
                     [GetCommands() presentDrawable:drawable];
                 }
             }
@@ -1590,7 +1594,11 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         }
         s_state.m_drawCount = 0;
         s_state.m_skippedCount = 0;
+        const uint32_t fence = s_state.m_fence;
         Commit();
+        if (isPair) {
+            ShowPair(fence);
+        }
         UpdatePictureSize();
         effects::BeginPicture();
     }

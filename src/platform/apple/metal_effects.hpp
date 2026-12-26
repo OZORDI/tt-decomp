@@ -115,6 +115,8 @@ void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, co
 #if defined(__OBJC__)
 /** After each picture. */
 void BeginPicture();
+/** Two pictures are shown for each one of the game, except after a cut. */
+bool IsGenerating();
 /** False if there is no picture to put before this one. scene: this one without texts and menus. */
 bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& generated);
 #endif

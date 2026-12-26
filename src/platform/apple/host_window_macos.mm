@@ -72,6 +72,12 @@ void GetFirstSize(int& width, int& height) {
     }
 }
 
+/** macOS turns its Game Mode on for an app that asks for it, but only in full screen. Control-Command-F leaves it. */
+bool StartsInFullScreen() {
+    return !buttonScript_IsUsed() && std::getenv("TT_WINDOW_SIZE") == nullptr &&
+           [[NSBundle.mainBundle objectForInfoDictionaryKey:@"LSSupportsGameMode"] boolValue];
+}
+
 void Close() {
     metal::SetLayer(nil);
     s_window.m_layer = nil;
@@ -123,6 +129,9 @@ void Open() {
     s_window.m_layer.device = device;
     s_window.m_layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
     s_window.m_layer.framebufferOnly = YES;
+    if (StartsInFullScreen() && SDL_SetWindowFullscreen(s_window.m_pWindow, SDL_WINDOW_FULLSCREEN_DESKTOP) != 0) {
+        std::fprintf(stderr, "[metal] no full screen: %s\n", SDL_GetError());
+    }
     UpdateSize();
     metal::SetLayer(s_window.m_layer);
     std::fprintf(stderr, "[metal] window on %s\n", device.name.UTF8String);

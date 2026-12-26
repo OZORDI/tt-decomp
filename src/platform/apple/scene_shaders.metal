@@ -220,14 +220,13 @@ static float2 Clip(float2 range, float value, float change) {
     return change > 0.0 ? float2(range.x, min(range.y, t)) : float2(max(range.x, t), range.y);
 }
 
-/** The light that a beam sends to the camera. */
-static float GetShaft(constant SceneShaft& shaft, float3 camera, float3 ray, float distance, float noise, float time) {
+/** The light that the part of the ray in this range gets from a beam. */
+static float GetShaft(constant SceneShaft& shaft, float3 camera, float3 ray, float2 range, float dust) {
     const float3 start = camera - shaft.m_position.xyz;
     const float3 from = {dot(start, shaft.m_right.xyz), dot(start, shaft.m_up.xyz), dot(start, shaft.m_axis.xyz)};
     const float3 way = {dot(ray, shaft.m_right.xyz), dot(ray, shaft.m_up.xyz), dot(ray, shaft.m_axis.xyz)};
     const float size = shaft.m_position.w;
     const float2 slope = (shaft.m_sizes.zw - shaft.m_sizes.xy) / size;
-    float2 range = {0.0, distance};
     range = Clip(range, -from.z, -way.z);
     range = Clip(range, from.z - size, way.z);
     for (int i = -1; i <= 1; i += 2) {
@@ -238,19 +237,12 @@ static float GetShaft(constant SceneShaft& shaft, float3 camera, float3 ray, flo
     if (range.y <= range.x) {
         return 0.0;
     }
-    constexpr int kSteps = 8;
-    const float step = (range.y - range.x) / float(kSteps);
-    float light = 0.0;
-    for (int i = 0; i < kSteps; ++i) {
-        const float t = range.x + (float(i) + noise) * step;
-        const float3 place = from + way * t;
-        const float2 side = abs(place.xy) / max(shaft.m_sizes.xy + slope * place.z, 1.0e-3);
-        const float2 edges = 1.0 - smoothstep(0.55, 1.0, side);
-        const float mask = mix(1.0 - smoothstep(0.35, 1.0, length(side)), edges.x * edges.y, shaft.m_color.w);
-        const float dust = 1.0 + shaft.m_dust.x * 2.0 * (GetDust(camera + ray * t, time) - 0.5);
-        light += mask * pow(saturate(1.0 - place.z / size), shaft.m_axis.w) * dust;
-    }
-    return light * step;
+    const float3 place = from + way * (range.x + range.y) * 0.5;
+    const float2 side = abs(place.xy) / max(shaft.m_sizes.xy + slope * place.z, 1.0e-3);
+    const float2 edges = 1.0 - smoothstep(0.55, 1.0, side);
+    const float mask = mix(1.0 - smoothstep(0.35, 1.0, length(side)), edges.x * edges.y, shaft.m_color.w);
+    const float light = mask * pow(saturate(1.0 - place.z / size), shaft.m_axis.w);
+    return light * (1.0 + shaft.m_dust.x * 2.0 * (dust - 0.5)) * (range.y - range.x);
 }
 
 /** The light around a lamp in front of what the pixel shows. */
@@ -275,37 +267,93 @@ static float GetGlow(constant SceneGlow& glow, float3 camera, float3 ray, float 
     return window * window * saturate(seen) / (1.0 + away * 12.0);
 }
 
+// The air in front of the camera is a grid of voxels that get longer with the distance (Wronski 2014, "Volumetric Fog").
+constexpr constant float kAirEnd = 60.0;        // meters
+constexpr constant float kAirGrowth = 4.0;
+
+/** Where the slice begins. part: 0 at the camera, 1 at the end. */
+static float ToAirDistance(float part) {
+    return kAirEnd * (exp(kAirGrowth * part) - 1.0) / (exp(kAirGrowth) - 1.0);
+}
+
+static float ToAirPart(float distance) {
+    return log(1.0 + distance / kAirEnd * (exp(kAirGrowth) - 1.0)) / kAirGrowth;
+}
+
+static float3 GetWay(constant SceneAir& c, float2 place, float z) {
+    const float4 world = c.m_toWorld * float4((place * 2.0 - 1.0) * float2(1.0, -1.0) - c.m_halfPixel, z, 1.0);
+    return world.xyz / world.w - c.m_camera.xyz;
+}
+
+/** For each voxel: the light that it sends to the camera, and how much of the light behind it is left. */
+kernel void sceneAirVoxels(texture3d<float, access::write> voxels [[texture(0)]], constant SceneAir& c [[buffer(0)]],
+                           uint3 id [[thread_position_in_grid]]) {
+    const float3 size = {float(voxels.get_width()), float(voxels.get_height()), float(voxels.get_depth())};
+    if (any(float3(id) >= size)) {
+        return;
+    }
+    const float3 ray = normalize(GetWay(c, (float2(id.xy) + 0.5) / size.xy, 0.5));
+    const float2 range = {ToAirDistance(float(id.z) / size.z), ToAirDistance(float(id.z + 1) / size.z)};
+    const float distance = (range.x + range.y) * 0.5;
+    const float3 place = c.m_camera.xyz + ray * distance;
+    const float dust = GetDust(place, c.m_time);
+
+    const float drift = GetDust(place * 0.25, c.m_time * 0.6);
+    const float density = c.m_fog.w * exp(-max(place.y, 0.0) / c.m_fogHeight) * (0.5 + drift) *
+        smoothstep(0.0, 1.0, (range.y - c.m_fogStart) / max(range.y - range.x, 1.0));
+    const float left = exp(-density * (range.y - range.x));
+    float3 light = c.m_fog.rgb;
+    for (int i = 0; i < c.m_glowCount; ++i) {
+        constant SceneGlow& glow = c.m_glows[i];
+        const float3 tube = glow.m_b.xyz - glow.m_a.xyz;
+        const float part = saturate(dot(place - glow.m_a.xyz, tube) / max(dot(tube, tube), 1.0e-5));
+        const float away = length_squared(place - glow.m_a.xyz - tube * part) / (glow.m_a.w * glow.m_a.w);
+        light += glow.m_color.rgb / (1.0 + away * 4.0);
+    }
+    light *= 1.0 - left;
+    for (int i = 0; i < c.m_shaftCount; ++i) {
+        light += c.m_shafts[i].m_color.rgb * GetShaft(c.m_shafts[i], c.m_camera.xyz, ray, range, dust);
+    }
+    voxels.write(float4(light, left), id);
+}
+
+/** Adds the voxels up from the camera to each of them. */
+kernel void sceneAirSum(texture3d<float> voxels [[texture(0)]], texture3d<float, access::write> sums [[texture(1)]],
+                        uint2 id [[thread_position_in_grid]]) {
+    if (id.x >= sums.get_width() || id.y >= sums.get_height()) {
+        return;
+    }
+    float4 sum = {0.0, 0.0, 0.0, 1.0};
+    for (uint i = 0; i < sums.get_depth(); ++i) {
+        const float4 voxel = voxels.read(uint3(id, i));
+        sum = float4(sum.rgb + voxel.rgb * sum.a, sum.a * voxel.a);
+        sums.write(sum, uint3(id, i));
+    }
+}
+
 /** How much light comes from the air, and how much of what is behind it is left. */
-kernel void sceneAir(texture2d<float> depth [[texture(0)]], texture2d<float, access::write> result [[texture(1)]],
-                     constant SceneAir& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+kernel void sceneAir(texture2d<float> depth [[texture(0)]], texture3d<float> sums [[texture(1)]],
+                     texture2d<float, access::write> result [[texture(2)]], constant SceneAir& c [[buffer(0)]],
+                     uint2 id [[thread_position_in_grid]]) {
     if (id.x >= result.get_width() || id.y >= result.get_height()) {
         return;
     }
+    constexpr sampler linear(filter::linear, address::clamp_to_edge);
     const uint2 pixel = min(id * 2, uint2(c.m_extent) - 1);
-    const float z = min(depth.read(pixel).r, 0.99999);
     const float2 place = (float2(pixel) + 0.5) / c.m_extent;
-    const float4 world = c.m_toWorld * float4((place * 2.0 - 1.0) * float2(1.0, -1.0) - c.m_halfPixel, z, 1.0);
-    const float3 way = world.xyz / world.w - c.m_camera.xyz;
-    const float distance = min(length(way), 80.0);
-    const float3 ray = normalize(way);
+    const float3 way = GetWay(c, place, min(depth.read(pixel).r, 0.99999));
+    const float distance = min(length(way), kAirEnd);
 
-    // The haze gets thinner with the height, so its sum along the ray has a formula.
-    const float start = min(c.m_fogStart, distance);
-    const float rise = ray.y / c.m_fogHeight;
-    const float height = (c.m_camera.y + ray.y * start) / c.m_fogHeight;
-    const float size = distance - start;
-    const float amount = abs(rise * size) > 1.0e-3 ? (1.0 - exp(-rise * size)) / rise : size;
-    const float left = exp(-c.m_fog.w * exp(-max(height, 0.0)) * max(amount, 0.0));
-    float3 light = c.m_fog.rgb * (1.0 - left);
-
-    const float noise = GetNoise(float2(id), c.m_phase);
-    for (int i = 0; i < c.m_shaftCount; ++i) {
-        light += c.m_shafts[i].m_color.rgb * GetShaft(c.m_shafts[i], c.m_camera.xyz, ray, distance, noise, c.m_time);
-    }
+    // A sum belongs to the end of its voxel.
+    const float slices = float(sums.get_depth());
+    const float part = ToAirPart(distance);
+    float4 air = sums.sample(linear, float3(place, part - 0.5 / slices));
+    air = mix(float4(0.0, 0.0, 0.0, 1.0), air, saturate(part * slices));
+    // The lamps are smaller than the voxels.
     for (int i = 0; i < c.m_glowCount; ++i) {
-        light += c.m_glows[i].m_color.rgb * GetGlow(c.m_glows[i], c.m_camera.xyz, ray, distance);
+        air.rgb += c.m_glows[i].m_color.rgb * GetGlow(c.m_glows[i], c.m_camera.xyz, normalize(way), distance);
     }
-    result.write(float4(light, left), id);
+    result.write(air, id);
 }
 
 /** Puts the occlusion and the light of the air, which have half the size, on the scene. */

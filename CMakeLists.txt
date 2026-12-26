@@ -875,6 +875,7 @@ if(APPLE)
         ${TT_WINDOW}
         src/platform/apple/metal_effects.mm
         src/platform/apple/metal_pipelines.mm
+        src/platform/apple/metal_presenter.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
         src/platform/apple/host_audio.mm
@@ -892,6 +893,7 @@ if(APPLE)
         src/platform/apple/host_player.mm
         src/platform/apple/metal_effects.mm
         src/platform/apple/metal_pipelines.mm
+        src/platform/apple/metal_presenter.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
         PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
