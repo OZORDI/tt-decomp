@@ -6,7 +6,7 @@
     ... --check                                         also reads each converted file back, see check.py
     ... --game FOLDER --output FOLDER                   default: gamefiles and converted/assets
 
-A file is done again only if it, the converter, or the layout of a class in it has changed. If one file fails, its name is
+A file is done again only if it, the converter, or the layout or a rule of a class in it has changed. If one file fails, its name is
 printed, the others go on, and the old converted file stays. A file whose kind the converter does not know yet is LEFT OUT of
 the archive, so that the game says that it is missing and does not read something it cannot use.
 """
@@ -45,7 +45,37 @@ ROOTS = [
     (r"resource/ambients/", "fxAmbient"),
     (r"resource/crowd/", "fxCrowdManager"),
 ]
-RULES = hashlib.sha256(json.dumps([rules.POINTERS, rules.CLASSES, rules.SIZES, rules.TAILS], sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+class RuleDigests:
+    """What rules.py says about the classes of a file, so that a new rule does not make every file old."""
+
+    def __init__(self, layouts, module=rules):
+        self.classes, self.module, self._of_class = layouts.classes, module, {}
+
+    def _parts(self, name, found):
+        """The class with its bases and the classes of its members."""
+        if name in found or name not in self.classes:
+            return
+        found.add(name)
+        for member in self.classes[name]["members"]:
+            kind = member["type"]
+            while kind[0] == "array":
+                kind = kind[1]
+            if kind[0] == "class":
+                self._parts(kind[1], found)
+
+    def of_class(self, name):
+        if name not in self._of_class:
+            found, m = set(), self.module
+            self._parts(name, found)
+            self._of_class[name] = [[part, m.POINTERS.get(part, m.POINTERS.get(part.partition("<")[0] + "<>")), m.CLASSES.get(part),
+                                     m.SIZES.get(part), m.TAILS.get(part)] for part in sorted(found)]
+        return self._of_class[name]
+
+    def of_file(self, classes):
+        text = json.dumps([self.of_class(name) for name in sorted(classes)], sort_keys=True, default=str)
+        return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def root_of(path):
@@ -60,6 +90,7 @@ class Converter:
         old = rules.without_member(self.console.classes)
         if old:
             raise SystemExit(f"rules.py names classes or members that do not exist any more: {', '.join(old)}")
+        self.rules = RuleDigests(self.console)
         phone = Layouts("ios")
         self.digests = {name: self.host.digest(name) for name in self.host.classes}
         different = [n for n, d in self.digests.items() if n not in phone.classes or phone.digest(n) != d]
@@ -71,7 +102,8 @@ class Converter:
 
     def is_new(self, path, source):
         old = self.store.files.get(path)
-        return (old is not None and old["source"] == source and old["converter"] == VERSION and old["rules"] == RULES
+        return (old is not None and old["source"] == source and old["converter"] == VERSION
+                and old["rules"] == self.rules.of_file(old["classes"])
                 and all(self.digests.get(n) == h[0] and self.console.digest(n) == h[1] for n, h in old["classes"].items()))
 
     def resource(self, path, data):
@@ -115,7 +147,7 @@ class Converter:
         except (ValueError, IndexError, KeyError, NameError, struct.error) as e:
             self.failed.append(f"{path}: {type(e).__name__} {e}")
             return None
-        record |= {"source": source, "converter": VERSION, "rules": RULES, "classes": classes,
+        record |= {"source": source, "converter": VERSION, "rules": self.rules.of_file(classes), "classes": classes,
                    "pieces": [[at, len(d), *self.store.put(d)[::-1]] for at, d in pieces if d]}
         self.store.files[path] = record
         self.count["converted" if is_resource else "copied"] += 1
