@@ -20,6 +20,7 @@ constexpr uint32_t kUsualLength = 6;    // pictures
 struct Press {
     uint32_t m_first;
     uint32_t m_length;
+    uint32_t m_period;    // 0: once
     uint16_t m_buttons;
     int16_t  m_leftX, m_leftY;
 };
@@ -51,16 +52,16 @@ std::vector<Press> ReadScript(const char* pText) {
     std::vector<Press> presses;
     std::istringstream entries(pText);
     for (std::string entry; std::getline(entries, entry, ',');) {
-        unsigned first = 0, length = kUsualLength;
+        unsigned first = 0, length = kUsualLength, period = 0;
         char name[16] = "";
-        const int found = std::sscanf(entry.c_str(), "%u:%15[a-z]*%u", &first, name, &length);
+        const int found = std::sscanf(entry.c_str(), "%u:%15[a-z]*%u/%u", &first, name, &length, &period);
         const auto button = std::find_if(std::begin(kButtons), std::end(kButtons),
                                          [&name](const auto& candidate) { return std::string(candidate.m_pName) == name; });
         if (found < 2 || button == std::end(kButtons)) {
             std::fprintf(stderr, "[input] TT_BUTTONS: '%s' is not understood\n", entry.c_str());
             continue;
         }
-        presses.push_back({first, length, button->m_buttons, button->m_leftX, button->m_leftY});
+        presses.push_back({first, length, period, button->m_buttons, button->m_leftX, button->m_leftY});
     }
     return presses;
 }
@@ -79,7 +80,9 @@ bool buttonScript_Read(uint32_t picture, XINPUT_GAMEPAD& pad) {
     }
     static const std::vector<Press> s_presses = ReadScript(s_pText);
     for (const Press& press : s_presses) {
-        if (picture - press.m_first < press.m_length) {
+        const uint32_t elapsed = picture - press.m_first;
+        const bool repeats = press.m_period != 0 && picture >= press.m_first;
+        if ((repeats ? elapsed % press.m_period : elapsed) < press.m_length) {
             pad.wButtons |= press.m_buttons;
             pad.sThumbLX = press.m_leftX != 0 ? press.m_leftX : pad.sThumbLX;
             pad.sThumbLY = press.m_leftY != 0 ? press.m_leftY : pad.sThumbLY;

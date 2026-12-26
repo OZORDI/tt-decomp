@@ -3,7 +3,8 @@
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. TT_BUTTONS="1500:start,1700:down,1750:a" presses each button at the picture with that
- * number and holds it for a tenth of a second. TT_BUTTONS="1500:a*30" holds it for 30 pictures.
+ * number and holds it for a tenth of a second. TT_BUTTONS="1500:a*30" holds it for 30 pictures, "1500:a*30/200" does that every 200 pictures from
+ * then on.
  */
 #pragma once
 
