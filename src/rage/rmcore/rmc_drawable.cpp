@@ -453,8 +453,8 @@ static void WriteBoneTransforms(rmcDrawable::BoneTransform* pTransforms, const M
         if (std::isfinite(matrix.m_aRows[0].x)) {
             Quat_FromMatrix(rotation, &matrix.m_aRows[0].x);
         }
-        const float lengthSquared = rotation[0] * rotation[0] + rotation[1] * rotation[1] +
-                                    rotation[2] * rotation[2] + rotation[3] * rotation[3];
+        const float lengthSquared = rotation[3] * rotation[3] + rotation[2] * rotation[2] +
+                                    rotation[1] * rotation[1] + rotation[0] * rotation[0];
         const float scale = lengthSquared == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSquared);
         for (int j = 0; j < 4; ++j) {
             pTransforms[i].m_rotation[j] = rotation[j] * scale;

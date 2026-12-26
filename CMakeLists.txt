@@ -75,6 +75,7 @@ set(SOURCES
     src/platform/audio.cpp
     src/platform/host_mixer.cpp
     src/platform/host_xma.c
+    src/platform/reverb.cpp
     src/platform/sound_effects.cpp
     src/platform/sound_source.cpp
     src/platform/xact_functions.cpp
@@ -955,6 +956,16 @@ else()
         src/platform/desktop/host_renderer.cpp
         src/platform/desktop/host_window.cpp
     )
+endif()
+
+# The game's own code is built with -O2 in a release. The console's compiler joined a * b + c into one operation that rounds
+# once. At -O3 clang joins fewer places than it did, at -O2 nearly the same ones: 12 in the original of the shelving filter
+# (0x821AE630), 11 at -O2, 4 at -O3. So the last bits are nearer to the original. Measured in the menu and the ball test it is
+# no slower; a match is not measured yet.
+if(NOT MSVC)
+    set(TT_GAME_CODE ${SOURCES} ${LIBRARY_SOURCES})
+    list(FILTER TT_GAME_CODE INCLUDE REGEX "^src/(game|physics|rage/math|anim)/")
+    set_property(SOURCE ${TT_GAME_CODE} APPEND PROPERTY COMPILE_OPTIONS "$<$<CONFIG:Release>:-O2>")
 endif()
 
 # Create executable

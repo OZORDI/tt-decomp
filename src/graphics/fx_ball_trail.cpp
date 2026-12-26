@@ -19,6 +19,7 @@
 #include "rage/data/dat_parser.hpp"
 #include "rage/debug_log.h"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
@@ -73,7 +74,7 @@ vec3 Cross(const vec3& a, const vec3& b) {
 /** 0 for equal positions, like the original. */
 float Distance(const vec3& a, const vec3& b) {
     const vec3 way = Subtract(a, b);
-    return __builtin_sqrtf(way.x * way.x + way.y * way.y + way.z * way.z);
+    return rage::RefinedLength(rage::DotProduct3(way, way));
 }
 
 /** a + (b - a) * part */
@@ -218,13 +219,14 @@ void fxTrail::AddPosition(const vec3* position, const vec3* otherEnd) {
     const float spinScale = (g_ballSpinPower + 1.0f) * 0.5f;
     while (distance > kSectionStep) {
         const vec3 direction = NormalizeOrZero(Subtract(*position, m_lastPosition));
-        m_lastPosition = {direction.x * kSectionStep + m_lastPosition.x, direction.y * kSectionStep + m_lastPosition.y,
-                          direction.z * kSectionStep + m_lastPosition.z, 0.0f};
+        m_lastPosition = {rage::RoundedProduct(direction.x, kSectionStep) + m_lastPosition.x,
+                          rage::RoundedProduct(direction.y, kSectionStep) + m_lastPosition.y,
+                          rage::RoundedProduct(direction.z, kSectionStep) + m_lastPosition.z, 0.0f};
         m_sections[m_end].m_ends[0] = m_lastPosition;
         m_sections[m_end].m_ends[1] = *otherEnd;
         distance = Distance(*position, m_lastPosition);
         m_end    = WrapInclusive(m_end + 1, 0, kMaxSections - 1);
-        const int length = Round(data->m_lengths[m_power] * spinScale * m_lengthScale);
+        const int length = Round(rage::RoundedProduct(data->m_lengths[m_power] * spinScale, m_lengthScale));
         ++m_count;
         m_count = m_count < 0 ? 0 : std::min(m_count, length);
     }
@@ -240,7 +242,7 @@ void fxTrail::AddSection(const vec3* end, const vec3* endBefore, const vec3* oth
     const vec3 inward = Cross(Subtract(*otherEnd, *end), Subtract(*otherEnd, *otherEndBefore));
     normals.m_ends[1] = NormalizeOrZero({-inward.x, -inward.y, -inward.z, 0.0f});
 
-    int length = Round(static_cast<float>(m_pData->m_length) * m_lengthScale);
+    int length = Round(rage::RoundedProduct(static_cast<float>(m_pData->m_length), m_lengthScale));
     if (length == 0)
         length = 1;
     m_end   = WrapInclusive(m_end + 1, 0, length - 1);

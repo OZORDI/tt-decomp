@@ -1006,7 +1006,10 @@ void FinishClear(Target* pTarget, bool isDepthStencil) {
     EndEncoder();
 }
 
-/** For checks: writes the pictures with the numbers in TT_PICTURES ("60,300") to the folder TT_PICTURE_PATH. */
+/**
+ * For checks: writes the pictures with the numbers in TT_PICTURES ("60,300") to the folder TT_PICTURE_PATH, with the
+ * brightness of the window.
+ */
 void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
     static const char* const s_pNumbers = std::getenv("TT_PICTURES");
     static const char* const s_pFolder = std::getenv("TT_PICTURE_PATH");
@@ -1033,6 +1036,7 @@ void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
                     toBuffer:buffer destinationOffset:0 destinationBytesPerRow:width * 4
       destinationBytesPerImage:0];
     [encoder endEncoding];
+    id<MTLTexture> const ramp = s_state.m_gammaRamp;    // never changed, only replaced
     const std::string path = std::string(s_pFolder) + "/" + pName + std::to_string(number) + ".bmp";
     [GetCommands() addCompletedHandler:^(id<MTLCommandBuffer>) {
         std::FILE* const pFile = std::fopen(path.c_str(), "wb");
@@ -1052,7 +1056,17 @@ void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
         std::fwrite(info, 1, sizeof(info), pFile);
         std::fwrite(planes, 1, sizeof(planes), pFile);
         std::fwrite(rest, 1, sizeof(rest), pFile);
-        std::fwrite(buffer.contents, 1, size, pFile);    // the front buffer has blue in the first byte
+        uint8_t* const pPixels = static_cast<uint8_t*>(buffer.contents);
+        if (ramp != nil) {
+            uint16_t entries[256][4];
+            [ramp getBytes:entries bytesPerRow:sizeof(entries) fromRegion:MTLRegionMake2D(0, 0, 256, 1) mipmapLevel:0];
+            for (uint32_t i = 0; i < size; ++i) {
+                if (i % 4 != 3) {    // the front buffer has blue in the first byte
+                    pPixels[i] = static_cast<uint8_t>(entries[pPixels[i]][2 - i % 4] >> 8);
+                }
+            }
+        }
+        std::fwrite(pPixels, 1, size, pFile);
         std::fclose(pFile);
     }];
 }
@@ -1654,6 +1668,7 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         }
         s_state.m_drawCount = 0;
         s_state.m_skippedCount = 0;
+        GetCommands();    // a picture without commands gets a fence too
         const uint32_t fence = s_state.m_fence;
         Commit();
         if (isPair) {

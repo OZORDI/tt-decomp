@@ -18,6 +18,7 @@
 #include "rage/fiDevice.hpp"
 #include "rage/par_stream.hpp"
 #include "rage/par_tree.hpp"
+#include "platform/resource_arrays.hpp"
 
 /** Position on the screen of the text that is being drawn. */
 static rage::swfMATRIX s_textMatrix;                            // @ 0x82606120
@@ -156,7 +157,7 @@ swfFONT::swfFONT(const datResourceMap& map) {
 /** swfFONT::~swfFONT @ 0x82404100 | size: 0x108 */
 swfFONT::~swfFONT() {
     // The original does not free m_pAdvances.
-    delete[] m_pGlyphs;
+    hostResource_DeleteArray(m_pGlyphs, m_glyphCount);
     ::operator delete(m_pCharacters);
     for (int i = 0; i < m_sheetCount; ++i) {
         delete m_pSheets[i];

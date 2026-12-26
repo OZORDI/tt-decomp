@@ -409,7 +409,10 @@ void D3DDevice_SetPredication(D3DDevice* /*pDevice*/, uint32_t mask) {
     s_state.m_predication = mask;
 }
 
-/** @ 0x823567C8 */
+/**
+ * The original first converts the curve from sRGB to the gamma of the screen (0x82360EF8). For an sRGB screen nothing changes.
+ * @ 0x823567C8
+ */
 void D3DDevice_SetGammaRamp(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const D3DGAMMARAMP* pRamp) {
     hostRenderer_SetGammaRamp(pRamp->m_red, pRamp->m_green, pRamp->m_blue);
 }

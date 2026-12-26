@@ -35,9 +35,6 @@ inline int cmCompareHashes(const void* pKey, const void* pEntry) {
 template <typename T>
 class cmNameTable {
 public:
-    /** An empty table is sorted, but only Insert keeps it so. */
-    explicit cmNameTable(bool isSorted = false) : m_isSorted(isSorted) {}
-
     /** @ 0x82275FC8 for int32_t, 0x82274768 for const cmReporterCtorBase* (that one takes both arguments by value) */
     void Add(const char* const& pName, const T& value) {
         const uint32_t hash = cmHashName(pName, 0);
@@ -95,7 +92,7 @@ private:
         T        m_value;  // +0x04
     };
 
-    bool           m_isSorted;          // +0x00
+    bool           m_isSorted = true;   // +0x00  an empty table is sorted, but only Insert keeps it so
     atArray<Entry> m_entries;           // +0x04  its Append is 0x82261660
 };
 

@@ -7,13 +7,7 @@
 #include <cstdint>
 #include <new>
 
-#include "platform/platform.h"
-
-#if !TT_PLATFORM_XBOX360
-#include <type_traits>
-
-bool hostResource_Contains(const void* pointer);    // rage/resource_memory.hpp
-#endif
+#include "platform/resource_arrays.hpp"
 
 /** Calls the default constructor over an element that was loaded, for types like those in rage/resource_pointer.hpp. */
 template <class T> void PlaceElement(T& element) {
@@ -35,6 +29,9 @@ public:
               class = decltype(static_cast<const ResourceMap*>(nullptr)->Fixup(*static_cast<T**>(nullptr)))>
     explicit atArray(const ResourceMap& map) {
         map.Fixup(m_data);
+#if !TT_PLATFORM_XBOX360
+        m_capacity = m_count;    // the converted files have no memory for more elements, so the next one must get some
+#endif
     }
     /** Also places the elements. The original passes true and does not use it. */
     template <class ResourceMap> atArray(const ResourceMap& map, bool /*placesElements*/) : atArray(map) {
@@ -50,7 +47,7 @@ public:
     }
     ~atArray() {
         if (m_capacity != 0) {
-            DeleteData(m_capacity);
+            DeleteData();
         }
     }
 
@@ -58,7 +55,7 @@ public:
     atArray& operator=(const atArray& other) {
         if (this != &other) {
             if (m_capacity != 0) {
-                DeleteData(m_capacity);
+                DeleteData();
             }
             m_count = m_capacity = other.m_count;
             m_data = m_count != 0 ? new T[m_count] : nullptr;
@@ -77,7 +74,7 @@ public:
             for (int i = 0; i < m_count; ++i) {
                 data[i] = m_data[i];
             }
-            DeleteData(m_count);
+            DeleteData();
             m_data = data;
         }
         return m_data[m_count++];
@@ -117,7 +114,7 @@ public:
 
     /** Frees the memory. */
     void Reset() {
-        DeleteData(m_capacity);
+        DeleteData();
         m_data = nullptr;
         m_count = m_capacity = 0;
     }
@@ -135,21 +132,7 @@ public:
     const T* end() const { return m_data + m_count; }
 
 private:
-    /** @param count The number of elements that the memory was made for. Only the host uses it. */
-    void DeleteData([[maybe_unused]] int count) {
-#if !TT_PLATFORM_XBOX360
-        // delete[] reads the number in front of the elements. The files of the host do not have it at that place.
-        if constexpr (!std::is_trivially_destructible_v<T>) {
-            if (hostResource_Contains(m_data)) {
-                while (count > 0) {
-                    m_data[--count].~T();
-                }
-                return;
-            }
-        }
-#endif
-        delete[] m_data;
-    }
+    void DeleteData() { hostResource_DeleteArray(m_data, m_count); }
 
     T* m_data;
     uint16_t m_count;
