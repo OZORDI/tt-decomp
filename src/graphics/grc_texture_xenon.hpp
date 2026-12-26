@@ -107,6 +107,7 @@ public:
     void PlaceTexture(const grcResourceMap& map, grcTexture** ppTextures, int count) override;  // [10] @ 0x8215FCB0
     void OnReservedAfterPlaceTexture() override {}                                    // [11]
 
+    bool                  m_bDepthLocked = false;    // +0x04  see LockRenderTarget
     D3DResource*          m_pSavedSurfaces[4];       // +0x08  surfaces that were set before LockRenderTarget
     grcRenderTargetXenon* m_pRenderTargets[4];       // +0x18
     D3DResource*          m_pSavedDepthSurface;      // +0x28

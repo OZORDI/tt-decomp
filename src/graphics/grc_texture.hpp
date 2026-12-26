@@ -361,8 +361,6 @@ public:
     virtual void ShutdownTune();                                                      // [15] @ 0x821518E8
 
     grcTexture* LookupReference(const char* pName);                                   // @ 0x82151990
-
-    bool m_bDepthLocked = false;                                                      // +0x04  see LockRenderTarget
 };
 
 /** Factory of grcTextureString. [vtable @ 0x82035504] */
