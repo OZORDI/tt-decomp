@@ -18,6 +18,7 @@
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/mesh/msh_mesh.hpp"
 #include "rage/sys_param.hpp"
+#include "platform/resource_arrays.hpp"
 
 extern void* g_pHudOverlay;                               // @ 0x825EBAA0  the current cameraViewport
 
@@ -153,7 +154,7 @@ grmModelGeom::grmModelGeom(const grcResourceMap& map) : grmModel(map) {
 
 /** grmModelGeom::~grmModelGeom @ 0x820F0F38 | size: 0xEC */
 grmModelGeom::~grmModelGeom() {
-    delete[] m_pGeometries;
+    hostResource_DeleteArray(m_pGeometries, m_geometryCount);
     if (m_pSpheres != nullptr) {
         rage_free(m_pSpheres);
     }
