@@ -225,7 +225,11 @@ hostAssetResult hostAsset_Open(const char* path, hostAsset** ppAsset) {
     asset->m_path += ".map";
     const std::string reason = Load(*asset, folder);
     if (!reason.empty()) {
-        return Refuse(path, reason);
+        const hostAssetResult result = Refuse(path, reason);
+        if (strcasecmp(asset->m_path.c_str() + folder.size() + 1, "assets/assets.rpf.map") == 0) {
+            std::exit(2);    // the effects are in it: without them the game would crash with its first picture
+        }
+        return result;
     }
     *ppAsset = asset.release();
     return HOST_ASSET_OPENED;

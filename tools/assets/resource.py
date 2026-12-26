@@ -48,6 +48,7 @@ class Resource:
         if self.size != len(self.data):
             raise ValueError(f"the header says {self.size} bytes, the file has {len(self.data)}")
         self.links, self.ends = {}, {}                  # ends: {address of a pointer: (array, elements before the place)}
+        self.capacities = {}                            # of each atArray, by the address of its elements
         self.regions, self.problems, self.outside, self.blobs = {}, Counter(), Counter(), []
         self.examples = {}                              # {problem: address of the first one}
         self._queue = []
@@ -123,7 +124,9 @@ class Resource:
             end = before.address + before.size
             owner, _, field = before.user.rpartition(".")
             has_rule = field in rules.POINTERS.get(owner, rules.POINTERS.get(owner.partition("<")[0] + "<>", {}))
-            if before.kind[0] == "pointer" and not has_rule and address == end and size >= 4 and word(end) in self.at:
+            # An atArray says itself how long it is. What stands behind its capacity only fills up to the next multiple of 8 or 16.
+            is_whole = owner.startswith("atArray<") and end >= before.address + 4 * self.capacities.get(before.address, 0x10000)
+            if before.kind[0] == "pointer" and not has_rule and not is_whole and address == end and size >= 4 and word(end) in self.at:
                 out[f"{before.user} may be too short: behind it is one more pointer"] += 1
         return out
 
@@ -281,7 +284,9 @@ class Resource:
             if field.startswith("_vptr$") or offset >= rules.SIZES.get(name, 1 << 32):
                 continue
             if owner.startswith("atArray<") and field == "m_data":
-                count = self.members(address, name)["m_count"]
+                numbers = self.members(address, name)
+                count = numbers["m_count"]
+                self.capacities[numbers["m_data"]] = max(numbers["m_capacity"], self.capacities.get(numbers["m_data"], 0))
                 self.links[address + offset] = self.value(address + offset, kind)
                 self.add(self.value(address + offset, kind), kind[1], count, user)
             elif rule is None:
