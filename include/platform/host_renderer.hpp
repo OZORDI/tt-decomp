@@ -20,6 +20,7 @@ struct hostDrawState {
     struct Stream {
         uint32_t m_address;    // 0 = none
         uint32_t m_stride;     // in bytes
+        uint32_t m_size;       // in bytes, from m_address on. Behind its end the console's graphics chip reads zeros.
     };
 
     D3DResource* const*      m_ppRenderTargets;       // 4

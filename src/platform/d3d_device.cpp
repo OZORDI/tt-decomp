@@ -126,8 +126,10 @@ hostDrawState GetDrawState(D3DDevice* pDevice) {
     for (int i = 0; i < 16; ++i) {
         const auto& stream = pDevice->m_aStreams[i];
         if (stream.m_pBuffer != nullptr) {
-            const uint32_t address = reinterpret_cast<const D3DBuffer*>(stream.m_pBuffer)->m_address & ~3u;
-            state.m_streams[i] = {address + stream.m_offset, pDevice->m_aStreamStrides[i] * 4u};
+            const D3DBuffer* const pVertices = reinterpret_cast<const D3DBuffer*>(stream.m_pBuffer);
+            const uint32_t size = pVertices->m_size & 0x3FFFFFC;
+            state.m_streams[i] = {(pVertices->m_address & ~3u) + stream.m_offset, pDevice->m_aStreamStrides[i] * 4u,
+                                  size > stream.m_offset ? size - stream.m_offset : 0};
         }
     }
     if (pDevice->m_pIndices != nullptr) {

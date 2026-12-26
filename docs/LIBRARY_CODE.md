@@ -37,7 +37,7 @@ Library functions that are written nevertheless stand in `src/xdk` and `src/crt`
 |82587000|8259C3E8|Seven sections .embsec_, XMEDIA|high|57|
 |8259C400|825AC1BC|Section BINK, Bink by RAD Game Tools|high|90|
 
-The function numbers come from symbols.txt together with .pdata. "High" for a range means its content; borders were read function by
+The function numbers come from the table of functions in the image (.pdata) and the names found for it. "High" for a range means its content; borders were read function by
 function and are exact unless the table says otherwise.
 
 ## Evidence
