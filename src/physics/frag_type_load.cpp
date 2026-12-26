@@ -17,8 +17,6 @@
 #include <initializer_list>
 #include <string.h>
 
-struct AnimSkeleton;
-struct crSkeletonData;
 void  AnimSkeleton_CalcBoneMatrices(void* skeleton);                              // @ 0x8214C8F8
 void  AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);  // @ 0x8214C320
 void  AnimSkeleton_Init(AnimSkeleton* skeleton, crSkeletonData* data, const float* rootTransform);  // @ 0x8214C6D0
@@ -171,15 +169,6 @@ const int kMaxParts = 0x100;  // groups or children
 const int kMaxBones = 0x800;
 const uint8_t kComposite = 9;  // phBound::m_type
 const float kMinInertiaShare = 0.001f;
-
-/** crSkeletonData */
-struct SkeletonDataLayout {
-    uint32_t m_pBones;     // +0x00  fragBoneLayout[]
-    uint32_t m_skippedBeforeBoneCount[2];   // +0x04  not described here
-    uint16_t m_boneCount;  // +0x0C
-    uint32_t m_skippedBeforeFlags;      // +0x10  not described here
-    uint32_t m_flags;      // +0x14
-};
 
 /** Which bones have children already. An entry is made for the first child of each bone. */
 struct BoneEntries {
@@ -394,36 +383,35 @@ void CreateBoundAndArchetype(fragType* type) {
 }
 
 /** A skeleton in its rest pose. */
-fragSkeletonLayout* CreateSkeleton(SkeletonDataLayout* data) {
-    void* memory = phGuestPtr(phHeap_Allocate(fragSkeletonLayout::kSize));
+AnimSkeleton* CreateSkeleton(crSkeletonData* data) {
+    void* memory = phGuestPtr(phHeap_Allocate(sizeof(AnimSkeleton)));
     if (memory != nullptr) {
         AnimSkeleton_Construct(static_cast<AnimSkeleton*>(memory), data->m_boneCount, 1);
     }
-    AnimSkeleton_Init(static_cast<AnimSkeleton*>(memory), reinterpret_cast<crSkeletonData*>(data), nullptr);
-    return static_cast<fragSkeletonLayout*>(memory);
+    AnimSkeleton_Init(static_cast<AnimSkeleton*>(memory), data, nullptr);
+    return static_cast<AnimSkeleton*>(memory);
 }
 
-void ClearRotations(fragSkeletonLayout* skeleton, const SkeletonDataLayout* data) {
+void ClearRotations(AnimSkeleton* skeleton, const crSkeletonData* data) {
     for (int i = 0; i < data->m_boneCount; i++) {
-        SetIdentityAxes(skeleton->LocalMatrix(i));
+        SetIdentityAxes(fragLocalMatrix(skeleton, i));
     }
 }
 
 /** Turns a bone about the z axis, if the skeleton has it. */
-void TurnBone(fragSkeletonLayout* skeleton, SkeletonDataLayout* data, const char* name, float angle) {
+void TurnBone(AnimSkeleton* skeleton, crSkeletonData* data, const char* name, float angle) {
     const void* bone = AnimSkeletonData_FindBone(data, name, 0, 0);
     if (bone != nullptr) {
-        const uint16_t boneIndex = static_cast<const uint16_t*>(bone)[10];  // +0x14
+        const uint16_t boneIndex = static_cast<const crBoneData*>(bone)->m_index;
         float eulers[3] = {0.0f, 0.0f, angle};
-        Matrix_FromEulersXYZ(skeleton->LocalMatrix(boneIndex), eulers);
+        Matrix_FromEulersXYZ(fragLocalMatrix(skeleton, boneIndex), eulers);
     }
 }
 
 /** Creates both skeletons. Gets the bone matrices of the rest pose, in the object. */
-void CreateSkeletons(fragType* type, SkeletonDataLayout* data, phMat44* boneMatrices) {
+void CreateSkeletons(fragType* type, crSkeletonData* data, phMat44* boneMatrices) {
     const float kQuarterPi = 0.785398185f;
-    const uint32_t kDataHasJointFrames = 1 << 2;
-    if (UsesJointFrames() && (data->m_flags & kDataHasJointFrames) != 0) {
+    if (UsesJointFrames() && (data->m_flags & crSkeletonData::kHasJointFrames) != 0) {
         type->m_flags |= fragType::kHasJointFrames;
     }
     int32_t axisCount = 0;
@@ -433,7 +421,7 @@ void CreateSkeletons(fragType* type, SkeletonDataLayout* data, phMat44* boneMatr
         type->m_flags |= fragType::kNeedsCacheEntry;
     }
 
-    fragSkeletonLayout* rest = CreateSkeleton(data);
+    AnimSkeleton* rest = CreateSkeleton(data);
     type->m_pSkeletons[1] = AddressOf(rest);
     if (UsesJointFrames()) {
         ClearRotations(rest, data);
@@ -441,15 +429,15 @@ void CreateSkeletons(fragType* type, SkeletonDataLayout* data, phMat44* boneMatr
     }
     if (UsesJointFrames() && (type->m_flags & fragType::kHasJointFrames) != 0) {
         for (int i = 0; i < data->m_boneCount; i++) {
-            AnimSkeleton_GetBoneMatrixByIndex(reinterpret_cast<const AnimSkeleton*>(rest), i, &boneMatrices[i].row[0].x);
+            AnimSkeleton_GetBoneMatrixByIndex(rest, i, &boneMatrices[i].row[0].x);
         }
     } else {
         for (int i = 0; i < data->m_boneCount; i++) {
-            boneMatrices[i] = rest->Bones()[i];
+            boneMatrices[i] = fragBoneMatrices(rest)[i];
         }
     }
 
-    fragSkeletonLayout* armsDown = CreateSkeleton(data);
+    AnimSkeleton* armsDown = CreateSkeleton(data);
     type->m_pSkeletons[0] = AddressOf(armsDown);
     ClearRotations(armsDown, data);
     TurnBone(armsDown, data, "arm_l", -kQuarterPi);
@@ -475,7 +463,7 @@ int FindParentEntry(const fragType* type, const fragTypeChild* child, const Bone
  * Sets the matrices of a child. The first child of a bone that can turn has the matrix of its bound; others have
  * that of the bone's first child, or of the nearest bone around it.
  */
-void PlaceChild(fragType* type, int index, const SkeletonDataLayout* data, const phMat44* boneMatrices,
+void PlaceChild(fragType* type, int index, const crSkeletonData* data, const phMat44* boneMatrices,
                 BoneEntries* entries) {
     fragTypeChild* child = ChildAt(type, index);
     const int bone = BoneOf(child);
@@ -497,7 +485,7 @@ void PlaceChild(fragType* type, int index, const SkeletonDataLayout* data, const
         return;
     }
 
-    const fragBoneLayout* boneData = phGuestPtr<const fragBoneLayout>(data->m_pBones) + bone;
+    const crBoneData* boneData = data->m_bones + bone;
     bool x, y, z;
     const bool turns = fragBone_GetTurnAxes(boneData, &x, &y, &z);
     if (index != 0 && (!turns || entries->m_entryOfBone[bone] != -1)) {
@@ -614,7 +602,7 @@ void BuildFromParts(fragType* type, void* tokenizer, const uint32_t* groups, con
     type->m_pDamagedInertias = phHeap_Allocate(phHeap_ArraySize(type->m_childCount, sizeof(phVec4)));
     type->m_pPristineInertias = phHeap_Allocate(phHeap_ArraySize(type->m_childCount, sizeof(phVec4)));
 
-    SkeletonDataLayout* skeletonData = reinterpret_cast<SkeletonDataLayout*>(static_cast<crSkeletonData*>(CommonDrawable(type)->m_pSkeleton));
+    crSkeletonData* skeletonData = CommonDrawable(type)->m_pSkeleton;
     phMat44* boneMatrices = nullptr;
     if (skeletonData != nullptr) {
         boneMatrices = static_cast<phMat44*>(__builtin_alloca(skeletonData->m_boneCount * sizeof(phMat44)));

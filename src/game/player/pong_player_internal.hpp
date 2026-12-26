@@ -36,19 +36,6 @@ inline T* GuestPtr(uint32_t address) {
 
 using ::FieldAt;
 
-template <typename T>
-inline T* ReadGuestPtr(const void* object, uint32_t byteOffset) {
-    return GuestPtr<T>(FieldAt<uint32_t>(object, byteOffset));
-}
-
-// Calls virtual function `slot` (vtable byte offset / 4) of a guest object.
-template <typename Result = void, typename... Args>
-inline Result CallVirtual(void* object, uint32_t slot, Args... args) {
-    using Method = Result (*)(void*, Args...);
-    void* function = ReadGuestPtr<void>(ReadGuestPtr<void>(object, 0), slot * 4);
-    return reinterpret_cast<Method>(function)(object, args...);
-}
-
 // One-bit mask as PPC `slw` builds it: shifts of 32..63 give 0.
 inline uint8_t SlotMask(uint32_t slot) {
     return static_cast<uint8_t>((slot & 0x20) ? 0u : (1u << (slot & 0x1F)));
