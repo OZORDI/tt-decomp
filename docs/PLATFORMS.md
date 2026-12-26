@@ -77,8 +77,9 @@ The game's own engine, XACT, runs on every platform (`src/xdk/xact`). It reads t
 - `src/platform/host_mixer.cpp` mixes ahead of the output in a thread of its own. `sound_source.cpp` turns the packets of a voice into samples, with the loops of the bank.
 - `include/platform/host_xma.h` is the decoder for XMA, the format of nearly all sounds. `src/platform/host_xma.c` uses libavcodec of FFmpeg, which CMake finds through pkg-config. Without it the program builds and runs, says so when it starts, and plays only the few sounds in PCM.
 - `src/platform/sound_effects.cpp` creates the game's own effects (compressor, delay, filters) and lets the mixer run them.
+- `src/platform/reverb.cpp` is the reverb of the arenas. It belongs to XAudio and not to the game, so it is written anew after the original's code: the same network, lengths and factors.
 
-Still missing: the reverb, voice chat. Each says so in the log.
+Still missing: voice chat. It says so in the log.
 
 **License.** Homebrew's FFmpeg is built under the GPL. That is fine on the machine of a user, but a program that is given away needs a build of libavcodec under the LGPL, with only the decoders `xma1` and `xma2`. iOS needs such a build for the device inside the app; until then its sounds in XMA are silent.
 
