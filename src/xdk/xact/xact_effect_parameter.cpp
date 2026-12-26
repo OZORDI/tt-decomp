@@ -2,7 +2,7 @@
  * xact_effect_parameter.cpp — XACT: the parameters of the reverb
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from. The settings file holds the start values,
+ * Part of Microsoft's library; see xact.hpp for where the names come from. The settings file holds the start values,
  * curves change them later (xact_rpc_curve.cpp).
  */
 

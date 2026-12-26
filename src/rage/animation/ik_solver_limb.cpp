@@ -14,11 +14,11 @@
 #include "rage/debug_log.h"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
 
 #include <math.h>
 
-void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
-void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // 3x3 only @ 0x820C3BC8
 
 namespace rage {
 

@@ -6,11 +6,12 @@
 #include "miniheap.hpp"
 
 #include "platform/host_address.h"
+#include "platform/platform.h"
 #include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
 
 rage::miniheapState g_miniheap = {};           // @ 0x82602808
-#if defined(__powerpc__)
+#if TT_PLATFORM_XBOX360
 sysMemAllocator g_miniheapAllocator[1] = {{reinterpret_cast<const sysMemAllocatorVtable*>(0x82074BCC)}};  // @ 0x825D1C24  its destructor at exit is 0x82585B40
 #else
 // Callers use slot numbers of the original, which a class of the host compiler does not have.

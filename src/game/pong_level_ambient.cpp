@@ -30,7 +30,7 @@ void LookupVars() {
 /** pongLevel_SetAmbientCube @ 0x820FFF78 | size: 0x6C4 */
 void pongLevel_SetAmbientCube(int group) {
     const gdLevelData* level = nullptr;
-    if (static_cast<const pongShell*>(g_pShell)->m_currentState != GAME_STATE_LOADING) {
+    if (g_pShell->m_currentState != GAME_STATE_LOADING) {
         level = pongGetCurrentLevel();
     }
     if (g_ambientSideVars[0] == 0) {

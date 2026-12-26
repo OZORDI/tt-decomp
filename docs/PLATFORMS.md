@@ -40,6 +40,17 @@ The code of the game is written for the Xbox 360 and stays as the original has i
 
 The replacement of the console's libraries that all hosts share is in `src/platform` (Direct3D, effects, resource files) and `src/xam` (kernel, network, profiles).
 
+Code that is not the game's own stands in four folders:
+
+|Folder|What belongs there|
+|-|-|
+|`src/xdk`|functions of the console's libraries, written after the original: Direct3D, XACT, XAudio, X3DAudio, the movie player, voice chat|
+|`src/crt`|functions of the C and C++ runtime, written after the original|
+|`src/xam`|what takes the place of the kernel and of XAM on a host|
+|`src/platform`|what else a host needs: window, picture, sound, files|
+
+Which addresses belong to which library is in [LIBRARY_CODE.md](LIBRARY_CODE.md).
+
 ## Files of the game
 
 On Apple's systems the program reads only files that were converted ahead of time; nothing is converted while the game runs. The sound banks are the exception, see Sound. The converter is in `tools/assets`. The program refuses files of another converter version or with another layout of the classes and names the command to run. The shaders are described in [apple/SHADERS.md](apple/SHADERS.md).
@@ -51,7 +62,7 @@ On Apple's systems the program reads only files that were converted ahead of tim
 |`TT_CACHE_PATH`|folder for everything the program writes; settings and saved games are in its folder `saved`|
 |`TT_PLAYERS`|on Apple's systems, players who sign in and out at certain pictures instead of Game Center: `1500:Anna,2000:-,ask:Zoe`; `-` is nobody, `ask` is who comes out of the sign-in screen|
 |`TT_GAME_CENTER`|1 uses GameKit without the entitlement, to see its errors; 0 never uses it|
-|`TT_PICTURES`, `TT_PICTURE_PATH`|numbers of pictures to save, and where; for checks of the renderer|
+|`TT_PICTURES`, `TT_PICTURE_PATH`|numbers of pictures to save, and where; for checks of the renderer. They have the brightness of the window|
 |`TT_SOUND_FILE`, `TT_SOUND_SECONDS`|a WAV file (six channels, 48000 Hz) that the mixed sound is written to, for 60 seconds or another time; the program itself is silent then; for checks of the sound|
 |`TT_SOUND_TEST`|1 plays the sounds of a match in the menu: the ball from eight sides, the hall, the crowd, the announcer; see `src/platform/host_sound_test.cpp`|
 |`TT_BUTTONS`|buttons pressed at certain pictures, like `1500:start,1700:down,1750:a*30`, or `1500:a*30/200` for every 200 pictures. Keyboard and controllers do not count then, and the window stays in the background; for checks of the menus, see `src/platform/button_script.hpp`|
@@ -77,8 +88,9 @@ The game's own engine, XACT, runs on every platform (`src/xdk/xact`). It reads t
 - `src/platform/host_mixer.cpp` mixes ahead of the output in a thread of its own. `sound_source.cpp` turns the packets of a voice into samples, with the loops of the bank.
 - `include/platform/host_xma.h` is the decoder for XMA, the format of nearly all sounds. `src/platform/host_xma.c` uses libavcodec of FFmpeg, which CMake finds through pkg-config. Without it the program builds and runs, says so when it starts, and plays only the few sounds in PCM.
 - `src/platform/sound_effects.cpp` creates the game's own effects (compressor, delay, filters) and lets the mixer run them.
+- `src/platform/reverb.cpp` is the reverb of the arenas. It belongs to XAudio and not to the game, so it is written anew after the original's code: the same network, lengths and factors.
 
-Still missing: the reverb, voice chat. Each says so in the log.
+Still missing: voice chat. It says so in the log.
 
 **License.** Homebrew's FFmpeg is built under the GPL. That is fine on the machine of a user, but a program that is given away needs a build of libavcodec under the LGPL, with only the decoders `xma1` and `xma2`. iOS needs such a build for the device inside the app; until then its sounds in XMA are silent.
 

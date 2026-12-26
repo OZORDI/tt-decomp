@@ -18,6 +18,9 @@
 #include "../match/post_point_mgr.hpp"
 #include "../network/pong_net_message_data.hpp"
 #include "../screen_capture.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "inline_camera_internal.hpp"
 #include "physics/ph_archetype.hpp"
@@ -27,13 +30,11 @@
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "game/match/pong_message.hpp"
+#include "rage/time_manager.hpp"
 
-extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern sysParam g_forceSpectator;  // @ 0x825D1768
-extern float g_cm_frameTime;                 // @ 0x825CAEC0
+pongInlineCinematics* g_pInlineCinematics = nullptr;  // @ 0x82606424
 
-int  Value_GetSide(const float* pX);                         // @ 0x8216BB88  1: right in the picture, else -1
-int  Value_GetSideWithMargin(const float* pX);               // @ 0x8216BAF0  0: near the middle
+extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 
 sysParam PARAM_frequentinline("frequentinline");     // @ 0x825CA9C8  scenes also when they do not matter
 sysParam PARAM_noinline("noinline");                 // @ 0x825CA9DC
@@ -41,6 +42,25 @@ sysParam PARAM_alwaysminiemote("alwaysminiemote");   // @ 0x825CAA38
 sysParam PARAM_nominiemote("nominiemote");           // @ 0x825CAA4C
 
 using namespace inlineCinematicParts;
+
+/** 1 for a place on the right side of the picture, else -1, also for the middle. @ 0x8216BB88 | size: 0x5C */
+int GetPictureSide(const float& x) {
+    const bool isPosZ = IsCameraPosZ();
+    return ((x > 0.0f && isPosZ) || (x < 0.0f && !isPosZ)) ? 1 : -1;
+}
+
+/** The same, but 0 within 0.4 of the width of the table. @ 0x8216BAF0 | size: 0x98 */
+int GetPictureSideWithMargin(const float& x) {
+    const float limit = GetTable().m_extentX * 0.4f;    // @ 0x825C9A40
+    const bool isPosZ = IsCameraPosZ();
+    if ((x > limit && isPosZ) || (x < -limit && !isPosZ)) {
+        return 1;
+    }
+    if ((x < -limit && isPosZ) || (x > limit && !isPosZ)) {
+        return -1;
+    }
+    return 0;
+}
 
 namespace {
 
@@ -87,7 +107,7 @@ bool IsNearPlayer(int player) {
 }
 
 bool IsSpectator() {
-    return g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
+    return g_gameLogicType == GAME_LOGIC_SPECTATOR || PARAM_forcespectator.IsSet();
 }
 
 bool IsReplay() {
@@ -275,7 +295,7 @@ void pongInlineCinematics::Reset() {
 void pongInlineCinematics::Update() {
     const bool isPaused = GetShell().m_bPaused || g_pScreenCaptureMgr->m_captures[0].m_bActive;
     if (!isPaused) {
-        m_time += g_cm_frameTime;
+        m_time += g_timeManager.m_frameTime;
     }
     if (m_resetCountdown > 0) {
         m_resetCountdown--;
@@ -519,9 +539,11 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
             const bool isLeft = !isRight && ((position.x < -limit && isPosZ) || (position.x > limit && !isPosZ));
             const bool isInMiddle = !isRight && !isLeft;
             request.m_type = kNetStopSide;
-            request.m_isFlipped = isInMiddle ? Value_GetSide(&position.x) == 1 : isRight;
+            request.m_isFlipped = isInMiddle ? GetPictureSide(position.x) == 1 : isRight;
             request.m_speed = NextVariation(&s_variation, kVariationCount);
-            if (isInMiddle) request.m_speed = 1;
+            if (isInMiddle) {
+                request.m_speed = 1;
+            }
         }
         request.m_eventTime = netTime;
         request.m_isNear = true;
@@ -562,7 +584,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
         return true;
     }
 
-    const int side = Value_GetSideWithMargin(&sample.m_position.x);
+    const int side = GetPictureSideWithMargin(sample.m_position.x);
     if (side != 0 && std::fabs(position.z) < kMinNetDistance) {
         return true;
     }
@@ -644,9 +666,9 @@ bool pongInlineCinematics::RequestTableEdge(float time) {
             return false;
         }
         inlineCinematicRequest request;
-        int side = Value_GetSideWithMargin(&position.x);
+        int side = GetPictureSideWithMargin(position.x);
         if (side == 0) {
-            side = Value_GetSide(&position.x);
+            side = GetPictureSide(position.x);
             request.m_type = kTableEdgeCenter;
         } else {
             request.m_type = kTableEdgeSide;

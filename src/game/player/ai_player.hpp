@@ -271,7 +271,6 @@ static_assert(sizeof(void*) != 4 || sizeof(aiPlayer) == 0xAB0, "aiPlayer layout"
 static_assert(sizeof(void*) != 4 || offsetof(aiPlayer, m_catchPositions) == 0x530, "aiPlayer layout");
 static_assert(sizeof(void*) != 4 || offsetof(aiPlayer, m_strengthX) == 0x4BC, "aiPlayer layout");
 
-extern void* g_pPlayerMgr;              // @ 0x82606430  players at +0x74, the player of each slot at +0x84
 
 inline const gdaiDataMgr* AiData() {
     return g_pAIDataMgr;
@@ -289,11 +288,6 @@ inline bool Happens(float chance) {
 /** base plus a fraction from the generator. */
 inline float RandomFrom(float base) {
     return g_random.GetSteps() * rage::mthRandom::kStep + base;
-}
-
-/** Position of a player, from its matrix. */
-inline const vec3& PlayerPosition(int32_t slot) {
-    return pongGuest::FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(slot), 0x30);
 }
 
 /** The player on the other side, null when there is none. */

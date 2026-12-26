@@ -10,10 +10,12 @@
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_options_data.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/math/random.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+pongLadder* g_pTournamentData = nullptr;  // @ 0x8271A334
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Loading

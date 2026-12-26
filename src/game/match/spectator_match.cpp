@@ -15,6 +15,8 @@
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/cutscene/cutscene_manager.hpp"
+#include "game/data/gd_game_data.hpp"
 
 using namespace matchLogic;
 

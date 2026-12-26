@@ -8,6 +8,8 @@
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_messages_timing.hpp"
 
+uint32_t g_netMessageHolderCount = 0;  // @ 0x826066A4
+
 pongNetMessageHolderBase* pongNetMessageHolderBase::s_first = nullptr;
 
 /**

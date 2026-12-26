@@ -11,7 +11,6 @@
 #include "game/network/pong_net_message.hpp"
 #include "game/pong_shell.hpp"
 
-extern "C" pongShell* g_pShell;                    // @ 0x825EAB30
 
 // ── NetTimedMessageNode ─────────────────────────────────────────────────────
 

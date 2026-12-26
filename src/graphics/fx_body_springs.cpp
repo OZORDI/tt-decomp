@@ -16,9 +16,8 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "game/camera/replay_data.hpp"
+#include "rage/time_manager.hpp"
 
-extern gdReplayMgr* g_pReplayMgr;                                   // @ 0x8271A2EC
-extern "C" float g_cm_frameTime;                                    // @ 0x825CAEC0
 
 extern bool Float_Approach(float* value, float target, float rate, float timeStep);     // @ 0x820C99B0
 
@@ -263,7 +262,7 @@ void fxBoneSpringAnim::UpdateAmount() {
     }
     const float goal = m_section ? 1.0f : 0.0f;
     if (m_duration > 0.0f) {
-        if (Float_Approach(&m_amount, goal, 1.0f / m_duration, g_cm_frameTime)) {
+        if (Float_Approach(&m_amount, goal, 1.0f / m_duration, g_timeManager.m_frameTime)) {
             m_reached = m_section;
         }
     } else {

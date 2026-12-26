@@ -7,13 +7,13 @@
 
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
 #include <cstring>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 
 namespace rage {
 

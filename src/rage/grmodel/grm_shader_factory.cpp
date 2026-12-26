@@ -11,6 +11,7 @@
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/memory/alternate_allocator.hpp"
+#include "rage/fiAssetManager.hpp"
 
 grmShaderFactory* g_pGrmShaderFactory = nullptr;
 const char* g_grmBucketNames[kGrmBucketNameCount] = {};

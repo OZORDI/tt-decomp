@@ -64,12 +64,12 @@ TT_ASSERT_SIZE(fragManager, 0x3A0);
 
 }  // namespace rage
 
-extern void* g_creatureManager;    // @ 0x826063B8
+extern rage::fragManager* g_creatureManager;  // @ 0x826063B8
 
 namespace rage {
 
 inline fragManager* Manager() {
-    return static_cast<fragManager*>(g_creatureManager);
+    return g_creatureManager;
 }
 
 }  // namespace rage

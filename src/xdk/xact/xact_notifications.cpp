@@ -2,13 +2,13 @@
  * xact_notifications.cpp — XACT: what the game wants to be told
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from. PostNotification looks through the
+ * Part of Microsoft's library; see xact.hpp for where the names come from. PostNotification looks through the
  * requests that are kept here.
  */
 
 #include <cstring>
 
-#include "game/network/msg_xact_bank.hpp"
+#include "xdk/xact/xact_bank.hpp"
 
 namespace xact {
 namespace {

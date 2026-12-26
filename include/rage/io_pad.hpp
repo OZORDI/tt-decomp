@@ -76,5 +76,5 @@ enum { IO_PAD_COUNT = 4, IO_UPDATE_CALLBACK_COUNT = 4 };
 
 }  // namespace rage
 
-extern "C" rage::ioPad g_ioPads[rage::IO_PAD_COUNT];                    // @ 0x82619AF0
+extern rage::ioPad g_ioPads[rage::IO_PAD_COUNT];  // @ 0x82619AF0  rage::ioPad per controller
 extern rage::ioUpdateCallback g_ioUpdateCallbacks[rage::IO_UPDATE_CALLBACK_COUNT];   // @ 0x825F2E18

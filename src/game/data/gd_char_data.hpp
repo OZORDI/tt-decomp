@@ -289,4 +289,4 @@ public:
     int32_t m_count = 0;                        // +0x1C
 };
 
-extern gdCharDataMgr* g_pCharDataMgr;           // @ 0x8271A2E4
+extern gdCharDataMgr* g_pCharDataMgr;  // @ 0x8271A2E4

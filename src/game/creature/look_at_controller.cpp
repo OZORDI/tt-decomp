@@ -20,18 +20,13 @@
 #include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <new>
 
-
-extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
-
-extern void*       g_pPlayerMgr;                 // @ 0x82606430
-extern pongBallInstance** g_gameBallStatePtr;    // @ 0x8271A2F4  points to a pointer to the ball
-extern uint32_t    g_frameNumber;                // @ 0x825CAEE0  number of the update
-sysParam g_optionDebugHeadIk("debugheadik");  // @ 0x825C9FBC
-sysParam g_optionDebugHeadXy("debugheadxy");  // @ 0x825C9FD0
+sysParam PARAM_debugheadik("debugheadik");    // @ 0x825C9FBC
+sysParam PARAM_debugheadxy("debugheadxy");    // @ 0x825C9FD0
 
 phVec4  g_lookAtPoint = {0.0f, 0.0f, 0.0f, 0.0f};  // @ 0x82606950  for LookAtWanderer::MODE_POINT
 int32_t g_lookAtPointPlayer = 0;                   // @ 0x82606338  the player who would look at a point given now
@@ -147,7 +142,7 @@ void LookAtWanderer::LookAtPoint() {
 /** LookAtWanderer::Update @ 0x820D2610 | size: 0x120 */
 void LookAtWanderer::Update() {
     if (m_timeLeft > 0.0f) {
-        m_timeLeft -= g_cm_frameTime;
+        m_timeLeft -= g_timeManager.m_frameTime;
         if (m_timeLeft <= 0.0f) {
             m_mode = ChoosePosition(&m_position, ChooseNextMode(m_mode));
             ChooseDuration();
@@ -218,7 +213,7 @@ void LookAtWanderer::ChoosePointAround(phVec4* out, const phMat44* center, float
 
 /** LookAtReactions::Update @ 0x820D2AA0 | size: 0x2CC */
 void LookAtReactions::Update(pongLookAtController* controller) {
-    if ((g_frameNumber & 1) == 0) {
+    if ((g_timeManager.m_frame & 1) == 0) {
         g_lookAtPointPlayer = g_motionRandom.GetInt() % 2;
     }
 
@@ -299,7 +294,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
             driver->UseCrouchedPoses();
         }
         if (wanderer != nullptr) {
-            if (!g_optionDebugHeadIk.IsSet() && !g_optionDebugHeadXy.IsSet()) {
+            if (!PARAM_debugheadik.IsSet() && !PARAM_debugheadxy.IsSet()) {
                 g_lookAtSpeedScale = 0.5f;
                 wanderer->m_isAllowed = true;
                 wanderer->Start(!m_isServing);
@@ -410,7 +405,7 @@ void pongLookAtController::Process(const pongMessage* message) {
 /** pongLookAtController::UpdateBody @ 0x820D2950 | size: 0xEC */
 void pongLookAtController::UpdateBody() {
     m_reactions.Update(this);
-    if (!g_optionDebugHeadIk.IsSet() && !g_optionDebugHeadXy.IsSet() && m_wanderer != nullptr &&
+    if (!PARAM_debugheadik.IsSet() && !PARAM_debugheadxy.IsSet() && m_wanderer != nullptr &&
         m_wanderer->m_isActive) {
         m_wanderer->Update();
         m_target.m_position = m_wanderer->m_position;

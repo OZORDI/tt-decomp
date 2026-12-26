@@ -7,7 +7,6 @@
 #include "rage/rage_allocator.h"
 #include "rage/resource_memory.hpp"
 
-extern "C" void* rage_Alloc(uint32_t byteCount);    // operator new @ 0x820DEC88
 
 /**
  * sysMemAllocator_Allocate @ 0x821861A0 | size: 0x84

@@ -7,10 +7,10 @@
  */
 
 #include "ph_impact_list.hpp"
+#include "rage/animation/anim_math.hpp"
 
 #include <cfloat>
 
-void Matrix_PostMultiply(void* matrix, void* parent);        // @ 0x820C3AD8, matrix = matrix * parent
 
 /** Copies a hit without the three words that the tests do not write. */
 static void CopyHit(phSegmentHit* hit, const phSegmentHit& source) {

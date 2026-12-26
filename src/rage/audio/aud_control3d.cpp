@@ -5,11 +5,10 @@
 #include "aud_control.hpp"
 
 #include "rage/math/refined_estimate.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <cstring>
-
-extern "C" float g_cm_frameRate;  // @ 0x825CAEC4  1 / frame time
 
 namespace rage {
 
@@ -256,7 +255,7 @@ void audControl3d::ComputeSpatial(const audListener& listener, const audVector& 
 
     if (!g_audHandlesDoppler && m_dopplerScale > 0.0f && !listener.m_isDopplerDisabled) {
         const float previousDistance = GetDistance(listener.m_previousPosition, m_previousPosition);
-        const float speed = RoundedProduct(distance - previousDistance, m_dopplerScale * g_cm_frameRate);
+        const float speed = RoundedProduct(distance - previousDistance, m_dopplerScale * g_timeManager.m_frameRate);
         float pitch = kSpeedOfSound / (speed + kSpeedOfSound);
         pitch = pitch >= 0.125f ? pitch : 0.125f;
         pitch = pitch >= 4.0f ? 4.0f : pitch;

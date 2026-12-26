@@ -9,6 +9,7 @@
 
 #include "game/pong_draw_bucket.hpp"
 #include "ph_level.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 namespace rage {
 struct ResourceMap;
@@ -41,6 +42,12 @@ public:
     virtual void DrawShadow(bool useThirdLod, float scale);                  // [5] @ 0x8227D898
     virtual void DrawMatrix(const phMat44* matrix, int bucket);              // [6] @ 0x8227DA40
 
+    /** Matrix of the root bone. Only for an object with a skeleton. */
+    const phMat44* GetRootBoneMatrix() const {
+        const AnimLocalBone& root = *phGuestPtr<AnimSkeleton>(m_pSkeleton)->m_localBones;
+        return reinterpret_cast<const phMat44*>(&root.m_skeleton->m_boneMatrices[root.m_boneIndex]);
+    }
+
     void SetInstance(rage::phInst* instance, const phMat44* matrix);                 // @ 0x8227D150
     /** Gives the object an archetype and a place. An object without an instance gets a new one. @ 0x8227D040 */
     void SetArchetype(rage::phArchetype* archetype, const phMat44* matrix);
@@ -55,7 +62,7 @@ public:
     uint32_t m_pDrawable = 0;     // +0x60
     uint32_t m_pTextureDictionary = 0;  // +0x64
     uint32_t m_pMatrixOverride = 0;     // +0x68  used in place of the instance's matrix
-    uint32_t m_pCloth = 0;        // +0x6C  if set, supplies the matrices; what it is is not verified
+    uint32_t m_pSkeleton = 0;     // +0x6C  optional AnimSkeleton, then its bones are drawn; named by its layout
     float    m_scale[4] = {1.0f, 1.0f, 1.0f, 1.0f};  // +0x70  scales the first three matrix rows
     uint32_t m_pFrameMatrices;    // +0x80  one matrix per buffered frame
     uint8_t  m_isOwnedByWorld = 1;  // +0x84

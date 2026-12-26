@@ -46,4 +46,4 @@ private:
                         bool isFloor);
 };
 
-extern void* g_animState;    // @ 0x826063C4  the pongReflections
+extern pongReflections* g_animState;  // @ 0x826063C4  the pongReflections

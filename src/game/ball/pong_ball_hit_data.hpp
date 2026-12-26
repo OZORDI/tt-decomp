@@ -27,7 +27,11 @@ struct pongBallHitData : public rage::xmlNodeStruct {
     class xmlNodeStructHitZone;
     class xmlNodeStructSwingType;
 
-    /** Values of m_swingType, named after the table at 0x825C766C. ITZ: in the zone, with the focus meter. */
+    /**
+     * Values of m_swingType. ITZ: in the zone, with the focus meter. The order is the one that the code uses: a hit in the
+     * zone of a slam turns 5 into 6 and 9 and 10 into 11, and only 8 takes the multiplier for a partial meter. The names
+     * at 0x825C766C, which only the log and the XML files use, have another order from 6 on.
+     */
     enum SwingType : int32_t {
         SWING_NONE = 0,
         SWING_SERVE = 1,
@@ -35,12 +39,12 @@ struct pongBallHitData : public rage::xmlNodeStruct {
         SWING_SOFT = 3,
         SWING_BLOCK = 4,
         SWING_NORMAL = 5,
-        SWING_SPECIAL = 6,
-        SWING_SLAM = 7,
-        SWING_ITZ_SLAM = 8,
-        SWING_ITZ_PARTIAL = 9,
-        SWING_ITZ_FULL = 10,
-        SWING_ITZ_MAX = 11,
+        SWING_SLAM = 6,
+        SWING_SPECIAL = 7,
+        SWING_ITZ_PARTIAL = 8,       // the first of those that need the meter
+        SWING_ITZ_FULL = 9,
+        SWING_ITZ_MAX = 10,
+        SWING_ITZ_SLAM = 11,
     };
 
     float    m_quality;            // +0x010  XML Quality

@@ -8,6 +8,9 @@
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_texture.hpp"
 
+uint32_t g_grmShaderFx_flushRequired = 0u;  // @ 0x825EBB1C
+uint32_t g_grmShaderFx_forceResetFlag = 0u;  // @ 0x825EBAB4
+
 int32_t g_grcState[grcsCount] = {};
 int32_t g_grcDeviceState[grcsCount] = {};
 int32_t g_grcDefaultState[grcsCount] = {0, 0, 0, 0, grccfNotEqual, 0, grccfLessEqual, 1, -1, 0xF, 1,
@@ -22,7 +25,6 @@ uint32_t g_grcResetFlags = 0;    // @ 0x825EBC38  bit 0 set by the resets, not r
 int32_t g_grcMaxLighting = 1;
 bool g_bTexturesEnabled = true;
 
-extern "C" grcTexture* g_pNoneTexture;    // @ 0x825EBA20
 
 // D3D values of the states.
 static const uint32_t kCullModes[3] = {0, 6, 2};                                    // @ 0x825D4CC4

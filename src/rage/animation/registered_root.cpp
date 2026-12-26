@@ -9,11 +9,11 @@
 #include "anim_math.hpp"
 #include "motion_clip.hpp"
 #include "rage/debug_log.h"
+#include "physics/ph_math.hpp"
 
 #include <cmath>
 #include <cstring>
 
-extern void ph_BuildRotationMatrixY(void* matrix, float angle);  // @ 0x820C3F98
 
 namespace rage {
 

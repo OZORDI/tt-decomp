@@ -134,4 +134,4 @@ private:
     int FindLoader(const gdAssetLoader* loader) const;
 };
 
-extern gdAssetRootMgr* g_pAssetRootMgr;     // @ 0x8271A7CC
+extern gdAssetRootMgr* g_pAssetRootMgr;  // @ 0x8271A7CC  a gdAssetRootMgr

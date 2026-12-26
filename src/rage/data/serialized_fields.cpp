@@ -5,9 +5,6 @@
  * Property-registration methods throughout the game call one routine
  * (0x821A8F58) once per field. It appends {name, field, type descriptor} to a
  * single global list, which the parser then walks.
- *
- * The tree declares that routine under several names and signatures. They all
- * forward to RegisterField() below.
  */
 
 #include "serialized_fields.hpp"
@@ -18,9 +15,6 @@
 
 #include <cstdint>
 
-extern "C" {
-extern "C" void* rage_Alloc(uint32_t byteCount);      // @ 0x820DEC88 — operator new
-}
 
 SerializedFieldArray g_serializedFields;  // @ 0x82618550
 
@@ -32,7 +26,7 @@ struct ArrayHeader {
     uint32_t m_count;
 };
 
-/** atSingleton_9370_g @ 0x821A9370 — array delete for SerializedField. */
+/** DeleteFieldArray @ 0x821A9370 — array delete for SerializedField. */
 void DeleteFieldArray(SerializedField* entries) {
     ArrayHeader* header = reinterpret_cast<ArrayHeader*>(entries) - 1;
     for (int32_t i = static_cast<int32_t>(header->m_count) - 1; i >= 0; --i) {
@@ -85,13 +79,14 @@ SerializedField* AppendField() {
     return &list.m_pEntries[list.m_count++];
 }
 
+}  // namespace
+
 /**
- * RegisterSerializationField @ 0x821A8F58 | size: 0xC8
+ * RegisterSerializedField @ 0x821A8F58 | size: 0xC8
  *
- * The original receives the object as its first argument and flags as its
- * fifth, and reads neither.
+ * Neither the object nor the flags are used.
  */
-void RegisterField(const char* name, void* field, const void* type) {
+void RegisterSerializedField(void* /*object*/, const char* name, void* field, const void* type, int /*flags*/) {
     AlternateAllocatorScope alternateAllocator;
     SerializedField* entry = AppendField();
     char* ownedName = rage_strDuplicate(name);
@@ -100,29 +95,6 @@ void RegisterField(const char* name, void* field, const void* type) {
     entry->m_pField = field;
     entry->m_pType = static_cast<const rage::xmlNodeStruct::Type*>(type);
     entry->m_reservedAfterType = 0;
-}
-
-}  // namespace
-
-extern "C" void RegisterSerializationField(void* obj, const char* name, void* field,
-                                           const void* type, int flags) {
-    (void)obj;
-    (void)flags;
-    RegisterField(name, field, type);
-}
-
-extern "C" void RegisterSerializedField(void* obj, const char* name, void* field,
-                                        void* type, int flags) {
-    (void)obj;
-    (void)flags;
-    RegisterField(name, field, type);
-}
-
-void RegisterSerializedField(void* obj, const char* name, void* field, const void* type,
-                             int flags) {
-    (void)obj;
-    (void)flags;
-    RegisterField(name, field, type);
 }
 
 /**

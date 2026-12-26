@@ -6,16 +6,16 @@
 #include "screen_capture.hpp"
 
 #include "camera/camera_viewport.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "game/pong_post_effects.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
+#include "physics/ph_math.hpp"
 #include "rage/at_singleton.hpp"
 #include "screen_transition.hpp"
 
-extern void* g_pGrcDeviceAlt;               // @ 0x825EBA9C  the default cameraViewport
-extern void* g_pHudOverlay;                 // @ 0x825EBAA0  the current cameraViewport
+pongScreenCaptureMgr* g_pScreenCaptureMgr = nullptr;  // @ 0x8271A344
 
-extern float ph_ClampAndSin(float t);       // @ 0x820CB6A0  sin(t * pi/2), clamped outside [0, 1]
-extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80  sends the matrices to the shader registers
 
 namespace {
 
@@ -25,7 +25,7 @@ float GetFrameSeconds(float direction) {
     return direction / mode.m_refreshRate;
 }
 
-void SetViewport(void* viewport) {
+void SetViewport(cameraViewport* viewport) {
     g_pHudOverlay = viewport;
     if (viewport != nullptr) {
         cameraViewport* const camera = static_cast<cameraViewport*>(viewport);
@@ -46,7 +46,7 @@ void RequestFrameCapture() {
 
 /** pongScreenCapture::Render @ 0x822ED968 | size: 0xA0 */
 void pongScreenCapture::Render(int) {
-    void* const oldViewport = g_pHudOverlay;
+    cameraViewport* const oldViewport = g_pHudOverlay;
     SetViewport(g_pGrcDeviceAlt);
     GetPostEffects()->DrawBlurred(0, m_amount[g_phFrameCounter], 0.0f, nullptr, nullptr);
     SetViewport(oldViewport);

@@ -5,8 +5,10 @@
 
 #include "frag_events.hpp"
 
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
+
+uint32_t g_continuousEventParameters[5] = {};  // @ 0x82619B80
+int32_t g_matrixEventParameter = 0;  // @ 0x825F33C8
 
 int32_t g_positionEventParameter = 0;   // @ 0x825EB2A8
 int32_t g_childEventParameter = 0;      // @ 0x825EB2B0
@@ -53,7 +55,7 @@ template <uint32_t VTABLE, class Value> inline void Assign(uint32_t* any, const 
         holder->m_value = value;
     }
     const uint32_t old = *any;
-    *any = AddressOf(holder);
+    *any = phGuestAddress(holder);
     if (old != 0) {
         phGuestVCall<0>(phGuestPtr(old), 1);
     }

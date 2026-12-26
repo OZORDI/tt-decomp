@@ -19,8 +19,8 @@
 #include "rage/network/net_hardware.hpp"
 #include "rage/safe_list.hpp"
 #include "rage/safe_map.hpp"
+#include "xam/xapi.h"
 
-extern "C" uint32_t GetTickCount(void);   // @ 0x82566F98
 
 namespace rage {
 
