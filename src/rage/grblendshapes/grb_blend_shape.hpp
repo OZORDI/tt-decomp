@@ -11,6 +11,7 @@
 
 #include "graphics/grc_vertex_buffer.hpp"
 #include "graphics/grc_vertex_format.hpp"
+#include "platform/platform.h"
 #include "rage/at_array.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/resource_pointer.hpp"
@@ -74,7 +75,7 @@ struct grbBlendShape {
     atArray<rage::ResourceOwner<grbMorphable>> m_morphables;    // +0x88
 };
 
-#if defined(__powerpc__)
+#if TT_PLATFORM_XBOX360
 static_assert(sizeof(grbTarget) == 112, "size of grbTarget");
 static_assert(sizeof(grbMorphable) == 92, "size of grbMorphable");
 static_assert(sizeof(grbBlendShape) == 144, "size of grbBlendShape");

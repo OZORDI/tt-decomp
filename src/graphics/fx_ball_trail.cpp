@@ -38,8 +38,6 @@ using namespace pongGuest;
 
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
 
-extern int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
-
 fxTrailDataMgr* g_pTrailDataMgr = nullptr;    // @ 0x8271A394
 
 namespace {

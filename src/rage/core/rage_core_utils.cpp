@@ -11,7 +11,7 @@
 #include <cstring>
 #include "platform/platform.h"
 
-#if !TT_PLATFORM_XBOX360 && !defined(__powerpc__)
+#if !TT_PLATFORM_XBOX360
 #include <string>
 #define TT_HAS_LOG 1
 #endif

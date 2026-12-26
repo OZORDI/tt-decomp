@@ -7,13 +7,14 @@
 #include <cstring>
 
 #include "graphics/grc_texture.hpp"
+#include "platform/platform.h"
 #include "rage/at_array.hpp"
 #include "rage/fiBinTokenizer.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
-#if defined(__powerpc__)
+#if TT_PLATFORM_XBOX360
 static_assert(sizeof(grmEdgeModel) == 0x3C, "size of grmEdgeModel");
 static_assert(sizeof(grmEdgeModel::Packet) == 0x20, "size of grmEdgeModel::Packet");
 #endif

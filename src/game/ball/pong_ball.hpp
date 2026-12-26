@@ -211,6 +211,7 @@ TT_ASSERT_SIZE(pongBallHit, 0x1A0);
 /* On every machine: messages take the hit from here (SentData). */
 static_assert(offsetof(pongBallHit, m_allowsSoftShot) == 0x25 && offsetof(pongBallHit, m_hit) == 0x30, "pongBallHit layout");
 extern pongBallHit g_playerShots[2];               // @ 0x8261A3D0, by player index
+int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity);  // @ 0x821D61A8
 float pongBallHit_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
 static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100, "pongServeSearch layout");
 

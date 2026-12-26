@@ -7,6 +7,7 @@
 
 #include "frag_manager.hpp"
 #include "ph_heap.hpp"
+#include "platform/platform.h"
 #include "rage/at_pool.hpp"
 #include "rage/debug_log.h"
 
@@ -18,7 +19,7 @@ int32_t g_savedHeapCount = 0;  // @ 0x825EBCE0
 extern "C" void FillNewMemory(uint8_t* memory, uint32_t size);  // @ 0x821862A0
 
 extern "C" uint32_t g_fragHeapEntry = 0;                           // @ 0x825EB2E8
-#if defined(__powerpc__)
+#if TT_PLATFORM_XBOX360
 extern "C" rage::fragHeapAllocator g_fragHeapAllocator = {reinterpret_cast<const sysMemAllocatorVtable*>(0x82033324)};  // @ 0x825CA2B4
 #else
 // Callers use slot numbers of the original, which a class of the host compiler does not have.

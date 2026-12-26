@@ -307,9 +307,6 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
 bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);                 // @ 0x82194648
 void pongPlayer_AimAgainstSpin(pongPlayer* player);                       // @ 0x82194720
 
-// ball/pong_shot_speed.cpp
-int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
-
 // pong_player.cpp
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0x82195C00
 

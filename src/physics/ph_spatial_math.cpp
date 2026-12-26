@@ -327,9 +327,12 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
     const float toleranceSq = tolerance * tolerance;
     const phVec4 &rowX = m.row[0], &rowY = m.row[1], &rowZ = m.row[2];
     const phVec4 cofactors[3] = {
-        {Determinant2(rowY.y, rowY.z, rowZ.y, rowZ.z), -Determinant2(rowY.x, rowY.z, rowZ.x, rowZ.z), Determinant2(rowY.x, rowY.y, rowZ.x, rowZ.y), 0.0f},
-        {-Determinant2(rowX.y, rowX.z, rowZ.y, rowZ.z), Determinant2(rowX.x, rowX.z, rowZ.x, rowZ.z), -Determinant2(rowX.x, rowX.y, rowZ.x, rowZ.y), 0.0f},
-        {Determinant2(rowX.y, rowX.z, rowY.y, rowY.z), -Determinant2(rowX.x, rowX.z, rowY.x, rowY.z), Determinant2(rowX.x, rowX.y, rowY.x, rowY.y), 0.0f},
+        {Determinant2(rowY.y, rowY.z, rowZ.y, rowZ.z), -Determinant2(rowY.x, rowY.z, rowZ.x, rowZ.z),
+         Determinant2(rowY.x, rowY.y, rowZ.x, rowZ.y), 0.0f},
+        {-Determinant2(rowX.y, rowX.z, rowZ.y, rowZ.z), Determinant2(rowX.x, rowX.z, rowZ.x, rowZ.z),
+         -Determinant2(rowX.x, rowX.y, rowZ.x, rowZ.y), 0.0f},
+        {Determinant2(rowX.y, rowX.z, rowY.y, rowY.z), -Determinant2(rowX.x, rowX.z, rowY.x, rowY.z),
+         Determinant2(rowX.x, rowX.y, rowY.x, rowY.y), 0.0f},
     };
     float cofactorSize[3];
     int cofactorColumn[3];
