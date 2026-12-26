@@ -19,6 +19,7 @@
 #include <pthread.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -47,21 +48,29 @@ struct Output {
     Source            m_sources[HOST_AUDIO_SOURCE_COUNT];
 } s_output;
 
+/** Rounds off what is louder than the output can play: the hit of a ball reaches 1.2. Most samples stay as they are. */
+float LimitPeak(float sample) {
+    constexpr float kExact = 0.9f;
+    constexpr float kRest = 1.0f - kExact;
+    const float size = std::fabs(sample);
+    return size <= kExact ? sample : std::copysign(kExact + kRest * std::tanh((size - kExact) / kRest), sample);
+}
+
 /** The channels of the center and the back go to both sides with half their power, as usual for this layout. */
 void MixToStereo(const float* pSamples, uint32_t frameCount, float* pLeft, float* pRight) {
     constexpr float kHalfPower = 0.70710678f;
     for (uint32_t i = 0; i < frameCount; ++i) {
         const float* const pFrame = pSamples + i * kSurroundChannels;
-        pLeft[i] = pFrame[0] + kHalfPower * (pFrame[2] + pFrame[4]);
-        pRight[i] = pFrame[1] + kHalfPower * (pFrame[2] + pFrame[5]);
+        pLeft[i] = LimitPeak(pFrame[0] + kHalfPower * (pFrame[2] + pFrame[4]));
+        pRight[i] = LimitPeak(pFrame[1] + kHalfPower * (pFrame[2] + pFrame[5]));
     }
 }
 
 /** In the thread of the output. */
 void Fill(Source& source, uint32_t frameCount, AudioBufferList* pOutput) {
     const uint32_t outputCount = pOutput->mNumberBuffers;    // one buffer for each channel
-    const uint32_t channelCount = source.m_channelCount;
     os_unfair_lock_lock(&source.m_lock);
+    const uint32_t channelCount = source.m_channelCount;
     for (uint32_t done = 0; done < frameCount;) {
         const uint32_t count = std::min(frameCount - done, kChunk);
         if (source.m_fill != nullptr) {
@@ -205,8 +214,8 @@ bool hostAudio_Open(HostAudioSource which, uint32_t sampleRate, uint32_t channel
     __block bool isOpen = false;
     dispatch_sync(s_output.m_queue, ^{
         source.m_sampleRate = sampleRate;
-        source.m_channelCount = channelCount;
         os_unfair_lock_lock(&source.m_lock);
+        source.m_channelCount = channelCount;
         source.m_fill = fill;
         source.m_context = context;
         os_unfair_lock_unlock(&source.m_lock);

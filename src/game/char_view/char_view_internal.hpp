@@ -8,19 +8,19 @@
 #include <cstdint>
 
 #include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
 #include "game/screen_capture.hpp"
 #include "game/screen_transition.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 
-extern gameLoop* g_pShell;                  // @ 0x825EAB30
+extern pongShell* g_pShell;                  // @ 0x825EAB30
 
 extern void SendContextMessage(int message, int targets, int argumentCount, int arguments);  // @ 0x8225E6E0
 
 
 /** True while rendering is skipped or a screen capture asks the screens to stand still. */
 inline bool IsScreenBlocked() {
-    return g_pShell->m_bSkipRender != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    return g_pShell->m_bPaused != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
 /** Starts a full-screen effect unless one is running. */

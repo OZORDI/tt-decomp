@@ -339,7 +339,7 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound
             contact.m_sine = 0.0f;
         } else if (0.0f > along - coneEnd) {
             center = along;
-            contact.m_radius = (coneStart - along) * sine + cosine * radiusA;
+            contact.m_radius = rage::RoundedProduct(coneStart - along, sine) + rage::RoundedProduct(cosine, radiusA);
         } else {
             center = bound->m_length.x;
             contact.m_radius = bound->m_radiusB.x;

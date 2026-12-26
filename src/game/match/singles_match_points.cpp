@@ -13,11 +13,11 @@
 #include "game/drill/help_tips.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/screen_capture.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/pong_shell.hpp"
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
+extern pongShell* g_pShell;                      // @ 0x825EAB30
 extern int32_t g_lastPointWinner;               // @ 0x825C76B8  the player who won the last point
 
 int WrapInclusive(int value, int low, int high);    // @ 0x820DC4E8
@@ -250,7 +250,7 @@ void gmLogicSinglesMatch::statePostPoint::onUpdate() {
 /** gmLogicSinglesMatch::statePostPoint::Abort @ 0x8210A518 | size: 0x40 */
 void gmLogicSinglesMatch::statePostPoint::Abort() {
     if (m_areTipsShown) {
-        --g_pShell->m_nPendingUpdates;
+        --g_pShell->m_pauseCount;
         m_areTipsShown = false;
     }
     m_canSkip = false;
@@ -264,7 +264,7 @@ void gmLogicSinglesMatch::statePostPoint::FinishOrShowTips() {
     m_pLogic->m_isPostPointSkipped = m_endReason == kSkippedOrTimeUp;
     if (!m_areTipsShown && AreTipsWaiting()) {
         Send(msgGame::kShowHelpTips, kEventSendNow);
-        ++g_pShell->m_nPendingUpdates;
+        ++g_pShell->m_pauseCount;
         m_areTipsShown = true;
     } else {
         Swipe();
@@ -291,7 +291,7 @@ void gmLogicSinglesMatch::statePostPoint::OnMessage(const pongMessage* message) 
         break;
     case msgGame::kExitDialog:
         if (m_areTipsShown) {
-            --g_pShell->m_nPendingUpdates;
+            --g_pShell->m_pauseCount;
             CrossFade();
             g_pScreenCaptureMgr->m_captures[0].m_bCut = true;
             m_areTipsShown = false;

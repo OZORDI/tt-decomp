@@ -76,7 +76,7 @@ public:
     void FinishAdding() override;                                // @ 0x82275C68
 
 private:
-    cmNameTable<int32_t> m_names{true};  // +0x0C  its Add is 0x82275FC8
+    cmNameTable<int32_t> m_names;        // +0x0C  its Add is 0x82275FC8
 };
 
 }  // namespace rage

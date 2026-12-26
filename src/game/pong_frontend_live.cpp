@@ -99,7 +99,7 @@ void pongFrontendLive::Process(const pongMessage* message) {
         int32_t controller;
         message->ReadArguments("i", &controller);
         m_hasAskedToSignIn[controller] = false;
-    } else if (message->m_id == msgUI::kUserSignedOffline && g_pShell->m_bClearColor && g_pGameData->IsInOnlineSession()) {
+    } else if (message->m_id == msgUI::kUserSignedOffline && g_pShell->m_bInFrontEnd && g_pGameData->IsInOnlineSession()) {
         int32_t controller;
         message->ReadArguments("i", &controller);
         if (controller == g_pInputDataMgr->m_activeIndex) {
@@ -107,7 +107,7 @@ void pongFrontendLive::Process(const pongMessage* message) {
         }
     }
 
-    if (g_pShell->m_bClearColor) {
+    if (g_pShell->m_bInFrontEnd) {
         if (message->m_id == msgNet::kStartLobbyCountdown) {
             float time;
             message->ReadArguments("f", &time);
