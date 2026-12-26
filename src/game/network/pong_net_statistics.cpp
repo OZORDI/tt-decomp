@@ -85,7 +85,8 @@ void WriteRows(Gamer* gamer, rage::rlStatsRow* const* rows, int count) {
     }
 }
 
-void WriteRelativeScore(rage::rlStatsWriter& writer, Gamer* gamer, int32_t score, int32_t team) {
+void WriteRelativeScore(rage::rlStatsWriter& writer, Gamer* gamer, int32_t score, int32_t team,
+                        int32_t peerIndex) {
     writer.WriteRelativeScore(&GetSession(0)->GetOnlineSession(), gamer->GetId(), score, team);
-    rage_DebugLog("Relative score for %s (peerIndex=%d) is %d", gamer->GetName(), team, score);
+    rage_DebugLog("Relative score for %s (peerIndex=%d) is %d", gamer->GetName(), peerIndex, score);
 }

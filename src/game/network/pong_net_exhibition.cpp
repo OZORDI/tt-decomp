@@ -405,7 +405,7 @@ void PongNetExhibitionCoordinator::WriteRelativeScores() {
     rage::rlStatsWriter writers[2];
     const auto write = [](rage::rlStatsWriter& writer, int index, int32_t score) {
         if (Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, index)) {
-            WriteRelativeScore(writer, gamer, score, score);
+            WriteRelativeScore(writer, gamer, score, score, index);
         }
     };
     write(writers[0], m_winner, 1);
