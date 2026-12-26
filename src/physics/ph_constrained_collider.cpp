@@ -84,6 +84,15 @@ phVec4 AxisFromRest(const float* rotation, const float* rest) {
             z * restW - (restX * y + phProduct(restZ, w)) + restY * x, 0.0f};
 }
 
+/** The same axis with the products added in the order of the original's code for a turn along the axis. */
+phVec4 AxisFromRestAlongAxis(const float* rotation, const float* rest) {
+    const float x = rotation[0], y = rotation[1], z = rotation[2], w = rotation[3];
+    const float restX = rest[0], restY = rest[1], restZ = rest[2], restW = rest[3];
+    return {restW * x - phProduct(restY, z) - w * restX + y * restZ,
+            restW * y - phProduct(restZ, x) - restY * w + z * restX,
+            restW * z - phProduct(restZ, w) - y * restX + restY * x, 0.0f};
+}
+
 /** Angle between two unit vectors. */
 float AngleBetweenUnits(const phVec4& a, const phVec4& b) {
     const float cosine = phDot3(a, b);
@@ -392,7 +401,9 @@ void phConstrainedCollider::KeepRotationInLimits() {
             if (angle > m_maxAngle.x) {
                 Quat_Slerp(limited, (angle - m_maxAngle.x) / angle, rotation, m_restRotation);
                 Quat_ToMatrix(&m_matrix.row[0].x, limited);
-                alignas(16) const phVec4 fromRest = AxisFromRest(limited, m_restRotation);
+                alignas(16) const phVec4 fromRest = m_turnFreedom == FREEDOM_ALL
+                                                    ? AxisFromRest(limited, m_restRotation)
+                                                    : AxisFromRestAlongAxis(limited, m_restRotation);
                 BounceTurn(&fromRest);
             }
         } else if (m_turnFreedom == FREEDOM_ACROSS_AXIS) {
