@@ -739,8 +739,12 @@ void DrawReflections(D3DResource* pFloor, D3DResource* pTable, const Mirror& tab
             replace(nil);
             return;
         }
-        // The rays need more time than the mirrored scene. MetalFX makes the whole size from half of it.
-        const PictureSize full = s_state.m_sceneSize;
+        // The rays need more time than the mirrored scene. MetalFX makes the whole size from half of it. More lines than
+        // these cannot be seen in what is blurred, but the anti-aliasing would need as long as that of the court.
+        constexpr uint32_t kMostLines = 1080;
+        const PictureSize scene = s_state.m_sceneSize;
+        const uint32_t lines = std::min(scene.m_height, kMostLines);
+        const PictureSize full = {std::max(scene.m_width * lines / scene.m_height, 1u), lines};
         const bool usesFaces = IsSetTo(graphics::kReflections, graphics::kReflectionsCube) && HasFaces();
         const bool usesImage = IsSetTo(graphics::kReflections, graphics::kReflectionsScreen) &&
                                s_state.m_lastColorPicture + 1 == s_state.m_picture && s_state.m_depth != nil;

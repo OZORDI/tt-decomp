@@ -497,7 +497,8 @@ kernel void sceneExposure(texture2d<float> color [[texture(0)]], texture2d<float
             weights += weight;
         }
     }
-    const float wanted = clamp(sqrt(kUsual / exp2(sum / weights)), 0.6, 1.7);
+    // The square root: a dark court gets brighter, but stays darker than the others.
+    const float wanted = clamp(sqrt(kUsual / exp2(sum / weights)), 0.6, 3.0);
     next.write(float4(c.m_isReset != 0 ? wanted : mix(last.read(uint2(0)).r, wanted, c.m_speed)), uint2(0));
 }
 
@@ -545,7 +546,7 @@ fragment float4 sceneFinish(Corner in [[stage_in]], constant SceneFinish& c [[bu
     const float gray = GetLuminance(light);
     light = max(mix(float3(gray), light, c.m_constAdd.w), 0.0);
     if (c.m_sepia > 0.0) {
-        const float3 tone = float3(1.14, 0.98, 0.72);
+        const float3 tone = float3(1.6, 0.88, 0.33);
         light = mix(light, mix(gray * tone, float3(gray), gray * gray), c.m_sepia);
     }
     const float3 shown = saturate(ToColor(light)) + (noise - 0.5) / 255.0;

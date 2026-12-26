@@ -81,15 +81,15 @@ These have no setting. For the finished court the depth is known, so what the ga
 |trail of a strong shot: bends the wrong place of the picture on a Mac|bends what is behind it, each colour a little differently|
 |blur behind menus: a quarter of the size|a smooth blur over several sizes|
 
-The colours, sepia, radial blur and eye adaptation are one last pass (`sceneFinish`). The old tone mapping of the game, which no level uses, is not revived; eye adaptation measures the picture and changes its light by at most 1.7 times.
+The colours, sepia, radial blur and eye adaptation are one last pass (`sceneFinish`). The old tone mapping of the game, which no level uses, is not revived; eye adaptation measures the picture and makes it at most 3 times as bright, so a dark court stays darker than the others.
 
 ## Reflections
 
 The game draws the court a second time, mirrored, for the floor and the table, in 320 x 180 pixels, and blurs that down to 160 x 90. The levels have pieces for this that stand on their heads below the floor.
 
-Here the mirrored court has the size in which the court itself is rendered, so it follows Resolution and Upscaling. The reflections of floor and table are joined in one picture that has its own depth and movement, and this picture gets the anti-aliasing that is chosen: MetalFX or TAA. Instead of the fixed blur, a reflection gets softer with the distance between the thing and the floor.
+Here the mirrored court has the size in which the court itself is rendered, so it follows Resolution and Upscaling. The reflections of floor and table are joined in one picture that has its own depth and movement, and this picture gets the anti-aliasing that is chosen: MetalFX or TAA. It has at most 1080 lines, because MetalFX would otherwise need as long for it as for half the court. Instead of the fixed blur, a reflection gets softer with the distance between the thing and the floor.
 
-SSR follows the mirrored view ray through the last picture. Where it finds nothing, the mirrored scene of the game is shown, so nothing is missing at the edge of the picture. Cubemaps draws the surroundings in five directions, one direction in each picture, and looks them up with the distance of each pixel, so walls and lamps stay in their places. Then only the players and the ball are drawn mirrored. With MetalFX both are computed in half the size and scaled up by it.
+SSR follows the mirrored view ray through the last picture. Where it finds nothing, the mirrored scene of the game is shown, so nothing is missing at the edge of the picture. The camera sees only the upper side of the table, so a ray that comes from the floor below the table ends there in the dark; the mirrored scene has the legs of the table, but not its top. Cubemaps draws the surroundings in five directions, one direction in each picture, and looks them up with the distance of each pixel, so walls and lamps stay in their places. Then only the players and the ball are drawn mirrored. With MetalFX both are computed in half the size and scaled up by it.
 
 An effect file says with an annotation ("ResourceName") which texture of the program belongs to a parameter. `platform/fxl.cpp` has to read these, or the floor and the table do not find their reflections.
 

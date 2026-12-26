@@ -1448,6 +1448,7 @@ void hostRenderer_Clear(const hostDrawState& state, const hostRect& rect, uint32
         }
         if (endsPass) {
             EndEncoder();    // the next one begins with the clear
+            s_state.m_attachments = attachments;    // for GetCurrentTargets, if nothing is drawn after the clear
         }
         if (drawn.m_pColors[0] != nullptr || drawn.m_pDepthStencil != nullptr) {
             s_state.m_tileClears.push_back({drawn, drawnRect, drawn.m_pColors[0] != nullptr ? colorMask : 0, clearsDepth,

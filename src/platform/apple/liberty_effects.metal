@@ -517,12 +517,19 @@ static float libertyScreenEdgeFade(float2 uv) {
   return fade.x * fade.y;
 }
 
+// How far a ray from the floor gets until it meets the table from below, or 0. No picture shows that side of the table.
+static float libertyWayToTable(float3 origin, float3 direction, constant LibertyReflection& c) {
+  const float way = (c.m_table.x - origin.y) / max(direction.y, 1.0e-4f);
+  const float3 place = origin + direction * way;
+  return origin.y < c.m_table.x - 0.01f && all(abs(place.xz) < c.m_table.yz) ? way : 0.0f;
+}
+
 // The ray march, with the ray in the clip space of the last picture: straight on the screen, and 1 / distance is linear there.
 static LibertyHit libertyRayMarch(texture2d<float> image, texture2d<float> depth, float3 origin, float3 direction,
-                                  float noise, constant LibertyReflection& c) {
+                                  float way_to_table, float noise, constant LibertyReflection& c) {
   constexpr sampler linear(filter::linear, address::clamp_to_edge);
   constexpr sampler nearest(filter::nearest, address::clamp_to_edge);
-  const float kMaxDistance = 14.0f;
+  const float kMaxDistance = way_to_table > 0.0f ? way_to_table : 14.0f;
   const int kSteps = 36;
   LibertyHit result = {float3(0.0f), 0.0f, 0.0f};
   const float4 start = c.m_lastViewProjection * float4(origin, 1.0f);
@@ -534,8 +541,8 @@ static LibertyHit libertyRayMarch(texture2d<float> image, texture2d<float> depth
     end = mix(start, end, part);
     ray_length *= part;
   }
-  const float2 start_uv = start.xy / start.w * float2(0.5f, -0.5f) + 0.5f;
-  const float2 end_uv = end.xy / end.w * float2(0.5f, -0.5f) + 0.5f;
+  const float2 start_uv = (start.xy / start.w + c.m_halfPixel) * float2(0.5f, -0.5f) + 0.5f;
+  const float2 end_uv = (end.xy / end.w + c.m_halfPixel) * float2(0.5f, -0.5f) + 0.5f;
   const float start_inverse = 1.0f / start.w, end_inverse = 1.0f / end.w;
   float before = 0.0f;
   float before_distance = start.w;
@@ -549,21 +556,33 @@ static LibertyHit libertyRayMarch(texture2d<float> image, texture2d<float> depth
     const float scene_distance = c.m_imageDepthOffset / max(c.m_imageDepthScale - depth.sample(nearest, uv).r, 1.0e-6f);
     const float difference = ray_distance - scene_distance;
     const float thickness = 0.12f + abs(ray_distance - before_distance) * 1.5f;
-    if (difference > 0.005f * ray_distance && difference < thickness) {
+    // A ray from the floor gets near the upper side of the table, which the picture shows, but it cannot reach that.
+    const float part_here = place * end_inverse / mix(start_inverse, end_inverse, place);
+    const float3 seen = mix(c.m_camera.xyz, origin + direction * (part_here * ray_length), scene_distance / ray_distance);
+    const bool is_hidden = origin.y < c.m_table.x - 0.01f && seen.y > c.m_table.x - 0.03f &&
+                           (way_to_table > 0.0f || (seen.y < c.m_table.x + 0.03f &&
+                                                    all(abs(seen.xz) < c.m_table.yz + 0.02f)));
+    if (!is_hidden && difference > 0.005f * ray_distance && difference < thickness) {
       // Binary search refinement
-      float low = before, high = place;
+      float low = before, high = place, gap = difference;
       for (int j = 0; j < 5; ++j) {
         const float middle = 0.5f * (low + high);
         const float2 middle_uv = mix(start_uv, end_uv, middle);
         const float behind = 1.0f / mix(start_inverse, end_inverse, middle) -
                              c.m_imageDepthOffset / max(c.m_imageDepthScale - depth.sample(nearest, middle_uv).r, 1.0e-6f);
-        if (behind > 0.0f) high = middle; else low = middle;
+        if (behind > 0.0f) { high = middle; gap = behind; } else low = middle;
+      }
+      if (gap > 0.1f + 0.01f * ray_distance) {  // a long step has gone past the back of it
+        before = place;
+        before_distance = ray_distance;
+        continue;
       }
       const float2 hit_uv = mix(start_uv, end_uv, high);
       const float hit_part = high * end_inverse / mix(start_inverse, end_inverse, high);
       result.color = image.sample(linear, hit_uv).rgb;
       result.distance = hit_part * ray_length;
-      result.confidence = libertyScreenEdgeFade(hit_uv) * (1.0f - smoothstep(0.75f, 1.0f, hit_part));
+      result.confidence = libertyScreenEdgeFade(hit_uv) *
+                          (way_to_table > 0.0f ? 1.0f : 1.0f - smoothstep(0.75f, 1.0f, hit_part));
       return result;
     }
     before = place;
@@ -656,7 +675,9 @@ kernel void libertyReflection(texture2d<float> mirrored [[texture(0)]], texture2
   if (id.x >= result.get_width() || id.y >= result.get_height()) return;
   constexpr sampler linear(filter::linear, address::clamp_to_edge);
   constexpr sampler nearest(filter::nearest, address::clamp_to_edge);
-  const float2 uv = (float2(id) + 0.5f) / c.m_extent;
+  // The mirrored scene can have more pixels, and is moved by a part of one of its own.
+  const float2 uv = (float2(id) + 0.5f - c.m_jitter) / c.m_extent +
+                    c.m_jitter / float2(mirrored.get_width(), mirrored.get_height());
   const LibertyMirrorPlace mirror = libertyMirrorPlace(id, c);
   const float brightness = mirror.is_table ? c.m_brightness.y : c.m_brightness.x;
   if (!mirror.is_used || brightness <= 0.0f) {
@@ -674,15 +695,22 @@ kernel void libertyReflection(texture2d<float> mirrored [[texture(0)]], texture2
                                   max(abs(dot(mirror.view, c.m_direction.xyz)), 0.05f);
   float far = clamp(original_distance - mirror.to_plane, 0.0f, 60.0f);    // behind the mirror
   float4 color = float4(original.rgb * brightness, original.a);
-  float moving = 0.0f;
-  if (c.m_source == kReflectionFaces) {
+  float moving = original.a < 0.5f ? 0.0f : 0.5f;    // a player, whose own movement is not known here
+  const float3 mirrored_view = mirror.view * float3(1.0f, -1.0f, 1.0f);
+  const float way_to_table = c.m_source == kReflectionMirrored ? 0.0f : libertyWayToTable(mirror.place, mirrored_view, c);
+  if (way_to_table > 0.0f && far > way_to_table) {
+    color = float4(0.0f);    // the lower side of the table is dark
+    far = way_to_table;
+    moving = 0.0f;
+  } else if (c.m_source == kReflectionFaces) {
     // The surroundings are drawn as they are below the floor; the table is higher, so its mirrored world is too.
     const LibertyHit hit = libertySurroundings(faces, mirror.place - float3(0.0f, 2.0f * mirror.height, 0.0f), mirror.view, c);
     color.rgb += hit.color * brightness * (1.0f - original.a);
-    if (original.a < 0.5f) far = hit.distance; else moving = 0.5f;    // a player
-  } else if (c.m_source == kReflectionImage) {
+    if (original.a < 0.5f) far = hit.distance;
+  }
+  if (c.m_source == kReflectionImage) {
     const float noise = fract(52.9829189f * fract(dot(float2(id) + 5.588238f * c.m_phase, float2(0.06711056f, 0.00583715f))));
-    const LibertyHit hit = libertyRayMarch(image, image_depth, mirror.place, mirror.view * float3(1.0f, -1.0f, 1.0f), noise, c);
+    const LibertyHit hit = libertyRayMarch(image, image_depth, mirror.place, mirrored_view, way_to_table, noise, c);
     color.rgb = mix(color.rgb, hit.color * brightness, hit.confidence);
     if (hit.confidence > 0.5f) far = hit.distance;
   }
