@@ -336,29 +336,48 @@ const cmNodePort& cmControlRef::GetControl() const {
     return (*m_pBlock->m_pPorts)[m_index];
 }
 
+/**
+ * The value of a port, written to memory of the caller. Expanded inline in the original.
+ * Not the same as the getters of cmNodePort: an operator that leaves the output alone leaves the caller's memory alone.
+ */
+template <auto kValue, auto kEvaluate, class T>
+static void EvaluatePort(const cmNodePort& port, T* pOut) {
+    switch (port.m_type) {
+    case CM_PORT_VALUE:
+        *pOut = port.m_pValue->*kValue;
+        break;
+    case CM_PORT_OPERATOR:
+        (port.m_pOperator->*kEvaluate)(pOut);
+        break;
+    default:
+        *pOut = T();
+        break;
+    }
+}
+
 /** cmControlRef::EvaluatePointer @ 0x8227CD68 */
 void cmControlRef::EvaluatePointer(void** ppOut) {
-    *ppOut = GetControl().GetPointer();
+    EvaluatePort<&cmValue::m_pointer, &cmOperator::EvaluatePointer>(GetControl(), ppOut);
 }
 
 /** cmControlRef::EvaluateVector @ 0x8227CD08 */
 void cmControlRef::EvaluateVector(cmVec4* pOut) {
-    *pOut = GetControl().GetVector();
+    EvaluatePort<&cmValue::m_vector, &cmOperator::EvaluateVector>(GetControl(), pOut);
 }
 
 /** cmControlRef::EvaluateBool @ 0x8227CCA8 */
 void cmControlRef::EvaluateBool(bool* pOut) {
-    *pOut = GetControl().GetBool();
+    EvaluatePort<&cmValue::m_bool, &cmOperator::EvaluateBool>(GetControl(), pOut);
 }
 
 /** cmControlRef::EvaluateFloat @ 0x8227CC48 */
 void cmControlRef::EvaluateFloat(float* pOut) {
-    *pOut = GetControl().GetFloat();
+    EvaluatePort<&cmValue::m_float, &cmOperator::EvaluateFloat>(GetControl(), pOut);
 }
 
 /** cmControlRef::EvaluateInteger @ 0x8227CBE8 */
 void cmControlRef::EvaluateInteger(int32_t* pOut) {
-    *pOut = GetControl().GetInt();
+    EvaluatePort<&cmValue::m_int, &cmOperator::EvaluateInteger>(GetControl(), pOut);
 }
 
 }  // namespace rage
