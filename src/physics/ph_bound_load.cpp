@@ -202,7 +202,7 @@ phBound* phBound::LoadFile(const char* name) {
     } else if (fiStream_OpenAll(&g_assetManager, fileName, "bbnd", 1, 1) == nullptr) {
         // A binary bound is looked for but not read.
         if (HasDebugOutput(0x40)) {
-            rage_DebugLog("phBound:Load - couldn't open filename '%s'", fileName);
+            rage_DebugLog("phBound:Load - couldn't open filename '%s'", name);
         }
     }
     if (inFolder) {
