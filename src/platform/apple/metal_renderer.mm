@@ -131,6 +131,7 @@ struct Attachments {
 /** Between BeginScene and EndScene. */
 struct Scene {
     bool           m_isActive = false, m_isSteady = false, m_isMirrored = false;
+    bool           m_hasSolids = false;    // something was drawn that hides what is behind it
     PictureSize    m_size{};
     float          m_jitter[2] = {};
     id<MTLTexture> m_color, m_depth;    // what was copied from last
@@ -813,6 +814,8 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
         const HostVelocity velocity = GetVelocity(state);
         [encoder setFragmentBytes:&velocity length:sizeof(velocity) atIndex:9];
     } else {
+        s_state.m_scene.m_hasSolids |= s_state.m_attachments.m_pDepthStencil != nullptr && get(D3DRS_ZENABLE) != 0 &&
+                                       get(D3DRS_ZWRITEENABLE) != 0;
         [encoder setDepthStencilState:GetDepthStencilState(s_state.m_attachments.m_pDepthStencil != nullptr
                                                                ? state.m_pRenderStates : nullptr)];
     }
@@ -1098,10 +1101,11 @@ void SetSteady(bool isSteady) {
     s_state.m_scene.m_isSteady = isSteady;
 }
 
-void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth) {
+void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bool& hasSolids) {
     EndEncoder();
     color = s_state.m_scene.m_color;
     depth = s_state.m_scene.m_depth;
+    hasSolids = s_state.m_scene.m_hasSolids;
     s_state.m_scene = {};
 }
 
@@ -1599,7 +1603,7 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
             id<MTLTexture> generated = nil;
             id<MTLTexture> scene = nil;
             const bool hasGenerated = effects::Interpolate(scene, generated);
-            isPair = effects::IsGenerating();
+            isPair = effects::ShowsPairs();
             if (isPair) {
                 const PicturePair pair = BeginPair(s_state.m_layer, hasGenerated);
                 if (hasGenerated) {

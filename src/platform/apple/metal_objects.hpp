@@ -142,7 +142,7 @@ void EndMirroredScenes();
 /** Moves nothing while it is steady. */
 void SetSteady(bool isSteady);
 /** What was copied from last. Null if the scene has drawn nothing. */
-void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth);
+void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bool& hasSolids);
 /** The depth of a smaller scene in the size of the picture, for what is drawn on it. */
 void RestoreDepth(id<MTLTexture> depth);
 /** Null: back to normal. */

@@ -35,7 +35,9 @@ The same file adds the line "Quit Game" to the main menu on macOS. iOS has none,
 
 ## Frame generation
 
-The game draws both pictures into textures, and a thread of its own puts them on the screen half a picture apart, because the game must not wait for the screen twice per picture. If the graphics chip cannot hold 60 real pictures per second together with the generated ones, the generated ones pause, and the log says so; the renderer tries again after 10 seconds, then less and less often. A lower Upscaling or Resolution makes room.
+The game draws both pictures into textures, and a thread of its own puts them on the screen, because the game must not wait for the screen twice per picture. The generated one comes halfway between two real ones, whatever the speed of the game is at the moment. There are none for movies and menus without a scene.
+
+A generated picture takes as much work at every speed: about 13 ms on an M1 Pro at 2560 x 1440. Two thirds of that is a search for motion in the two pictures, which MetalFX does for each pixel although the game gives it the motion; there is no way to turn it off. If the graphics chip cannot hold 60 real pictures per second together with them, the renderer leaves them out for a moment to see what they cost. They come back if the screen shows at least 1.3 times as many pictures with them and at least 30 of them are real. The log says what was decided.
 
 ## Game Mode
 
