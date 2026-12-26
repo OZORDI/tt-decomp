@@ -115,6 +115,8 @@ An effect file says with an annotation ("ResourceName") which texture of the pro
 
 Both are drawn with "alpha to mask": the console makes a pattern of samples from the alpha value. Here the alpha is tested instead, so that a strand covers only its own pixels in the depth. The movement of the hair is drawn with that of the players; anti-aliasing would smear it otherwise.
 
+Hair is drawn several times over itself: the depth of the strands first, then their colour where the depth is the same, and short hair in up to twenty shells. The vertex shaders differ between these passes, so the converted shaders are compiled with `-fpreserve-invariance`. Without it Metal rounds the positions differently from pass to pass, and the hair gets holes that change with every picture.
+
 ## Soft shadows
 
 Players: 19 shaders of the game compare 8 taps of two shadow maps with the depth of the surface. `soft_shadows.py` lets each tap give the result of one PCSS instead: a search for what hides the lamp, a penumbra from its distance, then 48 taps of that size. The number of comparisons is checked, so another shader stops the script.
