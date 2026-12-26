@@ -309,6 +309,10 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
     if (pFragmentName == nil && get(D3DRS_ALPHATESTENABLE) != 0) {
         key.m_alphaTest = kAlphaTest | (get(D3DRS_ALPHAFUNC) & 7) << kAlphaFunctionShift;
     }
+    if (pFragmentName == nil && get(D3DRS_ALPHATOMASKENABLE) != 0) {
+        constexpr uint32_t kGreaterOrEqual = 6;
+        key.m_alphaTest = kAlphaTest | kGreaterOrEqual << kAlphaFunctionShift;    // see GetAlphaThreshold
+    }
     const uint32_t kSeparateAlpha = 0x40;
     const uint32_t kSourceAlpha = 0x54;
     const uint32_t kDestinationAlpha = 0x58;
