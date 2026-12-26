@@ -7,6 +7,7 @@
 #include "locomotion_state_internal.hpp"
 
 #include "rage/animation/anim_math.hpp"
+#include "rage/array_delete.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/math/random.hpp"
@@ -231,7 +232,7 @@ void LocomotionStateAnim::ClipList::Resize(int count) {
 
 /** Inlined in the LocomotionStateAnim destructor. */
 void LocomotionStateAnim::ClipList::Free() {
-    delete[] m_choices;
+    DeleteArray(m_choices, m_count);
     m_choices = nullptr;
     m_count = 0;
     m_capacity = 0;

@@ -7,13 +7,7 @@
 #include <cstdint>
 #include <new>
 
-#include "platform/platform.h"
-
-#if !TT_PLATFORM_XBOX360
-#include <type_traits>
-
-bool hostResource_Contains(const void* pointer);    // rage/resource_memory.hpp
-#endif
+#include "rage/array_delete.hpp"
 
 /** Calls the default constructor over an element that was loaded, for types like those in rage/resource_pointer.hpp. */
 template <class T> void PlaceElement(T& element) {
@@ -135,21 +129,8 @@ public:
     const T* end() const { return m_data + m_count; }
 
 private:
-    /** @param count The number of elements that the memory was made for. Only the host uses it. */
-    void DeleteData([[maybe_unused]] int count) {
-#if !TT_PLATFORM_XBOX360
-        // delete[] reads the number in front of the elements. The files of the host do not have it at that place.
-        if constexpr (!std::is_trivially_destructible_v<T>) {
-            if (hostResource_Contains(m_data)) {
-                while (count > 0) {
-                    m_data[--count].~T();
-                }
-                return;
-            }
-        }
-#endif
-        delete[] m_data;
-    }
+    /** @param count The number of elements that the memory was made for. */
+    void DeleteData(int count) { DeleteArray(m_data, count); }
 
     T* m_data;
     uint16_t m_count;

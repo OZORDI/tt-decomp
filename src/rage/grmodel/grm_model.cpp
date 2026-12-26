@@ -13,6 +13,7 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "graphics/grc_texture.hpp"
+#include "rage/array_delete.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/memory/alternate_allocator.hpp"
@@ -153,7 +154,7 @@ grmModelGeom::grmModelGeom(const grcResourceMap& map) : grmModel(map) {
 
 /** grmModelGeom::~grmModelGeom @ 0x820F0F38 | size: 0xEC */
 grmModelGeom::~grmModelGeom() {
-    delete[] m_pGeometries;
+    DeleteArray(m_pGeometries, m_geometryCount);
     if (m_pSpheres != nullptr) {
         rage_free(m_pSpheres);
     }

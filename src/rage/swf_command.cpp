@@ -5,6 +5,8 @@
 
 #include "rage/swf_internal.hpp"
 
+#include "rage/array_delete.hpp"
+
 namespace rage {
 
 // ─── DoAction, DoInitAction ──────────────────────────────────────────────────
@@ -113,7 +115,7 @@ swfCMD_PlaceObject2ClipEvent::swfCMD_PlaceObject2ClipEvent(const datResourceMap&
 
 /** swfCMD_PlaceObject2ClipEvent::~swfCMD_PlaceObject2ClipEvent @ 0x82408068 | size: 0xF8 */
 swfCMD_PlaceObject2ClipEvent::~swfCMD_PlaceObject2ClipEvent() {
-    delete[] m_pHandlers;
+    DeleteArray(m_pHandlers, m_handlerCount);
     ::operator delete(m_name);
 }
 

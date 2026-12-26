@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "graphics/grc_texture.hpp"
+#include "rage/array_delete.hpp"
 #include "rage/at_array.hpp"
 #include "rage/fiBinTokenizer.hpp"
 #include "rage/fiStreamBuf.h"
@@ -226,7 +227,7 @@ void grmEdgeModel::PlacePackets(const grcResourceMap& map, Packet*& pPackets, in
 
 /** grmEdgeModel::~grmEdgeModel @ 0x82375DB8 | size: 0x74 */
 grmEdgeModel::~grmEdgeModel() {
-    delete[] m_pPackets;
+    DeleteArray(m_pPackets, m_packetCount);
 }
 
 /** grmEdgeModel::Load @ 0x823764A0 | size: 0x176C (growing the arrays: 0x82377C10, 0x82377D88, 0x82377EE8, 0x82378040) */

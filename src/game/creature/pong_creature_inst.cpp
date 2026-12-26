@@ -9,6 +9,7 @@
 #include "physics/frag_manager.hpp"
 #include "physics/ph_archetype.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/array_delete.hpp"
 #include "rage/data/resource_map.hpp"
 
 extern void* g_pFragTuning;       // @ 0x8271A36C
@@ -29,7 +30,7 @@ pongCreatureInst::pongCreatureInst(const rage::ResourceMap& map) : rage::fragIns
 /** pongCreatureInst::~pongCreatureInst @ 0x820C8EE0 | size: 0x9C [vtable slot 0] */
 pongCreatureInst::~pongCreatureInst() {
     if (m_boundCapacity) {
-        delete[] m_bounds;
+        DeleteArray(m_bounds, m_boundCount);
     }
 }
 
