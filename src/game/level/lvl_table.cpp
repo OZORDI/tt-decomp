@@ -15,6 +15,7 @@
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/pong_shell.hpp"
 #include "game/screen_capture.hpp"
 #include "game/table_dims.hpp"
 #include "graphics/grc_state.hpp"
@@ -23,7 +24,6 @@
 #include "physics/ph_update_object.hpp"
 #include "physics/ph_world.hpp"
 #include "rage/data/resource_map.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/rage_allocator.h"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/rounded_product.hpp"
@@ -50,8 +50,8 @@ gdReplayMgr& Replay() {
     return *g_pReplayMgr;
 }
 
-const gameLoop& Shell() {
-    return *static_cast<const gameLoop*>(g_pShell);
+const pongShell& Shell() {
+    return *static_cast<const pongShell*>(g_pShell);
 }
 
 bool IsReplayPlaying() {
@@ -285,7 +285,7 @@ void lvlTable::Update() {
     const float timeStep =
         IsReplayPlaying() ? gdReplayMgr_GetPlaybackSpeed(&Replay()) / Shell().m_fRefreshRate : g_cm_frameTime;
     m_timeSinceHit += timeStep;
-    if (!Shell().m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
+    if (!Shell().m_bPaused && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         UpdateStrength(timeStep);
     }
     if (m_netPenetrationVar == -1) {

@@ -7,11 +7,11 @@
 #include "game/pong_drawable.hpp"
 #include "graphics/grc_texture.hpp"
 #include "pong_creature.hpp"
-#include "rage/array_delete.hpp"
+#include "platform/resource_arrays.hpp"
 
 /** pongCreatureType::~pongCreatureType @ 0x820C2E80, deleting destructor @ 0x820C2DA0 | size: 0x100 */
 pongCreatureType::~pongCreatureType() {
-    DeleteArray(m_clips, m_clipCount);
+    hostResource_DeleteArray(m_clips, m_clipCount);
     m_clips = nullptr;
 
     if (m_fragType) {

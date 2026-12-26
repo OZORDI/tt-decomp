@@ -5,9 +5,9 @@
 
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
-#include "rage/array_delete.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/misc/rage_cm_types.hpp"
+#include "platform/resource_arrays.hpp"
 
 #include <cstring>
 #include <new>
@@ -560,12 +560,7 @@ void AnimSkeleton_GetSkinMatrices(const AnimSkeleton* skeleton, float (*matrices
 static void FreeSkeletonData(crSkeletonData* data) {
     if (data->m_bones) {
         uint32_t* allocation = (uint32_t*)data->m_bones - 4;
-#if TT_PLATFORM_XBOX360
-        const int count = (int)allocation[0];
-#else
-        const int count = data->m_boneCount;    // the converted files do not have the number in front of the bones
-#endif
-        for (int i = count - 1; i >= 0; --i) {
+        for (int i = hostResource_GetArrayLength(data->m_bones, (int)allocation[0], data->m_boneCount) - 1; i >= 0; --i) {
             rage_free((void*)data->m_bones[i].m_name);
         }
         rage_free(allocation);
@@ -691,7 +686,7 @@ void AnimSkeleton_Release(AnimSkeleton* skeleton) {
         pose.m_count = 0;
         pose.m_capacity = 0;
     }
-    DeleteArray(skeleton->m_poseSlots, skeleton->m_poseCount);
+    hostResource_DeleteArray(skeleton->m_poseSlots, skeleton->m_poseCount);
     *skeleton = {};
 }
 
@@ -699,7 +694,7 @@ void AnimSkeleton_Release(AnimSkeleton* skeleton) {
 void AnimSkeleton_Destroy(AnimSkeleton* skeleton) {
     AnimSkeleton_Release(skeleton);
     if (skeleton->m_poseCapacity) {
-        DeleteArray(skeleton->m_poseSlots, skeleton->m_poseCount);
+        hostResource_DeleteArray(skeleton->m_poseSlots, skeleton->m_poseCount);
     }
 }
 

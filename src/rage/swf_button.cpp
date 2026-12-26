@@ -4,10 +4,9 @@
  */
 
 #include "rage/swf_internal.hpp"
+#include "platform/resource_arrays.hpp"
 
 #include <algorithm>
-
-#include "rage/array_delete.hpp"
 
 /** Set by the game when it starts. */
 void (*g_pSwfFixTexture)(const rage::datResourceMap& map, grcTexture** texture) = nullptr;  // @ 0x82602830
@@ -42,7 +41,7 @@ swfBUTTON::swfBUTTON(const datResourceMap& map) {
 /** swfBUTTON::~swfBUTTON @ 0x824074D0 | size: 0xD8 */
 swfBUTTON::~swfBUTTON() {
     ::operator delete(m_pRecords);
-    DeleteArray(m_pActions, m_actionCount);
+    hostResource_DeleteArray(m_pActions, m_actionCount);
 }
 
 /**

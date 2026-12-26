@@ -28,7 +28,7 @@ bool CanDialogCover(int state) {
     return (state >= GAME_STATE_ATTRACT && state <= GAME_STATE_CREDITS) || state == GAME_STATE_TRAINING_UI;
 }
 
-// gameLoop +0x1ED, set while a dialog is open.
+// shShell::m_bDialogOpen, set while a dialog is open.
 bool& IsDialogOpen() {
     return g_pShell->m_bDialogOpen;
 }
