@@ -218,15 +218,16 @@ bool phBoundTaperedCapsule::TestSegment(const phSegment* segment, phSegmentHit* 
 }
 
 /**
- * One crossing of a segment, for slot 20. `travelled` leads there from `from`, an end in the capsule's frame.
+ * One crossing of a segment, for slot 20. `travelled` leads there from `from`, an end in the capsule's frame,
+ * and `fromEnd` from the end of the segment.
  * Returns how far the end of the segment is behind the crossing, along the normal and negative.
  */
-static float WriteCrossing(const phBoundTaperedCapsule* capsule, const phSegment* segment, const phVec4& from,
-                          const phVec4& position, const phVec4& travelled, float t, int part, uint8_t startsOutside,
+static float WriteCrossing(const phBoundTaperedCapsule* capsule, const phVec4& from, const phVec4& position,
+                          const phVec4& travelled, const phVec4& fromEnd, float t, int part, uint8_t startsOutside,
                           float sideW, phSegmentHit* hit) {
     const phVec4 local = from + travelled;
     const phVec4 normal = phCapsule_NormalAt(capsule, &local, part, sideW);
-    const float depth = phDot3(position - segment->end, normal);
+    const float depth = phDot3(fromEnd, normal);
     phSegmentHit_SetCommon(hit, t, fabsf(depth), static_cast<uint16_t>(part), 0, startsOutside);
     hit->m_position = position;
     hit->m_normal = normal;
@@ -260,14 +261,15 @@ int phBoundTaperedCapsule::TestSegmentBothWays(const phSegment* segment, phSegme
         return 1;
     }
     const phVec4 travelled = (segment->end - segment->start) * tNear;
+    const phVec4 position = segment->start + travelled;
     // The normal of the second crossing gets what this returns as its w, before it is scaled.
-    const float sideW =
-        WriteCrossing(this, segment, start, segment->start + travelled, travelled, tNear, partNear, 1, 0.0f, first);
+    const float sideW = WriteCrossing(this, start, position, travelled, position - segment->end, tNear, partNear, 1,
+                                      0.0f, first);
     if (crossings == 1 || last == nullptr) {
         return 1;
     }
     const phVec4 back = (segment->start - segment->end) * (1.0f - tFar);
-    WriteCrossing(this, segment, end, back + segment->end, back, tFar, partFar, 0, sideW, last);
+    WriteCrossing(this, end, back + segment->end, back, back, tFar, partFar, 0, sideW, last);
     return 2;
 }
 
@@ -358,10 +360,14 @@ bool phBoundTaperedCapsule::TestWorldSphereVec(const phVec4* center, phVec4* out
     const float lean = part.beforeSide ? 0.0f : m_taperSine.x;
     const float depth = part.reach - phProduct(distance, part.beforeSide ? 1.0f : m_taperCosine.x);
     phVec4 normal = phAddScaled(*center - onAxis, m_worldAxis, phProduct(lean, distance));
-    normal = normal * phEstimateReciprocalRoot(phDot3(normal, normal));
-    *outPosition = phSubtractScaled(*center, normal, radius->x - depth);
-    *outNormal = normal;
+    const float recip = phEstimateReciprocalRoot(phDot3(normal, normal));
+    normal = normal * recip;
+    // The fourth lane always takes the way of end A, without lean and distance.
+    normal.w = (center->w - m_worldEndA.w) * recip;
     *outDepth = {depth, depth, depth, m_radiusA.w};
+    *outPosition = phSubtractScaled(*center, normal, radius->x - depth);
+    outPosition->w = phSubtractScaled(*center, normal, radius->w - m_radiusA.w).w;
+    *outNormal = normal;
     return true;
 }
 

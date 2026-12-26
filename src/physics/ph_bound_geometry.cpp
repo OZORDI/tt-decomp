@@ -131,9 +131,7 @@ float phBoundPolyhedron::GetVolume() const {
     float sum = 0.0f;
     for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
         const phPolygon& polygon = polygons[i];
-        const phVec4& v = vertices[polygon.m_vertex[0]];
-        const float height = polygon.m_normal[0] * v.x + polygon.m_normal[1] * v.y + polygon.m_normal[2] * v.z;
-        sum += polygon.m_area * height;
+        sum += polygon.m_area * phDot3(polygon.GetNormal(), vertices[polygon.m_vertex[0]]);
     }
     return sum * (1.0f / 3.0f);  // @ 0x825C806C
 }
