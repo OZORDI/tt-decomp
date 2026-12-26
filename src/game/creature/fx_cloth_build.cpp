@@ -107,7 +107,7 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
         AlternateAllocatorScope usesTemporaryMemory;
         bound = CreateBound();
     }
-    const phPolygonLayout* const polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+    const phPolygon* const polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
     rage::phVerletCloth* const simulation = new rage::phVerletCloth;
     phVerletCloth_Construct(simulation);
     m_simulation = simulation;
@@ -207,14 +207,14 @@ phBoundGeometry* fxCloth::CreateBound() const {
     {
         UsualAllocatorScope usesUsualMemory;
         // The original leaves the neighbors undefined if g_physicsDisabled (0x826064E0) is set.
-        phPolygonLayout polygon = {{0.0f, 0.0f, 0.0f}, 0.0f, {0, 0, 0, 0}, {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF}};
+        phPolygon polygon = {{0.0f, 0.0f, 0.0f}, 0.0f, {0, 0, 0, 0}, {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF}};
         for (int i = 0; i < triangleCount; ++i) {
             for (int corner = 0; corner < 3; ++corner) {
                 polygon.m_vertex[corner] = static_cast<uint16_t>(GetIndex(indices, i * 3 + corner));
             }
             polygon.m_vertex[3] = 0;
-            phPolygon_ComputeNormalAndArea(&polygon, corners);
-            phGuestPtr<phPolygonLayout>(bound->m_pPolygons)[i] = polygon;
+            polygon.ComputeNormalAndArea(corners);
+            phGuestPtr<phPolygon>(bound->m_pPolygons)[i] = polygon;
         }
         indices.Unlock();
     }

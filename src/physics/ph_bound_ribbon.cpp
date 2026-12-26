@@ -23,7 +23,6 @@ uint32_t g_pCurveManager = 0;  // object that owns all curves, may be null @ 0x8
 
 namespace {
 
-const uint32_t kReportSizes = 0x200;  // in g_phCollisionFlags
 const int kMaxSegments = 64;
 const int kMaxLevels = 6;
 const int kBalancePasses = 20;
@@ -368,7 +367,7 @@ void phBoundRibbon::CalculateExtents() {
         m_levelCount++;
     }
     if (m_levelCount > kMaxLevels) {
-        if ((g_phCollisionFlags & kReportSizes) != 0) {
+        if ((g_phCollisionFlags & kReportProblems) != 0) {
             rage_DebugLog("Road has %d vertices, resulting in a tree of depth %d.  This is too many (clamping to 6).",
                           m_pointsPerCurve, m_levelCount);
         }
@@ -483,7 +482,7 @@ void phBoundRibbon::MeasureSegments(const float* sectionT, int segmentCount, flo
 void phBoundRibbon::BuildSegments() {
     m_segmentCount = m_pointsPerCurve * 8 - 8;
     if (m_segmentCount > kMaxSegments) {
-        if ((g_phCollisionFlags & kReportSizes) != 0) {
+        if ((g_phCollisionFlags & kReportProblems) != 0) {
             rage_DebugLog("Road has %d vertices, resulting in %d segments.  This is too many (clamping to 64).",
                           m_pointsPerCurve, m_segmentCount);
         }

@@ -700,7 +700,6 @@ set(SOURCES
     src/physics/ph_cloth_topology.cpp
     src/physics/ph_collider.cpp
     src/physics/ph_constrained_collider.cpp
-    src/physics/ph_collision.cpp
     src/physics/ph_constraint_solver.cpp
     src/physics/ph_impact_response.cpp
     src/physics/ph_simulator_impacts.cpp

@@ -5,15 +5,16 @@
 #pragma once
 
 #include "ph_bound.hpp"
+#include "ph_bound_tree.hpp"
 #include "ph_tokenizer.hpp"
 
 uint32_t phBound_LoadMaterial(void* tokenizer);  // @ 0x8228D308
 
-/** Bits of g_phCollisionFlags. */
-const uint32_t kReportEmptyBounds = 1;
-const uint32_t kAlwaysCheckPolygons = 2;
-const uint32_t kRemoveBadPolygons = 8;
-const uint32_t kTrustPolygons = 0x10;
+namespace rage {
+bool ph_TestCollisionFlag(uint32_t mask);              // @ 0x8228C1A0
+bool ph_WarnsAboutBounds();                            // @ 0x8228C1C8
+void ph_SetCollisionBits(uint32_t bits, bool enable);  // @ 0x82290F30
+}
 
 /** Skips a field name of up to 63 characters and reads the number after it. */
 inline float phBoundLoad_NamedFloat(void* tokenizer) {

@@ -11,18 +11,7 @@
 #include "rage/fiAssetManager.hpp"
 
 uint32_t phAlignUp4(uint32_t value);                                  // @ 0x820F9598
-int  phPolygon_VertexCount(const void* polygon);                      // @ 0x8221FD58
-void phPolygon_StoreMaterialIndex(void* polygon, uint8_t materialIndex);  // @ 0x8221FD70
 
-namespace rage {
-void ph_SetBoundIndices4(void* polygon, uint16_t v0, uint16_t v1, uint16_t v2, uint16_t v3,
-                         const void* vertices);                                                    // @ 0x8221FDF0
-void ph_SetBoundIndices3(void* polygon, uint16_t v0, uint16_t v1, uint16_t v2, const void* vertices);  // @ 0x8221FDD0
-void ph_CopyBoundData(void* dest, const void* source);  // copies a polygon                           @ 0x8221FE10
-bool ph_TestCollisionFlag(uint32_t mask);                                                          // @ 0x8228C1A0
-bool ph_WarnsAboutBounds();                                                                        // @ 0x8228C1C8
-void ph_SetCollisionBits(uint32_t bits, bool enable);                                              // @ 0x82290F30
-}
 using namespace rage;
 
 /** The first part of a version 1.10 mesh file, kept between the two loading steps. */
@@ -36,8 +25,8 @@ phVec4  g_loadCenterOfGravity;   // @ 0x82606770
 
 // ── Parts of the file ───────────────────────────────────────────────────────
 
-static inline phPolygonLayout* PolygonAt(const phBoundGeometry* bound, int index) {
-    return phGuestPtr<phPolygonLayout>(bound->m_pPolygons) + index;
+static inline phPolygon* PolygonAt(const phBoundGeometry* bound, int index) {
+    return phGuestPtr<phPolygon>(bound->m_pPolygons) + index;
 }
 
 static inline int ReadCount(void* tokenizer, const char* name) {
@@ -84,12 +73,12 @@ static inline void SkipEdges(void* tokenizer, int count, bool withNormals) {
 
 /** Vertex 0 may not come last, because a last index of 0 marks a triangle. */
 static inline void SetQuad(phBoundGeometry* bound, int index, int v0, int v1, int v2, int v3) {
-    void* vertices = phGuestPtr<void>(bound->m_pVertices);
+    const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
     if (v3 != 0) {
-        ph_SetBoundIndices4(PolygonAt(bound, index), static_cast<uint16_t>(v0), static_cast<uint16_t>(v1),
+        PolygonAt(bound, index)->SetQuad(static_cast<uint16_t>(v0), static_cast<uint16_t>(v1),
                             static_cast<uint16_t>(v2), static_cast<uint16_t>(v3), vertices);
     } else {
-        ph_SetBoundIndices4(PolygonAt(bound, index), static_cast<uint16_t>(v1), static_cast<uint16_t>(v2),
+        PolygonAt(bound, index)->SetQuad(static_cast<uint16_t>(v1), static_cast<uint16_t>(v2),
                             static_cast<uint16_t>(v3), static_cast<uint16_t>(v0), vertices);
     }
 }
@@ -119,11 +108,11 @@ static inline bool ReadPolygon(phBoundGeometry* bound, void* tokenizer, int inde
         phTokenizer_GetInt(tokenizer);
         SetQuad(bound, index, v0, v1, v2, v3);
     } else {
-        ph_SetBoundIndices3(PolygonAt(bound, index), static_cast<uint16_t>(v0), static_cast<uint16_t>(v1),
-                            static_cast<uint16_t>(v2), phGuestPtr<void>(bound->m_pVertices));
+        PolygonAt(bound, index)->SetTriangle(static_cast<uint16_t>(v0), static_cast<uint16_t>(v1),
+                            static_cast<uint16_t>(v2), phGuestPtr<const phVec4>(bound->m_pVertices));
     }
     if (bound->m_materialCount != 0) {
-        phPolygon_StoreMaterialIndex(PolygonAt(bound, index), static_cast<uint8_t>(material));
+        PolygonAt(bound, index)->SetMaterialIndex(static_cast<uint8_t>(material));
     }
     return true;
 }
@@ -134,7 +123,7 @@ static inline void LogCorners(const phBoundGeometry* bound, int index, const int
     const phVec4& p0 = vertices[corners[0]];
     const phVec4& p1 = vertices[corners[1]];
     const phVec4& p2 = vertices[corners[2]];
-    if (phPolygon_VertexCount(PolygonAt(bound, index)) == 4) {
+    if (PolygonAt(bound, index)->GetVertexCount() == 4) {
         const phVec4& p3 = vertices[corners[3]];
         rage_DebugLog(" verts (%d,%d,%d,%d)", corners[0], corners[1], corners[2], corners[3]);
         rage_DebugLog(" 0(%.1f,%.1f,%.1f) 1(%.1f,%.1f,%.1f) 2(%.1f,%.1f,%.1f) 3(%.1f,%.1f,%.1f)", p0.x, p0.y, p0.z,
@@ -172,16 +161,16 @@ static void RemoveBadPolygons(phBoundGeometry* bound, float minNormalSq) {
         !ph_TestCollisionFlag(kAlwaysCheckPolygons)) {
         return;
     }
-    phPolygonLayout* polygons = phGuestPtr<phPolygonLayout>(bound->m_pPolygons);
+    phPolygon* polygons = phGuestPtr<phPolygon>(bound->m_pPolygons);
     int kept = 0;
     for (int i = 0; i < static_cast<int>(bound->m_NumPolygons); i++) {
-        phPolygonLayout* polygon = &polygons[i];
+        phPolygon* polygon = &polygons[i];
         const bool isBad = phVec3MagSquared(polygon->m_normal) < minNormalSq;
         if (isBad && ph_TestCollisionFlag(kRemoveBadPolygons)) {
             continue;
         }
         if (kept != i) {
-            ph_CopyBoundData(&polygons[kept], polygon);
+            polygons[kept].CopyFrom(polygon);
         }
         kept++;
     }
@@ -449,10 +438,10 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         if (isQuad) {
             SetQuad(this, i, v0, v1, v2, v3);
         } else {
-            ph_SetBoundIndices3(PolygonAt(this, i), static_cast<uint16_t>(v0), static_cast<uint16_t>(v1),
-                                static_cast<uint16_t>(v2), phGuestPtr<void>(m_pVertices));
+            PolygonAt(this, i)->SetTriangle(static_cast<uint16_t>(v0), static_cast<uint16_t>(v1),
+                                static_cast<uint16_t>(v2), phGuestPtr<const phVec4>(m_pVertices));
         }
-        phPolygon_StoreMaterialIndex(PolygonAt(this, i), static_cast<uint8_t>(material));
+        PolygonAt(this, i)->SetMaterialIndex(static_cast<uint8_t>(material));
         const int corners[] = {v0, v1, v2, v3};
         if (!HasUnitNormal(this, i, corners, "phBoundGeom:LoadAscii - Polygon %i has a non-unit normal")) {
             m_NumPolygons--;

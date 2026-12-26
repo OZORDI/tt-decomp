@@ -13,7 +13,14 @@
 #include "ph_polytree.hpp"
 #include "physics/ph_math.hpp"
 
-extern uint32_t g_phCollisionFlags;  // @ 0x825C48E8  bit 0x200 enables the message in slot 16
+extern uint32_t g_phCollisionFlags;  // @ 0x825C48E8
+
+/** Bits of g_phCollisionFlags. */
+const uint32_t kReportEmptyBounds = 1;
+const uint32_t kAlwaysCheckPolygons = 2;
+const uint32_t kRemoveBadPolygons = 8;
+const uint32_t kTrustPolygons = 0x10;
+const uint32_t kReportProblems = 0x200;  // debug texts about bounds and impacts
 
 /** `Bound` is phBoundOctree or phBoundQuadtree. */
 template <class Bound> struct phBoundTreeCode {
@@ -144,10 +151,10 @@ template <class Bound> struct phBoundTreeCode {
      */
     static int CutOwnEdges(Bound* bound, phBoundPolyhedron* other, const phMat44* otherMatrix, const phMat44* matrix,
                            phMeshCut* cuts, int maxCount, int32_t* outCount) {
-        const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+        const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
         const phVec4* vertices = phMesh_Corners(bound);
-        const phPolygonLayout* otherPolygons =
-            phGuestPtr<const phPolygonLayout>(other->m_pPolygons);
+        const phPolygon* otherPolygons =
+            phGuestPtr<const phPolygon>(other->m_pPolygons);
         phMat44 toOther;
         phMatrix34_MultiplyTranspose(&toOther.row[0].x, &matrix->row[0].x, &otherMatrix->row[0].x);
         int left = maxCount;
@@ -156,8 +163,8 @@ template <class Bound> struct phBoundTreeCode {
                 break;
             }
             const int index = phGuestPtr<const uint16_t>(bound->m_pListedPolygons)[i];
-            const phPolygonLayout& polygon = polygons[index];
-            for (int side = phPolygonLayout_VertexCount(polygon) - 1; side >= 0; side--) {
+            const phPolygon& polygon = polygons[index];
+            for (int side = polygon.GetVertexCount() - 1; side >= 0; side--) {
                 if (Bound::kStopsWhenFull && left <= 0) {
                     break;
                 }
@@ -176,9 +183,9 @@ template <class Bound> struct phBoundTreeCode {
                 if (hitCount <= 0) {
                     continue;
                 }
-                phVec4 edgeNormal = phPolygonLayout_Normal(polygon);
+                phVec4 edgeNormal = polygon.GetNormal();
                 if (neighbor != 0xFFFF) {
-                    edgeNormal = edgeNormal + phPolygonLayout_Normal(polygons[neighbor]);
+                    edgeNormal = edgeNormal + polygons[neighbor].GetNormal();
                 }
                 const phVec4 along = edge.end - edge.start;
                 for (int k = 0; k < hitCount && left != 0; k++, cut++, left--) {
@@ -210,7 +217,7 @@ template <class Bound> struct phBoundTreeCode {
     static int CutOtherEdges(Bound* bound, phBoundPolyhedron* other, const phMat44* toLocal, const phMat44* lastToLocal,
                              bool withPaths, phMeshCut* cuts, int maxCount, int32_t* outCount) {
         const phVec4* otherVertices = phMesh_Corners(other);
-        const phPolygonLayout* otherPolygons = phGuestPtr<const phPolygonLayout>(other->m_pPolygons);
+        const phPolygon* otherPolygons = phGuestPtr<const phPolygon>(other->m_pPolygons);
         const int vertexCount = static_cast<int>(other->m_vertexCount);
         const uint32_t roundedCount = (other->m_vertexCount + 3) & ~3u;
         phVec4* points = static_cast<phVec4*>(__builtin_alloca(roundedCount * sizeof(phVec4)));
@@ -237,8 +244,8 @@ template <class Bound> struct phBoundTreeCode {
         const phVec4* vertices = phMesh_Corners(bound);
         for (int n = static_cast<int>(bound->m_listedPolygonCount) - 1; n >= 0; n--) {
             const int face = phGuestPtr<const uint16_t>(bound->m_pListedPolygons)[n];
-            const phPolygonLayout& polygon = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons)[face];
-            const phVec4 normal = phPolygonLayout_Normal(polygon);
+            const phPolygon& polygon = phGuestPtr<const phPolygon>(bound->m_pPolygons)[face];
+            const phVec4 normal = polygon.GetNormal();
             const phVec4 corner = vertices[polygon.m_vertex[0]];
             for (int i = vertexCount - 1; i >= 0; i--) {
                 heights[i] = phDot3(points[i] - corner, normal);
@@ -247,9 +254,9 @@ template <class Bound> struct phBoundTreeCode {
                 phMeshPath_TestPolygon(&paths[i], points[i], heights[i], face, polygon, normal, corner, vertices);
             }
             for (int i = edgeCount - 1; i >= 0; i--) {
-                const phPolygonLayout& edgePolygon = otherPolygons[i >> 2];
+                const phPolygon& edgePolygon = otherPolygons[i >> 2];
                 const int side = i & 3;
-                if (side >= phPolygonLayout_VertexCount(edgePolygon) || (i >> 2) > edgePolygon.m_neighbor[side]) {
+                if (side >= edgePolygon.GetVertexCount() || (i >> 2) > edgePolygon.m_neighbor[side]) {
                     continue;
                 }
                 const int startVertex = edgePolygon.m_vertex[side];
@@ -306,7 +313,7 @@ template <class Bound> struct phBoundTreeCode {
             phMatrix34TransposeMultiply(&lastToLocal.row[0].x, &matrix->row[0].x);
             bound->CutOtherEdges(other, &toLocal, &lastToLocal, withPaths, otherCuts, maxOtherCuts,
                                  outOtherCount);
-        } else if ((g_phCollisionFlags & 0x200) != 0) {
+        } else if ((g_phCollisionFlags & kReportProblems) != 0) {
             rage_DebugLog("Colliding bound has too many vertices (v %d, p %d)", other->m_vertexCount,
                           other->m_NumPolygons);
         }

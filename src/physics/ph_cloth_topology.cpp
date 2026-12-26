@@ -58,7 +58,7 @@ template <class T> inline void Swap(T* elements, int a, int b) {
 }
 
 /** The height of a point over a polygon, given from one of its corners. */
-inline float HeightOver(const phPolygonLayout& polygon, const phVec4& offset) {
+inline float HeightOver(const phPolygon& polygon, const phVec4& offset) {
     const phVec4 normal = {polygon.m_normal[0], polygon.m_normal[1], polygon.m_normal[2], 0.0f};
     return phDot3(offset, normal);
 }
@@ -169,7 +169,7 @@ uint32_t phVec4Array_Append(phClothArray* array, int /*growBy*/) {
 }
 
 /** phClothMesh_CountEdges @ 0x823402B8 | size: 0x90 — each edge once; the polygons are triangles */
-int phClothMesh_CountEdges(const phPolygonLayout* polygons, int polygonCount) {
+int phClothMesh_CountEdges(const phPolygon* polygons, int polygonCount) {
     int edgeCount = 0;
     for (int polygon = 0; polygon < polygonCount; polygon++) {
         for (int side = 0; side < 3; side++) {
@@ -183,13 +183,13 @@ int phClothMesh_CountEdges(const phPolygonLayout* polygons, int polygonCount) {
 
 /** The polygon whose edge is nearest to a point, in the space of the bound. Of the two at that edge, the one facing it. */
 static int FindNearestPolygon(const phBoundGeometry* bound, const phVec4& point) {
-    const phPolygonLayout* const polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+    const phPolygon* const polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
     const phVec4* const corners = phGuestPtr<const phVec4>(bound->m_pVertices);
     float leastDistance = FLT_MAX;
     int nearest = -1;
     int nearestSide = -1;
     for (int i = 0; i < static_cast<int>(bound->m_NumPolygons); i++) {
-        const phPolygonLayout& polygon = polygons[i];
+        const phPolygon& polygon = polygons[i];
         const int sideCount = polygon.m_vertex[3] != 0 ? 4 : 3;
         for (int side = 0; side < sideCount; side++) {
             if (!OwnsEdge(i, polygon.m_neighbor[side])) {
@@ -210,7 +210,7 @@ static int FindNearestPolygon(const phBoundGeometry* bound, const phVec4& point)
             }
         }
     }
-    const phPolygonLayout& polygon = polygons[nearest];  // the original does not check for a bound without polygons
+    const phPolygon& polygon = polygons[nearest];  // the original does not check for a bound without polygons
     const int neighbor = polygon.m_neighbor[nearestSide];
     if (neighbor != kNoClothIndex) {
         const phVec4 offset = point - corners[polygon.m_vertex[nearestSide]];
@@ -362,7 +362,7 @@ int phClothTopology_FindEdge(const phClothTopology* topology, int vertexA, int v
 }
 
 /** phClothTopology_Build @ 0x8233EA70 | size: 0x218 — edges get the numbers phVerletCloth_Init gives them */
-void phClothTopology_Build(phClothTopology* topology, const phPolygonLayout* polygons, int polygonCount) {
+void phClothTopology_Build(phClothTopology* topology, const phPolygon* polygons, int polygonCount) {
     const auto addEdge = [topology](int vertex, int edge) {
         phClothVertexEdges* edges = &Elements<phClothVertexEdges>(topology->m_vertexEdges)[vertex];
         edges->m_edges[edges->m_count] = edge;  // the length is not checked
@@ -478,7 +478,7 @@ void phVerletCloth_Place(phVerletCloth* cloth, const grcResourceMap* map) {
 
 /** phVerletCloth_Init @ 0x82340348 | size: 0x168 — takes over the vertices and the triangles of a mesh */
 void phVerletCloth_Init(phVerletCloth* cloth, const phVec4* positions, int vertexCount,
-                        const phPolygonLayout* polygons, int polygonCount) {
+                        const phPolygon* polygons, int polygonCount) {
     cloth->m_simulatedCount = vertexCount;
     cloth->m_edgeCount = phClothMesh_CountEdges(polygons, polygonCount);
     phClothMesh_Allocate(phVerletCloth_GetMesh(cloth), vertexCount, cloth->m_edgeCount);

@@ -710,7 +710,7 @@ static bool SameSign(float a, float b) {
  */
 bool phBoundBox::FindImpactsToBox(phImpactListLayout* impacts) {
     if (kMaxImpacts - impacts->m_count < 8) {
-        if (g_phCollisionFlags & 0x200) {
+        if (g_phCollisionFlags & kReportProblems) {
             rage_DebugLog("phBoundBox::FindImpactsToBox() exceeded MAX_NUM_IMPACTS\n");
         }
         return false;

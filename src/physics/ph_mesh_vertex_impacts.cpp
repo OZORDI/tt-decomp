@@ -70,18 +70,18 @@ static bool IsFaceNormalInFold(const phMeshCut& cut, const phMat44& otherMatrix)
     }
     const int side = cut.m_edge & 3;
     const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(cut.m_pBound);
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
-    const phPolygonLayout& polygon = polygons[polygonIndex];
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
+    const phPolygon& polygon = polygons[polygonIndex];
     const int neighbor = polygon.m_neighbor[side];
     if (neighbor == 0xFFFF) {
         return true;
     }
     const phVec4* corners = phMesh_Corners(bound);
-    const phVec4 normal = phPolygonLayout_Normal(polygon);
+    const phVec4 normal = polygon.GetNormal();
     const phVec4 neighborNormal = phMesh_NormalAt(polygons, neighbor);
     const phVec4 fold = phCross3(normal, neighborNormal);
     const phVec4 edge =
-        corners[polygon.m_vertex[(side + 1) % phPolygonLayout_VertexCount(polygon)]] - corners[polygon.m_vertex[side]];
+        corners[polygon.m_vertex[(side + 1) % polygon.GetVertexCount()]] - corners[polygon.m_vertex[side]];
     if (!(phDot3(fold, edge) > 0.0f)) {
         return false;
     }
@@ -127,8 +127,8 @@ static bool IsVertexUnderFace(const phMeshCut& cut, const phMat44& otherMatrix, 
     segment.end = phUnrotate(otherMatrix, start - otherMatrix.row[3]);
     phSegmentHit hit;
     phSegmentHit_Reset(&hit);
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(other->m_pPolygons);
-    return phPolygonLayout_TestSegment(&polygons[cut.m_part], phMesh_Corners(other), &segment, &hit, 2.0f);
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(other->m_pPolygons);
+    return polygons[cut.m_part].TestSegment(phMesh_Corners(other), &segment, &hit, 2.0f);
 }
 
 /** The best cut of a vertex so far. */

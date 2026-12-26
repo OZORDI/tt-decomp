@@ -23,7 +23,6 @@ namespace rage {
 namespace {
 
 const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
-const uint32_t kReportManyImpacts = 0x200;  // of g_phCollisionFlags
 const int kManyImpacts = 0x48;
 
 uint32_t LevelIndex(uint32_t instance) {
@@ -113,7 +112,7 @@ bool phImpactList::TestPair(void* /*unused*/, bool /*unusedFlag*/) {
         list.m_impacts[i].m_pInst[0] = list.m_pInst[0];
         list.m_impacts[i].m_pInst[1] = list.m_pInst[1];
     }
-    if ((g_phCollisionFlags & kReportManyImpacts) && list.m_count > kManyImpacts) {
+    if ((g_phCollisionFlags & kReportProblems) && list.m_count > kManyImpacts) {
         const void* nameA = phGuestPtr(phInst_GetArchetype(phGuestPtr(list.m_pInst[0]))->m_pName);
         const void* nameB = phGuestPtr(phInst_GetArchetype(phGuestPtr(list.m_pInst[1]))->m_pName);
         rage_DebugLog("There are %i impacts in a collision between %s and %s", list.m_count, nameA, nameB);

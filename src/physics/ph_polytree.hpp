@@ -187,7 +187,7 @@ template <class Tree> struct phPolytreeCode {
 
     static bool TouchesBox(int polygonIndex) {
         const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(Work::bound);
-        const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons) + polygonIndex;
+        const phPolygon* polygon = phGuestPtr<const phPolygon>(bound->m_pPolygons) + polygonIndex;
         const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
         const phVec4* fourth = polygon->m_vertex[3] != 0 ? &vertices[polygon->m_vertex[3]] : nullptr;
         return phPolygon_TouchesBox(&vertices[polygon->m_vertex[0]], &vertices[polygon->m_vertex[1]],
@@ -326,11 +326,11 @@ template <class Tree> struct phPolytreeCode {
             return;
         }
         const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(Work::bound);
-        const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+        const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
         int count = 0;
         for (int i = 0; i < Work::polygonCount; i++) {
-            const phPolygonLayout& polygon = polygons[Work::polygons[i]];
-            for (int side = phPolygonLayout_VertexCount(polygon) - 1; side >= 0; side--) {
+            const phPolygon& polygon = polygons[Work::polygons[i]];
+            for (int side = polygon.GetVertexCount() - 1; side >= 0; side--) {
                 const uint16_t vertex = polygon.m_vertex[side];
                 if (!phBitSet_TestAndSet(Work::vertexIsListed, vertex)) {
                     Work::vertices[count++] = vertex;
@@ -455,7 +455,7 @@ template <class Tree> struct phPolytreeCode {
      */
     static bool TestProbe(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT) {
         phBoundPolyhedron* bound = phGuestPtr<phBoundPolyhedron>(tree->m_pBound);
-        const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+        const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
         const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
         Work::walkStart = segment->start;
         Work::walkEnd = segment->end;
@@ -495,7 +495,7 @@ template <class Tree> struct phPolytreeCode {
                     continue;
                 }
                 Work::testCount++;
-                if (!phPolygonLayout_TestSegment(&polygons[index], vertices, segment,
+                if (!polygons[index].TestSegment(vertices, segment,
                                                  hit != nullptr ? &polygonHit : nullptr, maxT)) {
                     continue;
                 }
@@ -554,7 +554,7 @@ template <class Tree> struct phPolytreeCode {
         Tree::FindInBox(tree, &center, query->m_boxRadius, &box, &center, &polygonCount, &listed);
 
         phBoundPolyhedron* bound = phGuestPtr<phBoundPolyhedron>(tree->m_pBound);
-        const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+        const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
         const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
         query->m_hitCount = 0;
         for (int i = 0; i < query->m_segmentCount; i++) {
@@ -567,7 +567,7 @@ template <class Tree> struct phPolytreeCode {
                 const uint32_t record = query->m_pHits != 0 ? phGuestPtr<uint32_t>(query->m_pHits)[i] : 0;
                 phSegmentHit* hit = phGuestPtr<phSegmentHit>(record);
                 const float maxT = hit != nullptr ? hit->m_t : 2.0f;
-                if (!phPolygonLayout_TestSegment(&polygons[index], vertices, &local, hit, maxT)) {
+                if (!polygons[index].TestSegment(vertices, &local, hit, maxT)) {
                     continue;
                 }
                 if (hit == nullptr) {

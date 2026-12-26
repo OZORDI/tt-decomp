@@ -4,7 +4,7 @@
  * helpers, and the placing of the level's pieces.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The physics code itself is in ph_math, ph_collision, ph_simulator,
+ * The physics code itself is in ph_math, ph_simulator,
  * ph_archetype, ph_articulated_collider and the ph_bound and
  * ph_joint files.
  */

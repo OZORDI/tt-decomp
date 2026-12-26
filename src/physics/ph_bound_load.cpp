@@ -34,6 +34,33 @@ static bool HasDebugOutput(uint32_t flag) {
     return (g_phCollisionFlags & flag) != 0;
 }
 
+// ── g_phCollisionFlags ──────────────────────────────────────────────────────
+
+namespace rage {
+
+/** ph_TestCollisionFlag @ 0x8228C1A0 | size: 0x24 */
+bool ph_TestCollisionFlag(uint32_t mask) {
+    return (g_phCollisionFlags & mask) != 0;
+}
+
+/** ph_WarnsAboutBounds @ 0x8228C1C8 | size: 0x24. Whether loading reports faults of a bound; named by its use. */
+bool ph_WarnsAboutBounds() {
+    return (g_phCollisionFlags & kReportProblems) != 0;
+}
+
+/** ph_SetCollisionBits @ 0x82290F30 | size: 0x2C */
+void ph_SetCollisionBits(uint32_t bits, bool enable) {
+    if (enable) {
+        g_phCollisionFlags |= bits;
+    } else {
+        g_phCollisionFlags &= ~bits;
+    }
+}
+
+}  // namespace rage
+
+// ── Loading ─────────────────────────────────────────────────────────────────
+
 /** Leaves the folder entered by fiAssetManager_PushFolder. */
 static void PopFolder() {
     --g_assetManager.m_folderDepth;

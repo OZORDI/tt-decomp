@@ -73,7 +73,7 @@ bool IsPadding(const int32_t* indices, int position, int32_t index) {
 }
 
 /** Edge of the triangle that the point (relative to its first vertex) is farthest outside of, or -1. */
-int FindCrossedEdge(const phPolygonLayout& polygon, const phVec4* vertices, const phVec4& point) {
+int FindCrossedEdge(const phPolygon& polygon, const phVec4* vertices, const phVec4& point) {
     const phVec4 normal = {polygon.m_normal[0], polygon.m_normal[1], polygon.m_normal[2], 0.0f};
     const phVec4& v0 = vertices[polygon.m_vertex[0]];
     const phVec4& v1 = vertices[polygon.m_vertex[1]];
@@ -461,7 +461,7 @@ void phVerletCloth::PushEdgesOutOfParts() {
  */
 void phVerletCloth::CollideWithGeometry(phBoundGeometry* bound, const phVec4* slack, const phVec4* margin,
                                         int hasFriction) {
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pWorldPolygons);
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pWorldPolygons);
     const phVec4* corners = phGuestPtr<const phVec4>(bound->m_pWorldVertices);
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     const phVec4* lastPositions = phGuestPtr<const phVec4>(m_pLastPositions);
@@ -474,7 +474,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometry* bound, const phVec4* sl
             if (current == kNoPolygon) {
                 break;
             }
-            const phPolygonLayout& polygon = polygons[current];
+            const phPolygon& polygon = polygons[current];
             const phVec4 normal = {polygon.m_normal[0], polygon.m_normal[1], polygon.m_normal[2], polygon.m_area};
             const phVec4 offset = positions[i] - corners[polygon.m_vertex[0]];
             const float  height = phDot3(normal, offset);
@@ -498,7 +498,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometry* bound, const phVec4* sl
             if (next == kNoPolygon) {
                 break;
             }
-            const phPolygonLayout& nextPolygon = polygons[next];
+            const phPolygon& nextPolygon = polygons[next];
             const phVec4 nextNormal = {nextPolygon.m_normal[0], nextPolygon.m_normal[1], nextPolygon.m_normal[2],
                                        nextPolygon.m_area};
             const phVec4 nextOffset = positions[i] - corners[nextPolygon.m_vertex[0]];
