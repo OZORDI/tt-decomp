@@ -553,7 +553,7 @@ float GetLimitCorrection(float speed, float past, float pastSoft, float timeStep
             *active &= ~flag;
         }
     }
-    return -(stopped * speed) - phSelect(past, past, 0.0f) * g_phRangeFactor - pastSoft * kSoftLimitFactor;
+    return -rage::RoundedProduct(stopped, speed) - phSelect(past, past, 0.0f) * g_phRangeFactor - pastSoft * kSoftLimitFactor;
 }
 
 } // namespace
@@ -625,9 +625,9 @@ bool phJoint3Dof::ApplyLimits(float timeStep) {
         GetAxisResponseVector(&sideAxis, &response);
         const float swingPerSide = phDot3(swingAxis, response);
         const float sidePerSide = phDot3(sideAxis, response);
-        const float inverse = 1.0f / (sidePerSide * swingPerSwing - swingPerSide * sidePerSwing);
-        const float aboutSide = (swingPerSwing * -sideSpeed - sidePerSwing * swingChange) * inverse;
-        const float aboutSwing = (sidePerSide * swingChange - swingPerSide * -sideSpeed) * inverse;
+        const float inverse = 1.0f / (sidePerSide * swingPerSwing - rage::RoundedProduct(swingPerSide, sidePerSwing));
+        const float aboutSide = (swingPerSwing * -sideSpeed - rage::RoundedProduct(sidePerSwing, swingChange)) * inverse;
+        const float aboutSwing = (sidePerSide * swingChange - rage::RoundedProduct(swingPerSide, -sideSpeed)) * inverse;
         impulse = phAddScaled(swingAxis * aboutSwing, sideAxis, aboutSide);
     } else if (active == (kSwing | kTwist)) {
         const phVec4* axes[3] = {&swingAxis, &sideAxis, &twistAxis};
@@ -682,8 +682,8 @@ void phJoint3Dof::ApplyDrive() {
     phVec4 fromSpeeds = phSplat(0.0f);
     if (DrivesSpeed()) {
         alignas(16) phVec4 error = m_targetSpeeds;
-        error.x -= swingX * sideSpeed + m_swingSpeed * swingY;
-        error.y -= m_swingSpeed * swingX - swingY * sideSpeed;
+        error.x -= swingX * sideSpeed + rage::RoundedProduct(m_swingSpeed, swingY);
+        error.y -= m_swingSpeed * swingX - rage::RoundedProduct(swingY, sideSpeed);
         error.z -= m_twistSpeed;
         fromSpeeds = phScale(error, m_speedGain);
     }

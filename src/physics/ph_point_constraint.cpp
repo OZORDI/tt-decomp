@@ -8,6 +8,7 @@
 
 #include "../game/ball/pong_ball_internal.hpp"
 #include "../rage/animation/anim_math.hpp"
+#include "../rage/math/dot_product.hpp"
 #include "physics/ph_impact_list.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_contact_solver.hpp"
@@ -109,9 +110,11 @@ float Square(float value) {
 
 /** Point in the frame that the matrix is relative to; the w lane is a copy of the point's x. */
 phVec4 PointToWorld(const phMat44& matrix, const phVec4& point) {
-    phVec4 world = phToWorld(matrix, point) + matrix.row[3];
-    world.w = point.x;
-    return world;
+    const phVec4* const row = matrix.row;
+    const phVec4 position = {point.x, point.y, point.z, 1.0f};
+    return {rage::DotProduct4(position, phVec4{row[0].x, row[1].x, row[2].x, row[3].x}),
+            rage::DotProduct4(position, phVec4{row[0].y, row[1].y, row[2].y, row[3].y}),
+            rage::DotProduct4(position, phVec4{row[0].z, row[1].z, row[2].z, row[3].z}), point.x};
 }
 
 const phMat44* PartMatrix(const void* instance, int32_t part) {
