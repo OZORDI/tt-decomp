@@ -111,9 +111,10 @@ private:
         float Process(float input);
 
     private:
-        uint32_t          m_delay = 1;
-        uint32_t          m_oldDelay = 1;
-        uint32_t          m_nextDelay = 1;
+        static constexpr uint32_t kFirstDelay = 40;
+        uint32_t          m_delay = kFirstDelay;
+        uint32_t          m_oldDelay = kFirstDelay;
+        uint32_t          m_nextDelay = kFirstDelay;
         uint32_t          m_fadeLeft = 0;    // samples
         float             m_output = 0.0f;
         DelayLine<0x4000> m_line;
