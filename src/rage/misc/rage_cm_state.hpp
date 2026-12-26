@@ -17,56 +17,56 @@ namespace rage {
 //
 // Each class exists for N = 2..6 choices. The original instantiations of a class differ only in N.
 
-// Passes on the port that Select picks. The output type is that of the first choice's value port.
-template <int NumPorts>
+// Passes on the port that Operator::Select picks. The output type is that of the first choice's value port. The original's
+// tables have no entry for Select, and every operator has getters of its own.
+template <class Operator, int NumPorts>
 class cmSelector : public cmNaryOperator<NumPorts> {
 public:
-    void EvaluatePointer(void** ppOut) override { *ppOut = Select().GetPointer(); }
-    void EvaluateVector(cmVec4* pOut) override { *pOut = Select().GetVector(); }
-    void EvaluateBool(bool* pOut) override { *pOut = Select().GetBool(); }
-    void EvaluateFloat(float* pOut) override { *pOut = Select().GetFloat(); }
-    void EvaluateInteger(int32_t* pOut) override { *pOut = Select().GetInt(); }
+    void EvaluatePointer(void** ppOut) override { *ppOut = GetSelected().GetPointer(); }
+    void EvaluateVector(cmVec4* pOut) override { *pOut = GetSelected().GetVector(); }
+    void EvaluateBool(bool* pOut) override { *pOut = GetSelected().GetBool(); }
+    void EvaluateFloat(float* pOut) override { *pOut = GetSelected().GetFloat(); }
+    void EvaluateInteger(int32_t* pOut) override { *pOut = GetSelected().GetInt(); }
 
-protected:
-    virtual const cmNodePort& Select() const = 0;
+private:
+    const cmNodePort& GetSelected() const { return static_cast<const Operator*>(this)->Select(); }
 };
 
 // Ports: N pairs of (bool condition, value), then a default. Value of the first true condition.
 // vtables @ 0x820557FC, 0x82055854, 0x820558AC, 0x82055904, 0x8205595C
 template <int N>
-class cmCond : public cmSelector<2 * N + 1> {
+class cmCond : public cmSelector<cmCond<N>, 2 * N + 1> {
 public:
     void RegisterPorts() override;  // @ 0x8226CC98
+    const cmNodePort& Select() const;
+};
 
-protected:
-    const cmNodePort& Select() const override;
+/** The comparison of cmLookup. */
+struct cmCmp_less_equal {
+    bool operator()(float a, float b) const { return a <= b; }
 };
 
 // Ports: float input, N pairs of (float key, value), then a default. Value of the first key that is not below the input.
 // vtables @ 0x820559B4, 0x82055A0C, 0x82055A64, 0x82055ABC, 0x82055B14
-template <int N>
-class cmLookup : public cmSelector<2 * N + 2> {
+template <int N, class Compare>
+class cmLookup : public cmSelector<cmLookup<N, Compare>, 2 * N + 2> {
 public:
     void RegisterPorts() override;  // @ 0x8226D840
-
-protected:
-    const cmNodePort& Select() const override;
+    const cmNodePort& Select() const;
 };
 
 // Ports: int input, N pairs of (int key, value), then a default. Value of the first key that equals the input.
 // vtables @ 0x82055B6C, 0x82055BC4, 0x82055C1C, 0x82055C74, 0x82055CCC
 template <int N>
-class cmSwitch : public cmSelector<2 * N + 2> {
+class cmSwitch : public cmSelector<cmSwitch<N>, 2 * N + 2> {
 public:
     void RegisterPorts() override;  // @ 0x8226D840
-
-protected:
-    const cmNodePort& Select() const override;
+    const cmNodePort& Select() const;
 };
 
 // Ports: float input, then N points (float x, float or vector y) in ascending x. Piecewise curve through the points,
-// constant outside them.
-template <int N>
+// constant outside them. Operator::Ease shapes the way from one point to the next.
+template <class Operator, int N>
 class cmRemap : public cmNaryOperator<2 * N + 1> {
 public:
     // The three getters without a result are empty here: they do not report an error as those of cmEvaluatedOperator do.
@@ -76,25 +76,22 @@ public:
     void EvaluateVector(cmVec4* pOut) override;
     void EvaluateFloat(float* pOut) override;
     void RegisterPorts() override;  // @ 0x8226D840
-
-protected:
-    virtual float Ease(float t) const = 0;
 };
 
 // Straight lines between the points.
 // vtables @ 0x82055D24, 0x82055D7C, 0x82055DD4, 0x82055E2C, 0x82055E84
 template <int N>
-class cmLinearRemap : public cmRemap<N> {
-protected:
-    float Ease(float t) const override { return t; }
+class cmLinearRemap : public cmRemap<cmLinearRemap<N>, N> {
+public:
+    static float Ease(float t) { return t; }
 };
 
 // Eased with cmEaseInOut between the points.
 // vtables @ 0x82055EDC, 0x82055F34, 0x82055F8C, 0x82055FE4, 0x8205603C
 template <int N>
-class cmSmoothRemap : public cmRemap<N> {
-protected:
-    float Ease(float t) const override { return cmEaseInOut(t); }
+class cmSmoothRemap : public cmRemap<cmSmoothRemap<N>, N> {
+public:
+    static float Ease(float t) { return cmEaseInOut(t); }
 };
 
 // ── State (rage_cm_state.cpp) ────────────────────────────────────────────────────────────────────────────────────────
@@ -214,7 +211,7 @@ public:
 class cmPreviousValueOperator : public cmRefreshableOperator {
 public:
     cmValue* m_pPrevious = nullptr;   // +0x20  has the input's type; not freed either
-    bool     m_isFirstUpdate = true;  // +0x24
+    bool     m_isFirstUpdate;         // +0x24  set by Start
 
     void Start() override;          // @ 0x82278018
     void AllocateState() override;  // @ 0x82278168
@@ -223,6 +220,7 @@ public:
 /** cmChanged — true on an update where a (int, bool or pointer) differs from the last one. vtable @ 0x820567F4 */
 class cmChanged : public cmPreviousValueOperator {
 public:
+    cmChanged() { m_isFirstUpdate = true; }
     void Update() override;         // @ 0x82277EF0
     void RegisterPorts() override;  // @ 0x822778B8
 };
@@ -230,6 +228,7 @@ public:
 /** cmTurnsOn — true on an update where the bool a became true. vtable @ 0x8205684C */
 class cmTurnsOn : public cmPreviousValueOperator {
 public:
+    cmTurnsOn() { m_isFirstUpdate = true; }
     void Update() override;         // @ 0x82278068
     void RegisterPorts() override;  // @ 0x82277948
 };
@@ -237,6 +236,7 @@ public:
 /** cmTurnsOff — true on an update where the bool a became false. vtable @ 0x820568A4 */
 class cmTurnsOff : public cmPreviousValueOperator {
 public:
+    cmTurnsOff() { m_isFirstUpdate = true; }
     void Update() override;         // @ 0x822780E0
     void RegisterPorts() override;  // @ 0x82277948
 };
@@ -319,7 +319,7 @@ public:
  */
 class cmPauseApproach : public cmApproachOperator {
 public:
-    float m_pauseLeft = 0.0f;  // +0x30
+    float m_pauseLeft;  // +0x30  set by Start
 
     void Start() override;          // @ 0x822791B8
     void RegisterPorts() override;  // @ 0x82262B98
@@ -395,13 +395,13 @@ struct cmProbe {
     uint16_t    m_feature = 0;             // +0x42
     uint8_t     m_startsOutside = 0;       // +0x44
     uint16_t    m_compositePart = 0;       // +0x46
-    uint8_t     m_paddingAfterCompositePart[8] = {};  // +0x48
+    uint8_t     m_paddingAfterCompositePart[8];  // +0x48
     cmNodePort  m_start;                   // +0x50
     cmNodePort  m_end;                     // +0x58
     cmNodePort  m_radius;                  // +0x60
     Shape       m_shape = kNoShape;        // +0x68
     uint32_t    m_typeFlags = 0;           // +0x6C  types of instances that count, see rage::phLevel
-    bool        m_hit = false;             // +0x70
+    bool        m_hit;                     // +0x70  set by Query
     bool        m_evaluated = false;       // +0x71
 
     // Runs the query unless its result is already known.
@@ -417,7 +417,7 @@ private:
 };
 
 /** cmProbeOperator — base of the operators that report on a probe. vtable @ 0x82052B94 */
-class cmProbeOperator : public cmSourceOperator {
+class cmProbeOperator : public cmNaryOperator<0> {
 public:
     cmProbe* m_pProbe = nullptr;  // +0x0C
 };

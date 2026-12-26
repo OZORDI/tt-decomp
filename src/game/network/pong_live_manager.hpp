@@ -314,7 +314,7 @@ public:
     void OnFinderEvent(rage::snSessionFinder* finder, rage::snFinderNotifyCode code,
                        rage::snNotifyBase* notification);                                         // @ 0x823B2D18
     void OnPing(rage::rlQos* query, rage::rlQos::NotifyCode code,
-                const rage::rlQos::QosResult* report);                                          // @ 0x823B2EE8
+                rage::rlQos::QosResult* report);                                          // @ 0x823B2EE8
     void OnProfileRead(rage::rlGamerProfileReader* reader, rage::rlGamerProfileReader::NotifyCode code, void*);
     void OnAchievementsRead(rage::rlAchievementReader* reader, rage::rlAchievementReader::NotifyCode code, void*);
     void OnAchievementWritten(rage::rlAchievementWriter*, rage::rlAchievementWriter::NotifyCode, void*) {}
