@@ -32,6 +32,7 @@
 
 using rage::Matrix34;
 using rage::cmVec4;
+using rage::RoundedProduct;
 
 
 TT_ASSERT_OFFSET(fxLightShaft, m_pTune, 0x338);
@@ -335,10 +336,15 @@ void fxLightShaft::UpdateBounds() {
     float low[3] = {100000.0f, 100000.0f, 100000.0f};
     float high[3] = {-100000.0f, -100000.0f, -100000.0f};
     for (const cmVec4 (&corners)[kCornerCount] : m_corners) {
-        for (const cmVec4& corner : corners) {
+        for (int i = 0; i < kCornerCount; ++i) {
+            const cmVec4& corner = corners[i];
             for (int axis = 0; axis < 3; ++axis) {
-                const float value = corner.x * view.m[0][axis] + corner.y * view.m[1][axis] +
-                                    corner.z * view.m[2][axis] + view.m[3][axis];
+                // The original adds the products in another order for the first corner, which decides how they are rounded.
+                const float turned = i == 0 ? RoundedProduct(corner.z, view.m[2][axis]) + corner.x * view.m[0][axis] +
+                                                  corner.y * view.m[1][axis]
+                                            : RoundedProduct(corner.y, view.m[1][axis]) + corner.x * view.m[0][axis] +
+                                                  corner.z * view.m[2][axis];
+                const float value = turned + view.m[3][axis];
                 if (value < low[axis]) {
                     low[axis] = value;
                 }
