@@ -4,6 +4,8 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "anim/pcr_swing.hpp"
+#include "game/creature/pong_mover.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/player/player_char_data.hpp"
@@ -115,7 +117,7 @@ void pongMover_SetStick(void* physicsBound, float velocityX, float velocityZ) {
  * the change through its virtual function 11.
  */
 void pongMover_Move(void* physicsBound, const vec3* movement, bool clampToCourt) {
-    const int32_t playerIndex = FieldAt<int32_t>(physicsBound, 0x44);
+    const int32_t playerIndex = static_cast<const pongMover*>(physicsBound)->m_playerIndex;
     pongCreatureInst* const body = static_cast<pongMover*>(physicsBound)->m_creature->m_instance;
     vec3& position = reinterpret_cast<vec3&>(body->m_matrix.row[3]);
 
@@ -145,7 +147,7 @@ void pongMover_Move(void* physicsBound, const vec3* movement, bool clampToCourt)
  * court limits.
  */
 void pongPlayer_TransformAndApplyVector(void* physicsBound, const vec3* movement) {
-    const int32_t playerIndex = FieldAt<int32_t>(physicsBound, 0x44);
+    const int32_t playerIndex = static_cast<const pongMover*>(physicsBound)->m_playerIndex;
     const vec3* rows = reinterpret_cast<const vec3*>(MatchSlots()->GetPlayerMatrix(playerIndex));
 
     const auto rotate = [movement](float x, float y, float z) {
@@ -186,16 +188,17 @@ void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* out
 /**
  * SwingPlan_GetContactMatrix @ 0x820DC070 | size: 0x128
  *
- * Builds a 4x4 matrix from a position (+0x30) and a direction (+0x40) of the
- * source: the direction becomes row 2, the position row 3, and rows 0 and 1
+ * Builds a 4x4 matrix from the contact point and the contact normal of the
+ * plan's clips: the direction becomes row 2, the position row 3, and rows 0 and 1
  * are unit vectors perpendicular to it. Row 0 is perpendicular to the world Y
  * axis as well.
  */
-extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix) {
+extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* plan) {
     const vec3 worldUp = { 0.0f, 1.0f, 0.0f, 0.0f };  // @ 0x825CB810
 
-    dst[2] = FieldAt<vec3>(srcMatrix, 0x40);
-    dst[3] = FieldAt<vec3>(srcMatrix, 0x30);
+    const pcrSwingBlend& clips = static_cast<const SwingPlan*>(plan)->m_clips;
+    dst[2] = clips.m_contactNormal;
+    dst[3] = clips.m_contactPoint;
     const vec3 right = Cross(worldUp, dst[2]);
     dst[0] = NormalizeOrZero(right);
     dst[1] = NormalizeOrZero(Cross(dst[2], right));

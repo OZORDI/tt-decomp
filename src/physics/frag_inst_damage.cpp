@@ -245,7 +245,7 @@ static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const frag
     healths[index] -= loss;
     if (healths[index] < least) {
         if ((child->m_flags & fragTypeChild::kDisappearsWhenDead) != 0) {
-            phGuestPtr<uint32_t>(phGuestPtr<BitSetLayout>(entry->m_state.m_pMissingChildren)->m_pWords)[index / 32] |=
+            phGuestPtr<BitSet>(entry->m_state.m_pMissingChildren)->m_pWords[index / 32] |=
                 1u << (index % 32);
             ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(entry->m_pBound)->m_pChildren)[index]);
             UpdateMass(entry, type);

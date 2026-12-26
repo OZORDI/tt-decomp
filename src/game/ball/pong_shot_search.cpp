@@ -338,8 +338,9 @@ bool pongBallHit::FindServe(const vec3* ball, const vec3* target, const vec3* sp
     int32_t goodCount = SweepServes(ball, &aim, spin, &serves, false, false);
     SweepServes(ball, &shortAim, spin, &shortServes, true, false);
     for (int32_t i = 0; i < 2 && !serves.m_sorted[0][0]->m_isGood; ++i) {
-        reached   = serves.m_sorted[0][0]->m_target;
-        goodCount = SweepServes(ball, &aim, spin, &serves, false, true);
+        const vec3* const best = &serves.m_sorted[0][0]->m_target;
+        reached   = *best;
+        goodCount = SweepServes(ball, best, spin, &serves, false, true);
     }
     const vec3  miss     = { reached.x - aim.x, reached.y - aim.y, reached.z - aim.z, 0.0f };
     const float distance = Length(miss);

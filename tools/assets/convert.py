@@ -75,7 +75,9 @@ class Converter:
                 and all(self.digests.get(n) == h[0] and self.console.digest(n) == h[1] for n, h in old["classes"].items()))
 
     def resource(self, path, data):
-        image = Image(Resource(data, self.console, root_of(path)), self.host)
+        source = Resource(data, self.console, root_of(path))
+        source.problems.update(source.missed())
+        image = Image(source, self.host)
         if image.problems:
             raise ValueError("; ".join(f"{text} ({n})" for text, n in image.problems.most_common(3)))
         if not rules.may_have_size(root_of(path), image.size, len(data)):
