@@ -33,7 +33,7 @@ namespace metal {
 
 namespace {
 
-constexpr int kLibraryVersion = 2;    // VERSION in tools/assets/shader_library.py
+constexpr int kLibraryVersion = 3;    // VERSION in tools/assets/shader_library.py
 
 // Function constant 0 of the game's shaders
 constexpr uint32_t kAlphaTest = 1 << 1;
@@ -445,7 +445,7 @@ id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const Target
         return found->second;
     }
     MTLRenderPipelineDescriptor* const descriptor = [MTLRenderPipelineDescriptor new];
-    descriptor.label = pFragmentName;
+    descriptor.label = pFragmentName != nil ? pFragmentName : @"depth only";    // Metal ends the program for nil
     descriptor.vertexFunction = [s_state.m_hostLibrary newFunctionWithName:@"hostCover"];
     descriptor.fragmentFunction = pFragmentName != nil ? [s_state.m_hostLibrary newFunctionWithName:pFragmentName] : nil;
     SetFormats(descriptor, formats);

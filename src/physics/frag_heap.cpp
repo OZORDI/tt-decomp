@@ -15,7 +15,22 @@
 extern "C" void FillNewMemory(uint8_t* memory, uint32_t size);  // @ 0x821862A0
 
 extern "C" uint32_t g_fragHeapEntry = 0;                           // @ 0x825EB2E8
-extern "C" rage::fragHeapAllocator g_fragHeapAllocator = {0x82033324};  // @ 0x825CA2B4
+#if defined(__powerpc__)
+extern "C" rage::fragHeapAllocator g_fragHeapAllocator = {reinterpret_cast<const sysMemAllocatorVtable*>(0x82033324)};  // @ 0x825CA2B4
+#else
+// Callers use slot numbers of the original, which a class of the host compiler does not have.
+static void* Allocate(sysMemAllocator*, uint32_t size, uint32_t alignment) {
+    return phGuestPtr(g_fragHeapAllocator.Allocate(size, alignment));
+}
+static void Free(sysMemAllocator*, void* memory) { g_fragHeapAllocator.Free(phGuestAddress(memory)); }
+static bool IsBuildingResource(sysMemAllocator*) { return false; }
+static const sysMemAllocatorVtable s_functions = {
+    .Allocate = Allocate,
+    .Free = Free,
+    .IsBuildingResource = IsBuildingResource,
+};
+extern "C" rage::fragHeapAllocator g_fragHeapAllocator = {&s_functions};
+#endif
 
 namespace rage {
 
@@ -32,10 +47,10 @@ fragList<fragPage>* Pages() {
 void fragPageHeap::AddPool(uint32_t /*pageSize*/, uint32_t /*pageCount*/) {
     uint32_t* pools = phGuestPtr<uint32_t>(m_pPools);
     int index = 0;
-    while (index < m_count && phGuestPtr<const fragPagePool>(pools[index])->m_pageSize < kPageSize) {
+    while (index < m_count && phGuestPtr<const atPoolBase>(pools[index])->GetElementSize() < kPageSize) {
         index++;
     }
-    void* pool = phGuestPtr(phHeap_Allocate(sizeof(fragPagePool)));
+    void* pool = phGuestPtr(phHeap_Allocate(sizeof(atPoolBase)));
     if (pool != nullptr) {
         new (pool) atPoolBase(kPageSize, kPageCount);
     }
@@ -50,19 +65,17 @@ void fragPageHeap::AddPool(uint32_t /*pageSize*/, uint32_t /*pageCount*/) {
 /** fragPageHeap::AllocatePage @ 0x8212AE58 | size: 0xF0 */
 fragPage* fragPageHeap::AllocatePage(uint32_t minSize) {
     for (int i = 0; i < m_count; i++) {
-        fragPagePool* pool = phGuestPtr<fragPagePool>(phGuestPtr<const uint32_t>(m_pPools)[i]);
-        if (pool->m_pageSize < minSize || pool->m_pFirstFree == 0) {
+        atPoolBase* pool = phGuestPtr<atPoolBase>(phGuestPtr<const uint32_t>(m_pPools)[i]);
+        if (pool->GetElementSize() < minSize || pool->IsEmpty()) {
             continue;
         }
-        fragPage* page = phGuestPtr<fragPage>(pool->m_pFirstFree);
-        pool->m_freeCount--;
-        pool->m_pFirstFree = page->m_pFree;
+        fragPage* page = static_cast<fragPage*>(pool->Allocate());
 
-        FillNewMemory(reinterpret_cast<uint8_t*>(page), pool->m_pageSize);
+        FillNewMemory(reinterpret_cast<uint8_t*>(page), pool->GetElementSize());
         new (&page->m_links) fragListLinks;
         page->m_pFree = AddressOf(page + 1);
         page->m_pPool = AddressOf(pool);
-        page->m_pEnd = AddressOf(page) + pool->m_pageSize;
+        page->m_pEnd = AddressOf(page) + pool->GetElementSize();
         return page;
     }
     return nullptr;

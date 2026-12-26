@@ -195,7 +195,7 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
     camera->m_target = {0.0f, 2.333f, -6.0f, 0.0f};  // w is not set in the original
 
     rage::phContactGroups* contacts = Simulator()->Contacts();
-    void* pool = phGuestPtr(phHeap_Allocate(0x14));
+    void* pool = phGuestPtr(phHeap_Allocate(sizeof(rage::atPoolBase)));
     if (pool != nullptr) {
         new (pool) rage::atPoolBase(kPointConstraintSize, kMaxPointConstraints);
     }

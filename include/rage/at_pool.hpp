@@ -25,6 +25,7 @@ public:
 
     bool HasFree() const { return m_freeCount != 0; }
     bool IsEmpty() const { return m_pFirstFree == nullptr; }   // the same, tested in another way
+    uint32_t GetElementSize() const { return m_elementSize; }
 
     /** Takes an element, or null when none is left. The free count drops in both cases. */
     void* Allocate() {
