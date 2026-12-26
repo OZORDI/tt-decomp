@@ -32,7 +32,7 @@ void phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vert
     polygon->m_normal[2] = normal.z;
 
     const float normalSq = phDot3(normal, normal);
-    if (normalSq < 0.998001f || normalSq > 1.002001f) {  // @ 0x82079FA8, 0x82079FA4
+    if (normalSq < 0.999f * 0.999f || normalSq > 1.001f * 1.001f) {  // @ 0x82079FA8, 0x82079FA4
         rage_DebugLog("Normal calculation failed!  Polygon AreaSq: %f, Normal: <%f, %f, %f>",
                       static_cast<double>(crossSq), static_cast<double>(normal.x), static_cast<double>(normal.y),
                       static_cast<double>(normal.z));
