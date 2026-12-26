@@ -54,7 +54,7 @@ void pongPlayer_IsServeLocked(pongPlayer* player, uint32_t* result) {
         return;
     }
     const bool hasInput = g_pGameData->IsOnlineMatch();
-    *result = hasInput && Field<int32_t>(player, 0x17EC) != 0 ? 1 : 0;
+    *result = hasInput && player->m_serveLockReason != 0 ? 1 : 0;
 }
 
 /** pongPlayer_StartRemoteServe @ 0x82195728 | size: 0xD4 */
