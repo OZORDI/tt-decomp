@@ -161,9 +161,9 @@ bool gdLevelPieceData::IsType(uint32_t typeId) const {
 
 /** gdLevelPieceData::AddValues @ 0x821DA8B0 | size: 0xC4 */
 void gdLevelPieceData::AddValues() {
-    static const rage::xmlNodeStruct::xmlNodeStructArray<char> s_charArrayType;  // @ 0x8271ACC8
     RegisterSerializedField(this, "EntityName", &m_entityName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "EnableFog", &m_bEnableFog, &g_boolFieldType, 0);
+    static const rage::xmlNodeStruct::xmlNodeStructArray<char> s_charArrayType;  // @ 0x8271ACC8
     RegisterSerializedField(this, "VisibleFromViews", &m_visibleFromViews, &s_charArrayType, 0);
 }
 
