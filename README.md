@@ -95,69 +95,33 @@ Names come from the binary where possible (RTTI, strings, debug texts). Where it
 
 ## Contributing
 
-You need Node.js, an MCP client such as Claude Desktop or Claude Code, and **your own copy** of the game. The extracted image belongs in `orig/434C4803/basefile_extracted`; `orig/` is ignored by git.
-
-1. Install the server:
-
-```bash
-cd tools/mcp-decomp
-npm install
-```
-
-2. Add it to your client. For Claude Desktop on macOS the file is `~/Library/Application Support/Claude/claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "tt-decomp": {
-      "command": "node",
-      "args": ["/absolute/path/to/tt-decomp/tools/mcp-decomp/server.js"]
-    }
-  }
-}
-```
-
-3. Restart the client and ask, for example: "Decompile `pongPlayer_Update`".
-
-The most useful of its 15 tools:
-
-|Tool|Purpose|
-|-|-|
-|`get_function_info`|Address, size, class and source file of a function|
-|`get_class_context`|Virtual table, fields and methods of a class|
-|`get_function_recomp`|Recompiled code of a function|
-|`get_function_pseudocode`|Pseudocode of a function|
-|`find_callers`, `find_callees`|Who calls it, and what it calls|
-|`search_symbols`|Search the symbols by name|
-|`get_existing_source`|Code that is already decompiled|
-|`suggest_unimplemented_func`|A function that still needs code|
-|`write_source_file`|Write the finished C++|
-
-The prompts for [decompiling](tools/mcp-decomp/SYSTEM_PROMPT.md), [naming](tools/mcp-decomp/SYSTEM_PROMPT_NAMING.md) and [code quality](tools/mcp-decomp/SYSTEM_PROMPT_QUALITY.md) are in `tools/mcp-decomp/`.
+To compare code with the original you need **your own copy** of the game. Nothing that was taken out of it belongs in this repository: no disassembly, no recompiled code, no dumps, no shaders and no assets.
 
 **A good contribution** has clear names and real types, no raw offsets or register names, no virtual calls by slot number, the address of each function, and a test against the original. The rules are in [CODING_STYLE.md](CODING_STYLE.md).
 
-## Project Structure
+## What Is in This Repository
 
-```
-tt-decomp/
-├── src/
-│   ├── game/          # Table Tennis itself: players, ball, matches, cameras, drills, network
-│   ├── rage/          # The RAGE engine: memory, animation, audio, network, models
-│   ├── physics/       # Collision, rigid bodies, breakable objects, cloth
-│   ├── graphics/      # Rendering and effects
-│   ├── ui/            # Front end, HUD and movies
-│   ├── anim/          # Animation of the players
-│   ├── platform/      # Host versions of Direct3D, sound and movies
-│   └── xam/           # Host versions of Xbox system functions
-├── include/           # Shared headers
-├── config/434C4803/   # Symbols, virtual tables and class data of the original
-├── docs/              # Linking, library code and research notes
-├── tools/mcp-decomp/  # The MCP server and the prompts
-└── CMakeLists.txt
-```
+Source files, the tools that convert the shaders and assets of the game, and the build.
 
-Many files in `docs/` are notes from earlier stages and no longer match the code. The current ones are [LINKING.md](docs/LINKING.md) and [LIBRARY_CODE.md](docs/LIBRARY_CODE.md).
+|Folder or file|Purpose|
+|-|-|
+|`src/game/`|Table Tennis itself: players, ball, matches, cameras, drills, network|
+|`src/rage/`|The RAGE engine: memory, animation, audio, network, models|
+|`src/physics/`|Collision, rigid bodies, breakable objects, cloth|
+|`src/graphics/`, `src/scene/`|Rendering, effects and the scene graph|
+|`src/ui/`|Front end, HUD and movies|
+|`src/anim/`|Animation of the players|
+|`src/crt/`, `src/xdk/`|The few library functions that the game needs: C runtime, sound|
+|`src/platform/`|The host in place of the console: Direct3D, sound, movies, windows, input|
+|`src/xam/`|Host versions of Xbox system functions|
+|`include/`|Shared headers|
+|`tools/assets/`|Converts your own copy of the game's files, once, before the game runs ([how](tools/assets/README.md))|
+|`tools/XenosRecomp/`|Translates the shaders of the console to Metal ([how](docs/apple/SHADERS.md))|
+|`tools/host/`|Placeholder files for a start without the game's files, and a test of the rounding|
+|`gamefiles/`|Empty; your own copy of the game's files goes here|
+|`docs/`|[Platforms](docs/PLATFORMS.md), [linking](docs/LINKING.md), [library code](docs/LIBRARY_CODE.md), [graphics](docs/apple/GRAPHICS.md), [shaders](docs/apple/SHADERS.md)|
+|`CMakeLists.txt`|The build|
+|`LICENSES/`|The licence of the parts that are not CC0|
 
 ## Community
 
