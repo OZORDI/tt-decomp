@@ -160,8 +160,10 @@ bool SessionMessageRequester::onIsStateChangeOK(int state) {
     if (state >= 0 && state >= m_stateCount) {
         return false;
     }
-    const stateBase* current = GetState(m_currentState);
-    return current != nullptr ? current->CanTransitionTo(state) : state == kIdle;
+    if (GetState(m_currentState) != nullptr) {
+        return GetState(m_currentState)->CanTransitionTo(state);
+    }
+    return state == kIdle;
 }
 
 /**

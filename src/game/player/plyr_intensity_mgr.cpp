@@ -211,7 +211,7 @@ void plyrIntensityMgr::Reset() {
  * or a cut scene.
  */
 void plyrIntensityMgr::Update() {
-    if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bClearColor)
+    if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bInFrontEnd)
         return;
 
     if (g_pReplayMgr->m_state == gdReplayMgr::kRecording && !g_pCutScenePlayer->m_isPlaying &&
@@ -294,7 +294,7 @@ float plyrIntensityMgr::GetMatchProgress() const {
 
 /** plyrIntensityMgr::Process [1] @ 0x8219C528 | size: 0x88 */
 void plyrIntensityMgr::Process(const pongMessage* message) {
-    if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bClearColor)
+    if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bInFrontEnd)
         return;
     DetectEvents(message);
     ApplyEvent(message);
