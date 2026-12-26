@@ -48,7 +48,7 @@ static_assert(sizeof(void*) != 4 || sizeof(fxCrowdArchetype) == 0x24, "fxCrowdAr
 struct fxCrowdAnimSet {
     enum { kMaxAnims = 48 };
 
-    const fxCrowdAnim* GetRandom() const { return m_pAnims[NextRandom() % m_count]; }
+    const fxCrowdAnim* GetRandom() const { return m_pAnims[g_random.GetInt() % m_count]; }
 
     fxCrowdAnim* m_pAnims[kMaxAnims];    // +0x00
     int32_t      m_count;                // +0xC0

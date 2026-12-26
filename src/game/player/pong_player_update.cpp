@@ -445,7 +445,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
         const pongAudioTuning& tuning = *g_pAudioTuning;
         int sound = msgAudio::kFootSideStep;
         if (!isServing) {
-            const float random = NextRandomFraction();
+            const float random = g_random.GetFloat();
             const float chanceA = tuning.m_rallyFootworkProbabilities[0];
             if (random < chanceA)
                 sound = msgAudio::kFootContact;

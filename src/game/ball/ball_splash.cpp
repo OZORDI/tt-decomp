@@ -20,9 +20,11 @@
 #include "game/data/gd_char_data.hpp"
 #include "graphics/color.hpp"
 #include "rage/debug_log.h"
+#include "rage/math/random.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
+#include <new>
 
 using namespace pongGuest;
 
@@ -30,7 +32,6 @@ struct fiAssetManager;
 
 extern void*    g_pHudOverlay;              // @ 0x825EBAA0  the current cameraViewport
 extern uint32_t g_assetManager[];           // @ 0x825D0080  the depth of its folder stack is at +0x600
-extern uint32_t g_prngState[2];             // @ 0x825CA2C8
 
 extern void  fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);    // @ 0x822E2E60
 
@@ -78,10 +79,7 @@ float TurnForSpin(float speed, float maxAngle) {
 }
 
 float RandomAngle() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<float>(g_prngState[0] & 0x7FFFFF) * kRandomTurn;
+    return g_random.GetSteps() * kRandomTurn;
 }
 
 grcTexture* LoadTexture(const char* name) {
@@ -117,7 +115,7 @@ void fxBallSplashLook::RegisterFields(rage::datParser* parser) {
 void fxBallSplash2D::ResetLooks() {
     for (int i = 0; i < kMarkCount; ++i) {
         s_textures[i] = nullptr;
-        g_ballSplashLooks[i] = fxBallSplashLook();
+        new (&g_ballSplashLooks[i]) fxBallSplashLook;  // in place: the bytes between the members stay as they are
     }
 }
 

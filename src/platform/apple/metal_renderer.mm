@@ -451,10 +451,12 @@ id<MTLRenderCommandEncoder> GetEncoder(const Attachments& attachments) {
         pass.depthAttachment.loadAction = load;
         pass.depthAttachment.storeAction = MTLStoreActionStore;
         pass.depthAttachment.clearDepth = pTarget->m_clearDepth;
-        pass.stencilAttachment.texture = pTarget->m_texture;
-        pass.stencilAttachment.loadAction = load;
-        pass.stencilAttachment.storeAction = MTLStoreActionStore;
-        pass.stencilAttachment.clearStencil = pTarget->m_clearStencil;
+        if (HasStencil(pTarget->m_texture.pixelFormat)) {
+            pass.stencilAttachment.texture = pTarget->m_texture;
+            pass.stencilAttachment.loadAction = load;
+            pass.stencilAttachment.storeAction = MTLStoreActionStore;
+            pass.stencilAttachment.clearStencil = pTarget->m_clearStencil;
+        }
         pTarget->m_hasPendingClear = false;
     }
     if (!hasTarget) {
@@ -911,6 +913,17 @@ void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
     }
     const uint32_t width = static_cast<uint32_t>(picture.width);
     const uint32_t height = static_cast<uint32_t>(picture.height);
+    if (picture.pixelFormat == MTLPixelFormatRGBA16Float) {    // a generated one
+        MTLTextureDescriptor* const descriptor =
+            [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:width height:height
+                                                           mipmapped:NO];
+        descriptor.usage = MTLTextureUsageRenderTarget;
+        descriptor.storageMode = MTLStorageModePrivate;
+        id<MTLTexture> const converted = [GetDevice() newTextureWithDescriptor:descriptor];
+        const HostCopy copy = {{1.0f, 1.0f}, {0.0f, 0.0f}, {0, 1, 2, 3}};
+        Draw(@"hostCopyColor", converted, @[picture], &copy, sizeof(copy));
+        picture = converted;
+    }
     id<MTLBuffer> const buffer = [GetDevice() newBufferWithLength:static_cast<NSUInteger>(width) * height * 4
                                                           options:MTLResourceStorageModeShared];
     id<MTLBlitCommandEncoder> const encoder = [GetCommands() blitCommandEncoder];
