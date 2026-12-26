@@ -23,6 +23,7 @@ MAIN = r"""
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
+const char* appFiles_GetConvertedFolder() { return std::getenv("TT_CONVERTED_PATH"); }
 // NAME [OFFSET SIZE]...: writes what it reads; ends with 10 if the archive is refused, 11 if it is an ordinary file
 int main(int argc, char** argv) {
     hostAsset* asset;
@@ -50,9 +51,9 @@ def main():
         assert number == value, f"{name} is {number} in host_assets.cpp and {value} in the converter"
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
-        (folder / "resource_layouts.inc").write_text(f'{{"Ball", 0x{GOOD}ull}},\n{{"Table<int *>", 0x{GOOD}ull}},\n')
+        (folder / "resource_layouts.inc").write_text(f'{{"Ball", 0x{GOOD}ull}},\n{{"Table<int *>", 0x{GOOD}ull}},\n{{"phPolygon", 0x{GOOD}ull}},\n')
         (folder / "main.cpp").write_text(MAIN)
-        subprocess.run(["xcrun", "clang++", "-std=c++17", "-Wall", "-Werror", "-fsanitize=address,undefined", f"-I{ROOT}/include",
+        subprocess.run(["xcrun", "clang++", "-std=c++17", "-Wall", "-Werror", "-fsanitize=address,undefined", f"-I{ROOT}/include", f"-I{ROOT}/src",
                         f"-I{folder}", ROOT / "src/platform/apple/host_assets.cpp", folder / "main.cpp", "-o", folder / "read"],
                        check=True)
         output = folder / "converted"
@@ -103,6 +104,8 @@ def main():
         expect("the layout of a class has changed", read("assets/old.rpf"), 10, "layout of Table<int *> has changed")
         write("assets/gone.rpf", kinds={"Ball": GOOD, "Racket": GOOD})
         expect("a class that the program does not have", read("assets/gone.rpf"), 10, "layout of Racket")
+        write("assets/renamed.rpf", kinds={"Ball": GOOD, "phPolygonLayout": GOOD})
+        expect("a class that has another name now", read("assets/renamed.rpf"), 0)
         write("assets/version.rpf", converter=VERSION + 1)
         expect("another version of the converter", read("assets/version.rpf"), 10, "another version")
         path = output / "assets/good.rpf.map"
