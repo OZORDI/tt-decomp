@@ -18,24 +18,25 @@ How well that is proven, counted again under a stricter rule on 25 December 2026
 
 |Game and engine functions|Count|Share of the functions|Share of the code size|
 |-|-|-|-|
-|Proven to do what the original does|9,531|80.2%|65.7%|
-|Tested, but not thoroughly enough|1,204|10.1%|21.4%|
-|Differ from the original in at least one test case, with no newer test or explanation|523|4.4%|9.6%|
-|No valid proof yet|596|5.0%|3.2%|
+|Proven to do what the original does|9,766|82.2%|66.9%|
+|Tested, but not thoroughly enough|1,149|9.7%|21.3%|
+|Differ from the original in at least one test case, with no newer test or explanation|422|3.6%|8.7%|
+|No valid proof yet|517|4.4%|2.9%|
 |Standard library templates: only the original was checked, ours are those of the compiler|30|0.3%|0.2%|
 
-A function counts as proven only if the present tester compared it with at least 30 inputs, the function had an effect in at least 10 of them (not asked of functions that only return a constant) and at least 90% of its code ran, or if there is other evidence that it is the same, such as a constant read from the image. Inputs that the original can never get are left out; for up to 542 of the proven functions that leaves 10 to 29 inputs, and these are being tested again. 23 of the proven functions have a known, explained deviation: a value that differs for an understood reason is left out of the comparison, and everything else agrees. Earlier versions of this page gave higher numbers, because they also counted old tests that did not record how they were made.
+A function counts as proven only if the present tester compared it with at least 30 inputs, the function had an effect in at least 10 of them (not asked of functions that only return a constant) and at least 90% of its code ran, or if there is other evidence that it is the same, such as a constant read from the image. Inputs that the original can never get are left out; for 458 of the proven functions that leaves 10 to 29 inputs, and these are being tested again. 24 of the proven functions have a known, explained deviation: a value that differs for an understood reason is left out of the comparison, and everything else agrees. Two groups of the proven functions are being tested again as well: at least 1,513 whose code was changed after their test, mostly by new names or small corrections, and 233 whose older test could have missed a difference in the last digits of a number (127 are in both groups). Earlier versions of this page gave higher numbers, because they also counted old tests that did not record how they were made.
 
 **What works**
 
 - The whole program compiles and links on macOS (Apple Silicon) without undefined names.
 - It runs through its start-up: managers, physics, all 14 game states and the front end, and keeps running frame after frame.
+- With converted game files, the title, the main menu with its movie, the choice of the characters and a match are drawn, with music and sound effects. In a test, one game of a match ran for almost ten minutes without a crash.
 
 **What does not work yet**
 
-- **It is not playable.** On macOS the title, the main menu with its movie and some of the pages behind it are drawn, if the files of the game have been converted ([tools](tools/README.md)). The menus have music and sound effects, still without the reverb and filters of the original. A match cannot start because the characters are not loaded ([details](docs/LINKING.md)).
-- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 2,323 functions a valid proof is missing. Some still differ, for some the tester itself is at fault, and for others the test reaches too little of the code or has to be run again. The large functions are the ones most often missing.
-- The original game files are in Xbox 360 format. They are converted ahead of time by separate scripts, which do not cover everything yet. The files themselves are not part of this repository.
+- **It is not finished.** The ball is not drawn in a match yet, the end of a match has not been reached in a test, and not all characters and arenas have been tried. The reverb of the original is missing, and online matches do not work ([details](docs/LINKING.md)).
+- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 2,088 functions a valid proof is missing. Some still differ, for some the tester itself is at fault, and for others the test reaches too little of the code or has to be run again. The large functions are the ones most often missing.
+- The original game files are in Xbox 360 format. They are converted ahead of time by separate scripts ([tools](tools/README.md)). The files themselves are not part of this repository.
 - Some code still shows where it came from: raw offsets, `unk` names and calls by slot number. It is being cleaned up step by step.
 
 ## Building
@@ -77,7 +78,7 @@ The game is made for a controller. On macOS a controller that is connected works
 - **The mouse is not used.** The controller layouts of the original have nothing for it, and the Mac version does not add anything yet.
 - Shoulder buttons and triggers are those of the game's first controller layout. Its options offer five others, which exchange them; the keys follow.
 - Pressing the left stick, which the game also uses for the serve, has no key yet.
-- The keys work in the menus. A match cannot be started yet, so its column is read from the game's code and not tried out.
+- The keys work in the menus. Their column for a match is read from the game's code; matches have only been played by a test script so far, not with these keys.
 
 On iPhone and iPad a controller is drawn on the screen as long as no real one is connected.
 
