@@ -20,5 +20,5 @@ struct BootMovie {
 /** Ends the movie if that was asked for, moves it on and draws it. */
 void RunBootMovieFrame(hudFlashBase* screen, const BootMovie& movie);
 
-void StartBootScreen(gameLoop* loop);       // @ 0x822BE040
-void StartLegalsScreen(gameLoop* loop);     // @ 0x822BE180
+void StartBootScreen(pongShell* loop);       // @ 0x822BE040
+void StartLegalsScreen(pongShell* loop);     // @ 0x822BE180

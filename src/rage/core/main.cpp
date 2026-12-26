@@ -17,6 +17,7 @@
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/match/render_thread.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/grc_setup.hpp"
 #include "platform/host_heap.h"
 #include "rage/archives.hpp"
@@ -25,7 +26,6 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
 #include "rage/fiPackfile.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/pgStreamer.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/sys_param.hpp"
@@ -37,7 +37,7 @@ extern "C" {
 int rage_main_stub(void* argumentCount, void* arguments);   // @ 0x82186970
 }
 
-extern gameLoop* g_pShell;                                  // @ 0x825EAB30
+extern pongShell* g_pShell;                                  // @ 0x825EAB30
 
 extern uint32_t g_ringBufferPrimarySize;                    // @ 0x825C9060
 extern uint32_t g_ringBufferSecondarySize;                  // @ 0x825C9064
@@ -200,7 +200,7 @@ static int GameMain() {
     g_pShell = new atSingleton<pongShell>;
     g_pShell->Start(&params);
     g_isStarting = false;
-    g_pShell->m_bUpdateEnabled = true;
+    g_pShell->m_bQuitAllowed = true;
 
     if (IsStartedFromDisc()) {
         UnmountMainArchive();

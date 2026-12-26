@@ -7,6 +7,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 
 #include "game/network/pong_net_connections.hpp"
 
@@ -66,9 +67,10 @@ bool NetSpectators<MaxSpectators>::Remove(int connection) {
     if (index < 0) {
         return false;
     }
-    m_entries[index] = {};
+    m_entries[index].m_pGamer = nullptr;
+    m_entries[index].m_hasMatchData = false;
     --m_count;
-    m_entries[index] = m_entries[m_count];
+    std::memcpy(&m_entries[index], &m_entries[m_count], sizeof(Entry));   // whole, with the bytes behind the flag
     return true;
 }
 
