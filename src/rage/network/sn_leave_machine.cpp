@@ -35,6 +35,7 @@ void snLeaveMachine::OnEnter() {
 
 /** snLeaveMachine::OnInitialEntry [vtable slot 13] @ 0x823F1BA8 | size: 0x2F8 */
 void snLeaveMachine::OnInitialEntry() {
+    const hsmEvent* const event = GetCurrentEvent();
     if (IsEvent<EvtLeave>()) {
         if (m_pSession->IsHost()) {
             GoTo(m_localLeavePending);
@@ -42,10 +43,10 @@ void snLeaveMachine::OnInitialEntry() {
             GoTo(m_requestingLeave);
         }
     } else if (IsEvent<EvtRemoteLeave>() &&
-               m_pSession->HasMember(GetEvent<EvtRemoteLeave>().m_info.m_gamerId)) {
+               m_pSession->HasMember(dynamic_cast<const EvtRemoteLeave*>(event)->m_info.m_gamerId)) {
         GoTo(m_remoteLeavePending);
     } else if (IsEvent<EvtLeaveRequest>() &&
-               m_pSession->HasMember(GetEvent<EvtLeaveRequest>().m_info.m_gamerId)) {
+               m_pSession->HasMember(dynamic_cast<const EvtLeaveRequest*>(event)->m_info.m_gamerId)) {
         GoTo(m_acceptingLeaveRequest);
     } else {
         Post(EvtLeaveFailed());

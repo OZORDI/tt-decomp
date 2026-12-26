@@ -107,7 +107,11 @@ void snMigrateMachine::snAcquiringHost::OnEnter() {
  */
 void snMigrateMachine::snAcquiringHost::OnExit() {
     for (int i = 0; i < m_guestCount; ++i) {
-        m_pSession->KickAll(m_guests[i]);
+        snGamer* gamers[snPeer::kMaxGamers];
+        const int count = m_pSession->GetGamers(m_guests[i], gamers, snPeer::kMaxGamers);
+        for (int j = 0; j < count; ++j) {
+            m_pSession->Kick(gamers[j]);
+        }
     }
 }
 
