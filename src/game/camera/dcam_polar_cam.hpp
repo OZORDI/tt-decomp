@@ -32,6 +32,8 @@ public:
     virtual void DrawHelp(int x, int y, float opacity) = 0;                           // [8]
     virtual void DrawTitle(int x, int y, float opacity);                              // [9]  @ 0x8227DD98
     virtual const char* GetName() const = 0;                                          // [10]
+    virtual void OnReservedAfterDraw() {}                                             // [11] no caller found, purpose unknown
+    virtual void OnReservedLast() {}                                                  // [12] no caller found, purpose unknown
 
     uint8_t             m_paddingAtStart[0x0C];  // +0x04
     bool                m_zUp;             // +0x10  z is up instead of y
