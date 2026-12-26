@@ -174,6 +174,7 @@ struct State {
     Frame                        m_frames[kFrameCount];
     int                          m_frame = 0;
     uint32_t                     m_fence = 1;                  // of the commands that are being written
+    uint32_t                     m_pictureFences[2] = {};      // of the last two pictures, the older one first
     std::vector<Rectangles>      m_rectangles;
     uint64_t                     m_vertexConstants = 0;        // addresses of the last copies in this command buffer
     uint64_t                     m_pixelConstants = 0;
@@ -1522,7 +1523,14 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         }
         s_state.m_drawCount = 0;
         s_state.m_skippedCount = 0;
+        GetCommands();    // a picture without commands gets a fence too
+        const uint32_t fence = s_state.m_fence;
         Commit();
+        // While a picture is drawn, the game already computes the clothes of the next one, in the oldest of four buffers. The
+        // graphics chip reads them without a copy, so it has to be done with the last but two by now.
+        WaitUntilFinished(s_state.m_pictureFences[0]);
+        s_state.m_pictureFences[0] = s_state.m_pictureFences[1];
+        s_state.m_pictureFences[1] = fence;
         UpdatePictureSize();
         effects::BeginPicture();
     }
