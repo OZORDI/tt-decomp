@@ -11,6 +11,9 @@
 #include <cstdio>
 
 #include "data/gd_level_data.hpp"
+#include "game/data/gd_char_data.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "network/pong_net_connections.hpp"
 #include "network/pong_net_events.hpp"
 #include "network/pong_net_messages_match.hpp"
@@ -20,6 +23,7 @@
 #include "rage/network/rl_voice.hpp"
 #include "ui/localized_text.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_live_manager.hpp"
 
 using namespace frontendLive;
 

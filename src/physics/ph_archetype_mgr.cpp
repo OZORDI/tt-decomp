@@ -7,18 +7,18 @@
 #include "ph_mesh_inertia.hpp"
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
-#include "ph_field_access.hpp"
 #include "ph_demo_world.hpp"
 #include "ph_update_object.hpp"
 #include "game/pong_drawable.hpp"
+#include "physics/ph_archetype.hpp"
+#include "physics/ph_bound.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/rage_string.h"
 
 #include <string.h>
 
-extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
-extern float g_phDefaultDensity;                // @ 0x825C4890  0.3, relative to water
+rage::phArchetypeMgr* g_phArchetypeMgr = nullptr;  // @ 0x826065EC
 
 namespace rage {
 
@@ -53,7 +53,7 @@ void MakeUniqueName(const phArchetypeMgr* manager, const char* name, char (&out)
 
 } // namespace
 
-/** phArchetypeMgr::Create (game_D600) @ 0x822DD600 | size: 0xE4 — makes the global manager, with 400 entries */
+/** phArchetypeMgr::Create @ 0x822DD600 | size: 0xE4 — makes the global manager, with 400 entries */
 phArchetypeMgr* phArchetypeMgr::Create() {
     phArchetypeMgr* manager = new phArchetypeMgr;
     g_phArchetypeMgr = manager;
@@ -64,7 +64,7 @@ phArchetypeMgr* phArchetypeMgr::Create() {
 phArchetypeMgr::phArchetypeMgr() {
     m_pEntries = 0;
     m_capacity = kDefaultCapacity;
-    m_pNameMap = AddressOf(atListedStringMap::Create(kDefaultCapacity, 0, 0x20, false));
+    m_pNameMap = phGuestAddress(atListedStringMap::Create(kDefaultCapacity, 0, 0x20, false));
     if (g_phBoundRefCounting != 0) {
         m_default.m_refCount++;
     }
@@ -77,7 +77,7 @@ phArchetypeMgr::~phArchetypeMgr() {
     m_default.Release(false);
 }
 
-/** phArchetypeMgr::Init (game_D750) @ 0x822DD750 | size: 0x11C — the table always gets 400 entries */
+/** phArchetypeMgr::Init @ 0x822DD750 | size: 0x11C — the table always gets 400 entries */
 void phArchetypeMgr::Init(int capacity) {
     (void)capacity;
     Clear();
@@ -98,7 +98,7 @@ void phArchetypeMgr::Init(int capacity) {
 }
 
 /**
- * phArchetypeMgr::Clear (phArchetypeMgr_D870_w) @ 0x822DD870 | size: 0x218
+ * phArchetypeMgr::Clear @ 0x822DD870 | size: 0x218
  *
  * Releases the archetypes and frees the table and the name map, whose pointer
  * stays. Also takes this manager out of the global pointer.
@@ -125,7 +125,7 @@ void phArchetypeMgr::Clear() {
         }
         {
             phBaseHeapScope heap;
-            phHeap_Free(AddressOf(entries));
+            phHeap_Free(phGuestAddress(entries));
         }
         m_pEntries = 0;
     }
@@ -135,7 +135,7 @@ void phArchetypeMgr::Clear() {
 }
 
 /**
- * phArchetypeMgr::Get (ph_DA88) @ 0x822DDA88 | size: 0x108
+ * phArchetypeMgr::Get @ 0x822DDA88 | size: 0x108
  *
  * Returns the archetype with this name, making it from the bound file if needed.
  * A name whose bound cannot be loaded is stored with the default archetype, for
@@ -161,7 +161,7 @@ phArchetype* phArchetypeMgr::Get(const char* name) {
 }
 
 /**
- * phArchetypeMgr::LoadOrCreate (ph_DB90) @ 0x822DDB90 | size: 0xFC
+ * phArchetypeMgr::LoadOrCreate @ 0x822DDB90 | size: 0xFC
  *
  * Takes over the caller's reference to the bound. An archetype made here gets
  * its mass from the bound, except for the base type, which has none.
@@ -179,7 +179,7 @@ phArchetype* phArchetypeMgr::LoadOrCreate(phBound* bound, const char* name, floa
     return Add(archetype, name);
 }
 
-/** phArchetypeMgr::AddWithUniqueName (ph_DC90) @ 0x822DDC90 | size: 0x94 */
+/** phArchetypeMgr::AddWithUniqueName @ 0x822DDC90 | size: 0x94 */
 phArchetype* phArchetypeMgr::AddWithUniqueName(phArchetype* archetype, const char* name) {
     char uniqueName[kNameBufferSize];
     MakeUniqueName(this, name, uniqueName);
@@ -187,7 +187,7 @@ phArchetype* phArchetypeMgr::AddWithUniqueName(phArchetype* archetype, const cha
 }
 
 /**
- * phArchetypeMgr::AllocateEntry (ph_DD28) @ 0x822DDD28 | size: 0x14C
+ * phArchetypeMgr::AllocateEntry @ 0x822DDD28 | size: 0x14C
  *
  * Gives the first free entry a copy of the name and adds it to the name map. Null
  * when every entry is in use.
@@ -206,7 +206,7 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
             phBaseHeapScope heap;
             rage_free(phGuestPtr(entry->m_pName));
             copy = static_cast<char*>(rage_Alloc(size));
-            entry->m_pName = AddressOf(copy);
+            entry->m_pName = phGuestAddress(copy);
         }
         memcpy(copy, name, size);
         NameMap(this)->Insert(name, entry);
@@ -216,7 +216,7 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
 }
 
 /**
- * phArchetypeMgr::Remove (rage_DE78) @ 0x822DDE78 | size: 0x194
+ * phArchetypeMgr::Remove @ 0x822DDE78 | size: 0x194
  *
  * Frees one entry. For a composite bound the entries of its parts, named
  * "<name><part number>", are freed first. Returns whether the name was in the map.
@@ -252,13 +252,13 @@ bool phArchetypeMgr::Remove(int index) {
     return removed;
 }
 
-/** phArchetypeMgr::Add (ph_E010) @ 0x822DE010 | size: 0x74 — null when the table is full */
+/** phArchetypeMgr::Add @ 0x822DE010 | size: 0x74 — null when the table is full */
 phArchetype* phArchetypeMgr::Add(phArchetype* archetype, const char* name) {
     Entry* entry = AllocateEntry(name);
     if (entry == nullptr) {
         return nullptr;
     }
-    entry->m_pArchetype = AddressOf(archetype);
+    entry->m_pArchetype = phGuestAddress(archetype);
     if (g_phBoundRefCounting != 0) {
         archetype->m_refCount++;
     }
@@ -266,7 +266,7 @@ phArchetype* phArchetypeMgr::Add(phArchetype* archetype, const char* name) {
 }
 
 /**
- * phArchetypeMgr::SetMassFromBound (ph_E088) @ 0x822DE088 | size: 0x254
+ * phArchetypeMgr::SetMassFromBound @ 0x822DE088 | size: 0x254
  *
  * Computes the mass and angular inertia of a solid of the bound's shape. The
  * density is relative to water. Without a bound, or for a grid, ribbon or type 8,
@@ -309,7 +309,7 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const phBound* bou
     case PH_BOUND_QUADTREE: {
         const phBoundGeometry* mesh = static_cast<const phBoundGeometry*>(bound);
         phMesh_MassAndInertia(density, phGuestPtr<const phVec4>(mesh->m_pVertices),
-                              phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons),
+                              phGuestPtr<const phPolygon>(mesh->m_pPolygons),
                               static_cast<int>(mesh->m_NumPolygons), &mesh->m_cgOffset, &mass, &inertia.x);
         break;
     }

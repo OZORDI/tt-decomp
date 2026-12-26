@@ -8,13 +8,16 @@
 #include "pong_frontend_live_internal.hpp"
 
 #include "dialog/dialog_manager.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "misc/pong_save_file.hpp"
 #include "ui/hud_front_end.hpp"
 #include "ui/localized_text.hpp"
 #include "xam/xapi.h"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
 
-extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 
 frontendLiveTexts g_liveTexts;                              // @ 0x82601E60
 
@@ -99,7 +102,7 @@ void pongFrontendLive::Process(const pongMessage* message) {
         int32_t controller;
         message->ReadArguments("i", &controller);
         m_hasAskedToSignIn[controller] = false;
-    } else if (message->m_id == msgUI::kUserSignedOffline && g_pShell->m_bClearColor && g_pGameData->IsInOnlineSession()) {
+    } else if (message->m_id == msgUI::kUserSignedOffline && g_pShell->m_bInFrontEnd && g_pGameData->IsInOnlineSession()) {
         int32_t controller;
         message->ReadArguments("i", &controller);
         if (controller == g_pInputDataMgr->m_activeIndex) {
@@ -107,7 +110,7 @@ void pongFrontendLive::Process(const pongMessage* message) {
         }
     }
 
-    if (g_pShell->m_bClearColor) {
+    if (g_pShell->m_bInFrontEnd) {
         if (message->m_id == msgNet::kStartLobbyCountdown) {
             float time;
             message->ReadArguments("f", &time);

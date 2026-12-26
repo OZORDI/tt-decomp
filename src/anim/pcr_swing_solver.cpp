@@ -10,20 +10,27 @@
  */
 
 #include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include "game/data/gd_hit_tuning.hpp"
 #include "game/data/xml_enum_types.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
+#include "game/player/pong_player.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "graphics/grc_font.hpp"
+#include "physics/ph_archetype.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <initializer_list>
@@ -32,13 +39,10 @@
 using namespace pongGuest;
 
 class gdBallFudgeMgr;
-extern float    g_blendCurveOffset;        // @ 0x825C8078  0.01
-extern uint32_t g_frameNumber;             // @ 0x825CAEE0  frame counter
-extern vec3     g_kCourtBoxOuterMin;       // @ 0x82607210
-extern vec3     g_kCourtBoxOuterMax;       // @ 0x82607220
-extern vec3     g_kCourtBoxInnerMax;       // @ 0x82607230
-extern vec3     g_kCourtBoxInnerMin;       // @ 0x82607240
-extern gdBallFudgeMgr* g_ballTuning;       // @ 0x8271A300
+vec3 g_kCourtBoxOuterMin = {};  // @ 0x82607210
+vec3 g_kCourtBoxOuterMax = {};  // @ 0x82607220
+vec3 g_kCourtBoxInnerMax = {};  // @ 0x82607230
+vec3 g_kCourtBoxInnerMin = {};  // @ 0x82607240
 
 SwingBallPath g_swingBallPath;             // @ 0x82606970
 float    g_swingStick[2][2];               // @ 0x82606960  X and Z of the stick of each player
@@ -55,15 +59,8 @@ float    g_overTableMinX = -1.5f;          // @ 0x825C9C80
 float    g_overTableMaxXBackhand = 1.5f;   // @ 0x825C9C8C
 float    g_inputScoreLimit = 2.7f;         // @ 0x825C9CBC
 
-extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix);      // @ 0x820DC070
 extern "C" bool GetWayIntoBox(const vec3* pos, const vec3* boundMin,
                                     const vec3* boundMax, vec3* outDelta);  // @ 0x820E8740
-extern "C" bool IsInsideCourtBox(const vec3* pos);                        // @ 0x820E8E28
-extern bool pongBall_GetSample(void* unused, void* outSnapshot);           // @ 0x820D9420
-extern void Matrix_FromObjectPosition(struct phMat44* matrix, const void* object);  // @ 0x820D9730
-extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);          // @ 0x820C3F98
-extern void Matrix_PostMultiply(void* matrix, void* transform);             // @ 0x820C3AD8
-extern void Vector_RotateY(float* vec, float angle);                        // @ 0x8223AB70
 
 namespace {
 
@@ -79,10 +76,10 @@ gdBallPredictData* BallPath() {
 uint32_t BallFlags() {
     return BallPath()->Outcome();
 }
-/** Whether both of these flags of the ball are set. @ 0x820D9C18 | size: 0x58 */
-bool HasBallFlags1And4() {
+/** Whether the ball will touch the table twice. @ 0x820D9C18 | size: 0x58 */
+bool BallBouncesTwice() {
     const uint32_t ballFlags = BallFlags();
-    return (ballFlags & 0x1) && (ballFlags & 0x4);
+    return (ballFlags & gdBallPredictData::kOutcomeKnown) && (ballFlags & gdBallPredictData::kOutcomeTwoBounces);
 }
 float MatchTime() {
     return GetMatchTiming()->m_time;
@@ -399,7 +396,7 @@ void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
             position.z = __builtin_fmaf(m[1].z, y, __builtin_fmaf(m[0].z, x, m[2].z * z)) + m[3].z;
         }
     }
-    m_frame = g_frameNumber;
+    m_frame = g_timeManager.m_frame;
 }
 
 /**
@@ -704,7 +701,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
         return true;
 
     if (set->m_bShortAndLow) {
-        if (HasBallFlags1And4())
+        if (BallBouncesTwice())
             return false;
         const bool  isNearSide = MatchSlots()->m_bFarSide[m_playerIndex] == 0;
         const float depth = isNearSide ? -m_targetPosition.z : m_targetPosition.z;
@@ -717,7 +714,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
 
     const int32_t zone = set->m_hitZone;
     if (zone == HIT_ZONE_FH_SOT || zone == HIT_ZONE_BH_SOT) {
-        if (HasBallFlags1And4())
+        if (BallBouncesTwice())
             return false;
         const atArray<pcrSwingData*>& swings = set->m_swings;
         if (zone == HIT_ZONE_FH_SOT) {
@@ -741,9 +738,9 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
         rage_DebugLog("Unknown SOT swing set!  (Power Zone %d)", zone);
     }
 
-    if (!HasBallFlags1And4()) {
+    if (!BallBouncesTwice()) {
         const uint32_t ballFlags = BallFlags();
-        if (!((ballFlags & 0x1) && (ballFlags & 0x10)))
+        if (!((ballFlags & gdBallPredictData::kOutcomeKnown) && (ballFlags & gdBallPredictData::kOutcomeShort)))
             return set->IsNotOverTable();
     }
     return true;
@@ -962,6 +959,20 @@ vec3* TransformPointInPlace(vec3* point, const vec3* m) {
     return point;
 }
 
+/**
+ * GetTargetMatrix @ 0x820D9730 | size: 0xB0
+ *
+ * Matrix at the target of the solver, turned half way round y unless its player stands on the side of positive z.
+ */
+void GetTargetMatrix(phMat44* matrix, const pcrSwingSolver& solver) {
+    // Identity @ 0x825CB800
+    *matrix = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
+    if (!g_pGameData->m_bFarSide[solver.m_playerIndex]) {
+        ph_BuildRotationMatrixY(matrix, kPi);
+    }
+    matrix->row[3] = reinterpret_cast<const phVec4&>(solver.m_targetPosition);
+}
+
 /** pcrSwingSolver::Select @ 0x820D7F40 | size: 0x488 */
 bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
                             bool fromITZ, bool fromSoft) {
@@ -969,9 +980,9 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
 
     alignas(16) vec3 creature[4];
     alignas(16) vec3 toCreature[4];
-    Matrix_FromObjectPosition(reinterpret_cast<phMat44*>(creature), this);
+    GetTargetMatrix(reinterpret_cast<phMat44*>(creature), *this);
     Matrix_Invert(&toCreature[0].x, &creature[0].x);
-    if (g_swingBallPath.m_frame != g_frameNumber)
+    if (g_swingBallPath.m_frame != g_timeManager.m_frame)
         g_swingBallPath.Refresh(toCreature, m_playerIndex);
 
     bool found = false;

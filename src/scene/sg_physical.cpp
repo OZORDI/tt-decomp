@@ -7,46 +7,36 @@
 #include <new>
 
 #include "game/camera/pong_camera.hpp"
+#include "game/pong_draw_bucket.hpp"
+#include "graphics/draw_frames.h"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_demo_world.hpp"
-#include "physics/ph_field_access.hpp"
 #include "physics/ph_heap.hpp"
+#include "physics/ph_update_object.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 
-extern void* g_physicsSystem;                   // @ 0x82606568  the current phDemoWorld
-extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
-extern void* g_pCameraMgr;                      // @ 0x8260641C  the camera machine
-extern void* g_pDrawBucketManager;              // @ 0x826064F4
-
-extern "C" void* CreatePhysicsInstance(void* physics, rage::phInst* instance, void* name);     // @ 0x8227F6A8
-extern "C" void* CreateSimplePhysicsInstance(void* physics, rage::phInst* instance);           // @ 0x8227F810
 
 namespace {
 
 phDemoWorld* World() {
-    return static_cast<phDemoWorld*>(g_physicsSystem);
+    return g_physicsSystem;
 }
 
 phDemoObject* ObjectOf(const sgPhysicalObject& node) {
     return phGuestPtr<phDemoObject>(node.m_pObject);
 }
 
-uint32_t ReadWord(uint32_t address, uint32_t offset) {
-    return FieldAt<uint32_t>(phGuestPtr(address), offset);
-}
-
-uint32_t GetDrawMatrix(const phDemoObject* object) {
-    if (object->m_pCloth != 0) {
-        const uint32_t part = ReadWord(object->m_pCloth, 0x0C);
-        return ReadWord(ReadWord(part, 0x40), 0x14) + ReadWord(part, 0x44) * sizeof(phMat44);
+const phMat44* GetDrawMatrix(const phDemoObject* object) {
+    if (object->m_pSkeleton != 0) {
+        return object->GetRootBoneMatrix();
     }
     return object->m_pMatrixOverride != 0
-        ? object->m_pMatrixOverride
-        : phGuestAddress(&phGuestPtr<rage::phInst>(object->m_pInstance)->m_matrix);
+        ? phGuestPtr<phMat44>(object->m_pMatrixOverride)
+        : &phGuestPtr<rage::phInst>(object->m_pInstance)->m_matrix;
 }
 
 }  // namespace
@@ -117,7 +107,7 @@ void sgPhysicalObject::Initialize() {
  */
 void sgPhysicalObject::CreateInstance() {
     auto* const instance = static_cast<rage::phInst*>(NewInstance());
-    m_pInstance = AddressOf(instance);
+    m_pInstance = phGuestAddress(instance);
     instance->m_matrix = m_matrix;
     instance->SetLastMatrix(&m_matrix);
     if (m_hasOwnArchetype)
@@ -135,7 +125,7 @@ void sgPhysicalObject::CreateInstance() {
         archetype = g_phArchetypeMgr->Get(m_pName);
     }
     --g_assetManager.m_folderDepth;
-    m_pArchetype = AddressOf(archetype);
+    m_pArchetype = phGuestAddress(archetype);
     phGuestPtr<rage::phInst>(m_pInstance)->SetArchetype(archetype);
 }
 
@@ -148,11 +138,11 @@ void* sgPhysicalObject::NewInstance() {
 void sgPhysicalObject::CreateFixedObject() {
     auto* const instance = phGuestPtr<rage::phInst>(m_pInstance);
     if (m_hasOwnArchetype) {
-        m_pObject    = AddressOf(CreatePhysicsInstance(g_physicsSystem, instance, m_pName));
+        m_pObject    = phGuestAddress(CreatePhysicsInstance(g_physicsSystem, instance, m_pName));
         m_pArchetype = instance->m_pArchetype;
     } else {
         void* const object = CreateSimplePhysicsInstance(g_physicsSystem, instance);
-        m_pObject = AddressOf(object);
+        m_pObject = phGuestAddress(object);
         static_cast<phDemoObject*>(object)->Load(m_pName);
     }
 }
@@ -160,7 +150,7 @@ void sgPhysicalObject::CreateFixedObject() {
 /** sgPhysicalObject::CreateObject @ 0x823D9940 | size: 0x60 */
 void sgPhysicalObject::CreateObject() {
     const uint32_t stays = StaysInLevel();
-    m_pObject = AddressOf(World()->CreateObject(m_pName, &m_matrix, 0, stays, phGuestPtr<rage::phInst>(m_pInstance)));
+    m_pObject = phGuestAddress(World()->CreateObject(m_pName, &m_matrix, 0, stays, phGuestPtr<rage::phInst>(m_pInstance)));
 }
 
 // ── Physics level ───────────────────────────────────────────────────────────
@@ -176,12 +166,12 @@ void sgPhysicalObject::AddToLevel() {
             ++index;
         if (index >= world->m_objectCount)
             world->m_objectCount = index + 1;
-        objects[index]  = AddressOf(object);
+        objects[index]  = phGuestAddress(object);
         object->m_isOwnedByWorld = 0;
         world->Simulator()->Level()->AddFixed(phGuestPtr<rage::phInst>(object->m_pInstance));
         object->m_updateMode = PH_UPDATE_ACTIVE;
     } else {
-        objects[world->m_objectCount++] = AddressOf(object);
+        objects[world->m_objectCount++] = phGuestAddress(object);
         object->m_isOwnedByWorld = 0;
         world->AddToSimulation(object, 0);
     }
@@ -259,13 +249,13 @@ void sgPhysicalObject::Draw() {
 
     uint8_t byteResult = 0;
     float floatResult  = 0.0f;
-    const cameraViewport* const viewport = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
-    const auto& matrix = *phGuestPtr<const rage::Matrix34>(GetDrawMatrix(object));
+    const cameraViewport* const viewport = g_pCameraMgr->m_pView->m_pCamera->m_pViewport;
+    const auto& matrix = *reinterpret_cast<const rage::Matrix34*>(GetDrawMatrix(object));
     if (phGuestPtr<rmcDrawable>(object->m_pDrawable)->IsVisible(matrix, *viewport, byteResult, &floatResult) != 0) {
         m_sortKey = floatResult;
         m_lod     = byteResult;
         const uint32_t bucketMask = phGuestPtr<rmcDrawable>(ObjectOf(*this)->m_pDrawable)->GetBucketMask(byteResult);
-        static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+        g_pDrawBucketManager->AddEntry(
                 this, bucketMask);
     } else if (!m_isFixed) {
         SaveDrawData();

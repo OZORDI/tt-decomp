@@ -194,15 +194,15 @@ template <int side> void Sort(uint32_t* first, uint32_t* last) {
 } // namespace
 
 /**
- * phContactGroups_SortContacts (phJoint3Dof_1908_2h) @ 0x822D1908 | size: 0x150
+ * phContactGroups_SortContacts @ 0x822D1908 | size: 0x150
  * The part of the lists for this group starts at problem->m_firstContact.
  */
 void phContactGroups_SortContacts(phContactGroups* contacts, phContact* first, int32_t count,
                                   phContactProblem* problem) {
     int32_t index = problem->m_firstContact;
     for (phContact* contact = first; contact != nullptr; contact = phGuestPtr<phContact>(contact->m_pNext)) {
-        contacts->Sorted(0)[index] = AddressOf(contact);
-        contacts->Sorted(1)[index] = AddressOf(contact);
+        contacts->Sorted(0)[index] = phGuestAddress(contact);
+        contacts->Sorted(1)[index] = phGuestAddress(contact);
         index++;
     }
     uint32_t* byFirst = contacts->Sorted(0) + problem->m_firstContact;

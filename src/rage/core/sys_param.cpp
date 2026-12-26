@@ -155,9 +155,9 @@ void sysParam::GetArguments(int& argumentCount, const char**& arguments) {
     arguments[argumentCount] = nullptr;
 }
 
-static sysParam s_fromDiscParam("forcebootcd");      // @ 0x825CAEA4
+static sysParam PARAM_forcebootcd("forcebootcd");    // @ 0x825CAEA4
 
 /** @ 0x82186BE8 | size: 0x6C */
 bool IsStartedFromDisc() {
-    return s_fromDiscParam.IsSet() || strncmp(s_programName, "A:", 2) == 0;
+    return PARAM_forcebootcd.IsSet() || strncmp(s_programName, "A:", 2) == 0;
 }

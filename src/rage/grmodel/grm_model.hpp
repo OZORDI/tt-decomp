@@ -6,6 +6,7 @@
 
 #include <cstdint>
 
+#include "platform/platform.h"
 #include "rage/at_array.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/grmodel/grm_geometry.hpp"
@@ -145,6 +146,6 @@ private:
     atArray<Part>   m_parts;      // +0x08
 };
 
-#if defined(__powerpc__)
+#if TT_PLATFORM_XBOX360
 static_assert(sizeof(grmModelGeom) == 28, "size of grmModelGeom");
 #endif

@@ -50,7 +50,7 @@ struct phClothSwapCallback {
 
 // ── Mesh and topology ───────────────────────────────────────────────────────
 
-int  phClothMesh_CountEdges(const phPolygonLayout* polygons, int polygonCount);                      // @ 0x823402B8
+int  phClothMesh_CountEdges(const phPolygon* polygons, int polygonCount);                      // @ 0x823402B8
 void phClothMesh_SwapVertices(phClothMesh* mesh, int a, int b, phClothTopology* topology);           // @ 0x8233A3C8
 int  phClothMesh_GetThirdVertex(const phClothMesh* mesh, int triangle, int edge,  // @ 0x8233A5F0
                                 const phClothTopology* topology);
@@ -62,7 +62,7 @@ void phIntTripleArray_SetCount(phClothArray* array, int count);                 
 
 void phClothTopology_Allocate(phClothTopology* topology, int vertexCount, int edgeCount,  // @ 0x8233E920
                               int polygonCount);
-void phClothTopology_Build(phClothTopology* topology, const phPolygonLayout* polygons,  // @ 0x8233EA70
+void phClothTopology_Build(phClothTopology* topology, const phPolygon* polygons,  // @ 0x8233EA70
                            int polygonCount);
 int  phClothTopology_FindEdge(const phClothTopology* topology, int vertexA, int vertexB);            // @ 0x8233E9E0
 void phClothTopology_Place(phClothTopology* topology, const grcResourceMap* map);                    // @ 0x8233E848
@@ -72,7 +72,7 @@ void phClothTopology_Place(phClothTopology* topology, const grcResourceMap* map)
 void phVerletCloth_Construct(phVerletCloth* cloth);                                                  // @ 0x8233EFC0
 void phVerletCloth_Place(phVerletCloth* cloth, const grcResourceMap* map);                           // @ 0x8233EDD0
 void phVerletCloth_Init(phVerletCloth* cloth, const phVec4* positions, int vertexCount,  // @ 0x82340348
-                        const phPolygonLayout* polygons, int polygonCount);
+                        const phPolygon* polygons, int polygonCount);
 void phVerletCloth_Start(phVerletCloth* cloth);                                                      // @ 0x823401D8
 void phVerletCloth_FixVertices(phVerletCloth* cloth, phClothArray* vertices, phClothTopology* topology,  // @ 0x8233F2B0
                                const phClothSwapCallback* callback, float* compressWeights);

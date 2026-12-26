@@ -8,11 +8,8 @@
 #include "pong_context.hpp"
 #include "pong_states.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "../screen_capture.hpp"
 #include "../screen_transition.hpp"
+#include "game/pong_shell.hpp"
 
-extern gameLoop* g_pShell;                  // @ 0x825EAB30
-
-extern void SendContextMessage(int message, int targets, int argumentCount, int arguments); // @ 0x8225E6E0
 

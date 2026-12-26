@@ -16,13 +16,30 @@
 
 using namespace pongGuest;
 
-extern bool Vector2_ApplyDeadZone(const float* in, float* out);     // @ 0x82199048
-
 static constexpr float kStickDeadZone = 0.26f;       // @ 0x825C80FC (its negative @ 0x82079FB0)
 static constexpr float kStickScale    = 1.3513514f;  // @ 0x82079FB4  1 / (1 - 0.26)
 static constexpr float kNegativeScale = 3.0f;        // @ 0x825C2EA0
 
-extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
+
+/**
+ * Vector2_ApplyDeadZone @ 0x82199048 | size: 0xB8
+ *
+ * Rescales the ring 0.75 .. 1 to 0 .. 1. Returns false, with a zero output,
+ * inside the dead zone.
+ */
+bool Vector2_ApplyDeadZone(const float* in, float* out) {
+    const float kDeadZone = 0.75f;  // @ 0x8202D124
+    const float magnitude = sqrtf(in[0] * in[0] + in[1] * in[1]);
+    if (magnitude <= kDeadZone) {
+        out[0] = 0.0f;
+        out[1] = 0.0f;
+        return false;
+    }
+    const float scale = (magnitude - kDeadZone) * 4.0f / magnitude;
+    out[0] = in[0] * scale;
+    out[1] = in[1] * scale;
+    return true;
+}
 
 /**
  * ControllerRecord_GetStickValue @ 0x821E0508 | size: 0xA0
@@ -89,9 +106,9 @@ void pongPlayer::ProcessReplayInput() {
         return;
 
     const float value = ControllerRecord_GetStickValue(record, 30);
-    replay->m_speed = value < g_kFloatZero
-        ? value * kNegativeScale + g_kFloatOne
-        : value + g_kFloatOne;
+    replay->m_speed = value < 0.0f
+        ? value * kNegativeScale + 1.0f
+        : value + 1.0f;
 }
 
 /**
@@ -135,7 +152,7 @@ static const gdShotMultiSet* CurrentShotMultiSet(const ActiveCamera* camera) {
     const int32_t index = hasTwoPlayers ? camera->m_twoPlayerShotSet : camera->m_onePlayerShotSet;
     if (index == -1)
         return nullptr;
-    gdShotSet* const shotSet = static_cast<const gdShotDataMgr*>(g_pShotDataMgr)->m_shotSets[index];
+    gdShotSet* const shotSet = g_pShotDataMgr->m_shotSets[index];
     return shotSet ? static_cast<const gdShotMultiSet*>(gdShotMultiSet_Cast(shotSet)) : nullptr;
 }
 
@@ -213,8 +230,8 @@ int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
     float stick[2];
     Vector2_ApplyDeadZone(raw, stick);
 
-    const bool keepsY = static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides
-                     && (MatchSlots()->m_bFarSide[0] ^ static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ) == slot;
+    const bool keepsY = g_pActiveCamera->m_cameraHasSides
+                     && (MatchSlots()->m_bFarSide[0] ^ g_pActiveCamera->m_isCameraPosZ) == slot;
     const float y = keepsY ? stick[1] : stick[1] * -1.0f;
     const float x = stick[0];
     const float lengthSquared = x * x + y * y;

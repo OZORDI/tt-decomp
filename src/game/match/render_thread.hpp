@@ -9,8 +9,8 @@
 
 #include <cstdint>
 
+#include "game/pong_shell.hpp"
 #include "rage/data/dat_base.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/net_callback.hpp"
 #include "xam/xapi.h"
 
@@ -61,7 +61,6 @@ private:
     void Run();                                     // @ 0x822C0C48
 };
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
 
 // ── The shell's thread. The following is expanded inline in the original. ──
 

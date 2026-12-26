@@ -9,13 +9,16 @@
 #include "ph_polytree.hpp"
 #include "ph_world.hpp"
 #include "rage/rage_string.h"
+#include "rage/fiAssetManager.hpp"
+#include "rage/fiAsciiTokenizer.hpp"
+#include "physics/ph_material_mgr.hpp"
+#include "physics/ph_bound.hpp"
+
+uint8_t g_phBoundRefCounting = 0;  // @ 0x826064E1
 
 extern "C" const char* rage_strchr(const char* text, int character);          // @ 0x824321B0
-void phNormalizePath(char* out, const char* path, int size);               // @ 0x820F0908
-void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
-void fiAsciiTokenizer_SkipBlock(void* tokenizer);                           // @ 0x822E5CC8
 
-extern uint8_t g_physicsDisabled;  // @ 0x826064E0
+uint8_t g_physicsDisabled = 0;  // @ 0x826064E0
 
 /** For bound types that this library does not know: creates one from its type name, or loads one from a resource.
  *  Both are set by phDemoWorld. */
@@ -29,6 +32,33 @@ static bool IsSet(const rage::phFunctor& functor) {
 static bool HasDebugOutput(uint32_t flag) {
     return (g_phCollisionFlags & flag) != 0;
 }
+
+// ── g_phCollisionFlags ──────────────────────────────────────────────────────
+
+namespace rage {
+
+/** ph_TestCollisionFlag @ 0x8228C1A0 | size: 0x24 */
+bool ph_TestCollisionFlag(uint32_t mask) {
+    return (g_phCollisionFlags & mask) != 0;
+}
+
+/** ph_WarnsAboutBounds @ 0x8228C1C8 | size: 0x24. Whether loading reports faults of a bound; named by its use. */
+bool ph_WarnsAboutBounds() {
+    return (g_phCollisionFlags & kReportProblems) != 0;
+}
+
+/** ph_SetCollisionBits @ 0x82290F30 | size: 0x2C */
+void ph_SetCollisionBits(uint32_t bits, bool enable) {
+    if (enable) {
+        g_phCollisionFlags |= bits;
+    } else {
+        g_phCollisionFlags &= ~bits;
+    }
+}
+
+}  // namespace rage
+
+// ── Loading ─────────────────────────────────────────────────────────────────
 
 /** Leaves the folder entered by fiAssetManager_PushFolder. */
 static void PopFolder() {
@@ -286,3 +316,14 @@ void phBoundRef::Init() {
     rage::Relocate(m_address, *rage::ResourceMap::GetCurrent());
     phBound::Place(*rage::ResourceMap::GetCurrent(), phGuestPtr<phBound>(m_address));
 }
+
+#if !TT_PLATFORM_XBOX360
+void phBoundRef::PlaceHostPointer(rage::phBound*& pointer) {
+    if (!rage::ResourceMap::IsLoading(pointer)) {
+        pointer = nullptr;
+        return;
+    }
+    rage::Relocate(pointer, *rage::ResourceMap::GetCurrent());
+    phBound::Place(*rage::ResourceMap::GetCurrent(), pointer);
+}
+#endif

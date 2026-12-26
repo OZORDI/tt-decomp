@@ -16,8 +16,8 @@
 #include "physics/ph_bound_layout.hpp"
 #include "physics/ph_heap.hpp"
 #include "rage/event/evt_player.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void rage_free(void* memory);
 
 void* environmentCloth_ScalarDtor(void* self, uint32_t flags);
 void* clothController_ScalarDtor(void* self, uint32_t flags);

@@ -13,14 +13,9 @@
 #include "replay_data.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/player/pong_player_internal.hpp"
+#include "game/pong_graphics_manager.hpp"
 
-extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cameraViewport
-extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern int32_t g_screenWidth;                   // @ 0x825C9014
-extern int32_t g_screenHeight;                  // @ 0x825C9018
-extern float g_blendCurveOffset;                // @ 0x825C8078  0.01
-
-extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80  sends the matrices to the shader registers
 
 namespace {
 
@@ -33,7 +28,7 @@ gdReplayMgr* GetReplay() {
     return g_pReplayMgr;
 }
 
-void SetViewport(void* viewport) {
+void SetViewport(cameraViewport* viewport) {
     g_pHudOverlay = viewport;
     if (viewport != nullptr) {
         cameraViewport* const camera = static_cast<cameraViewport*>(viewport);
@@ -47,14 +42,14 @@ void SetViewport(void* viewport) {
 
 /** DrawReplayBar @ 0x82312700 | size: 0x460 */
 void DrawReplayBar(void*) {
-    void* const previousViewport = g_pHudOverlay;
+    cameraViewport* const previousViewport = g_pHudOverlay;
     SetViewport(g_pGrcDeviceAlt);
     grcSetLighting(grclmNone);
     grcSetState(grcsAlphaBlend, 1);
     grcSetState(grcsDepthTest, 0);
     grcSetState(grcsBlendSet, grcbsNormal);
     grcState_SetTexture(0, 0, g_pNoneTexture);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     const float centerY = rage::RoundedProduct(g_screenHeight, 0.75f);
     const float width = rage::RoundedProduct(g_screenWidth, 0.8f);

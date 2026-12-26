@@ -4,7 +4,6 @@
  */
 
 #include "ph_rope.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_level.hpp"
 #include "ph_world.hpp"
@@ -15,8 +14,6 @@ struct vec3;
 
 void Vector_ClampLength(vec3* vector, float minimum, float maximum);  // @ 0x821D4EA0
 
-
-extern "C" float g_gravity[];      // @ 0x825CBCE0  gravity vector
 
 namespace rage {
 namespace {
@@ -120,7 +117,7 @@ void PrepareSpring(const phRope& rope, const phRopeEdge& edge, const phRopeSprin
     const float threeInvLengthSq = invLengthSq * 3.0f;
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
-            const float product = threeInvLengthSq * d[i] * d[j];
+            const float product = threeInvLengthSq * d[i > j ? i : j] * d[i > j ? j : i];
             phVec4 row = bend * (i == j ? 1.0f - product : -product);
             if (i == j) {
                 (&row.x)[i] += s[i] * 2.0f;
@@ -192,7 +189,7 @@ void StopChanges(phRopeVertex* vertex) {
 // ── Vertices ────────────────────────────────────────────────────────────────
 
 /**
- * phRopeVertex::HoldAt (phRope_2068) @ 0x82342068 | size: 0xCC
+ * phRopeVertex::HoldAt @ 0x82342068 | size: 0xCC
  *
  * Moves the vertex to a position in this step and stops it there. The original
  * takes a velocity too, but always uses zero.
@@ -207,7 +204,7 @@ void phRopeVertex::HoldAt(const phVec4* position, const phVec4* /* velocity */) 
 }
 
 /**
- * phRopeVertex::AddContact (phRope_2138_wrh) @ 0x82342138 | size: 0xFC
+ * phRopeVertex::AddContact @ 0x82342138 | size: 0xFC
  *
  * `velocity` is that of the surface. Only the first contact of a step counts.
  */
@@ -233,7 +230,7 @@ bool phRopeVertex::AddContact(const phVec4* normal, float depth, const phVec4* v
     return true;
 }
 
-/** phRopeVertex::BeginIterations (phRope_2238_wrh) @ 0x82342238 | size: 0x108 — returns the next vertex */
+/** phRopeVertex::BeginIterations @ 0x82342238 | size: 0x108 — returns the next vertex */
 int32_t phRopeVertex::BeginIterations(const phVec4* gravity, float drag, float /* unused */) {
     m_totalForce = phAddScaled(m_outsideForce, *gravity, m_mass);
     m_totalForce = phSubtractScaled(m_totalForce, m_velocity, drag);
@@ -249,7 +246,7 @@ int32_t phRopeVertex::BeginIterations(const phVec4* gravity, float drag, float /
 }
 
 /**
- * phRopeVertex::Predict (phRope_2340_wrh) @ 0x82342340 | size: 0x33C
+ * phRopeVertex::Predict @ 0x82342340 | size: 0x33C
  *
  * First half of an iteration: takes in the force of the last one and halves
  * the resulting change. Returns the next vertex.
@@ -267,7 +264,7 @@ int32_t phRopeVertex::Predict(float timeStep, float drag) {
     return m_next;
 }
 
-/** phRopeVertex::Advance (phRope_2680_wrh) @ 0x82342680 | size: 0x3B4 — second half: moves the vertex */
+/** phRopeVertex::Advance @ 0x82342680 | size: 0x3B4 — second half: moves the vertex */
 int32_t phRopeVertex::Advance(float timeStep, float drag) {
     m_velocityChange = (m_totalForce + m_force) * m_invMass * timeStep;
     Constrain(*this, &m_velocityChange, m_holdVelocityPerIteration, m_contactSpeedPerIteration);
@@ -416,7 +413,7 @@ void phRope::Update(float timeStep) {
     m_isAsleep = !FinishStep(&vertexCount);
     UpdateBound(vertexCount);
     UpdateMatrices();
-    static_cast<phSimulator*>(g_phSimulatorPtr)->TestInactive(m_pInst->m_levelIndex);
+    g_phSimulatorPtr->TestInactive(m_pInst->m_levelIndex);
 }
 
 }  // namespace rage

@@ -57,7 +57,7 @@ public:
     int32_t m_usesFixedFrames;          // +0x38  not 0: pongPlayer_GetHitTime rounds up to whole frames
 };
 
-extern pongMatchTiming* g_pongMatchTiming;      // @ 0x8271A2E8
+extern pongMatchTiming* g_pongMatchTiming;  // @ 0x8271A2E8
 
 inline pongMatchTiming* GetMatchTiming() {
     return g_pongMatchTiming;

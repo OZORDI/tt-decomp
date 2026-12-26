@@ -7,12 +7,16 @@
  */
 
 #include "pong_ball_internal.hpp"
+#include "physics/ph_world.hpp"
 
 using namespace pongGuest;
 
-extern pongImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
-
 namespace {
+
+/** The simulator's list for two objects. rage::phImpactList and pongImpactList are the same. */
+pongImpactList& PairImpacts() {
+    return reinterpret_cast<pongImpactList&>(g_pairBroadphaseScratch);
+}
 
 uint8_t BoundType(const rage::phInst* instance) {
     return rage::phInst_GetBound(instance)->m_type;
@@ -54,10 +58,10 @@ void pongImpactList::Clear() {
 /** Fills one side from a collider. The original has this code in each caller. */
 void pongImpactList::SetCollider(int side, rage::phCollider* collider) {
     const rage::phInst* instance = GuestPtr<rage::phInst>(collider->m_pInstance);
-    m_pCollider[side]       = AddressOf(collider);
+    m_pCollider[side]       = phGuestAddress(collider);
     m_pInstance[side]       = collider->m_pInstance;
     m_pBound[side]          = instance->Archetype()->m_pBound;
-    m_pInstanceMatrix[side] = AddressOf(&instance->m_matrix);
+    m_pInstanceMatrix[side] = phGuestAddress(&instance->m_matrix);
     CopyMatrix(m_matrix[side], &AsVec3(collider->m_lastMatrix.row[0]));
 }
 
@@ -65,9 +69,9 @@ void pongImpactList::SetCollider(int side, rage::phCollider* collider) {
 void pongImpactList::SetInstance(int side, rage::phInst* instance) {
     const phMat44* matrix = instance->GetLastMatrix();
     m_pCollider[side]       = 0;
-    m_pInstance[side]       = AddressOf(instance);
+    m_pInstance[side]       = phGuestAddress(instance);
     m_pBound[side]          = instance->Archetype()->m_pBound;
-    m_pInstanceMatrix[side] = AddressOf(&instance->m_matrix);
+    m_pInstanceMatrix[side] = phGuestAddress(&instance->m_matrix);
     CopyMatrix(m_matrix[side], &AsVec3(matrix->row[0]));
 }
 
@@ -77,7 +81,7 @@ void pongImpactList::SetInstance(int side, rage::phInst* instance) {
  * Fills the first side if `instance` is what it holds, else the second.
  */
 void pongImpactList::ReplaceWithCollider(rage::phCollider* collider, const void* instance) {
-    SetCollider(m_pInstance[0] == AddressOf(instance) ? 0 : 1, collider);
+    SetCollider(m_pInstance[0] == phGuestAddress(instance) ? 0 : 1, collider);
 }
 
 /**
@@ -153,12 +157,12 @@ void pongImpactList::ComputeMaterialsAndVelocities() {
 
 /** @ 0x822CD5F0 | size: 0xA0 */
 void pongImpactList_SetFirstInstance(void* /*unused*/, rage::phInst* instance) {
-    g_pairBroadphaseScratch.SetInstance(0, instance);
+    PairImpacts().SetInstance(0, instance);
 }
 
 /** @ 0x822CD690 | size: 0xA0 */
 void pongImpactList_SetSecondInstance(void* /*unused*/, rage::phInst* instance) {
-    g_pairBroadphaseScratch.SetInstance(1, instance);
+    PairImpacts().SetInstance(1, instance);
 }
 
 /**
@@ -168,22 +172,22 @@ void pongImpactList_SetSecondInstance(void* /*unused*/, rage::phInst* instance) 
  * stays first.
  */
 void pongImpactList_SetTwoColliders(void* /*unused*/, rage::phCollider* a, rage::phCollider* b) {
-    g_pairBroadphaseScratch.Clear();
+    PairImpacts().Clear();
     const int sideOfA = BoundType(a) < BoundType(b) ? 1 : 0;
-    g_pairBroadphaseScratch.SetCollider(sideOfA, a);
-    g_pairBroadphaseScratch.SetCollider(1 - sideOfA, b);
+    PairImpacts().SetCollider(sideOfA, a);
+    PairImpacts().SetCollider(1 - sideOfA, b);
 }
 
 /** pongImpactList_SetColliderAndInstance @ 0x822CD3C0 | size: 0x13C — ordered as above */
 void pongImpactList_SetColliderAndInstance(void* /*unused*/, rage::phCollider* collider,
                                            rage::phInst* instance) {
-    g_pairBroadphaseScratch.Clear();
+    PairImpacts().Clear();
     if (BoundType(collider) < BoundType(instance)) {
-        pongImpactList_SetFirstInstance(&g_pairBroadphaseScratch, instance);
-        g_pairBroadphaseScratch.SetCollider(1, collider);
+        pongImpactList_SetFirstInstance(&PairImpacts(), instance);
+        PairImpacts().SetCollider(1, collider);
     } else {
-        g_pairBroadphaseScratch.SetCollider(0, collider);
-        pongImpactList_SetSecondInstance(&g_pairBroadphaseScratch, instance);
+        PairImpacts().SetCollider(0, collider);
+        pongImpactList_SetSecondInstance(&PairImpacts(), instance);
     }
 }
 
@@ -201,5 +205,5 @@ bool phSimulator_ActivateFor(void* context, rage::phInst* instance) {
     rage::phSimulator* const simulator = rage::phSimulator_Current();
     if (simulator->IsRefused(instance->m_levelIndex))
         return false;
-    return simulator->Activate(instance->m_levelIndex, 0, 0, 0, AddressOf(context)) != nullptr;
+    return simulator->Activate(instance->m_levelIndex, 0, 0, 0, phGuestAddress(context)) != nullptr;
 }

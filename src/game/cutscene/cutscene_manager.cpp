@@ -15,6 +15,11 @@
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/pong_shell.hpp"
+
+pongCutScenePlayer* g_pCutScenePlayer = nullptr;  // @ 0x8271A340
+pongCutSceneManager* g_pCutSceneManager = nullptr;  // @ 0x8271A824
 
 
 namespace {
@@ -30,8 +35,8 @@ bool IsCutSceneMessage(uint16_t id) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const gdLevelData* GetActiveLevel() {
-    const int32_t index = g_pShell->m_bClearColor != 0 ? g_pLevelDataManager->m_frontEndLevel
-                                                       : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
+    const int32_t index = g_pShell->m_bInFrontEnd != 0 ? g_pLevelDataManager->m_frontEndLevel
+                                                       : g_pLevelMgr->m_currentLevel;
     return index > -1 ? g_pLevelDataManager->GetLevel(index) : nullptr;
 }
 
@@ -55,7 +60,7 @@ void pongCutScenePlayer::Update() {
         m_pScene = nullptr;
         m_isPlaying = false;
         m_animatedPlayer = -1;
-        SendContextMessage(msgCS::kSceneEnd, kEventSendNow, 0, 0);
+        PostGameMessage(msgCS::kSceneEnd, kEventSendNow, 0, nullptr);
         GetAmbientManager()->ShowAll(true, false);
     }
 }
@@ -167,7 +172,7 @@ void pongCutSceneManager::Process(const pongMessage* message) {
     if (message->m_id == msgCS::kPlayCSMatchIntro) {
         const gdLevelData* const level = GetActiveLevel();
         if (level == nullptr || level->m_bIsUnlockable) {
-            SendContextMessage(msgCS::kSceneBypass, kEventSendNow, 0, 0);
+            PostGameMessage(msgCS::kSceneBypass, kEventSendNow, 0, nullptr);
             return;
         }
     }
@@ -183,7 +188,7 @@ void pongCutSceneManager::Process(const pongMessage* message) {
         player->m_pScene = scene;
         ResetLastCharacterAnimation();
         player->m_pScene->Reset();
-        SendContextMessage(msgCS::kSceneStart, kEventSendNow, 0, 0);
+        PostGameMessage(msgCS::kSceneStart, kEventSendNow, 0, nullptr);
         player->m_pScene->Play();
         player->m_isPlaying = true;
     }

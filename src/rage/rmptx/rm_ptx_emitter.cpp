@@ -4,18 +4,18 @@
  */
 #include "rm_ptx.hpp"
 
-#include <cmath>
 #include <cstring>
 
 #include "rage/data/at_string_map.hpp"
 #include "rage/data/dat_parser.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/spin_lock.h"
 #include "rm_ptx_keys.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, empty in the shipped game
 
 grmShaderGroup g_rmPtxShaderGroup;                      // @ 0x8271A2A4
 uint32_t       g_rmPtxLock = 0;                         // @ 0x82606318
@@ -226,7 +226,7 @@ void rmPtxEmitter::Update(float seconds) {
         if (rate != 0.0f) {
             if (!(lastPosition.x == position.x && lastPosition.y == position.y && lastPosition.z == position.z)) {
                 const rage::cmVec4 way = lastPosition - position;
-                const float step = 1.0f / (std::sqrt(cmDot3(way, way)) * rate) * g_rmPtxTrailSpacing;
+                const float step = 1.0f / (rage::RefinedLength(cmDot3(way, way)) * rate) * g_rmPtxTrailSpacing;
                 float part = 0.0f;
                 do {
                     system.m_position = rage::AddScaled(position, lastPosition - position, part);

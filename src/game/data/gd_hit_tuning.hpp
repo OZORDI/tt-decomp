@@ -71,3 +71,6 @@ public:
     XmlTree m_tree;                                 // +0x04
     gdMotionRange* m_pFirst = nullptr;              // +0x14  the others are its siblings
 };
+
+extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
+extern gdBallFudgeMgr* g_ballTuning;  // @ 0x8271A300  gdBallFudgeMgr

@@ -9,24 +9,19 @@
 #include "ph_collider_math.hpp"
 #include "ph_constraint_solver.hpp"
 #include "ph_contact_groups.hpp"
-#include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 
 #include "game/ball/pong_ball_internal.hpp"  // pongImpactList::Clear, g_phSimulatorPtr
+#include "physics/ph_impact_list.hpp"
+#include "physics/ph_joint.hpp"
+#include "physics/ph_world.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void rage_free(void* block);                        // @ 0x820C00C0
-extern "C" void* rage_Alloc(uint32_t size);                    // @ 0x820DEC88
 
 struct phImpactLayout;
 struct phImpactListLayout;
-void phImpact_ToWorld(phImpactLayout* impact, const phMat44* matrix);  // @ 0x824112E0
-void phImpactList_Constructor(phImpactListLayout* list);         // @ 0x822943E8
-bool phImpactList_SortByBoundType(phImpactListLayout* list);     // @ 0x82294600
 
-extern "C" {
-extern float   g_phRangeFactor;  // @ 0x825C5834  1.2
-}
 
 namespace rage {
 
@@ -48,7 +43,7 @@ template <class T> void FreeArray(phGuestArray<T>* array) {
 template <class T> void AllocateArray(phGuestArray<T>* array, int count) {
     if (array->m_capacity == 0) {
         array->m_capacity = static_cast<uint16_t>(count);
-        array->m_pData = count != 0 ? AddressOf(rage_Alloc(count * sizeof(T))) : 0;
+        array->m_pData = count != 0 ? phGuestAddress(rage_Alloc(count * sizeof(T))) : 0;
     }
     array->m_count = static_cast<uint16_t>(count);
 }
@@ -72,7 +67,7 @@ void phVec3_NormalizeOrUp(const float* in, phVec4* out) {
 
 // ── State ───────────────────────────────────────────────────────────────────
 
-/** phArticulatedCollider::phArticulatedCollider (phPolytree_E430_w) @ 0x8224E430 | size: 0x150 — m_pBody is not set */
+/** phArticulatedCollider::phArticulatedCollider @ 0x8224E430 | size: 0x150 — m_pBody is not set */
 phArticulatedCollider::phArticulatedCollider() {
     m_dofJoint = {};
     m_dofIndex = {};
@@ -193,7 +188,7 @@ void phArticulatedCollider::CollideWithItself() {
             impacts.m_pCollider[side] = 0;
             impacts.m_pBound[side] = side == 0 ? boundA : boundB;
             impacts.m_pInst[side] = m_pInstance;
-            impacts.m_pMatrix[side] = AddressOf(&matrices[components[side]]);
+            impacts.m_pMatrix[side] = phGuestAddress(&matrices[components[side]]);
             impacts.m_lastMatrix[side] = lastMatrices[components[side]];
         }
         phImpactList_SortByBoundType(reinterpret_cast<phImpactListLayout*>(&impacts));
@@ -210,7 +205,7 @@ void phArticulatedCollider::CollideWithItself() {
             impact->m_pInst[1] = m_pInstance;
             impact->m_part[0] = isSwapped ? componentB : componentA;
             impact->m_part[1] = isSwapped ? componentA : componentB;
-            static_cast<phSimulator*>(g_phSimulatorPtr)
+            g_phSimulatorPtr
                 ->Contacts()
                 ->Add(phGuestPtr(m_pInstance), phGuestPtr(m_pInstance), impact, 0);
         }
@@ -711,7 +706,7 @@ float phArticulatedCollider::GetDofValue(int index) const {
 
 /** phArticulatedCollider::GetDofCorrection @ 0x822508E0 | size: 0x30 | slot 57 */
 float phArticulatedCollider::GetDofCorrection(int index) const {
-    return m_dofMaxOffset[index] * 0.12f + m_dofRange[index] * g_phRangeFactor;
+    return phProduct(m_dofMaxOffset[index], 0.12f) + m_dofRange[index] * g_phRangeFactor;
 }
 
 /** phArticulatedCollider::GetDofRange @ 0x8224E260 | size: 0x10 | slot 60 */

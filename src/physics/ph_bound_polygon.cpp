@@ -1,23 +1,66 @@
 /**
  * ph_bound_polygon.cpp — polygons of the polyhedral bounds, and the smallest
  * enclosing sphere of a vertex list.
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
 #include "ph_bound_layout.hpp"
+#include "ph_bound_load.hpp"
 #include "ph_segment_tests.hpp"
 #include "rage/debug_log.h"
 
 /**
- * phPolygon_ComputeNormalAndArea @ 0x8221FE48 | size: 0x278
+ * phPolygon::Reset @ 0x8221FD78 | size: 0x58
+ *
+ * Polygon constructor: zero normal, area and vertices, and no neighbors. Does
+ * nothing while the global byte is set (resources loaded in place keep their
+ * contents).
+ */
+void phPolygon::Reset() {
+    if (g_physicsDisabled != 0) {
+        return;
+    }
+
+    for (int i = 0; i < 4; i++) {
+        m_vertex[i] = 0;
+        m_neighbor[i] = 0xFFFF;
+    }
+    m_normal[0] = 0.0f;
+    m_normal[1] = 0.0f;
+    m_normal[2] = 0.0f;
+    m_area = 0.0f;
+}
+
+/** phPolygon::SetQuad @ 0x8221FDF0 | size: 0x1C — makes a quad and computes its normal */
+void phPolygon::SetQuad(uint16_t v0, uint16_t v1, uint16_t v2, uint16_t v3, const phVec4* vertices) {
+    m_vertex[0] = v0;
+    m_vertex[1] = v1;
+    m_vertex[2] = v2;
+    m_vertex[3] = v3;
+    ComputeNormalAndArea(vertices);
+}
+
+/** phPolygon::SetTriangle @ 0x8221FDD0 | size: 0x20 — makes a triangle and computes its normal */
+void phPolygon::SetTriangle(uint16_t v0, uint16_t v1, uint16_t v2, const phVec4* vertices) {
+    SetQuad(v0, v1, v2, 0, vertices);
+}
+
+/** phPolygon::CopyFrom @ 0x8221FE10 | size: 0x34 — copies a polygon */
+void phPolygon::CopyFrom(const phPolygon* source) {
+    memcpy(this, source, sizeof(phPolygon));
+}
+
+/**
+ * phPolygon::ComputeNormalAndArea @ 0x8221FE48 | size: 0x278
  *
  * Fills the normal and the area from the vertex indices already in place. The
  * material index is preserved. A fourth index of 0 means a triangle.
  */
-void phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vertices) {
-    const uint8_t material = phPolygon_GetMaterialIndex(polygon);
-    const phVec4& v0 = vertices[polygon->m_vertex[0]];
-    const phVec4& v1 = vertices[polygon->m_vertex[1]];
-    const phVec4& v2 = vertices[polygon->m_vertex[2]];
+void phPolygon::ComputeNormalAndArea(const phVec4* vertices) {
+    const uint8_t material = GetMaterialIndex();
+    const phVec4& v0 = vertices[m_vertex[0]];
+    const phVec4& v1 = vertices[m_vertex[1]];
+    const phVec4& v2 = vertices[m_vertex[2]];
 
     phVec4 normal = phCross3(v2 - v1, v0 - v1);
     const float crossSq = phDot3(normal, normal);
@@ -27,25 +70,25 @@ void phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vert
         normal = normal * (crossSq > 1e-7f ? 10.0f : 1000.0f);  // @ 0x82079FAC, 0x825C8A50, 0x8202D16C
     }
     normal = phNormalize3(normal);
-    polygon->m_normal[0] = normal.x;
-    polygon->m_normal[1] = normal.y;
-    polygon->m_normal[2] = normal.z;
+    m_normal[0] = normal.x;
+    m_normal[1] = normal.y;
+    m_normal[2] = normal.z;
 
     const float normalSq = phDot3(normal, normal);
-    if (normalSq < 0.998001f || normalSq > 1.002001f) {  // @ 0x82079FA8, 0x82079FA4
+    if (normalSq < 0.999f * 0.999f || normalSq > 1.001f * 1.001f) {  // @ 0x82079FA8, 0x82079FA4
         rage_DebugLog("Normal calculation failed!  Polygon AreaSq: %f, Normal: <%f, %f, %f>",
                       static_cast<double>(crossSq), static_cast<double>(normal.x), static_cast<double>(normal.y),
                       static_cast<double>(normal.z));
     }
 
     float area = 0.5f * sqrtf(crossSq);
-    if (polygon->m_vertex[3] != 0) {
-        const phVec4& v3 = vertices[polygon->m_vertex[3]];
+    if (m_vertex[3] != 0) {
+        const phVec4& v3 = vertices[m_vertex[3]];
         const phVec4 cross = phCross3(v0 - v3, v2 - v3);
         area = fmaf(phLengthFromSquare(phDot3(cross, cross)), 0.5f, area);
     }
-    polygon->m_area = area;
-    phPolygon_SetMaterialIndex(polygon, material);
+    m_area = area;
+    SetMaterialIndex(material);
 }
 
 // ── Smallest enclosing sphere ───────────────────────────────────────────────
@@ -239,7 +282,7 @@ static bool CrossesTriangle(const phVec4& start, const phVec4& delta, const phVe
     return !(v < 0.0f) && !(v + u > determinant);
 }
 
-static bool CrossesPolygon(const phPolygonLayout* polygon, const phVec4* vertices, const phVec4* start,
+static bool CrossesPolygon(const phPolygon* polygon, const phVec4* vertices, const phVec4* start,
                            const phVec4* end, bool twoSided) {
     const phVec4& v0 = vertices[polygon->m_vertex[0]];
     const phVec4& v2 = vertices[polygon->m_vertex[2]];
@@ -255,18 +298,18 @@ static bool CrossesPolygon(const phPolygonLayout* polygon, const phVec4* vertice
 }
 
 /**
- * phPolygonLayout_LineEnters @ 0x822203C8 | size: 0x1E4
+ * phPolygon::LineEnters @ 0x822203C8 | size: 0x1E4
  *
  * Whether the line through two points passes through a polygon against its
  * normal. The points only give the direction; where they lie does not matter.
  */
-bool phPolygonLayout_LineEnters(const phPolygonLayout* polygon, const phVec4* vertices, const phVec4* start,
-                                const phVec4* end) {
-    return CrossesPolygon(polygon, vertices, start, end, false);
+bool phPolygon::LineEnters(const phVec4* vertices, const phVec4* start,
+                                const phVec4* end) const {
+    return CrossesPolygon(this, vertices, start, end, false);
 }
 
-/** phPolygonLayout_LineCrosses @ 0x822205B0 | size: 0x238. The same from either side. */
-bool phPolygonLayout_LineCrosses(const phPolygonLayout* polygon, const phVec4* vertices, const phVec4* start,
-                                 const phVec4* end) {
-    return CrossesPolygon(polygon, vertices, start, end, true);
+/** phPolygon::LineCrosses @ 0x822205B0 | size: 0x238. The same from either side. */
+bool phPolygon::LineCrosses(const phVec4* vertices, const phVec4* start,
+                                 const phVec4* end) const {
+    return CrossesPolygon(this, vertices, start, end, true);
 }

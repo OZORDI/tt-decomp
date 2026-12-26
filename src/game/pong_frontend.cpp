@@ -33,6 +33,7 @@
 #include "data/gd_unlock_mgr.hpp"
 #include "data/gd_vibration_data.hpp"
 #include "data/player_slots.hpp"
+#include "game/camera/cm_cam_actions.hpp"
 #include "graphics/grc_texture.hpp"
 #include "match/pong_ladder.hpp"
 #include "match/pong_message_ids.hpp"
@@ -50,21 +51,21 @@
 #include "ui/hud_leaderboard.hpp"
 #include "ui/movies.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
+#include "game/screen_capture.hpp"
+#include "game/screen_transition.hpp"
+#include "graphics/draw_frames.h"
+#include "graphics/grc_device.hpp"
 
-extern pongStatsContext* g_pStatsContext;           // @ 0x8260662C
-extern void* g_pShotDataMgr;                        // @ 0x8271A314  camera shots and shot sets
-extern void* g_pCamShotMgr;                         // @ 0x8271A318
-extern void* g_pCameraMgr;                          // @ 0x8260641C
-extern int32_t g_frontEndVersion;                   // @ 0x8260650C  numbers of the movies in versions.xml
-extern int32_t g_leaderboardVersion;                // @ 0x82606524
-extern int32_t g_listHudVersion;                    // @ 0x82606544
-extern sysParam g_winningScore;                     // @ 0x825CB208  "winningscore"
-extern sysParam g_gamesPerMatch;                    // @ 0x825CB21C  "gamespermatch"
-extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
-extern void pongPlayer_Reset(pongPlayer* player, bool isFullReset);     // @ 0x8218BEE0
+pongStatsContext* g_pStatsContext = nullptr;  // @ 0x8260662C
+extern sysParam PARAM_winningscore;                 // @ 0x825CB208  "winningscore"
+extern sysParam PARAM_gamespermatch;                // @ 0x825CB21C  "gamespermatch"
 
 // Command line option "noplayerdraw": { name, value, ... }.
-extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
+extern sysParam PARAM_noplayerdraw;    // @ 0x825C9F28
 
 // Settings of a match, by the position in the options.
 const int32_t g_pointsToWin[4] = { 5, 7, 11, 21 };  // @ 0x8202D068
@@ -92,7 +93,7 @@ int GetPlayer(const pongMessage* message) {
 
 /** Nothing is drawn, or the last picture is shown again. */
 bool IsPictureKept() {
-    return g_pShell->m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    return g_pShell->m_bPaused || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
 const gdCrData* GetSlotCreature(int slot) {
@@ -119,12 +120,12 @@ xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {
 
 void DrawBackground() {
     const lvlLevelMgr& levels = *g_pLevelMgr;
-    lvlLevel* const level = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
+    lvlLevel* const level = g_pShell->m_bInFrontEnd ? levels.m_pFrontEndLevel : levels.m_pLevel;
     level->Draw();
 }
 
 void SetPlayerDrawn(pongPlayer* player, bool drawn) {
-    player->m_creature->m_isVisible = drawn && !g_optionNoPlayerDraw.IsSet() ? 1 : 0;
+    player->m_creature->m_isVisible = drawn && !PARAM_noplayerdraw.IsSet() ? 1 : 0;
     player->m_pPaddle->m_isVisible = drawn ? 1 : 0;
 }
 
@@ -274,9 +275,9 @@ void pongFrontendContext::Load() {
 /** pongFrontendContext::Restart @ 0x8230D770 | size: 0x1E8 */
 void pongFrontendContext::Restart(bool isReturning) {
     g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
-    camShotMgr* const shots = static_cast<camShotMgr*>(g_pCamShotMgr);
+    camShotMgr* const shots = g_pCamShotMgr;
     shots->m_shotSetIndex = m_shotSet;
-    shots->SetShot(static_cast<const gdShotDataMgr*>(g_pShotDataMgr)->m_shotSets[m_shotSet]);
+    shots->SetShot(g_pShotDataMgr->m_shotSets[m_shotSet]);
 
     for (int slot = 0; slot < PlayerManagerView::SLOT_COUNT; ++slot) {
         int32_t isVisible = 0;
@@ -306,7 +307,7 @@ void pongFrontendContext::Restart(bool isReturning) {
 /** pongFrontendContext::OnActivate @ 0x8230D198 | size: 0xDC */
 bool pongFrontendContext::OnActivate() {
     RegisterMessageSink(this, kFrontendSelector);
-    m_shotSet = static_cast<const gdShotDataMgr*>(g_pShotDataMgr)->FindShotSet("Frontend");
+    m_shotSet = g_pShotDataMgr->FindShotSet("Frontend");
 
     m_pLeaderboards->Activate();
     m_pStats->Activate();
@@ -430,7 +431,7 @@ void pongFrontendContext::OnUpdate() {
     if (m_pLive != nullptr && m_pHud != nullptr) {
         m_pLive->Update(m_pHud);
     }
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->Update();
+    g_pCameraMgr->Update();
     if (m_pHud->HasPageChanged()) {
         PageChanged(page);
     }
@@ -701,11 +702,11 @@ void pongFrontendContext::SetUpOfflineMatch(int32_t& character, int32_t& opponen
 
     const gdOptionsValues& options = g_pOptionsData->m_values;
     g_pGameData->m_bRematchChosen = 0;
-    if (!g_winningScore.IsSet()) {
+    if (!PARAM_winningscore.IsSet()) {
         g_pGameData->m_pointsSetting = options.m_pointsPerGame;
         g_pGameData->m_pointsToWin = g_pointsToWin[options.m_pointsPerGame];
     }
-    if (!g_gamesPerMatch.IsSet()) {
+    if (!PARAM_gamespermatch.IsSet()) {
         g_pGameData->m_gamesSetting = options.m_gamesPerMatch;
         g_pGameData->m_gamesToWin = g_gamesToWin[options.m_gamesPerMatch];
     }
@@ -861,7 +862,7 @@ void pongFrontendContext::SignInChanged(int32_t controller) {
     if (controller < 0 || controller >= kControllerCount) {
         return;
     }
-    if (g_pShell->m_bClearColor && m_bPastStart && !g_pGameData->IsInOnlineSession()) {
+    if (g_pShell->m_bInFrontEnd && m_bPastStart && !g_pGameData->IsInOnlineSession()) {
         g_pSaveFile->SetRequest(controller, pongSaveFile::REQUEST_LOAD);
     } else {
         m_gamers[controller].m_bMustLoad = true;

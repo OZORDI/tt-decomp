@@ -11,10 +11,13 @@
 #include "gd_level_data.hpp"
 #include "xml_node_types.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/ball/pong_ball_hit_data.hpp"
 #include "game/misc/asset_versions.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
+
+gdCharDataMgr* g_pCharDataMgr = nullptr;  // @ 0x8271A2E4
 
 namespace {
 
@@ -144,12 +147,12 @@ void gdPlyrLimits::AddValues() {
 /**
  * gdPlyrLimits::GetRevolutions @ 0x8220E1B0 | size: 0x174
  *
- * Swings of type 8 and 9 share their values, and so do the two directions of
+ * Swings with a partial and with a full meter share their values, and so do the two directions of
  * the spin along Y.
  */
 float gdPlyrLimits::GetRevolutions(uint32_t direction, int32_t swingType, bool isServe) const {
-    const bool isITZ = swingType == 8 || swingType == 9;
-    const bool isMaxITZ = swingType == 10;
+    const bool isITZ = swingType == pongBallHitData::SWING_ITZ_PARTIAL || swingType == pongBallHitData::SWING_ITZ_FULL;
+    const bool isMaxITZ = swingType == pongBallHitData::SWING_ITZ_MAX;
     switch (direction) {
     case pongBallHitData::SPIN_TOP:
         return isServe    ? m_maxTopSpinRPSServe

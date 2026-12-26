@@ -16,4 +16,3 @@
 #include "game/network/pong_net_messages_rally.hpp"
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_messages_timing.hpp"
-#include "game/network/pong_net_state_machine.hpp"

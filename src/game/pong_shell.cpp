@@ -16,6 +16,7 @@
 #include "data/gd_vibration_data.hpp"
 #include "data/player_slots.hpp"
 #include "dialog/dialog_manager.hpp"
+#include "game/camera/camera_viewport.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "match/match_timing.hpp"
@@ -44,34 +45,30 @@
 #include "xam/input.h"
 #include "xam/xapi.h"
 #include "game/match/event_targets.hpp"
+#include "graphics/draw_frames.h"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/debug_log.h"
+
+uint32_t g_phFrameCounter = 1;  // @ 0x825C4898
+uint32_t g_phFrameIndex = 0;  // @ 0x826065DC
 
 struct gmBallNode;
-extern pongShell* g_pShell;                         // @ 0x825EAB30
-extern void* g_pDrawBucketManager;                  // @ 0x826064F4  a pongDrawBucketManager
-extern void* g_pPlayerMgr;                          // @ 0x82606430  a plrPlayerMgr
-extern void* g_pAudioManager;                       // @ 0x82606410  a pongAudioManager
-extern void* g_pCameraMgr;                          // @ 0x8260641C  a pongCameraMgr
+pongShell* g_pShell = nullptr;  // @ 0x825EAB30
 extern mcMemcardControl* g_pMemcardControl;         // @ 0x8271A7C0
-extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
-extern void* g_pHudOverlay;                         // @ 0x825EBAA0  the current cameraViewport
 extern "C" {
 }
-extern uint32_t g_grmWriteFrame;                    // @ 0x82606348
-extern uint32_t g_grmMemExportFrame;                // @ 0x8260634C
 
 // Only NextFrame touches these three; nothing in the game reads the results. Named by what is counted.
 uint32_t g_unusedFrameCount = 0;                    // @ 0x826065E0  frames since the start
 int32_t  g_unusedPreviousFrameIndex = 0;            // @ 0x826066E8
 int32_t  g_unusedFrameIndex = 0;                    // @ 0x826066EC  0 or 1, like g_phFrameIndex
-extern void rage_DebugLog(const void* format, ...) __asm__("_rage_DebugLog");  // @ 0x8240E6D0, prints in a debug build
-void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80  sends its matrices to the device
 
 static pongDrawBucketManager* GetDrawBuckets() {
-    return static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
+    return g_pDrawBucketManager;
 }
 
 static pongGraphicsManager* GetGraphicsManager() {
-    return static_cast<pongGraphicsManager*>(g_phShadowState);
+    return g_phShadowState;
 }
 
 /** pongShell::pongShell @ 0x822BC2D0 | size: 0x108 */
@@ -86,7 +83,7 @@ pongShell::~pongShell() = default;
 
 /** pongShell::onBeginUpdate @ 0x822BDC38 | size: 0x44 */
 void pongShell::onBeginUpdate() {
-    if (!m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
+    if (!m_bPaused && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         g_pongMatchTiming->Update();
     }
 }
@@ -117,23 +114,23 @@ void pongShell::UpdateNotifications() {
     }
 
     if (m_bSystemUIOpen) {
-        if (m_bClearStencil && !m_bClear5) {
+        if (m_bInMatch && !m_bPausedBySystemUI) {
             if (g_pGameData->IsOnlineMatch()) {
                 ++g_pScreenCaptureMgr->m_onlinePauseCount;
             } else {
-                ++m_nPendingUpdates;
+                ++m_pauseCount;
             }
             PostGameMessage(EVENT_SYSTEM_PAUSE, kEventSendNow, 0, nullptr);
-            m_bClear5 = true;
+            m_bPausedBySystemUI = true;
         }
-    } else if (m_bClear5) {
+    } else if (m_bPausedBySystemUI) {
         if (!g_pGameData->IsOnlineMatch()) {
-            --m_nPendingUpdates;
+            --m_pauseCount;
         } else if (g_pScreenCaptureMgr->m_onlinePauseCount > 0) {
             --g_pScreenCaptureMgr->m_onlinePauseCount;
         }
         PostGameMessage(EVENT_SYSTEM_RESUME, kEventSendNow, 0, nullptr);
-        m_bClear5 = false;
+        m_bPausedBySystemUI = false;
     }
 }
 
@@ -160,7 +157,7 @@ void pongShell::OnBeforeUpdate() {
 void pongShell::CheckControllers() {
     enum { DIALOG_CONTROLLER_LOST = 0x2E, CONTROL_MODE_PAD = 1 };
 
-    const bool isLocalMatch = !g_pGameData->IsOnlineMatch() && m_bClearStencil;
+    const bool isLocalMatch = !g_pGameData->IsOnlineMatch() && m_bInMatch;
     if (g_pDialogManager->Contains(9, DIALOG_CONTROLLER_LOST) || !isLocalMatch) {
         return;
     }
@@ -189,22 +186,22 @@ void pongShell::CheckControllers() {
 void pongShell::OnAfterUpdate() {
     CheckControllers();
 
-    const bool isPaused = m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
-    if (!m_bClear6 && isPaused) {
+    const bool isPaused = m_bPaused || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    if (!m_bWasPaused && isPaused) {
         g_pVibMgr->StopAll();
     }
-    m_bClear6 = isPaused;
+    m_bWasPaused = isPaused;
     g_pVibMgr->Update();
 
     g_pInputDataMgr->Update();
     g_pSwfInput->Update();
-    static_cast<rage::audControlMgr*>(g_pAudioManager)->Update();
+    g_pAudioManager->Update();
     g_pScreenTransitions->Update();
 
     pongScreenCaptureMgr* const captures = g_pScreenCaptureMgr;
-    if (g_pShell->m_nPendingUpdates > 0) {
+    if (g_pShell->m_pauseCount > 0) {
         captures->m_captures[0].m_bWanted = true;
-    } else if (!g_pShell->m_bSkipRender) {
+    } else if (!g_pShell->m_bPaused) {
         captures->m_captures[0].m_bWanted = false;
     }
     captures->m_captures[1].m_bWanted = captures->m_onlinePauseCount > 0;
@@ -284,15 +281,15 @@ void pongShell::onEndRender() {
             }
         }
     }
-    m_fLastSceneTime = static_cast<float>(ReadTimeBase() - start) * TIME_BASE_MILLISECONDS;
+    m_clothTime = static_cast<float>(ReadTimeBase() - start) * TIME_BASE_MILLISECONDS;
 }
 
 /** pongShell::onDraw @ 0x822BD6C0 | size: 0xF0 */
 void pongShell::onDraw() {
     GetGraphicsManager()->SetPixelRegisters(-1);
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->UseFrameViewport();
+    g_pCameraMgr->UseFrameViewport();
     GetDrawBuckets()->Draw();
-    pongPostEffects* const effects = static_cast<pongPostEffects*>(g_renderContext);
+    pongPostEffects* const effects = g_renderContext;
     if (effects->m_bKeepsFrame[g_phFrameCounter]) {
         grcDevice_CopySurfaces(effects->m_pKeptFrame, nullptr);
         effects->m_bKeepsFrame[g_phFrameCounter] = false;
@@ -305,7 +302,7 @@ void pongShell::onDraw() {
 void pongShell::onAfterDraw() {
     GetGraphicsManager()->SetPixelRegisters(0);
 
-    const cameraViewport& source = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pFrameViewports[g_phFrameCounter];
+    const cameraViewport& source = g_pCameraMgr->m_pFrameViewports[g_phFrameCounter];
     m_pViewport->SetPerspective(source.m_fieldOfView, source.GetAspectRatio(), source.m_nearClip, source.m_farClip);
     m_pViewport->SetCameraMatrix(&source.m_camera);
     g_pHudOverlay = m_pViewport;
@@ -322,13 +319,13 @@ void pongShell::onAfterDraw() {
 void pongShell::NextFrame() {
     const pongShell& shell = *g_pShell;
     uint32_t effects = 0;
-    if (shell.m_bClearColor) {
+    if (shell.m_bInFrontEnd) {
         effects |= pongDrawBucketManager::kPostEffect2;
     }
-    if (shell.m_bClearDepth) {
+    if (shell.m_bInCharacterView) {
         effects |= pongDrawBucketManager::kPostEffect4;
     }
-    if (shell.m_bClearStencil) {
+    if (shell.m_bInMatch) {
         effects |= pongDrawBucketManager::kPostEffect1;
     }
     GetDrawBuckets()->m_postEffects[g_phFrameIndex] = effects;
@@ -342,17 +339,17 @@ void pongShell::NextFrame() {
     g_grmMemExportFrame = g_grmWriteFrame;
     g_grmWriteFrame = (static_cast<int32_t>(g_grmWriteFrame) + 1) % g_grmMemExportFrameCount;
 
-    if (shell.m_bClearColor) {
-        static_cast<plrPlayerMgr*>(g_pPlayerMgr)->UpdateLoading();
+    if (shell.m_bInFrontEnd) {
+        g_pPlayerMgr->UpdateLoading();
     }
-    if (shell.m_bClearColor || shell.m_bClearStencil) {
+    if (shell.m_bInFrontEnd || shell.m_bInMatch) {
         g_pMovieMgr->Update();
     }
     g_pScreenTransitions->ApplyNext();
 
-    g_pMotionBlur->m_bActive = shell.m_bClearStencil;
+    g_pMotionBlur->m_bActive = shell.m_bInMatch;
     g_pMotionBlur->m_bDrawsBall = false;
-    if (shell.m_bClearStencil) {
+    if (shell.m_bInMatch) {
         g_pMotionBlur->m_bDrawsBall = g_activeBallNodePtr->IsVisible();
     }
 

@@ -11,13 +11,13 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/motion_clip_factory.hpp"
 #include "rage/io_pad.hpp"
+#include "physics/ph_math.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
 
-extern void* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);  // @ 0x82248F98
-extern float ph_Atan2fSafe(float y, float x);   // @ 0x820D0550
 
 namespace {
 

@@ -11,12 +11,11 @@
 #include "../game/network/pong_net_message_data.hpp"
 #include "../rage/animation/anim_math.hpp"
 #include "../rage/math/scaled_sum.hpp"
+#include "physics/ph_world.hpp"
 #include "ph_collider_math.hpp"
-#include "ph_field_access.hpp"
 #include "ph_inst.hpp"
 #include "ph_spatial_math.hpp"
 
-extern float g_gravity[];      // @ 0x825CBCE0  gravity
 
 namespace rage {
 
@@ -38,7 +37,7 @@ phMat44* InstMatrix(uint32_t instance) {
 } // namespace
 
 /**
- * phVerletEdges_Solve (pongCreatureInst_0DB8) @ 0x82340DB8 | size: 0x844
+ * phVerletEdges_Solve @ 0x82340DB8 | size: 0x844
  *
  * All edges of a group see the positions from before the group. The original
  * has this unrolled.
@@ -86,7 +85,7 @@ static void AddScaled3(phVec4* total, const phVec4& v, float s) {
     total->w = w;
 }
 
-/** phVerletEdges_Relax (pongCreatureInst_0900) @ 0x82340900 | size: 0x4B8 */
+/** phVerletEdges_Relax @ 0x82340900 | size: 0x4B8 */
 void phVerletEdges_Relax(int count, phVec4* positions, const phVerletEdge* edges, float stiffness) {
     for (int first = 0; first < count; first += kEdgeGroup) {
         phVec4 position[kEdgeGroup][2];
@@ -136,7 +135,7 @@ void phVerletCloth::Integrate(float timeStep) {
 }
 
 /**
- * phVerletCloth::FollowInstance (pongCreatureInst_04B0_wrh) @ 0x823404B0 | size: 0xF4
+ * phVerletCloth::FollowInstance @ 0x823404B0 | size: 0xF4
  *
  * Moves all vertices with the instance, by a part of its movement. A part of
  * its acceleration is taken off again if that is along the movement.
@@ -178,7 +177,7 @@ void phVerletCloth::UpdatePartMotions() {
 }
 
 /**
- * phVerletCloth::UpdateAttached (pongCreatureInst_1600_g) @ 0x82341600 | size: 0x450
+ * phVerletCloth::UpdateAttached @ 0x82341600 | size: 0x450
  *
  * One step of a cloth that hangs on an instance and collides with its parts.
  */
@@ -228,7 +227,7 @@ void phVerletCloth::UpdateAttached(float timeStep, const netCallback* callback) 
 }
 
 /**
- * phVerletCloth::Update (lvlTable_1A50) @ 0x82341A50 | size: 0x238
+ * phVerletCloth::Update @ 0x82341A50 | size: 0x238
  *
  * One step of a cloth that collides with the instances in the array.
  */
@@ -254,7 +253,7 @@ void phVerletCloth::Update(float timeStep, const phClothArray* instances, const 
     m_keptVelocity = keptVelocity;
 }
 
-/** phVerletCloth::ResetToStart (phBoundTaperedCapsule_0878_p45) @ 0x82340878 | size: 0x88 — without any speed */
+/** phVerletCloth::ResetToStart @ 0x82340878 | size: 0x88 — without any speed */
 void phVerletCloth::ResetToStart() {
     const phClothPolygonMap* map = m_pPolygonOfVertex != 0 ? phGuestPtr<const phClothPolygonMap>(m_pPolygonOfVertex) : nullptr;
     for (int i = 0; i < m_vertexCount; i++) {
@@ -268,7 +267,7 @@ void phVerletCloth::ResetToStart() {
 }
 
 /**
- * phVerletCloth::UpdateSphere (phBoundTaperedCapsule_05A8_p45) @ 0x823405A8 | size: 0x13C
+ * phVerletCloth::UpdateSphere @ 0x823405A8 | size: 0x13C
  *
  * The center is the mean of the vertices, but the radius is half the diagonal
  * of their box, so vertices can lie outside.

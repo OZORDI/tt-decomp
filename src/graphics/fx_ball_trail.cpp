@@ -7,6 +7,7 @@
 
 #include "game/ball/pong_ball.hpp"
 #include "game/camera/camera_viewport.hpp"
+#include "game/camera/gd_timeline.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_lerp_queue.hpp"
@@ -19,12 +20,16 @@
 #include "rage/data/dat_parser.hpp"
 #include "rage/debug_log.h"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "graphics/color.hpp"
+#include "graphics/draw_frames.h"
+#include "rage/fiAssetManager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -32,12 +37,7 @@
 
 using namespace pongGuest;
 
-extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
-
-extern int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
-extern int     WrapInclusive(int value, int low, int high);                             // @ 0x820DC4E8
 
 fxTrailDataMgr* g_pTrailDataMgr = nullptr;    // @ 0x8271A394
 
@@ -72,7 +72,7 @@ vec3 Cross(const vec3& a, const vec3& b) {
 /** 0 for equal positions, like the original. */
 float Distance(const vec3& a, const vec3& b) {
     const vec3 way = Subtract(a, b);
-    return __builtin_sqrtf(way.x * way.x + way.y * way.y + way.z * way.z);
+    return rage::RefinedLength(rage::DotProduct3(way, way));
 }
 
 /** a + (b - a) * part */
@@ -217,13 +217,14 @@ void fxTrail::AddPosition(const vec3* position, const vec3* otherEnd) {
     const float spinScale = (g_ballSpinPower + 1.0f) * 0.5f;
     while (distance > kSectionStep) {
         const vec3 direction = NormalizeOrZero(Subtract(*position, m_lastPosition));
-        m_lastPosition = {direction.x * kSectionStep + m_lastPosition.x, direction.y * kSectionStep + m_lastPosition.y,
-                          direction.z * kSectionStep + m_lastPosition.z, 0.0f};
+        m_lastPosition = {rage::RoundedProduct(direction.x, kSectionStep) + m_lastPosition.x,
+                          rage::RoundedProduct(direction.y, kSectionStep) + m_lastPosition.y,
+                          rage::RoundedProduct(direction.z, kSectionStep) + m_lastPosition.z, 0.0f};
         m_sections[m_end].m_ends[0] = m_lastPosition;
         m_sections[m_end].m_ends[1] = *otherEnd;
         distance = Distance(*position, m_lastPosition);
         m_end    = WrapInclusive(m_end + 1, 0, kMaxSections - 1);
-        const int length = Round(data->m_lengths[m_power] * spinScale * m_lengthScale);
+        const int length = Round(rage::RoundedProduct(data->m_lengths[m_power] * spinScale, m_lengthScale));
         ++m_count;
         m_count = m_count < 0 ? 0 : std::min(m_count, length);
     }
@@ -239,7 +240,7 @@ void fxTrail::AddSection(const vec3* end, const vec3* endBefore, const vec3* oth
     const vec3 inward = Cross(Subtract(*otherEnd, *end), Subtract(*otherEnd, *otherEndBefore));
     normals.m_ends[1] = NormalizeOrZero({-inward.x, -inward.y, -inward.z, 0.0f});
 
-    int length = Round(static_cast<float>(m_pData->m_length) * m_lengthScale);
+    int length = Round(rage::RoundedProduct(static_cast<float>(m_pData->m_length), m_lengthScale));
     if (length == 0)
         length = 1;
     m_end   = WrapInclusive(m_end + 1, 0, length - 1);
@@ -250,7 +251,7 @@ void fxTrail::AddSection(const vec3* end, const vec3* endBefore, const vec3* oth
 void fxTrail::UpdateFade() {
     if (!(m_fadeTime >= 0.0f))
         return;
-    m_fadeTime -= g_cm_frameTime;
+    m_fadeTime -= g_timeManager.m_frameTime;
     if (m_fadeTime < 0.0f)
         Reset();
     else
@@ -324,14 +325,14 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
     const int frame = g_phFrameCounter;
     if (m_frameCounts[frame] < 2)
         return;
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_SetTexture(0, 0, g_pNoneTexture);
     grcSetState(grcsBlendSet, grcbsAdd);
     grcSetState(7, 0);
 
     const bool isVolume = m_pData->m_drawAsVolume;
     if (m_pData->m_refractTrail) {
-        const pongPostEffects* const effects = static_cast<const pongPostEffects*>(g_renderContext);
+        const pongPostEffects* const effects = g_renderContext;
         if (!effects->m_bIsDrawingCourt) {
             if (m_pShader->m_fbDlTexVar != 0)
                 m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_fbDlTexVar, effects->m_pCourt);

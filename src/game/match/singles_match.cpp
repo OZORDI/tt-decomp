@@ -18,17 +18,22 @@
 #include "game/player/pong_player.hpp"
 #include "game/pong_controls.hpp"
 #include "pong_ladder.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/cutscene/cutscene_manager.hpp"
+#include "game/match/match_logic_common.hpp"
+#include "game/pong_shell.hpp"
+
+float g_postPointDelay = 1.0f;  // @ 0x825C9A18
+float g_pointEndTimeLeft = -1.0f;  // @ 0x825C9A1C
+float g_replayRequestTime = -1.0f;  // @ 0x825C9A20
+uint8_t g_isLet = 0;  // @ 0x826063A2
 
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
-extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
-extern void* g_pActiveCamera;                   // @ 0x8271A32C
 
 /** The setting that gdInputData::ApplyLayout gets. */
 int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);                     // @ 0x821E7CC0
@@ -36,11 +41,11 @@ int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);                     // @
 using namespace matchLogic;
 
 // Options of the command line. Nothing reads the three flags that are made from them.
-static sysParam s_noReplayOption("noreplay");                   // @ 0x825CA130
-static sysParam s_alwaysEmoteOption("alwaysemote");             // @ 0x825CA144
-static sysParam s_noEmoteOption("noemote");                     // @ 0x825CA158
-static sysParam s_alwaysAnticipateOption("alwaysanticipate");   // @ 0x825CA16C
-sysParam g_timedMatch("timedmatch");                            // @ 0x825CA180
+static sysParam PARAM_noreplay("noreplay");                     // @ 0x825CA130
+static sysParam PARAM_alwaysemote("alwaysemote");               // @ 0x825CA144
+static sysParam PARAM_noemote("noemote");                       // @ 0x825CA158
+static sysParam PARAM_alwaysanticipate("alwaysanticipate");     // @ 0x825CA16C
+sysParam PARAM_timedmatch("timedmatch");                        // @ 0x825CA180
 
 uint8_t g_isEmoteForced = 0;                    // @ 0x8260637B
 uint8_t g_isEmoteDisabled = 0;                  // @ 0x826063A0
@@ -50,9 +55,9 @@ uint8_t g_isReplayDisabled = 0;                 // @ 0x826063A1
 
 /** gmLogicSinglesMatch::gmLogicSinglesMatch @ 0x82104630 | size: 0xE8 */
 gmLogicSinglesMatch::gmLogicSinglesMatch() {
-    g_isEmoteForced = s_alwaysEmoteOption.IsSet();
-    g_isEmoteDisabled = !g_isEmoteForced && s_noEmoteOption.IsSet();
-    g_isReplayDisabled = s_noReplayOption.IsSet();
+    g_isEmoteForced = PARAM_alwaysemote.IsSet();
+    g_isEmoteDisabled = !g_isEmoteForced && PARAM_noemote.IsSet();
+    g_isReplayDisabled = PARAM_noreplay.IsSet();
     m_isSinglesMatch = true;
 }
 
@@ -160,10 +165,10 @@ void gmLogicSinglesMatch::OnTwoMinuteWarning(void* /*logic*/) {
 
 /** gmLogicSinglesMatch::InitTimer @ 0x821058E0 | size: 0x100 */
 void gmLogicSinglesMatch::InitTimer() {
-    if (g_timedMatch.IsSet()) {
+    if (PARAM_timedmatch.IsSet()) {
         g_pGameData->m_bTimedPoints = true;
         float seconds;
-        if (!g_timedMatch.Get(seconds)) {
+        if (!PARAM_timedmatch.Get(seconds)) {
             seconds = 180.0f;                   // a writable global @ 0x825C8130
         }
         g_pGameData->m_timeLimit = seconds;
@@ -300,7 +305,7 @@ bool gmLogicSinglesMatch::onIsStateChangeOK(int state) {
 /** The peer can only be missed while a match is played or loaded. */
 static bool IsMatchRunning() {
     constexpr int32_t kLoopStateMatch = 8;
-    return g_pShell->m_bClearStencil || g_pShell->m_currentState == kLoopStateMatch;
+    return g_pShell->m_bInMatch || g_pShell->m_currentState == kLoopStateMatch;
 }
 
 /** gmLogicSinglesMatch::OnMessage @ 0x82106458 | size: 0x330 */
@@ -470,7 +475,7 @@ gmLogicSinglesMatch::AnticipationPlayer gmLogicSinglesMatch::ChooseAnticipationP
         m_anticipationScene = 0;
         return pScore->m_server == 1 ? kFirstPlayer : kSecondPlayer;
     }
-    if (s_alwaysAnticipateOption.IsSet()) {
+    if (PARAM_alwaysanticipate.IsSet()) {
         m_anticipationScene = 0;
         return kFirstPlayer;
     }

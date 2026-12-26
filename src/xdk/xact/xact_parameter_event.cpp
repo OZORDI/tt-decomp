@@ -2,7 +2,7 @@
  * xact_parameter_event.cpp — XACT: the events of a wave that change something instead of playing
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from.
+ * Part of Microsoft's library; see xact.hpp for where the names come from.
  *
  * Prepare gets the time at which a wave starts, in ms. An event that would have happened before is made up for: Prepare
  * applies what it had done until then.

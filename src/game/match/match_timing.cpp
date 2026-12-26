@@ -12,6 +12,8 @@
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
 
+pongMatchTiming* g_pongMatchTiming = nullptr;  // @ 0x8271A2E8
+
 namespace {
 
 constexpr float kNormalSpeed = 1.0f;

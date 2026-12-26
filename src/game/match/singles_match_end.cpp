@@ -16,14 +16,15 @@
 #include "game/pong_controls.hpp"
 #include "pong_ladder.hpp"
 #include "pong_overlays.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/time_manager.hpp"
 #include "ui/hud_match.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/screen_transition.hpp"
+#include "game/cutscene/cutscene_manager.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/pong_shell.hpp"
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
-extern hudHUD* g_pMatchHud;                     // @ 0x82606610
 
 using namespace matchLogic;
 
@@ -168,7 +169,7 @@ void gmLogicSinglesMatch::statePostTourneyMovie::onEnterState(int /*previousStat
 void gmLogicSinglesMatch::statePostTourneyMovie::OnMessage(const pongMessage* message) {
     if (message->m_id == msgUI::kPostTourneyUIEnd) {
         if (!g_pGameData->IsOnlineMatch()) {
-            --g_pShell->m_nPendingUpdates;
+            --g_pShell->m_pauseCount;
         }
         SetNextState(kUnlockDialog);
     }

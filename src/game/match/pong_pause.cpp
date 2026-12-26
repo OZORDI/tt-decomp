@@ -19,11 +19,13 @@
 #include "game/misc/pong_save_file.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/pong_shell.hpp"
+#include "game/screen_capture.hpp"
 
-extern int g_pauseMenuVersion;                  // @ 0x82606510  "PauseMenu" in versions.xml
-extern int32_t g_pausingPlayer;                 // @ 0x825C478C
+int32_t g_pausingPlayer = -1;  // @ 0x825C478C
 
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
 // ─────────────────────────────────────────────────────────────────────────────
 // pongPauseContext
@@ -160,7 +162,7 @@ void pongPauseState::Init() {
 
 /** pongPauseState::onEnterState @ 0x82309108 | size: 0x148 */
 void pongPauseState::onEnterState(int previousState) {
-    g_pShell->m_bClear3 = 1;
+    g_pShell->m_bInPauseMenu = 1;
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 1;
     }
@@ -176,7 +178,7 @@ void pongPauseState::onEnterState(int previousState) {
 
     if (!m_bPaused) {
         if (!g_pGameData->IsOnlineMatch()) {
-            ++g_pShell->m_nPendingUpdates;
+            ++g_pShell->m_pauseCount;
         } else {
             ++g_pScreenCaptureMgr->m_onlinePauseCount;
         }
@@ -208,7 +210,7 @@ void pongPauseState::onExitState(int nextState) {
 
     if (m_bPaused) {
         if (!g_pGameData->IsOnlineMatch()) {
-            --g_pShell->m_nPendingUpdates;
+            --g_pShell->m_pauseCount;
         } else if (g_pScreenCaptureMgr->m_onlinePauseCount > 0) {
             --g_pScreenCaptureMgr->m_onlinePauseCount;
         }
@@ -216,5 +218,5 @@ void pongPauseState::onExitState(int nextState) {
         m_bPaused = false;
     }
     GetContextManager()->Pop();
-    g_pShell->m_bClear3 = 0;
+    g_pShell->m_bInPauseMenu = 0;
 }

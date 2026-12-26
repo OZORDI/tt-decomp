@@ -150,6 +150,14 @@ struct TileClear {
     uint32_t    m_stencil;
 };
 
+HostGammaRamp GetLinearRamp() {
+    HostGammaRamp ramp;
+    for (int i = 0; i < 256; ++i) {
+        ramp.m_entries[i] = simd_float4(static_cast<float>(i) / 255.0f);
+    }
+    return ramp;
+}
+
 struct State {
     std::recursive_mutex         m_mutex;
     id<MTLCommandQueue>          m_queue;
@@ -166,6 +174,7 @@ struct State {
     Frame                        m_frames[kFrameCount];
     int                          m_frame = 0;
     uint32_t                     m_fence = 1;                  // of the commands that are being written
+    uint32_t                     m_pictureFences[2] = {};      // of the last two pictures, the older one first
     std::vector<Rectangles>      m_rectangles;
     uint64_t                     m_vertexConstants = 0;        // addresses of the last copies in this command buffer
     uint64_t                     m_pixelConstants = 0;
@@ -187,6 +196,7 @@ struct State {
     uint32_t                     m_ballPicture = 0, m_lastBallPicture = 0;
 
     CAMetalLayer*                m_layer;
+    HostGammaRamp                m_gammaRamp = GetLinearRamp();
     std::atomic<uint32_t>        m_pictureCount = 0;
     uint32_t                     m_drawCount = 0, m_skippedCount = 0;    // in this picture
 };
@@ -931,7 +941,10 @@ void FinishClear(Target* pTarget, bool isDepthStencil) {
     EndEncoder();
 }
 
-/** For checks: writes the pictures with the numbers in TT_PICTURES ("60,300") to the folder TT_PICTURE_PATH. */
+/**
+ * For checks: writes the pictures with the numbers in TT_PICTURES ("60,300") to the folder TT_PICTURE_PATH, as the window
+ * shows them.
+ */
 void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
     static const char* const s_pNumbers = std::getenv("TT_PICTURES");
     static const char* const s_pFolder = std::getenv("TT_PICTURE_PATH");
@@ -958,6 +971,7 @@ void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
                     toBuffer:buffer destinationOffset:0 destinationBytesPerRow:width * 4
       destinationBytesPerImage:0];
     [encoder endEncoding];
+    const HostGammaRamp ramp = s_state.m_gammaRamp;
     const std::string path = std::string(s_pFolder) + "/" + pName + std::to_string(number) + ".bmp";
     [GetCommands() addCompletedHandler:^(id<MTLCommandBuffer>) {
         std::FILE* const pFile = std::fopen(path.c_str(), "wb");
@@ -977,7 +991,13 @@ void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
         std::fwrite(info, 1, sizeof(info), pFile);
         std::fwrite(planes, 1, sizeof(planes), pFile);
         std::fwrite(rest, 1, sizeof(rest), pFile);
-        std::fwrite(buffer.contents, 1, size, pFile);    // the front buffer has blue in the first byte
+        uint8_t* const pPixels = static_cast<uint8_t*>(buffer.contents);
+        for (uint32_t i = 0; i < size; ++i) {
+            if (i % 4 != 3) {    // the front buffer has blue in the first byte
+                pPixels[i] = static_cast<uint8_t>(std::lround(ramp.m_entries[pPixels[i]][2 - i % 4] * 255.0f));
+            }
+        }
+        std::fwrite(pPixels, 1, size, pFile);
         std::fclose(pFile);
     }];
 }
@@ -1425,6 +1445,7 @@ static void Show(id<CAMetalDrawable> drawable, NSArray<id<MTLTexture>>* pSources
         [encoder setFragmentTexture:pSources[i] atIndex:i];
     }
     [encoder setFragmentBytes:&show length:sizeof(show) atIndex:0];
+    [encoder setFragmentBytes:&s_state.m_gammaRamp length:sizeof(s_state.m_gammaRamp) atIndex:1];
     SetArea(encoder, area);
     Cover(encoder, 0.0f);
     [encoder endEncoding];
@@ -1502,9 +1523,24 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         }
         s_state.m_drawCount = 0;
         s_state.m_skippedCount = 0;
+        GetCommands();    // a picture without commands gets a fence too
+        const uint32_t fence = s_state.m_fence;
         Commit();
+        // While a picture is drawn, the game already computes the clothes of the next one, in the oldest of four buffers. The
+        // graphics chip reads them without a copy, so it has to be done with the last but two by now.
+        WaitUntilFinished(s_state.m_pictureFences[0]);
+        s_state.m_pictureFences[0] = s_state.m_pictureFences[1];
+        s_state.m_pictureFences[1] = fence;
         UpdatePictureSize();
         effects::BeginPicture();
+    }
+}
+
+void hostRenderer_SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, const uint16_t* pBlue) {
+    std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
+    const auto get = [](uint16_t value) { return static_cast<float>(value >> 6) / 1023.0f; };
+    for (int i = 0; i < 256; ++i) {
+        s_state.m_gammaRamp.m_entries[i] = {get(pRed[i]), get(pGreen[i]), get(pBlue[i]), 1.0f};
     }
 }
 

@@ -6,6 +6,7 @@
 #include "pong_player_internal.hpp"
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/pong_shell.hpp"
 #include "game/ball/pong_paddle.hpp"
 #include "game/creature/pong_creature.hpp"
@@ -20,7 +21,6 @@
 #include "game/creature/fx_hair.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/creature/look_at_driver.hpp"
-#include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/match/pong_context.hpp"
@@ -41,19 +41,10 @@ using namespace pongGuest;
 
 struct pongCreature;
 
-extern void*    g_pCameraMgr;              // @ 0x8260641C
-extern float    g_reservedLowestValue;     // @ 0x825C8104  never read
-extern uint32_t g_messageSinkCount;        // @ 0x825F3864
-extern void*    g_messageSinks[256];       // @ 0x825F3868
-extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
-extern sysParam g_optionNoPonytail;  // @ 0x825CAF68
-extern const float g_kFloatMinusOne;       // @ 0x825C5938  -1.0
+float g_reservedLowestValue = -3.40282347e+38f;  // @ 0x825C8104  set again by pongPlayer_Reset, never read
+extern sysParam PARAM_noplayerdraw;    // @ 0x825C9F28
+extern sysParam PARAM_noponytail;    // @ 0x825CAF68
 
-extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
-extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
-                                       unsigned int, unsigned int);          // @ 0x8214B8D8
-
-extern void pongCreature_EnlargeBound(void* creature);          // @ 0x820C56B0
 
 namespace {
 
@@ -64,12 +55,6 @@ constexpr int      kLimbBoneCount     = 8;
 const char* const kLimbBoneNames[kLimbBoneCount] = {  // @ 0x825C8154
     "elbow_r", "wrist_r", "elbow_l", "wrist_l", "knee_r", "ankle_r", "knee_l", "ankle_l",
 };
-
-/** Objects the physics level updates: pointers at +0x28, count at +0x2C. */
-template <typename T>
-T* ListEntry(uint32_t array, int32_t index) {
-    return GuestPtr<T>(GuestPtr<uint32_t>(array)[index]);
-}
 
 fxBoneSpringAnim* Accessory(const pongPlayer* player, int32_t index) {
     return player->m_pAccessories[index];
@@ -364,7 +349,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     meter->Clear();
     meter->m_isWaitingForRelease = 0;
 
-    player->m_creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
+    player->m_creature->m_isVisible = !PARAM_noplayerdraw.IsSet();
     player->m_pPaddle->m_isVisible = 1;
 
     if (player->m_hasQueuedSwing || player->m_creature->m_isSwingQueued) {
@@ -384,7 +369,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     }
     player->m_playMode = PLAY_MODE_EMOTE;
     pongCreature_SetPlayMode(player->m_creature, PLAY_MODE_EMOTE);
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
+    g_pCameraMgr->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
     pongPlayer_ShowAccessories(player, 0);
     player->EndTrails(1);
     shotTarget* const tracker = player->m_pShotTarget;
@@ -438,7 +423,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_isSoftShotPressed = 0;
     player->m_maxSpinStick = 0.0f;
     player->m_isSoftShotReleased = 0;
-    player->m_preServeStartTime = g_kFloatMinusOne;
+    player->m_preServeStartTime = -1.0f;
     player->m_isSpinStickUsed = 0;
     player->m_spinCost = 0.0f;
     player->m_hasReachedBall = 0;
@@ -457,7 +442,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_isSpinLeftPressed = 0;
     player->m_isSpinRightPressed = 0;
     player->m_isServeMeterSideKnown = 0;
-    if (!g_pShell->m_bClearColor)
+    if (!g_pShell->m_bInFrontEnd)
         pongPlayer_SetSide(player, MatchSlots()->m_bFarSide[player->m_inputSlotIdx]);
     player->m_pReticle->m_isVisible = 1;
     player->m_isServeStarted.Clear();
@@ -503,7 +488,7 @@ void pongPlayer::PostUpdate(bool isReplay, bool updateHair) {
         return;
     }
     const pongCreature* const creature = m_creature;
-    if (updateHair && m_pHair && !g_optionNoPonytail.IsSet()) {
+    if (updateHair && m_pHair && !PARAM_noponytail.IsSet()) {
         m_pHair->UpdatePose(&creature->m_blender->m_frame,
                                     creature->m_skeleton);
     }

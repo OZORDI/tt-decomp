@@ -10,10 +10,10 @@
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "xam/xapi.h"
+#include "game/misc/asset_versions.hpp"
 
-extern int g_bootScreenVersion;                 // @ 0x82606528  "BootScreen" in versions.xml
 
-sysParam g_noBootMovies("nobootmovie");        // @ 0x825CBCAC
+sysParam PARAM_nobootmovie("nobootmovie");     // @ 0x825CBCAC
 
 /** Written out for both screens in the original. */
 void RunBootMovieFrame(hudFlashBase* screen, const BootMovie& movie) {
@@ -81,8 +81,8 @@ void hudBoot::RunFrame(void* argument) {
 }
 
 /** StartBootScreen @ 0x822BE040 | size: 0x140 — method of the game loop, unless -nobootmovie is given. */
-void StartBootScreen(gameLoop* loop) {
-    if (g_noBootMovies.IsSet()) {
+void StartBootScreen(pongShell* loop) {
+    if (PARAM_nobootmovie.IsSet()) {
         return;
     }
     if (loop->m_pBootScreen == nullptr) {

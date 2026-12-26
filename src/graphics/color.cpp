@@ -33,23 +33,19 @@ extern "C" std::uint32_t* util_PackColorRGB(std::uint32_t* outColor, const float
 }
 
 /**
- * util_PackColorRGBA (util_F840) @ 0x8223F840 | size: 0x128
+ * util_PackColorRGBA @ 0x8223F840 | size: 0x128
  *
- * Recovered from the exact pass5 instruction sequence, not the conflicting
- * pseudocode indexed at this address. The final rlwimi chain packs A, R, G, B
- * from most to least significant byte. fmuls followed by fctiwz truncates each
- * scaled channel; there is no half-unit rounding bias.
+ * A, R, G and B from the most to the least significant byte. A scaled channel
+ * is cut off, not rounded.
  */
 extern "C" std::uint32_t* util_PackColorRGBA(std::uint32_t* outColor, const float* rgba) {
-    // Preserve the original load order and consume all inputs before writing.
+    // All inputs are read before the color is written: both may be the same memory.
     const std::uint32_t alpha = ToChannel(rgba[3]);
     const std::uint32_t blue = ToChannel(rgba[2]);
     const std::uint32_t green = ToChannel(rgba[1]);
     const std::uint32_t red = ToChannel(rgba[0]);
     const std::uint32_t packedColor = (alpha << 24) | (red << 16) | (green << 8) | blue;
 
-    // A byte copy preserves overlapping input/output without type-punning a
-    // float object through a uint32_t lvalue. Guest byte order is a separate API.
     std::memcpy(outColor, &packedColor, sizeof(packedColor));
     return outColor;
 }

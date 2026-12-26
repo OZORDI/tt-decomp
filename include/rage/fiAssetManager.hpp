@@ -28,7 +28,8 @@ struct fiAssetManager {
     int32_t m_rootCount;                        // +0x604
 };
 
-extern fiAssetManager g_assetManager;                                               // @ 0x825D0080
+// @ 0x825D0080  fiAssetManager: 4 roots and 8 folders of 0x80 bytes, folder depth, number of roots
+extern fiAssetManager g_assetManager;
 
 /** Sets the roots, a list with ';' in it. The option -path takes precedence. @ 0x822E26E8 */
 void fiAssetManager_SetRoots(fiAssetManager* manager, const char* paths);

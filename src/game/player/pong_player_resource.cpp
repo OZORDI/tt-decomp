@@ -18,10 +18,10 @@
 #include "graphics/fx_reticle.hpp"
 #include "graphics/fx_strings.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/rage_allocator.h"
 
 using namespace pongGuest;
 
-extern "C" void rage_free(void* memory);                                    // @ 0x820C00C0
 
 namespace {
 

@@ -79,3 +79,11 @@ void pongMover_LimitAtAreaEdge(const pongMover* mover, float* velocityX, float* 
 
 /** Compares the xyz part of all four rows with the identity matrix. @ 0x820C3C70 */
 uint8_t Matrix_IsIdentity(const float* matrix);
+
+extern uint8_t g_useDebugRestMatrix;  // @ 0x82606327  0; the original name is not known
+extern float g_debugRestMatrix[16];  // @ 0x82606910
+
+float pongMover_GetMaxSpeed(const pongMover* mover);                  // @ 0x820CB4D0
+float pongMover_GetMaxAcceleration(const pongMover* mover);           // @ 0x820CB368
+float pongMover_GetTargetShare(const pongMover* mover);               // @ 0x820CB598
+void pongMover_UpdateVelocity(void* mover);                           // @ 0x820CA080

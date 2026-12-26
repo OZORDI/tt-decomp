@@ -15,6 +15,7 @@
 #include "pong_creature.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/grmodel/grm_geometry.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/rounded_product.hpp"
@@ -27,9 +28,6 @@
 
 using rage::Relocate;
 
-extern pongShell* g_pShell;       // @ 0x825EAB30
-extern void*    g_pPlayerMgr;     // @ 0x82606430
-extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 
 /** Destroys a rage::phVerletCloth. @ 0x8233F1D0 */
 extern void phCloth_Destructor(void* simulation);
@@ -46,7 +44,7 @@ constexpr uint32_t kWaitForever = 0xFFFFFFFF;
 
 /** Whether a character is shown from near by in the character viewer. */
 bool IsCharacterViewedClosely() {
-    return g_pShell->m_bClearDepth &&
+    return g_pShell->m_bInCharacterView &&
            reinterpret_cast<const pongCharViewState*>(g_pShell->m_pStates[GAME_STATE_CHAR_VIEW])->m_pContext->m_view ==
                pongCharViewContext::VIEW_NEAR;
 }

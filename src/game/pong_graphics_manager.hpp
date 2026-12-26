@@ -74,12 +74,11 @@ struct pongRefraction {
 };
 extern pongRefraction* g_pRefraction;       // @ 0x82606690
 
-extern void* g_phShadowState;                  // @ 0x826063C8  the pongGraphicsManager
+extern pongGraphicsManager* g_phShadowState;  // @ 0x826063C8  the pongGraphicsManager
 
 extern "C" FXLConstant g_groundFog;            // @ 0x82606700
 
-extern void* g_pHudOverlay;                   // @ 0x825EBAA0  the current cameraViewport
-extern void* g_pCameraMgr;                    // @ 0x8260641C
+void grcViewport_SetShaderConstants(void* pViewport);    // @ 0x82152E80  sends the matrices to the shader registers
 void grcViewport_Apply();                     // @ 0x82152E30
 
 /** Viewport of the camera for the frame that is being drawn. */
@@ -96,5 +95,5 @@ inline void pongCameraMgr_UseViewport(void* pCameraManager) {
 }
 
 inline pongGraphicsManager* pongGetGraphicsManager() {
-    return static_cast<pongGraphicsManager*>(g_phShadowState);
+    return g_phShadowState;
 }

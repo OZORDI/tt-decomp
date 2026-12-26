@@ -8,6 +8,8 @@
 #include "rage/debug_log.h"
 #include "rage/time_manager.hpp"
 
+gdInputDataMgr* g_pInputDataMgr = nullptr;  // @ 0x8271A31C
+
 namespace {
 
 // Buttons 0x22..0x29 and 0x2A..0x31 are two groups of eight that behave like

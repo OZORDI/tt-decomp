@@ -36,4 +36,4 @@ private:
     void OnSwing(int player);
 };
 
-extern gdCharEmotionManager* g_pCharEmotionManager;     // @ 0x8271A2F0
+extern gdCharEmotionManager* g_pCharEmotionManager;  // @ 0x8271A2F0

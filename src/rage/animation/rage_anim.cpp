@@ -17,7 +17,7 @@ namespace {
 // Weights closer than this to 0 and 1 count as such.
 constexpr float kMinWeight = 0.001f;    // @ 0x8202D168
 constexpr float kMaxWeight = 0.999f;    // @ 0x82079C48
-constexpr float kEpsilon = 1.0e-6f;     // @ 0x82079F30
+constexpr float kEpsilon = kMinWeight * kMinWeight;  // @ 0x82079F30
 
 void CopyLanes(float* out, const float* value) {
     std::memcpy(out, value, 4 * sizeof(float));
@@ -34,7 +34,7 @@ float ClampWeight(float weight) {
     return weight >= 1.0f ? 1.0f : weight;
 }
 
-/** crAnimDofVector3_43D0_wrh @ 0x820C43D0 | size: 0xD0 */
+/** SampleVector @ 0x820C43D0 | size: 0xD0 */
 void SampleVector(const AnimTrack* track, float time, float* out) {
     switch (track->GetFormat()) {
     case AnimTrack::kOneChannel:
@@ -48,7 +48,7 @@ void SampleVector(const AnimTrack* track, float time, float* out) {
     }
 }
 
-/** phBoundCapsule_44A0_h @ 0x820C44A0 | size: 0x1E8. The project's name for it is wrong. */
+/** SampleQuaternion @ 0x820C44A0 | size: 0x1E8. */
 void SampleQuaternion(const AnimTrack* track, float time, float* out) {
     switch (track->GetFormat()) {
     case AnimTrack::kOneChannel:

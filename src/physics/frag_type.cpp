@@ -14,17 +14,24 @@
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
+#include "rage/rage_string.h"
+#include "physics/ph_bound.hpp"
+#include "rage/event/evt_player.hpp"
 
 #include <new>
 #include <string.h>
 
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
-void  phNormalizePath(char* out, const char* path, int size);           // @ 0x820F0908  a bounded copy
 
-extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
-extern uint8_t g_pgAssetBaseTypeDescriptor[];  // @ 0x825D43D0  type descriptor of rage::pgAssetBase
-extern uint8_t g_fragTypeStubTypeDescriptor[];  // @ 0x825D43F0  rage::fragTypeStub
+uint8_t g_pgAssetBaseTypeDescriptor[32] = {  // @ 0x825D43D0  .?AVpgAssetBase@rage@@
+    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56, 0x70, 0x67, 0x41, 0x73,
+    0x73, 0x65, 0x74, 0x42, 0x61, 0x73, 0x65, 0x40, 0x72, 0x61, 0x67, 0x65, 0x40, 0x40, 0, 0,
+};
+uint8_t g_fragTypeStubTypeDescriptor[32] = {  // @ 0x825D43F0  .?AVfragTypeStub@rage@@
+    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56, 0x66, 0x72, 0x61, 0x67,
+    0x54, 0x79, 0x70, 0x65, 0x53, 0x74, 0x75, 0x62, 0x40, 0x72, 0x61, 0x67, 0x65, 0x40, 0x40, 0,
+};
 
 namespace rage {
 
@@ -244,8 +251,8 @@ void fragType_SetSelfCollisionCount(fragType* type, uint8_t count) {
         void* second = rage_Alloc(capacity);
         memcpy(first, phGuestPtr(type->m_pSelfCollisionA), type->m_selfCollisionCount);
         memcpy(second, phGuestPtr(type->m_pSelfCollisionB), type->m_selfCollisionCount);
-        type->m_pSelfCollisionA = AddressOf(first);
-        type->m_pSelfCollisionB = AddressOf(second);
+        type->m_pSelfCollisionA = phGuestAddress(first);
+        type->m_pSelfCollisionB = phGuestAddress(second);
         type->m_selfCollisionCapacity = capacity;
     }
     type->m_selfCollisionCount = count;
@@ -380,7 +387,7 @@ fragType* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const char* n
     fragType* tuning = nullptr;
     if (tuneTokenizer != nullptr) {
         phBaseHeapScope baseHeap;
-        tuning = ConstructAt(AddressOf(rage_Alloc(sizeof(fragType))));
+        tuning = ConstructAt(phGuestAddress(rage_Alloc(sizeof(fragType))));
         fragType_Load(tuning, tuneTokenizer, name, false);
     }
 
@@ -394,7 +401,7 @@ fragType* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const char* n
     if (tuning != nullptr) {
         fragType_ApplyTuning(type, tuning);
         phBaseHeapScope baseHeap;
-        DeleteObject(AddressOf(tuning));
+        DeleteObject(phGuestAddress(tuning));
     }
     return type;
 }

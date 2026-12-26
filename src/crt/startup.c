@@ -314,7 +314,7 @@ void DbgPrint(const char* fmt, ...);                      /* @ 0x82585DCC */
 void XamLoaderTerminateTitle(void);                       /* @ 0x82585D0C */
 
 /* Nonzero if the title wants its command line split into arguments. */
-extern void* g_xex_exec_info;                             /* @ 0x825E6E64 */
+void* g_xex_exec_info = NULL;  // @ 0x825E6E64
 
 enum {
     kMaxArguments      = 16,   /* parsing stops after this many + 1 */

@@ -8,9 +8,9 @@
 #include <cmath>
 
 #include "ph_physics.hpp"
+#include "physics/ph_joint.hpp"
 #include "rage/math/rounded_product.hpp"
 
-extern "C" float g_phRangeFactor;  // @ 0x825C5834  1.2
 
 namespace rage {
 
@@ -34,12 +34,12 @@ inline phVec4 Negated(const phVec4& v) {
     return phSplat(0.0f) - v;
 }
 
-/** out = in - along * factor * (axis . in): takes away what the joint does not pass on. */
+/** out = in - along * factor * scale * (axis . in): takes away what the joint does not pass on. */
 template <class Row> inline void PassWithoutAxis(const Row* in, const phVec4* axis, const phVec4* along, float factor,
-                                                 bool add, Row* out) {
+                                                 bool add, Row* out, float scale = 1.0f) {
     const phVec4* source = reinterpret_cast<const phVec4*>(in);
     phVec4* target = reinterpret_cast<phVec4*>(out);
-    const float amount = -((phDot3(axis[1], source[0]) + phDot3(axis[0], source[1])) * factor);
+    const float amount = -((phDot3(axis[1], source[0]) + phDot3(axis[0], source[1])) * factor * scale);
     for (int i = 0; i < 2; i++) {
         target[i] = phAddScaled(add ? target[i] + source[i] : source[i], along[i], amount);
     }
@@ -303,12 +303,12 @@ void phJoint1Dof::ApplyDrive() {
     float fromAngle = 0.0f;
     if (DrivesAngle()) {
         UpdateAngle();
-        fromAngle = (m_targetAngle - m_angle) * m_angleGain;
+        fromAngle = rage::RoundedProduct(m_targetAngle - m_angle, m_angleGain);
     }
     float fromSpeed = 0.0f;
     if (DrivesSpeed()) {
         m_speed = ComputeSpeed(*this);
-        fromSpeed = (m_targetSpeed - m_speed) * m_speedGain;
+        fromSpeed = rage::RoundedProduct(m_targetSpeed - m_speed, m_speedGain);
     }
 
     const float response = GetAxisResponse(&m_axis.m_angular);
@@ -381,8 +381,7 @@ void phJoint1Dof::PassForceToChild(const phLinkForce* in, phLinkForce* out) cons
  * m_childFactor already contains 1 - stiffness; only this method applies it again.
  */
 void phJoint1Dof::PassForceToParent(const phLinkForce* in, phLinkForce* out) const {
-    PassWithoutAxis(in, &m_axis.m_angular, &m_childAxisForce.m_linear, m_childFactor * (1.0f - m_stiffness), false,
-                    out);
+    PassWithoutAxis(in, &m_axis.m_angular, &m_childAxisForce.m_linear, m_childFactor, false, out, 1.0f - m_stiffness);
 }
 
 /** phJoint1Dof::AddForceToParent @ 0x8225A6A0 | size: 0xB8 | slot 25 */

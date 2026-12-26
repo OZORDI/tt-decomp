@@ -16,6 +16,8 @@
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
 
+fxLightShaftMgr* g_pLightShaftMgr = nullptr;  // @ 0x82606684
+
 TT_ASSERT_OFFSET(fxLightShaftMgr, m_pShaders, 0x14);
 TT_ASSERT_SIZE(fxLightShaftMgr, 0x7C);
 

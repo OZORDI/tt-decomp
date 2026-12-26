@@ -18,8 +18,8 @@
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/mesh/msh_mesh.hpp"
 #include "rage/sys_param.hpp"
+#include "platform/resource_arrays.hpp"
 
-extern void* g_pHudOverlay;                               // @ 0x825EBAA0  the current cameraViewport
 
 bool grmModel::s_createsSpheres = false;
 grmModelFactory* grmModelFactory::s_pInstance = nullptr;
@@ -71,7 +71,7 @@ void grmModel::Draw(const grmShaderGroup& group, uint32_t bucket, int unused) co
 
     grmShaderSorter* const pSorter = grmShaderSorter::s_pActive;
     const auto test = [this](int sphere) {
-        return static_cast<const cameraViewport*>(g_pHudOverlay)
+        return g_pHudOverlay
             ->TestSphere(reinterpret_cast<const float(&)[4]>(m_pSpheres[sphere]));
     };
 
@@ -153,7 +153,7 @@ grmModelGeom::grmModelGeom(const grcResourceMap& map) : grmModel(map) {
 
 /** grmModelGeom::~grmModelGeom @ 0x820F0F38 | size: 0xEC */
 grmModelGeom::~grmModelGeom() {
-    delete[] m_pGeometries;
+    hostResource_DeleteArray(m_pGeometries, m_geometryCount);
     if (m_pSpheres != nullptr) {
         rage_free(m_pSpheres);
     }

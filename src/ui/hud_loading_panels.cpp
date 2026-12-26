@@ -11,14 +11,14 @@
 #include "game/drill/help_tips.hpp"
 #include "game/match/pong_overlays.hpp"
 #include "game/pong_frontend.hpp"
+#include "game/pong_shell.hpp"
+#include "ui/hud.hpp"
 #include "hud_internal.hpp"
 
-extern hudDialog* g_pHudDialog;                 // @ 0x82606628
-extern pongStatsContext* g_pStatsContext;       // @ 0x8260662C
 
 namespace {
 
-// gameLoop +0x1ED, set while a dialog is open.
+// shShell::m_bDialogOpen, set while a dialog is open.
 bool IsDialogOpen() {
     return g_pShell->m_bDialogOpen != 0;
 }

@@ -7,9 +7,12 @@
 
 #include "grc_texture_xenon.hpp"
 #include "rage/rage_allocator.h"
+#include "rage/misc/rage_cm_name_table.hpp"
+#include "graphics/grc_texture.hpp"
+
+grcTextureDictionary* g_pTextureDictionary = nullptr;  // @ 0x8271A378
 
 namespace rage {
-uint32_t cmHashName(const char* pName, uint32_t seed);  // @ 0x82165388
 
 /** Restores a texture that can be a part of the resource being loaded; else there is none. @ 0x820C38A8 | size: 0x130 */
 static void PlaceTexture(grcTexture*& texture) {
@@ -31,8 +34,10 @@ template <class T> pgDictionary<T>::pgDictionary(uint32_t capacity)
       m_ppEntries(capacity != 0 ? new T*[capacity] : nullptr), m_entryCount(0),
       m_entryCapacity(static_cast<uint16_t>(capacity)) {
     if (m_ppEntries != nullptr) {
-        for (uint32_t i = 0; i < capacity; ++i) {
-            PlaceTexture(m_ppEntries[i]);
+        // Counted down as a signed number, like every array of objects that the original's compiler constructs.
+        T** ppEntry = m_ppEntries;
+        for (int last = static_cast<int>(capacity - 1); last >= 0; --last) {
+            PlaceTexture(*ppEntry++);
         }
     }
 }

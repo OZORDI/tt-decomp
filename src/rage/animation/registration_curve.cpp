@@ -6,10 +6,10 @@
 #include "registration_curve.hpp"
 
 #include "motion_clip.hpp"
+#include "rage/debug_log.h"
 
 #include <new>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 
 namespace rage {
 
@@ -93,35 +93,35 @@ void NormalizeWeights(std::vector<float>& weights) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 mfRegistrationTrack::mfRegistrationTrack()
-    : m_curve3(nullptr), m_curve2(nullptr), m_reservedNumber(-1), m_reservedSecondNumber(-1), m_reservedFactor(0.0f) {}
+    : m_reservedCurve(nullptr), m_clockCurve(nullptr), m_reservedNumber(-1), m_reservedSecondNumber(-1), m_reservedFactor(0.0f) {}
 
 /** mfRegistrationTrack::mfRegistrationTrack @ 0x822349E0 | size: 0xE8 */
 mfRegistrationTrack::mfRegistrationTrack(const ResourceMap& map)
-    : m_curve3(m_curve3),
-      m_curve2(m_curve2),
+    : m_reservedCurve(m_reservedCurve),
+      m_clockCurve(m_clockCurve),
       m_reservedNumber(m_reservedNumber),
       m_reservedSecondNumber(m_reservedSecondNumber),
       m_reservedFactor(m_reservedFactor) {
-    RelocateObject(m_curve3, map);
-    RelocateObject(m_curve2, map);
+    RelocateObject(m_reservedCurve, map);
+    RelocateObject(m_clockCurve, map);
 }
 
 /** mfRegistrationTrack::~mfRegistrationTrack @ 0x82234AC8 | size: 0x88 */
 mfRegistrationTrack::~mfRegistrationTrack() {
-    delete m_curve3;
-    delete m_curve2;
+    delete m_reservedCurve;
+    delete m_clockCurve;
 }
 
 /** mfRegistrationTrack::Serialize @ 0x82234CF0 | size: 0x1F8 */
 void mfRegistrationTrack::Serialize(datSerialize& stream) {
-    if (m_curve3 == nullptr) {
-        m_curve3 = new cvCurveNurbsWM<Vector3WM>;
+    if (m_reservedCurve == nullptr) {
+        m_reservedCurve = new cvCurveNurbsWM<Vector3WM>;
     }
-    m_curve3->Serialize(stream);
-    if (m_curve2 == nullptr) {
-        m_curve2 = new cvCurveNurbsWM<Vector2WM>;
+    m_reservedCurve->Serialize(stream);
+    if (m_clockCurve == nullptr) {
+        m_clockCurve = new cvCurveNurbsWM<Vector2WM>;
     }
-    m_curve2->Serialize(stream);
+    m_clockCurve->Serialize(stream);
 
     bool isPresent = true;
     stream.Bool(isPresent);
@@ -141,7 +141,7 @@ void mfRegistrationTrack::Serialize(datSerialize& stream) {
 float mfRegistrationTrack::FindU(float x) const {
     return FindParameter(x, [this](float u) {
         Vector2WM point;
-        m_curve2->cvCurveNurbs::Evaluate(&point, 0, u, 0.0f, nullptr);
+        m_clockCurve->cvCurveNurbs::Evaluate(&point, 0, u, 0.0f, nullptr);
         return point.m_x;
     });
 }
@@ -150,7 +150,7 @@ float mfRegistrationTrack::FindU(float x) const {
 mfRegistrationTrack::Position mfRegistrationTrack::Find(float x) const {
     const float u = FindU(x);
     Vector2WM point;
-    m_curve2->cvCurveNurbs::Evaluate(&point, 0, u, 0.0f, nullptr);
+    m_clockCurve->cvCurveNurbs::Evaluate(&point, 0, u, 0.0f, nullptr);
     return {u, point.m_y, point.m_x};
 }
 

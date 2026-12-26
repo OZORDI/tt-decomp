@@ -4,6 +4,7 @@
  */
 
 #include "game/data/gd_game_data.hpp"
+#include "physics/ph_rotation.hpp"
 #include "camera_bounds.hpp"
 
 #include <cmath>
@@ -17,7 +18,6 @@
 using rage::Matrix34;
 using rage::cmVec4;
 
-void Matrix_RotateLocalZ(phMat44* matrix, float angle);       // @ 0x82175D88
 
 namespace {
 

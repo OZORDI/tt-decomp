@@ -13,12 +13,15 @@
 #include "gd_options_data.hpp"
 #include "player_slots.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "rage/par_register.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/match/pong_ladder.hpp"
+#include "game/pong_shell.hpp"
 
-extern gameLoop* g_pShell;                          // @ 0x825EAB30
+gdTrainingSaveData* g_pTrainingSaveData = nullptr;  // @ 0x8271A35C
+gdTourneySaveData* g_pTourneySaveData = nullptr;  // @ 0x8271A348
+
 
 rage::parStructure* g_pTourneySaveValuesStructure = nullptr;    // @ 0x826064A8
 rage::parStructure* g_pTrainingSaveValuesStructure = nullptr;   // @ 0x826064DC
@@ -140,7 +143,7 @@ int gdTourneySaveData::AddProfileTo(rage::parRTStructure* list, int controller) 
 void gdTourneySaveData::Clear(int controller) {
     gdTourneySaveValues& values = m_values[controller];
     values.Clear();
-    if (!g_pShell->m_bClearColor) {
+    if (!g_pShell->m_bInFrontEnd) {
         // A match is on the screen, and it is not the new gamer's.
         values.m_bCanStore = false;
     }

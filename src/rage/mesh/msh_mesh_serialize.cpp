@@ -10,10 +10,10 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiBinTokenizer.hpp"
 #include "rage/rage_string.h"
+#include "rage/fiAsciiTokenizer.hpp"
 
 #include <cstring>
 
-bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);    // @ 0x822E5908
 
 namespace {
 
