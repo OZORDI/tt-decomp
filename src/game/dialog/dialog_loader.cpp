@@ -22,11 +22,6 @@ const uint32_t kDialogDataTypeId = 0x825C2BCC;
 
 }  // namespace
 
-/** @ 0x822EC770 | size: 0x88 — creates the object for a "Dialog" element. */
-xmlNode* CreateDialogData(xmlNode*, XmlTree*, const char*) {
-    return new dialogData;
-}
-
 /**
  * LoadDialogData @ 0x822EC960 | size: 0x22C
  *
@@ -37,7 +32,8 @@ void LoadDialogData(dialogManager* dialogs) {
     rage_DebugLog("Loading dialog data...");
 
     XmlTree tree;
-    tree.AddNodeType("Dialog", CreateDialogData);
+    const dialogData dialogEntry;
+    tree.AddNodeType(dialogEntry);  // creator @ 0x822EC770
 
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/dialogs");
     char fileName[64];

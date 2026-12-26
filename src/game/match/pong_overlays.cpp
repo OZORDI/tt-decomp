@@ -11,6 +11,7 @@
 #include "pong_states_internal.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "rage/at_singleton.hpp"
+#include "game/match/pong_message.hpp"
 
 extern int g_shellHudVersion;                   // @ 0x8260654C  "ShellHUD" in versions.xml
 extern int g_controllerHudVersion;              // @ 0x82606550  "ControllerHUD"
@@ -239,7 +240,7 @@ void pongUnlockContext::Process(const pongMessage* message) {
         m_pHud->m_bCloseRequested = true;
     } else if (message->m_id == msgUI::kUnlocksChanged) {
         int32_t controller;
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         if (controller == m_controller) {
             m_bUpdateList = true;
         }

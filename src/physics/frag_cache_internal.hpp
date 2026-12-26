@@ -15,7 +15,7 @@ extern void* g_pFragTuning;                               // @ 0x8271A36C  rage:
 namespace rage {
 
 /** Whether a bone can turn, and about which axes. @ 0x821184E0 */
-bool fragBone_GetTurnAxes(const fragBoneLayout* bone, bool* x, bool* y, bool* z);
+bool fragBone_GetTurnAxes(const crBoneData* bone, bool* x, bool* y, bool* z);
 
 inline fragCache* Cache() {
     return Manager()->m_pCache;
@@ -62,7 +62,7 @@ inline const fragTypeGroupLayout* GetGroup(const fragType* type, int index) {
 }
 
 inline bool IsGroupMissing(const fragState* state, int group) {
-    return phGuestPtr<const BitSetLayout>(state->m_pMissingGroups)->Test(group);
+    return phGuestPtr<const BitSet>(state->m_pMissingGroups)->Test(group);
 }
 
 /** Bound of the archetype, a phBoundComposite. */

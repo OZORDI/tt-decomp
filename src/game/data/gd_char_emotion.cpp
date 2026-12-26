@@ -12,8 +12,8 @@
 #include "game/data/player_slots.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/match/pong_message.hpp"
 
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 int RoundToInt(float value);                    // @ 0x8210CB88
 
 int32_t g_rallyCount = 0;                       // @ 0x82606490  hits of the rally so far
@@ -164,7 +164,7 @@ void gdCharEmotionManager::Process(const pongMessage* message) {
 
     case msgGame::kRallyCount: {
         int32_t count = 0;
-        Message_ReadArguments(message, "i", &count);
+        message->ReadArguments("i", &count);
         g_rallyCount = count;
         break;
     }
@@ -185,11 +185,11 @@ void gdCharEmotionManager::Process(const pongMessage* message) {
 
     case msgPlyr::kSwingAnimSwing:
     case msgPlyr::kJunkSwingAnimSwing:
-        OnSwing(Message_GetPlayerID(const_cast<pongMessage*>(message), 1));
+        OnSwing(message->GetPlayerID());
         break;
 
     case msgGame::kServeToss: {
-        const int player = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
+        const int player = message->GetPlayerID();
         m_fadeTime[player] = 0.0f;
         m_restTime[player] = 0.0f;
         break;

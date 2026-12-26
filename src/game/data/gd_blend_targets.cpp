@@ -7,9 +7,10 @@
 
 #include "xml_enum_types.hpp"
 
-#include "anim/pong_blend_shape_controller.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/debug_log.h"
+#include "rage/grblendshapes/grb_blend_shape.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/rage_allocator.h"
 
 #include <strings.h>
@@ -122,24 +123,24 @@ const char* gdBlendTargetName::GetTypeName() const {
  *
  * A bone that the skeleton does not have keeps its old index.
  */
-void gdBlendTargetName::ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkeleton* skeleton) {
+void gdBlendTargetName::ConnectToModel(const rmcDrawable* drawable, const AnimSkeleton* skeleton) {
     char name[0x40];
     std::snprintf(name, sizeof(name), std::strstr(m_name, ".bsd") != nullptr ? "%s" : "%s.bsd", m_name);
 
     bool isFound = false;
-    for (int i = 0; i < drawable->m_modelCount && !isFound; ++i) {
-        const BlendShapeModel* const model = drawable->m_models[i];
+    for (int i = 0; i < drawable->m_blendShapes.GetCount() && !isFound; ++i) {
+        const grbBlendShape* const model = drawable->m_blendShapes[i];
         if (model == nullptr) {
             continue;
         }
-        for (int j = 0; j < model->m_geometryCount && !isFound; ++j) {
-            const BlendShapeGeometry* const geometry = model->m_geometries[j];
+        for (int j = 0; j < model->m_morphables.GetCount() && !isFound; ++j) {
+            const grbMorphable* const geometry = model->m_morphables[j];
             if (geometry == nullptr) {
                 continue;
             }
-            for (int k = 0; k < geometry->m_targetCount && !isFound; ++k) {
-                const char* const shape = geometry->m_targetNames[k];
-                if (shape != nullptr && strcasecmp(shape, name) == 0) {
+            for (int k = 0; k < geometry->m_targets.GetCount() && !isFound; ++k) {
+                const grbTarget* const shape = geometry->m_targets[k];
+                if (shape != nullptr && strcasecmp(shape->m_name, name) == 0) {
                     m_modelIndex    = i;
                     m_geometryIndex = j;
                     m_targetIndex   = k;
