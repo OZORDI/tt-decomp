@@ -46,12 +46,12 @@ namespace {
 
 constexpr int kGroupSize = 8;    // of the kernels, in both directions
 constexpr int kMaxBloomLevels = 8;
-constexpr uint32_t kFirstPause = 10 * 60;    // pictures, see CheckSpeed
 
 /** What stays from picture to picture. */
 struct State {
     bool     m_isInScene = false;
     bool     m_hasMotion = false;        // of this picture
+    bool     m_hasSolids = false;        // this picture shows more than a movie or a menu
     bool     m_isKept = false;           // KeepPicture was called for this picture
     bool     m_hasVelocities = false;    // of this picture
     bool     m_isCut = true;
@@ -89,10 +89,16 @@ struct State {
     id<MTLTexture> m_menuBlur[4];
 
     bool     m_hasGenerated = false;     // for this picture
+    double   m_lastTime = 0.0, m_pictureTime = 1.0 / 60.0;    // between this picture and the last one
+
+    // See CheckSpeed. Times in seconds.
+    bool     m_isPaused = false, m_isCostKnown = false;
+    uint32_t m_pause = 0;                // pictures that it lasts at least
+    uint32_t m_nextPause = 0;
     uint32_t m_checkCount = 0;           // pictures since the start of the check
     double   m_checkTime = 0.0, m_checkWorkTime = 0.0;
-    uint32_t m_pause = 0;                // pictures without generated ones that are left
-    uint32_t m_nextPause = kFirstPause;
+    double   m_workTime = 0.0;           // for a picture together with a generated one
+    double   m_cost = 0.0;               // the part of the generated one
 
     bool m_triedScaler = false, m_triedInterpolator = false;
     id   m_scaler, m_interpolator;    // of MetalFX
@@ -113,7 +119,7 @@ bool HasAntiAliasing() {
 }
 
 bool NeedsMotion() {
-    return HasAntiAliasing() || IsGenerating() || IsSetTo(graphics::kMotionBlur, graphics::kEffectModern);
+    return HasAntiAliasing() || ShowsPairs() || IsSetTo(graphics::kMotionBlur, graphics::kEffectModern);
 }
 
 /** Pixels of the scene for a pixel of the picture. */
@@ -601,8 +607,8 @@ void BeginScene(const Camera& camera) {
             s_state.m_hasHistory = false;
             s_state.m_triedScaler = s_state.m_triedInterpolator = false;
             s_state.m_lastKept = 0;
-            s_state.m_pause = 0;
-            s_state.m_nextPause = kFirstPause;
+            s_state.m_isPaused = s_state.m_isCostKnown = false;
+            s_state.m_pause = s_state.m_nextPause = s_state.m_checkCount = 0;
         }
         s_state.m_isInScene = true;
         s_state.m_hasMotion = s_state.m_hasVelocities = s_state.m_isKept = false;
@@ -716,7 +722,7 @@ void EndScene(D3DResource* pCourt, const Air* pAir) {
         s_state.m_isInScene = false;
         id<MTLTexture> color = nil;
         id<MTLTexture> depth = nil;
-        metal::EndScene(color, depth);
+        metal::EndScene(color, depth, s_state.m_hasSolids);
         if (color == nil || depth == nil) {
             s_state.m_hasHistory = false;
             return;
@@ -865,22 +871,32 @@ void EndMenuBlur(D3DResource* pBlurred) {
 
 // ── Generated pictures ───────────────────────────────────────────────────────────────────────────────────────────────
 
+constexpr double kPictureTime = 1.0 / 60.0;    // the game has at most 60 pictures per second
+
 /**
- * If the graphics chip cannot draw 60 pictures per second together with the generated ones, the game becomes slower. Then it
- * goes on without them, and tries again later if there is room. After each picture.
+ * Generated pictures take time from the real ones. gain: how many times as many pictures the screen must show with them.
+ * workTime: for a picture without them.
+ */
+static bool IsWorthIt(double workTime, double gain) {
+    constexpr double kLongestTime = 1.0 / 30.0;    // Apple's advice for the real pictures
+    const double time = std::max(workTime + s_state.m_cost, kPictureTime);
+    return time <= kLongestTime && 2.0 * std::max(workTime, kPictureTime) >= gain * time;
+}
+
+/**
+ * After each picture. If the graphics chip cannot draw 60 real pictures per second together with the generated ones, a short
+ * pause shows what they cost. They stay away as long as they would add too little.
  */
 static void CheckSpeed() {
-    constexpr double kPictureTime = 1.0 / 60.0;
     constexpr uint32_t kIgnoredCount = 5;
     constexpr uint32_t kCheckedCount = 20;
+    constexpr uint32_t kFirstPause = 10 * 60;
     constexpr uint32_t kLongestPause = 10 * 60 * 60;
-    if (graphics::Get(graphics::kFrameGeneration) == 0) {
-        s_state.m_pause = s_state.m_checkCount = 0;
-        s_state.m_nextPause = kFirstPause;
-        return;
+    constexpr double kGainToStart = 1.3, kGainToStay = 1.2;
+    if (s_state.m_pause != 0) {
+        --s_state.m_pause;
     }
-    const bool isPaused = s_state.m_pause != 0;
-    if (isPaused ? --s_state.m_pause == 0 : !s_state.m_hasGenerated) {
+    if (!s_state.m_hasMotion || !s_state.m_hasSolids || s_state.m_isCut || s_state.m_hasGenerated == s_state.m_isPaused) {
         s_state.m_checkCount = 0;
         return;
     }
@@ -893,19 +909,32 @@ static void CheckSpeed() {
         const double pictureTime = (time - s_state.m_checkTime) / kCheckedCount;
         const double pictureWorkTime = (workTime - s_state.m_checkWorkTime) / kCheckedCount;
         s_state.m_checkCount = kIgnoredCount;
-        if (isPaused) {
-            if (pictureWorkTime > kPictureTime * 0.75) {
-                s_state.m_pause = std::max(s_state.m_pause, 2 * kCheckedCount);
+        if (s_state.m_isPaused) {
+            if (!s_state.m_isCostKnown) {
+                s_state.m_cost = std::max(s_state.m_workTime - pictureWorkTime, 0.001);
+                s_state.m_isCostKnown = true;
+                std::fprintf(stderr, "[metal] a picture takes %.1f ms of work, a generated one %.1f ms\n",
+                             pictureWorkTime * 1000.0, s_state.m_cost * 1000.0);
             }
-        } else if (pictureTime > kPictureTime * 1.1 && pictureWorkTime > pictureTime * 0.9) {
+            if (s_state.m_pause == 0 && IsWorthIt(pictureWorkTime, kGainToStart)) {
+                std::fprintf(stderr, "[metal] generated pictures again\n");
+                s_state.m_isPaused = false;
+                s_state.m_checkCount = 0;
+                return;
+            }
+        } else if (pictureTime > kPictureTime * 1.1 && pictureWorkTime > pictureTime * 0.9 &&
+                   !(s_state.m_isCostKnown && IsWorthIt(pictureWorkTime - s_state.m_cost, kGainToStay))) {
             std::fprintf(stderr, "[metal] no generated pictures for now: %.1f ms of work for each picture\n",
                          pictureWorkTime * 1000.0);
+            s_state.m_workTime = pictureWorkTime;
+            s_state.m_isPaused = true;
+            s_state.m_isCostKnown = false;
             s_state.m_pause = s_state.m_nextPause;
-            s_state.m_nextPause = std::min(s_state.m_nextPause * 2, kLongestPause);
+            s_state.m_nextPause = std::clamp(s_state.m_nextPause * 2, kFirstPause, kLongestPause);
             s_state.m_checkCount = 0;
             return;
         } else {
-            s_state.m_nextPause = std::max(s_state.m_nextPause - kCheckedCount, kFirstPause);
+            s_state.m_nextPause -= std::min(s_state.m_nextPause, kCheckedCount);
         }
     }
     if (s_state.m_checkCount == kIgnoredCount) {
@@ -914,14 +943,15 @@ static void CheckSpeed() {
     }
 }
 
-bool IsGenerating() {
-    constexpr int kLowestRate = 100;    // the game has 60 pictures per second
-    return graphics::Get(graphics::kFrameGeneration) != 0 && s_refreshRate >= kLowestRate && s_state.m_pause == 0;
+bool ShowsPairs() {
+    constexpr int kLowestRate = 100;
+    return graphics::Get(graphics::kFrameGeneration) != 0 && s_refreshRate >= kLowestRate;
 }
 
 void KeepPicture() {
     std::lock_guard<std::recursive_mutex> lock(GetMutex());
-    if (!IsGenerating() || !s_state.m_hasMotion) {
+    // Between two pictures of a movie or a menu there is nothing to find.
+    if (!ShowsPairs() || s_state.m_isPaused || !s_state.m_hasMotion || !s_state.m_hasSolids) {
         return;
     }
     @autoreleasepool {
@@ -944,7 +974,10 @@ void KeepPicture() {
 void BeginPicture() {
     ++s_state.m_picture;
     CheckSpeed();
-    s_state.m_hasMotion = s_state.m_isKept = s_state.m_hasGenerated = false;
+    const double now = CACurrentMediaTime();
+    s_state.m_pictureTime = std::clamp(now - s_state.m_lastTime, kPictureTime, 0.1);
+    s_state.m_lastTime = now;
+    s_state.m_hasMotion = s_state.m_hasSolids = s_state.m_isKept = s_state.m_hasGenerated = false;
     s_state.m_finished = nil;
 }
 
@@ -996,7 +1029,7 @@ bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& genera
         interpolator.motionVectorScaleY = static_cast<float>(now.height) / static_cast<float>(from.m_height);
         interpolator.jitterOffsetX = s_state.m_jitter[0];
         interpolator.jitterOffsetY = s_state.m_jitter[1];
-        interpolator.deltaTime = 1.0f / 60.0f;
+        interpolator.deltaTime = static_cast<float>(s_state.m_pictureTime);
         interpolator.nearPlane = camera.m_near;
         interpolator.farPlane = camera.m_far;
         interpolator.fieldOfView = camera.m_fieldOfView;

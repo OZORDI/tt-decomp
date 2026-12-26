@@ -4,7 +4,8 @@
  *
  * Not part of the original game. The layer has three drawables, and one is only free again after a later one was shown. If the
  * game waited for two of them per picture, it would wait for the screen. So it draws into textures here, and a thread copies
- * them into drawables once the graphics chip has finished them, the second one half a picture after the first.
+ * them into drawables once the graphics chip has finished them. The generated one comes halfway between two real ones, also
+ * when the game has fewer than 60 pictures per second.
  */
 #include "platform/platform.h"
 
@@ -26,7 +27,8 @@ namespace metal {
 namespace {
 
 constexpr int kPairCount = 3;
-constexpr double kPictureTime = 1.0 / 60.0;    // of the game
+constexpr double kShortestTime = 1.0 / 60.0;    // between two pictures of the game
+constexpr double kLongestTime = 1.0 / 25.0;     // longer ones are pauses, for example while something is loaded
 
 struct Entry {
     PicturePair                m_pair;
@@ -42,6 +44,7 @@ struct State {
     Entry                   m_entries[kPairCount];
     uint32_t                m_queuedCount = 0, m_shownCount = 0, m_freeCount = 0;    // since the start
     id<MTLCommandQueue>     m_queue;
+    double                  m_lastQueued = 0.0, m_pictureTime = kShortestTime;    // the mean of the last pictures
 };
 
 /** Never destroyed: the thread runs until the end of the program. */
@@ -104,25 +107,27 @@ bool IsLate() {
 void RunPresenter() {
     pthread_setname_np("Presenter");
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
-    constexpr double kSlack = 0.001;    // so that a late picture does not delay all later ones
+    constexpr double kPart = 0.94;      // of the time, so that a late picture does not delay all later ones
     double start = 0.0;                 // of the current pair on the screen
     for (;;) {
         Entry* pEntry;
+        double pictureTime;
         {
             std::unique_lock<std::mutex> lock(s_state.m_mutex);
             s_state.m_changed.wait(lock, [] { return s_state.m_queuedCount != s_state.m_shownCount; });
+            pictureTime = s_state.m_pictureTime;
             pEntry = &s_state.m_entries[s_state.m_shownCount % kPairCount];
         }
         WaitUntilFinished(pEntry->m_fence);
         if (IsLate()) {
-            start = CACurrentMediaTime() - kPictureTime * 0.5;
+            start = CACurrentMediaTime() - pictureTime * 0.5;
         } else {
-            start = std::max(CACurrentMediaTime(), start + kPictureTime - kSlack);
+            start = std::max(CACurrentMediaTime(), start + pictureTime * kPart);
             SleepUntil(start);
             if (pEntry->m_hasGenerated) {
                 ShowTexture(*pEntry, pEntry->m_pair.m_generated, nil);
+                SleepUntil(start + pictureTime * 0.5);
             }
-            SleepUntil(start + kPictureTime * 0.5);
         }
         ShowTexture(*pEntry, pEntry->m_pair.m_rendered, ^{
             std::lock_guard<std::mutex> lock(s_state.m_mutex);
@@ -177,6 +182,13 @@ PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated) {
 
 void ShowPair(uint32_t fence) {
     std::lock_guard<std::mutex> lock(s_state.m_mutex);
+    const double now = CACurrentMediaTime();
+    const double pictureTime = now - s_state.m_lastQueued;
+    s_state.m_lastQueued = now;
+    if (pictureTime < kLongestTime * 2.0) {
+        constexpr double kWeight = 1.0 / 16.0;
+        s_state.m_pictureTime += (std::clamp(pictureTime, kShortestTime, kLongestTime) - s_state.m_pictureTime) * kWeight;
+    }
     s_state.m_entries[s_state.m_queuedCount % kPairCount].m_fence = fence;
     ++s_state.m_queuedCount;
     s_state.m_changed.notify_all();
