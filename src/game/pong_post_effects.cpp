@@ -20,6 +20,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "xam/video.h"
+#include "rage/math/rounded_product.hpp"
 
 extern float g_gameTime;            // @ 0x825CAECC  seconds
 extern void* g_pHudOverlay;         // @ 0x825EBAA0  the current cameraViewport
@@ -705,7 +706,7 @@ void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget
         if (g_bStretchesEdges) {
             // The picture covers the borders: at each edge, 7 parts of it take the place of 8.
             const int edge = border * 8;
-            const float edgePart = borderPart * 7.0f;
+            const float edgePart = rage::RoundedProduct(borderPart, 7.0f);
             if (border > 0) {
                 DrawStrips(m_pShader, 0, 0, pTarget->GetWidth(), edge, m_focusDepth, 0.0f, 0.0f, 1.0f, edgePart, kWhite,
                            technique);

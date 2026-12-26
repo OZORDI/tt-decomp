@@ -108,7 +108,7 @@ xact2Sound::xact2Sound(bool isStream) {
     m_emitter.m_channelCount = 1;
     m_emitter.m_channelRadius = 0.0f;
     m_emitter.m_pChannelAzimuths = s_aChannelAzimuths;
-    for (const void*& pCurve : m_emitter.m_apCurves) {
+    for (const x3dDistanceCurve*& pCurve : m_emitter.m_apCurves) {
         pCurve = nullptr;
     }
     m_emitter.m_curveDistanceScaler = 999.0f;

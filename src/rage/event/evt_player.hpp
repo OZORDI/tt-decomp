@@ -39,7 +39,7 @@ struct evtTypeLayout {
 };
 static_assert(sizeof(evtTypeLayout) == 0x64, "evtTypeLayout");
 
-/** rage::evtInstance [vtable @ 0x8204DA90; slot 3, 0x82221E80, returns the type at *0x826064E8] */
+/** rage::evtInstance [vtable @ 0x8204DA90] */
 struct evtInstance {
     enum Flags : uint16_t { kPlaysForward = 1 << 0, kPlaysBackward = 1 << 1 };
 
@@ -139,6 +139,7 @@ evtTypeLayout* evtType_FindByHash(uint32_t nameHash);           // @ 0x82221DE0
 
 evtInstance* evtInstance_Create(const void* element);                        // @ 0x82220B48
 void  evtInstance_CopyFrom(evtInstance* event, const evtInstance* from);  // slot 2 @ 0x82221E90
+evtTypeLayout* evtInstance_GetClassType(const evtInstance* event);       // slot 3 @ 0x82221E80
 void  evtInstancePointer_ResourceConstruct(uint32_t* pointer);                     // @ 0x82220C00
 void  evtSet_ResourceConstruct(evtSet* set, const grcResourceMap* map);      // @ 0x82220978
 /** Adds copies of the events of another set, and takes its other values. The old array is not freed. */

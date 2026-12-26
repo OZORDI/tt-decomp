@@ -40,8 +40,7 @@ def _command(target):
                                  text=True).stdout.strip() + "/include"
         return [LLVM / "bin/clang++", "--target=powerpc-none-eabi", "-mcpu=750", "-fsigned-char", "-fno-exceptions", "-fno-rtti",
                 "-nostdinc", "-isystem", HERE / "ppc_headers", "-isystem", include]
-    sdk, triple = {"macos": ("macosx", "arm64-apple-macos14.0"), "ios": ("iphoneos", "arm64-apple-ios17.0"),
-                   "ios-simulator": ("iphonesimulator", "arm64-apple-ios17.0-simulator")}[target]
+    sdk, triple = {"macos": ("macosx", "arm64-apple-macos14.0"), "ios": ("iphoneos", "arm64-apple-ios17.0")}[target]
     return ["xcrun", "clang++", "-target", triple, "-isysroot", _sdk(sdk)]
 
 
@@ -323,10 +322,9 @@ def main():
         return
     for name, user in sorted(console.missing().items()):
         print(f"not included: {name}, used by {user}")
-    ios, simulator = Layouts("ios"), Layouts("ios-simulator")
-    for other in (ios, simulator):
-        different = [n for n in host.classes if host.classes[n] != other.classes.get(n) and not n.startswith("std::")]
-        print(f"macOS and {other.target}: {len(host.classes)} classes, {len(different)} different {different[:10]}")
+    ios = Layouts("ios")
+    different = [n for n in host.classes if host.classes[n] != ios.classes.get(n) and not n.startswith("std::")]
+    print(f"macOS and iOS: {len(host.classes)} classes, {len(different)} different {different[:10]}")
     OUTPUT.mkdir(exist_ok=True)
     (OUTPUT / "layouts.json").write_text(json.dumps({"console": console.classes, "host": host.classes}, indent=1))
     print(len(console.classes), "classes for the console;", "only for one of the two:",

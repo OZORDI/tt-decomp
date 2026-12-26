@@ -3,22 +3,13 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include <cstdint>
+#include "rage/at_map.hpp"
 
 namespace rage {
 
-/**
- * ComputeHash @ 0x8223A818 | size: 0x50 — ELF hash over signed characters.
- * 0x82165338 is the same code for a pointer to the string pointer.
- */
+/** ComputeHash @ 0x8223A818 | size: 0x50 */
 uint32_t ComputeHash(const char* text) {
-    uint32_t hash = 0;
-    for (int8_t c = static_cast<int8_t>(*text); c != 0; c = static_cast<int8_t>(*++text)) {
-        hash = (hash << 4) + static_cast<uint32_t>(static_cast<int32_t>(c));
-        const uint32_t highBits = hash & 0xF0000000;
-        hash ^= highBits ^ (highBits >> 24);
-    }
-    return hash;
+    return ComputeHashInline(text);
 }
 
 }  // namespace rage

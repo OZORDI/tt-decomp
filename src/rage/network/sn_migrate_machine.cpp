@@ -24,7 +24,7 @@ void snMigrateMachine::ResetChildren() {
 
 /** snMigrateMachine::OnEnter [vtable slot 14] @ 0x823F2788 | size: 0x60 */
 void snMigrateMachine::OnEnter() {
-    m_pSession->Notify(kSnMigrating);
+    m_pSession->Notify(snSession::kMigrating);
     Listen<snMigrateMachine, &snMigrateMachine::OnNotify>(this);
 }
 
@@ -53,7 +53,7 @@ void snMigrateMachine::FinishMigration() {
         m_pSession->GetConnections().UpdateAddresses(netChannel::kAllQueues);
     }
     m_pSession->UpdateHostAddress();
-    m_pSession->Notify(kSnMigrated);
+    m_pSession->Notify(snSession::kMigrated);
 }
 
 /** snMigrateMachine::OnEvent [vtable slot 12] @ 0x823E1A08 | size: 0x1F0 */
@@ -63,13 +63,13 @@ void snMigrateMachine::OnEvent(const hsmEvent&, bool& isHandled) {
         FinishMigration();
         Post(EvtMigrateSucceeded());
     } else if (IsEvent<EvtAcquireHostFailed>()) {
-        m_pSession->Notify(kSnMigrateFailed);
+        m_pSession->Notify(snSession::kMigrateFailed);
         Post(EvtMigrateFailed());
     } else if (IsEvent<EvtMigrateAsGuestSucceeded>()) {
         FinishMigration();
         Post(EvtMigrateSucceeded());
     } else if (IsEvent<EvtMigrateAsGuestFailed>()) {
-        m_pSession->Notify(kSnMigrateFailed);
+        m_pSession->Notify(snSession::kMigrateFailed);
         Post(EvtMigrateFailed());
     } else {
         isHandled = false;

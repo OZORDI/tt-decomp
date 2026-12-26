@@ -56,7 +56,7 @@ void phBoundPolyhedron::UpdateWorldSpace(const phMat44* matrix) {
 
 /** Slot 9 @ 0x822B9918 | size: 0xD8. About the center of gravity. */
 phVec4 phBoundPolyhedron::GetInertia(float mass) const {
-    phVec4 inertia;
+    phVec4 inertia = {0.0f, 0.0f, 0.0f, 0.0f};  // the sum below writes x, y and z only
     float massOfWater;
     phMesh_MassAndInertia(1.0f, phGuestPtr<const phVec4>(m_pVertices), phGuestPtr<const phPolygonLayout>(m_pPolygons),
                           static_cast<int>(m_NumPolygons), &m_cgOffset, &massOfWater, &inertia.x);

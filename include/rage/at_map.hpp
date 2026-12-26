@@ -18,6 +18,17 @@ namespace rage {
 
 uint32_t ComputeHash(const char* text);     // @ 0x8223A818
 
+/** The code of ComputeHash, for places where the original has it inline: the ELF hash over signed characters. */
+inline uint32_t ComputeHashInline(const char* text) {
+    uint32_t hash = 0;
+    for (int8_t c = static_cast<int8_t>(*text); c != 0; c = static_cast<int8_t>(*++text)) {
+        hash = (hash << 4) + static_cast<uint32_t>(static_cast<int32_t>(c));
+        const uint32_t highBits = hash & 0xF0000000;
+        hash ^= highBits ^ (highBits >> 24);
+    }
+    return hash;
+}
+
 /** What atMap does with its keys. */
 template <class Key> struct atMapKey {
     using Stored = Key;   // in the entries
@@ -30,7 +41,7 @@ template <class Key> struct atMapKey {
 template <> struct atMapKey<const char*> {
     using Stored = ConstString;
     static uint32_t Hash(const char* key) { return ComputeHash(key); }
-    static uint32_t Hash(const ConstString& key) { return ComputeHash(key.m_pText); }   // @ 0x82165338
+    static uint32_t Hash(const ConstString& key) { return ComputeHashInline(key.m_pText); }   // @ 0x82165338
     static bool AreEqual(const char* a, const ConstString& b) { return strcmp(a, b.m_pText) == 0; }
     static bool AreEqual(const ConstString& a, const ConstString& b) { return a == b; }
     static const char*& GetSaved(ConstString& key) { return const_cast<const char*&>(key.m_pText); }
@@ -145,18 +156,8 @@ public:
     }
 
     /** Does not look for an entry with the same key. The new one is found first. */
-    template <class Name> Entry* Insert(const Name& key, const Value& value) {
-        if (m_bucketCount == 0) {
-            AllocateBuckets();
-        }
-        ++m_count;
-        if (m_count == m_bucketCount) {
-            Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
-        }
-        Entry*& bucket = m_buckets[KeyTraits::Hash(key) % m_bucketCount];
-        bucket = new Entry(key, value, bucket);
-        return bucket;
-    }
+    template <class Name> Entry* Insert(const Name& key, const Value& value) { return Add<const Name&>(key, value); }
+    Entry* Insert(const char* key, const Value& value) { return Add<const char*>(key, value); }
 
     /** Deletes the first entry with this key, but not what a pointer as the value refers to. False if there is none. */
     template <class Name> bool Remove(const Name& key) {
@@ -229,6 +230,19 @@ public:
     }
 
 private:
+    template <class Name> Entry* Add(Name key, const Value& value) {
+        if (m_bucketCount == 0) {
+            AllocateBuckets();
+        }
+        ++m_count;
+        if (m_count == m_bucketCount) {
+            Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
+        }
+        Entry*& bucket = m_buckets[KeyTraits::Hash(key) % m_bucketCount];
+        bucket = new Entry(key, value, bucket);
+        return bucket;
+    }
+
     Entry** m_buckets = nullptr;    // +0x00
     uint16_t m_bucketCount = 0;     // +0x04
     uint16_t m_count = 0;           // +0x06

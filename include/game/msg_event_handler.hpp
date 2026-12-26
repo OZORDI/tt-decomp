@@ -44,4 +44,4 @@ private:
 };
 
 /** Removes a sink from the broadcast list; nothing happens if it is not in it. @ 0x8225E8C0 */
-void UnregisterMessageSink(msgMsgSink* sink);
+uint32_t UnregisterMessageSink(msgMsgSink* sink);

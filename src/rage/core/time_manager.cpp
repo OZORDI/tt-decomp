@@ -4,6 +4,7 @@
  */
 #include "rage/time_manager.hpp"
 
+#include "rage/math/rounded_product.hpp"
 #include "rage/time_base.h"
 
 namespace rage {
@@ -30,7 +31,7 @@ void sysTimeManager::Update() {
     m_lastTicks = ticks;
     m_realFrameTime = realTime;
     m_realMeasuredFrameTime = realTime;
-    const float frameTime = m_timeScale * realTime;
+    const float frameTime = RoundedProduct(m_timeScale, realTime);
 
     bool isMeasured = true;
     if (m_isFirstFrame) {
@@ -63,7 +64,7 @@ void sysTimeManager::Update() {
         } else {
             isMeasured = false;
             m_realFrameTime = m_fixedFrameTime;
-            m_frameTime = m_fixedFrameTime * m_timeScale;
+            m_frameTime = RoundedProduct(m_fixedFrameTime, m_timeScale);
             m_measuredFrameTime = m_frameTime;
             m_time += m_frameTime;
         }

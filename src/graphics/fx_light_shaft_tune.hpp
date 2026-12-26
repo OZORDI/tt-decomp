@@ -12,7 +12,13 @@
 /** fxLightShaftTune — vtable 0x8206A634, 0xC0 bytes. The names of the fields are those in the file. */
 class fxLightShaftTune : public rage::xmlNodeStruct {
 public:
-    fxLightShaftTune() { m_lookAtPos.x = m_lookAtPos.y = m_lookAtPos.z = 0.0f; }    // @ 0x823797F0
+    /** @ 0x823797F0 */
+    fxLightShaftTune() {
+        m_matrix.m_aRows[3].x = 0.0f;
+        m_matrix.m_aRows[3].y = 9.4f;
+        m_matrix.m_aRows[3].z = 0.0f;
+        m_lookAtPos.x = m_lookAtPos.y = m_lookAtPos.z = 0.0f;
+    }
     ~fxLightShaftTune() override = default;             // [0]  @ 0x82379590
     bool IsType(uint32_t typeId) const override;        // [20] @ 0x82379920
     void AddValues() override;                     // [21] @ 0x823799E0
@@ -20,10 +26,7 @@ public:
 
     rage::cmVec4 m_lookAtPos;                           // +0x10  "m_lookAtPos"
     /** Its translation is "m_pos_d", where the light is. The axes are not read. */
-    rage::Matrix34 m_matrix = {{{1.0f, 0.0f, 0.0f, 0.0f},
-                                  {0.0f, 1.0f, 0.0f, 0.0f},
-                                  {0.0f, 0.0f, 1.0f, 0.0f},
-                                  {0.0f, 9.4f, 0.0f, 0.0f}}};       // +0x20
+    rage::Matrix34 m_matrix = g_identityMatrix;       // +0x20
     float        m_lightFalloffDist = 3.21f;            // +0x60  not used, see m_farSize
     float        m_lightFalloffExp = 2.34f;             // +0x64
     float        m_sampleColorMod = 1.0f;               // +0x68

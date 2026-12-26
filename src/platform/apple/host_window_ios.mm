@@ -14,6 +14,7 @@
 #include "platform/apple/metal_objects.hpp"
 #include "platform/apple/touch_controls.hpp"
 #include "platform/host_ball_test.hpp"
+#include "platform/host_sound_test.hpp"
 #include "platform/host_clock.h"
 #include "platform/host_window.hpp"
 
@@ -215,6 +216,7 @@ AppWindow* appWindow_Get() {
 /** The game's thread, once per picture. */
 void hostWindow_Update() {
     hostBallTest_Update();
+    hostSoundTest_Update();
     s_pause.Obey();
 }
 

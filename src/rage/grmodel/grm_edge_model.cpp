@@ -211,11 +211,16 @@ static int DivideEdges(Packet* pPackets, PacketBuilder& builder, const atArray<V
 // ── The model ────────────────────────────────────────────────────────────────────────────────────
 
 grmEdgeModel::grmEdgeModel(const grcResourceMap& map) {
-    map.Fixup(m_pPackets);
-    for (int i = 0; m_pPackets != nullptr && i < m_packetCount; ++i) {
-        map.Fixup(m_pPackets[i].m_pVertices);
-        map.Fixup(m_pPackets[i].m_pTriangles);
-        map.Fixup(m_pPackets[i].m_pEdges);
+    PlacePackets(map, m_pPackets, m_packetCount);
+}
+
+/** grmEdgeModel::PlacePackets @ 0x82378118 | size: 0x100 */
+void grmEdgeModel::PlacePackets(const grcResourceMap& map, Packet*& pPackets, int count) {
+    map.Fixup(pPackets);
+    for (int i = 0; pPackets != nullptr && i < count; ++i) {
+        map.Fixup(pPackets[i].m_pVertices);
+        map.Fixup(pPackets[i].m_pTriangles);
+        map.Fixup(pPackets[i].m_pEdges);
     }
 }
 

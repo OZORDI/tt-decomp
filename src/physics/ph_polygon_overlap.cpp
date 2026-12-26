@@ -10,6 +10,8 @@
  */
 #include "ph_polygon_overlap.hpp"
 
+typedef const float (*Outline)[2];
+
 enum WalkState : int {
     WALK_APART = 0,     // nothing found, or the two outlines lie outside each other
     WALK_INSIDE = 1,    // the two current sides end inside each other
@@ -31,28 +33,26 @@ static float s_offsetA[kCornerCount];      // @ 0x826062DC
 static int   s_count;                      // @ 0x826062EC
 static int   s_indexA;                     // @ 0x826062F0
 static int   s_indexB;                     // @ 0x826062F4
-static uint32_t s_pOutlineB;               // @ 0x826062F8
+static Outline s_pOutlineB;                // @ 0x826062F8
 static int   s_countA;                     // @ 0x826062FC
 static float s_otherEndSide;               // @ 0x82606300
-static uint32_t s_pOutlineA;               // @ 0x82606304
+static Outline s_pOutlineA;                // @ 0x82606304
 static int   s_stepsLeftB;                 // @ 0x82606308
 static float s_walkedStartSide;            // @ 0x8260630C
 static int   s_stepsLeft;                  // @ 0x82606310  of the walk apart or inside
-static uint32_t s_pOut;                    // @ 0x82606314
+static phPolygonOverlapPoint* s_pOut;      // @ 0x82606314
 static uint8_t s_walksA;                   // @ 0x826066C9  the walked outline is A
 static float s_edgesA[kCornerCount][2];    // @ 0x8271A260
 static float s_edgesB[kCornerCount][2];    // @ 0x8271A280
 
-typedef const float (*Outline)[2];
-
 static Outline OutlineA() {
-    return phGuestPtr<const float[2]>(s_pOutlineA);
+    return s_pOutlineA;
 }
 static Outline OutlineB() {
-    return phGuestPtr<const float[2]>(s_pOutlineB);
+    return s_pOutlineB;
 }
 static phPolygonOverlapPoint* Points() {
-    return phGuestPtr<phPolygonOverlapPoint>(s_pOut);
+    return s_pOut;
 }
 
 /** Cross product of a side and a corner. The original rounds only the second product. */
@@ -378,9 +378,9 @@ int phPolygons_Overlap(int countA, const float (*outlineA)[2], int countB, const
                        phPolygonOverlapPoint* out) {
     (void)countA;
     (void)countB;
-    s_pOutlineA = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(outlineA));
-    s_pOutlineB = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(outlineB));
-    s_pOut = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(out));
+    s_pOutlineA = outlineA;
+    s_pOutlineB = outlineB;
+    s_pOut = out;
     s_countA = kCornerCount;
     s_countB = kCornerCount;
     s_stepsLeftA = kCornerCount;

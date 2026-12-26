@@ -16,6 +16,8 @@
 class mcSegmentContainer : public mcFileSegment {
 public:
     ~mcSegmentContainer() override = default;               // [0] @ 0x8221EDC8
+    /** A container adds nothing of its own. */
+    int AddProfileTo(rage::parRTStructure* /*list*/, int /*controller*/) override { return 0; }     // [3]
 
     /**
      * Writes the structure into the buffer, in the RBF format, after telling the segments about it.

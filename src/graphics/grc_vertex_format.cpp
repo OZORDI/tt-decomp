@@ -8,21 +8,12 @@ const int32_t g_grcDataFormatSizes[8] = {4, 8, 12, 16, 4, 4, 4, 8};  // @ 0x8202
 
 /** grcFvf::GetFormat @ 0x820F39E0 | size: 0x5C */
 int grcFvf::GetFormat(int channel) const {
-    const int bit = channel * 3;
-    const int word = bit >> 4;
-    const int shift = bit - (word << 4);
-    int format = (m_formats[word] >> shift) & 7;
-    // The three bits may continue in the next word.
-    const int carried = shift - 13;
-    if (carried > 0) {
-        format |= (m_formats[word + 1] << (3 - carried)) & 7;
-    }
-    return format;
+    return GetFormatInline(channel);
 }
 
 /** grcFvf::GetSize @ 0x820F3A40 | size: 0x70 */
 int grcFvf::GetSize(int channel) const {
-    return Has(channel) ? g_grcDataFormatSizes[GetFormat(channel)] : 0;
+    return GetSizeInline(channel);
 }
 
 /** grcFvf::SetFormat @ 0x82158150 | size: 0x7C */

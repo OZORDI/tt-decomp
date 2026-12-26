@@ -587,7 +587,7 @@ void gmLogicSinglesMatch::AwardPoint() {
 /** Expanded inline in the original. */
 void gmLogicSinglesMatch::DecideEmote() {
     statePostPointCS* const pState = static_cast<statePostPointCS*>(m_pStates[kPostPointCS]);
-    pState->onReset();
+    pState->statePostPointCS::onReset();
     pState->DecideEmote();
 }
 

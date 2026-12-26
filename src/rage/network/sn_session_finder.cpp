@@ -95,7 +95,7 @@ uint32_t snSessionFinder::OnMessage(const netAddress&, int connection, datBitBuf
 
     snNotifySyslinkRequest argument;
     argument.m_requestData = request.m_data;
-    m_notifier.Notify(this, kSnFinderSyslinkRequest, &argument);
+    m_notifier.Notify(this, kSyslinkRequest, &argument);
     if (argument.m_isAccepted) {
         const rlSession& session = m_pHostedSession->GetOnlineSession();
         const rlSession::Config& config = session.GetConfig();
@@ -126,7 +126,7 @@ void snSessionFinder::OnFinderChanged(rlSessionFinder* finder, rlSessionFinder::
                     m_hasFound = 1;
                     Cancel();
                 }
-                m_notifier.Notify(this, kSnFinderFoundOnline, &argument);
+                m_notifier.Notify(this, kFoundOnline, &argument);
             }
         }
         if (!m_hasFound) {
@@ -263,7 +263,7 @@ uint32_t snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcast
         argument.m_data = reply.m_data;
         argument.m_detail = reply.m_detail;
         finder.m_hasFound = 1;
-        finder.m_notifier.Notify(&finder, kSnFinderFoundSyslink, &argument);
+        finder.m_notifier.Notify(&finder, kFoundSyslink, &argument);
     }
     return kMessageHandled;
 }
@@ -289,7 +289,7 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::OnExit() {
 void snSessionFinder::slfRoot::slfFinal::OnEnter() {
     m_pSession->m_finder.Cancel();
     if (!m_pSession->m_hasFound) {
-        m_pSession->m_notifier.Notify(m_pSession, kSnFinderFoundNothing, nullptr);
+        m_pSession->m_notifier.Notify(m_pSession, kFoundNothing, nullptr);
     }
 }
 

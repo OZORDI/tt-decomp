@@ -23,7 +23,6 @@ void ph_BuildRotationMatrixY(void* outMatrix, float angle);     // @ 0x820C3F98
 static const float kPi      = 3.1415927410125732f;  // @ 0x82079B30
 static const float kTwoPi   = 6.2831854820251465f;  // @ 0x8202C02C, and as a double @ 0x82079D30
 static const float kInverseTwoPi = 0.15915493667125702f;  // @ 0x82079AE4
-static const float kSqrtTwo = 1.4142135381698608f;  // @ 0x82079B3C
 
 static inline phVec4& AsVector(float* lanes) { return *reinterpret_cast<phVec4*>(lanes); }
 static inline const phVec4& AsVector(const float* lanes) { return *reinterpret_cast<const phVec4*>(lanes); }
@@ -291,34 +290,9 @@ void Matrix_GetEulersXZY(const float* matrix, float* eulers) {
 
 /**
  * Quat_ToMatrix @ 0x8223AD30 | size: 0xAC
- *
- * Scaling the quaternion by sqrt(2) first turns every "2ab" term into "ab".
  */
 void Quat_ToMatrix(float* matrix, const float* quat) {
-    const float x = quat[0] * kSqrtTwo;
-    const float y = quat[1] * kSqrtTwo;
-    const float z = quat[2] * kSqrtTwo;
-    const float w = quat[3] * kSqrtTwo;
-
-    const float xx = RoundedProduct(x, x);
-    const float yy = RoundedProduct(y, y);
-    const float zz = RoundedProduct(z, z);
-    const float xy = RoundedProduct(y, x);
-    const float xz = RoundedProduct(z, x);
-    const float yz = RoundedProduct(z, y);
-    const float wx = RoundedProduct(w, x);
-    const float wy = RoundedProduct(w, y);
-    const float wz = RoundedProduct(w, z);
-
-    matrix[0]  = 1.0f - (yy + zz);
-    matrix[1]  = xy + wz;
-    matrix[2]  = xz - wy;
-    matrix[4]  = xy - wz;
-    matrix[5]  = 1.0f - (xx + zz);
-    matrix[6]  = wx + yz;
-    matrix[8]  = xz + wy;
-    matrix[9]  = yz - wx;
-    matrix[10] = 1.0f - (xx + yy);
+    Quat_ToMatrixInline(matrix, quat);
 }
 
 /**

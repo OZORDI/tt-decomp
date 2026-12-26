@@ -61,14 +61,14 @@ void snLeaveMachine::OnNotify(rlSession*, rlSession::NotifyCode code, void*) {
     }
 }
 
-void snLeaveMachine::NotifyLeave(snNotifyCode code, snGamer* gamer) const {
+void snLeaveMachine::NotifyLeave(bool hasSucceeded, snGamer* gamer) const {
     snNotifyLeave argument(gamer);
-    m_pSession->Notify(code, &argument);
+    m_pSession->Notify(hasSucceeded ? snSession::kLeft : snSession::kLeaveFailed, &argument);
 }
 
 void snLeaveMachine::NotifyGamerRemoved(snGamer* gamer) const {
     snNotifyGamerRemoved argument(gamer);
-    m_pSession->Notify(kSnGamerRemoved, &argument);
+    m_pSession->Notify(snSession::kGamerRemoved, &argument);
 }
 
 /** snLeaveMachine::OnEvent [vtable slot 12] @ 0x823E08C8 | size: 0x478 */
@@ -90,7 +90,7 @@ void snLeaveMachine::OnEvent(const hsmEvent&, bool& isHandled) {
         FinishRequestedLeave();
         Post(EvtLeaveSucceeded());
     } else if (IsEvent<EvtRequestLeaveFailed>()) {
-        NotifyLeave(kSnLeaveFailed, m_pGamer);
+        NotifyLeave(false, m_pGamer);
         Post(EvtLeaveFailed());
     } else if (IsEvent<EvtAcceptLeaveRequestSucceeded>()) {
         AcceptLeave();
@@ -143,7 +143,7 @@ void snLeaveMachine::FinishLocalLeave() {
     snGamer* gamer = m_pGamer;
     m_pSession->SendRemoveGamer(*gamer);
     m_pSession->RemoveMember(gamer->GetId());
-    NotifyLeave(kSnLeft, gamer);
+    NotifyLeave(true, gamer);
     NotifyGamerRemoved(gamer);
 }
 
@@ -211,7 +211,7 @@ bool snLeaveMachine::SendLeaveRequest() {
 void snLeaveMachine::FinishRequestedLeave() {
     snGamer* gamer = m_pGamer;
     m_pSession->RemoveMember(gamer->GetId());
-    NotifyLeave(kSnLeft, gamer);
+    NotifyLeave(true, gamer);
     NotifyGamerRemoved(gamer);
 }
 

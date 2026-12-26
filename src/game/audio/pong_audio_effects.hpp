@@ -36,6 +36,12 @@ struct audEffectBlock {
     float*   m_samples;       // +0x8
 };
 
+/** Part of an XAudio frame buffer; the block description starts at +0xC */
+struct xaudFrameBuffer {
+    uint32_t       m_reservedAtStart[3];
+    audEffectBlock m_block;
+};
+
 struct audEffectInfo {
     uint8_t  m_reservedAtStart;  // purpose unknown
     uint16_t m_reservedInMiddle;  // +0x2  purpose unknown

@@ -211,6 +211,7 @@ struct pcrSwingMissRange : rage::xmlNodeStruct {
     int32_t m_type;                  // +0x10  tells the class of an object in a resource
 
     ~pcrSwingMissRange() override;                         // [0]  @ 0x820EC2F8, used by both subclasses
+    void AddValues() override {}                           // [21]
     virtual void Prepare(const vec3* creatureMatrix) = 0;  // [23]
     virtual bool Contains(const gdBallPredictSample* ball, float* outScore) const = 0;  // [24]
 };

@@ -70,15 +70,15 @@ void snJoinMachine::OnNotify(rlSession*, rlSession::NotifyCode code, void*) {
     }
 }
 
-void snJoinMachine::NotifyJoin(snNotifyCode code, const datBitBuffer* data) const {
+void snJoinMachine::NotifyJoin(bool hasSucceeded, const datBitBuffer* data) const {
     snNotifyJoin argument;
     argument.Set(m_pGamer, data);
-    m_pSession->Notify(code, &argument);
+    m_pSession->Notify(hasSucceeded ? snSession::kJoined : snSession::kJoinFailed, &argument);
 }
 
 void snJoinMachine::NotifyGamerAdded() const {
     snNotifyGamerAdded argument(m_pGamer);
-    m_pSession->Notify(kSnGamerAdded, &argument);
+    m_pSession->Notify(snSession::kGamerAdded, &argument);
 }
 
 /** snJoinMachine::OnEvent [vtable slot 12] @ 0x823DF138 | size: 0x4F0 */
@@ -86,12 +86,12 @@ void snJoinMachine::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
     if (IsEvent<EvtLocalJoinSucceeded>()) {
         m_pSession->SendAddGamer(*m_pGamer);
-        NotifyJoin(kSnJoined, nullptr);
+        NotifyJoin(true, nullptr);
         NotifyGamerAdded();
         Post(EvtJoinSucceeded());
     } else if (IsEvent<EvtLocalJoinFailed>()) {
         m_pSession->RemoveMember(m_pGamer->GetId());
-        NotifyJoin(kSnJoinFailed, nullptr);
+        NotifyJoin(false, nullptr);
         Post(EvtJoinFailed());
     } else if (IsEvent<EvtRemoteJoinSucceeded>()) {
         NotifyGamerAdded();
@@ -100,7 +100,7 @@ void snJoinMachine::OnEvent(const hsmEvent&, bool& isHandled) {
         m_pSession->RemoveMember(m_gamerId);
         Post(EvtJoinFailed());
     } else if (IsEvent<EvtRequestJoinSucceeded>()) {
-        NotifyJoin(kSnJoined, &m_reply.m_reply.m_data);
+        NotifyJoin(true, &m_reply.m_reply.m_data);
         NotifyGamerAdded();
         Post(EvtJoinSucceeded());
     } else if (IsEvent<EvtRequestJoinFailed>()) {
@@ -235,7 +235,7 @@ void snJoinMachine::UndoJoinRequest() {
             m_pSession->GetConnections().Close(host, m_pSession);
         }
     }
-    NotifyJoin(kSnJoinFailed, &m_reply.m_reply.m_data);
+    NotifyJoin(false, &m_reply.m_reply.m_data);
 }
 
 /** snHsmWaitingForReply::OnEnter [vtable slot 14] @ 0x823DF870 | size: 0xB8 */
@@ -352,7 +352,7 @@ bool snJoinMachine::AcceptGamer(const snJoinRequest& request) {
     argument.m_includesPrivate = request.m_includesPrivate;
     argument.m_requestData.Set(&request.m_info.m_data);
     argument.m_replyData.Set(nullptr);
-    m_pSession->Notify(kSnJoinRequested, &argument);
+    m_pSession->Notify(snSession::kJoinRequested, &argument);
     m_data = argument.m_replyData;
     return argument.m_isAccepted;
 }

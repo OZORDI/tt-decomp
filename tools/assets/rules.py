@@ -125,6 +125,13 @@ POINTERS = {
                 "m_pullOffsets": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]",
                 "m_maxDistances": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]",
                 "m_pullFactors": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]"},
+    # 0x820FFBD8 (the group), 0x820FEB38. Init (0x820FF078) looks for the bones by their names.
+    "fxHair": {"m_simulation": "rage::phVerletCloth", "m_topology": "rage::phClothTopology", "m_parentBone": "none",
+               "m_parentMatrix": "none", "m_parentLocalBone": "none"},
+    "fxHair::Segment": {"m_localBone": "none"},
+    # 0x8233E848; the sizes of the elements from 0x8233E920
+    "rage::phClothTopology": {"m_triangleEdges": "i32[3 * m_count]", "m_edgeTriangles": "i32[2 * m_count]",
+                              "m_vertexEdges": "i32[23 * m_count]", "m_triangleVertices": "i32[3 * m_count]"},
     # The breakable type 0x8211BD60, its children 0x82122EC8. The constructor empties the players of events.
     "rage::fragInst": {"m_pType": "rage::fragType", "m_pTypeStub": "none", "m_pCacheEntry": "none"},
     "rage::fragType": {
@@ -150,6 +157,9 @@ POINTERS = {
     "pcrAnimObserver": {"m_files": "=[m_fileCount]"},                                                 # 0x820CF848
     "pcrAnimObserved": {"m_events": "=[m_eventCount]"},                                               # 0x820CF598
     "FaceClipList": {"m_clips": "=[m_count]"},
+    "LocomotionStateAnim::ClipList": {"m_choices": "=[m_count]"},      # 0x820E7350
+    "rage::crIKBoneList": {"m_bones": "=[m_count]"},                    # 0x82137940
+    "rage::crIKSolverSimple": {"m_lastMatrices": "=[m_matrixCount]"},
     "EmotePath": {"m_x": "f32[m_pointCount]", "m_z": "f32[m_pointCount]"},                            # 0x820EBB50
     "pcrFaceAnimBlender": {"m_reservedAfterIdleFrame": "crBoneData", "m_reservedAfterPostPointClips": "pongCreature"},                         # 0x820C0CA0
     "FaceBlockTable::Entry": {"m_data": "text", "m_reservedAfterData": "ClipPlayer"},                               # 0x820C2CF0
@@ -194,7 +204,7 @@ POINTERS = {
 SIZES = {"D3DResource": 0x28}
 
 # Classes that end with a text of any length: the object goes on behind the end of the class.
-TAILS = {"rage::swfFONT": "m_name"}
+TAILS = {"rage::swfFONT": "m_name", "fxHair::Segment": "m_boneName"}
 
 # The host's library keeps these in another form, so they are empty there, which is all bits zero. The only ones in the files are
 # the names in rage::mfMotionClip, which no code reads.

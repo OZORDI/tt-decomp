@@ -32,19 +32,23 @@ constexpr int      kMessageGroupShift   = 11;
 /**
  * UnregisterMessageSink @ 0x8225E8C0 | size: 0xD8
  */
-void UnregisterMessageSink(msgMsgSink* sink) {
+uint32_t UnregisterMessageSink(msgMsgSink* sink) {
     for (uint32_t i = 0; i < g_messageSinkCount; ++i) {
         if (g_messageSinks[i] != sink) {
             continue;
         }
         --g_messageSinkCount;
-        const uint32_t followers = g_messageSinkCount - i;
-        std::memmove(&g_messageSinkTargets[i], &g_messageSinkTargets[i + 1],
-                     followers * sizeof(g_messageSinkTargets[0]));
-        std::memmove(&g_messageSinkGroups[i], &g_messageSinkGroups[i + 1], followers * sizeof(g_messageSinkGroups[0]));
-        std::memmove(&g_messageSinks[i], &g_messageSinks[i + 1], followers * sizeof(g_messageSinks[0]));
-        return;
+        if (i < g_messageSinkCount) {
+            const uint32_t followers = g_messageSinkCount - i;
+            std::memmove(&g_messageSinkTargets[i], &g_messageSinkTargets[i + 1],
+                         followers * sizeof(g_messageSinkTargets[0]));
+            std::memmove(&g_messageSinkGroups[i], &g_messageSinkGroups[i + 1],
+                         followers * sizeof(g_messageSinkGroups[0]));
+            std::memmove(&g_messageSinks[i], &g_messageSinks[i + 1], followers * sizeof(g_messageSinks[0]));
+        }
+        break;
     }
+    return g_messageSinkCount;
 }
 
 /**

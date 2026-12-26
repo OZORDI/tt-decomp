@@ -186,7 +186,7 @@ void snCreateMachine::snHsmRequestingConfig::OnEvent(const hsmEvent&, bool& isHa
 /** snCreateMachine::SendConfigRequest @ 0x823F2178 | size: 0x270 */
 bool snCreateMachine::SendConfigRequest() {
     m_requestId = CreateNonce();
-    const rlSessionInfo& info = m_pSession->GetInfo();
+    const rlSessionInfo info = m_pSession->GetInfo();
     m_hostAddress.m_address = info.m_session.hostAddress;
 
     netAddress target;

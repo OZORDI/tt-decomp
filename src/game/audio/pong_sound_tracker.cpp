@@ -6,6 +6,7 @@
 
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
+#include "game/ball/pong_paddle.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/debug_log.h"
 
@@ -13,18 +14,18 @@
 static void GetSoundPosition(int32_t player, rage::audVector* pPosition, pongSoundPoint point) {
     switch (point) {
         case kPongSoundPaddle:
-            *pPosition = GetAudioPlayer(player)->m_pPaddle->m_position;
+            *pPosition = reinterpret_cast<const rage::audVector&>(plrPlayerMgr::GetPlayer(player)->m_pPaddle->m_matrix.m_aRows[3]);
             break;
         case kPongSoundUpperBody:
-            *pPosition = GetAudioPlayer(player)->m_upperBodyPosition;
+            *pPosition = GetAttachmentPosition(plrPlayerMgr::GetPlayer(player), gdCrData::ATTACHMENT_NECK);
             break;
         case kPongSoundCreature:
             *pPosition = GetCreaturePosition(player);
             break;
         case kPongSoundFeet: {
-            const pongAudioPlayerView* const pPlayer = GetAudioPlayer(player);
-            const rage::audVector& first = pPlayer->m_leftAnklePosition;
-            const rage::audVector& second = pPlayer->m_rightAnklePosition;
+            const pongPlayer* const pPlayer = plrPlayerMgr::GetPlayer(player);
+            const rage::audVector& first = GetAttachmentPosition(pPlayer, gdCrData::ATTACHMENT_ANKLE_L);
+            const rage::audVector& second = GetAttachmentPosition(pPlayer, gdCrData::ATTACHMENT_ANKLE_R);
             *pPosition = {(first.x + second.x) * 0.5f, (first.y + second.y) * 0.5f, (first.z + second.z) * 0.5f,
                           (first.w + second.w) * 0.5f};
             break;
@@ -64,7 +65,7 @@ bool pongSoundTracker::Play(const char* pName, rage::audControlGroup* pGroup, in
 void pongSoundTracker::Update() {
     for (int32_t i = 0; i < m_numSounds; ++i) {
         const Sound& sound = m_sounds[i];
-        if (sound.m_pControl->IsActive() && GetAudioPlayer(sound.m_player)) {
+        if (sound.m_pControl->IsActive() && plrPlayerMgr::GetPlayer(sound.m_player)) {
             rage::audVector position;
             GetSoundPosition(sound.m_player, &position, sound.m_point);
             sound.m_pControl->SetPosition(position);

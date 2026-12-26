@@ -12,6 +12,8 @@
 namespace rage { struct ResourceMap; }
 using grcResourceMap = rage::ResourceMap;
 
+extern const int32_t g_grcDataFormatSizes[8];  // @ 0x8202D9A8  bytes, by grcDataFormat
+
 /** Flexible vertex format: which channels a vertex has, and how each is stored. 20 bytes. */
 struct grcFvf {
     enum Channel {
@@ -47,6 +49,23 @@ struct grcFvf {
     /** Bytes of a channel; 0 if the vertices do not have it. @ 0x820F3A40 */
     int GetSize(int channel) const;
 
+    // The same two, for places where the original has them inline.
+    int GetFormatInline(int channel) const {
+        const int bit = channel * 3;
+        const int word = bit >> 4;
+        const int shift = bit - (word << 4);
+        int format = (m_formats[word] >> shift) & 7;
+        // The three bits may continue in the next word.
+        const int carried = shift - 13;
+        if (carried > 0) {
+            format |= (m_formats[word + 1] << (3 - carried)) & 7;
+        }
+        return format;
+    }
+    int GetSizeInline(int channel) const {
+        return Has(channel) ? g_grcDataFormatSizes[GetFormatInline(channel)] : 0;
+    }
+
     /** Writes what differs between formats, without zeros, as text. Returns the length. @ 0x82158240 */
     int WriteName(char* pName) const;
 
@@ -69,5 +88,3 @@ struct grcFvf {
     void SetTangent(int index, bool isUsed, uint32_t format = kDefaultFormat);
 };
 TT_ASSERT_SIZE(grcFvf, 20);
-
-extern const int32_t g_grcDataFormatSizes[8];  // @ 0x8202D9A8

@@ -11,6 +11,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "replay_data.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cameraViewport
@@ -55,8 +56,8 @@ void DrawReplayBar(void*) {
     grcState_SetTexture(0, 0, g_pNoneTexture);
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
-    const float centerY = g_screenHeight * 0.75f;
-    const float width = g_screenWidth * 0.8f;
+    const float centerY = rage::RoundedProduct(g_screenHeight, 0.75f);
+    const float width = rage::RoundedProduct(g_screenWidth, 0.8f);
     const float left = (g_screenWidth - width) * 0.5f;
     const float halfHeight = g_screenHeight * g_blendCurveOffset * 0.5f;
     const float markerHeight = g_screenHeight * g_blendCurveOffset * 2.0f;

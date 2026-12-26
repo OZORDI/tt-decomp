@@ -2,7 +2,7 @@
  * sn_notify.hpp — what a session tells the game
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The class names are those of the original, the names of the codes are ours.
+ * The class names are those of the original.
  */
 #pragma once
 
@@ -12,33 +12,6 @@
 namespace rage {
 
 class snGamer;
-
-enum snNotifyCode {
-    kSnCreated                  = 0x00,
-    kSnCreateFailed             = 0x01,
-    kSnChangingPresence         = 0x02,
-    kSnPresenceChanged          = 0x03,
-    kSnChangePresenceFailed     = 0x04,
-    kSnJoinRequested            = 0x05,   // with snNotifyJoinRequest
-    kSnJoined                   = 0x06,   // with snNotifyJoin
-    kSnJoinFailed               = 0x07,   // with snNotifyJoin
-    kSnLeft                     = 0x08,   // with snNotifyLeave
-    kSnLeaveFailed              = 0x09,   // with snNotifyLeave
-    kSnGamerAdded               = 0x0A,   // with snNotifyGamerAdded
-    kSnGamerRemoved             = 0x0B,   // with snNotifyGamerRemoved
-    kSnArbitrationRegistered    = 0x0C,   // with rlArbitrationResults
-    kSnArbitrationFailed        = 0x0D,
-    kSnStarted                  = 0x0E,
-    kSnStartFailed              = 0x0F,
-    kSnEnded                    = 0x10,
-    kSnEndFailed                = 0x11,
-    kSnDestroyed                = 0x12,
-    kSnDestroyFailed            = 0x13,
-    kSnPeerDropped              = 0x14,   // with snNotifyPeerDropped
-    kSnMigrating                = 0x15,
-    kSnMigrated                 = 0x16,
-    kSnMigrateFailed            = 0x17,
-};
 
 /** vtable @ 0x82072A1C, destructor of all of these @ 0x823DD8E0 */
 struct snNotifyBase {

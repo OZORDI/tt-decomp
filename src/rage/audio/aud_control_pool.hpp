@@ -11,7 +11,9 @@ namespace rage {
 /** Owner of a control  [vtable @ 0x82074B88]. */
 struct audControlWrapper {
     explicit audControlWrapper(audControl* pControl) : m_pControl(pControl) {}
-    virtual ~audControlWrapper();  // [0] @ 0x823F7C88
+    virtual ~audControlWrapper();                // [0] @ 0x823F7C88
+    /** The name follows from the values; no caller is known. */
+    virtual bool Is3d() const { return false; }  // [1] @ 0x8210CAF8
     audControlWrapper(const audControlWrapper&) = delete;
     audControlWrapper& operator=(const audControlWrapper&) = delete;
 
@@ -26,7 +28,8 @@ struct audControl2dWrapper : public audControlWrapper {
 
 /** [vtable @ 0x82074B98] */
 struct audControl3dWrapper : public audControlWrapper {
-    audControl3dWrapper();  // @ 0x823F7CD8
+    audControl3dWrapper();                       // @ 0x823F7CD8
+    bool Is3d() const override { return true; }  // [1] @ 0x8210CBD0
 };
 
 /** Array of fixed capacity. */

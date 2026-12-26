@@ -269,7 +269,7 @@ protected:
         child.m_pParent = this;
     }
 
-    /** Adds another machine as a child. @ 0x823E3F50 */
+    /** Adds another machine as a child. Inlined in the original in snMachineState::AddChildren. */
     template <class ChildMachine> void AddMachine(ChildMachine& child) {
         child.m_pMachine = &child;
         child.m_pContext = m_pSession;

@@ -70,9 +70,9 @@ void MakeMountPath(Path& out, const char* folder) {
     }
 }
 
-/** Adds an archive to the list. The original's loop has this twice. @ 0x82222638 is the append. */
+/** Adds an archive to the list. The original's loop has this twice. */
 Archive& AddArchive(const char* name) {
-    Archive& archive = g_archives.Append(1);
+    Archive& archive = g_archives.Append(1);  // @ 0x82222638
     archive.m_packfile = new fiPackfile;
     strcpy(archive.m_name, name);
     archive.m_isCopy = false;

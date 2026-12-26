@@ -342,7 +342,7 @@ static void TransposeJointFrame(float* transposed, const float* jointFrame) {
 }
 
 /**
- * CalcJointMatrix @ 0x8214CE88 | size: 0x2E8
+ * AnimSkeleton_CalcJointMatrix @ 0x8214CE88 | size: 0x2E8
  *
  * Local matrix for skeletons whose joints carry extra rotations around the
  * animated one. J is the parent's joint frame (identity at the root), "pre"
@@ -351,7 +351,7 @@ static void TransposeJointFrame(float* transposed, const float* jointFrame) {
  *     rotation    = post * pre * J * L * transpose(J) * inverse(pre) * pre
  *     translation = L.translation * transpose(J) + J.translation
  */
-static void CalcJointMatrix(const AnimSkeleton* skeleton, const crBoneData* bone, float* matrix) {
+void AnimSkeleton_CalcJointMatrix(const AnimSkeleton* skeleton, const crBoneData* bone, float* matrix) {
     const float* jointFrame = &g_identityMatrix.m_aRows[0].x;
     if (bone->m_parent && skeleton->m_data->m_jointFrames) {
         jointFrame = skeleton->m_data->m_jointFrames[bone->m_parent->m_index];
@@ -386,12 +386,12 @@ static void CalcJointMatrix(const AnimSkeleton* skeleton, const crBoneData* bone
  * AnimSkeleton_SetJointMatrix @ 0x8214D170 | size: 0x310
  *
  * Finds the animated matrix L for a given local matrix M. J, pre and post are as
- * in CalcJointMatrix.
+ * in AnimSkeleton_CalcJointMatrix.
  *
  *     rotation    = inverse(post) * transpose(J) * inverse(pre) * M * inverse(pre) * pre * J
  *     translation = M.translation * J + J.translation
  *
- * This is not the exact inverse of CalcJointMatrix: post comes off last, and
+ * This is not the exact inverse of AnimSkeleton_CalcJointMatrix: post comes off last, and
  * J's translation is added a second time. Both agree if J and post are identity.
  */
 void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const crBoneData* bone, const float* matrix) {
@@ -433,11 +433,7 @@ void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const crBoneData* bone,
  * AnimSkeleton_SetLocalMatrix @ 0x82137D70 | size: 0x80
  */
 void AnimSkeleton_SetLocalMatrix(AnimSkeleton* skeleton, const crBoneData* bone, const float* matrix) {
-    if (skeleton->m_data->m_flags & crSkeletonData::kPlainLocalMatrices) {
-        memcpy(skeleton->m_localBones[bone->m_index].m_matrix, matrix, 16 * sizeof(float));
-    } else {
-        AnimSkeleton_SetJointMatrix(skeleton, bone, matrix);
-    }
+    AnimSkeleton_SetLocalMatrixInline(skeleton, bone, matrix);
 }
 
 /**
@@ -510,11 +506,7 @@ void AnimBone_GetRestOffset(const crBoneData* bone, float* offset) {
  * AnimSkeleton_GetLocalMatrix @ 0x82137E68 | size: 0x80
  */
 void AnimSkeleton_GetLocalMatrix(const AnimSkeleton* skeleton, const crBoneData* bone, float* matrix) {
-    if (skeleton->m_data->m_flags & crSkeletonData::kPlainLocalMatrices) {
-        memcpy(matrix, skeleton->m_localBones[bone->m_index].m_matrix, 16 * sizeof(float));
-    } else {
-        CalcJointMatrix(skeleton, bone, matrix);
-    }
+    AnimSkeleton_GetLocalMatrixInline(skeleton, bone, matrix);
 }
 
 /**
