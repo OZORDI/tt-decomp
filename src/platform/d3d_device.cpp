@@ -28,7 +28,11 @@ struct D3DRECT {        // src/graphics/grc_tiling.cpp
 struct D3DPOINT {
     int32_t m_x, m_y;
 };
-struct D3DGAMMARAMP;    // src/graphics/gamma_control.cpp
+struct D3DGAMMARAMP {    // as in src/graphics/gamma_control.cpp
+    uint16_t m_red[256];
+    uint16_t m_green[256];
+    uint16_t m_blue[256];
+};
 
 extern "C" {
 void* GetCurrentThreadId(void);                           // @ 0x82566B78, the id of the thread
@@ -122,8 +126,10 @@ hostDrawState GetDrawState(D3DDevice* pDevice) {
     for (int i = 0; i < 16; ++i) {
         const auto& stream = pDevice->m_aStreams[i];
         if (stream.m_pBuffer != nullptr) {
-            const uint32_t address = reinterpret_cast<const D3DBuffer*>(stream.m_pBuffer)->m_address & ~3u;
-            state.m_streams[i] = {address + stream.m_offset, pDevice->m_aStreamStrides[i] * 4u};
+            const D3DBuffer* const pVertices = reinterpret_cast<const D3DBuffer*>(stream.m_pBuffer);
+            const uint32_t size = pVertices->m_size & 0x3FFFFFC;
+            state.m_streams[i] = {(pVertices->m_address & ~3u) + stream.m_offset, pDevice->m_aStreamStrides[i] * 4u,
+                                  size > stream.m_offset ? size - stream.m_offset : 0};
         }
     }
     if (pDevice->m_pIndices != nullptr) {
@@ -167,7 +173,7 @@ D3DDevice** const g_ppVdGlobalDevice = &s_pGlobalDevice;
 D3DDevice** const g_ppVdGlobalXamDevice = &s_pGlobalDevice;
 }
 
-/** @ 0x8235EB30 — like cal_movie_device.cpp, but for the layout of the host. */
+/** @ 0x8235EB30 — like d3d_device_access.cpp, but for the layout of the host. */
 void grcDevice_AcquireThreadOwnership(void* device) {
     static_cast<D3DDevice*>(device)->m_ownerThreadId =
         static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));
@@ -405,9 +411,12 @@ void D3DDevice_SetPredication(D3DDevice* /*pDevice*/, uint32_t mask) {
     s_state.m_predication = mask;
 }
 
-/** @ 0x823567C8 */
-void D3DDevice_SetGammaRamp(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const D3DGAMMARAMP* /*pRamp*/) {
-    HOST_NOT_IMPLEMENTED("brightness curve of the screen");
+/**
+ * The original first converts the curve from sRGB to the gamma of the screen (0x82360EF8). For an sRGB screen nothing changes.
+ * @ 0x823567C8
+ */
+void D3DDevice_SetGammaRamp(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const D3DGAMMARAMP* pRamp) {
+    hostRenderer_SetGammaRamp(pRamp->m_red, pRamp->m_green, pRamp->m_blue);
 }
 
 // ── Drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────────

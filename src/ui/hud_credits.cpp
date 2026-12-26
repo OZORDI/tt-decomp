@@ -12,14 +12,14 @@
 #include "../game/audio/pong_audio_manager.hpp"
 #include "../game/data/xml_enum_types.hpp"
 #include "../game/pong_controls.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 #include "localized_text.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/swf_definitions.hpp"
+#include "rage/time_manager.hpp"
 
-// Sound manager. Only the field passed back to it below is known here.
-extern void* g_pAudioManager;                       // @ 0x82606410  the sound manager
 
 namespace {
 

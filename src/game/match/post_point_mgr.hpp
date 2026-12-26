@@ -56,4 +56,4 @@ public:
     postPointDecision m_anticipation;        // +0x28  the player who is shown before the next serve
 };
 
-extern postPointMgr* g_pPostPointMgr;           // @ 0x8271A2FC
+extern postPointMgr* g_pPostPointMgr;  // @ 0x8271A2FC

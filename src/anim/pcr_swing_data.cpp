@@ -4,6 +4,7 @@
  */
 
 #include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include "anim_library.hpp"
 #include "game/creature/locomotion_controller.hpp"
@@ -19,17 +20,16 @@
 #include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/scaled_sum.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
 #include <cstring>
 
 using namespace pongGuest;
 
-extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
 
 namespace rage {
 struct cmVec4;
-float cmAngleBetween(const cmVec4& a, const cmVec4& b);        // @ 0x8223ABE0  unsigned
 }
 
 float g_missSideLimit = 4.0f;                // @ 0x825C90BC

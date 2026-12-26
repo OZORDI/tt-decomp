@@ -8,10 +8,10 @@
  */
 
 #include "ik_solver.hpp"
+#include "rage/animation/anim_math.hpp"
 
 #include <new>
 
-extern const QuatPose g_identityQuatPose;  // @ 0x825CB850
 
 namespace rage {
 

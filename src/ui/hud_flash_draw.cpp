@@ -15,23 +15,23 @@
 #include "../graphics/grc_state.hpp"
 #include "../graphics/grc_texture.hpp"
 #include "../graphics/grc_tiling.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "game/pong_shell.hpp"
+#include "graphics/d3d_device.hpp"
+#include "graphics/draw_frames.h"
 #include "platform/host_display.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cameraViewport
-extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 
-bool g_bFlashDrawHasSemaphore = false;          // @ 0x8260660C  g_bNetworkDebugFlag is the one of the game thread
+bool g_bFlashDrawHasSemaphore = false;          // @ 0x8260660C  g_bFlashGameHasSemaphore is the one of the game thread
 
-extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80  sends the matrices to the shader registers
 
 namespace {
 
 const int32_t kAllChannels = 15;
 const int kInfinite = -1;
 
-void SetViewport(void* viewport) {
+void SetViewport(cameraViewport* viewport) {
     g_pHudOverlay = viewport;
     if (viewport != nullptr) {
         cameraViewport* const camera = static_cast<cameraViewport*>(viewport);
@@ -44,17 +44,17 @@ void SetViewport(void* viewport) {
 /** The whole screen, with positions in its own space. */
 void SetFullScreenViewport() {
     SetViewport(g_pGrcDeviceAlt);
-    cameraViewport* const camera = static_cast<cameraViewport*>(g_pHudOverlay);
+    cameraViewport* const camera = g_pHudOverlay;
     camera->m_height = 0;
     camera->m_width = 0;
     camera->UpdateScreenMatrix();
     camera->SetWindow(0, 0, camera->m_width, camera->m_height);
 
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 }
 
 void SetPlayerAlpha(float first, float second) {
-    pongShadowMap* const shadows = static_cast<pongShadowMap*>(g_pShadowMap);
+    pongShadowMap* const shadows = g_pShadowMap;
     shadows->m_playerAlpha[0] = first;
     shadows->m_playerAlpha[1] = second;
 }
@@ -130,7 +130,7 @@ void hudFlashBase::Render(int) {
         grcDevice_BeginTiledRendering(nullptr, nullptr, &clearFlags, 4, 0, 0);
     }
 
-    void* const oldViewport = g_pHudOverlay;
+    cameraViewport* const oldViewport = g_pHudOverlay;
     SetFullScreenViewport();
     grcState_Reset();
     grcSetState(grcsColorWrite, kAllChannels);

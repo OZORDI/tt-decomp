@@ -8,6 +8,7 @@
 
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_vertex_format.hpp"
+#include "platform/platform.h"
 #include "rage/at_array.hpp"
 #include "rage/resource_pointer.hpp"
 
@@ -182,7 +183,7 @@ struct grcIndexBuffer {
     }
 };
 
-#if defined(__powerpc__)
+#if TT_PLATFORM_XBOX360
 static_assert(sizeof(grcMeshVertex) == 224, "size of grcMeshVertex");
 static_assert(sizeof(grcVertexBuffer) == 228, "size of grcVertexBuffer");
 static_assert(sizeof(grcIndexBuffer) == 24, "size of grcIndexBuffer");

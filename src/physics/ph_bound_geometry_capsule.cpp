@@ -160,17 +160,17 @@ static bool AddVertexImpacts(const phBoundPolyhedron* mesh, const CapsuleInMesh&
 }
 
 /** Sine of the fold at an edge, times lengths. Negative if the edge is concave. */
-static float EdgeFold(const phPolygonLayout& polygon, const phPolygonLayout& neighbor, const phVec4& edge) {
-    return phDot3(phCross3(phPolygonLayout_Normal(polygon), phPolygonLayout_Normal(neighbor)), edge);
+static float EdgeFold(const phPolygon& polygon, const phPolygon& neighbor, const phVec4& edge) {
+    return phDot3(phCross3(polygon.GetNormal(), neighbor.GetNormal()), edge);
 }
 
 /** Whether a contact at an edge can have this normal, which points into the mesh. */
-static bool IsNormalOfEdge(const phBoundPolyhedron* mesh, const phPolygonLayout& polygon, uint16_t neighbor,
+static bool IsNormalOfEdge(const phBoundPolyhedron* mesh, const phPolygon& polygon, uint16_t neighbor,
                            const phVec4& edge, const phVec4& normal) {
     if (neighbor == 0xFFFF) {
-        return !(phDot3(normal, phPolygonLayout_Normal(polygon)) > 0.0f);
+        return !(phDot3(normal, polygon.GetNormal()) > 0.0f);
     }
-    const phPolygonLayout& other = phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons)[neighbor];
+    const phPolygon& other = phGuestPtr<const phPolygon>(mesh->m_pPolygons)[neighbor];
     return !(EdgeFold(polygon, other, edge) < 0.0f) &&
            phEdge_IsNormalBetween(&normal, reinterpret_cast<const phVec4*>(polygon.m_normal),
                                   reinterpret_cast<const phVec4*>(other.m_normal), nullptr, 1, kEdgeTolerance);
@@ -182,10 +182,10 @@ static bool AddEndImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule,
     const phPolygonSelection selection(mesh);
     for (int i = 0; i < selection.count && !full; i++) {
         const int index = selection.Index(i);
-        const phPolygonLayout& polygon = selection.polygons[index];
+        const phPolygon& polygon = selection.polygons[index];
         phVec4 corners[4];
         const int cornerCount = selection.CopyCorners(polygon, corners);
-        const phVec4 polygonNormal = phPolygonLayout_Normal(polygon);
+        const phVec4 polygonNormal = polygon.GetNormal();
         for (int end = 0; end < 2 && !full; end++) {
             if (!(phDot3(polygonNormal, capsule.outward[end]) <= 0.1f)) {
                 continue;  // the end points away from the polygon
@@ -207,7 +207,7 @@ static bool AddEndImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule,
                     continue;
                 }
                 const phSegment path = {capsule.lastEnd[end], center};
-                if (!phPolygonLayout_TestSegment(&polygon, selection.vertices, &path, hit, 2.0f)) {
+                if (!polygon.TestSegment(selection.vertices, &path, hit, 2.0f)) {
                     continue;
                 }
                 positionB = phSubtractScaled(center, polygonNormal, capsule.radius);
@@ -226,7 +226,7 @@ static bool AddEndImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule,
                     element = polygon.m_vertex[element];
                 } else {
                     const int side = element;
-                    const int next = (side + 1) % phPolygonLayout_VertexCount(polygon);
+                    const int next = (side + 1) % polygon.GetVertexCount();
                     const phVec4 edge =
                         selection.vertices[polygon.m_vertex[next]] - selection.vertices[polygon.m_vertex[side]];
                     if (!IsNormalOfEdge(mesh, polygon, polygon.m_neighbor[side], edge, normal)) {
@@ -256,8 +256,8 @@ static bool AddSideImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule
     const float radius = capsule.radius;
     for (int i = 0; i < selection.count && !full; i++) {
         const int index = selection.Index(i);
-        const phPolygonLayout& polygon = selection.polygons[index];
-        const int cornerCount = phPolygonLayout_VertexCount(polygon);
+        const phPolygon& polygon = selection.polygons[index];
+        const int cornerCount = polygon.GetVertexCount();
         for (int side = 0; side < cornerCount; side++) {
             const uint16_t neighbor = polygon.m_neighbor[side];
             if (index > neighbor) {
@@ -309,9 +309,9 @@ static bool AddSideImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule
                     element = polygon.m_vertex[vertex == 1 ? side : next];
                     pushOtherWay = phDot3(normal, capsule.travel) * -1.5f > radius * 2.0f - depth;
                 } else {
-                    phVec4 outside = phPolygonLayout_Normal(polygon);
+                    phVec4 outside = polygon.GetNormal();
                     if (neighbor != 0xFFFF) {
-                        outside = outside + phPolygonLayout_Normal(selection.polygons[neighbor]);
+                        outside = outside + selection.polygons[neighbor].GetNormal();
                     }
                     pushOtherWay = phDot3(normal, outside) > 0.0f;
                 }
@@ -348,7 +348,7 @@ static bool AddSideImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule
  */
 static void AddAxisImpacts(phBoundPolyhedron* mesh, const CapsuleInMesh& capsule, phSegmentHit* hits,
                            phImpactListLayout* impacts) {
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons);
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(mesh->m_pPolygons);
     const phVec4* vertices = phGuestPtr<const phVec4>(mesh->m_pVertices);
     const phSegment axis = {capsule.end[0], capsule.end[1]};
     const int crossings = mesh->TestSegmentBothWays(&axis, &hits[0], &hits[1], 2.0f, -1.0f);
@@ -357,8 +357,8 @@ static void AddAxisImpacts(phBoundPolyhedron* mesh, const CapsuleInMesh& capsule
     bool full = false;
     for (int i = 0; i < crossings && !full; i++) {
         const int index = hits[i].m_part;
-        const phPolygonLayout& polygon = polygons[index];
-        const int cornerCount = phPolygonLayout_VertexCount(polygon);
+        const phPolygon& polygon = polygons[index];
+        const int cornerCount = polygon.GetVertexCount();
         float shortest = 3.40282347e+38f;
         float bestFacing = 0.0f;
         bool found = false;
@@ -410,7 +410,7 @@ static void AddAxisImpacts(phBoundPolyhedron* mesh, const CapsuleInMesh& capsule
         int elementB = kCapsuleSide;
         phVec4 middle = capsule.center;
         if (!foundFacing) {
-            const phVec4 polygonNormal = phPolygonLayout_Normal(polygon);
+            const phVec4 polygonNormal = polygon.GetNormal();
             const int end = phDot3(delta, polygonNormal) > 0.0f ? 0 : 1;
             const float below = -phDot3(capsule.end[end] - vertices[polygon.m_vertex[0]], polygonNormal);
             if (below < shortest) {

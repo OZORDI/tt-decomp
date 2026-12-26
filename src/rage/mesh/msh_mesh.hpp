@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "graphics/grc_vertex_buffer.hpp"
+#include "platform/platform.h"
 #include "rage/const_string.hpp"
 #include "rage/mesh/msh_array.hpp"
 
@@ -155,7 +156,7 @@ struct alignas(16) mshMesh {
 /** Reads name.mesh. False if there is no such file. @ 0x820F2028 */
 bool mshLoadMesh(const char* pName, mshMesh& mesh);
 
-#if defined(__powerpc__)
+#if TT_PLATFORM_XBOX360
 static_assert(sizeof(mshPrimitive) == 20, "size of mshPrimitive");
 static_assert(sizeof(mshMaterial) == 64, "size of mshMaterial");
 static_assert(sizeof(mshMesh) == 160, "size of mshMesh");

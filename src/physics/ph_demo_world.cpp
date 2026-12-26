@@ -21,28 +21,23 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/match_timing.hpp"
+#include "graphics/grc_device.hpp"
+#include "physics/ph_level.hpp"
+#include "physics/ph_world.hpp"
+#include "rage/rage_allocator.h"
+#include "xam/xapi.h"
 
 #include <new>
 #if !defined(__PPC__)
 #include <chrono>
 #endif
 
-extern "C" {
-void* rage_Alloc(uint32_t size);                                   // @ 0x820DEC88
-void Sleep(uint32_t milliseconds);                                 // @ 0x82566C80
-extern float g_kTicksPerSec;                                       // @ 0x8202D9A4  milliseconds per tick of the time base
-}
 void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
 
-extern void*        g_physicsSystem;        // @ 0x82606568  the current phDemoWorld
-extern uint8_t      g_isPhysicsInitialized;          // @ 0x8260656C
-extern void*        g_phContactGroupsPtr;   // @ 0x825F5BD4
-extern void*        g_pHudOverlay;          // @ 0x825EBAA0  the current cameraViewport
-sysParam g_optionRealTime("realTime");  // @ 0x825CBA20
+phDemoWorld* g_physicsSystem = nullptr;  // @ 0x82606568
+uint8_t g_isPhysicsInitialized = 0;  // @ 0x8260656C  set by phDemoWorld::InitPhysics; no reader found
+sysParam PARAM_realTime("realTime");    // @ 0x825CBA20
 extern float        g_phNearlyStillDistance;  // @ 0x825C48E0
-extern int32_t      g_screenWidth;          // @ 0x825C9014
-extern int32_t      g_screenHeight;         // @ 0x825C9018
-extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 
 namespace rage {
 void  phSimulator_UpdateInstances(phSimulator* simulator, float timeStep);  // @ 0x822C1CB0
@@ -56,6 +51,8 @@ extern rage::phFunctor g_phBoundCreateByName;      // @ 0x8261A710
 extern rage::phFunctor g_phBoundPlaceUnknownType;  // @ 0x8261A720
 
 namespace {
+
+constexpr float kMillisecondsPerTick = 2.0050125385751016e-05f;  // @ 0x8202D9A4  of the time base
 
 const int kMaxConstraintRows = 93;
 const int kMaxPointConstraints = 12;
@@ -112,7 +109,7 @@ bool IsInLevel(const phDemoObject* object) {
 
 // ── Set-up ──────────────────────────────────────────────────────────────────
 
-/** phDemoWorld::InitPhysics (game_E308) @ 0x8227E308 | size: 0x58 — what all worlds share */
+/** phDemoWorld::InitPhysics @ 0x8227E308 | size: 0x58 — what all worlds share */
 void phDemoWorld::InitPhysics() {
     rage::phArchetypeMgr::Create();
     g_timeManager.m_reservedAfterFirstFrame = 1;
@@ -121,7 +118,7 @@ void phDemoWorld::InitPhysics() {
     phOctree_AllocateSearch();
 }
 
-/** phDemoWorld::phDemoWorld (game_E360) @ 0x8227E360 | size: 0x104 — runs at the refresh rate of the display */
+/** phDemoWorld::phDemoWorld @ 0x8227E360 | size: 0x104 — runs at the refresh rate of the display */
 phDemoWorld::phDemoWorld() {
     m_frameEndTicks = ReadTicks();
     m_showsHelp = 0;
@@ -173,9 +170,9 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
     level->m_maxActive = static_cast<uint16_t>(maxActive);
     level->m_maxNodes = static_cast<uint16_t>(maxNodes);
     level->Init();
-    m_pLevel = AddressOf(level);
+    m_pLevel = phGuestAddress(level);
 
-    m_pSimulator = AddressOf(new rage::phSimulator);
+    m_pSimulator = phGuestAddress(new rage::phSimulator);
     Simulator()->m_entryCapacity = 8;
     Simulator()->Init(level, maxActive);
     g_phNearlyStillDistance = 0.001f;
@@ -190,7 +187,7 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
 
     void* memory = phGuestPtr(phHeap_Allocate(sizeof(dcamPolarCam)));
     dcamPolarCam* camera = memory != nullptr ? new (memory) dcamPolarCam : nullptr;
-    m_pCamera = AddressOf(camera);
+    m_pCamera = phGuestAddress(camera);
     camera->SetPolar({0.0f, 0.0f, 0.0f, 0.0f}, 3.0f, 3.12f, 0.3f);
     camera->m_target = {0.0f, 2.333f, -6.0f, 0.0f};  // w is not set in the original
 
@@ -199,7 +196,7 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
     if (pool != nullptr) {
         new (pool) rage::atPoolBase(kPointConstraintSize, kMaxPointConstraints);
     }
-    contacts->m_pConstraintPool = AddressOf(pool);
+    contacts->m_pConstraintPool = phGuestAddress(pool);
     contacts->m_pConstraints = phHeap_Allocate(kMaxPointConstraints * sizeof(uint32_t));
     contacts->m_constraintCount = 0;
 
@@ -207,7 +204,7 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
     g_phBoundPlaceUnknownType = rage::phMakeFunctor(&phOptionalBound_ResourceConstruct);
 }
 
-/** phDemoWorld::SetFrameRate (game_E7B0) @ 0x8227E7B0 | size: 0x60 */
+/** phDemoWorld::SetFrameRate @ 0x8227E7B0 | size: 0x60 */
 void phDemoWorld::SetFrameRate(float framesPerSecond) {
     m_reservedFrameRate = framesPerSecond;
     m_frameRate = framesPerSecond;
@@ -220,13 +217,13 @@ void phDemoWorld::SetFrameRate(float framesPerSecond) {
 }
 
 /**
- * phDemoWorld::MakeCurrent (game_E660) @ 0x8227E660 | size: 0x14C
+ * phDemoWorld::MakeCurrent @ 0x8227E660 | size: 0x14C
  *
  * Sets the globals of the physics library to this world, and the frame clock to
  * its frame rate. With the option "realTime" the clock follows the real time.
  */
 void phDemoWorld::MakeCurrent() {
-    phDemoWorld* previous = static_cast<phDemoWorld*>(g_physicsSystem);
+    phDemoWorld* previous = g_physicsSystem;
     if (previous == this) {
         return;
     }
@@ -235,7 +232,7 @@ void phDemoWorld::MakeCurrent() {
         g_physicsSystem = nullptr;
     }
 
-    if (g_optionRealTime.IsSet()) {
+    if (PARAM_realTime.IsSet()) {
         const float refreshRate = GetDisplayRefreshRate();
         g_timeManager.m_fixedFrameRate = 60.0f;
         g_timeManager.m_fixedStepCount = 0;
@@ -269,7 +266,7 @@ static void DeleteObjects(int32_t count, uint32_t objects) {
     phHeap_Free(objects);
 }
 
-/** phDemoWorld::~phDemoWorld (atSingleton_ECE0_h) @ 0x8227ECE0 | size: 0x24C — not virtual; the caller frees the memory */
+/** phDemoWorld::~phDemoWorld @ 0x8227ECE0 | size: 0x24C — not virtual; the caller frees the memory */
 phDemoWorld::~phDemoWorld() {
     if (m_isCurrent) {
         m_isCurrent = 0;
@@ -311,11 +308,11 @@ void phDemoWorld::Reset() {
 
 // ── Objects ─────────────────────────────────────────────────────────────────
 
-/** phDemoObject::SetArchetype (pongNetMessageHolder_D040) @ 0x8227D040 | size: 0x10C */
+/** phDemoObject::SetArchetype @ 0x8227D040 | size: 0x10C */
 void phDemoObject::SetArchetype(rage::phArchetype* archetype, const phMat44* matrix) {
     m_resetMatrix = *matrix;
     if (m_pInstance == 0) {
-        m_pInstance = AddressOf(new rage::phInst);
+        m_pInstance = phGuestAddress(new rage::phInst);
     }
     auto* const instance = phGuestPtr<rage::phInst>(m_pInstance);
     instance->SetArchetype(archetype);
@@ -326,7 +323,7 @@ void phDemoObject::SetArchetype(rage::phArchetype* archetype, const phMat44* mat
     }
 }
 
-/** phDemoWorld::AddToSimulation (game_F580) @ 0x8227F580 | size: 0x68 — false if the level is full */
+/** phDemoWorld::AddToSimulation @ 0x8227F580 | size: 0x68 — false if the level is full */
 bool phDemoWorld::AddToSimulation(phDemoObject* object, uint32_t stays) {
     Simulator()->AddInstance(phGuestPtr<rage::phInst>(object->m_pInstance), stays);
     if (!IsInLevel(object)) {
@@ -337,7 +334,7 @@ bool phDemoWorld::AddToSimulation(phDemoObject* object, uint32_t stays) {
 }
 
 /**
- * phDemoWorld::CreateObject (game_F5E8) @ 0x8227F5E8 | size: 0xBC
+ * phDemoWorld::CreateObject @ 0x8227F5E8 | size: 0xBC
  *
  * Adds an object with the archetype and the drawable that have this name.
  * Without `instance` the object gets a new one.
@@ -408,12 +405,12 @@ void phDemoWorld::Simulate() {
 /** phDemoWorld::EndFrame (phDemoWorld_vfn_6) @ 0x8227E468 | size: 0xE0 | slot 6 */
 void phDemoWorld::EndFrame() {
     if (m_usesCamera) {
-        static_cast<cameraViewport*>(g_pHudOverlay)->SetCameraMatrix(Camera()->GetMatrix());
+        g_pHudOverlay->SetCameraMatrix(Camera()->GetMatrix());
     }
     DrawStats();
     if (m_waitsForFrameTime) {
         const int64_t ticks = static_cast<int64_t>(ReadTicks() - m_frameEndTicks);
-        const float elapsed = static_cast<float>(ticks) * g_kTicksPerSec;
+        const float elapsed = static_cast<float>(ticks) * kMillisecondsPerTick;
         const int32_t milliseconds = static_cast<int32_t>(m_clockFrameTime * 1000.0f - elapsed + 0.5f);
         if (milliseconds > 0) {
             Sleep(milliseconds + 1);

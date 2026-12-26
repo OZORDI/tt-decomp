@@ -7,6 +7,7 @@
 #include "game/pong_post_effects.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
+#include "graphics/grc_texture.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 
 /** pongPostEffects::DrawKeptFrame @ 0x821403C0 | size: 0x5C */

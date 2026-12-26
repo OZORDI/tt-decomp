@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. In the original the driver in src/rage/audio calls the virtual functions of XACT's objects
- * directly, see rage/audio/xact_api.cpp. Here XACT's objects have the layout of the console, with addresses of 32 bits, and the
+ * directly, see xdk/xact/xact_api.cpp. Here XACT's objects have the layout of the console, with addresses of 32 bits, and the
  * driver is a program of the host. Small objects between them pass the calls on, and copy the lists in the parameters.
  */
 #include "platform/platform.h"
@@ -172,7 +172,7 @@ public:
     }
 
 private:
-    // The places that msg_xact_cue.hpp has no names for.
+    // The places that xact_cue.hpp has no names for.
     enum Slot : uint32_t {
         kSlotGetState            = 0x08,
         kSlotSetChannelMap       = 0x14,

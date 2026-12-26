@@ -14,8 +14,6 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage_cm_runner.hpp"
 
-/** Whether the next token is this one. Another one stays in the stream. @ 0x822E5908 */
-bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);
 
 namespace rage {
 

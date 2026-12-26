@@ -115,3 +115,6 @@ void RegisterAll(cmActionFactory* pFactory);
 
 }  // namespace cmSampleCamActions
 }  // namespace rage
+
+/** Moves a value by whole ranges into the limits. */
+extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0

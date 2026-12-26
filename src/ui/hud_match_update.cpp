@@ -4,26 +4,31 @@
  */
 #include "hud_match.hpp"
 
+#include <algorithm>
+
 #include "game/audio/pong_announcer.hpp"
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/camera/pong_camera_conditions.hpp"
 #include "game/camera/pong_camera_graph.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/screen_transition.hpp"
 #include "hud_match_internal.hpp"
 #include "hud_pause.hpp"
 #include "movies.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/time_manager.hpp"
 
 using namespace hudMatch;
 using rage::swfCONTEXT;
 
-extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
-extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
-extern uint8_t g_isPreviousCameraRequested;           // @ 0x826064CD
-extern uint8_t g_isNextCameraRequested;           // @ 0x826064CE
 
 namespace {
 
@@ -378,7 +383,7 @@ void hudHUD::UpdateReplayControls() {
         if (replay->m_state == gdReplayMgr::kPlaying) {
             replay->m_targetSpeed = 1.0f;
             replay->m_currentSpeed = 1.0f;
-            static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics->SetRequest(pongCineCamMgr::kRestartReplay);
+            g_pCameraMgr->m_pCinematics->SetRequest(pongCineCamMgr::kRestartReplay);
             Post(msgGame::kRestartReplay);
         }
         return;

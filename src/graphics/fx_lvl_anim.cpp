@@ -14,8 +14,8 @@
 #include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/math/random.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" float g_cm_frameTime;                        // @ 0x825CAEC0
 
 // ── fxLvlAnimData ───────────────────────────────────────────────────────────
 
@@ -64,7 +64,7 @@ void fxLvlAnim::Update() {
     const float speed = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(g_pReplayMgr) : 1.0f;
 
     if (m_state == kPausing) {
-        m_timeToWait -= g_cm_frameTime * speed;
+        m_timeToWait -= g_timeManager.m_frameTime * speed;
         if (m_timeToWait <= 0.0f) {
             m_timeToWait = 0.0f;
             m_state = kPlaying;
@@ -79,7 +79,7 @@ void fxLvlAnim::Update() {
         m_state = kStopped;
         return;
     }
-    m_pAnimation->m_time += g_cm_frameTime * speed;
+    m_pAnimation->m_time += g_timeManager.m_frameTime * speed;
     if (m_pAnimation->m_time >= m_pAnimation->m_pClip->m_duration) {
         m_pAnimation->m_time = 0.0f;
         Restart();

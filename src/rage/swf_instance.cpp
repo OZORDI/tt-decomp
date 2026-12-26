@@ -5,6 +5,8 @@
 
 #include "graphics/grc_texture.hpp"
 #include "platform/host_display.hpp"
+#include "rage/at_map.hpp"
+#include "rage/io_mapper.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/swf_internal.hpp"
 
@@ -12,16 +14,11 @@
 #include <cmath>
 #include <cstring>
 
-extern "C" {
-extern int32_t g_mouseX;                                        // @ 0x825F312C
-extern int32_t g_mouseY;                                        // @ 0x825F3138
-}
 
 uint16_t g_swfMaskDepth = 0;                                    // @ 0x826066CC
 
 namespace rage {
 
-extern uint32_t ComputeHash(const char* text);                  // @ 0x8223A818
 
 constexpr float kPixelsPerTwip = 0.05f;
 

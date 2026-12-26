@@ -19,19 +19,15 @@
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/player/pong_player.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
-extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
 
 using namespace pongGuest;
 
-extern void* g_pIntensityMgr;   // @ 0x8271A308
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the time from the button press to the end of the swing
-extern uint8_t g_isServeMeterRunning;  // @ 0x8260642F
-
-extern const char* pongNet_GetTimeText(void* pongNet);                // @ 0x82391510  the network time as text
-extern "C" float g_audRealFrameTime;                               // @ 0x825CAF0C  not changed by slow motion
 
 
 namespace {
@@ -43,9 +39,6 @@ constexpr uint16_t kFlagHasHit      = 0x4000;       // the swing has a point of 
 constexpr uint16_t kFlagFinal       = 0x8000;
 constexpr uint16_t kFlagCounted     = 0x0800;       // the bits below it are a count of the changes
 constexpr uint16_t kFlagCountMask   = 0x07FF;
-
-/** Swing types from 8 on are the ones that need the meter. */
-constexpr int32_t kFirstMeterSwing = 8;
 
 const gdPlyrAttr& CharacterStats(const pongPlayer* player) {
     return *GetPlayerCharData(player->m_inputSlotIdx).m_pAttributes;
@@ -119,9 +112,9 @@ void pongPlayer::StartSwing() {
                 shot->m_isSpecialtySwing = (swing->m_plan.m_flags & SwingPlan::kSpecialty) != 0;
         }
     }
-    if (shot->m_isSpecialtySwing && shot->m_swingType < kFirstMeterSwing) {
+    if (shot->m_isSpecialtySwing && shot->m_swingType < pongBallHitData::SWING_ITZ_PARTIAL) {
         rage_DebugLog("Attempting Specialty Swing for player: %d", m_inputSlotIdx);
-        shot->m_swingType = pongBallHitData::SWING_SLAM;
+        shot->m_swingType = pongBallHitData::SWING_SPECIAL;
     }
 
     if (IsComputerControlled(this)) {
@@ -224,7 +217,7 @@ void pongPlayer::FinalizeSwing() {
     shotTarget* const tracker = m_pShotTarget;
     tracker->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_pBall), stats.m_approachRate,
                        m_playMode == PLAY_MODE_WAITING, MatchSlots()->m_bFarSide[m_inputSlotIdx], isSoftShot);
-    tracker->ApplyAim(MatchSlots()->GetPlayerMatrix(m_inputSlotIdx) + 12);
+    tracker->ApplyAim(PlayerPosition(m_inputSlotIdx));
     tracker->AddAimError();
 
     m_isSpinStickUsed = 0;
@@ -238,7 +231,7 @@ void pongPlayer::FinalizeSwing() {
                                                       m_swingLogic.m_focusLevel.m_value) + shot->m_forceIncrease, 0.0f, 1.0f);
     float speed = shot->m_postHitSpeed;
     if (slots->m_bXboxLive || slots->m_systemLinkRole)
-        pongBallHit_LimitSpeed(&g_playerShots[m_inputSlotIdx], &speed, &force);
+        g_playerShots[m_inputSlotIdx].LimitSpeed(&speed, &force);
 
     ShotEntry(m_inputSlotIdx)->m_finalSpeed = SpeedFactor(force) * speed;
     const float pace = g_pGameData->GetGamePaceBias() + force;
@@ -310,45 +303,6 @@ float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float /*unused1*/,
 }
 
 /**
- * pongBallHit_LimitSpeed @ 0x82283458 | size: 0x270
- *
- * Works out how far the ball flies to the end of the table when it passes
- * over the target, and keeps the shot from getting there in less than
- * m_fastestBallTravelTime of the match slots. A shot that is too fast loses its force.
- * `header` is the entry of the shot table, 0x30 bytes before the shot.
- */
-void pongBallHit_LimitSpeed(void* header, float* speed, float* force) {
-    pongBallHitData* const shot = &static_cast<pongBallHit*>(header)->m_hit;
-    const vec3 target = shot->m_worldTargetPos;
-    const vec3 ball = shot->m_ballPos;
-    const vec3 way = { target.x - ball.x, target.y - ball.y, target.z - ball.z, 0.0f };
-    const vec3 direction = NormalizeOrZero(way);
-
-    const float halfLength = TableDims()->m_extentZ * 0.5f;
-    const float remaining = ClampToRange(halfLength - target.z, 0.0f, halfLength);
-    const float cosine = target.z < 0.0f ? -direction.z : direction.z;
-    const float angle = static_cast<float>(std::acos(static_cast<double>(cosine)));
-    const float extra = static_cast<float>(std::tan(angle)) * remaining;
-
-    const vec3 toEnd = { target.x + direction.x * extra - ball.x, target.y + direction.y * extra - ball.y,
-                         target.z + direction.z * extra - ball.z, 0.0f };
-    const float distance = rage::RefinedLength(rage::DotProduct3(toEnd, toEnd));
-
-    const gdGameData* const slots = MatchSlots();
-    const float shortestTime = slots->m_fastestBallTravelTime;
-    float factor = (slots->m_gamePaceFactor - 1.0f) * std::fabs(*force) + 1.0f;
-    if (g_pGameData->GetGamePaceBias() + *force < 0.0f)
-        factor = factor > 0.0f ? 1.0f / factor : 1.0f;
-    shot->m_pacedSpeed = factor * *speed;
-
-    const float time = 1.0f / (shot->m_pacedSpeed > *speed ? shot->m_pacedSpeed : *speed) * distance;
-    if (time < shortestTime) {
-        *force = 0.0f;
-        shot->m_postHitSpeed = distance / shortestTime;
-    }
-}
-
-/**
  * pongPlayer_ReadSpinButtons @ 0x82191B10 | size: 0x414
  *
  * Collects the four spin directions from the buttons 50 to 53 and the right
@@ -415,7 +369,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
             right = spin->m_presses[2];
             up    = spin->m_presses[0];
             down  = spin->m_presses[1];
-            ai->m_strengthY = g_audRealFrameTime + pressed;
+            ai->m_strengthY = g_timeManager.m_realFrameTime + pressed;
         }
     }
 
@@ -461,7 +415,7 @@ void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung) {
         : static_cast<float>(static_cast<int64_t>(score->m_points[1])) - static_cast<float>(static_cast<int64_t>(score->m_points[0]));
     const float leadFraction = std::fabs(lead) / static_cast<float>(static_cast<int64_t>(MatchSlots()->m_pointsToWin));
 
-    const plyrIntensityMgr* intensity = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
+    const plyrIntensityMgr* intensity = g_pIntensityMgr;
     const float first  = ClampToRange(intensity->m_pointIntensity[slot], 0.0f, g_maxPointIntensity);
     const float second = ClampToRange(intensity->m_previousPointIntensity[slot], 0.0f, g_maxPointIntensity);
     const gdPlyrAttr& stats = CharacterStats(player);

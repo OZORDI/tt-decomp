@@ -11,17 +11,12 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/message_names.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/xml_field_types.hpp"
+#include "rage/rage_allocator.h"
 
 #include <cstring>
-
-extern "C" void* rage_Alloc(uint32_t byteCount);                     // @ 0x820DEC88  operator new
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
-
-/** Finds the id of a message by name, 0 if there is none. @ 0x8225EA68 */
-extern uint16_t GetMessageIdFromName(const char* messageName);
 
 
 namespace {

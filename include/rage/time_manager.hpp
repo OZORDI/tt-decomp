@@ -50,4 +50,4 @@ static_assert(sizeof(sysTimeManager) == 0x60, "sysTimeManager size");
 
 }  // namespace rage
 
-extern "C" rage::sysTimeManager g_timeManager;  // @ 0x825CAEB8
+extern rage::sysTimeManager g_timeManager;  // @ 0x825CAEB8

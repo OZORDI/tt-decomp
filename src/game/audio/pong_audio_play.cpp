@@ -18,13 +18,12 @@
 #include "rage/math/scaled_sum.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
-extern void* g_pCameraMgr;                               // @ 0x8260641C  a pongCameraMgr
-extern void* g_pInlineCinematics;                        // @ 0x82606424
 
-extern sysParam g_forceSpectator;  // @ 0x825D1768
+extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 rage::audMatrix g_audListenerMatrix;                              // @ 0x82619880
 
 static constexpr float kPlayer3dMinimumDistance = 150.0f;
@@ -54,11 +53,11 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
 
     rage::audMatrix listener = *pCamera;
     const rage::audVector cameraPosition = listener.m_position;
-    if (g_gameLogicType != GAME_LOGIC_SPECTATOR && !g_forceSpectator.IsSet()) {
+    if (g_gameLogicType != GAME_LOGIC_SPECTATOR && !PARAM_forcespectator.IsSet()) {
         const rage::audVector& backwards = listener.m_aAxes[2];
-        if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
+        if (g_pInlineCinematics->IsRunning()) {
             listener.m_position = rage::AddScaled(cameraPosition, backwards, 1.0f);
-        } else if (static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides) {
+        } else if (g_pActiveCamera->m_cameraHasSides) {
             const rage::audVector& mouth =
                 GetAttachmentPosition(plrPlayerMgr::GetPlayer(GetPlayerAtCamera()), gdCrData::ATTACHMENT_HEAD);
             const rage::audVector offset = {mouth.x - cameraPosition.x, mouth.y - cameraPosition.y,
@@ -104,7 +103,7 @@ void pongAudioManager::PlayMenuSound(const char* pCue) {
     } else if (std::strstr(aSound, "MENU_SCROLL_SPEECH")) {
         panTable = 1;
     }
-    rage_DebugLog("[FLASH TRIGGERING SOUND] \"%s\" (frame %d)", pCue, g_frameNumber);
+    rage_DebugLog("[FLASH TRIGGERING SOUND] \"%s\" (frame %d)", pCue, g_timeManager.m_frame);
     static_cast<pongAudioManager*>(g_pAudioManager)->Play2dSound(aSound, pGroup, panTable, 1.0f, 0.0f);
 }
 
@@ -209,7 +208,7 @@ void pongAudioManager::PlayFootstep(int32_t player, float volume, const rage::au
 bool pongAudio_IsPlayerVisible(int32_t player) {
     constexpr float kRadius = 0.5f;
     const cameraViewport* const pViewport =
-        &static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pFrameViewports[g_phFrameCounter];
+        &g_pCameraMgr->m_pFrameViewports[g_phFrameCounter];
     if (!GetAudioMatch()->m_pPlayerMatrices[player] || !pViewport) {
         return false;
     }

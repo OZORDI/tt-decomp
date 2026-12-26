@@ -10,8 +10,6 @@
 #include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
 
-/** Binds an XML attribute to a field. @ 0x821A8F58 */
-
 TT_ASSERT_OFFSET(fxLightShaftTune, m_useSquareCookie, 0xB4);
 TT_ASSERT_SIZE(fxLightShaftTune, 0xC0);
 

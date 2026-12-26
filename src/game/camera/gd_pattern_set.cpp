@@ -8,9 +8,8 @@
 #include <cstring>
 
 #include "game/misc/cm_factory_support.hpp"
+#include "game/camera/pong_camera_conditions.hpp"
 
-extern float g_cameraCounterLimit;           // @ 0x825C5EBC
-extern float g_cameraTimeLimit;              // @ 0x825C5EC0
 
 static constexpr int kArrayGrowth = 16;
 

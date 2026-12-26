@@ -14,11 +14,11 @@
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/network/pong_gamer_settings.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
 #include "graphics/color.hpp"
 #include "hud_internal.hpp"
 #include "rage/math/random.hpp"
-
-extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
 
 namespace {
 

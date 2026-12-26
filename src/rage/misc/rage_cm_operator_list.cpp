@@ -8,7 +8,7 @@
 
 namespace rage {
 
-extern bool g_cm_localRestart;  // @ 0x82606563
+bool g_cm_localRestart = false;  // @ 0x82606563
 
 // ── Operators ────────────────────────────────────────────────────────────────────────────────────────────────────────
 

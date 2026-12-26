@@ -12,9 +12,10 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/pong_shell.hpp"
 
-extern int g_dialogMenuVersion;             // @ 0x82606514  "DialogMenu" in versions.xml
-extern hudDialog* g_pHudDialog;             // @ 0x82606628
 
 namespace {
 
@@ -162,7 +163,7 @@ void pongDialogState::Init() {
 
 /** pongDialogState::onEnterState @ 0x8230CDD0 | size: 0xFC */
 void pongDialogState::onEnterState(int previousState) {
-    SendContextMessage(msgGame::kEnterDialog, kEventSendNow, 0, 0);
+    PostGameMessage(msgGame::kEnterDialog, kEventSendNow, 0, nullptr);
 
     m_bWasDialogOpen = IsDialogOpen();
     if (!m_bWasDialogOpen) {
@@ -189,7 +190,7 @@ void pongDialogState::onEnterState(int previousState) {
 
 /** pongDialogState::onExitState @ 0x8230CED0 | size: 0xB4 */
 void pongDialogState::onExitState(int nextState) {
-    SendContextMessage(msgGame::kExitDialog, kEventSendNow, 0, 0);
+    PostGameMessage(msgGame::kExitDialog, kEventSendNow, 0, nullptr);
 
     if (!m_bWasDialogOpen) {
         IsDialogOpen() = 0;

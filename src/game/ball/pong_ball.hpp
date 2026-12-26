@@ -185,6 +185,12 @@ struct pongBallHit : rage::datBase {
                                 vec3* outVelocity, bool isDirect, bool checksTarget, float pitch,
                                 pongShotCandidate* candidate) const;  // @ 0x822860D8
 
+    // pong_shot_speed.cpp
+    /** Lowers `speed` and `force` for a ball that would reach the end of the table too soon. @ 0x82283458 */
+    void LimitSpeed(float* speed, float* force);
+    void UpdateSpeed(float meter, int32_t level);                    // @ 0x822836C8
+    void UpdateElasticity(float meter, int32_t level);               // @ 0x82283F10
+
     // pong_shot_search.cpp
     bool FindServe(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity, float meter,
                    float spinFraction);                              // @ 0x822847B8
@@ -202,8 +208,10 @@ struct pongBallHit : rage::datBase {
     void InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285FB8
 };
 TT_ASSERT_SIZE(pongBallHit, 0x1A0);
+/* On every machine: messages take the hit from here (SentData). */
 static_assert(offsetof(pongBallHit, m_allowsSoftShot) == 0x25 && offsetof(pongBallHit, m_hit) == 0x30, "pongBallHit layout");
 extern pongBallHit g_playerShots[2];               // @ 0x8261A3D0, by player index
+int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity);  // @ 0x821D61A8
 float pongBallHit_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
 static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100, "pongServeSearch layout");
 
@@ -272,3 +280,10 @@ PH_CHECK_OFFSET32(pongBallInstance, m_bLogCollisions, 0x54);
 PH_CHECK_OFFSET32(pongBallInstance, m_lastMatrix, 0x60);
 PH_CHECK_OFFSET32(pongBallInstance, m_tableHitFrame, 0xC0);
 static_assert(sizeof(void*) != 4 || sizeof(pongBallInstance) == 0xD0, "pongBallInstance size");
+
+extern const float g_shotGravity;  // @ 0x825C7600  = -11.85f
+extern pongBallInstance** g_gameBallStatePtr;  // @ 0x8271A2F4  points to a pointer to the ball
+extern int32_t g_currentInputSlot;  // @ 0x82606578  slot of the player who hit the ball last
+extern gmBallNode* g_activeBallNodePtr;  // @ 0x82606570  a gmBallNode
+extern float g_ballHitTime;  // @ 0x8260657C
+extern float g_lastBallHitTime;  // @ 0x82606574  time from which ball samples are kept, see 0x82282A50

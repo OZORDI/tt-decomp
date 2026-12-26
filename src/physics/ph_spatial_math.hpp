@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 #include "ph_collider_math.hpp"
+#include "physics/ph_math.hpp"
 
 namespace rage {
 
@@ -106,7 +107,6 @@ void phSpatialVector_Cross(phSpatialVector* inOut, const phVec4* other);  // @ 0
 } // namespace rage
 
 void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);    // @ 0x820C3BC8  matrix = matrix * right
-void phMatrix33_Multiply(float* out, const float* a, const float* b);  // @ 0x820D4F88  out = a * b
 void phMat44_InvertOrthonormalInPlace(phMat44* matrix);                // @ 0x8233ED10  rotation and translation
 void phMatrix33_InvertSymmetric(const phMat44* in, phMat44* out);      // @ 0x8225B7E0
 void phMatrix33_InvertPositive(float* matrix, int stride);             // @ 0x82350808

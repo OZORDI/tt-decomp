@@ -14,6 +14,8 @@
 #include "data/gd_save_values.hpp"
 #include "data/gd_unlock_internal.hpp"
 #include "dialog/dialog_manager.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
 #include "match/gm_logic.hpp"
 #include "misc/pong_save_file.hpp"
 #include "ui/hud_internal.hpp"

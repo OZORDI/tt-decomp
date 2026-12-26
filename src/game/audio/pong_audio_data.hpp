@@ -23,13 +23,27 @@
 #include "rage/audio/aud_control.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_options_data.hpp"
+#include "game/player/player_char_data.hpp"
 
-extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
-extern void* g_pIntensityMgr;      // @ 0x8271A308
-extern void* g_pActiveCamera;      // @ 0x8271A32C  the ActiveCamera
-extern void* g_pPlayerMgr;         // @ 0x82606430
+/** Where the sounds of a player come from. */
+struct pongAudioPlayerView {
+    struct PaddleView {
+        uint8_t         m_skippedBeforePosition[0x50];
+        rage::audVector m_position;  // +0x50
+    };
 
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
+    uint8_t         m_skippedBeforePaddle[0x30];
+    PaddleView*          m_pPaddle;  // +0x30
+    uint8_t         m_skippedAfterPaddle[0x3C];
+    rage::audVector m_mouth;       // +0x70  the source of speech
+    uint8_t         m_skippedAfterMouth[0x30];
+    rage::audVector m_upperBodyPosition;  // +0xB0
+    uint8_t         m_skippedAfterUpperBody[0x30];
+    rage::audVector m_leftAnklePosition;  // +0xF0  of the matrix of the left ankle, see pongPlayer_UpdateAttachments
+    uint8_t         m_skippedAfterLeftAnkle[0x30];
+    rage::audVector m_rightAnklePosition;  // +0x130  of the matrix of the right ankle
+};
+
 
 inline const gdGameData* GetAudioMatch() {
     return g_pGameData;
@@ -44,7 +58,7 @@ inline const MatchData* GetAudioScore() {
 }
 
 inline const plyrIntensityMgr* GetIntensityMgr() {
-    return static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
+    return g_pIntensityMgr;
 }
 
 /** The level of the current match. */
@@ -70,12 +84,12 @@ inline const rage::audVector& GetAttachmentPosition(const pongPlayer* pPlayer, i
 
 /** The player that the camera is behind, if the camera has sides. */
 inline int32_t GetPlayerAtCamera() {
-    return GetAudioMatch()->m_bFarSide[0] ^ static_cast<int32_t>(static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ);
+    return GetAudioMatch()->m_bFarSide[0] ^ static_cast<int32_t>(g_pActiveCamera->m_isCameraPosZ);
 }
 
 /** Whether the camera is behind the other player. Sounds of this player are quieter then. */
 inline bool IsFarFromCamera(int32_t player) {
-    return static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides && GetPlayerAtCamera() != player;
+    return g_pActiveCamera->m_cameraHasSides && GetPlayerAtCamera() != player;
 }
 
 /** NaN and negative values become 0, and larger values become 1. */

@@ -8,10 +8,10 @@
 #include "rage/debug_log.h"
 #include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
+#include "physics/ph_math.hpp"
 
 #include <cmath>
 
-float ph_ClampAndSin(float t);  // @ 0x820CB6A0  sin(t * pi/2), clamped outside [0, 1]
 
 namespace rage {
 

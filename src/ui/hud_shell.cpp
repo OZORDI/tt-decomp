@@ -7,6 +7,7 @@
  */
 
 #include "hud_internal.hpp"
+#include "rage/time_manager.hpp"
 
 /** hudShell::hudShell @ 0x82316778 | size: 0x108 */
 hudShell::hudShell() {

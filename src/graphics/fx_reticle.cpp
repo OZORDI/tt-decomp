@@ -19,16 +19,15 @@
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/pong_message.hpp"
+#include "graphics/grc_texture.hpp"
+#include "rage/fiAsciiTokenizer.hpp"
+#include "rage/fiAssetManager.hpp"
+#include "rage/fiStreamBuf.h"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
-extern void* g_pPlayerMgr;                                          // @ 0x82606430
-extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
 
-extern "C" void  rage_free(void* memory);                           // @ 0x820C00C0
-extern "C" char* rage_strDuplicate(const char* text);               // @ 0x820C29E0
-extern "C" int32_t fiStream_Close(fiStream* stream);          // @ 0x822E3B38
-extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);        // @ 0x822E5908
-
-sysParam g_noBaseGridOption("nodrawbasegrid");                      // @ 0x825D0F04
+sysParam PARAM_nodrawbasegrid("nodrawbasegrid");                    // @ 0x825D0F04
 
 namespace {
 
@@ -36,7 +35,7 @@ namespace {
 constexpr float kBaseGridDepth = 0.001f;
 
 void SetIdentityWorldMatrix() {
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 }
 
 /** One tile, made smaller on each side by `margin`. */
@@ -269,7 +268,7 @@ void fxReticle::Render(int) {
 
 /** fxReticle::DrawGrids @ 0x82384C00 | size: 0x5A8 */
 void fxReticle::DrawGrids(int slot) {
-    const PlayerManagerView* const manager = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
+    const PlayerManagerView* const manager = g_pPlayerMgr;
     const pongPlayer* const player = manager->m_pPlayers[manager->m_slotPlayers[slot]];
     const shotTarget* const tracker = player->m_pShotTarget;
     const pongSwingGrid& grid = m_usesGridA != 0 ? tracker->m_gridA : tracker->m_gridB;
@@ -281,20 +280,20 @@ void fxReticle::DrawGrids(int slot) {
         const pongGridCell& cell = grid.m_cells[i];
         DrawTile(cell, width, 0.0f,
                  &cell == selected ? *m_target.m_pSelectedTileColor : *m_target.m_pDefaultTileColor);
-        if (!g_noBaseGridOption.IsSet()) {
+        if (!PARAM_nodrawbasegrid.IsSet()) {
             width = m_base.m_width;
             DrawTile(grid.m_cellsFlat[i], width, kBaseGridDepth, *m_base.m_pDefaultTileColor);
         }
     }
     for (int i = 0; i < 4; ++i) {
         DrawRowEdge(grid.m_rowEdges[i], m_target.m_width, 0.0f, m_target.m_pFrameColor);
-        if (!g_noBaseGridOption.IsSet()) {
+        if (!PARAM_nodrawbasegrid.IsSet()) {
             DrawRowEdge(grid.m_rowEdgesFlat[i], m_base.m_width, kBaseGridDepth, m_base.m_pFrameColor);
         }
     }
     for (int i = 0; i < 4; ++i) {
         DrawColumnEdge(grid.m_columnEdges[i], m_target.m_width, 0.0f, m_target.m_pFrameColor);
-        if (!g_noBaseGridOption.IsSet()) {
+        if (!PARAM_nodrawbasegrid.IsSet()) {
             DrawColumnEdge(grid.m_columnEdgesFlat[i], m_base.m_width, kBaseGridDepth, m_base.m_pFrameColor);
         }
     }

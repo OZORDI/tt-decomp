@@ -51,31 +51,31 @@ struct assetVersions : rage::xmlNodeStruct {
 /** Reads versions.xml and versions_char.xml into the numbers below. @ 0x822284A8 */
 void LoadAssetVersions();
 
-// Added to the first version of each kind of file. In globals_shared.c unless noted.
+// Added to the first version of each kind of file.
 extern "C" {
-extern int32_t g_levelVersion;              // @ 0x826064F8
+extern int32_t g_levelVersion;  // @ 0x826064F8
 extern int32_t g_ambientVersion;            // @ 0x826064FC  in fx_ambient_mgr.cpp
 extern int32_t g_ambientCharVersion;        // @ 0x82606500  in asset_versions_load.cpp; nothing uses it
 extern int32_t g_crowdVersion;              // @ 0x82606504  in fx_ambient_mgr.cpp
 extern int32_t g_instCrowdVersion;          // @ 0x82606508  in asset_versions_load.cpp; nothing uses it
-extern int32_t g_frontEndVersion;           // @ 0x8260650C
-extern int32_t g_pauseMenuVersion;          // @ 0x82606510
-extern int32_t g_dialogMenuVersion;         // @ 0x82606514
-extern int32_t g_matchHudVersion;           // @ 0x82606518
-extern int32_t g_loadingScreenVersion;      // @ 0x8260651C
-extern int32_t g_creditsScreenVersion;      // @ 0x82606520
-extern int32_t g_leaderboardVersion;        // @ 0x82606524
-extern int32_t g_bootScreenVersion;         // @ 0x82606528
-extern int32_t g_legalScreenVersion;        // @ 0x8260652C
+extern int32_t g_frontEndVersion;  // @ 0x8260650C  numbers of the movies in versions.xml
+extern int32_t g_pauseMenuVersion;  // @ 0x82606510  "PauseMenu" in versions.xml
+extern int32_t g_dialogMenuVersion;  // @ 0x82606514  "DialogMenu" in versions.xml
+extern int32_t g_matchHudVersion;  // @ 0x82606518  "HUD" in versions.xml
+extern int32_t g_loadingScreenVersion;  // @ 0x8260651C  "LoadingScreen" in versions.xml
+extern int32_t g_creditsScreenVersion;  // @ 0x82606520  "CreditsScreen" in versions.xml
+extern int32_t g_leaderboardVersion;  // @ 0x82606524
+extern int32_t g_bootScreenVersion;  // @ 0x82606528  "BootScreen" in versions.xml
+extern int32_t g_legalScreenVersion;  // @ 0x8260652C  "LegalScreen" in versions.xml
 extern int32_t g_paddleVersion;             // @ 0x82606530  in asset_versions_load.cpp
-extern int32_t g_charViewScreenVersion;     // @ 0x82606534
-extern int32_t g_trainingPopUpVersion;      // @ 0x82606538
-extern int32_t g_trainingHudVersion;        // @ 0x8260653C
+extern int32_t g_charViewScreenVersion;  // @ 0x82606534  "CharViewScreen" in versions.xml
+extern int32_t g_trainingPopUpVersion;  // @ 0x82606538  "TrainingPopUp" in versions.xml
+extern int32_t g_trainingHudVersion;  // @ 0x8260653C
 extern int32_t g_subTitleHudVersion;        // @ 0x82606540  in asset_versions_load.cpp; nothing uses it
-extern int32_t g_listHudVersion;            // @ 0x82606544
-extern int32_t g_shellHudVersion;           // @ 0x8260654C
-extern int32_t g_controllerHudVersion;      // @ 0x82606550
-extern int32_t g_unlocksHudVersion;         // @ 0x82606554
+extern int32_t g_listHudVersion;  // @ 0x82606544
+extern int32_t g_shellHudVersion;  // @ 0x8260654C  "ShellHUD" in versions.xml
+extern int32_t g_controllerHudVersion;  // @ 0x82606550  "ControllerHUD"
+extern int32_t g_unlocksHudVersion;  // @ 0x82606554  "UnlocksHUD"
 }
 
 /** assetVersionsChar [vtable @ 0x8204E764] — version shared by all characters. */

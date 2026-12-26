@@ -6,6 +6,8 @@
 
 #include "pong_audio_data.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "rage/fiAssetManager.hpp"
 
 pongAudioTuning* g_pAudioTuning = nullptr;
 

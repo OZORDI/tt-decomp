@@ -9,6 +9,8 @@
 #include "game/data/gd_options_data.hpp"
 #include "game/data/gd_stats_mgr.hpp"
 #include "game/camera/replay_data.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/dialog/dialog_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_game_modes.hpp"
@@ -16,15 +18,20 @@
 #include "movies.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/gm_logic.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
 
 using namespace hudMatch;
+
+int32_t g_flashLockCount = 0;  // @ 0x8271A834
+
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
-extern hudHUD* g_pMatchHud;                 // @ 0x82606610
-extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
-extern int g_matchHudVersion;               // @ 0x82606518  from versions.xml
+hudHUD* g_pMatchHud = nullptr;  // @ 0x82606610
 extern sysParam PARAM_nomovies;             // @ 0x825D07CC
 sysParam PARAM_nohuddraw("nohuddraw");              // @ 0x825D0704
 

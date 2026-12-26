@@ -9,9 +9,9 @@
 #include <cmath>
 
 #include "ph_physics.hpp"
+#include "physics/ph_joint.hpp"
 #include "rage/math/rounded_product.hpp"
 
-extern "C" float g_phRangeFactor;  // @ 0x825C5834  1.2
 
 namespace rage {
 
@@ -77,7 +77,7 @@ void phJoint3Dof::SetFrames(const phVec4* point, const phVec4* third, const phVe
 }
 
 /**
- * phJoint3Dof::SetFramesAndLimits (phJoint_12A8_fw) @ 0x822512A8 | size: 0xDC
+ * phJoint3Dof::SetFramesAndLimits @ 0x822512A8 | size: 0xDC
  * A twist limit of FLT_MAX means none. The soft limits are the same as the hard ones.
  */
 void phJoint3Dof::SetFramesAndLimits(const phVec4* point, const phVec4* third, phArticulatedLink* parent,
@@ -178,7 +178,7 @@ float phJoint3Dof::UpdateAxes() {
 }
 
 /**
- * phJoint3Dof::UpdateAxesAndTwist (phBoundCapsule_18C0_g) @ 0x822518C0 | size: 0x518
+ * phJoint3Dof::UpdateAxesAndTwist @ 0x822518C0 | size: 0x518
  *
  * As UpdateAxes, and finds the twist: the angle about the parent's third axis from its first
  * axis to that of the child after undoing the swing.
@@ -696,7 +696,7 @@ void phJoint3Dof::ApplyDrive() {
 }
 
 /**
- * phJoint3Dof::GetDriveTorque (phJoint1Dof_3780_fw) @ 0x82253780 | size: 0x19C
+ * phJoint3Dof::GetDriveTorque @ 0x82253780 | size: 0x19C
  *
  * World torque for the wanted changes of speed. `swingY` and `swingX` are the components of
  * the swing axis along the drive's first two axes. The torque limits are applied in the drive's axes.

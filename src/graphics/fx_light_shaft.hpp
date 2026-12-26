@@ -65,4 +65,4 @@ private:
     void CreateShafts();
 };
 
-extern fxLightShaftMgr* g_pLightShaftMgr;       // @ 0x82606684
+extern fxLightShaftMgr* g_pLightShaftMgr;  // @ 0x82606684

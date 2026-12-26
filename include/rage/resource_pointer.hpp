@@ -49,8 +49,10 @@ public:
             return;
         }
         ResourceMap::GetCurrent()->Fixup(m_pObject);
+        // The map is asked for before the test, as in all copies of the original.
+        const ResourceMap& map = *ResourceMap::GetCurrent();
         if (m_pObject != nullptr) {
-            ConstructInResource(m_pObject, *ResourceMap::GetCurrent());
+            ConstructInResource(m_pObject, map);
         }
     }
     ResourceOwner(T* pObject) : m_pObject(pObject) {}
