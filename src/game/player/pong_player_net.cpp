@@ -108,7 +108,7 @@ plrSwingLogic::plrSwingLogic() {
  * isRunning and targetIntensity are not read.
  */
 void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_t slot, bool isDraining) {
-    if (!GameShell()->m_bClearStencil)
+    if (!GameShell()->m_bInMatch)
         return;
 
     const auto isFull = [this] { return m_focusMeter.m_value * kMeterScale == 1.0f && m_focusMeterGhost.m_value * kMeterScale == 1.0f; };

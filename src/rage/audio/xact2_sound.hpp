@@ -1,72 +1,15 @@
 /**
  * xact2_sound.hpp — sound effects and streams of the mixer
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * The x3d structures are those of the X3DAudio library; their field names follow its public description, and only the
- * ones with a comment were checked against the code.
  */
 #pragma once
 
 #include "aud_driver.hpp"
 #include "platform/layout.h"
 #include "xact2_types.hpp"
+#include "xdk/x3daudio/x3daudio.hpp"
 
 namespace rage {
-
-struct x3dVector {
-    float x, y, z;
-};
-
-struct x3dCone {
-    float m_innerAngle;    // +0x00
-    float m_outerAngle;    // +0x04
-    float m_innerVolume;   // +0x08
-    float m_outerVolume;   // +0x0C
-    float m_innerLowPass;  // +0x10
-    float m_outerLowPass;  // +0x14
-    float m_innerReverb;   // +0x18
-    float m_outerReverb;   // +0x1C
-};
-
-struct x3dListener {
-    x3dVector m_front;     // +0x00
-    x3dVector m_top;       // +0x0C
-    x3dVector m_position;  // +0x18
-    x3dVector m_velocity;  // +0x24
-};
-
-struct x3dEmitter {
-    const x3dCone* m_pCone;                // +0x00
-    x3dVector      m_front;                // +0x04
-    x3dVector      m_top;                  // +0x10
-    x3dVector      m_position;             // +0x1C  set by the game
-    x3dVector      m_velocity;             // +0x28
-    uint32_t       m_channelCount;         // +0x34
-    float          m_channelRadius;        // +0x38
-    const float*   m_pChannelAzimuths;     // +0x3C
-    const void*    m_apCurves[5];          // +0x40
-    float          m_curveDistanceScaler;  // +0x54
-    float          m_dopplerScaler;        // +0x58
-};
-
-struct x3dDspSettings {
-    float*   m_pMatrix;               // +0x00  volume for each speaker
-    float*   m_pDelayTimes;           // +0x04
-    uint32_t m_sourceChannels;        // +0x08
-    uint32_t m_destinationChannels;   // +0x0C
-    float    m_lowPassDirect;         // +0x10
-    float    m_lowPassReverb;         // +0x14
-    float    m_reverbLevel;           // +0x18
-    float    m_dopplerFactor;         // +0x1C
-    float    m_distance;              // +0x20  between emitter and listener
-    float    m_emitterVelocity;       // +0x24
-    float    m_listenerVelocity;      // +0x28
-};
-
-/** X3DAudioInitialize @ 0x824807A8 */
-void x3dInitialize(uint32_t speakers, float speedOfSound);
-/** X3DAudioCalculate @ 0x82481920 */
-void x3dCalculate(const x3dListener* listener, const x3dEmitter* emitter, uint32_t flags, x3dDspSettings* settings);
 
 extern x3dListener g_xact2Listener;  // @ 0x825EE258
 

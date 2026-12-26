@@ -16,6 +16,7 @@
 #include "game/pong_drawable.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_reflections.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/grc_texture.hpp"
 #include "lvl_level.hpp"
 #include "lvl_table.hpp"
@@ -25,12 +26,11 @@
 #include "rage/debug_log.h"
 #include "rage/endian.hpp"
 #include "rage/fiAssetManager.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/pgStreamer.hpp"
 #include "rage/resource_memory.hpp"
 #include "rage/sys_param.hpp"
 
-extern gameLoop* g_pShell;                              // @ 0x825EAB30
+extern pongShell* g_pShell;                              // @ 0x825EAB30
 extern void* g_animState;                               // @ 0x826063C4  pongReflections
 extern int32_t g_levelVersion;                          // @ 0x826064F8
 
@@ -263,7 +263,7 @@ void lvlLevelMgr::Process(const pongMessage* message) {
 
 /** lvlLevelMgr::UpdateVisiblePieces @ 0x822404B8 | size: 0x80 */
 void lvlLevelMgr::UpdateVisiblePieces(bool checksCinematic) {
-    const bool isFrontEnd = g_pShell->m_bClearColor;
+    const bool isFrontEnd = g_pShell->m_bInFrontEnd;
     const int32_t index = isFrontEnd ? g_pLevelDataManager->m_frontEndLevel : m_currentLevel;
     if (index <= -1) {
         return;
@@ -297,7 +297,7 @@ void lvlLevelMgr::CollectEdgeModels() {
     for (grmEdgeModel*& entry : g_levelEdgeModels) {
         entry = nullptr;
     }
-    const bool isFrontEnd = g_pShell->m_bClearColor;
+    const bool isFrontEnd = g_pShell->m_bInFrontEnd;
     if (const lvlLevel* const level = isFrontEnd ? m_pFrontEndLevel : m_pLevel) {
         AddEdgeModels(level->m_edgeModels);
     }

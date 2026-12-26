@@ -15,6 +15,7 @@
 #include "platform/apple/metal_objects.hpp"
 #include "platform/button_script.hpp"
 #include "platform/host_ball_test.hpp"
+#include "platform/host_sound_test.hpp"
 #include "platform/host_window.hpp"
 
 #include <atomic>
@@ -138,6 +139,7 @@ AppWindow* appWindow_Get() {
 
 void hostWindow_Update() {
     hostBallTest_Update();
+    hostSoundTest_Update();
     @autoreleasepool {
         Open();
         if (s_window.m_pWindow == nullptr) {

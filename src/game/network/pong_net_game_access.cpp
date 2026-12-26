@@ -17,7 +17,7 @@
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/pong_controls.hpp"
 #include "game/pong_lerp_queue.hpp"
-#include "rage/game_loop_types.h"
+#include "game/pong_shell.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/network/sn_session.hpp"
@@ -29,7 +29,7 @@
 extern "C" {
 extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern gameLoop* g_pShell;                    // @ 0x825EAB30
+extern pongShell* g_pShell;                    // @ 0x825EAB30
 
 extern int32_t g_gameLogicType;               // @ 0x825C9A2C
 }

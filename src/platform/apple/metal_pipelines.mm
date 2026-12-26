@@ -71,9 +71,7 @@ struct State {
 State& s_state = *new State();
 
 std::string GetLibraryPath() {
-#if TARGET_OS_SIMULATOR
-    const char* const pPlatform = "simulator";
-#elif TARGET_OS_IOS
+#if TARGET_OS_IOS
     const char* const pPlatform = "ios";
 #else
     const char* const pPlatform = "macos";

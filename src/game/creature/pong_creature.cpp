@@ -73,7 +73,7 @@ constexpr int kLastBucketWithoutHairVars = 7;
 
 constexpr int kReflectionLod = 2;
 
-/** The byte +0x240 of g_pShell selects one, as in pongGetCurrentLevelIndex. @ 0x825C9F80 */
+/** The second one is that of the front end, see pongShell::m_bInFrontEnd. @ 0x825C9F80 */
 const FXLConstant kSilhouetteColors[2] = {{1.0f, 1.0f, 1.0f, 1.0f}, {0.1f, 0.1f, 0.1f, 1.0f}};
 
 template <typename T>

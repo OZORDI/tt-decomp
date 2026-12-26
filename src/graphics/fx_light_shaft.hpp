@@ -53,8 +53,8 @@ public:
     FXLHANDLE           m_noiseScaleVar;        // +0x5C
     XmlTree**           m_ppTuneFiles;          // +0x60  one for each level, of fxLightShaftTune
     bool                m_bEnabled;             // +0x64
-    fxLightShaft*       m_pShafts;              // +0x68  array
-    int32_t             m_shaftCount;           // +0x6C  of the level
+    fxLightShaft*       m_pShafts = nullptr;    // +0x68  array
+    int32_t             m_shaftCount = 0;       // +0x6C  of the level
     int32_t             m_maxShaftCount;        // +0x70  size of the array
     grcTexture*         m_pReservedTexture;     // +0x74  always null
     grcTexture*         m_pSecondReservedTexture;  // +0x78  always null

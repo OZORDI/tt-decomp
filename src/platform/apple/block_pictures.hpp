@@ -2,7 +2,7 @@
  * block_pictures.hpp — pictures compressed in blocks of 4 x 4 pixels, for devices that cannot read them
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. All Macs read BC1 to BC5, but many iPhones and iPads and the simulator do not.
+ * Not part of the original game. All Macs read BC1 to BC5, but many iPhones and iPads do not.
  */
 #pragma once
 

@@ -39,10 +39,10 @@ void SavedVector::Relocate(const ResourceMap& map) {
 }  // namespace rage
 
 /** FixupResourcePointer @ 0x82121B00 | size: 0xF4 */
-void FixupResourcePointer(void* pointerField) {
+void FixupResourcePointer(uint32_t* pointer) {
     using rage::ResourceMap;
-    uint32_t& address = *static_cast<uint32_t*>(pointerField);
-    if (ResourceMap::GetCurrent() != nullptr && ResourceMap::GetCurrent()->Contains(pointerField)) {
+    uint32_t& address = *pointer;
+    if (ResourceMap::GetCurrent() != nullptr && ResourceMap::GetCurrent()->Contains(pointer)) {
         const ResourceMap& map = *ResourceMap::GetCurrent();
         rage::Relocate(address, map);
     } else {

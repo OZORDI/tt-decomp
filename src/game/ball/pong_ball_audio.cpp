@@ -58,7 +58,7 @@ const char* const kPaddleCues[][kPaddleTypes] = {
     {"BALL_PADDLE_TRICKY", "BALL_PENPADDLE_TRICKY", "BALL_PROPADDLE_TRICKY"},
 };
 /** By the hit zone. @ 0x8202CF98 */
-constexpr int32_t kZoneLoudness[] = {1, 1, 2, 1, 3, 2, 0, 0, 0, 1, 2, 1};
+constexpr int32_t kZoneLoudness[] = {1, 1, 2, 1, 3, 2, 0, 0, 0, 1, 2, 1, 3, 2, 0, 0, 0, 0, 0};
 
 pongAudioManager* Manager() {
     return static_cast<pongAudioManager*>(g_pAudioManager);

@@ -13,12 +13,12 @@
 #include "game/pong_controls.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/io_pad.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/pong_shell.hpp"
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
+extern pongShell* g_pShell;                      // @ 0x825EAB30
 extern gdInputDataMgr* g_pInputDataMgr;      // @ 0x8271A31C
 
 /** Makes room for one more pointer in an array and returns its address. `growBy` is not used. @ 0x822665C0 */

@@ -265,7 +265,7 @@ const char* gdUnlockConditionLevel::GetTypeName() const {
 /** gdUnlockConditionLevel::IsFulfilled @ 0x8221A5A0 | size: 0xB0 */
 bool gdUnlockConditionLevel::IsFulfilled(int, int) {
     // The flag has the name of the renderer's use of it; it is set in the front end.
-    const int level = g_pShell->m_bClearColor ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
+    const int level = g_pShell->m_bInFrontEnd ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
     if (level < 0) {
         return false;
     }

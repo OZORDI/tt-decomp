@@ -46,7 +46,7 @@ void hudList::OnEnter() {
     rage::swfCONTEXT* const movie = GetFlashContext();
     movie->SetInt("aspect", GetMovieAspect());
     movie->SetInt("reset", 1);
-    movie->SetInt("LOADING", g_pShell->m_bClearColor == 0 ? 1 : 0);
+    movie->SetInt("LOADING", g_pShell->m_bInFrontEnd == 0 ? 1 : 0);
 
     if (const rage::swfVALUE* const lineCount = movie->FindVariable("NUM_LINES")) {
         m_visibleLines = lineCount->ToInt();
