@@ -480,7 +480,7 @@ bool SinglesNetworkClient::CanAddSpectator(Gamer* gamer, int connection) const {
         m_spectators.Find(connection) != m_spectators.kNotFound) {
         return false;
     }
-    if (count >= kPlacesForOthers && !IsMatchSessionMember(gamer)) {
+    if (!IsMatchSessionMember(gamer) && count >= kPlacesForOthers) {
         return false;
     }
     Gamer* opponent = g_pLiveManager->GetOpponentGamer();

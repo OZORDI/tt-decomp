@@ -203,15 +203,15 @@ void AnimSkeletonPointer_ResourceConstruct(uint32_t* pointer) {
 }
 
 /** Whether the bone turns about an axis: it has a limit there, which leaves some room. */
-static bool TurnsAbout(const fragBoneLayout* bone, uint32_t turns, uint32_t limits, float low, float high) {
+static bool TurnsAbout(const crBoneData* bone, uint32_t turns, uint32_t limits, float low, float high) {
     return (bone->m_flags & limits) != 0 && (bone->m_flags & turns) != 0 && low != high;
 }
 
 /** fragBone_GetTurnAxes @ 0x821184E0 | size: 0xE0 */
-bool fragBone_GetTurnAxes(const fragBoneLayout* bone, bool* x, bool* y, bool* z) {
-    typedef fragBoneLayout Bone;
-    const phVec4& low = bone->m_lowEulers;
-    const phVec4& high = bone->m_highEulers;
+bool fragBone_GetTurnAxes(const crBoneData* bone, bool* x, bool* y, bool* z) {
+    typedef crBoneData Bone;
+    const phVec4& low = fragBoneVector(bone->m_lowEulers);
+    const phVec4& high = fragBoneVector(bone->m_highEulers);
     *x = TurnsAbout(bone, Bone::kTurnsAboutX, Bone::kLimitsX, low.x, high.x);
     *y = TurnsAbout(bone, Bone::kTurnsAboutY, Bone::kLimitsY, low.y, high.y);
     *z = TurnsAbout(bone, Bone::kTurnsAboutZ, Bone::kLimitsZ, low.z, high.z);

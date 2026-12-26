@@ -13,6 +13,7 @@
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "physics/ph_world.hpp"
+#include "rage/at_pool.hpp"
 
 rage::phContactGroups* g_phContactGroupsPtr = nullptr;  // @ 0x825F5BD4
 
@@ -471,11 +472,9 @@ bool phContactGroups::ReplaceInstance(const void* instance, int32_t part, void* 
  * Returns whether it was an active one.
  */
 bool phContactGroups::ReleaseConstraint(phPointConstraint* constraint) {
-    phConstraintPool* pool = phGuestPtr<phConstraintPool>(m_pConstraintPool);
+    atPoolBase* pool = phGuestPtr<atPoolBase>(m_pConstraintPool);
     constraint->m_pInst[1] = 0;
-    constraint->m_pInst[0] = pool->m_pFree;
-    pool->m_pFree = AddressOf(constraint);
-    pool->m_freeCount++;
+    pool->Free(constraint);    // the list goes through m_pInst
 
     uint32_t* active = phGuestPtr<uint32_t>(m_pConstraints);
     for (int i = 0; i < m_constraintCount; i++) {
@@ -489,14 +488,12 @@ bool phContactGroups::ReleaseConstraint(phPointConstraint* constraint) {
 
 /** phContactGroups::TakeConstraint @ 0x822D4BD8 | size: 0x12C — null if none is free */
 phPointConstraint* phContactGroups::TakeConstraint() {
-    phConstraintPool* pool = phGuestPtr<phConstraintPool>(m_pConstraintPool);
-    if (pool == nullptr || pool->m_freeCount == 0) {
+    atPoolBase* pool = phGuestPtr<atPoolBase>(m_pConstraintPool);
+    if (pool == nullptr || !pool->HasFree()) {
         return nullptr;
     }
 
-    phPointConstraint* constraint = phGuestPtr<phPointConstraint>(pool->m_pFree);
-    pool->m_freeCount--;
-    pool->m_pFree = constraint->m_pInst[0];
+    phPointConstraint* constraint = static_cast<phPointConstraint*>(pool->Allocate());
 
     if (constraint != nullptr) {
         constraint->m_pInst[0] = 0;

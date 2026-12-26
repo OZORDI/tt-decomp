@@ -21,6 +21,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "rage/time_manager.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cmath>
 
@@ -161,7 +162,7 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_
         && MatchSlots()->m_onFire[slot][m_focusLevel.m_value].m_isSet) {
         gdGameData* const slots = MatchSlots();
         const float duration = g_onFireTimes[m_focusLevel.m_value];
-        const float left = m_focusMeter.m_value * kMeterScale * duration;
+        const float left = rage::RoundedProduct(m_focusMeter.m_value * kMeterScale, duration);
         if (slots->m_onFireStartTime[slot] <= 0.0f)
             slots->m_onFireStartTime[slot] = g_timeManager.m_time;
         // Four times slower while both players are on fire at the third level.

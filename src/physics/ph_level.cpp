@@ -150,8 +150,7 @@ void phLevelNew::Init() {
     }
 
     phLevelNode* root = Node(freeNodes[m_nodeCount++]);
-    root->m_center = (m_max + m_min) * 0.5f;
-    root->m_center.w = 0.0f;
+    root->m_center = phScale(m_max + m_min, {0.5f, 0.5f, 0.5f, 0.0f});  // @ 0x825CB7D0
     root->m_halfWidth = m_halfWidth;
 }
 

@@ -31,14 +31,14 @@ pongNetMessageHolderBase::~pongNetMessageHolderBase() {
     --g_netMessageHolderCount;
 }
 
-/** Part of 0x82390C28 — not a separate function in the original. */
+/** Inlined in PongNet::Init, its only caller. */
 void pongNetMessageHolderBase::CreateAllPools() {
     for (pongNetMessageHolderBase* holder = s_first; holder != nullptr; holder = holder->m_next) {
         holder->CreatePool();
     }
 }
 
-/** Part of 0x82390EE0 — not a separate function in the original. */
+/** Inlined in PongNet::Shutdown, its only caller. */
 void pongNetMessageHolderBase::DestroyAllPools() {
     for (pongNetMessageHolderBase* holder = s_first; holder != nullptr; holder = holder->m_next) {
         holder->DestroyPool();

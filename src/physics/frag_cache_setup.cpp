@@ -32,10 +32,10 @@ namespace {
 const uint16_t kNotInLevel = 0xFFFF;
 const uint8_t  kCapsule = 1;  // phBound::m_type
 
-BitSetLayout* CreateBitSet() {
-    BitSetLayout* set = phGuestPtr<BitSetLayout>(phHeap_Allocate(sizeof(BitSetLayout)));
+BitSet* CreateBitSet() {
+    BitSet* set = phGuestPtr<BitSet>(phHeap_Allocate(sizeof(BitSet)));
     if (set != nullptr) {
-        set->m_pWords = 0;
+        set->m_pWords = nullptr;
         set->m_wordCount = 0;
     }
     return set;
@@ -61,15 +61,13 @@ void fragCacheEntry::CreateDamage(const fragState* from) {
     m_state.m_pMissingChildren = AddressOf(CreateBitSet());
 
     if (from != nullptr) {
-        BitSet_Assign(phGuestPtr<BitSetLayout>(m_state.m_pMissingGroups),
-                      phGuestPtr<const BitSetLayout>(from->m_pMissingGroups));
-        BitSet_Assign(phGuestPtr<BitSetLayout>(m_state.m_pMissingChildren),
-                      phGuestPtr<const BitSetLayout>(from->m_pMissingChildren));
+        *phGuestPtr<BitSet>(m_state.m_pMissingGroups) = *phGuestPtr<const BitSet>(from->m_pMissingGroups);
+        *phGuestPtr<BitSet>(m_state.m_pMissingChildren) = *phGuestPtr<const BitSet>(from->m_pMissingChildren);
         memcpy(phGuestPtr(m_state.m_pDamageHealth), phGuestPtr(from->m_pDamageHealth), healthCount * sizeof(float));
         return;
     }
-    phGuestPtr<rage::BitSet>(m_state.m_pMissingGroups)->Resize(type->m_groupCount);
-    phGuestPtr<rage::BitSet>(m_state.m_pMissingChildren)->Resize(type->m_childCount);
+    phGuestPtr<BitSet>(m_state.m_pMissingGroups)->Resize(type->m_groupCount);
+    phGuestPtr<BitSet>(m_state.m_pMissingChildren)->Resize(type->m_childCount);
     for (int i = 0; i < healthCount; i++) {
         phGuestPtr<float>(m_state.m_pDamageHealth)[i] = 1.0f;
     }
@@ -116,26 +114,26 @@ void fragCacheEntry::CreateBound(const fragState* from) {
 }
 
 /** fragCacheEntry::SetPose @ 0x82128200 | size: 0x150 */
-void fragCacheEntry::SetPose(const fragState* from, const fragSkeletonLayout* pose) {
-    fragSkeletonLayout* skeleton = phGuestPtr<fragSkeletonLayout>(m_state.m_pSkeleton);
+void fragCacheEntry::SetPose(const fragState* from, const AnimSkeleton* pose) {
+    AnimSkeleton* skeleton = phGuestPtr<AnimSkeleton>(m_state.m_pSkeleton);
     if (skeleton == nullptr) {
         return;
     }
-    const uint32_t matricesSize = skeleton->BoneCount() * sizeof(phMat44);
+    const uint32_t matricesSize = skeleton->m_data->m_boneCount * sizeof(phMat44);
     if (from != nullptr) {
-        const fragSkeletonLayout* source = phGuestPtr<const fragSkeletonLayout>(from->m_pSkeleton);
-        memcpy(phGuestPtr(skeleton->m_pBoneMatrices), phGuestPtr(source->m_pBoneMatrices), matricesSize);
+        const AnimSkeleton* source = phGuestPtr<const AnimSkeleton>(from->m_pSkeleton);
+        memcpy(skeleton->m_boneMatrices, source->m_boneMatrices, matricesSize);
         AnimSkeleton_CalcLocalMatrices(skeleton);
     } else if (pose != nullptr) {
-        memcpy(phGuestPtr(skeleton->m_pBoneMatrices), phGuestPtr(pose->m_pBoneMatrices), matricesSize);
+        memcpy(skeleton->m_boneMatrices, pose->m_boneMatrices, matricesSize);
         Inst()->PlaceParts();
     } else {
         if (UsesJointFrames()) {
-            for (int i = 0; i < skeleton->BoneCount(); i++) {
-                SetIdentityAxes(phGuestPtr<phMat44>(skeleton->m_pLocalBones + i * fragSkeletonLayout::kLocalBoneSize));
+            for (int i = 0; i < skeleton->m_data->m_boneCount; i++) {
+                SetIdentityAxes(fragLocalMatrix(skeleton, i));
             }
         }
-        skeleton->m_pRootTransform = AddressOf(&Inst()->m_matrix);
+        skeleton->m_rootTransform = &Inst()->m_matrix.row[0].x;
         AnimSkeleton_CalcBoneMatrices(skeleton);
     }
 }
@@ -257,10 +255,10 @@ void fragCacheEntry::CreateEventPlayers() {
         phGuestPtr<uint32_t>(m_state.m_pEventPlayers)[i] = AddressOf(player);
 
         uint32_t matrix = AddressOf(&Inst()->m_matrix);
-        const fragSkeletonLayout* skeleton = Inst()->GetSkeleton();
+        const AnimSkeleton* skeleton = Inst()->GetSkeleton();
         if (skeleton != nullptr) {
             const int16_t bone = static_cast<int16_t>(GetChild(type, i)->m_boneIndex);
-            matrix = skeleton->m_pBoneMatrices + bone * sizeof(phMat44);
+            matrix = AddressOf(fragBoneMatrices(skeleton) + bone);
         }
         evtPlayer_CopyParameters(player, reinterpret_cast<const phAnyArrayLayout*>(g_continuousEventParameters));
         phAny_SetMatrix(evtPlayer_GetParameter(player, g_matrixEventParameter), &matrix);
@@ -346,7 +344,7 @@ uint32_t fragPackEulers(const float* eulers) {
 
 /** fragCacheEntry::SetUser @ 0x8212A700 | size: 0x108 */
 void fragCacheEntry::SetUser(uint32_t typeStub, uint32_t type, const phMat44* matrix, fragInst* inst,
-                             uint16_t group, const fragSkeletonLayout* pose, const fragState* from) {
+                             uint16_t group, const AnimSkeleton* pose, const fragState* from) {
     m_flags |= kIsRequested;
     if (inst != nullptr) {
         m_pInst = AddressOf(inst);
@@ -370,7 +368,7 @@ void fragCacheEntry::SetUser(uint32_t typeStub, uint32_t type, const phMat44* ma
 }
 
 /** fragCacheEntry::Create @ 0x8212A808 | size: 0x2E8 */
-void fragCacheEntry::Create(uint16_t group, const fragSkeletonLayout* pose, const fragState* from) {
+void fragCacheEntry::Create(uint16_t group, const AnimSkeleton* pose, const fragState* from) {
     if ((m_flags & kIsRequested) == 0) {
         return;
     }
@@ -389,9 +387,9 @@ void fragCacheEntry::Create(uint16_t group, const fragSkeletonLayout* pose, cons
     crSkeletonData* const bones =
         drawable != 0 ? phGuestPtr<const fragDrawable>(drawable)->m_pSkeleton : nullptr;
     if (bones != nullptr) {
-        const int boneCount = FieldAt<uint16_t>(bones, 0xC);
+        const int boneCount = bones->m_boneCount;
         if (boneCount > 0) {
-            AnimSkeleton* skeleton = static_cast<AnimSkeleton*>(rage_Alloc(fragSkeletonLayout::kSize));
+            AnimSkeleton* skeleton = static_cast<AnimSkeleton*>(rage_Alloc(sizeof(AnimSkeleton)));
             if (skeleton != nullptr) {
                 AnimSkeleton_Construct(skeleton, boneCount, 1);
             }
@@ -425,8 +423,8 @@ void fragCacheEntry::Create(uint16_t group, const fragSkeletonLayout* pose, cons
 
     m_flags = (m_flags & ~(kIsCreated | kIsRequested)) | kIsCreated;
     if (from != nullptr) {
-        const BitSetLayout* missing = phGuestPtr<const BitSetLayout>(m_state.m_pMissingGroups);
-        phGuestPtr<uint32_t>(missing->m_pWords)[group >> 5] |= 1u << (group & 31);
+        const BitSet* missing = phGuestPtr<const BitSet>(m_state.m_pMissingGroups);
+        missing->m_pWords[group >> 5] |= 1u << (group & 31);
     }
 }
 

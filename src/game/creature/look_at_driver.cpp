@@ -5,6 +5,7 @@
 
 #include "look_at_driver.hpp"
 
+#include "platform/resource_files.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/ik_parts.hpp"
 #include "rage/animation/ik_solver.hpp"
@@ -72,7 +73,7 @@ void pongLookAtDriver::UpdateWeight(float speed, float outWeight, float inWeight
 /** pongLookAtDriver::VirtualConstructFromPtr @ 0x820C9D98 | size: 0xF0 */
 void pongLookAtDriver::VirtualConstructFromPtr(const rage::ResourceMap& map, pongLookAtDriver* driver) {
     // Characters of low detail have none. The original has no check and reads the type from address 4.
-    if (driver == nullptr) {
+    if (!hostResource_IsThere(driver)) {
         return;
     }
     switch (static_cast<uint32_t>(driver->m_type)) {

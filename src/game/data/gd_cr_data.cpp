@@ -6,7 +6,7 @@
 #include "gd_cr_data.hpp"
 #include "gd_blend_targets.hpp"
 
-#include "anim/pong_blend_shape_controller.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "physics/ph_rotation.hpp"
 #include "rage/animation/anim_frame.hpp"
@@ -339,9 +339,9 @@ void gdCrData::LoadBlendTargets() {
 }
 
 /** gdCrData::ConnectToModel @ 0x821D0F48 | size: 0xEC */
-void gdCrData::ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkeleton* skeleton, int variation) {
+void gdCrData::ConnectToModel(const rmcDrawable* drawable, const AnimSkeleton* skeleton, int variation) {
     const xmlNode* const targets = m_blendTargets[variation].m_pRoot;
-    if (targets && targets->IsType(TYPE_BLEND_TARGETS) && drawable->m_modelCount != 0) {
+    if (targets && targets->IsType(TYPE_BLEND_TARGETS) && drawable->m_blendShapes.GetCount() != 0) {
         for (xmlNode* node = targets->m_pFirstChild; node; node = node->m_pNextSibling) {
             if (node->IsType(TYPE_BLEND_TARGET_NAME))
                 static_cast<gdBlendTargetName*>(node)->ConnectToModel(drawable, skeleton);

@@ -47,7 +47,7 @@ void pongCreature::UpdateMesh() {
     }
     if (m_blendShapeController != nullptr && m_skeleton != nullptr) {
         static_cast<const pongBlendShapeController*>(m_blendShapeController)->UpdateBlendShape(
-            m_playerIndex, m_skeleton, reinterpret_cast<const BlendShapeDrawable*>(drawable));
+            m_playerIndex, m_skeleton, drawable);
     }
 }
 

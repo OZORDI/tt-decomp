@@ -28,6 +28,7 @@
 #include "rage/time_manager.hpp"
 
 #include <cmath>
+#include <new>
 
 using namespace pongGuest;
 
@@ -112,7 +113,7 @@ void fxBallSplashLook::RegisterFields(rage::datParser* parser) {
 void fxBallSplash2D::ResetLooks() {
     for (int i = 0; i < kMarkCount; ++i) {
         s_textures[i] = nullptr;
-        g_ballSplashLooks[i] = fxBallSplashLook();
+        new (&g_ballSplashLooks[i]) fxBallSplashLook;  // in place: the bytes between the members stay as they are
     }
 }
 

@@ -103,7 +103,7 @@ bool rlSessionFinder::Find(const rlGamer& gamer, int32_t userCount, const rlSche
 
     int propertyCount = 0;
     int contextCount = 0;
-    for (int i = 0; i < schema.GetFieldCount(); ++i) {
+    for (int i = 0; i < rlSchema::CountFields(&schema); ++i) {
         if (schema.IsNil(i)) {
             continue;
         }

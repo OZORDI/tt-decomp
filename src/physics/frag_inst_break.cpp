@@ -131,7 +131,7 @@ void fragInst::BreakOff(uint32_t* outEntries, const uint8_t* group) {
     }
     if (!hasOtherParts) {
         // Only this group is left: it counts as missing, but its parts stay.
-        phGuestPtr<uint32_t>(phGuestPtr<BitSetLayout>(entry->m_state.m_pMissingGroups)->m_pWords)[*group / 32] |=
+        phGuestPtr<BitSet>(entry->m_state.m_pMissingGroups)->m_pWords[*group / 32] |=
             1u << (*group % 32);
         return;
     }
@@ -194,7 +194,7 @@ void fragInst::PlayBreakEvents(const fragType* type, const fragTypeGroupLayout* 
         }
         const int bone = static_cast<int16_t>(child->m_boneIndex);
         if (bone != -1) {
-            position = GetSkeleton()->Bones()[bone].row[3];
+            position = fragBoneMatrices(GetSkeleton())[bone].row[3];
         }
         if (position.x == FLT_MAX) {
             const fragInst* parts = phGuestPtr<const fragInst>(partInst);

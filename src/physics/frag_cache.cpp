@@ -16,6 +16,7 @@
 #include "ph_world.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "physics/ph_bound.hpp"
+#include "rage/at_pool.hpp"
 
 #include <float.h>
 #include <string.h>
@@ -57,10 +58,10 @@ void ReleaseArchetype(uint32_t archetype) {
 }
 
 void AddBits(uint32_t set, const uint32_t* bits) {
-    const BitSetLayout* target = phGuestPtr<const BitSetLayout>(set);
+    const BitSet* target = phGuestPtr<const BitSet>(set);
     const int wordCount = target->m_wordCount < 4 ? target->m_wordCount : 4;
     for (int i = 0; i < wordCount; i++) {
-        phGuestPtr<uint32_t>(target->m_pWords)[i] |= bits[i];
+        target->m_pWords[i] |= bits[i];
     }
 }
 
@@ -307,7 +308,7 @@ void fragCacheEntry::Release() {
         }
     }
     if (m_state.m_pSkeleton != 0) {
-        AnimSkeletonData_Release(static_cast<crSkeletonData*>(PointerAt(phGuestPtr(m_state.m_pSkeleton), 4)));
+        AnimSkeletonData_Release(phGuestPtr<const AnimSkeleton>(m_state.m_pSkeleton)->m_data);
     }
     for (int i = 0; i < phGuestPtr<const phBoundComposite>(m_pBound)->m_childCount; i++) {
         ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(m_pBound)->m_pChildren)[i]);
@@ -358,10 +359,7 @@ void fragCacheEntry::Release() {
 
     for (fragPage* node = phGuestPtr<fragPage>(m_pages.m_pLast); node != nullptr;) {
         fragPage* previous = m_pages.Remove(node);
-        fragPagePool* pool = phGuestPtr<fragPagePool>(node->m_pPool);
-        node->m_pFree = pool->m_pFirstFree;
-        pool->m_pFirstFree = AddressOf(node);
-        pool->m_freeCount++;
+        phGuestPtr<atPoolBase>(node->m_pPool)->Free(node);
         node = previous;
     }
     ReleaseBound(&m_archetype.m_pBound);
@@ -390,8 +388,7 @@ bool fragCacheEntry::HasTurningChildren() const {
     if (drawable == nullptr || drawable->m_pSkeleton == nullptr) {
         return false;
     }
-    const fragBoneLayout* bones =
-        phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(drawable->m_pSkeleton, 0));
+    const crBoneData* bones = drawable->m_pSkeleton->m_bones;
 
     bool foundOne = false;
     for (int i = 0; i < type->m_childCount; i++) {

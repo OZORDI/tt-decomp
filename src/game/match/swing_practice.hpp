@@ -41,6 +41,7 @@ public:
     void Draw() override;                                   // [15] @ 0x82102BC0  shows the target
     void OnMessage(const pongMessage* message) override;    // [18] @ 0x82102BF0
     gameLogicType GetType() const override { return GAME_LOGIC_TRAINING; }  // [19] @ 0x8210CBD0
+    virtual void OnDrillChanged() {}                        // [23] empty in the original, no caller known, so the name is a guess
 
     /** Reads training_drills.xml and gives each drill its settings. */
     void LoadDrills();                                      // @ 0x82102F58

@@ -11,7 +11,10 @@
 class pongAnnouncer {
 public:
     pongAnnouncer();                                                    // @ 0x821B2C98
-    ~pongAnnouncer() { delete m_pControl; }                             // inlined in the original
+    ~pongAnnouncer() {  // inlined in the original
+        delete m_pControl;
+        m_pControl = nullptr;
+    }
     pongAnnouncer(const pongAnnouncer&) = delete;
     pongAnnouncer& operator=(const pongAnnouncer&) = delete;
 

@@ -536,7 +536,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
 }
 
 void ResetLastCharacterAnimation() {
-    std::strncpy(g_lastCharacterAnimation, "", sizeof(g_lastCharacterAnimation));
+    g_lastCharacterAnimation[0] = '\0';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

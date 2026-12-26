@@ -132,6 +132,10 @@ struct crBoneData {
         kTurnsAboutX = 1 << 1,
         kTurnsAboutY = 1 << 2,
         kTurnsAboutZ = 1 << 3,
+        // There is a limit for the axis. A bone does not turn about it if both limits are the same.
+        kLimitsX     = 1 << 4,
+        kLimitsY     = 1 << 5,
+        kLimitsZ     = 1 << 6,
         kIsVisible   = 1 << 19,
     };
 

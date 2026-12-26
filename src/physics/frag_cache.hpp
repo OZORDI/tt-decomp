@@ -15,12 +15,12 @@
 #include "ph_archetype.hpp"
 #include "ph_inst.hpp"
 #include "ph_bound_layout.hpp"
+#include "rage/animation/anim_frame.hpp"
 #include "rage/data/bit_set.hpp"
 
 namespace rage {
 
 struct fragCacheEntry;
-struct fragSkeletonLayout;
 struct fragState;
 struct fragTypeGroupLayout;
 struct fragType;
@@ -114,7 +114,7 @@ struct fragInst : phInstBreakable {
     /** When it loses its cache entry, before it gets the archetype of its type back. */
     virtual void BeforeReset() {}                                                    // [51] shared
     virtual void AfterReset();                                                       // [52] @ 0x82121488
-    virtual fragSkeletonLayout* GetSkeleton() const;                                 // [53] @ 0x821214E0
+    virtual AnimSkeleton* GetSkeleton() const;                                 // [53] @ 0x821214E0
     virtual void OnReservedBeforeBreak() {}                                          // [54] shared; no caller found, purpose unknown
     /** Parts broke off; they belong to the other instance now. */
     virtual void OnBreak(const uint32_t* /*childBits*/, fragInst* /*parts*/) {}      // [55] shared
@@ -154,8 +154,8 @@ struct fragTypeStub {
 /** What is left of an object, and in what shape it is. */
 struct fragState {
     uint32_t m_pDamageHealth;         // +0x00  float per child, not above 0 when damaged
-    uint32_t m_pMissingGroups;        // +0x04  BitSetLayout
-    uint32_t m_pMissingChildren;      // +0x08  BitSetLayout
+    uint32_t m_pMissingGroups;        // +0x04  BitSet
+    uint32_t m_pMissingChildren;      // +0x08  BitSet
     uint32_t m_pMatrices;             // +0x0C  phMat44 per child, in the object
     uint32_t m_pLastMatrices;         // +0x10  one step before
     uint32_t m_pReservedMatrices[2];  // +0x14  phMat44 per child, for some types, purpose unknown
@@ -166,7 +166,7 @@ struct fragState {
     uint32_t m_pEventPlayers;         // +0x34  evtPlayer* per child
     uint32_t m_pRope;                 // +0x38  phRope, a behaviour of the simulator
 
-    bool IsMissing(int child) const { return phGuestPtr<const BitSetLayout>(m_pMissingChildren)->Test(child); }
+    bool IsMissing(int child) const { return phGuestPtr<const BitSet>(m_pMissingChildren)->Test(child); }
     bool IsDamaged(int child) const { return phGuestPtr<const float>(m_pDamageHealth)[child] <= 0.0f; }
 
     /** Mass of the children that are left. @ 0x82127340 */
@@ -174,50 +174,20 @@ struct fragState {
 };
 static_assert(sizeof(fragState) == 0x3C, "fragState");
 
-/** crBoneData (rage/animation/anim_frame.hpp) with 32-bit pointers; the part that is used here. */
-struct fragBoneLayout {
-    /** See crBoneData. A bone does not turn about an axis with a limit if both limits are the same. */
-    enum Flags : uint32_t {
-        kTurnsAboutX = 1 << 1,
-        kTurnsAboutY = 1 << 2,
-        kTurnsAboutZ = 1 << 3,
-        kLimitsX     = 1 << 4,
-        kLimitsY     = 1 << 5,
-        kLimitsZ     = 1 << 6,
-    };
+/** The matrices of the bones, in the world. */
+inline phMat44* fragBoneMatrices(const AnimSkeleton* skeleton) {
+    return reinterpret_cast<phMat44*>(skeleton->m_boneMatrices);
+}
 
-    uint32_t m_pName;        // +0x00
-    uint32_t m_flags;        // +0x04
-    uint8_t m_skippedBeforeRestPosition[0x48];   // +0x08  not described here
-    phVec4  m_restPosition;  // +0x50
-    uint8_t m_skippedBeforeLowEulers[0x40];   // +0x60  not described here
-    phVec4  m_lowEulers;     // +0xA0
-    phVec4  m_highEulers;    // +0xB0
-};
-static_assert(sizeof(fragBoneLayout) == 0xC0, "fragBoneLayout");
+/** The matrix of a bone in its parent. */
+inline phMat44* fragLocalMatrix(const AnimSkeleton* skeleton, int bone) {
+    return reinterpret_cast<phMat44*>(skeleton->m_localBones[bone].m_matrix);
+}
 
-/** The part of AnimSkeleton (rage/animation/anim_frame.hpp) that is used here, with 32-bit pointers. */
-struct fragSkeletonLayout {
-    static constexpr uint32_t kSize = 0x28;
-    static constexpr uint32_t kLocalBoneSize = 0x50;
-
-    uint32_t m_reservedAtStart;           // +0x00  purpose unknown
-    uint32_t m_pData;           // +0x04  crSkeletonData
-    uint32_t m_pRootTransform;  // +0x08  phMat44
-    uint32_t m_pLocalBones;     // +0x0C  each starts with its matrix
-    uint32_t m_skippedBeforeBoneMatrices;           // +0x10  not described here
-    uint32_t m_pBoneMatrices;   // +0x14  phMat44[]
-
-    // Of the data
-    int BoneCount() const { return FieldAt<uint16_t>(phGuestPtr(m_pData), 0xC); }
-    const fragBoneLayout* BoneData() const { return phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(phGuestPtr(m_pData), 0)); }
-    const int32_t* Parents() const { return phGuestPtr<const int32_t>(FieldAt<uint32_t>(phGuestPtr(m_pData), 4)); }
-    /** Whether the bones have rotations before and after the animated one. */
-    bool HasExtraRotations() const { return (FieldAt<uint32_t>(phGuestPtr(m_pData), 0x14) & 8) == 0; }
-
-    phMat44* Bones() const { return phGuestPtr<phMat44>(m_pBoneMatrices); }
-    phMat44* LocalMatrix(int bone) const { return phGuestPtr<phMat44>(m_pLocalBones + bone * kLocalBoneSize); }
-};
+/** A vector of crBoneData. */
+inline const phVec4& fragBoneVector(const float (&vector)[4]) {
+    return reinterpret_cast<const phVec4&>(vector);
+}
 
 struct fragCacheEntry {
     enum Flags : uint32_t {
@@ -268,18 +238,18 @@ struct fragCacheEntry {
      * gets the type and the matrix. The rest are the arguments of Create. @ 0x8212A700
      */
     void SetUser(uint32_t typeStub, uint32_t type, const phMat44* matrix, fragInst* inst, uint16_t group,
-                 const fragSkeletonLayout* pose, const fragState* from);
+                 const AnimSkeleton* pose, const fragState* from);
 
     /**
      * Makes all parts, if that was requested. Only the parts of `group` remain, or
      * all for kWholeObject. The state is that of another object, or else new; `pose`
      * is used if there is no such object. @ 0x8212A808
      */
-    void Create(uint16_t group, const fragSkeletonLayout* pose, const fragState* from);
+    void Create(uint16_t group, const AnimSkeleton* pose, const fragState* from);
 
     void CreateDamage(const fragState* from);                                   // @ 0x82127D50
     void CreateBound(const fragState* from);                                    // @ 0x82127F38
-    void SetPose(const fragState* from, const fragSkeletonLayout* pose);        // @ 0x82128200
+    void SetPose(const fragState* from, const AnimSkeleton* pose);        // @ 0x82128200
     void InitArchetype(uint16_t group);                                         // @ 0x82128350
     void CreateRope();                                                          // @ 0x821286E0
     void CreateArticulatedBody(const fragState* from);                          // @ 0x821289B8  frag_cache_body.cpp

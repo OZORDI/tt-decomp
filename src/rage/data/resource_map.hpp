@@ -170,7 +170,13 @@ namespace rage {
 
 template <typename T>
 void RelocateOrClear(T*& pointer) {
-    FixupResourcePointer(&pointer);
+    if constexpr (sizeof(pointer) == sizeof(uint32_t)) {
+        FixupResourcePointer(&pointer);
+    } else if (ResourceMap::IsLoading(pointer)) {
+        ResourceMap::GetCurrent()->Fixup(pointer);
+    } else {
+        pointer = nullptr;
+    }
 }
 
 template <typename T>

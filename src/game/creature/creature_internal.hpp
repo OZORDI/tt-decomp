@@ -10,6 +10,7 @@
 #include <cstddef>
 #include "game/data/player_slots.hpp"
 #include "rage/debug_log.h"
+#include "platform/virtual_functions.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rage_allocator.h"
 #include <cstdint>
@@ -22,15 +23,8 @@ struct pongPlayer;
 /** Deletes an object through vtable slot 0 (the original's deleting destructor). */
 inline void DeleteObject(void* object) {
     if (object) {
-        void** vtable = *(void***)object;
-        ((void (*)(void*, int))vtable[0])(object, 1);
+        ((void (*)(void*, int))VirtualFunction(object, 0))(object, 1);
     }
-}
-
-/** Calls a virtual method that takes nothing but the object. */
-inline void CallSlot(void* object, int slot) {
-    void** vtable = *(void***)object;
-    ((void (*)(void*))vtable[slot])(object);
 }
 
 /** A player of the running match, null when there is none. */
