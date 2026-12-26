@@ -33,9 +33,9 @@ static const cmVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
  */
 extern "C" void TransformPoint3x4(float* out, const float* pt, const float* mat) {
     const float x = pt[0], y = pt[1], z = pt[2];
-    out[0] = x * mat[0] + (mat[8] * z + mat[4] * y) + mat[12];
-    out[1] = y * mat[5] + (mat[1] * x + mat[9] * z) + mat[13];
-    out[2] = y * mat[6] + (mat[2] * x + mat[10] * z) + mat[14];
+    out[0] = x * mat[0] + (mat[8] * z + rage::RoundedProduct(mat[4], y)) + mat[12];
+    out[1] = y * mat[5] + (mat[1] * x + rage::RoundedProduct(mat[9], z)) + mat[13];
+    out[2] = y * mat[6] + (mat[2] * x + rage::RoundedProduct(mat[10], z)) + mat[14];
 }
 
 /**
