@@ -23,7 +23,7 @@
 namespace rage {
 namespace {
 
-constexpr uint32_t kBlockFrames = 256;
+constexpr uint32_t kBlockFrames = kMixerBlockFrames;
 constexpr uint32_t kMaxVoices = 256;
 constexpr float    kMaxPitch = 2.0f;    // octaves, as XACT asks for
 constexpr float    kMaxRatio = 8.0f;    // of the rate of a source to that of the output
@@ -51,6 +51,7 @@ struct xaudVoice {
     uint32_t  m_silentReads;   // after the end, until the history is empty
 
     // Submixes and the mastering voice.
+    MixerEffect* m_pEffect;
     float     m_bus[kBlockFrames * kMixerChannels];
 };
 
@@ -270,6 +271,12 @@ void Send(xaudVoice& voice, const float* block) {
     voice.m_isNew = false;
 }
 
+void ApplyEffect(xaudVoice& voice) {
+    if (voice.m_pEffect != nullptr) {
+        voice.m_pEffect->Process(voice.m_bus, voice.m_channelCount);
+    }
+}
+
 /** Mixes the next block into the mastering voice. */
 void MixBlock() {
     Lock lock(s_mixer.m_mutex);
@@ -290,15 +297,16 @@ void MixBlock() {
     for (uint32_t stage = 0; stage < stageCount; ++stage) {
         for (xaudVoice& voice : s_voices) {
             if (voice.m_kind == VoiceKind::kSubmix && voice.m_stage == stage) {
+                ApplyEffect(voice);
                 Send(voice, voice.m_bus);
             }
         }
     }
+    ApplyEffect(s_masteringVoice);
     for (float& sample : s_masteringVoice.m_bus) {
         sample *= s_masteringVoice.m_volume;
     }
 }
-
 
 /** In the thread of the output. */
 void FillOutput(void*, float* samples, uint32_t frameCount) {
@@ -490,6 +498,7 @@ void mixer_Release(xaudVoice* voice) {
     if (voice == nullptr || voice == &s_masteringVoice) {
         return;
     }
+    mixer_SetEffect(voice, nullptr);
     Lock lock(s_mixer.m_mutex);
     if (voice->m_kind == VoiceKind::kSource) {
         voice->m_source.Close();
@@ -506,6 +515,21 @@ void mixer_Release(xaudVoice* voice) {
     voice->m_outputCount = 0;
     voice->m_kind = VoiceKind::kFree;
 }
+
+void mixer_SetEffect(xaudVoice* voice, MixerEffect* effect) {
+    {
+        Lock lock(s_mixer.m_mutex);
+        std::swap(voice->m_pEffect, effect);
+    }
+    delete effect;
+}
+
+MixerEffect* mixer_GetEffect(xaudVoice* voice) {
+    return voice->m_pEffect;
+}
+
+MixerLock::MixerLock() { pthread_mutex_lock(&s_mixer.m_mutex); }
+MixerLock::~MixerLock() { pthread_mutex_unlock(&s_mixer.m_mutex); }
 
 void mixer_SetVolume(xaudVoice* voice, float volume) {
     Lock lock(s_mixer.m_mutex);

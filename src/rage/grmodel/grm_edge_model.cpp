@@ -12,6 +12,7 @@
 #include "rage/fiStreamBuf.h"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/memory/alternate_allocator.hpp"
+#include "platform/resource_arrays.hpp"
 
 #if defined(__powerpc__)
 static_assert(sizeof(grmEdgeModel) == 0x3C, "size of grmEdgeModel");
@@ -211,17 +212,22 @@ static int DivideEdges(Packet* pPackets, PacketBuilder& builder, const atArray<V
 // ── The model ────────────────────────────────────────────────────────────────────────────────────
 
 grmEdgeModel::grmEdgeModel(const grcResourceMap& map) {
-    map.Fixup(m_pPackets);
-    for (int i = 0; m_pPackets != nullptr && i < m_packetCount; ++i) {
-        map.Fixup(m_pPackets[i].m_pVertices);
-        map.Fixup(m_pPackets[i].m_pTriangles);
-        map.Fixup(m_pPackets[i].m_pEdges);
+    PlacePackets(map, m_pPackets, m_packetCount);
+}
+
+/** grmEdgeModel::PlacePackets @ 0x82378118 | size: 0x100 */
+void grmEdgeModel::PlacePackets(const grcResourceMap& map, Packet*& pPackets, int count) {
+    map.Fixup(pPackets);
+    for (int i = 0; pPackets != nullptr && i < count; ++i) {
+        map.Fixup(pPackets[i].m_pVertices);
+        map.Fixup(pPackets[i].m_pTriangles);
+        map.Fixup(pPackets[i].m_pEdges);
     }
 }
 
 /** grmEdgeModel::~grmEdgeModel @ 0x82375DB8 | size: 0x74 */
 grmEdgeModel::~grmEdgeModel() {
-    delete[] m_pPackets;
+    hostResource_DeleteArray(m_pPackets, m_packetCount);
 }
 
 /** grmEdgeModel::Load @ 0x823764A0 | size: 0x176C (growing the arrays: 0x82377C10, 0x82377D88, 0x82377EE8, 0x82378040) */

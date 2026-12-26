@@ -1,182 +1,109 @@
-# IDE folders
+# IDE and editor
 .idea/
 .vs/
-
-# Caches
-__pycache__
-.mypy_cache
-.cache/
-/cache/
-
-# Original files
-orig/*/*
-!orig/*/.gitkeep
-*.dol
-*.rel
-*.elf
-*.o
-*.map
-*.MAP
-
-# Build files
-build/
-build_check/
-build_verify/
-.ninja_*
-build.ninja
-
-# decompctx output
-ctx.*
-*.ctx
-
-# Generated configs
-objdiff.json
-compile_commands.json
-
-# Miscellaneous
-/*.txt
-alt-docs/
-*.exe
-.ninja_log
-.DS_Store
-
-# re3-style ignores
-*.exe
-*.dll
-*.so
-*.dylib
-*.a
-*.lib
-*.obj
-*.o
-*.d
-*.log
-*.ninja
-*.ninja_deps
-*.ninja_log
-compile_commands.json
-build.ninja
-.ninja_*
-
-# Build directories
-build/
-bin/
-obj/
-out/
-
-# IDE
 .vscode/
-.idea/
+.kiro/
 *.swp
 *.swo
 *~
 
-# Python
+# Caches
+.cache/
+/cache/
+.mypy_cache
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
-.Python
-*.egg-info/
-dist/
-*.egg
 
 # macOS
 .DS_Store
 .AppleDouble
 .LSOverride
 
-# Original game files
-orig/
-gamefiles/*
-!gamefiles/.gitkeep
-!gamefiles/README.md
+# Results of a build
+build/
+build_*/
+bin/
+obj/
+out/
+dist/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.elf
+*.d
+*.log
+*.map
+*.ninja
+.ninja_*
+compile_commands.json
+/*.txt
+!/CMakeLists.txt
+
+# The game itself: never to be committed
 *.xex
 *.iso
+*.dol
+*.rel
+*.i64
+/orig
+/gamefiles/*
+!/gamefiles/README.md
 
-# Large binary excavation artifacts (reproducible from tt.xex; not for worktrees)
-xex_excavation_tt/tt.bin
-xex_excavation_tt/tt_decrypted.xex
-xex_excavation_tt/tt_decrypted.xex.asm
-xex_excavation_tt/tt_decrypted.xex.i64
+# Made from the files of the game on each user's own machine (docs/apple/SHADERS.md, tools/assets): never to be committed
+/converted
+/shaders
+/build_xenos
 
-# Backup files
-*-backup-*.tar.gz
+# Made or dug out of the game's program, and the tools and notes of the decompilation. They exist only locally.
+/recomp
+/disasm
+/config
+/xex_excavation_tt
+/include/generated_*.h
+/utils
+/scripts
+/vendor
+/tools/mcp-decomp
+/tools/gen_headers_v3.py
+/rexglue_config.toml
+/Reference Projects
+/ref projects
+/BOOT_TO_FIRST_DRAW_COMPLETE.md
+/FILE_REORGANIZATION_SUMMARY.md
+/INIT_FLOW_ANALYSIS.md
+/MISSING_SYMBOLS.md
+/SESSION_FEB28_PONGPLAYER_BATCH.md
+/TRACE_TO_INPUT_POLL.md
+/cleanup.md
+/local_backup
 
-# Analysis outputs
-utils/analysis/*_analysis.txt
-utils/analysis/*_disasm.txt
-utils/analysis/filtered_files.txt
-utils/naming/*_report.txt
-utils/naming/*_results.txt
+# Of the documents only those that describe the program and its build
+/docs/*
+!/docs/LIBRARY_CODE.md
+!/docs/LINKING.md
+!/docs/PLATFORMS.md
+!/docs/apple/
 
-# Old symbol versions (keep only latest)
-config/*/symbols_autonamed_v[0-9].txt
-config/*/symbols_autonamed_v1[0-6].txt
-config/*/symbols_pre_*.txt
-config/*/*_deadcode.txt
-
-# Build artifacts
-*.ninja
-*.ninja_deps
-*.ninja_log
-compile_commands.json
-build.ninja
-
-# Temporary/WIP docs
-docs/**/*_wip.md
-docs/**/*_old.md
-docs/**/README_*.md
-
-# Internal research and tooling (not for public release)
-docs/
-orig/
-utils/
-scripts/__pycache__/
-scripts/*.bak*
-
-# Kiro IDE
-.kiro/
-
-# Legacy recomp passes
-recomp/legacy/
-
-# Reference projects (link to them instead)
-Reference Projects/
-ref projects/
-
-# Claude Code session scratchpads
-.claude/guides/
-.claude/worktrees/
-
-# Extra build directories
-build_check_vmx/
-build_flirt07/
-build_main/
-
-# FLIRT / IDA excavation artifacts (reproducible from tt.xex)
-xex_excavation_tt/*.py
-xex_excavation_tt/flirt_labeled*.txt
-xex_excavation_tt/*.i64
-
-# Made from the game's shaders on each user's own machine (see docs/apple/SHADERS.md); never publish
-/shaders/
-build_xenos/
+# Settings of agents and editors
+/.windsurf
+/.mcp.json
+/.flake8
+/.claude
 
 # The shader translator is in the repository, its libraries (200 MB) and its other tools are not
-tools/XenosRecomp/*
-!tools/XenosRecomp/LICENSE.md
-!tools/XenosRecomp/README.md
-!tools/XenosRecomp/CMakeLists.txt
-!tools/XenosRecomp/XenosRecomp/
-!tools/XenosRecomp/thirdparty/
-tools/XenosRecomp/thirdparty/*
-!tools/XenosRecomp/thirdparty/CMakeLists.txt
-
-# Build folders of the Apple targets
-build_ios/
-build_app/
-build_app_ios/
-
-# Output of the asset converter, tools/assets. Made from the game's files: never to be committed.
-/converted/
+!/tools/XenosRecomp/
+/tools/XenosRecomp/*
+!/tools/XenosRecomp/LICENSE.md
+!/tools/XenosRecomp/README.md
+!/tools/XenosRecomp/CMakeLists.txt
+!/tools/XenosRecomp/XenosRecomp/
+!/tools/XenosRecomp/thirdparty/
+/tools/XenosRecomp/thirdparty/*
+!/tools/XenosRecomp/thirdparty/CMakeLists.txt

@@ -88,7 +88,7 @@ bool IsReplay() {
 }
 
 bool HasPauseFlag() {
-    return GameShell()->m_bClearColor;
+    return GameShell()->m_bInFrontEnd;
 }
 
 void PostLoaded(int slot, int32_t character) {

@@ -15,7 +15,6 @@
 namespace rage {
 
 class snSession;
-class snRoot;
 
 /** A state, or a machine, that waits for an operation of the online session. */
 template <class Machine> class snOperationState : public hsmState<snSession, Machine> {
@@ -53,7 +52,7 @@ protected:
 };
 
 /** A state of the session that lets another machine do the work. */
-template <class ChildMachine> class snMachineState : public hsmState<snSession, snRoot> {
+template <class Machine, class ChildMachine> class snMachineState : public hsmState<snSession, Machine> {
 public:
     bool HasChildren() const override { return true; }                  // [1] @ 0x8210CBD0
     void AddChildren() override { this->AddMachine(m_machine); }        // [5] @ 0x823E3F50
@@ -65,7 +64,7 @@ protected:
 };
 
 /** No other command is executed during such a state. */
-template <class ChildMachine> class snBusyState : public snMachineState<ChildMachine> {
+template <class Machine, class ChildMachine> class snBusyState : public snMachineState<Machine, ChildMachine> {
 public:
     void OnEnter() override { this->m_pSession->BeginCommand(); }   // [14] @ 0x823E2660
     void OnExit() override { this->m_pSession->EndCommand(); }      // [15] @ 0x823E2678

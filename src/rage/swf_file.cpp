@@ -9,6 +9,7 @@
 #include <strings.h>
 
 #include "game/camera/camera_viewport.hpp"
+#include "platform/resource_arrays.hpp"
 
 extern void* g_pHudOverlay;                                     // @ 0x825EBAA0  cameraViewport* that is being drawn
 
@@ -76,7 +77,7 @@ swfSPRITE::swfSPRITE(const datResourceMap& map) {
 
 /** swfSPRITE::~swfSPRITE @ 0x824035B0 | size: 0x78 */
 swfSPRITE::~swfSPRITE() {
-    delete[] m_pFrames;
+    hostResource_DeleteArray(m_pFrames, m_frameCount);
 }
 
 /** swfSPRITE::Execute @ 0x82403628 | size: 0x130 */

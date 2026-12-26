@@ -29,7 +29,7 @@
 namespace {
 
 constexpr uint32_t kFormat = 1;             // FORMAT in store.py
-constexpr uint32_t kConverterVersion = 2;   // VERSION in convert.py
+constexpr uint32_t kConverterVersion = 3;   // VERSION in convert.py
 constexpr uint32_t kMovieVersion = 1;       // VERSION in movies.py
 constexpr uint64_t kZeros = ~0ull;
 
@@ -225,7 +225,11 @@ hostAssetResult hostAsset_Open(const char* path, hostAsset** ppAsset) {
     asset->m_path += ".map";
     const std::string reason = Load(*asset, folder);
     if (!reason.empty()) {
-        return Refuse(path, reason);
+        const hostAssetResult result = Refuse(path, reason);
+        if (strcasecmp(asset->m_path.c_str() + folder.size() + 1, "assets/assets.rpf.map") == 0) {
+            std::exit(2);    // the effects are in it: without them the game would crash with its first picture
+        }
+        return result;
     }
     *ppAsset = asset.release();
     return HOST_ASSET_OPENED;

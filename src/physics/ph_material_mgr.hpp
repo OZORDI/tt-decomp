@@ -49,6 +49,9 @@ class phMaterialMgr : public rage::datBase {
 public:
     static constexpr int32_t kInvalidId = -1;
 
+    /** The one manager of the program, null before it is made. */
+    static phMaterialMgr* GetInstance();                                // @ 0x82228C58
+
     ~phMaterialMgr() override;                                          // [0]  @ 0x82228BE8
     /** Loads the materials of the current folder. There will be room for some more. */
     virtual void Load(int extraCount) = 0;                              // [1]

@@ -423,19 +423,19 @@ void pongLiveManager::Process(const pongMessage* message) {
 // ── events of the console ───────────────────────────────────────────────────
 
 /** pongLiveManager::OnFinderEvent @ 0x823B2D18 | size: 0x1D0, called by 0x823B3EC8 */
-void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotifyCode code,
+void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snSessionFinder::NotifyCode code,
                                     rage::snNotifyBase* notification) {
     constexpr int kFound = 2, kFoundNothing = 3;
 
     switch (code) {
-    case rage::kSnFinderSyslinkRequest:
+    case rage::snSessionFinder::kSyslinkRequest:
         rage_DebugLog("A system link request occurred!");
         if (GetNetSession(kMatchSession)->GetOnlineSession().GetConfig().m_type == rage::rlSession::kSystemLink) {
             rage_DebugLog("A system link request occurred - accepting it?");
             dynamic_cast<rage::snNotifySyslinkRequest*>(notification)->m_isAccepted = true;
         }
         break;
-    case rage::kSnFinderFoundSyslink: {
+    case rage::snSessionFinder::kFoundSyslink: {
         m_searchState = kFound;
         rage_DebugLog("A system link session was found!!!");
         const auto* const found = dynamic_cast<rage::snNotifyFoundSyslink*>(notification);
@@ -444,7 +444,7 @@ void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotify
         }
         break;
     }
-    case rage::kSnFinderFoundOnline: {
+    case rage::snSessionFinder::kFoundOnline: {
         m_searchState = kFound;
         rage_DebugLog("An online session was found!");
         const auto* const found = dynamic_cast<rage::snNotifyFoundOnline*>(notification);
@@ -453,7 +453,7 @@ void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotify
         }
         break;
     }
-    case rage::kSnFinderFoundNothing:
+    case rage::snSessionFinder::kFoundNothing:
         rage_DebugLog("No search results were found!");
         m_searchState = kFoundNothing;
         break;

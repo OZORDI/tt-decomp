@@ -19,7 +19,7 @@ struct shShellParams {
     const char* m_iopModuleFolder;         // +0x04  not used on this console
     const char* m_assetFolder;             // +0x08
     const char* m_name;                    // +0x0C  of the program
-    float m_framelock;                     // +0x10  see shShell::m_fTargetFPS
+    float m_framelock;                     // +0x10  see shShell::m_framelock
     int32_t m_firstState;                  // +0x14  after shInit
     void (*m_callback)();                  // +0x18
     const char* m_demoText;                // +0x1C  what a demo shows when it was not paid for; null in this program
@@ -77,21 +77,21 @@ public:
 
     grmSetup    m_setup;                    // +0x018
     bool        m_bRunning = false;         // +0x1E8  the program goes on
-    bool        m_bUpdateEnabled = false;   // +0x1E9  g_quitRequested is looked at
-    bool        m_bWidescreen = false;      // +0x1EA  draws lines instead of triangles
-    bool        m_bPostRenderOn = false;    // +0x1EB  "showstats": prints the times of the frame
-    bool        m_bFullscreenMode = true;   // +0x1EC  the back buffer is cleared before drawing
+    bool        m_bQuitAllowed = false;     // +0x1E9  g_quitRequested ends the program
+    bool        m_bWireframe = false;       // +0x1EA  draws lines instead of triangles
+    bool        m_bShowStats = false;       // +0x1EB  "showstats": prints the times of the frame
+    bool        m_bClearScreen = true;      // +0x1EC  the back buffer is cleared before drawing
     bool        m_bDialogOpen = false;      // +0x1ED
     bool        m_bSystemUIOpen = false;    // +0x1EE  the console shows its own window, see XN_SYS_UI
-    bool        m_bSkipRender = false;      // +0x1EF  the game is paused, for the whole frame
-    int32_t     m_nPendingUpdates = 0;      // +0x1F0  how many have paused the game
-    float       m_fTargetFPS = 1.0f;        // +0x1F4  see SetFramelock
+    bool        m_bPaused = false;          // +0x1EF  the game is paused, for the whole frame
+    int32_t     m_pauseCount = 0;           // +0x1F0  how many have paused the game
+    float       m_framelock = 1.0f;         // +0x1F4  see SetFramelock
     int32_t     m_firstState = kNoState;    // +0x1F8  the first state after shInit
     uint32_t    m_threadId = 0;             // +0x1FC  of the main thread
     int32_t     m_aspectMode = -1;          // +0x200  0 = 1:1, 1 = 4:3, 2 = 8:7, 3 = 16:9
     float       m_aspectScale = 1.0f;       // +0x204  stretches the picture
     float       m_fRefreshRate = 60.0f;     // +0x208  of the display
-    float       m_fLastSceneTime = 0.0f;    // +0x20C  milliseconds that the main thread waited for the cloths
+    float       m_clothTime = 0.0f;         // +0x20C  milliseconds that the main thread waited for the cloths
     bool        m_bFramePresented = true;   // +0x210  the frame was drawn by someone else
     const char* m_assetFolder = nullptr;    // +0x214
     const char* m_name = nullptr;           // +0x218

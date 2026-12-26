@@ -18,15 +18,15 @@
 #include "game/player/pong_player.hpp"
 #include "game/pong_controls.hpp"
 #include "pong_ladder.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/pong_shell.hpp"
 
 
-extern gameLoop* g_pShell;                      // @ 0x825EAB30
+extern pongShell* g_pShell;                      // @ 0x825EAB30
 extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
 extern void* g_pActiveCamera;                   // @ 0x8271A32C
 
@@ -300,7 +300,7 @@ bool gmLogicSinglesMatch::onIsStateChangeOK(int state) {
 /** The peer can only be missed while a match is played or loaded. */
 static bool IsMatchRunning() {
     constexpr int32_t kLoopStateMatch = 8;
-    return g_pShell->m_bClearStencil || g_pShell->m_currentState == kLoopStateMatch;
+    return g_pShell->m_bInMatch || g_pShell->m_currentState == kLoopStateMatch;
 }
 
 /** gmLogicSinglesMatch::OnMessage @ 0x82106458 | size: 0x330 */
@@ -587,7 +587,7 @@ void gmLogicSinglesMatch::AwardPoint() {
 /** Expanded inline in the original. */
 void gmLogicSinglesMatch::DecideEmote() {
     statePostPointCS* const pState = static_cast<statePostPointCS*>(m_pStates[kPostPointCS]);
-    pState->onReset();
+    pState->statePostPointCS::onReset();
     pState->DecideEmote();
 }
 
