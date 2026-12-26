@@ -10,6 +10,7 @@
 #if TT_PLATFORM_IOS
 
 #include "platform/apple/app_window.hpp"
+#include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/metal_effects.hpp"
 #include "platform/apple/metal_objects.hpp"
 #include "platform/apple/touch_controls.hpp"
@@ -213,9 +214,27 @@ AppWindow* appWindow_Get() {
     return s_window;
 }
 
+/** The main thread asks how bright the screen can get now; it depends on the light in the room. */
+static void UpdateHeadroom() {
+    UIScreen* const screen = s_window.screen;
+    metal::Headroom headroom = {static_cast<float>(screen.currentEDRHeadroom), static_cast<float>(screen.potentialEDRHeadroom),
+                                0.0f};
+    if (@available(iOS 26.0, *)) {
+        if (graphics::Get(graphics::kHdr) == graphics::kHdrNative &&
+            s_window.traitCollection.hdrHeadroomUsageLimit == UIHDRHeadroomUsageLimitActive) {
+            headroom.m_now = 1.0f;    // the system wants to save power
+        }
+    }
+    metal::UpdateHdr(headroom);
+}
+
 /** The game's thread, once per picture. */
 void hostWindow_Update() {
+    constexpr uint32_t kPicturesBetween = 15;
     hostBallTest_Update();
+    if (s_frameCount.load() % kPicturesBetween == 0) {
+        dispatch_async(dispatch_get_main_queue(), ^{ UpdateHeadroom(); });
+    }
     hostSoundTest_Update();
     s_pause.Obey();
 }

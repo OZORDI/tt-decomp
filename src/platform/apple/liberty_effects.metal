@@ -1,4 +1,5 @@
-// liberty_effects.metal — temporal anti-aliasing, depth of field and bloom from LibertyRecomp
+// liberty_effects.metal — temporal anti-aliasing, depth of field, bloom, ambient occlusion, reflections and Auto HDR from
+// LibertyRecomp
 //
 // Copyright (C) the authors of LibertyRecomp. This file is free software: you can redistribute it and/or modify it under the
 // terms of the GNU General Public License, version 3, as published by the Free Software Foundation. It comes without any
@@ -13,8 +14,16 @@
 //                                                  look: the distances come from this game. Its kernels are those of
 //                                                  FusionFix / FusionShaders
 //     gta4_metal/shaders/photoreal_bloom.metal     as it is, with the constants of this project
+//     gta4_metal/shaders/sun_lighting.metal        liberty_sun_gtao: computed for a quarter of the pixels, with fewer
+//                                                  directions that change from picture to picture
+//     gta4_native/hdr_present_ps.glsl              apply_auto_hdr, from GLSL. White stays as bright as that of the system.
+//                                                  The curve is PumboAutoHDR by Filoppi, under the MIT license
+//     (LibertyRecomp/gpu/shader/hlsl)
+//     ssr_raytrace_ps.hlsl                         the search in the picture, from HLSL: for the floor and the table, whose
+//                                                  places are known, and in the last picture. What it does not find
+//                                                  comes from the mirrored scene of the game
 //
-// Nothing else in the project depends on it: without this file these three effects are missing, and the original ones stay.
+// Nothing else in the project depends on it: without this file these effects are missing, and the original ones stay.
 
 #include <metal_stdlib>
 #include "host_shader_types.h"
@@ -399,4 +408,343 @@ fragment float4 libertyBloomComposite(float4 position [[position]],
   const float4 color = scene.read(uint2(position.xy));
   const float3 wing = liberty_bloom_tent9(bloom, position.xy * c.m_inverseTarget);
   return float4(mix(color.rgb, wing, saturate(c.m_mix)), color.a);
+}
+
+// ── Ambient occlusion ────────────────────────────────────────────────────────────────────────────────────────────────
+
+// GTAO (Jimenez et al. 2016, XeGTAO structure). View space here has z in front of the camera.
+static float3 libertyViewPosition(float2 uv, float depth, constant LibertyOcclusion& c) {
+  const float2 ndc = float2(uv.x * 2.0f - 1.0f, 1.0f - uv.y * 2.0f);
+  const float d = c.m_depthOffset / max(c.m_depthScale - depth, 1.0e-6f);
+  return float3(ndc * c.m_tangents * d, d);
+}
+
+static float3 libertyViewAt(texture2d<float> depth, int2 p, constant LibertyOcclusion& c) {
+  p = clamp(p, int2(0), int2(c.m_extent) - 1);
+  return libertyViewPosition((float2(p) + 0.5f) / c.m_extent, depth.read(uint2(p)).x, c);
+}
+
+// View-space normal from depth, choosing the smaller neighbour difference on
+// each axis so silhouettes do not smear.
+static float3 libertyViewNormal(texture2d<float> depth, int2 pixel, float3 center, constant LibertyOcclusion& c) {
+  const float3 r = libertyViewAt(depth, pixel + int2(1, 0), c) - center;
+  const float3 l = center - libertyViewAt(depth, pixel - int2(1, 0), c);
+  const float3 d = libertyViewAt(depth, pixel + int2(0, 1), c) - center;
+  const float3 u = center - libertyViewAt(depth, pixel - int2(0, 1), c);
+  const float3 dx = pixel.x == 0 || (pixel.x + 1 < int(c.m_extent.x) && abs(r.z) < abs(l.z)) ? r : l;
+  const float3 dy = pixel.y == 0 || (pixel.y + 1 < int(c.m_extent.y) && abs(d.z) < abs(u.z)) ? d : u;
+  const float3 n = normalize(cross(dy, dx));
+  return dot(n, center) > 0.0f ? -n : n;  // face the camera
+}
+
+kernel void libertyOcclusion(texture2d<float> depth [[texture(0)]], texture2d<float, access::write> result [[texture(1)]],
+                             constant LibertyOcclusion& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+  if (id.x >= result.get_width() || id.y >= result.get_height()) return;
+  const int2 size = int2(c.m_extent);
+  const int2 pixel = min(int2(id) * 2, size - 1);
+  const float2 uv = (float2(pixel) + 0.5f) / c.m_extent;
+  const float raw = depth.read(uint2(pixel)).x;
+  const float3 v = libertyViewPosition(uv, raw, c);
+  if (!(v.z > 0.05f) || v.z > c.m_farthest) {
+    result.write(float4(1.0f), id);
+    return;
+  }
+  const float3 n = libertyViewNormal(depth, pixel, v, c);
+  const float3 view_dir = normalize(-v);
+  const float pixels_per_unit = 0.5f * c.m_extent.y / (c.m_tangents.y * v.z);
+  const float radius_px = clamp(c.m_radius * pixels_per_unit, 3.0f, 0.15f * c.m_extent.y);
+  const int kSlices = 3, kSteps = 4;
+  float visibility = 0.0f, open_visibility = 0.0f;
+  // Interleave four quadrature phases across neighbouring pixels.
+  const int phase = int(id.x & 1) + 2 * int(id.y & 1);
+  const float jitter = fract((float(phase) + 0.5f) * 0.25f + c.m_phase);
+  for (int slice = 0; slice < kSlices; ++slice) {
+    const float phi = (float(slice) + jitter) * M_PI_F / float(kSlices);
+    const float2 dir2 = float2(cos(phi), sin(phi));
+    // View-space direction of +dir2 on screen at this depth.
+    const float3 dir3 = normalize(libertyViewPosition(uv + dir2 / c.m_extent, raw, c) - v);
+    const float3 ortho = dir3 - dot(dir3, view_dir) * view_dir;
+    const float3 axis = normalize(cross(ortho, view_dir));
+    const float3 projected = n - axis * dot(n, axis);
+    const float projected_length = max(length(projected), 1.0e-4f);
+    const float cos_n = clamp(dot(projected, view_dir) / projected_length, -1.0f, 1.0f);
+    const float sign_n = dot(ortho, projected) < 0.0f ? -1.0f : 1.0f;
+    const float angle_n = sign_n * acos(cos_n);
+    // XeGTAO: fall off toward the hemisphere horizon, not toward -1.
+    const float low0 = cos(angle_n + M_PI_2_F), low1 = cos(angle_n - M_PI_2_F);
+    float horizon[2];
+    for (int side = 0; side < 2; ++side) {
+      const float s = side == 0 ? 1.0f : -1.0f;
+      const float low = side == 0 ? low0 : low1;
+      float best = low;
+      for (int step = 0; step < kSteps; ++step) {
+        const float t = (float(step) + fract(jitter + float(slice) * 0.61803399f)) / float(kSteps);
+        const float2 offset = s * dir2 * max(radius_px * t * t, float(step) + 1.0f);
+        const int2 sample_pixel = clamp(pixel + int2(round(offset)), int2(0), size - 1);
+        const float3 delta = libertyViewAt(depth, sample_pixel, c) - v;
+        const float dist = length(delta);
+        // Suppress self-occlusion from rounded offsets and quantized depth on flat receivers.
+        const float clearance = smoothstep(0.001f, 0.009f, dot(delta, n));
+        // XeGTAO falloff: full weight to 0.385 R, then linear to zero at R.
+        const float falloff = clearance * saturate((1.0f - dist / c.m_radius) * (1.0f / 0.615f));
+        best = max(best, mix(low, dot(delta / max(dist, 1.0e-4f), view_dir), falloff));
+      }
+      horizon[side] = acos(clamp(best, -1.0f, 1.0f));
+    }
+    const float h0 = angle_n + max(-horizon[1] - angle_n, -M_PI_2_F);
+    const float h1 = angle_n + min(horizon[0] - angle_n, M_PI_2_F);
+    const float arc = 0.25f * (-cos(2.0f * h0 - angle_n) + cos_n + 2.0f * h0 * sin(angle_n)) +
+                      0.25f * (-cos(2.0f * h1 - angle_n) + cos_n + 2.0f * h1 * sin(angle_n));
+    visibility += projected_length * arc;
+    // Integrate the unobstructed slice with the same directions. This keeps
+    // a tilted, open plane at unit visibility even with finite angular sampling.
+    open_visibility += projected_length * (cos_n + angle_n * sin(angle_n));
+  }
+  const float open = pow(saturate(visibility / max(open_visibility, 1.0e-5f)), c.m_strength);
+  result.write(float4(mix(open, 1.0f, smoothstep(0.7f, 1.0f, v.z / c.m_farthest))), id);
+}
+
+// ── Reflections ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+struct LibertyHit {
+  float3 color;
+  float  confidence;
+  float  distance;
+};
+
+static float libertyScreenEdgeFade(float2 uv) {
+  const float2 fade = saturate(uv / 0.08f) * saturate((1.0f - uv) / 0.08f);
+  return fade.x * fade.y;
+}
+
+// How far a ray from the floor gets until it meets the table from below, or 0. No picture shows that side of the table.
+static float libertyWayToTable(float3 origin, float3 direction, constant LibertyReflection& c) {
+  const float way = (c.m_table.x - origin.y) / max(direction.y, 1.0e-4f);
+  const float3 place = origin + direction * way;
+  return origin.y < c.m_table.x - 0.01f && all(abs(place.xz) < c.m_table.yz) ? way : 0.0f;
+}
+
+// The ray march, with the ray in the clip space of the last picture: straight on the screen, and 1 / distance is linear there.
+static LibertyHit libertyRayMarch(texture2d<float> image, texture2d<float> depth, float3 origin, float3 direction,
+                                  float way_to_table, float noise, constant LibertyReflection& c) {
+  constexpr sampler linear(filter::linear, address::clamp_to_edge);
+  constexpr sampler nearest(filter::nearest, address::clamp_to_edge);
+  const float kMaxDistance = way_to_table > 0.0f ? way_to_table : 14.0f;
+  const int kSteps = 36;
+  LibertyHit result = {float3(0.0f), 0.0f, 0.0f};
+  const float4 start = c.m_lastViewProjection * float4(origin, 1.0f);
+  float4 end = c.m_lastViewProjection * float4(origin + direction * kMaxDistance, 1.0f);
+  if (start.w < 0.1f) return result;
+  float ray_length = kMaxDistance;
+  if (end.w < 0.1f) {  // behind the camera
+    const float part = (start.w - 0.1f) / (start.w - end.w);
+    end = mix(start, end, part);
+    ray_length *= part;
+  }
+  const float2 start_uv = (start.xy / start.w + c.m_halfPixel) * float2(0.5f, -0.5f) + 0.5f;
+  const float2 end_uv = (end.xy / end.w + c.m_halfPixel) * float2(0.5f, -0.5f) + 0.5f;
+  const float start_inverse = 1.0f / start.w, end_inverse = 1.0f / end.w;
+  float before = 0.0f;
+  float before_distance = start.w;
+  for (int i = 0; i < kSteps; ++i) {
+    // Short steps near the surface, where contacts are seen.
+    const float t = (float(i) + noise + 0.15f) / float(kSteps);
+    const float place = t * t;
+    const float2 uv = mix(start_uv, end_uv, place);
+    if (any(uv < 0.0f) || any(uv > 1.0f)) break;
+    const float ray_distance = 1.0f / mix(start_inverse, end_inverse, place);
+    const float scene_distance = c.m_imageDepthOffset / max(c.m_imageDepthScale - depth.sample(nearest, uv).r, 1.0e-6f);
+    const float difference = ray_distance - scene_distance;
+    const float thickness = 0.12f + abs(ray_distance - before_distance) * 1.5f;
+    // A ray from the floor gets near the upper side of the table, which the picture shows, but it cannot reach that.
+    const float part_here = place * end_inverse / mix(start_inverse, end_inverse, place);
+    const float3 seen = mix(c.m_camera.xyz, origin + direction * (part_here * ray_length), scene_distance / ray_distance);
+    const bool is_hidden = origin.y < c.m_table.x - 0.01f && seen.y > c.m_table.x - 0.03f &&
+                           (way_to_table > 0.0f || (seen.y < c.m_table.x + 0.03f &&
+                                                    all(abs(seen.xz) < c.m_table.yz + 0.02f)));
+    if (!is_hidden && difference > 0.005f * ray_distance && difference < thickness) {
+      // Binary search refinement
+      float low = before, high = place, gap = difference;
+      for (int j = 0; j < 5; ++j) {
+        const float middle = 0.5f * (low + high);
+        const float2 middle_uv = mix(start_uv, end_uv, middle);
+        const float behind = 1.0f / mix(start_inverse, end_inverse, middle) -
+                             c.m_imageDepthOffset / max(c.m_imageDepthScale - depth.sample(nearest, middle_uv).r, 1.0e-6f);
+        if (behind > 0.0f) { high = middle; gap = behind; } else low = middle;
+      }
+      if (gap > 0.1f + 0.01f * ray_distance) {  // a long step has gone past the back of it
+        before = place;
+        before_distance = ray_distance;
+        continue;
+      }
+      const float2 hit_uv = mix(start_uv, end_uv, high);
+      const float hit_part = high * end_inverse / mix(start_inverse, end_inverse, high);
+      result.color = image.sample(linear, hit_uv).rgb;
+      result.distance = hit_part * ray_length;
+      result.confidence = libertyScreenEdgeFade(hit_uv) *
+                          (way_to_table > 0.0f ? 1.0f : 1.0f - smoothstep(0.75f, 1.0f, hit_part));
+      return result;
+    }
+    before = place;
+    before_distance = ray_distance;
+  }
+  return result;
+}
+
+static float4 libertyFace(texture2d_array<float> faces, float3 direction, constant LibertyReflection& c) {
+  constexpr sampler linear(filter::linear, address::clamp_to_edge);
+  int face = 0;
+  float most = -1.0f;
+  for (int i = 0; i < kFaceCount; ++i) {
+    const float part = dot(direction, c.m_faces[i].m_forward.xyz);
+    if (part > most) {
+      most = part;
+      face = i;
+    }
+  }
+  const float2 side = float2(dot(direction, c.m_faces[face].m_right.xyz), dot(direction, c.m_faces[face].m_up.xyz)) / most;
+  return faces.sample(linear, side * float2(0.5f, -0.5f) + 0.5f, uint(face));
+}
+
+// Where the ray meets the surroundings, with the distances that are stored with them.
+static LibertyHit libertySurroundings(texture2d_array<float> faces, float3 origin, float3 direction,
+                                      constant LibertyReflection& c) {
+  const float3 start = origin - c.m_probe.xyz;
+  const float b = dot(start, direction);
+  float t = 8.0f;
+  float4 found = 0.0f;
+  for (int i = 0; i < 5; ++i) {
+    found = libertyFace(faces, normalize(start + direction * t), c);
+    const float far = min(found.a, 60.0f);
+    t = max(-b + sqrt(max(b * b - dot(start, start) + far * far, 0.0f)), 0.05f);
+  }
+  return {found.rgb, 1.0f, t};
+}
+
+// Where the camera looks through a pixel at the table or, if that is not there, at the floor.
+struct LibertyMirrorPlace {
+  float3 view;
+  float3 place;
+  float  to_plane;
+  float  height;
+  bool   is_table;
+  bool   is_used;
+};
+
+static LibertyMirrorPlace libertyMirrorPlace(uint2 id, constant LibertyReflection& c) {
+  const float2 uv = (float2(id) + 0.5f - c.m_jitter) / c.m_extent;
+  const float4 far = c.m_toWorld * float4((uv * 2.0f - 1.0f) * float2(1.0f, -1.0f) - c.m_halfPixel, 0.9f, 1.0f);
+  LibertyMirrorPlace result;
+  result.view = normalize(far.xyz / far.w - c.m_camera.xyz);
+  result.is_table = false;
+  result.is_used = false;
+  if (result.view.y > -1.0e-4f) return result;
+  for (int i = 1; i >= 0 && !result.is_used; --i) {
+    result.height = i == 1 ? c.m_table.x : 0.0f;
+    result.to_plane = (result.height - c.m_camera.y) / result.view.y;
+    result.place = c.m_camera.xyz + result.view * result.to_plane;
+    result.is_table = i == 1;
+    result.is_used = result.to_plane > 0.0f && (i == 1 ? all(abs(result.place.xz) < c.m_table.yz + 0.02f) : result.to_plane < 60.0f);
+  }
+  return result;
+}
+
+// In scene_shaders.metal.
+float4 libertyLimitLight(float4 color);
+
+// One picture with the mirrored scenes of both.
+kernel void libertyKeepMirrored(texture2d<float> color [[texture(0)]], depth2d<float> depth [[texture(1)]],
+                                texture2d<float, access::write> result [[texture(2)]],
+                                texture2d<float, access::write> result_depth [[texture(3)]],
+                                constant LibertyReflection& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+  if (id.x >= result.get_width() || id.y >= result.get_height()) return;
+  if (c.m_isFloor == 0 && !libertyMirrorPlace(id, c).is_table) return;
+  result.write(libertyLimitLight(color.read(id)), id);
+  result_depth.write(float4(depth.read(id)), id);
+}
+
+// What the floor and the table show, how far each pixel has to be blurred, and what the anti-aliasing needs: the mirrored
+// world moves on the screen like a real one behind the mirror.
+kernel void libertyReflection(texture2d<float> mirrored [[texture(0)]], texture2d<float> mirrored_depth [[texture(1)]],
+                              texture2d<float> image [[texture(2)]], texture2d<float> image_depth [[texture(3)]],
+                              texture2d_array<float> faces [[texture(4)]],
+                              texture2d<float, access::write> result [[texture(5)]],
+                              texture2d<float, access::write> blur [[texture(6)]],
+                              texture2d<float, access::write> depth [[texture(7)]],
+                              texture2d<float, access::write> last_depth [[texture(8)]],
+                              texture2d<float, access::write> motion [[texture(9)]],
+                              texture2d<float, access::write> unsteady [[texture(10)]],
+                              constant LibertyReflection& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+  if (id.x >= result.get_width() || id.y >= result.get_height()) return;
+  constexpr sampler linear(filter::linear, address::clamp_to_edge);
+  constexpr sampler nearest(filter::nearest, address::clamp_to_edge);
+  // The mirrored scene can have more pixels, and is moved by a part of one of its own.
+  const float2 uv = (float2(id) + 0.5f - c.m_jitter) / c.m_extent +
+                    c.m_jitter / float2(mirrored.get_width(), mirrored.get_height());
+  const LibertyMirrorPlace mirror = libertyMirrorPlace(id, c);
+  const float brightness = mirror.is_table ? c.m_brightness.y : c.m_brightness.x;
+  if (!mirror.is_used || brightness <= 0.0f) {
+    result.write(float4(0.0f), id);
+    blur.write(float4(0.0f), id);
+    depth.write(float4(1.0f), id);
+    last_depth.write(float4(1.0f), id);
+    motion.write(float4(0.0f), id);
+    unsteady.write(float4(1.0f), id);
+    return;
+  }
+  const float4 original = mirrored.sample(linear, uv);
+  const float original_depth = mirrored_depth.sample(nearest, uv).r;
+  const float original_distance = c.m_depthOffset / max(c.m_depthScale - original_depth, 1.0e-6f) /
+                                  max(abs(dot(mirror.view, c.m_direction.xyz)), 0.05f);
+  float far = clamp(original_distance - mirror.to_plane, 0.0f, 60.0f);    // behind the mirror
+  float4 color = float4(original.rgb * brightness, original.a);
+  float moving = original.a < 0.5f ? 0.0f : 0.5f;    // a player, whose own movement is not known here
+  const float3 mirrored_view = mirror.view * float3(1.0f, -1.0f, 1.0f);
+  const float way_to_table = c.m_source == kReflectionMirrored ? 0.0f : libertyWayToTable(mirror.place, mirrored_view, c);
+  if (way_to_table > 0.0f && far > way_to_table) {
+    color = float4(0.0f);    // the lower side of the table is dark
+    far = way_to_table;
+    moving = 0.0f;
+  } else if (c.m_source == kReflectionFaces) {
+    // The surroundings are drawn as they are below the floor; the table is higher, so its mirrored world is too.
+    const LibertyHit hit = libertySurroundings(faces, mirror.place - float3(0.0f, 2.0f * mirror.height, 0.0f), mirror.view, c);
+    color.rgb += hit.color * brightness * (1.0f - original.a);
+    if (original.a < 0.5f) far = hit.distance;
+  }
+  if (c.m_source == kReflectionImage) {
+    const float noise = fract(52.9829189f * fract(dot(float2(id) + 5.588238f * c.m_phase, float2(0.06711056f, 0.00583715f))));
+    const LibertyHit hit = libertyRayMarch(image, image_depth, mirror.place, mirrored_view, way_to_table, noise, c);
+    color.rgb = mix(color.rgb, hit.color * brightness, hit.confidence);
+    if (hit.confidence > 0.5f) far = hit.distance;
+  }
+  result.write(color, id);
+  // A rough surface scatters more the further the light has come.
+  const float spread = 0.035f * far / (far + mirror.to_plane) * c.m_extent.y;
+  blur.write(float4(clamp(spread, 0.0f, 24.0f * c.m_extent.y / 1080.0f)), id);
+
+  const float4 behind = float4(mirror.place + mirror.view * far, 1.0f);
+  const float4 now = c.m_viewProjection * behind, last = c.m_lastViewProjection * behind;
+  const float2 movement = last.w > 1.0e-4f ? (last.xy / last.w - now.xy / now.w) * float2(0.5f, -0.5f) * c.m_extent : float2(0.0f);
+  motion.write(float4(movement, 0.0f, 0.0f), id);
+  depth.write(float4(saturate(now.z / now.w)), id);
+  last_depth.write(float4(last.w > 1.0e-4f ? saturate(last.z / last.w) : 1.0f), id);
+  unsteady.write(float4(moving), id);
+}
+
+// ── Auto HDR ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Auto HDR curve based on Filoppi/PumboAutoHDR (MIT). Dolphin applies the
+// same hue-preserving luminance expansion as an HDR post-process.
+float3 libertyAutoHdr(float3 encoded, float headroom) {
+  const float kPaperWhite = 203.0f, kPeak = 400.0f, kShoulderStart = 0.0f, kShoulderPower = 2.5f;
+  float3 color = select(pow((encoded + 0.055f) / 1.055f, float3(2.4f)), encoded / 12.92f, encoded <= 0.04045f);
+  const float sdr_ratio = dot(color, float3(0.2126f, 0.7152f, 0.0722f));
+  const float auto_hdr_max_white = clamp(kPeak / kPaperWhite, 1.0f, max(headroom, 1.0f));
+  if (sdr_ratio > kShoulderStart && sdr_ratio > 0.000001f) {
+    const float shoulder_ratio = 1.0f - max(1.0f - sdr_ratio, 0.0f) / (1.0f - kShoulderStart);
+    const float extra_ratio = pow(saturate(shoulder_ratio), kShoulderPower) * (auto_hdr_max_white - 1.0f);
+    color *= (sdr_ratio + extra_ratio) / sdr_ratio;
+  }
+  const float most = max3(color.r, color.g, color.b);
+  return most > max(headroom, 1.0f) ? color * (max(headroom, 1.0f) / most) : color;
 }

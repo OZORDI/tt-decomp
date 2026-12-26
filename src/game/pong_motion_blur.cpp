@@ -33,6 +33,8 @@
 #include "platform/host_scene.hpp"
 #include "platform/layout.h"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/grmodel/grm_geometry.hpp"
+#include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
@@ -329,6 +331,45 @@ void pongMotionBlur::DrawCharacter(int index) {
     }
 }
 
+/** What DrawCharacter draws as if it did not move: the parts whose vertices the game computes, relative to the first bone. */
+inline void pongMotionBlur::DrawMovingCloth(int index) {
+    rmcDrawable& drawable = *m_pCharacters[index];
+    const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[0];
+    if (pModels == nullptr) {
+        return;
+    }
+    cameraViewport& viewport = Viewport();
+    const auto getMatrix = [](const cameraMatrix44& viewProjection, const Matrix34& matrix) {
+        cameraMatrix44 world;
+        for (int row = 0; row < 4; ++row) {
+            world.m[row][0] = matrix.m_aRows[row].x;
+            world.m[row][1] = matrix.m_aRows[row].y;
+            world.m[row][2] = matrix.m_aRows[row].z;
+            world.m[row][3] = row == 3 ? 1.0f : 0.0f;
+        }
+        cameraMatrix44 result;
+        grcMultiply(result, viewProjection, world);
+        return result;
+    };
+    viewport.SetWorldMatrix(m_pBones[index][0], m_pBones[index][0]);
+    const cameraMatrix44 now = viewport.m_worldViewProjection;
+    const cameraMatrix44 last = getMatrix(m_previousViewProjection, m_previousBones[index][0]);
+    for (int i = 0; i < pModels->GetCount(); ++i) {
+        const grmModel* const pModel = (*pModels)[i];
+        if (pModel == nullptr || pModel->m_bSkinned) {
+            continue;
+        }
+        for (int geometry = 0; geometry < pModel->m_geometryCount; ++geometry) {
+            const grmGeometry& part = pModel->m_pGeometries[geometry];
+            if (part.m_bUsesFrames) {
+                hostScene_SetCloth(&part, part.m_pBuffers->m_pVertices[g_grmMemExportFrame]->m_count, now.m, last.m);
+                pModel->Draw(geometry);
+            }
+        }
+    }
+    SetIdentity();
+}
+
 /** The loop of DrawObjects once more, for the velocities of the host. These have the hair as well. */
 inline void pongMotionBlur::DrawMovingObjects() {
     for (int i = 0; i < 2; ++i) {
@@ -367,7 +408,11 @@ void pongMotionBlur::DrawObjects() {
 
     g_grmForcedVariant = -1;
     g_pGrmOverrideShader = m_pShader;
-    if (hostScene_BeginVelocities(kHostMovingObjects, s_blurScale)) {
+    if (hostScene_BeginVelocities(kHostMovingCloth, s_blurScale)) {
+        for (int i = 0; i < 2 && i < m_characterCount; ++i) {
+            DrawMovingCloth(i);
+        }
+        hostScene_BeginVelocities(kHostMovingObjects, s_blurScale);
         DrawMovingObjects();
         hostScene_EndVelocities();
     }

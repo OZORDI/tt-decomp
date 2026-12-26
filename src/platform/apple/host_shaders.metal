@@ -57,6 +57,9 @@ fragment float4 hostFill(constant float4& color [[buffer(0)]]) {
     return color;
 }
 
+/** In liberty_effects.metal. */
+float3 libertyAutoHdr(float3 encoded, float headroom);
+
 /** Pixel by pixel if the sizes are the same. The empty edge gets the pixels next to it. */
 static float4 GetShown(float4 position, texture2d<float> picture, constant HostShow& show) {
     constexpr sampler linear(filter::linear, address::clamp_to_edge);
@@ -65,19 +68,36 @@ static float4 GetShown(float4 position, texture2d<float> picture, constant HostS
     return all(size == show.m_size) ? picture.read(uint2(place)) : picture.sample(linear, place / size);
 }
 
-/** Between two entries for the pixels of a picture with another size. */
-static float3 ApplyRamp(float3 color, constant HostGammaRamp& ramp) {
-    const float3 place = saturate(color) * 255.0;
-    const uint3 low = uint3(place);
-    const uint3 high = min(low + 1, 255u);
-    return mix(float3(ramp.m_entries[low.r].r, ramp.m_entries[low.g].g, ramp.m_entries[low.b].b),
-               float3(ramp.m_entries[high.r].r, ramp.m_entries[high.g].g, ramp.m_entries[high.b].b), place - float3(low));
+static float3 FromSrgb(float3 color) {
+    return select(pow((color + 0.055) / 1.055, 2.4), color / 12.92, color <= 0.04045);
+}
+
+/**
+ * Native HDR. shown: after the brightness curves, which end at white. What is brighter goes on from there with the inverse of
+ * ToColor in scene_shaders.metal. The layer has linear light and the primaries of Display P3.
+ */
+static float3 FinishLight(float3 color, float3 shown, float brightest) {
+    const float3x3 toP3 = {{0.822462, 0.033194, 0.017083}, {0.177538, 0.966806, 0.072397}, {0.0, 0.0, 0.910520}};
+    const float3 light = toP3 * select(FromSrgb(shown), pow(max(color, 1.0), 2.2), color > 1.0);
+    const float most = max3(light.r, light.g, light.b);
+    return light * min(brightest / max(most, 1.0e-5), 1.0);    // all parts together, so the hue stays
+}
+
+/** The brightness curves of the console's screen: 256 values for each colour. After them the screen can get brighter. */
+static float4 Finish(float3 color, texture2d<float> ramp, constant HostShow& show) {
+    constexpr sampler linear(filter::linear, address::clamp_to_edge);
+    const float3 place = (saturate(color) * 255.0 + 0.5) / 256.0;
+    const float3 shown = {ramp.sample(linear, float2(place.r, 0.5)).r, ramp.sample(linear, float2(place.g, 0.5)).g,
+                          ramp.sample(linear, float2(place.b, 0.5)).b};
+    if (show.m_brightest > 0.0) {
+        return float4(FinishLight(color, shown, show.m_brightest), 1.0);
+    }
+    return float4(show.m_headroom > 0.0 ? libertyAutoHdr(shown, show.m_headroom) : shown, 1.0);
 }
 
 fragment float4 hostShow(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]],
-                         constant HostGammaRamp& ramp [[buffer(1)]],
-                         texture2d<float> picture [[texture(0)]]) {
-    return float4(ApplyRamp(GetShown(in.m_position, picture, show).rgb, ramp), 1.0);
+                         texture2d<float> picture [[texture(0)]], texture2d<float> ramp [[texture(3)]]) {
+    return Finish(GetShown(in.m_position, picture, show).rgb, ramp, show);
 }
 
 /**
@@ -86,13 +106,12 @@ fragment float4 hostShow(Corner in [[stage_in]], constant HostShow& show [[buffe
  * scene: a generated picture that failed must not make the window dark.
  */
 fragment float4 hostShowGenerated(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]],
-                                  constant HostGammaRamp& ramp [[buffer(1)]],
                                   texture2d<float> picture [[texture(0)]], texture2d<float> scene [[texture(1)]],
-                                  texture2d<float> generated [[texture(2)]]) {
+                                  texture2d<float> generated [[texture(2)]], texture2d<float> ramp [[texture(3)]]) {
     const float3 real = GetShown(in.m_position, picture, show).rgb;
     const float3 drawn = GetShown(in.m_position, scene, show).rgb;
     const float3 difference = abs(real - drawn);
     const float overlay = smoothstep(0.01, 0.06, max3(difference.r, difference.g, difference.b));
     const float3 made = GetShown(in.m_position, generated, show).rgb;
-    return float4(ApplyRamp(mix(any(made > 0.0) ? made : drawn, real, overlay), ramp), 1.0);
+    return Finish(mix(any(made > 0.0) ? made : drawn, real, overlay), ramp, show);
 }

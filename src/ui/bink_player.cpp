@@ -11,6 +11,7 @@
 #include "game/audio/pong_audio_manager.hpp"
 #include "graphics/grc_immediate.hpp"
 #include "graphics/grc_texture.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/fiDevice.hpp"
 #include "rage/grmodel/grm_shader.hpp"
@@ -227,10 +228,13 @@ void binkPlayer::Update() {
         return;
     }
 
+    if (!hostFrameTime_IsMovieDue(static_cast<float>(m_pBink->FrameRate))) {
+        return;
+    }
     XVideoMode mode;
     XGetVideoMode(&mode);
     const bool isFullSpeed = static_cast<float>(m_pBink->FrameRate) >= mode.m_refreshRate - 0.1f;
-    if (!isFullSpeed && g_binkUpdatesSinceFrame <= 1) {
+    if (!isFullSpeed && g_binkUpdatesSinceFrame <= 1 && hostFrameTime_IsConsoleStep()) {
         ++g_binkUpdatesSinceFrame;
         return;
     }
