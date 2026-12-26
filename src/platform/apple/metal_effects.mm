@@ -64,6 +64,7 @@ struct State {
     PictureSize    m_sceneSize{}, m_pictureSize{};
     id<MTLTexture> m_velocity, m_velocityDepth;
     id<MTLTexture> m_motion, m_depth, m_lastDepth, m_unsteady;    // pixels of the scene
+    id<MTLTexture> m_lastMotion;                                  // of the last picture
     int            m_current = 0;                                 // of the pairs
     bool           m_hasHistory = false;
     id<MTLTexture> m_history[2], m_historyDepth[2], m_lock[2];
@@ -71,6 +72,7 @@ struct State {
     id<MTLTexture> m_half[2], m_lens;
     id<MTLTexture> m_bloom[kMaxBloomLevels];
     id<MTLTexture> m_kept[2], m_generated;
+    id<MTLTexture> m_longest[2];                    // movements in tiles, for the generated picture
 
     id<MTLTexture> m_occlusion, m_air, m_lit;       // half the size of the scene; m_lit all of it
     id<MTLTexture> m_airVoxels, m_airSums;
@@ -89,7 +91,6 @@ struct State {
     id<MTLTexture> m_menuBlur[4];
 
     bool     m_hasGenerated = false;     // for this picture
-    double   m_lastTime = 0.0, m_pictureTime = 1.0 / 60.0;    // between this picture and the last one
 
     // See CheckSpeed. Times in seconds.
     bool     m_isPaused = false, m_isCostKnown = false;
@@ -100,8 +101,8 @@ struct State {
     double   m_workTime = 0.0;           // for a picture together with a generated one
     double   m_cost = 0.0;               // the part of the generated one
 
-    bool m_triedScaler = false, m_triedInterpolator = false;
-    id   m_scaler, m_interpolator;    // of MetalFX
+    bool m_triedScaler = false;
+    id   m_scaler;    // of MetalFX
 };
 
 /** Never destroyed: at the end of the program MetalFX cannot take its objects back any more. */
@@ -208,6 +209,7 @@ float GetHalton(uint32_t index, uint32_t base) {
 /** How far each pixel of the scene has moved since the last picture. */
 void ComputeMotion(id<MTLTexture> depth) {
     const PictureSize size = s_state.m_sceneSize;
+    std::swap(s_state.m_motion, s_state.m_lastMotion);
     if (!s_state.m_hasVelocities) {
         const VelocityPass pass = {kHostMovingObjects,
                                    Prepare(s_state.m_velocity, MTLPixelFormatRGBA16Float, size.m_width, size.m_height),
@@ -545,19 +547,6 @@ bool SupportsScaler() {
 #endif
 }
 
-bool SupportsInterpolator() {
-#if TT_HAS_METALFX
-    if (@available(macOS 26.0, iOS 26.0, *)) {
-        static const bool s_isSupported = [] {
-            id<MTLDevice> const device = GetDevice();
-            return device != nil && [MTLFXFrameInterpolatorDescriptor supportsDevice:device];
-        }();
-        return s_isSupported;
-    }
-#endif
-    return false;
-}
-
 bool SupportsHdr() {
     constexpr float kLeast = 1.2f;
     return s_largestHeadroom > kLeast;
@@ -605,7 +594,7 @@ void BeginScene(const Camera& camera) {
             s_state.m_sceneSize = scene;
             s_state.m_pictureSize = picture;
             s_state.m_hasHistory = false;
-            s_state.m_triedScaler = s_state.m_triedInterpolator = false;
+            s_state.m_triedScaler = false;
             s_state.m_lastKept = 0;
             s_state.m_isPaused = s_state.m_isCostKnown = false;
             s_state.m_pause = s_state.m_nextPause = s_state.m_checkCount = 0;
@@ -960,7 +949,8 @@ void KeepPicture() {
             return;
         }
         id<MTLTexture> const kept = Prepare(s_state.m_kept[s_state.m_picture % 2], MTLPixelFormatRGBA16Float,
-                                            static_cast<uint32_t>(target.width), static_cast<uint32_t>(target.height));
+                                            static_cast<uint32_t>(target.width), static_cast<uint32_t>(target.height),
+                                            MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget);
         HostCopy copy{};
         copy.m_scale = {1.0f, 1.0f};
         for (int i = 0; i < 4; ++i) {
@@ -974,79 +964,44 @@ void KeepPicture() {
 void BeginPicture() {
     ++s_state.m_picture;
     CheckSpeed();
-    const double now = CACurrentMediaTime();
-    s_state.m_pictureTime = std::clamp(now - s_state.m_lastTime, kPictureTime, 0.1);
-    s_state.m_lastTime = now;
     s_state.m_hasMotion = s_state.m_hasSolids = s_state.m_isKept = s_state.m_hasGenerated = false;
     s_state.m_finished = nil;
 }
 
 bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& generated) {
-#if TT_HAS_METALFX
     if (!s_state.m_isKept) {
         return false;
     }
     const uint32_t picture = s_state.m_picture;
     const bool isReset = s_state.m_isCut || s_state.m_lastKept + 1 != picture;
     s_state.m_lastKept = picture;
-    if (@available(macOS 26.0, iOS 26.0, *)) {
-        id<MTLTexture> const now = s_state.m_kept[picture % 2];
-        id<MTLTexture> const last = s_state.m_kept[(picture + 1) % 2];
-        const PictureSize from = s_state.m_sceneSize;
-        id<MTLFXFrameInterpolator> interpolator = s_state.m_interpolator;
-        if (interpolator == nil || interpolator.inputWidth != from.m_width || interpolator.inputHeight != from.m_height ||
-            interpolator.outputWidth != now.width || interpolator.outputHeight != now.height) {
-            if (s_state.m_triedInterpolator) {
-                return false;
-            }
-            MTLFXFrameInterpolatorDescriptor* const descriptor = [MTLFXFrameInterpolatorDescriptor new];
-            descriptor.inputWidth = from.m_width;
-            descriptor.inputHeight = from.m_height;
-            descriptor.outputWidth = now.width;
-            descriptor.outputHeight = now.height;
-            descriptor.colorTextureFormat = MTLPixelFormatRGBA16Float;
-            descriptor.outputTextureFormat = MTLPixelFormatRGBA16Float;
-            descriptor.uiTextureFormat = MTLPixelFormatRGBA16Float;
-            descriptor.depthTextureFormat = MTLPixelFormatR32Float;
-            descriptor.motionTextureFormat = MTLPixelFormatRG16Float;
-            interpolator = [descriptor newFrameInterpolatorWithDevice:GetDevice()];
-            s_state.m_interpolator = interpolator;
-            s_state.m_triedInterpolator = interpolator == nil;
-            std::fprintf(stderr, "[metal] generated pictures of %lu x %lu%s\n", static_cast<unsigned long>(now.width),
-                         static_cast<unsigned long>(now.height), interpolator == nil ? " are not possible" : "");
-        }
-        if (interpolator == nil || last == nil || isReset || last.width != now.width || last.height != now.height) {
-            return false;
-        }
-        const Camera& camera = s_state.m_camera;
-        interpolator.colorTexture = now;
-        interpolator.prevColorTexture = last;
-        interpolator.depthTexture = s_state.m_depth;
-        interpolator.motionTexture = s_state.m_motion;
-        interpolator.outputTexture = Prepare(s_state.m_generated, MTLPixelFormatRGBA16Float,
-                                             static_cast<uint32_t>(now.width), static_cast<uint32_t>(now.height));
-        interpolator.motionVectorScaleX = static_cast<float>(now.width) / static_cast<float>(from.m_width);
-        interpolator.motionVectorScaleY = static_cast<float>(now.height) / static_cast<float>(from.m_height);
-        interpolator.jitterOffsetX = s_state.m_jitter[0];
-        interpolator.jitterOffsetY = s_state.m_jitter[1];
-        interpolator.deltaTime = static_cast<float>(s_state.m_pictureTime);
-        interpolator.nearPlane = camera.m_near;
-        interpolator.farPlane = camera.m_far;
-        interpolator.fieldOfView = camera.m_fieldOfView;
-        interpolator.aspectRatio = camera.m_aspectRatio;
-        interpolator.depthReversed = NO;
-        interpolator.shouldResetHistory = NO;
-        [interpolator encodeToCommandBuffer:GetCommands()];
-        scene = now;
-        generated = s_state.m_generated;
-        s_state.m_hasGenerated = true;
-        return true;
+    id<MTLTexture> const now = s_state.m_kept[picture % 2];
+    id<MTLTexture> const last = s_state.m_kept[(picture + 1) % 2];
+    id<MTLTexture> const motion = s_state.m_motion;
+    id<MTLTexture> const lastMotion = s_state.m_lastMotion;
+    if (isReset || last == nil || last.width != now.width || last.height != now.height || lastMotion == nil ||
+        lastMotion.width != motion.width || lastMotion.height != motion.height) {
+        return false;
     }
-#else
-    (void)scene;
-    (void)generated;
-#endif
-    return false;
+    const PictureSize from = s_state.m_sceneSize;
+    SceneInterpolation constants{};
+    constants.m_motionExtent = {static_cast<float>(from.m_width), static_cast<float>(from.m_height)};
+    constants.m_tileSize = static_cast<int>(std::max(from.m_height / 36, 8u));
+    const uint32_t tileSize = static_cast<uint32_t>(constants.m_tileSize);
+    const PictureSize tiles = {(from.m_width + tileSize - 1) / tileSize, (from.m_height + tileSize - 1) / tileSize};
+    for (id<MTLTexture> __strong& longest : s_state.m_longest) {
+        Prepare(longest, MTLPixelFormatRGBA16Float, tiles.m_width, tiles.m_height);
+    }
+    EndEncoder();
+    Run(@"interpolateTiles", {motion, s_state.m_longest[0]}, &constants, sizeof(constants), tiles);
+    Run(@"interpolateNeighbors", {s_state.m_longest[0], s_state.m_longest[1]}, nullptr, 0, tiles);
+    generated = Prepare(s_state.m_generated, MTLPixelFormatRGBA16Float, static_cast<uint32_t>(now.width),
+                        static_cast<uint32_t>(now.height), MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget);
+    Draw(@"interpolatePicture", generated, @[now, last, motion, lastMotion, s_state.m_longest[1]], &constants,
+         sizeof(constants));
+    scene = now;
+    s_state.m_hasGenerated = true;
+    return true;
 }
 
 }  // namespace metal::effects

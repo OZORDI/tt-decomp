@@ -912,6 +912,7 @@ if(APPLE)
     set(TT_HOST_SHADERS ${CMAKE_BINARY_DIR}/generated/host_shaders)
     set(TT_HOST_SHADER_SOURCES
         ${CMAKE_SOURCE_DIR}/src/platform/apple/host_shaders.metal
+        ${CMAKE_SOURCE_DIR}/src/platform/apple/interpolate_shaders.metal
         ${CMAKE_SOURCE_DIR}/src/platform/apple/liberty_effects.metal
         ${CMAKE_SOURCE_DIR}/src/platform/apple/scene_shaders.metal)
     add_custom_command(OUTPUT ${TT_HOST_SHADERS}.inc

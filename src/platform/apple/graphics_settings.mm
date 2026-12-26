@@ -100,11 +100,6 @@ bool SupportsMetalFx() {
     return s_isSupported;
 }
 
-bool SupportsFrameGeneration() {
-    static const bool s_isSupported = metal::effects::SupportsInterpolator();
-    return s_isSupported;
-}
-
 bool SupportsHdr() {
     static const bool s_isSupported = metal::effects::SupportsHdr();
     return s_isSupported;
@@ -115,7 +110,6 @@ int Get(Setting setting) {
     const int value = s_values[setting];
     switch (setting) {
     case kAntiAliasing:    return value == kAntiAliasingMetalFx && !SupportsMetalFx() ? kAntiAliasingTemporal : value;
-    case kFrameGeneration: return SupportsFrameGeneration() ? value : 0;
     case kAutoHdr:         return SupportsHdr() ? value : 0;
     default:               return value;
     }

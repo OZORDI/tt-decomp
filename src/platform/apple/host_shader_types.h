@@ -44,6 +44,11 @@ struct SceneBlur {
     int         m_tileSize;          // also the longest movement
 };
 
+struct SceneInterpolation {
+    simd_float2 m_motionExtent;      // pixels of the motion
+    int         m_tileSize;
+};
+
 /** A beam of light with four sides. */
 struct SceneShaft {
     simd_float4 m_position;          // of the lamp; w: the length

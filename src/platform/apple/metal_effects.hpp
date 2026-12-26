@@ -19,8 +19,6 @@ struct D3DResource;
 namespace metal::effects {
 
 bool SupportsScaler();
-/** Asks only for the system and the device, not for the screen. */
-bool SupportsInterpolator();
 /** Whether the screen can show more than white. */
 bool SupportsHdr();
 /** The largest value that the screen can ever show; white is 1. Main thread. */
