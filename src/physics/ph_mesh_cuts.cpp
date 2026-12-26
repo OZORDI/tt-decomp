@@ -21,9 +21,9 @@ void phMesh_PushAway(phVec4* point, const phVec4* from) {
     *point = offset;
     const float lengthSq = phDot3(offset, offset);
     if (lengthSq > 0.015f * 0.015f) {
-        offset = phScale(offset, 1.0f / sqrtf(lengthSq) * 0.015f + 1.0f);
+        offset = offset * (1.0f / sqrtf(lengthSq) * 0.015f + 1.0f);
     } else {
-        offset = phScale(offset, 2.0f);
+        offset = offset * 2.0f;
     }
     *point = offset + *from;
 }
