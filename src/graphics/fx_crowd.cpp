@@ -19,6 +19,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
+#include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
 
 extern sysParam g_debugCrowdOption;         // @ 0x825D0F64  "debugcrowd": only the first spectator
@@ -28,11 +29,6 @@ extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);    // 
 namespace {
 
 constexpr uint32_t TYPE_CROWD_ARCHETYPE = 0x825C2E20;
-constexpr float    kRandomScale = 1.1920929e-07f;    // 2^-23
-
-float RandomPart() {
-    return static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale;
-}
 
 /** 0x8238C070 | size: 0x78 */
 void RestoreOrder(const rage::ResourceMap& map, aRandomizer*& pOrder) {
@@ -264,7 +260,7 @@ void fxCrowdManager::StartMood(int32_t mood) {
 
     // How many do the mood before this one, this one and the next one.
     int counts[3];
-    const float random = RandomPart();
+    const float random = g_random.GetFloat();
     if (random < 0.6f) {
         counts[0] = 2;
         counts[1] = 8;
@@ -335,7 +331,7 @@ void fxCrowdManager::OnMessage(const pongMessage* pMessage) {
     case msgCrowd::kCompound: {
         constexpr float kOneSpectator = 1.0f / kArchetypeCount;
         uint32_t bits;
-        Message_ReadArguments(pMessage, "ifff", &bits, &weights[0], &weights[1], &weights[2]);
+        pMessage->ReadArguments("ifff", &bits, &weights[0], &weights[1], &weights[2]);
         count = GetMoods(bits, moods);
         float rest = 1.0f;
         for (int i = 0; i < count; ++i) {
@@ -446,7 +442,7 @@ void fxCrowdManager::ChooseSpectators() {
                 continue;
             }
             for (pongDrawable::CrowdSlot* pSlot = pList->m_pFirst; pSlot != nullptr; pSlot = pSlot->m_pNext) {
-                pSlot->m_isTaken = RandomPart() < part;
+                pSlot->m_isTaken = g_random.GetFloat() < part;
             }
         }
     });

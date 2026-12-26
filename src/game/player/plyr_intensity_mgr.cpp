@@ -34,7 +34,6 @@ using namespace pongGuest;
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  1/60
 extern "C" uint32_t g_frameNumber;           // @ 0x825CAEE0  number of the frame
 
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 extern int GetSlotCharacter(int slot);       // @ 0x821C9B70
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // @ 0x822E5908
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
@@ -530,11 +529,10 @@ void plyrIntensityMgr::HandlePointScored(int32_t winner) {
  * Posts the match events that follow from a message of the match.
  */
 void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
-    void* const sender = const_cast<pongMessage*>(message);
     const int id = message->m_id;
     switch (id) {
     case msgPlyr::kSwingAnimStart:
-        m_lastSwingPlayer = Message_GetPlayerID(sender, 1);
+        m_lastSwingPlayer = message->GetPlayerID();
         break;
     case msgGame::kServeToss:
         HandlePointStart();
@@ -556,7 +554,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
         break;
 
     case msgGame::kServeAce:
-        PostEvent(msgIntensity::kServiceAce, SlotMask(static_cast<uint32_t>(Message_GetPlayerID(sender, 1))));
+        PostEvent(msgIntensity::kServiceAce, SlotMask(static_cast<uint32_t>(message->GetPlayerID())));
         break;
     case msgGame::kReturnNetA:
     case msgGame::kReturnNetB:
@@ -607,7 +605,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     case msgGame::kServeLet: {
         m_isDecaying = 0;
         m_isServeLet = 1;
-        const int server = Message_GetPlayerID(sender, 1);
+        const int server = message->GetPlayerID();
         PostEvent(msgIntensity::kServeLet, server == 0 ? 2 : 1);
         m_isPointRunning = 0;
         break;
@@ -636,13 +634,13 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
         break;
     case msgGame::kRallyCount: {
         int32_t count = 0;
-        Message_ReadArguments(message, "i", &count);
+        message->ReadArguments("i", &count);
         HandleRallyCount(count);
         break;
     }
     case MESSAGE_SWING_MISSED:
         if (HasPassed(g_lastMissedSwingFrame, 2.0f))
-            HandleMissedSwing(Message_GetPlayerID(sender, 1));
+            HandleMissedSwing(message->GetPlayerID());
         g_lastMissedSwingFrame = g_frameNumber;
         break;
     case MESSAGE_BALL_ON_BODY_A:
@@ -715,8 +713,7 @@ void plyrIntensityMgr::UpdateGameIntensities() {
  * enough for it. Each of the three is asked for once per point.
  */
 void plyrIntensityMgr::ApplyEvent(const pongMessage* event) {
-    void* const sender = const_cast<pongMessage*>(event);
-    const auto player = [sender] { return Message_GetPlayerID(sender, 1); };
+    const auto player = [event] { return event->GetPlayerID(); };
     switch (event->m_id) {
     case msgIntensity::kServiceAce:       Raise(player(), &gdCharIntensityFactors::m_aceServe); break;
     case msgIntensity::kReturnNet:        Raise(player(), &gdCharIntensityFactors::m_hitNetNoPlay); break;

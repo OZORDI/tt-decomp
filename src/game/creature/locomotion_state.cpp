@@ -9,6 +9,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/math/random.hpp"
 #include "rage/math/rounded_product.hpp"
 
 #include <cmath>
@@ -17,27 +18,16 @@
 
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int, unsigned int);
 
-uint32_t g_locomotionRngState[2] = {1, 65537};  // @ 0x825CA2B8
-
 namespace {
 
 const char* const kStanceNames[4] = {"normal", "high", "fh", "bh"};        // @ 0x825C9B90
 const char* const kSpeedNames[4]  = {"slow", "medium", "fast", "hyper"};   // @ 0x825C9BA0
 
-constexpr int   kMaxCandidates = 10;
-constexpr float kRandomScale   = 1.0f / 8388608.0f;  // @ 0x82079E68
+constexpr int kMaxCandidates = 10;
 
 /** The asset manager starts with the path of its first root folder. */
 const char* RootFolder() {
     return reinterpret_cast<const char*>(&g_assetManager);
-}
-
-/** Multiply-with-carry step; returns 23 random bits as a float. */
-float NextRandomBits() {
-    const uint64_t sum = (uint64_t)g_locomotionRngState[0] * 0x5CDCFAA7u + g_locomotionRngState[1];
-    g_locomotionRngState[0] = (uint32_t)sum;
-    g_locomotionRngState[1] = (uint32_t)(sum >> 32);
-    return (float)((uint32_t)sum & 0x7FFFFF);
 }
 
 /** Position of the next token in a list of names; an unlisted token is left unread and gives 0. */
@@ -260,7 +250,7 @@ LocomotionStateAnim::~LocomotionStateAnim() {
 
 /** Inlined wherever a base clip starts. */
 float LocomotionStateAnim::RandomAlternativeDelay() const {
-    const float random = NextRandomBits() * kRandomScale;
+    const float random = g_motionRandom.GetFloat();
     return random * (m_maxAlternativeDelay - m_minAlternativeDelay) + m_minAlternativeDelay;
 }
 
@@ -587,7 +577,7 @@ crAnimation* LocomotionStateAnim::SelectClip(const ClipList* list, int speedInde
         return candidates[0]->m_clip;
     }
 
-    float remaining = NextRandomBits() * totalWeight * kRandomScale;
+    float remaining = g_motionRandom.GetSteps() * totalWeight * rage::mthRandom::kStep;
     for (int i = 0; i < count; i++) {
         remaining -= candidates[i]->m_weight;
         if (remaining <= 0.0f) {

@@ -9,6 +9,7 @@
  */
 
 #include "physics/ph_world.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "pong_ball_internal.hpp"
 #include "game/pong_shell.hpp"
@@ -20,6 +21,8 @@
 #include "game/match/event_targets.hpp"
 #include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 #include <cfloat>
@@ -55,8 +58,10 @@ const pongBallInstance* Ball() {
     return *g_gameBallStatePtr;
 }
 
+/** Rounded before anything is added to it, as in the original. */
 vec3 Scaled(const vec3& v, float scale) {
-    return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
+    return { rage::RoundedProduct(v.x, scale), rage::RoundedProduct(v.y, scale), rage::RoundedProduct(v.z, scale),
+             rage::RoundedProduct(v.w, scale) };
 }
 
 bool HasSameSign(float a, float b) {
@@ -98,16 +103,21 @@ struct Slope {
     float x, z;
 };
 
+/** How far the end moves for a step of 0.1. */
+Slope GetSlope(const vec3& changedEnd, const vec3& end) {
+    return { rage::RoundedProduct(changedEnd.x - end.x, 10.0f), rage::RoundedProduct(changedEnd.z - end.z, 10.0f) };
+}
+
 /**
  * Solves a * outA + b * outB = error. When both slopes point the same way each
  * coordinate is taken for itself. False when there is nothing left to gain.
  */
 bool SolveSteps(const Slope& a, const Slope& b, float errorX, float errorZ, float* outA, float* outB) {
-    const float determinant = b.z * a.x - b.x * a.z;
+    const float determinant = fmaf(b.z, a.x, -(b.x * a.z));
     if (std::fabs(determinant) > kTinyNumber) {
         const float inverse = 1.0f / determinant;
-        *outA = (b.z * errorX - b.x * errorZ) * inverse;
-        *outB = (a.x * errorZ - a.z * errorX) * inverse;
+        *outA = fmaf(b.z, errorX, -(b.x * errorZ)) * inverse;
+        *outB = fmaf(a.x, errorZ, -(a.z * errorX)) * inverse;
         return true;
     }
     const float sumX = b.x + a.x;
@@ -134,24 +144,14 @@ pongBallHit::pongBallHit() = default;
 /** pongBallHit::~pongBallHit @ 0x822824A8 | size: 0x60 (the deleting destructor; it destroys the hit data) */
 pongBallHit::~pongBallHit() = default;
 
-namespace {
+pongBallHit g_playerShots[2];  // @ 0x8261A3D0, built @ 0x8257EB80, destroyed @ 0x82583EC0
 
-/** Constructs and destroys g_playerShots, whose memory is defined in globals_shared.c. */
-struct ShotTableLifetime {
-    /** @ 0x8257EB80 | size: 0x8C, part of the static initialisers */
-    ShotTableLifetime() {
-        for (pongBallHit& shot : g_playerShots)
-            new (&shot) pongBallHit;
-    }
-    /** @ 0x82583EC0 | size: 0x48, called at exit */
-    ~ShotTableLifetime() {
-        // Not through the table, as in the original.
-        g_playerShots[1].pongBallHit::~pongBallHit();
-        g_playerShots[0].pongBallHit::~pongBallHit();
-    }
-} s_shotTableLifetime;
-
-}  // namespace
+/** pongBallHit::SetHit @ 0x82287040 | size: 0x88 */
+void pongBallHit::SetHit(const netBallHitData& hit) {
+    m_hit.Unlock();
+    m_hit.SentData() = hit;
+    m_hit.Lock();
+}
 
 // ── Steps of the flight ─────────────────────────────────────────────────────
 
@@ -187,7 +187,7 @@ void pongBallHit::Bounce(const vec3* normal, vec3* position, vec3* velocity, vec
                       float friction, float restitution) const {
     vec3 impulse = {};
     vec3 spinChange = {};
-    const vec3  turning  = Scaled(rage::CrossProduct(*spin, *normal), -radius);  // rounded before the sum
+    const vec3  turning  = Scaled(rage::CrossProduct(*spin, *normal), -radius);
     const vec3  contact  = { velocity->x + turning.x, velocity->y + turning.y, velocity->z + turning.z,
                              velocity->w + turning.w };
     const float approach = -rage::DotProduct3(contact, *normal);
@@ -338,16 +338,15 @@ bool pongBallHit::ComputePostHitVelocity(const vec3* ball, const vec3* target, f
     alignas(16) vec3 velocity = *target;
     const float wayX = ball->x - target->x;
     const float wayZ = ball->z - target->z;
-    const float distance = sqrtf(wayZ * wayZ + wayX * wayX);
+    const float distance = sqrtf(fmaf(wayZ, wayZ, wayX * wayX));
     float heading = distance > kTinyNumber ? static_cast<float>(asin((target->x - ball->x) / distance)) : 0.0f;
 
     const float maxPitch = m_hit.m_maxPitch;
     if (!isServe && candidate == nullptr) {
         const float aimY = isDirect ? target->y : target->y + 1.0f;
         const vec3  way  = { ball->x - target->x, ball->y - aimY, ball->z - target->z, 0.0f };
-        const float squared = rage::DotProduct3(way, way);
-        const float length  = squared == 0.0f ? 0.0f : squared * (1.0f / sqrtf(squared));
-        const float direct  = static_cast<float>(asin((aimY - ball->y) / length));
+        const float length = rage::RefinedLength(rage::DotProduct3(way, way));
+        const float direct = static_cast<float>(asin((aimY - ball->y) / length));
         pitch = direct - maxPitch >= 0.0f ? maxPitch : direct;
     }
     const float restHeight = BallRestHeight();
@@ -379,7 +378,7 @@ bool pongBallHit::ComputePostHitVelocity(const vec3* ball, const vec3* target, f
         Simulate(ball, &velocity, spin, target, isServe, &end, checksTarget, &flight);
         const float errorX = target->x - end.x;
         const float errorZ = target->z - end.z;
-        const float error  = errorZ * errorZ + errorX * errorX;
+        const float error  = fmaf(errorZ, errorZ, errorX * errorX);
 
         if (!(error < lastError) && tries != 0) {  // worse: go back half of the last step
             headingStep *= 0.5f;
@@ -414,7 +413,7 @@ bool pongBallHit::ComputePostHitVelocity(const vec3* ball, const vec3* target, f
         changed.y = sinPitch * speed;
         changed.z = changedCos * cosPitch * speed;
         Simulate(ball, &changed, spin, target, isServe, &changedEnd, checksTarget, nullptr);
-        const Slope byHeading = { (changedEnd.x - end.x) * 10.0f, (changedEnd.z - end.z) * 10.0f };
+        const Slope byHeading = GetSlope(changedEnd, end);
 
         float stepA, stepB;
         if (!isServe && candidate == nullptr) {
@@ -423,7 +422,7 @@ bool pongBallHit::ComputePostHitVelocity(const vec3* ball, const vec3* target, f
             changed.y = changedSin * speed;
             changed.z = changedCos * cosHeading * speed;
             Simulate(ball, &changed, spin, target, isServe, &changedEnd, checksTarget, nullptr);
-            const Slope byPitch = { (changedEnd.x - end.x) * 10.0f, (changedEnd.z - end.z) * 10.0f };
+            const Slope byPitch = GetSlope(changedEnd, end);
             if (!SolveSteps(byHeading, byPitch, errorX, errorZ, &stepA, &stepB)) {
                 velocity = best;
                 break;
@@ -439,7 +438,7 @@ bool pongBallHit::ComputePostHitVelocity(const vec3* ball, const vec3* target, f
             changed.y = (speed + 0.1f) * sinPitch;
             changed.z = (speed + 0.1f) * cosPitch * cosHeading;
             Simulate(ball, &changed, spin, target, isServe, &changedEnd, checksTarget, nullptr);
-            const Slope bySpeed = { (changedEnd.x - end.x) * 10.0f, (changedEnd.z - end.z) * 10.0f };
+            const Slope bySpeed = GetSlope(changedEnd, end);
             if (!SolveSteps(byHeading, bySpeed, errorX, errorZ, &stepA, &stepB)) {
                 velocity = best;
                 break;
@@ -501,7 +500,7 @@ bool pongBallHit::ComputePostHitVelocity(const vec3* ball, const vec3* target, f
             if (hitsNet && std::fabs(target->z) > 0.2f) {  // @ 0x825C8084
                 newTarget.x = target->x;
                 newTarget.y = target->y;
-                newTarget.z *= 0.75f;
+                newTarget.z = rage::RoundedProduct(newTarget.z, 0.75f);
                 if (candidate == nullptr)
                     return ComputePostHitVelocity(ball, &newTarget, speed, spin, isServe, outVelocity, isDirect,
                                                   checksTarget, -kPitchStep, nullptr);

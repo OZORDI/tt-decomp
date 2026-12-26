@@ -96,13 +96,9 @@ static constexpr const char* USAGE_TYPES[] =
 {
     "float4", // POSITION
     "float4", // BLENDWEIGHT
-#ifdef GTA4_RECOMP
-    // GTA IV declares blend indices as D3DCOLOR and consumes the normalized
-    // values as floats before scaling them into its constant palette.
+    // GTA IV and Table Tennis declare blend indices as D3DCOLOR: the shader gets
+    // them divided by 255 and multiplies them by 255.002 or more itself.
     "float4", // BLENDINDICES
-#else
-    "uint4", // BLENDINDICES
-#endif
     "float4", // NORMAL
     "float4", // PSIZE
     "float4", // TEXCOORD

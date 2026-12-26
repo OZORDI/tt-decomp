@@ -167,6 +167,13 @@ struct pongBallHit : rage::datBase {
     ~pongBallHit() override;                                         // [0] @ 0x822824A8
     void OnHit();                                                    // @ 0x82282758
     bool Launch(float time, bool unused, bool keepsQueue, bool isHit);      // @ 0x822827E8
+    /** Unlocks the shot, replaces what is sent of it and locks it again. The name is ours. */
+    void SetHit(const netBallHitData& hit);                          // @ 0x82287040
+    /**
+     * Takes a hit that the other machine has sent and moves the ball accordingly, within `mergeTime` seconds
+     * if `isBlended` is set. False if the hit is known or if the ball could not be launched. The name is ours.
+     */
+    bool MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended);  // @ 0x82282A50
     void PostSpinMessage() const;                                    // @ 0x82282C50
     vec3 GetAcceleration(const vec3* velocity, const vec3* spin) const;   // @ 0x822832D0
     void Bounce(const vec3* normal, vec3* position, vec3* velocity, vec3* spin, float radius,
@@ -195,9 +202,8 @@ struct pongBallHit : rage::datBase {
     void InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285FB8
 };
 TT_ASSERT_SIZE(pongBallHit, 0x1A0);
-/* On every machine: the network code sees the same memory as netPlayerHitRecord. */
 static_assert(offsetof(pongBallHit, m_allowsSoftShot) == 0x25 && offsetof(pongBallHit, m_hit) == 0x30, "pongBallHit layout");
-extern "C" pongBallHit g_playerShots[2];           // @ 0x8261A3D0, also seen as netPlayerHitRecord
+extern pongBallHit g_playerShots[2];               // @ 0x8261A3D0, by player index
 float pongBallHit_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
 static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100, "pongServeSearch layout");
 

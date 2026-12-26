@@ -26,7 +26,7 @@ protected:
     /** Calls a function when the online session has something to tell. */
     template <class T, void (T::*Method)(rlSession*, rlSession::NotifyCode, void*)> void Listen(T* object) {
         m_sessionHandler.template Bind<T, Method>(object);
-        m_sessionHandler.Register(this->m_pSession->GetOnlineSession().GetNotifier());
+        this->m_pSession->GetOnlineSession().AddHandler(&m_sessionHandler);
     }
     void StopListening() {
         this->m_pSession->GetOnlineSession().GetNotifier().Remove(&m_sessionHandler);
@@ -39,7 +39,7 @@ protected:
 /** A state that waits for a message of another console. */
 template <class Machine> class snMessageState : public hsmState<snSession, Machine> {
 public:
-    void OnExit() override {   // [15] @ 0x823E3588, 0x823DE408 for snHsmRequestingConfig
+    void OnExit() override {   // [15] @ 0x823E3588
         this->m_pSession->GetConnections().RemoveHandler(&m_messageHandler);
     }
 
