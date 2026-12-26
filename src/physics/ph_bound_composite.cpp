@@ -11,7 +11,7 @@
 
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1
 
-extern void FixupResourcePointer(void* node);                 // @ 0x82121B00, constructor of a pointer in a resource
+extern void FixupResourcePointer(uint32_t* pointer);  // @ 0x82121B00, constructor of a pointer in a resource
 extern void Matrix_PostMultiply(void* matrix, void* parent);  // @ 0x820C3AD8, matrix = matrix * parent
 extern "C" void* rage_Alloc(uint32_t size);                   // @ 0x820DEC88
 

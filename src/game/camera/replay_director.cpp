@@ -210,10 +210,10 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
             break;
 
         case msgPlyr::kSwingAnimStart: {
-            const int32_t player = GetSideOfSender(message);
             float speed;
             message.ReadArguments("f", &speed);
             if (speed > 1.0f && speed < kMaxSwingSpeed) {
+                const int32_t player = GetSideOfSender(message);
                 AddEvent()->SetSwingSpeed(player, speed);
             }
             break;

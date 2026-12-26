@@ -28,7 +28,7 @@
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
-void  FixupResourcePointer(void* reference);                            // @ 0x82121B00  relocates one pointer
+void  FixupResourcePointer(uint32_t* pointer);  // @ 0x82121B00  relocates one pointer
 
 sysParam PARAM_fragcachewarn("fragcachewarn");  // @ 0x825CA1F0  number of warnings that are printed
 int g_fragCacheWarningCount = 0;                // @ 0x826063B4

@@ -14,7 +14,7 @@
 
 extern "C" float g_hitVectorFlip[4];  // @ 0x82606750  zero
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1  references are only counted when this is set
-void FixupResourcePointer(void* reference);  // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
+void FixupResourcePointer(uint32_t* pointer);  // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
 
 namespace rage {
 

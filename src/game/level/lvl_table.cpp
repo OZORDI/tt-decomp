@@ -26,6 +26,7 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 
@@ -420,7 +421,7 @@ void lvlTable::UpdateBentCloth(pongBallInstance& ball, float ballSpeed, float ti
     matrix.row[3] = GetBallPosition(ball);
     phGuestPtr<rage::phInst>(*phGuestPtr<uint32_t>(m_instances.m_pElements))->m_matrix = matrix;
 
-    const float growth = ballSpeed * 0.125f * 2.5f;
+    const float growth = rage::RoundedProduct(ballSpeed * 0.125f, 2.5f);
     const gmBallNode& node = *g_activeBallNodePtr;
     if (!(node.m_scale > 1.0f)) {
         SetSphereRadius((growth + 2.0f) * radius);

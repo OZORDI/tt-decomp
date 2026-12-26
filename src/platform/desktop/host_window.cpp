@@ -9,6 +9,7 @@
 
 #include "platform/host_window.hpp"
 #include "platform/host_ball_test.hpp"
+#include "platform/host_sound_test.hpp"
 
 #include <atomic>
 #include <cstdlib>
@@ -77,6 +78,7 @@ static void hostWindow_Init()
  */
 void hostWindow_Update() {
     hostBallTest_Update();
+    hostSoundTest_Update();
     hostWindow_Init();
     if (!s_pWindow) return;
 

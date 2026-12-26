@@ -92,7 +92,7 @@ public:
     int32_t m_count = 0;                         // +0x00
     Node*   m_pFirst = nullptr;                  // +0x04
     Node*   m_pLast = nullptr;                   // +0x08
-    alignas(16) NetMessagePool<Node, kCapacity> m_pool;   // +0x10
+    NetMessagePool<Node, kCapacity> m_pool;      // +0x10
 
 private:
     Node* RemoveFirst();                         // inlined in the original
@@ -116,8 +116,8 @@ public:
     PongBallHitDataStack          m_ownHits;         // +0x0E0
     float                         m_hitTime = 0.0f;  // +0x1BC  estimate, -1 if not known
     float                         m_sampleTimer = 0.0f;    // +0x1C0  a sample is due at each whole number
-    alignas(16) NetEventList<EventBase>       m_hits;      // +0x1D0
-    alignas(16) NetEventList<EventSwingStart> m_swings;    // +0x5D0
+    NetEventList<EventBase>       m_hits;            // +0x1D0
+    NetEventList<EventSwingStart> m_swings;          // +0x5D0
     bool                          m_isSampleDue = false;   // +0xAA0
 
 private:

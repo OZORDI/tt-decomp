@@ -50,7 +50,8 @@ public:
     bool OnEvent(const pongMessage& event) override;         // [5] @ 0x82392318
     int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x82394268
     void QueryLoadingState() override;                         // [9] @ 0x823941D0, the next Update sends the query
-    bool Start(gmLogic* logic, int state) override;       // [22] @ 0x82392070
+    /** Connects the client with the running match and gives it a state. NetStateSync and NetDataQuery start again. */
+    virtual bool Start(gmLogic* logic, int state);             // [22] @ 0x82392070
     /** Events between the two that send and request data. [23] @ 0x82393B58 */
     virtual bool OnDataEvent(const pongMessage& event);
 

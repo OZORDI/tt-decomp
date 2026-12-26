@@ -115,7 +115,7 @@ public:
 class cmMachineBank : public cmBlockBank {
 public:
     cmMachineBank() : cmBlockBank(CM_BLOCK_MACHINE) {}
-    ~cmMachineBank() override;                              // [0] @ 0x82183B50, body @ 0x822735D8
+    ~cmMachineBank() override;                              // [0] @ 0x8216DCB8, body @ 0x822735D8
     void Begin(cmMachineRunner* /*pRunner*/) override {}    // [1]
     void End() override;                                    // [3] @ 0x82273788
 
