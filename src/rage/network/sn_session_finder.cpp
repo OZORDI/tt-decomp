@@ -15,19 +15,18 @@ namespace rage {
 
 /** snSessionFinder::snSessionFinder @ 0x823EEB50 | size: 0x1E0 */
 snSessionFinder::snSessionFinder() {
-    sysMemSimpleAllocator_ConstructorInPlace(&m_allocator, m_heap, sizeof(m_heap), 0);
     m_messageHandler.Bind<snSessionFinder, &snSessionFinder::OnMessage>(this);
     m_finderHandler.Bind<snSessionFinder, &snSessionFinder::OnFinderChanged>(this);
 }
 
 /** snSessionFinder::~snSessionFinder [vtable slot 0] body @ 0x823AAE90 | size: 0x108 */
-snSessionFinder::~snSessionFinder() { sysMemSimpleAllocator_Destroy(&m_allocator); }
+snSessionFinder::~snSessionFinder() = default;
 
 void snSessionFinder::Init(netConnectionManager* connections) {
     rage_DebugLog("Initializing session finder");
     m_pConnections = connections;
     m_root.InitRoot(this, &m_root);
-    Start(reinterpret_cast<sysMemAllocator*>(&m_allocator), &m_root);
+    Start(reinterpret_cast<sysMemAllocator*>(&m_eventHeap.m_allocator), &m_root);
     m_isInitialized = 1;
     EnterRoot();
 }
