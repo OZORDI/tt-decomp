@@ -99,6 +99,8 @@ private:
     /** Draws the objects and forgets them. @ 0x820FDFC0 */
     void DrawObjects();
     void DrawObject(int index);
+    /** Draws the parts whose shaders are in the buckets, one bit for each. */
+    template <uint32_t kBuckets>
     void DrawCharacter(int index);
     void DrawMovingObjects();
     /** @ 0x820FE4C0 */
