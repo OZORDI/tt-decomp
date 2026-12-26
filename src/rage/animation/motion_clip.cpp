@@ -9,6 +9,7 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/debug_log.h"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/memory/alternate_allocator.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
@@ -126,8 +127,7 @@ int mfMotionClipRAGE::GetPoints(mfPointCloud* points, int frame) {
 /**
  * mfMotionClipRAGE::Init @ 0x822DFBB0 | size: 0x170
  *
- * The original takes the memory for Measure from the allocator at the top of
- * the thread's allocator stack.
+ * Measure takes its memory from the thread's alternate allocator.
  */
 bool mfMotionClipRAGE::Init(crAnimation* animation, mfHierarchyRAGE* hierarchy, int frameRate, int /*unused*/) {
     m_frameRate = frameRate;
@@ -144,7 +144,10 @@ bool mfMotionClipRAGE::Init(crAnimation* animation, mfHierarchyRAGE* hierarchy, 
     if (const char* const name = m_animation->m_name) {
         m_name.Set(name, name + std::strlen(name));
     }
-    Measure();
+    {
+        AlternateAllocatorScope alternateAllocator;
+        Measure();
+    }
     return true;
 }
 
