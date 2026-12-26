@@ -160,7 +160,7 @@ void pongPauseState::Init() {
 
 /** pongPauseState::onEnterState @ 0x82309108 | size: 0x148 */
 void pongPauseState::onEnterState(int previousState) {
-    g_pShell->m_bClear3 = 1;
+    g_pShell->m_bInPauseMenu = 1;
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 1;
     }
@@ -176,7 +176,7 @@ void pongPauseState::onEnterState(int previousState) {
 
     if (!m_bPaused) {
         if (!g_pGameData->IsOnlineMatch()) {
-            ++g_pShell->m_nPendingUpdates;
+            ++g_pShell->m_pauseCount;
         } else {
             ++g_pScreenCaptureMgr->m_onlinePauseCount;
         }
@@ -208,7 +208,7 @@ void pongPauseState::onExitState(int nextState) {
 
     if (m_bPaused) {
         if (!g_pGameData->IsOnlineMatch()) {
-            --g_pShell->m_nPendingUpdates;
+            --g_pShell->m_pauseCount;
         } else if (g_pScreenCaptureMgr->m_onlinePauseCount > 0) {
             --g_pScreenCaptureMgr->m_onlinePauseCount;
         }
@@ -216,5 +216,5 @@ void pongPauseState::onExitState(int nextState) {
         m_bPaused = false;
     }
     GetContextManager()->Pop();
-    g_pShell->m_bClear3 = 0;
+    g_pShell->m_bInPauseMenu = 0;
 }

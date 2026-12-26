@@ -7,16 +7,16 @@
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_drawable.hpp"
+#include "game/pong_shell.hpp"
 #include "physics/ph_update_object.hpp"
-#include "rage/game_loop_types.h"
 
-extern gameLoop* g_pShell;    // @ 0x825EAB30
+extern pongShell* g_pShell;    // @ 0x825EAB30
 
 /** Calls function(pongDrawable&) for each piece of the current level that is visible. Expanded inline in the original. */
 template <class Function>
 void ForEachVisiblePiece(Function function) {
     const lvlLevelMgr& levels = *g_pLevelMgr;
-    const lvlLevel* const pLevel = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
+    const lvlLevel* const pLevel = g_pShell->m_bInFrontEnd ? levels.m_pFrontEndLevel : levels.m_pLevel;
     if (pLevel == nullptr) {
         return;
     }
