@@ -411,8 +411,13 @@ id<MTLDepthStencilState> GetDepthStencilState(const uint32_t* renderStates) {
     const uint32_t kStencilWriteMask = 0x8C;
     const bool testsDepth = renderStates != nullptr && get(D3DRS_ZENABLE) != 0;
     const bool usesStencil = renderStates != nullptr && get(D3DRS_STENCILENABLE) != 0;
+    // Light that is added hides nothing. The game lets the flash of a hit write depth, and the fog behind it is missing in a
+    // whole square then.
+    const uint32_t kOne = 1;
+    const bool addsLight = testsDepth && get(D3DRS_ALPHABLENDENABLE) != 0 && get(D3DRS_DESTBLEND) == kOne;
+    const bool writesDepth = testsDepth && get(D3DRS_ZWRITEENABLE) != 0 && !addsLight;
     // The numbers of the comparisons and of the stencil operations are the same in Metal.
-    uint64_t key = testsDepth ? 1 | (get(D3DRS_ZFUNC) & 7) << 1 | (get(D3DRS_ZWRITEENABLE) != 0 ? 1 << 4 : 0) : 0;
+    uint64_t key = testsDepth ? 1 | (get(D3DRS_ZFUNC) & 7) << 1 | (writesDepth ? 1 << 4 : 0) : 0;
     if (usesStencil) {
         key |= 1 << 5 | (get(D3DRS_STENCILFUNC) & 7) << 6 | (get(kStencilFail) & 7) << 9 |
                (get(kStencilDepthFail) & 7) << 12 | (get(D3DRS_STENCILPASS) & 7) << 15 |
@@ -426,7 +431,7 @@ id<MTLDepthStencilState> GetDepthStencilState(const uint32_t* renderStates) {
     MTLDepthStencilDescriptor* const descriptor = [MTLDepthStencilDescriptor new];
     descriptor.depthCompareFunction =
         testsDepth ? static_cast<MTLCompareFunction>(get(D3DRS_ZFUNC) & 7) : MTLCompareFunctionAlways;
-    descriptor.depthWriteEnabled = testsDepth && get(D3DRS_ZWRITEENABLE) != 0;
+    descriptor.depthWriteEnabled = writesDepth;
     if (usesStencil) {
         MTLStencilDescriptor* const stencil = [MTLStencilDescriptor new];
         stencil.stencilCompareFunction = static_cast<MTLCompareFunction>(get(D3DRS_STENCILFUNC) & 7);
