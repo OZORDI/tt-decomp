@@ -17,6 +17,7 @@ struct fiStream;
 #define hostResource_ReportNotStreamed(name) static_cast<void>(0)
 #define hostResource_GetMemorySize(size) (size)
 #define hostResource_IsThere(object) true
+#define hostResource_DeletesOnce() false
 #else
 /**
  * rage_LoadBuild calls it with the header, already in the byte order of the host. True: the host has dealt with the
@@ -39,5 +40,9 @@ constexpr uint32_t hostResource_GetMemorySize(uint32_t size) {
 /** For the places where the game reads from an object that a file may not have. The console can read near address 0. */
 constexpr bool hostResource_IsThere(const void* object) {
     return object != nullptr;
+}
+/** For an object that the game deletes twice. The console finds the destructor of its base class there, the host nothing. */
+constexpr bool hostResource_DeletesOnce() {
+    return true;
 }
 #endif

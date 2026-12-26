@@ -35,7 +35,8 @@ static void Report(int signalNumber, siginfo_t* info, void* context)
     }
     void* callers[48];
     backtrace_symbols_fd(callers, backtrace(callers, 48), STDERR_FILENO);
-    raise(signalNumber);        /* the default action is active again, see SA_RESETHAND */
+    signal(signalNumber, SIG_DFL);      /* SA_RESETHAND does nothing for SIGILL and SIGTRAP */
+    raise(signalNumber);
 }
 
 __attribute__((constructor)) static void InstallReport(void)

@@ -22,6 +22,7 @@
 #include "physics/ph_demo_world.hpp"
 #include "physics/ph_material_mgr.hpp"
 #include "physics/ph_update_object.hpp"
+#include "platform/resource_files.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_player.hpp"
 #include "rage/data/resource_map.hpp"
@@ -117,7 +118,9 @@ lvlLevel::~lvlLevel() {
     if (m_pPieces != nullptr) {
         for (int i = 0; i < m_pieceCount; ++i) {
             // The piece deletes the object again.
-            delete phGuestPtr<phDemoObject>(m_pPieces[i]->m_pObject);
+            if (!hostResource_DeletesOnce()) {
+                delete phGuestPtr<phDemoObject>(m_pPieces[i]->m_pObject);
+            }
             delete m_pPieces[i];
         }
     }
