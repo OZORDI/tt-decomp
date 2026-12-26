@@ -271,6 +271,9 @@ public:
     void UpdatePresetVars() override;                                           // [15] @ 0x820EF880
     grmShaderVar* GetVars() const override { return m_pVars; }                  // [16] @ 0x820F0730
     void ReloadTemplate() override;                                             // [17] @ 0x820F0578
+    // Only this class has the last two. Nothing is known about their purpose, the names say no more than that.
+    virtual int  GetReserved() const { return 0; }                              // [18] @ 0x8210CAF8
+    virtual void Reserved() {}                                                  // [19] @ 0x8240E6D0
 
     char*         m_pVarFileName;    // +0x30  *.sva
     char*         m_pPresetName;     // +0x34

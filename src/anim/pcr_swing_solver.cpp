@@ -28,6 +28,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/time_manager.hpp"
 
@@ -105,14 +106,6 @@ bool LeavesRectangle(const vec3& move, const vec3* lower, const vec3* upper) {
 float MirroredX(const pcrSwingSolver* solver) {
     const float x = solver->m_targetPosition.x;
     return MatchSlots()->m_bFarSide[solver->m_playerIndex] == 0 ? -x : x;
-}
-
-/** Row vector times matrix. */
-void TransformPoint(vec3* point, const vec3* m) {
-    const float x = point->x, y = point->y, z = point->z;
-    point->x = __builtin_fmaf(m[0].x, x, __builtin_fmaf(m[1].x, y, m[2].x * z)) + m[3].x;
-    point->y = __builtin_fmaf(m[2].y, z, __builtin_fmaf(m[0].y, x, m[1].y * y)) + m[3].y;
-    point->z = __builtin_fmaf(m[2].z, z, __builtin_fmaf(m[0].z, x, m[1].z * y)) + m[3].z;
 }
 
 /** Stick direction along an axis is more than 45 degrees worth. */
@@ -394,8 +387,13 @@ void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
 
         m_count = end - m_first;
         for (int32_t i = 0; i < m_count; ++i) {
-            m_positions[i] = ball->m_queue.m_ring.At(m_first + i).m_position;
-            TransformPoint(&m_positions[i], toCreature);
+            vec3& position = m_positions[i];
+            position = ball->m_queue.m_ring.At(m_first + i).m_position;
+            const float x = position.x, y = position.y, z = position.z;
+            const vec3* const m = toCreature;
+            position.x = __builtin_fmaf(m[0].x, x, __builtin_fmaf(m[2].x, z, m[1].x * y)) + m[3].x;
+            position.y = __builtin_fmaf(m[0].y, x, __builtin_fmaf(m[2].y, z, m[1].y * y)) + m[3].y;
+            position.z = __builtin_fmaf(m[1].z, y, __builtin_fmaf(m[0].z, x, m[2].z * z)) + m[3].z;
         }
     }
     m_frame = g_timeManager.m_frame;
@@ -582,6 +580,7 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
                                 const vec3* areaUpper, bool avoidTable) const {
     int   nearest = -1;
     float nearestDistance = 0.0f;
+    alignas(16) vec3 closest;
     for (int i = 0; i < m_blends.GetCount(); ++i) {
         const pcrSwingBlend* blend = m_blends[i];
         if (LeavesRectangle(blend->m_totalMoverTrans, areaLower, areaUpper))
@@ -594,13 +593,15 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
             start->x - contact.x, start->y - contact.y, start->z - contact.z,
             start->w - contact.w,
         };
-        alignas(16) vec3 closest;
         Segment_ClosestToOrigin(&fromContact, path, &closest);
         closest.x += contact.x;
         closest.y += contact.y;
         closest.z += contact.z;
+        closest.x -= contact.x;  // back again, with the rounding of both steps
+        closest.y -= contact.y;
+        closest.z -= contact.z;
 
-        const float distance = DistanceSquared(closest, contact);
+        const float distance = rage::DotProduct3(closest, closest);
         if (nearest < 0 || distance < nearestDistance) {
             nearestDistance = distance;
             nearest = i;
@@ -634,8 +635,8 @@ int Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint)
         return 2;
     }
     const float t = along / (rest + along);
-    *outPoint = { path->x * t + start->x, path->y * t + start->y, path->z * t + start->z,
-                  path->w * t + start->w };
+    *outPoint = { rage::RoundedProduct(path->x, t) + start->x, rage::RoundedProduct(path->y, t) + start->y,
+                  rage::RoundedProduct(path->z, t) + start->z, rage::RoundedProduct(path->w, t) + start->w };
     return 0;
 }
 
@@ -950,8 +951,11 @@ void pcrSwingSolver::GetPlayerArea(const vec3* toCreature, vec3* outLower, vec3*
 }
 
 /** TransformPointInPlace @ 0x820D7DE0 | size: 0x84 */
-vec3* TransformPointInPlace(vec3* point, const vec3* matrix) {
-    TransformPoint(point, matrix);
+vec3* TransformPointInPlace(vec3* point, const vec3* m) {
+    const float x = point->x, y = point->y, z = point->z;
+    point->x = __builtin_fmaf(m[0].x, x, __builtin_fmaf(m[1].x, y, m[2].x * z)) + m[3].x;
+    point->y = __builtin_fmaf(m[2].y, z, __builtin_fmaf(m[0].y, x, m[1].y * y)) + m[3].y;
+    point->z = __builtin_fmaf(m[2].z, z, __builtin_fmaf(m[0].z, x, m[1].z * y)) + m[3].z;
     return point;
 }
 

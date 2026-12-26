@@ -76,8 +76,10 @@ pongBallInstance* CastBall() {
     return dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(Ball()));
 }
 
+/** Rounded before anything is added to it, as in the original. */
 vec3 Scaled(const vec3& v, float scale) {
-    return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
+    return { rage::RoundedProduct(v.x, scale), rage::RoundedProduct(v.y, scale), rage::RoundedProduct(v.z, scale),
+             rage::RoundedProduct(v.w, scale) };
 }
 float InverseLength(float squared) {
     return squared == 0.0f ? 0.0f : 1.0f / sqrtf(squared);
