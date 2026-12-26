@@ -164,7 +164,7 @@ PongNet::~PongNet() {
 /** InitMessages @ 0x82413078 | size: 0xE8 */
 void InitMessages(uint32_t heapSize) {
     if (!s_hasMessageIds) {
-        netMessageTypeRegistry::Get().AssignIds();
+        netMessageTypeRegistry::AssignIds();
         s_hasMessageIds = true;
     }
     auto* allocator = new rage::netBBAllocator;

@@ -13,11 +13,7 @@ namespace rage {
 
 /** Constructor of the tokenizer, inlined in the original. pName is only for messages. */
 inline void audOpenTokenizer(fiBaseTokenizer* pTokenizer, const char* pName, fiStream* pStream) {
-    pTokenizer->m_pFileName = pName;
-    pTokenizer->m_lineNumber = 1;
-    pTokenizer->m_pStream = pStream;
-    pTokenizer->m_currentChar = ' ';
-    pTokenizer->m_lineState = fiAsciiTokenizer::kLineStart;
+    pTokenizer->Start(pName, pStream);
 }
 
 inline void audSkipLabel(fiBaseTokenizer* pTokenizer) {
