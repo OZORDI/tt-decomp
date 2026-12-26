@@ -10,8 +10,8 @@
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_options_data.hpp"
-#include "game/random_order.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/math/random.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
@@ -157,7 +157,7 @@ void pongLadder::ShuffleTier(int tier) {
 
     // each member goes to a random place that is still free
     for (int member = 0; member < count - 1; ++member) {
-        int freePlaces = NextRandom() % (count - member) + 1;
+        int freePlaces = g_random.GetInt() % (count - member) + 1;
         for (int place = 0; place < count; ++place) {
             if (order[place] < 0 && --freePlaces == 0) {
                 order[place] = member;

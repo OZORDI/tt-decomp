@@ -45,7 +45,6 @@ struct fiAssetManager {
 
 extern fiAssetManager g_assetManager;                   // @ 0x825D0080
 extern void*    g_pPlayerMgr;                           // @ 0x82606430
-extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchData
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
 extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  options
 extern uint32_t g_frameNumber;                          // @ 0x825CAEE0  frame number
@@ -55,7 +54,6 @@ sysParam g_dirtyPlayerOption("dirtyPlayerAssert");      // @ 0x825CAF18
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
-extern "C" int32_t Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 
 extern "C" void rage_free(void* memory);                // @ 0x820C00C0
 extern "C" void XMemFreeDefault(void* memory, uint32_t attributes);  // @ 0x82566C20
@@ -416,8 +414,8 @@ void plrPlayerMgr::Process(const pongMessage* message) {
         int32_t character = 0;
         int32_t variation = 0;
         int32_t lod = 0;
-        const int slot = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
-        Message_ReadArguments(message, "iii", &character, &variation, &lod);
+        const int slot = message->GetPlayerID();
+        message->ReadArguments("iii", &character, &variation, &lod);
         const int row = m_slotPlayers[slot];
         StopCharacterLoad(this, slot);
         m_requests[row] = { character, variation, lod };
@@ -432,7 +430,7 @@ void plrPlayerMgr::Process(const pongMessage* message) {
         }
         break;
     case msgNet::kSetSpectatorPlayerSides: {
-        const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+        const MatchData* const score = g_pMatchData;
         const bool isEvenGame = (score->m_games[0] + score->m_games[1]) % 2 == 0;
         pongPlayer* const first  = m_pPlayers[m_slotPlayers[0]];
         pongPlayer* const second = m_pPlayers[m_slotPlayers[1]];

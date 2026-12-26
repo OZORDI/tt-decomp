@@ -45,15 +45,6 @@ phMat44* WorldMatrix(const AnimSkeleton* skeleton, const crBoneData* bone) {
     return reinterpret_cast<phMat44*>(skeleton->m_boneMatrices[bone->m_index]);
 }
 
-/** Loads a pointer to an object of a resource and restores the object. */
-template <typename T>
-void Restore(T*& pointer, const rage::ResourceMap& map) {
-    rage::Relocate(pointer, map);
-    if (pointer != nullptr) {
-        new (pointer) T(map);
-    }
-}
-
 template <typename T>
 void DeleteAndClear(T*& object) {
     delete object;
@@ -123,7 +114,7 @@ void BlendPoses(const float (&weights)[3], const float (&poses)[3], crAnimFrame*
 /**
  * pongBlendLookAtDriver(map) @ 0x820D0790 | size: 0x2F8
  *
- * The frames and filters are restored by 0x820C2C50 and 0x820C2CA0. A driver
+ * ResourceMap::RestoreObject is 0x820C2C50 for the frames and 0x820C2CA0 for the filters. A driver
  * without a skeleton is left as it is.
  */
 pongBlendLookAtDriver::pongBlendLookAtDriver(const rage::ResourceMap& map) {
@@ -139,17 +130,17 @@ pongBlendLookAtDriver::pongBlendLookAtDriver(const rage::ResourceMap& map) {
     rage::Relocate(m_eyeBones[1], map);
     rage::Relocate(m_uprightBodyClip, map);
     rage::Relocate(m_crouchedBodyClip, map);
-    Restore(m_bodyFilter, map);
-    Restore(m_bodyFrame, map);
-    Restore(m_bodyScratch, map);
+    map.RestoreObject(m_bodyFilter);
+    map.RestoreObject(m_bodyFrame);
+    map.RestoreObject(m_bodyScratch);
     rage::Relocate(m_uprightFaceClip, map);
     rage::Relocate(m_crouchedFaceClip, map);
-    Restore(m_eyeFilterA, map);
-    Restore(m_eyeScratchA, map);
-    Restore(m_eyeFrameA, map);
-    Restore(m_eyeFilterB, map);
-    Restore(m_eyeScratchB, map);
-    Restore(m_eyeFrameB, map);
+    map.RestoreObject(m_eyeFilterA);
+    map.RestoreObject(m_eyeScratchA);
+    map.RestoreObject(m_eyeFrameA);
+    map.RestoreObject(m_eyeFilterB);
+    map.RestoreObject(m_eyeScratchB);
+    map.RestoreObject(m_eyeFrameB);
 }
 
 /** pongBlendLookAtDriver::~pongBlendLookAtDriver @ 0x820D0A88 | size: 0x198; vtable slot 0 @ 0x820D0740 | size: 0x50 */

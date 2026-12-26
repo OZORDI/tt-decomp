@@ -9,13 +9,14 @@
 
 #include "anim/clip_player.hpp"
 #include "game/camera/replay_data.hpp"
-#include "game/random_order.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/const_string.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/math/random.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
@@ -26,12 +27,6 @@ extern void* crAnimation_Construct(const char* name, int openFlag, int ignoredFl
 namespace {
 
 constexpr float kWorldUp[4] = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
-
-/** From 0 to 1. */
-float RandomPart() {
-    constexpr float kRandomScale = 1.1920929e-07f;         // 2^-23
-    return static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale;
-}
 
 /** The word in front of a value, or a brace. */
 void SkipWord(rage::fiBaseTokenizer& tokenizer) {
@@ -204,7 +199,7 @@ void fxAmbAnimSet::Update(AnimSkeleton* pSkeleton, rage::Matrix34& matrix, bool 
         if (m_time >= m_pCurrent->m_pClip->m_duration) {
             m_time = 0.0f;
             if (!data.m_isMoving) {
-                m_timer = data.m_pause * (data.m_hasRandomPause ? RandomPart() : 1.0f);
+                m_timer = data.m_pause * (data.m_hasRandomPause ? g_random.GetFloat() : 1.0f);
                 if (m_timer < 0.0f) {
                     m_state = kStopped;
                 } else {
@@ -273,8 +268,8 @@ void fxAmbAnimSet::Start(rage::Matrix34& matrix) {
 
     const fxAmbAnimData& data = m_pCurrent->m_data;
     if (data.m_hasRandomPause) {
-        m_speed = (data.m_end.y - data.m_end.x) * RandomPart() + data.m_end.x;
-        m_timer = RandomPart() * data.m_pause;
+        m_speed = rage::RoundedProduct(data.m_end.y - data.m_end.x, g_random.GetFloat()) + data.m_end.x;
+        m_timer = g_random.GetFloat() * data.m_pause;
     } else {
         m_timer = data.m_pause;
     }

@@ -143,7 +143,7 @@ struct phLevelBase {
                               uint32_t includeFlags, uint8_t stateFlags) = 0;  // [27]
     virtual uint16_t FirstNear(phLevelIterator* iterator) = 0;            // [28]
     virtual uint16_t NextNear(phLevelIterator* iterator) = 0;             // [29]
-    virtual void OnReservedAfterNextNear() {}                                           // [30] @ 0x8240E6D0, shared code; never called, purpose unknown
+    virtual void OnReservedAfterNextNear() = 0;                           // [30] never called, purpose unknown
 
     void InitStates();  // @ 0x822DE328
 
@@ -203,6 +203,7 @@ struct alignas(16) phLevelNew : phLevelBase {
                       uint32_t includeFlags, uint8_t stateFlags) override;  // [27] @ 0x822C8B50
     uint16_t FirstNear(phLevelIterator* iterator) override;               // [28] @ 0x822C72D0
     uint16_t NextNear(phLevelIterator* iterator) override;                // [29] @ 0x822C7350
+    void OnReservedAfterNextNear() override {}                            // [30] @ 0x8240E6D0, shared code
 
     phLevelEntry* Entry(uint32_t levelIndex) const { return &phGuestPtr<phLevelEntry>(m_pEntries)[levelIndex]; }
     phLevelNode* Node(uint32_t node) const { return &phGuestPtr<phLevelNode>(m_pNodes)[node]; }

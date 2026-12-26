@@ -636,8 +636,8 @@ void BallFudge_Copy(int32_t from, int32_t to) {
     }
 }
 
-/** netPlayerHitRecord::MergeHit @ 0x82282A50 | size: 0x200 */
-bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended) {
+/** pongBallHit::MergeHit @ 0x82282A50 | size: 0x200 */
+bool pongBallHit::MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended) {
     gdBallPredictManager* const state = g_pBallPredictManager;
     // The hit that the corrected path was made from.
     const auto& known = Path(1)->m_hit.SentData();
@@ -645,19 +645,11 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
         return false;
     }
 
-    const bool wasLocked = m_isLockingEnabled && m_isLocked;
-    if (m_isLockingEnabled) {
-        m_isLocked = false;
-    } else {
-        rage_DebugLog("Cannot Lock when Unlock is not enabled");
-    }
-    m_hit = hit;
+    const bool wasLocked = m_hit.m_isLockingEnabled && m_hit.m_isLocked;
+    m_hit.Unlock();
+    m_hit.SentData() = hit;
     if (wasLocked) {
-        if (m_isLockingEnabled) {
-            m_isLocked = true;
-        } else {
-            rage_DebugLog("Cannot Lock when Lock is not enabled");
-        }
+        m_hit.Lock();
     }
 
     const float hitTime = g_lastBallHitTime;
@@ -676,7 +668,7 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
         state->m_startTime = 0.0f;
     }
 
-    const bool isLaunched = reinterpret_cast<pongShot*>(this)->Launch(hitTime, true, false, false);
+    const bool isLaunched = Launch(hitTime, true, false, false);
     BallFudge_Copy(0, 1);
     ballPredict::Advance(1, true);
     if (isBlended) {

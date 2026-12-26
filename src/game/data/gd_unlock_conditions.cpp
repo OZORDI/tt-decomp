@@ -22,7 +22,6 @@
 #include "player_slots.hpp"
 #include "rage/data/xml_field_types.hpp"
 
-extern MatchData* g_pMatchData;            // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                  // @ 0x82606430
 
 namespace {

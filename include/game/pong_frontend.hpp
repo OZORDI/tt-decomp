@@ -24,7 +24,7 @@ public:
     virtual void LoadMovie();                       // [23] @ 0x82322F30  called once after creation
     void Process(const pongMessage* message) override;    // sink [1]  @ 0x82323190
 
-    hudLeaderboard* m_pHud = nullptr;               // +0x18
+    hudLeaderboard* m_pHud;                         // +0x18  not set before LoadMovie
     bool m_bCloseAtOnce = false;                    // +0x1C  somebody wants to join a match
 };
 

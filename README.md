@@ -18,12 +18,13 @@ How well that is proven, counted again under a stricter rule on 25 December 2026
 
 |Game and engine functions|Count|Share of the functions|Share of the code size|
 |-|-|-|-|
-|Proven to do what the original does|6,762|56.9%|44.1%|
-|Tested, but not thoroughly enough|2,020|17.0%|31.9%|
-|Differ from the original in at least one test case, with no newer test or explanation|729|6.1%|14.1%|
-|No valid proof yet|2,373|20.0%|9.8%|
+|Proven to do what the original does|7,967|67.0%|51.7%|
+|Tested, but not thoroughly enough|1,743|14.7%|28.9%|
+|Differ from the original in at least one test case, with no newer test or explanation|668|5.6%|12.3%|
+|No valid proof yet|1,476|12.4%|6.8%|
+|Standard library templates: only the original was checked, ours are those of the compiler|30|0.3%|0.2%|
 
-A function counts as proven only if the present tester compared it with at least 30 inputs and at least 90% of its code ran, or if there is other evidence that it is the same, such as a constant read from the image. Inputs that the original can never get are left out; for up to 1,131 of the proven functions that leaves 10 to 29 inputs. Earlier versions of this page gave higher numbers, because they also counted old tests that did not record how they were made.
+A function counts as proven only if the present tester compared it with at least 30 inputs, the function had an effect in at least 10 of them (not asked of functions that only return a constant) and at least 90% of its code ran, or if there is other evidence that it is the same, such as a constant read from the image. Inputs that the original can never get are left out; for up to 1,131 of the proven functions that leaves 10 to 29 inputs. Earlier versions of this page gave higher numbers, because they also counted old tests that did not record how they were made.
 
 **What works**
 
@@ -32,8 +33,8 @@ A function counts as proven only if the present tester compared it with at least
 
 **What does not work yet**
 
-- **It is not playable.** On macOS the title, the main menu with its movie and some of the pages behind it are drawn, if the files of the game have been converted ([tools](tools/README.md)). There is no sound yet, and a match cannot start because the characters are not loaded ([details](docs/LINKING.md)).
-- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 5,122 functions a valid proof is missing. Some still differ, for some the tester itself is at fault, and for others the test reaches too little of the code or has to be run again. The large functions are the ones most often missing.
+- **It is not playable.** On macOS the title, the main menu with its movie and some of the pages behind it are drawn, if the files of the game have been converted ([tools](tools/README.md)). The menus have music and sound effects, still without the reverb and filters of the original. A match cannot start because the characters are not loaded ([details](docs/LINKING.md)).
+- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 3,887 functions a valid proof is missing. Some still differ, for some the tester itself is at fault, and for others the test reaches too little of the code or has to be run again. The large functions are the ones most often missing.
 - The original game files are in Xbox 360 format. They are converted ahead of time by separate scripts, which do not cover everything yet. The files themselves are not part of this repository.
 - Some code still shows where it came from: raw offsets, `unk` names and calls by slot number. It is being cleaned up step by step.
 
@@ -77,6 +78,10 @@ The game is made for a controller. On macOS a controller that is connected works
 - Shoulder buttons and triggers are those of the game's first controller layout. Its options offer five others, which exchange them; the keys follow.
 - Pressing the left stick, which the game also uses for the serve, has no key yet.
 - The keys work in the menus. A match cannot be started yet, so its column is read from the game's code and not tried out.
+
+On iPhone and iPad a controller is drawn on the screen as long as no real one is connected.
+
+On macOS and iOS the options have a page "Graphics Settings", see [GRAPHICS.md](docs/apple/GRAPHICS.md).
 
 ## How the Work Is Done
 
@@ -163,3 +168,5 @@ Many files in `docs/` are notes from earlier stages and no longer match the code
 ## Legal
 
 This project is for educational and preservation purposes. You must own a legal copy of Rockstar Presents Table Tennis to use this software. No game assets are included in this repository.
+
+The code is under CC0, except `src/platform/apple/liberty_effects.metal` and `tools/assets/liberty_shadows.metal`, which come from LibertyRecomp and are under the [GPL version 3](LICENSES/GPL-3.0.txt). A program that contains them can only be passed on under the terms of the GPL.

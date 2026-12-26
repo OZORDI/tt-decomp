@@ -406,7 +406,7 @@ void pongLiveManager::Process(const pongMessage* message) {
         break;
     case msgUI::kVibChangedInGame: {
         int controller;
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         Gamer* const user = GetGamer(controller);
         if (user != nullptr && user->IsSignedIn()) {
             const bool isWanted = g_pOptionsData->m_profiles[controller].m_bVibration;

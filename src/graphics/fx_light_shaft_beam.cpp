@@ -7,7 +7,6 @@
 #include <cmath>
 #include <cstddef>
 
-#include "game/random_order.hpp"
 #include "graphics/fx_light_shaft.hpp"
 #include "graphics/fx_light_shaft_tune.hpp"
 #include "graphics/grc_device.hpp"
@@ -21,6 +20,9 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/random.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -63,7 +65,7 @@ const cameraViewport& GetViewport() {
 
 /** From -1 to 1. */
 float RandomSigned() {
-    return static_cast<float>(NextRandom() & 0x7FFFFF) * 2.38418579e-07f - 1.0f;
+    return g_random.GetSteps() * 2.38418579e-07f - 1.0f;
 }
 
 /** The unit vector that is upright on both, or zero if they are parallel. */
@@ -94,12 +96,16 @@ cameraMatrix44 Inverse(const cameraMatrix44& matrix) {
     return result;
 }
 
-/** Turns the axes of a matrix, but not its translation. */
+/** Turns the axes of a matrix, but not its translation. Each lane is one vmsum3fp, so it is rounded once.
+    w has no meaning; the merge of the lanes leaves x of the old axis there. */
 void RotateAxes(Matrix34& matrix, const Matrix34& rotation) {
+    const cmVec4* const rows = rotation.m_aRows;
     for (int row = 0; row < 3; ++row) {
         cmVec4& axis = matrix.m_aRows[row];
         const cmVec4 old = axis;
-        axis = rotation.m_aRows[0] * old.x + rotation.m_aRows[1] * old.y + rotation.m_aRows[2] * old.z;
+        axis = {rage::DotProduct3(old, cmVec4{rows[0].x, rows[1].x, rows[2].x, 0.0f}),
+                rage::DotProduct3(old, cmVec4{rows[0].y, rows[1].y, rows[2].y, 0.0f}),
+                rage::DotProduct3(old, cmVec4{rows[0].z, rows[1].z, rows[2].z, 0.0f}), old.x};
     }
 }
 
@@ -109,11 +115,12 @@ float TransformLane(const cmVec4& point, float x, float y, float z, float offset
                               static_cast<double>(point.z) * z + offset);
 }
 
+/** The w of the result has no meaning; the original leaves the x of `point` there. */
 cmVec4 TransformPoint(const cmVec4& point, const Matrix34& matrix) {
     const cmVec4* const rows = matrix.m_aRows;
     return {TransformLane(point, rows[0].x, rows[1].x, rows[2].x, rows[3].x),
             TransformLane(point, rows[0].y, rows[1].y, rows[2].y, rows[3].y),
-            TransformLane(point, rows[0].z, rows[1].z, rows[2].z, rows[3].z)};
+            TransformLane(point, rows[0].z, rows[1].z, rows[2].z, rows[3].z), point.x};
 }
 
 /** Matrix of something at `position` whose -z axis points along `direction`. */
@@ -191,7 +198,7 @@ fxLightShaft::fxLightShaft() {
         g_lightShaftReservedSmallOffsets[i].z = 0.0f;
         g_lightShaftReservedSmallOffsets[i].y = RandomSigned() * 0.001f;
         g_lightShaftReservedSmallOffsets[i].x = RandomSigned() * 0.001f;
-        g_lightShaftReservedAmounts[i] = static_cast<float>(NextRandom() & 0x7FFFFF) * 2.98023224e-08f;
+        g_lightShaftReservedAmounts[i] = g_random.GetSteps() * 2.98023224e-08f;
     }
 
     m_world.Identity();
@@ -297,7 +304,9 @@ void fxLightShaft::UpdateCorners() {
         m_center = m_center + m_pNearCorners[i];
         m_center = m_center + m_pFarCorners[i];
     }
-    m_center = m_center * (1.0f / 8.0f);
+    // The division of the original leaves a zero in the fourth lane.
+    const float share = 1.0f / (2 * kCornerCount);
+    m_center = {m_center.x * share, m_center.y * share, m_center.z * share, m_center.w * 0.0f};
 }
 
 /** fxLightShaft::DrawEdges @ 0x8237B220 | size: 0x218 */
@@ -447,7 +456,7 @@ void fxLightShaft::Draw() {
     g_pGrmOverrideShader = manager.m_pShader;
     const float distanceX = viewport.m_camera.m_aRows[3].x - m_center.x;
     const float distanceZ = viewport.m_camera.m_aRows[3].z - m_center.z;
-    const float distance = std::sqrt(distanceZ * distanceZ + distanceX * distanceX);
+    const float distance = std::sqrt(distanceZ * distanceZ + rage::RoundedProduct(distanceX, distanceX));
     const cmVec4& farSize = m_pTune->m_farSize;
     const float radius = std::sqrt(farSize.y * farSize.y + farSize.x * farSize.x);
     float opacity = (distance - (radius < 8.0f ? 8.0f : radius)) * (1.0f / 3.0f);

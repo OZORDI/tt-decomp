@@ -3,11 +3,13 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/network/pong_net_game_access.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include "game/creature/pong_creature.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/match/gm_logic.hpp"
+#include "game/match/match_score.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_remote_player.hpp"
@@ -27,7 +29,6 @@
 extern "C" {
 extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern void* g_pMatchData;                    // @ 0x825EAB2C  MatchData
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 extern int32_t g_gameLogicType;               // @ 0x825C9A2C
@@ -205,8 +206,8 @@ pongPlayer* GetPlayer(int playerIndex) {
     return PlayerOfSlot(GetPlayerManager()->m_slotPlayers[playerIndex]);
 }
 
-netPlayerHitRecord& PlayerHitRecord(const pongPlayer* player) {
-    return g_ballHitData[PlayerIndex(player)];
+pongBallHit& GetShot(const pongPlayer* player) {
+    return g_playerShots[PlayerIndex(player)];
 }
 
 pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
@@ -234,7 +235,7 @@ void UnlockServe(pongPlayer* player) {
 // ── match ───────────────────────────────────────────────────────────────────
 
 MatchData* GetMatch() {
-    return static_cast<MatchData*>(g_pMatchData);
+    return g_pMatchData;
 }
 
 gdGameData* GetMatchSettings() {

@@ -100,6 +100,7 @@ private:
     void DrawObjects();
     void DrawObject(int index);
     void DrawCharacter(int index);
+    void DrawMovingObjects();
     /** @ 0x820FE4C0 */
     void DrawNet(bool usesNetVariant) const;
     /** @ 0x820FE580 */

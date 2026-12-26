@@ -87,7 +87,7 @@ Engine* Engine::Construct() {
     m_pSettings = nullptr;
     InitListNode(m_queuedCues);
     m_lockVtable = kVtableCriticalSection;
-    RtlInitializeCriticalSection(m_lock);
+    RtlInitializeCriticalSection(&m_lock);
     m_isShutDown = 0;
     m_random = 42;
     m_randomRange = 0x7FFFFFFF;
