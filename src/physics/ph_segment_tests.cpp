@@ -1135,11 +1135,30 @@ bool phSegment_ComesNearOrigin(float radiusSq, const phVec4* start, const phVec4
     return phDot3(*start, *start) * lengthSq - along * along <= lengthSq * radiusSq;
 }
 
-/** phMat44_TransformPoints @ 0x82296DB8 | size: 0x370. Sets w to 0. The original handles four points per loop. */
+/**
+ * phMat44_TransformPoints @ 0x82296DB8 | size: 0x370
+ *
+ * Sets w to 0. The original handles four points per loop, from the last one down, and adds the three products in
+ * another order for the points that are left at the start. The order decides the last bits, because each step is
+ * rounded.
+ */
 void phMat44_TransformPoints(const phMat44* matrix, const phVec4* points, phVec4* out, int count) {
-    for (int i = count - 1; i >= 0; i--) {
-        out[i] = phTransformPoint(*matrix, points[i]);
-        out[i].w = 0.0f;
+    const phVec4& x = matrix->row[0];
+    const phVec4& y = matrix->row[1];
+    const phVec4& z = matrix->row[2];
+    const phVec4& offset = matrix->row[3];
+    const int leftOver = count % 4;
+    for (int i = count - 1; i >= leftOver; i--) {
+        const phVec4 p = points[i];
+        out[i] = {phProduct(p.y, y.x) + p.z * z.x + p.x * x.x + offset.x,
+                  phProduct(p.y, y.y) + p.z * z.y + p.x * x.y + offset.y,
+                  phProduct(p.y, y.z) + p.z * z.z + p.x * x.z + offset.z, 0.0f};
+    }
+    for (int i = leftOver - 1; i >= 0; i--) {
+        const phVec4 p = points[i];
+        out[i] = {phProduct(p.y, y.x) + p.x * x.x + p.z * z.x + offset.x,
+                  phProduct(p.z, z.y) + p.x * x.y + p.y * y.y + offset.y,
+                  phProduct(p.z, z.z) + p.x * x.z + p.y * y.z + offset.z, 0.0f};
     }
 }
 
