@@ -6,7 +6,7 @@
 #include "ph_impact_list.hpp"
 
 #include "rage/debug_log.h"
-#include "physics/ph_bound_tree.hpp"
+#include "physics/ph_bound.hpp"
 
 const phVec4 g_phZeroVector = {0.0f, 0.0f, 0.0f, 0.0f};
 

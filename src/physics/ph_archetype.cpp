@@ -11,7 +11,6 @@
 #include "rage/fiAssetManager.hpp"
 #include "physics/ph_bound.hpp"
 #include "physics/ph_archetype.hpp"
-#include "physics/ph_bound_tree.hpp"
 #include "rage/math/rounded_product.hpp"
 
 #include <new>

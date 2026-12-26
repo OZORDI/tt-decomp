@@ -952,3 +952,12 @@ inline const rage::phMaterial* phBound_GetMaterial(uint32_t materialId) {
 }
 
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1  references are only counted when this is set
+
+extern uint32_t g_phCollisionFlags;  // @ 0x825C48E8
+
+/** Bits of g_phCollisionFlags. */
+const uint32_t kReportEmptyBounds = 1;
+const uint32_t kAlwaysCheckPolygons = 2;
+const uint32_t kRemoveBadPolygons = 8;
+const uint32_t kTrustPolygons = 0x10;
+const uint32_t kReportProblems = 0x200;  // debug texts about bounds and impacts

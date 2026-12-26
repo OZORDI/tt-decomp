@@ -12,7 +12,6 @@
 #include "game/pong_drawable.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_bound.hpp"
-#include "physics/ph_bound_tree.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/rage_string.h"

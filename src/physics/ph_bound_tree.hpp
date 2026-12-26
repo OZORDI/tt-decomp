@@ -13,15 +13,6 @@
 #include "ph_polytree.hpp"
 #include "physics/ph_math.hpp"
 
-extern uint32_t g_phCollisionFlags;  // @ 0x825C48E8
-
-/** Bits of g_phCollisionFlags. */
-const uint32_t kReportEmptyBounds = 1;
-const uint32_t kAlwaysCheckPolygons = 2;
-const uint32_t kRemoveBadPolygons = 8;
-const uint32_t kTrustPolygons = 0x10;
-const uint32_t kReportProblems = 0x200;  // debug texts about bounds and impacts
-
 /** `Bound` is phBoundOctree or phBoundQuadtree. */
 template <class Bound> struct phBoundTreeCode {
     typedef typename Bound::Tree Tree;

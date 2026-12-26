@@ -13,7 +13,7 @@
 #include "ph_polygon_overlap.hpp"
 #include "ph_segment_tests.hpp"
 #include "rage/debug_log.h"
-#include "physics/ph_bound_tree.hpp"
+#include "physics/ph_bound.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>

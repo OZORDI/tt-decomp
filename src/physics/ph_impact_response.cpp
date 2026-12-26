@@ -11,7 +11,7 @@
 #include "ph_physics.hpp"
 #include "rage/debug_log.h"
 #include "physics/ph_world.hpp"
-#include "physics/ph_bound_tree.hpp"
+#include "physics/ph_bound.hpp"
 #include "rage/time_manager.hpp"
 
 #include <math.h>

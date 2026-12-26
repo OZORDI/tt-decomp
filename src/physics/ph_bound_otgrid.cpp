@@ -7,7 +7,6 @@
 #include "ph_bound_load.hpp"
 #include "ph_impact_list.hpp"
 #include "physics/ph_bound.hpp"
-#include "physics/ph_bound_tree.hpp"
 
 #include <cmath>
 #include <cstring>

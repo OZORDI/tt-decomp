@@ -5,7 +5,6 @@
 #pragma once
 
 #include "ph_bound.hpp"
-#include "ph_bound_tree.hpp"
 #include "ph_tokenizer.hpp"
 
 uint32_t phBound_LoadMaterial(void* tokenizer);  // @ 0x8228D308

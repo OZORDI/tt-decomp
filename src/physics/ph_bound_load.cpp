@@ -13,7 +13,6 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "physics/ph_material_mgr.hpp"
 #include "physics/ph_bound.hpp"
-#include "physics/ph_bound_tree.hpp"
 
 uint8_t g_phBoundRefCounting = 0;  // @ 0x826064E1
 
