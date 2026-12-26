@@ -25,7 +25,7 @@ std::int32_t SignedPositionWord(std::uint32_t word) {
 } // namespace
 
 /**
- * fiStream_ReadByte (parStreamInXml_3308_gen) @ 0x822E3308 | size: 0x6C
+ * fiStream_ReadByte @ 0x822E3308 | size: 0x6C
  *
  * Read from the current window or request exactly one byte through Read. The
  * fallback branches on the transfer result, not on the loaded byte value.
@@ -58,7 +58,7 @@ extern "C" std::int32_t fiStream_WriteByte(fiStream* stream, std::int32_t value)
 
 
 /**
- * fiStream_Flush (rage_obj_close_3BA8) @ 0x822E3BA8 | size: 0xC0
+ * fiStream_Flush @ 0x822E3BA8 | size: 0xC0
  *
  * Reconcile a read-ahead window or submit buffered writes, then flush the device.
  * The first seek/write result is intentionally ignored. Slot 8 is always called,
@@ -87,7 +87,7 @@ extern "C" std::int32_t fiStream_Flush(fiStream* stream) {
 }
 
 /**
- * fiStream_Read (rage_obj_bind_3828) @ 0x822E3828 | size: 0x184
+ * fiStream_Read @ 0x822E3828 | size: 0x184
  *
  * Consume available bytes before one direct read or one buffer refill. Large
  * remaining requests bypass the buffer. Short reads are returned as-is; this is
@@ -141,7 +141,7 @@ extern "C" std::int32_t fiStream_Read(fiStream* stream, void* destination, std::
 }
 
 /**
- * fiStream_Write (util_39B0) @ 0x822E39B0 | size: 0x114
+ * fiStream_Write @ 0x822E39B0 | size: 0x114
  *
  * Switch out of read mode before writing. Large requests flush and write
  * directly; small requests fill a window, flush it if full, then retain the tail.
@@ -190,7 +190,7 @@ extern "C" std::int32_t fiStream_Write(fiStream* stream, const void* source, std
 }
 
 /**
- * fiStream_Reset (rage_3AC8) @ 0x822E3AC8 | size: 0x6C
+ * fiStream_Reset @ 0x822E3AC8 | size: 0x6C
  *
  * Historical name for an absolute seek. The position is stored before the
  * device seek, and its result is propagated, including positive results/errors.

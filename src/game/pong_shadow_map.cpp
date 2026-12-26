@@ -10,6 +10,8 @@
 
 #include "game/ball/pong_ball.hpp"
 #include "game/ball/pong_paddle.hpp"
+#include "game/camera/camera_viewport.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
@@ -40,16 +42,16 @@
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "graphics/draw_frames.h"
 #include "rage/misc/rage_cm_types.hpp"
+
+pongShadowMap* g_pShadowMap = nullptr;  // @ 0x825EB2FC
 
 using rage::Matrix34;
 using rage::cmVec4;
 
 extern "C" {
 }
-extern void* g_pPlayerMgr;    // @ 0x82606430
-void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused2,
-                                unsigned int unused3);             // @ 0x8214B8D8
 struct pongPlayer;
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640
 
@@ -326,7 +328,7 @@ void pongShadowMap::Init() {
 
 /** pongShadowMap::CreateTargets @ 0x82145198 | size: 0x230 */
 void pongShadowMap::CreateTargets() {
-    const pongPostEffects& effects = *static_cast<const pongPostEffects*>(g_renderContext);
+    const pongPostEffects& effects = *g_renderContext;
     const int width = effects.m_width;
     const int height = effects.m_height;
     if (PARAM_shadowtest.IsSet()) {
@@ -653,7 +655,7 @@ void pongShadowMap::DrawSelfShadows(int set, int pass, bool clears) {
                 viewport.SetCameraMatrix(&camera);
                 viewport.SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
-                const cameraViewport& current = *static_cast<cameraViewport*>(g_pHudOverlay);
+                const cameraViewport& current = *g_pHudOverlay;
                 const cameraMatrix44 view = current.m_view;
                 const cameraMatrix44 projection = current.m_projection;
                 grcMultiply(caster.m_composite, projection, view);
@@ -740,7 +742,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
     grcSetState(grcsDepthWrite, 0);
     g_pGrmOverrideShader = g_pShadowMapShader;
     SetShaderVars(0);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     if (isTable) {
         s_tablePlanes[1].f[3] = g_shadowTableLimits.x;
@@ -754,7 +756,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
         grcDevice_SetClipPlaneEnable(0);    // so the planes have no effect
     } else {
         // The floor starts with the shadows that never change.
-        const auto* const pLevelMgr = static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+        const auto* const pLevelMgr = g_pLevelMgr;
         const lvlLevel* const pLevel = pongShowsFrontEndLevel() ? pLevelMgr->m_pFrontEndLevel : pLevelMgr->m_pLevel;
         if (m_shadowTextureVar != 0 && pLevel != nullptr) {
             grcEffect::SetGlobalVar(m_shadowTextureVar, pLevel->m_pFloorShadows);
@@ -808,7 +810,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
                 isDrawn[2] = false;
             }
             if (!pongShowsFrontEndLevel()) {
-                if (void* const pNet = static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable) {
+                if (void* const pNet = g_pLevelMgr->m_pTable) {
                     g_pGrmOverrideShader = nullptr;
                     g_grmForcedVariant = g_netShadowVariant;
                     static_cast<pongShadowNet*>(pNet)->Draw();
@@ -851,7 +853,7 @@ void pongShadowMap::BlurTable() {
 
     // The shadow of the net is right below it, and stays sharp.
     g_grmForcedVariant = g_noBlurShadowVariant;
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     g_pShadowMapShader->BeginDraw(0, true, 0);
     g_pShadowMapShader->Bind(0);
     BeginRectangle();
@@ -882,7 +884,7 @@ void pongShadowMap::BlurFloor() {
     for (int i = 0; i < 3; ++i) {
         DrawBounds(m_accumulated[kFloor + i], false);
     }
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     g_pShadowMapShader->BeginDraw(0, true, 0);
     g_pShadowMapShader->Bind(0);
     DrawFloorRectangle();
@@ -994,7 +996,7 @@ void pongShadowMap::DrawBounds(pongShadowBounds& bounds, bool) {
     if (bounds.IsEmpty()) {
         return;
     }
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     g_pShadowMapShader->BeginDraw(0, true, 0);
     g_pShadowMapShader->Bind(0);
     cmVec4 half = bounds.m_size * 0.5f;

@@ -9,9 +9,12 @@
 #include "pong_message_ids.hpp"
 #include "singles_match.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "rage/math/random.hpp"
 
-void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
+postPointMgr* g_pPostPointMgr = nullptr;  // @ 0x8271A2FC
+
 
 using namespace inlineCinematicParts;
 

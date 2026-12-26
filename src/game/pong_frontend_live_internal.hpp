@@ -8,6 +8,9 @@
 #include "data/gd_cr_data.hpp"
 #include "data/gd_game_data.hpp"
 #include "data/gd_unlock_mgr.hpp"
+#include "game/camera/gd_timeline.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
 #include "game/pong_frontend_live.hpp"
 #include "match/pong_message_ids.hpp"
 #include "match/pong_overlays.hpp"
@@ -24,7 +27,6 @@
 #include "ui/hud_tournament.hpp"
 
 extern "C" uint32_t XShowFriendsUI(uint32_t userIndex);        // @ 0x825670B8
-extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 
 // Functions of the live manager
 /** Whether the users in the list of the check may play online. `error` is an OnlineError. */

@@ -282,3 +282,6 @@ int32_t FXLEffect_Release(FXLEffect* pEffect);                                  
 int32_t FXLEffect_Clone(const FXLEffect* pEffect, FXLEffect** ppClone);                     // @ 0x82445D00
 int32_t FXLCreateEffect(void* pDevice, const void* pData, FXLEffectPool* pPool, FXLEffect** ppEffect);  // @ 0x82445778
 }
+
+// @ 0x825B1F70  one state block serves the pool of all effects; 0 once there is a second pool
+extern uint32_t g_isPoolStateShared;

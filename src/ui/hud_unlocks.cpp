@@ -18,11 +18,13 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_stats_mgr.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
+#include "rage/debug_log.h"
 #include "rage/math/random.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 

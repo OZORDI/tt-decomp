@@ -10,7 +10,6 @@
 #include "game/camera/camera_viewport.hpp"
 #include "graphics/grc_immediate.hpp"
 
-extern void* g_pHudOverlay;    // @ 0x825EBAA0  the current cameraViewport
 
 /** grcVertex3f @ 0x8214AC78 | size: 0x9C */
 void grcVertex3f(float x, float y, float z) {
@@ -69,7 +68,7 @@ void grcDrawBox(const rage::cmVec4& size, const rage::Matrix34& matrix, uint32_t
         {4, 5}, {5, 6}, {6, 7}, {7, 4},    // front
     };
 
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(matrix, matrix);
+    g_pHudOverlay->SetWorldMatrix(matrix, matrix);
     grcBegin(grcdmLines, 24);
     g_grcImmediateColor = color;
     for (const uint8_t (&edge)[2] : kBoxEdges) {

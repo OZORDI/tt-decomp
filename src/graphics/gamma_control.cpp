@@ -17,7 +17,6 @@
 #include "rage/sys_param.hpp"
 #include "xam/video.h"
 
-extern void* g_pHudOverlay;         // @ 0x825EBAA0  the current cameraViewport
 
 struct D3DGAMMARAMP {
     uint16_t m_red[256];
@@ -106,7 +105,7 @@ static void DrawCurve(const uint16_t (&curve)[256], uint32_t color, float z) {
 void pongGammaControl::DrawCurves() {
     rage::Matrix34 identity;
     identity.Identity();
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+    g_pHudOverlay->SetWorldMatrix(identity, identity);
 
     grcSetState(grcsBlendSet, grcbsAddOpaque);
     grcSetTexture(g_pNoneTexture);

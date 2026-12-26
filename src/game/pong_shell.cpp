@@ -16,6 +16,7 @@
 #include "data/gd_vibration_data.hpp"
 #include "data/player_slots.hpp"
 #include "dialog/dialog_manager.hpp"
+#include "game/camera/camera_viewport.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "match/match_timing.hpp"
@@ -44,34 +45,30 @@
 #include "xam/input.h"
 #include "xam/xapi.h"
 #include "game/match/event_targets.hpp"
+#include "graphics/draw_frames.h"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/debug_log.h"
+
+uint32_t g_phFrameCounter = 1;  // @ 0x825C4898
+uint32_t g_phFrameIndex = 0;  // @ 0x826065DC
 
 struct gmBallNode;
-extern pongShell* g_pShell;                         // @ 0x825EAB30
-extern void* g_pDrawBucketManager;                  // @ 0x826064F4  a pongDrawBucketManager
-extern void* g_pPlayerMgr;                          // @ 0x82606430  a plrPlayerMgr
-extern void* g_pAudioManager;                       // @ 0x82606410  a pongAudioManager
-extern void* g_pCameraMgr;                          // @ 0x8260641C  a pongCameraMgr
+pongShell* g_pShell = nullptr;  // @ 0x825EAB30
 extern mcMemcardControl* g_pMemcardControl;         // @ 0x8271A7C0
-extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
-extern void* g_pHudOverlay;                         // @ 0x825EBAA0  the current cameraViewport
 extern "C" {
 }
-extern uint32_t g_grmWriteFrame;                    // @ 0x82606348
-extern uint32_t g_grmMemExportFrame;                // @ 0x8260634C
 
 // Only NextFrame touches these three; nothing in the game reads the results. Named by what is counted.
 uint32_t g_unusedFrameCount = 0;                    // @ 0x826065E0  frames since the start
 int32_t  g_unusedPreviousFrameIndex = 0;            // @ 0x826066E8
 int32_t  g_unusedFrameIndex = 0;                    // @ 0x826066EC  0 or 1, like g_phFrameIndex
-extern void rage_DebugLog(const void* format, ...) __asm__("_rage_DebugLog");  // @ 0x8240E6D0, prints in a debug build
-void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80  sends its matrices to the device
 
 static pongDrawBucketManager* GetDrawBuckets() {
-    return static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
+    return g_pDrawBucketManager;
 }
 
 static pongGraphicsManager* GetGraphicsManager() {
-    return static_cast<pongGraphicsManager*>(g_phShadowState);
+    return g_phShadowState;
 }
 
 /** pongShell::pongShell @ 0x822BC2D0 | size: 0x108 */
@@ -198,7 +195,7 @@ void pongShell::OnAfterUpdate() {
 
     g_pInputDataMgr->Update();
     g_pSwfInput->Update();
-    static_cast<rage::audControlMgr*>(g_pAudioManager)->Update();
+    g_pAudioManager->Update();
     g_pScreenTransitions->Update();
 
     pongScreenCaptureMgr* const captures = g_pScreenCaptureMgr;
@@ -290,9 +287,9 @@ void pongShell::onEndRender() {
 /** pongShell::onDraw @ 0x822BD6C0 | size: 0xF0 */
 void pongShell::onDraw() {
     GetGraphicsManager()->SetPixelRegisters(-1);
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->UseFrameViewport();
+    g_pCameraMgr->UseFrameViewport();
     GetDrawBuckets()->Draw();
-    pongPostEffects* const effects = static_cast<pongPostEffects*>(g_renderContext);
+    pongPostEffects* const effects = g_renderContext;
     if (effects->m_bKeepsFrame[g_phFrameCounter]) {
         grcDevice_CopySurfaces(effects->m_pKeptFrame, nullptr);
         effects->m_bKeepsFrame[g_phFrameCounter] = false;
@@ -305,7 +302,7 @@ void pongShell::onDraw() {
 void pongShell::onAfterDraw() {
     GetGraphicsManager()->SetPixelRegisters(0);
 
-    const cameraViewport& source = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pFrameViewports[g_phFrameCounter];
+    const cameraViewport& source = g_pCameraMgr->m_pFrameViewports[g_phFrameCounter];
     m_pViewport->SetPerspective(source.m_fieldOfView, source.GetAspectRatio(), source.m_nearClip, source.m_farClip);
     m_pViewport->SetCameraMatrix(&source.m_camera);
     g_pHudOverlay = m_pViewport;
@@ -343,7 +340,7 @@ void pongShell::NextFrame() {
     g_grmWriteFrame = (static_cast<int32_t>(g_grmWriteFrame) + 1) % g_grmMemExportFrameCount;
 
     if (shell.m_bInFrontEnd) {
-        static_cast<plrPlayerMgr*>(g_pPlayerMgr)->UpdateLoading();
+        g_pPlayerMgr->UpdateLoading();
     }
     if (shell.m_bInFrontEnd || shell.m_bInMatch) {
         g_pMovieMgr->Update();

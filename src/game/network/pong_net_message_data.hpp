@@ -198,3 +198,5 @@ struct netPlayerCache {
     /** The player with this id, null without one. @ 0x822F97B8 */
     const netCachedPlayer* Find(const char* gamerId) const;
 };
+
+bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second);   // @ 0x821D5290

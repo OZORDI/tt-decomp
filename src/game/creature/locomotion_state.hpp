@@ -267,5 +267,3 @@ struct LocomotionStateMf : LocomotionState {
     float                          m_realignment;    // +0xC4  see rage::mfRegisteredRoot, per 60th of a second
     atArray<Limit>         m_limits;         // +0xC8  sorted by heading
 };
-
-/** Random generator shared by the locomotion and look-at code: {state, carry}. @ 0x825CA2B8 */

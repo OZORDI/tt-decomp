@@ -9,6 +9,7 @@
 #include "fx_ambient_mgr.hpp"
 #include "game/camera/camera_viewport.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/pong_level_view.hpp"
 #include "graphics/draw_frames.h"
@@ -18,9 +19,6 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
-extern void* g_pDrawBucketManager;                      // @ 0x826064F4
-extern void* g_pCameraMgr;                              // @ 0x8260641C  pongCameraMgr
 
 namespace {
 
@@ -157,11 +155,11 @@ void fxAmbient::AddToBuckets() {
     }
 
     if (isPieceVisible) {
-        const camBaseCS* const camera = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera;
+        const camBaseCS* const camera = g_pCameraMgr->m_pView->m_pCamera;
         if (m_pDrawable->IsVisible(matrix, *camera->m_pViewport, lod, &distance) != 0) {
             m_sortKey = distance;
             m_lod     = lod;
-            static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+            g_pDrawBucketManager->AddEntry(
                     this, m_pDrawable->GetBucketMask(lod));
         }
     }
@@ -189,7 +187,7 @@ void fxAmbient::Render(int bucket) {
         return;
     }
     grcSetLighting(kLighting);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     pongLevel_SetAmbientCube(kLightGroup);
     m_pDrawable->Draw(m_pSkeleton != nullptr ? *m_pFrameMatrices[g_phFrameCounter] : g_identityMatrix, bucket,
                       m_lod, nullptr);

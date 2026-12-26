@@ -297,7 +297,7 @@ inline fragCacheMap::Node* fragCacheMap::Add(uint32_t key) {
     Node* node = phGuestPtr<Node>(m_pFirstFree);
     m_pFirstFree = node->m_pNext;
     node->m_pNext = *slot;
-    *slot = AddressOf(node);
+    *slot = phGuestAddress(node);
     node->m_key = key;
     node->m_count = 0;
     m_count++;

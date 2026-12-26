@@ -8,6 +8,7 @@
 
 #include "../../ui/hud_internal.hpp"
 #include "../pong_controls.hpp"
+#include "game/pong_shell.hpp"
 #include "render_thread.hpp"
 
 namespace {

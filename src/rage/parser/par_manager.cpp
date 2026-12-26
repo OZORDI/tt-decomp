@@ -11,6 +11,8 @@
 #include "rage/fiStreamBuf.h"
 #include "rage/par_stream.hpp"
 
+rage::parManager* g_parManager = nullptr;  // @ 0x8271A374
+
 namespace rage {
 
 namespace {

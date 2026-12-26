@@ -7,7 +7,7 @@
 #include <cstdint>
 
 /**
- * util_F840 @ 0x8223F840 | size: 0x128
+ * util_PackColorRGBA @ 0x8223F840 | size: 0x128
  *
  * Convert four RGBA floats to a native uint32_t with numeric value 0xAARRGGBB.
  * Channels are saturated and truncated, not rounded to the nearest integer.

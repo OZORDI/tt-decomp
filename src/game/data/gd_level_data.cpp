@@ -7,6 +7,7 @@
 
 #include "game/camera/inline_cinematics.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/misc/asset_versions.hpp"
 #include "game/pong_shell.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
@@ -15,14 +16,13 @@
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 
-extern pongInlineCinematics* g_pInlineCinematics;       // @ 0x82606424
-extern pongShell* g_pShell;                              // @ 0x825EAB30
-extern int32_t g_levelVersion;                          // @ 0x826064F8
+gdLevelDataManager* g_pLevelDataManager = nullptr;  // @ 0x8271A310
+
 uint8_t g_isLevelForcedOn = 0;                          // @ 0x8260648F  "forcelevelon" was given; never read
 
 namespace {
 
-sysParam s_forceLevelOnOption("forcelevelon");          // @ 0x825CB3E8
+sysParam PARAM_forcelevelon("forcelevelon");            // @ 0x825CB3E8
 
 enum : uint32_t {
     TYPE_LEVEL_REGIONAL_BIAS = 0x825C752C,
@@ -37,7 +37,7 @@ bool IsSameName(const char* a, const char* b) {
 
 /** Number of the level that the match is played in. */
 int32_t GetLevelOfMatch() {
-    return static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
+    return g_pLevelMgr->m_currentLevel;
 }
 
 /** Registers fields whose names begin with that of a light group. */
@@ -128,7 +128,7 @@ const char* gdLevelRegionalBias::GetTypeName() const {
 // ─────────────────────────────────────────────────────────────────────────────
 
 gdLevelPieceData::gdLevelPieceData() {
-    g_isLevelForcedOn = s_forceLevelOnOption.IsSet();
+    g_isLevelForcedOn = PARAM_forcelevelon.IsSet();
 }
 
 /** gdLevelPieceData::~gdLevelPieceData @ 0x821DA720 */

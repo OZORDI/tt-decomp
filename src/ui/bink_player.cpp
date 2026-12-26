@@ -10,6 +10,8 @@
 
 #include "game/audio/pong_audio_manager.hpp"
 #include "graphics/grc_immediate.hpp"
+#include "graphics/grc_texture.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 #include "rage/fiDevice.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 

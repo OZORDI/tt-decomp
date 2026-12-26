@@ -23,22 +23,20 @@
 #include "rage/sys_param.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/player/pong_player.hpp"
 
 #include <cmath>
 #include <cstring>
 
 using namespace pongGuest;
 
-extern uint8_t g_useDebugRestMatrix;             // @ 0x82606327
-extern float g_debugRestMatrix[16];              // @ 0x82606910
-sysParam g_optionNoPlayerDraw("noplayerdraw");  // @ 0x825C9F28
+sysParam PARAM_noplayerdraw("noplayerdraw");    // @ 0x825C9F28
 
-sysParam g_optionNoHeadIk("noheadik");  // @ 0x825C9F3C
+sysParam PARAM_noheadik("noheadik");    // @ 0x825C9F3C
 uint8_t g_isLookAtDisabled = 0;                  // @ 0x82606325  if set, creatures look at nothing; only read
 
 extern void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix,
                                          bool resetSimulated, bool immediate, bool skipInstance);  // @ 0x820C7CE8  teleports
-extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690
 
 namespace {
 
@@ -145,7 +143,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         blender->m_locomotion->Start(1, nullptr, 0);
         mover->m_flags &= ~4;
     } else if (currentMode == PLAY_MODE_EMOTE) {
-        creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
+        creature->m_isVisible = !PARAM_noplayerdraw.IsSet();
         isEmoteStarted = 0;
         blender->m_emoteBlender->Reset();
         const PlayerManagerView* players = GetPlayerManager();
@@ -212,7 +210,7 @@ void pongCreature::UpdatePose() {
     // The original asks here whether a replay is playing, but does the same in both cases.
     AnimSkeleton_CalcBoneMatrices(m_skeleton);
 
-    if (m_hasLookAt && !g_optionNoHeadIk.IsSet() && !g_isLookAtDisabled) {
+    if (m_hasLookAt && !PARAM_noheadik.IsSet() && !g_isLookAtDisabled) {
         crAnimFrame* const frame = &blender->m_frame;
         m_lookAtController->UpdateBody();
         m_lookAtController->ApplyToFrame(frame, false);

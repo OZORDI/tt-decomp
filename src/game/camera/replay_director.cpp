@@ -15,6 +15,8 @@
 #include "../match/match_timing.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "../player/plyr_intensity_mgr.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/camera/pong_camera_conditions.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "inline_camera_internal.hpp"
 #include "pong_camera_graph.hpp"
@@ -22,11 +24,6 @@
 #include "replay_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message.hpp"
-
-extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  the gdReplayMgr
-extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
-extern uint8_t  g_swapNearFar;               // @ 0x826064CC
 
 
 sysParam PARAM_alwaysreplay("alwaysreplay");                     // @ 0x825D1D00
@@ -46,12 +43,12 @@ gdReplayMgr* GetReplay() {
 }
 
 pongCineCamMgr* GetCineCamMgr() {
-    return static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics;
+    return g_pCameraMgr->m_pCinematics;
 }
 
 /** Of the match, in seconds. */
 float GetTime() {
-    return static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
+    return g_pongMatchTiming->m_time;
 }
 
 pongBallInstance* GetBall() {
@@ -83,7 +80,7 @@ int32_t GetStroke(int32_t hitZone) {
 }
 
 bool IsReplayWanted() {
-    const plyrIntensityMgr& intensity = *static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
+    const plyrIntensityMgr& intensity = *g_pIntensityMgr;
     float level = NotNegative(intensity.m_pointIntensity[0] + intensity.m_pointIntensity[1]);
     if (level - g_maxPointIntensity >= 0.0f) {
         level = g_maxPointIntensity;

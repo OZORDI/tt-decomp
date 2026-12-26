@@ -181,3 +181,5 @@ public:
 
     pongLogosContext* m_pContext = nullptr;         // +0x08
 };
+
+extern uint8_t g_creditsRollVisible;  // @ 0x8260660E  set when the credits follow a match

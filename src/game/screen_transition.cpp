@@ -11,6 +11,8 @@
 #include <cmath>
 
 #include "../rage/swf_internal.hpp"
+#include "game/match/match_logic_common.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "game/pong_scrn_trans_swipe_data.hpp"
 #include "graphics/color.hpp"
 #include "graphics/grc_device.hpp"
@@ -19,16 +21,14 @@
 #include "platform/host_window.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/pong_shell.hpp"
+#include "graphics/draw_frames.h"
 #include "rage/math/random.hpp"
 #include "rage/time_manager.hpp"
 #include "random_order.hpp"
 #include "screen_capture.hpp"
 
-extern pongShell* g_pShell;                  // @ 0x825EAB30
-extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
-extern "C" uint8_t g_pauseFlag;             // @ 0x82606670
-extern int32_t g_screenWidth;               // @ 0x825C9014
-extern int32_t g_screenHeight;              // @ 0x825C9018
+pongScrnTransitionMgr* g_pScreenTransitions = nullptr;  // @ 0x8271A320
+
 
 namespace {
 
@@ -38,7 +38,7 @@ const float kTwoPi = 6.28318548f;
 
 /** The screen shows only the kept frame while this is off, so the scene does not have to be drawn. */
 void SetSceneDrawn(bool drawn) {
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_bEnabled = drawn;
+    g_pDrawBucketManager->m_bEnabled = drawn;
     g_pShell->m_bClearScreen = drawn;
 }
 

@@ -18,6 +18,7 @@
 #include "graphics/fx_reticle.hpp"
 
 #include "anim/pcr_face_anim_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
@@ -31,19 +32,15 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/match_camera.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern int32_t g_currentInputSlot;            // @ 0x82606578  slot of the player who hit the ball last
-extern uint8_t g_useDebugRestMatrix;          // @ 0x82606327
-extern void*   g_pCameraMgr;                  // @ 0x8260641C
-extern float   g_gameTime;                    // @ 0x825CAECC  seconds
-extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
-static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
+extern sysParam PARAM_noplayerdraw;    // @ 0x825C9F28
+static sysParam PARAM_servemeter("servemeter");    // @ 0x825CAF54
 
-extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);              // @ 0x821962C0
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                           bool immediate, bool skipInstance);         // @ 0x820C7CE8
 
@@ -75,7 +72,7 @@ int32_t IntArgument(const pongMessage* message) {
 void SetVisible(pongPlayer* player, bool isVisible) {
     pongCreature* const creature = player->m_creature;
     creature->m_isVisible = isVisible;
-    if (g_optionNoPlayerDraw.IsSet())
+    if (PARAM_noplayerdraw.IsSet())
         creature->m_isVisible = 0;
     player->m_pPaddle->m_isVisible = isVisible;
 }
@@ -335,7 +332,7 @@ void HandleServeMeterSide(pongPlayer* player, const pongMessage* message) {
     const int32_t slot = player->m_inputSlotIdx;
     ShotEntry(slot)->m_isServeMeterLeft = IntArgument(message) == 1;
     player->m_isServeMeterSideKnown = 1;
-    if ((MatchSlots()->m_controlModes[slot] == gdGameData::CONTROL_HUMAN || g_optionServeMeter.IsSet())
+    if ((MatchSlots()->m_controlModes[slot] == gdGameData::CONTROL_HUMAN || PARAM_servemeter.IsSet())
             && IsAbout(message, player)
         && !IsRemote(player))
         PostGameMessage(msgGame::kStartServeMeter, 0x40, 0, nullptr);
@@ -381,7 +378,7 @@ void pongPlayer::Process(const pongMessage* message) {
         break;
     case msgGame::kEnterInit: HandleMatchStart(this); break;
     case msgGame::kEnterPrePreServe: HandleTimingReset(this); break;
-    case msgGame::kEnterPreServe: m_preServeStartTime = g_gameTime; break;
+    case msgGame::kEnterPreServe: m_preServeStartTime = g_timeManager.m_time; break;
     case msgGame::kEnterSTInit:
         pongPlayer_Reset(this, false);
         SetVisible(this, false);
@@ -464,7 +461,7 @@ void pongPlayer::Process(const pongMessage* message) {
     case msgGame::kServeToss: {
         const uint8_t isServer = IsAbout(message, this);
         m_isServeTossed = isServer;
-        static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isTossing[slot] = isServer;
+        g_pCameraMgr->m_pMatchCamera->m_isTossing[slot] = isServer;
         break;
     }
     case msgGame::kServeHit:  // the ball of a serve was hit

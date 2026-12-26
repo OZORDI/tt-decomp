@@ -2,11 +2,11 @@
  * xact_play_event.cpp — XACT: the events of a wave, and the one that plays it
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from.
+ * Part of Microsoft's library; see xact.hpp for where the names come from.
  */
 #include <cmath>
 
-#include "game/network/msg_xact_bank.hpp"
+#include "xdk/xact/xact_bank.hpp"
 #include "xdk/xact/xact_volumes.hpp"
 
 namespace xact {

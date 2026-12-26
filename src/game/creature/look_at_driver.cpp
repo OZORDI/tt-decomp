@@ -12,17 +12,17 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/math/random.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
+#include "physics/ph_math.hpp"
+#include "rage/debug_log.h"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <new>
 
-void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);       // @ 0x820C3DA0, 3x3 only
-void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // @ 0x820C3BC8, 3x3 only
-void  phMatrix33_Multiply(float* out, const float* a, const float* b);             // @ 0x820D4F88
 bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0  moves a value towards a target
-extern "C" void rage_DebugLog(const char* format, ...);                             // @ 0x8240E6D0, empty in the retail build
 
-extern "C" float g_cm_frameTime;   // @ 0x825CAEC0
 
 float g_lookAtSpeedScale = 1.0f;   // @ 0x825C9D6C
 
@@ -67,7 +67,7 @@ void pongLookAtDriver::RestartFade() {
 
 /** pongLookAtDriver::UpdateWeight @ 0x820C9EC0 | size: 0x38 [vtable slot 20] */
 void pongLookAtDriver::UpdateWeight(float speed, float outWeight, float inWeight) {
-    Float_Approach(&m_weight, m_isFadingIn ? inWeight : outWeight, speed, g_cm_frameTime);
+    Float_Approach(&m_weight, m_isFadingIn ? inWeight : outWeight, speed, g_timeManager.m_frameTime);
 }
 
 /** pongLookAtDriver::VirtualConstructFromPtr @ 0x820C9D98 | size: 0xF0 */
@@ -180,7 +180,7 @@ void pongSkelLookAtDriver::UpdateBody(LookAtTarget* target) {
     if (static_cast<uint32_t>(m_motion->m_state) < LookAtMotion::STATE_FADING_OUT) {
         m_motion->m_fadeOutTime = 1.0f;
     } else if (m_motion->m_state == LookAtMotion::STATE_FADING_OUT) {
-        m_motion->m_fadeOutTime -= g_cm_frameTime;
+        m_motion->m_fadeOutTime -= g_timeManager.m_frameTime;
     }
     m_motion->m_head.Update(target);
 }
@@ -413,7 +413,7 @@ void LookAtHead::Update(const LookAtTarget* target) {
     head.m_solver->m_effector = {{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.055f, 0.0f, 0.0f}};
     spine.m_solver->m_hasLimits = true;
 
-    const float timeStep = g_cm_frameTime;
+    const float timeStep = g_timeManager.m_frameTime;
     for (int i = 0, count = solvers->m_elements.GetCount(); i < count; ++i) {
         rage::crIKSolverSet::Element& element = solvers->m_elements[i];
         if (element.m_solver != nullptr) {

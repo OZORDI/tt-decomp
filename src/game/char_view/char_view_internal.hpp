@@ -13,10 +13,6 @@
 #include "game/screen_transition.hpp"
 #include "rage/debug_log.h"
 
-extern pongShell* g_pShell;                  // @ 0x825EAB30
-
-extern void SendContextMessage(int message, int targets, int argumentCount, int arguments);  // @ 0x8225E6E0
-
 
 /** True while rendering is skipped or a screen capture asks the screens to stand still. */
 inline bool IsScreenBlocked() {

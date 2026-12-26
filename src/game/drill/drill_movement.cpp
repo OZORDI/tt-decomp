@@ -7,7 +7,9 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/drill/practice_target.hpp"
 #include "game/match/event_targets.hpp"
+#include "ui/hud_training.hpp"
 #include "rage/math/random.hpp"
 
 namespace {

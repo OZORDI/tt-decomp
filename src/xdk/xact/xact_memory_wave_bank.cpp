@@ -2,7 +2,7 @@
  * xact_memory_wave_bank.cpp — XACT: what all wave banks have in common, and a wave bank in memory
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from.
+ * Part of Microsoft's library; see xact.hpp for where the names come from.
  */
 #include "xdk/xact/xact_memory_wave_bank.hpp"
 

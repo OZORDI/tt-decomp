@@ -11,13 +11,12 @@
 #include <cmath>
 
 #include "game/pong_controls.hpp"
+#include "rage/core/sh_shell.hpp"
 #include "rage/io_pad.hpp"
 
-extern "C" {
-extern int32_t g_mouseX;                // @ 0x825F312C
-extern int32_t g_mouseY;                // @ 0x825F3138
-extern uint8_t g_bInitComplete;         // @ 0x825EE296
-}
+int32_t g_mouseX = 0;  // @ 0x825F312C
+int32_t g_mouseY = 0;  // @ 0x825F3138
+
 extern float g_inverseScreenWidth;      // @ 0x825EBD14
 extern float g_inverseScreenHeight;     // @ 0x825EBD1C
 

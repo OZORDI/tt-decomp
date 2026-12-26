@@ -13,8 +13,8 @@
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/string_table.hpp"
+#include "ui/localized_text.hpp"
 
-extern void CopyLocalizedText(const char* key, char* out, uint32_t outSize);    // @ 0x82228990
 
 namespace {
 

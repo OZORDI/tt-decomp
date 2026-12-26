@@ -11,9 +11,9 @@
 #include "ph_archetype.hpp"
 #include "ph_inst.hpp"
 #include "ph_bound_layout.hpp"
-#include "ph_field_access.hpp"
 
-extern void* g_pPhLevel;  // @ 0x826065E4  the current level, a phLevelNew
+namespace rage { struct phLevelNew; }
+extern rage::phLevelNew* g_pPhLevel;  // @ 0x826065E4  the current level, a phLevelNew
 
 namespace rage {
 struct phCollider;
@@ -263,7 +263,7 @@ PH_CHECK_OFFSET32(phLevelNew, m_pNodes, 0x70);
 static_assert(sizeof(void*) != 4 || sizeof(phLevelNew) == 0x80, "phLevelNew");
 
 inline phLevelNew* phLevel_Current() {
-    return static_cast<phLevelNew*>(g_pPhLevel);
+    return g_pPhLevel;
 }
 
 // ── Shared by the level's files ──────────────────────────────────────────────

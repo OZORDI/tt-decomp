@@ -42,6 +42,15 @@ const Layout kLayouts[] = {                 // sorted by name
     {nullptr, 0},
 };
 
+/** Classes that have another name now than in files that were converted before. Their layout is compared like any other. */
+struct NewName {
+    const char* m_old;
+    const char* m_new;
+};
+constexpr NewName kNewNames[] = {
+    {"phPolygonLayout", "phPolygon"},
+};
+
 struct MapHeader {
     char     m_magic[4];
     uint32_t m_format;
@@ -81,6 +90,11 @@ hostAssetResult Refuse(const char* path, const std::string& reason, const char* 
 }
 
 const Layout* FindLayout(const char* name) {
+    for (const NewName& entry : kNewNames) {
+        if (std::strcmp(entry.m_old, name) == 0) {
+            name = entry.m_new;
+        }
+    }
     for (const Layout* p = kLayouts; p->m_pClass != nullptr; ++p) {
         if (std::strcmp(p->m_pClass, name) == 0) {
             return p;

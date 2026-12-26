@@ -20,6 +20,11 @@ namespace rage {
 class hsmContext;
 class hsmStateBase;
 
+/** Whether a moment has come. The difference decides, because the clock starts again after 2^32 ms. */
+inline bool HasCome(int moment, int now) {
+    return static_cast<int>(static_cast<uint32_t>(now) - static_cast<uint32_t>(moment)) >= 0;
+}
+
 /** Something that states react to. rage::hsmEvent, vtable @ 0x82072864 */
 class hsmEvent {
 public:
@@ -119,6 +124,7 @@ public:
 
     // The event that is being handled. Inlined in the original: the states ask their context for it, also
     // in OnEvent, which has it as an argument.
+    const hsmEvent* GetCurrentEvent() const;
     template <class Event> bool IsEvent() const;
     bool IsTimeout() const;
     template <class Event> const Event& GetEvent() const;
@@ -192,6 +198,8 @@ protected:
     DLListSimple<hsmActiveLink, &hsmActiveLink::m_links> m_activeLinks;   // +0x5C
     uint8_t m_isTimeoutSet : 1 = 0;                    // +0x68  bit 7
 };
+
+inline const hsmEvent* hsmStateBase::GetCurrentEvent() const { return GetContext()->GetEvent(); }
 
 template <class Event> bool hsmStateBase::IsEvent() const {
     return GetContext()->GetEvent()->GetType() == Event::s_type.m_id;

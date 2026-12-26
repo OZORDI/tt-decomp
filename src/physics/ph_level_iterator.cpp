@@ -24,7 +24,7 @@ bool CanVisit(const phLevelIterator* iterator, const phLevelNode* node) {
 
 } // namespace
 
-/** phBox_TouchesSegment (phLevelNew_E648_wrh) @ 0x8223E648 | size: 0x130 — separating axes; NaN gives true */
+/** phBox_TouchesSegment @ 0x8223E648 | size: 0x130 — separating axes; NaN gives true */
 bool phBox_TouchesSegment(const phVec4* start, const phVec4* end, const phVec4* halfSize) {
     alignas(16) const phVec4 middle = (*end + *start) * 0.5f;
     alignas(16) const phVec4 half = (*end - *start) * 0.5f;
@@ -42,7 +42,7 @@ bool phBox_TouchesSegment(const phVec4* start, const phVec4* end, const phVec4* 
              fabsf(cross.z) > halfY * boxX + boxY * halfX);
 }
 
-/** phLevelNode::Contains (phLevelNew_4E30) @ 0x822C4E30 | size: 0x84 — the point is passed in v1; NaN gives true */
+/** phLevelNode::Contains @ 0x822C4E30 | size: 0x84 — the point is passed in v1; NaN gives true */
 bool phLevelNode::Contains(const phVec4* point) const {
     return !(m_center.x - m_halfWidth >= point->x || m_center.x + m_halfWidth < point->x ||
              m_center.y - m_halfWidth >= point->y || m_center.y + m_halfWidth < point->y ||
@@ -50,7 +50,7 @@ bool phLevelNode::Contains(const phVec4* point) const {
 }
 
 /**
- * phLevelNode::TouchesSegment (phLevelNew_4EB8_wrh) @ 0x822C4EB8 | size: 0x174
+ * phLevelNode::TouchesSegment @ 0x822C4EB8 | size: 0x174
  *
  * With the cube grown by the largest radius of its instances. The points are
  * passed in v1 and v2.
@@ -76,7 +76,7 @@ bool phLevelNode::TouchesSegment(const phVec4* start, const phVec4* end) const {
 }
 
 /**
- * phLevelIterator_AcceptsNode (phLevelNew_73E8) @ 0x822C73E8 | size: 0x300
+ * phLevelIterator_AcceptsNode @ 0x822C73E8 | size: 0x300
  *
  * The cube of the node is grown by the largest radius of its instances, except
  * for a point.
@@ -116,7 +116,7 @@ bool phLevelIterator_AcceptsNode(const phLevelNode* node, const phLevelIterator*
     }
 }
 
-/** phLevelIterator::AcceptsInstance (phLevelNew_E3D0) @ 0x822DE3D0 | size: 0x3F0 */
+/** phLevelIterator::AcceptsInstance @ 0x822DE3D0 | size: 0x3F0 */
 bool phLevelIterator::AcceptsInstance(const phInst* instance) const {
     const phArchetype* archetype = phLevel_GetArchetype(instance);
     if ((archetype->m_typeFlags & m_typeFlags) == 0 || (archetype->m_includeFlags & m_includeFlags) == 0) {
@@ -163,7 +163,7 @@ bool phLevelIterator::AcceptsInstance(const phInst* instance) const {
     }
 }
 
-/** phLevelNew::FirstNode (phLevelNew_6F60) @ 0x822C6F60 | size: 0xA8 — the first node that has instances */
+/** phLevelNew::FirstNode @ 0x822C6F60 | size: 0xA8 — the first node that has instances */
 uint16_t phLevelNew::FirstNode(phLevelIterator* iterator) const {
     const phLevelNode* root = Node(0);
     if (!CanVisit(iterator, root)) {
@@ -175,7 +175,7 @@ uint16_t phLevelNew::FirstNode(phLevelIterator* iterator) const {
     return root->m_instanceCount != 0 ? 0 : NextNode(iterator);
 }
 
-/** phLevelNew::NextNode (phLevelNew_7008) @ 0x822C7008 | size: 0x150 */
+/** phLevelNew::NextNode @ 0x822C7008 | size: 0x150 */
 uint16_t phLevelNew::NextNode(phLevelIterator* iterator) const {
     const phLevelNode* node = Node(iterator->m_nodes[iterator->m_depth]);
     int octant = 0;
@@ -208,7 +208,7 @@ uint16_t phLevelNew::NextNode(phLevelIterator* iterator) const {
     }
 }
 
-/** phLevelNew::NextInstance (phLevelNew_7158) @ 0x822C7158 | size: 0xC4 — in the same node */
+/** phLevelNew::NextInstance @ 0x822C7158 | size: 0xC4 — in the same node */
 uint16_t phLevelNew::NextInstance(const phLevelIterator* iterator) {
     uint16_t levelIndex = Entry(iterator->m_levelIndex)->m_next;
     while (levelIndex != kNoLevelIndex) {
@@ -222,7 +222,7 @@ uint16_t phLevelNew::NextInstance(const phLevelIterator* iterator) {
     return levelIndex;
 }
 
-/** phLevelNew::FirstInstance (phLevelNew_7220) @ 0x822C7220 | size: 0xAC — of a node that has instances */
+/** phLevelNew::FirstInstance @ 0x822C7220 | size: 0xAC — of a node that has instances */
 uint16_t phLevelNew::FirstInstance(phLevelIterator* iterator, uint32_t node) {
     const uint16_t levelIndex = Node(node)->m_firstInstance;
     iterator->m_levelIndex = levelIndex;

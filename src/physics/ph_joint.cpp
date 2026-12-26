@@ -4,6 +4,9 @@
  */
 
 #include "ph_physics.hpp"
+#include "physics/ph_joint.hpp"
+
+float g_phRangeFactor = 1.2f;  // @ 0x825C5834
 
 static const float kNoLimit = 3.40282347e+38f;  // @ 0x82079AD8, FLT_MAX
 

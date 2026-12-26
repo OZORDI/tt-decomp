@@ -60,7 +60,7 @@ static void ListCandidates(phBoundPolyhedron* bound, float radiusSq, phMeshPath*
                            const phMat44* lastMatrix, float limit, const phVec4* direction, const phVec4* lastDirection, uint8_t* isSkipped,
                            const phVec4* points, int32_t* outPathCount, int32_t* outEdgeCount) {
     const phVec4* vertices = phMesh_Corners(bound);
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
     for (int i = static_cast<int>(bound->m_vertexCount) - 1; i >= 0; i--) {
         isSkipped[i] = phDot3(*direction, vertices[i]) < limit && phDot3(*lastDirection, vertices[i]) < limit;
     }
@@ -84,8 +84,8 @@ static void ListCandidates(phBoundPolyhedron* bound, float radiusSq, phMeshPath*
 
     *outEdgeCount = 0;
     for (int i = static_cast<int>(bound->m_NumPolygons) - 1; i >= 0; i--) {
-        const phPolygonLayout& polygon = polygons[i];
-        for (int side = phPolygonLayout_VertexCount(polygon) - 1; side >= 0; side--) {
+        const phPolygon& polygon = polygons[i];
+        for (int side = polygon.GetVertexCount() - 1; side >= 0; side--) {
             if (i > polygon.m_neighbor[side]) {
                 continue;  // the neighbor lists this edge
             }
@@ -175,11 +175,11 @@ void phBoundPolyhedron::FindCuts(phBoundPolyhedron* other, const phMat44* matrix
     ListCandidates(this, other->m_radiusAboutOrigin * other->m_radiusAboutOrigin, paths, edges,
                    &lastRelative, limit, direction, lastDirection, isSkipped, points, &pathCount, &edgeCount);
 
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(m_pPolygons);
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(m_pPolygons);
     const phVec4* otherVertices = phMesh_Corners(other);
     for (int face = static_cast<int>(other->m_NumPolygons) - 1; face >= 0; face--) {
-        const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(other->m_pPolygons) + face;
-        const phVec4 normal = phPolygonLayout_Normal(*polygon);
+        const phPolygon* polygon = phGuestPtr<const phPolygon>(other->m_pPolygons) + face;
+        const phVec4 normal = polygon->GetNormal();
         const phVec4 corner = otherVertices[polygon->m_vertex[0]];
         for (int i = vertexCount - 1; i >= 0; i--) {
             if (isSkipped[i] != 1) {
@@ -195,7 +195,7 @@ void phBoundPolyhedron::FindCuts(phBoundPolyhedron* other, const phMat44* matrix
 
         for (int i = edgeCount - 1; i >= 0; i--) {
             phMeshEdgeCuts& edge = edges[i];
-            const phPolygonLayout& edgePolygon = polygons[edge.m_edge >> 2];
+            const phPolygon& edgePolygon = polygons[edge.m_edge >> 2];
             const int side = edge.m_edge & 3;
             const int startVertex = edgePolygon.m_vertex[side];
             const int endVertex = edgePolygon.m_vertex[phMesh_NextSide(edgePolygon, side)];
@@ -277,9 +277,9 @@ bool phMeshes_FindCuts(phBoundPolyhedron* bound, phImpactListLayout* impacts, co
  * normal is that of the side after the vertex, whichever edge it is.
  */
 static bool AddInnerEdge(phBoundPolyhedron* bound, int vertex, phMeshCut* cuts, int count, int added, int index,
-                         const phMat44* matrix, int polygonIndex, const phPolygonLayout* polygon) {
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
-    const int last = phPolygonLayout_VertexCount(*polygon) - 1;
+                         const phMat44* matrix, int polygonIndex, const phPolygon* polygon) {
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
+    const int last = polygon->GetVertexCount() - 1;
     int previous = -1;
     int side = -1;
     int next = -1;
@@ -341,7 +341,7 @@ static bool AddInnerEdge(phBoundPolyhedron* bound, int vertex, phMeshCut* cuts, 
     cut->m_t = 0.0f;
     cut->m_start = phMesh_Corners(bound)[otherVertex];
     cut->m_end = phMesh_Corners(bound)[vertex];
-    cut->m_edgeNormal = phPolygonLayout_Normal(*polygon);
+    cut->m_edgeNormal = polygon->GetNormal();
     const int neighbor = polygon->m_neighbor[side];
     if (neighbor != 0xFFFF) {
         cut->m_edgeNormal = phNormalize3(cut->m_edgeNormal + phMesh_NormalAt(polygons, neighbor));
@@ -363,7 +363,7 @@ static bool AddInnerEdge(phBoundPolyhedron* bound, int vertex, phMeshCut* cuts, 
 
 /** @ 0x822B3658 | size: 0x138. Returns the number of edges added after the first `count` cuts. */
 int phMeshCuts_AddInnerEdges(phBoundPolyhedron* bound, phMeshCut* cuts, int count, const phMat44* matrix) {
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
     int added = 0;
     for (int i = 0; i < count && count + added < kMaxMeshCuts; i++) {
         const phMeshCut& cut = cuts[i];

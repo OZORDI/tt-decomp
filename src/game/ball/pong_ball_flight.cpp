@@ -9,7 +9,6 @@
  */
 
 #include "physics/ph_world.hpp"
-#include "game/ball/pong_ball.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "pong_ball_internal.hpp"
 #include "game/pong_shell.hpp"
@@ -17,8 +16,11 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/network/pong_net_message_data.hpp"
 #include "game/table_dims.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "physics/ph_math.hpp"
 #include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
@@ -31,18 +33,15 @@
 
 using namespace pongGuest;
 
-extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
-extern float    g_lastBallHitTime;         // @ 0x82606574  time of the hit
-extern float    g_ballHitTime;             // @ 0x8260657C
-extern float    g_gravity[];               // @ 0x825CBCE0  gravity
+int32_t g_currentInputSlot = 0;  // @ 0x82606578
 
-extern "C" int32_t g_postHitVelocityCalls;  // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
+float g_lastBallHitTime = 0.0f;  // @ 0x82606574
+float g_ballHitTime = 0.0f;  // @ 0x8260657C
+
 float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPower for the last hit
 float   g_extraNetHeight = 0.0f;           // @ 0x826064B8
 
 extern bool  IsOfflineMatch();                    // @ 0x822823E0
-extern float ph_Atan2fSafe(float y, float x);                                        // @ 0x820D0550
-extern void  ph_SinCos(float* outCos, float* outSin, float angle);                   // @ 0x820D04F0
 
 namespace {
 
@@ -169,7 +168,7 @@ vec3 pongBallHit::GetAcceleration(const vec3* velocity, const vec3* spin) const 
     const float speedSquared = rage::DotProduct3(*velocity, *velocity);
     if (speedSquared > kTinyNumber) {
         const float drag =  // @ 0x825C75FC, 0x825C8078
-            m_hit.m_swingType == pongBallHitData::SWING_ITZ_FULL ? 0.011f : 0.01f;
+            m_hit.m_swingType == pongBallHitData::SWING_ITZ_MAX ? 0.011f : 0.01f;
         result = rage::SubtractScaled(result, *velocity, sqrtf(speedSquared) * drag);
     }
     const float gravityFactor = archetype->GetGravityFactor();
@@ -210,7 +209,7 @@ void pongBallHit::Bounce(const vec3* normal, vec3* position, vec3* velocity, vec
     *position = rage::AddScaled(*position, *normal, 0.002f);
 }
 
-/** CheckNet, for a flight that may be missing. phBoundCapsule_4010_2h @ 0x82284010 | size: 0x68 */
+/** CheckNet, for a flight that may be missing. @ 0x82284010 | size: 0x68 */
 void pongBallHit_CheckNet(pongShotFlight* flight, const vec3* now, const vec3* before, float netTop) {
     if (flight != nullptr)
         CheckNet(flight, *now, *before, netTop);
@@ -231,7 +230,7 @@ void pongBallHit::Simulate(const vec3* ball, const vec3* velocity, const vec3* s
     vec3 acceleration = {};
     float time = 0.0f;
 
-    const float stepTime = 1.0f / static_cast<float>(static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f));
+    const float stepTime = 1.0f / static_cast<float>(static_cast<int32_t>(g_pShell->m_fRefreshRate + 0.5f));
     const pongTableDims* const table = TableDims();
     const float halfX  = table->m_extentX * 0.5f;
     const float halfZ  = table->m_extentZ * 0.5f;
@@ -569,11 +568,11 @@ void pongBallHit::OnHit() {
 bool pongBallHit::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) {
     int32_t color = 0;
     switch (m_hit.m_swingType) {
-    case 6:
-    case 8:  color = 1; break;
-    case 9:
-    case 11: color = 2; break;
-    case 10: color = 3; break;
+    case pongBallHitData::SWING_SLAM:
+    case pongBallHitData::SWING_ITZ_PARTIAL: color = 1; break;
+    case pongBallHitData::SWING_ITZ_FULL:
+    case pongBallHitData::SWING_ITZ_SLAM: color = 2; break;
+    case pongBallHitData::SWING_ITZ_MAX: color = 3; break;
     default: break;
     }
     g_activeBallNodePtr->SetTrails(color);
@@ -624,9 +623,9 @@ void pongBallHit::PostSpinMessage() const {
     const float negativeX = x >= 0.0f ? 0.0f : -x;
     int message;
     switch (m_hit.m_swingType) {
-    case pongBallHitData::SWING_ITZ_SLAM:    message = positiveX > negativeX ? 28 : 27; break;
-    case pongBallHitData::SWING_ITZ_PARTIAL: message = positiveX > negativeX ? 30 : 29; break;
-    case pongBallHitData::SWING_ITZ_FULL:    message = positiveX > negativeX ? 32 : 31; break;
+    case pongBallHitData::SWING_ITZ_PARTIAL: message = positiveX > negativeX ? 28 : 27; break;
+    case pongBallHitData::SWING_ITZ_FULL:    message = positiveX > negativeX ? 30 : 29; break;
+    case pongBallHitData::SWING_ITZ_MAX:     message = positiveX > negativeX ? 32 : 31; break;
     default: {
         if (m_hit.m_swingType == pongBallHitData::SWING_SOFT)
             PostGameMessage(21, flags, 0, nullptr);

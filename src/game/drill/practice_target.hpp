@@ -110,6 +110,8 @@ struct tableTargetArea {
     float MaxZ() const { return m_corners[3].m_z; }
 };
 
-extern gmPracticeTarget* g_pTableTargets;                                   // @ 0x826063A8
-extern tableTargetArea   g_tableTargetAreas[tableTarget::kAreaCount];       // @ 0x82617C90
-extern int32_t           g_tableTargetActive[tableTarget::kAreaCount];      // @ 0x825EB280  1 = in use
+extern gmPracticeTarget* g_pTableTargets;  // @ 0x826063A8
+extern tableTargetArea g_tableTargetAreas[tableTarget::kAreaCount];  // @ 0x82617C90
+extern int32_t g_tableTargetActive[9];  // @ 0x825EB280  1 = in use
+
+extern int32_t g_tableTargetSetCount;  // @ 0x826063AC

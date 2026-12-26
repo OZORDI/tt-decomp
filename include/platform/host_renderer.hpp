@@ -20,6 +20,7 @@ struct hostDrawState {
     struct Stream {
         uint32_t m_address;    // 0 = none
         uint32_t m_stride;     // in bytes
+        uint32_t m_size;       // in bytes, from m_address on. Behind its end the console's graphics chip reads zeros.
     };
 
     D3DResource* const*      m_ppRenderTargets;       // 4
@@ -66,6 +67,12 @@ void     hostRenderer_SetTiledSize(uint32_t width, uint32_t height);
 
 /** Shows a texture that was the destination of a resolve, and begins the next frame. */
 void     hostRenderer_Present(D3DResource* pFrontBuffer);
+
+/**
+ * The curve between the finished picture and the screen: 256 values from 0 to 65535 for each colour, of which the upper 10
+ * bits count. Without a call the picture is shown as it is.
+ */
+void     hostRenderer_SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, const uint16_t* pBlue);
 
 /** Number of the picture that was shown last, as in TT_PICTURES. Any thread. */
 uint32_t hostRenderer_GetPictureNumber();

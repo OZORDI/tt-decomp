@@ -6,6 +6,7 @@
  * and the report function does nothing in the shipped game.
  */
 #include "game/drill/drill_config.hpp"
+#include "game/drill/practice_target.hpp"
 #include "rage/data/xml_field_types.hpp"
 
 #include "rage/debug_log.h"
@@ -13,7 +14,6 @@
 
 #include <cstdio>
 
-extern int32_t g_tableTargetSetCount;   // @ 0x826063AC
 
 namespace {
 

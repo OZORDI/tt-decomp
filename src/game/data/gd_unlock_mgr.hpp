@@ -99,7 +99,7 @@ private:
     void OnAchievementsLoaded(int controller);                                              // @ 0x821EF4A8
 };
 
-extern gdUnlockMgr* g_pUnlockMgr;           // @ 0x8271A34C
+extern gdUnlockMgr* g_pUnlockMgr;  // @ 0x8271A34C  unlock manager
 
 /** A cheat of the front end. */
 struct CheatState {

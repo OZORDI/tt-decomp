@@ -115,7 +115,7 @@ private:
     bool IsTypeEnabled(int type) const;     // inlined
 };
 
-extern dialogManager* g_pDialogManager;     // @ 0x8271A33C
+extern dialogManager* g_pDialogManager;  // @ 0x8271A33C
 
 /** Reads how many lines each dialog has. @ 0x822EC960 */
 void LoadDialogData(dialogManager* dialogs);

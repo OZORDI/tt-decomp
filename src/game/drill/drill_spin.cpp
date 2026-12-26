@@ -8,6 +8,8 @@
 
 #include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "ui/hud_training.hpp"
+#include "game/ball/pong_ball_hit_data.hpp"
 #include "rage/math/random.hpp"
 
 namespace {
@@ -119,7 +121,8 @@ void pongDrillFocusShot::Reset() {
  */
 void pongDrillFocusShot::Process(const uint16_t* pEvent) {
     const uint32_t kind = LastShotKind();
-    const bool isFocusShot = LastHit(0).m_isFocusShot && kind >= 8 && kind <= 11;
+    const bool isFocusShot = LastHit(0).m_isFocusShot && kind >= pongBallHitData::SWING_ITZ_PARTIAL
+                             && kind <= pongBallHitData::SWING_ITZ_SLAM;
     ProcessShotEvent(pEvent, m_tryState, isFocusShot, true);
 }
 

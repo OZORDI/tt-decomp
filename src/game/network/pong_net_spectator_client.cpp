@@ -17,8 +17,8 @@
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_remote_player.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" float g_cm_frameTime;             // @ 0x825CAEC0  the time manager's frame time
 
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
 
@@ -176,7 +176,7 @@ void PlacePlayer(pongPlayer* player, const netPlayerPlace& place) {
     pongMover& mover = *GetCreature(player)->m_mover;
     mover.m_posX = place.m_x;
     mover.m_posZ = place.m_z;
-    mover.m_timeLeft = g_cm_frameTime * kFrames;
+    mover.m_timeLeft = g_timeManager.m_frameTime * kFrames;
     mover.m_stickX = 0.0f;
     mover.m_stickZ = 0.0f;
     mover.m_flags |= kPlacedFlags;

@@ -17,7 +17,6 @@
 #include <cstdio>
 #include <cstring>
 
-extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* name, unsigned int, unsigned int);  // @ 0x8214B8D8
 
 namespace {
 

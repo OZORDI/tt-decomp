@@ -10,6 +10,7 @@
 #include "game/camera/camera_viewport.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "graphics/grc_sprite.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
@@ -19,10 +20,8 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/spin_lock.h"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
-extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
-extern void* g_pDrawBucketManager;                      // @ 0x826064F4
-extern "C" float g_cm_frameTime;                            // @ 0x825CAEC0
 
 fxSpecialFx* g_pSpecialFx = nullptr;                    // @ 0x826066F8
 
@@ -196,7 +195,7 @@ void fxSpecialFx::Update() {
     for (int i = 0; i < m_table.m_effects.GetCount(); ++i) {
         const fxEffect& effect = *m_table.m_effects.GetValue(i);
         for (int j = 0; j < effect.m_instances.GetCount(); ++j) {
-            effect.m_instances[j]->m_pEmitter->Update(g_cm_frameTime);
+            effect.m_instances[j]->m_pEmitter->Update(g_timeManager.m_frameTime);
         }
     }
 }
@@ -204,14 +203,14 @@ void fxSpecialFx::Update() {
 /** fxSpecialFx::Render @ 0x82427B08 | size: 0x20 */
 void fxSpecialFx::Draw() {
     m_sortKey = kSortKey;
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+    g_pDrawBucketManager->AddEntry(
             this, kBucketMask);
 }
 
 /** fxSpecialFx::Render @ 0x82427B28 | size: 0x118 */
 void fxSpecialFx::Render(int) {
     grcSprite_SetCamera();
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     const atArray<rmPtxEmitter*>& emitters = m_levelEmitters[g_pGameData->m_level];
     for (int i = 0; i < emitters.GetCount(); ++i) {
         grcState_Reset();

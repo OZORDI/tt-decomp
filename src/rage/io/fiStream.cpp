@@ -27,7 +27,7 @@ fiStream s_streams[kStreamCount];                // @ 0x825F5D00
 uint8_t s_buffers[kStreamCount][kBufferSize];       // @ 0x825F5E50
 int32_t s_lastStreamUsed = -1;                      // @ 0x825C4818  the highest index so far
 
-sysParam s_missingFilesAreFatal("missingfilesarefatal");    // @ 0x825D06B0
+sysParam PARAM_missingfilesarefatal("missingfilesarefatal");  // @ 0x825D06B0
 
 /** @ 0x822E3378 | size: 0x148 */
 fiStream* AllocateStream(const char* /*name*/, int32_t handle, fiDevice* device) {
@@ -56,7 +56,7 @@ fiStream* AllocateStream(const char* /*name*/, int32_t handle, fiDevice* device)
 
 /** @ 0x822E34C0 | size: 0x58 — always returns null. */
 fiStream* ReportMissingFile(const char* name) {
-    if (s_missingFilesAreFatal.IsSet()) {
+    if (PARAM_missingfilesarefatal.IsSet()) {
         rage_DebugLog("Missing filename: %s", name);
     }
     return nullptr;

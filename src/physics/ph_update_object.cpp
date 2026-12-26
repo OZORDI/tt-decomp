@@ -9,20 +9,17 @@
  */
 
 #include "game/camera/pong_camera.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_reflections.hpp"
 #include "graphics/draw_frames.h"
+#include "rage/animation/anim_math.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "ph_bound_layout.hpp"
-#include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 
 #include <string.h>
 
-extern void* g_pCameraMgr;     // @ 0x8260641C
-extern void* g_pDrawBucketManager;  // @ 0x826064F4
-
-extern void Matrix_PostMultiply(void* matrix, void* transform);         // matrix = matrix * transform @ 0x820C3AD8
 
 struct pongDrawBucketManager;
 
@@ -97,7 +94,7 @@ void phDemoObject::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
  *
  * Adds the object to the draw buckets chosen by the drawable's slot 10. An
  * object that fails the drawable's visibility test (slot 9) only stores its
- * frame matrix; objects with m_pCloth are not tested.
+ * frame matrix; objects with a skeleton are not tested.
  */
 void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     if (m_pDrawable == 0) {
@@ -106,9 +103,8 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     const rmcDrawable* const drawable = phGuestPtr<rmcDrawable>(m_pDrawable);
 
     const phMat44* matrix;
-    if (m_pCloth != 0) {
-        const void* state = PointerAt(phGuestPtr<void>(m_pCloth), 0x0C);
-        matrix = static_cast<const phMat44*>(PointerAt(PointerAt(state, 0x40), 0x14)) + FieldAt<uint32_t>(state, 0x44);
+    if (m_pSkeleton != 0) {
+        matrix = GetRootBoneMatrix();
         skipVisibilityTest = true;
     } else if (m_pMatrixOverride != 0) {
         matrix = phGuestPtr<phMat44>(m_pMatrixOverride);
@@ -119,7 +115,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     uint8_t lodLevel = 0;
     float sortKey = 0.0f;
     if (!skipVisibilityTest) {
-        const cameraViewport* const viewport = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
+        const cameraViewport* const viewport = g_pCameraMgr->m_pView->m_pCamera->m_pViewport;
         if (drawable->IsVisible(reinterpret_cast<const rage::Matrix34&>(*matrix), *viewport, lodLevel, &sortKey) == 0) {
             SaveDrawData();
             return;
@@ -129,7 +125,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     m_sortKey = sortKey;
     m_lod = lodLevel;
     const uint32_t bucketMask = drawable->GetBucketMask(lodLevel);
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(this, bucketMask);
+    g_pDrawBucketManager->AddEntry(this, bucketMask);
 }
 
 /** phDemoObject::DrawShadow @ 0x8227D898 | size: 0xC8 — draws into the shadow map, enlarged by `scale` */
@@ -149,8 +145,8 @@ void phDemoObject::DrawShadow(bool useThirdLod, float scale) {
 /**
  * phDemoObject::DrawMatrix @ 0x8227DA40 | size: 0x138
  *
- * Draws through the drawable's slot 5. With m_pCloth a copy of its current
- * matrix array is passed, otherwise a copy of `matrix`.
+ * Draws through the drawable's slot 5. With a skeleton a copy of its current
+ * pose is passed, otherwise a copy of `matrix`.
  */
 void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
     if (m_isVisible == 0 || m_pDrawable == 0) {
@@ -158,19 +154,17 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
     }
     rmcDrawable* const drawable = phGuestPtr<rmcDrawable>(m_pDrawable);
 
-    if (m_pCloth != 0) {
-        const void* cloth = phGuestPtr<void>(m_pCloth);
-        const uint16_t matrixCount = FieldAt<uint16_t>(PointerAt(cloth, 4), 0x0C);
-        const uint32_t size = matrixCount * sizeof(phMat44);
-        const void* matrices = PointerAt(PointerAt(cloth, 0x18), FieldAt<uint16_t>(cloth, 0x22) * 8u);
+    if (m_pSkeleton != 0) {
+        const AnimSkeleton& skeleton = *phGuestPtr<AnimSkeleton>(m_pSkeleton);
+        const uint32_t size = skeleton.m_data->m_boneCount * sizeof(phMat44);
         void* copy = __builtin_alloca_with_align(size, 128);
-        memcpy(copy, matrices, size);
+        memcpy(copy, skeleton.m_poseSlots[skeleton.m_currentPose].m_matrices, size);
         drawable->Draw(*static_cast<const rage::Matrix34*>(copy), bucket, m_lod, nullptr);
         return;
     }
 
     alignas(16) phMat44 drawMatrix = *matrix;
-    pongReflections* const reflections = static_cast<pongReflections*>(g_animState);
+    pongReflections* const reflections = g_animState;
     if (reflections->m_bIsDrawing) {
         Matrix_PostMultiply(&drawMatrix, &reflections->m_mirror);
     }

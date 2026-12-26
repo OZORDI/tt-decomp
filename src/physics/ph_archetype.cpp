@@ -8,18 +8,20 @@
 #include "ph_physics.hpp"
 #include "ph_tokenizer.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/fiAssetManager.hpp"
+#include "physics/ph_bound.hpp"
+#include "physics/ph_archetype.hpp"
 #include "rage/math/rounded_product.hpp"
 
 #include <new>
 #include <string.h>
 #include <strings.h>
 
-// Constructors of the two reference fields. They relocate the pointer while a
-// resource is being loaded and otherwise clear it.
-extern void FixupResourcePointer(uint32_t* pointer);  // @ 0x82121B00
+float g_phDefaultDensity = 0.3f;  // @ 0x825C4890
 
-extern uint16_t    g_phDefaultPropertyFlags;  // @ 0x826065E8
-extern const float g_phVectorOne[4];          // @ 0x825CB7C0  { 1, 1, 1, 0 }
+
+uint16_t g_phDefaultPropertyFlags = 0;  // @ 0x826065E8
+alignas(16) float g_phVectorOne[4] = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
 
 namespace rage {
 
@@ -35,7 +37,7 @@ const float kDefaultDensity = 300.0f;
 // phArchetype
 // =============================================================================
 
-/** phArchetype::phArchetype (ph_98B8) @ 0x822C98B8 | size: 0x5C */
+/** phArchetype::phArchetype @ 0x822C98B8 | size: 0x5C */
 phArchetype::phArchetype() {
     FixupResourcePointer(&m_pName);
     new (&m_pBound) phBoundRef;
@@ -51,7 +53,7 @@ phArchetype::phArchetype(const ResourceMap& /*map*/) {
     new (&m_pBound) phBoundRef;
 }
 
-/** phArchetype::~phArchetype (ph_99C8) @ 0x822C99C8 | size: 0x5C */
+/** phArchetype::~phArchetype @ 0x822C99C8 | size: 0x5C */
 phArchetype::~phArchetype() {
     if (m_pBound != 0) {
         phGuestPtr<phBound>(m_pBound)->Release(true);
@@ -198,7 +200,7 @@ void phArchetype::CalcInvInertiaMatrix(const float* /*matrix*/, float* out) cons
     out[12] = out[13] = out[14] = out[15] = 0.0f;
 }
 
-/** phArchetype::SetBound (ph_9E50) @ 0x822C9E50 | size: 0x70 — swaps the counted reference */
+/** phArchetype::SetBound @ 0x822C9E50 | size: 0x70 — swaps the counted reference */
 void phArchetype::SetBound(phBound* bound) {
     if (bound != nullptr && g_phBoundRefCounting != 0) {
         bound->m_refCount++;
@@ -210,7 +212,7 @@ void phArchetype::SetBound(phBound* bound) {
 }
 
 /**
- * phArchetype::CreateOfType (ph_9750) @ 0x822C9750 | size: 0x164
+ * phArchetype::CreateOfType @ 0x822C9750 | size: 0x164
  *
  * Reads "version: 100" and "type: BASE|PHYS|DAMP" and makes an empty object of
  * that type. Null for another version or type.
@@ -412,7 +414,7 @@ void phArchetypePhys::SetGravityFactor(float factor) {
 // phArchetypeDamp
 // =============================================================================
 
-/** phArchetypeDamp::phArchetypeDamp (ph_A350) @ 0x822CA350 | size: 0x88 */
+/** phArchetypeDamp::phArchetypeDamp @ 0x822CA350 | size: 0x88 */
 phArchetypeDamp::phArchetypeDamp() {
     m_type = PH_ARCHETYPE_DAMP;
     memset(m_damping, 0, sizeof m_damping);

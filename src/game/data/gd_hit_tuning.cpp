@@ -11,6 +11,9 @@
 #include <cmath>
 #include <cstring>
 
+gdMotionRangeMgr* g_pMotionRangeMgr = nullptr;  // @ 0x8271A30C
+gdBallFudgeMgr* g_ballTuning = nullptr;  // @ 0x8271A300
+
 /** Of the hit zones, in the order of pongBallHitData::xmlNodeStructHitZone. */
 static const char* const kHitZoneNames[gdBallFudgeMgr::kHitZoneCount] = {    // @ 0x825C7620
     "Push", "FH", "FH_Lunge", "FH_LungeFar", "FH_Slam", "FH_Scoop", "FH_OTT", "FH_SOT", "FH_JIT", "BH",

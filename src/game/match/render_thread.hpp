@@ -61,7 +61,6 @@ private:
     void Run();                                     // @ 0x822C0C48
 };
 
-extern pongShell* g_pShell;                      // @ 0x825EAB30
 
 // ── The shell's thread. The following is expanded inline in the original. ──
 

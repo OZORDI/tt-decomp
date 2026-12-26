@@ -15,10 +15,11 @@
 #include "game/network/pong_net_round_robin_data.hpp"
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
+#include "game/data/gd_char_data.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 #include "rage/math/random.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
-extern pongLiveManager* g_pLiveManager;  // @ 0x8271A7B0
 
 namespace {
 
@@ -315,7 +316,7 @@ void pongAnnouncer::Update() {
         static_cast<const pongAudioManager*>(g_pAudioManager)->m_isPaused) {
         return;
     }
-    m_delay -= g_cm_frameTime;
+    m_delay -= g_timeManager.m_frameTime;
     if (m_delay <= 0.0f) {
         PlayEntry(m_pPendingEntry);
         m_pPendingEntry = nullptr;

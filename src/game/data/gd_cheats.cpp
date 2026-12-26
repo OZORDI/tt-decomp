@@ -11,8 +11,9 @@
 #include "gd_unlock_internal.hpp"
 #include "gd_vibration_data.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/pong_controls.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 
-extern void* g_pAudioManager;                   // @ 0x82606410
 
 gdCheatMgr* g_pCheatMgr = nullptr;              // @ 0x8271A368
 

@@ -66,7 +66,7 @@ void phTriangle_Inertia(phVec4* corners, float* xx, float* yy, float* zz, float*
  * `density` is relative to water. The inertia is about `center`; only its
  * diagonal is written.
  */
-void phMesh_MassAndInertia(float density, const phVec4* vertices, const phPolygonLayout* polygons, int polygonCount,
+void phMesh_MassAndInertia(float density, const phVec4* vertices, const phPolygon* polygons, int polygonCount,
                            const phVec4* center, float* outMass, float* outInertia) {
     const float kWaterDensity = 1000.0f;
     float sumX = 0.0f;
@@ -74,7 +74,7 @@ void phMesh_MassAndInertia(float density, const phVec4* vertices, const phPolygo
     float sumZ = 0.0f;
     float volume = 0.0f;
     for (int i = 0; i < polygonCount; i++) {
-        const phPolygonLayout& polygon = polygons[i];
+        const phPolygon& polygon = polygons[i];
         const phVec4 normal = {polygon.m_normal[0], polygon.m_normal[1], polygon.m_normal[2], 0.0f};
         const phVec4 first = vertices[polygon.m_vertex[0]] - *center;
         const phVec4 third = vertices[polygon.m_vertex[2]] - *center;

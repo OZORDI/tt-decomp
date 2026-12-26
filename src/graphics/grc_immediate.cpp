@@ -7,6 +7,7 @@
 
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
+#include "graphics/d3d_device.hpp"
 
 namespace rage {
 class grmShader;

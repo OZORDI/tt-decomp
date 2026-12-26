@@ -7,12 +7,12 @@
 #include <cstring>
 
 #include "rage/data/dat_parser.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rm_ptx_keys.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, empty in the shipped game
 
 // ── Keys ─────────────────────────────────────────────────────────────────────────────────────────
 

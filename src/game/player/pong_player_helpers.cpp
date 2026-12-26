@@ -9,14 +9,15 @@
 #include "pong_player_internal.hpp"
 
 #include "game/network/pong_net.hpp"
+#include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_message_queue.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "anim/pcr_swing.hpp"
 
 using namespace pongGuest;
 
-extern const float g_kFloatMinusOne;                         // @ 0x825C5938  -1.0
 
-void FormatTime(char* text, float seconds);        // @ 0x8239BE30
 
 namespace {
 
@@ -41,12 +42,12 @@ const char* pongNet_GetTimeText(void* self) {
 /**
  * IsStretchedHit @ 0x821D6050 | size: 0xB0
  *
- * True for the hit zones 2, 3, 5, 7 and 8 and for those 8 higher.
+ * True for lunges, scoops, hits at the side of the table and hits just in time.
  */
-bool IsStretchedHit(int32_t shotType) {
-    switch (shotType) {
-    case 2: case 3: case 5: case 7: case 8:
-    case 10: case 11: case 13: case 15: case 16:
+bool IsStretchedHit(int32_t hitZone) {
+    switch (hitZone) {
+    case HIT_ZONE_FH_LUNGE: case HIT_ZONE_FH_LUNGE_FAR: case HIT_ZONE_FH_SCOOP: case HIT_ZONE_FH_SOT: case HIT_ZONE_FH_JIT:
+    case HIT_ZONE_BH_LUNGE: case HIT_ZONE_BH_LUNGE_FAR: case HIT_ZONE_BH_SCOOP: case HIT_ZONE_BH_SOT: case HIT_ZONE_BH_JIT:
         return true;
     default:
         return false;

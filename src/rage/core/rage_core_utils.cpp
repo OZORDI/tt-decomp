@@ -11,19 +11,13 @@
 #include <cstring>
 #include "platform/platform.h"
 
-#if !TT_PLATFORM_XBOX360 && !defined(__powerpc__)
+#if !TT_PLATFORM_XBOX360
 #include <string>
 #define TT_HAS_LOG 1
 #endif
 
 #include "platform/host_files.h"
-#include "platform/host_heap.h"
 #include "rage/debug_log.h"
-
-/** Zeroed memory from the host's heap. Not an original function. */
-extern "C" void* rage_malloc(size_t size) {
-    return size != 0 ? hostHeap_AllocateZeroed(size, 0) : nullptr;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Debug output

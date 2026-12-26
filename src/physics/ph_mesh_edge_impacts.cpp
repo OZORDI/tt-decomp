@@ -7,12 +7,11 @@
 #include "ph_mesh_cuts.hpp"
 #include "ph_segment_tests.hpp"
 #include "ph_sphere_sweep.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cfloat>
 #include <cmath>
 
-extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
-extern "C" float g_cm_frameRate;  // @ 0x825CAEC4
 
 static inline bool SameEdge(const phMeshCut& a, const phMeshCut& b) {
     return a.m_edge == b.m_edge;
@@ -99,8 +98,8 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
                             const phMat44* inverse, const phVec4* direction, phVec4* outNormal, phVec4* outMiddle,
                             float* outDepth, int* outEdge, uint8_t* outIsMoving, uint8_t edgeIsOfA) {
     using enum phAxisOrder;
-    const phPolygonLayout& face = *phGuestPtr<const phPolygonLayout>(cut->m_pFace);
-    const phVec4 faceNormal = phPolygonLayout_Normal(face);
+    const phPolygon& face = *phGuestPtr<const phPolygon>(cut->m_pFace);
+    const phVec4 faceNormal = face.GetNormal();
     phVec4 edgeNormal = cut->m_edgeNormal;
     phMesh_RotateInPlace<ZYX, YXZ, YXZ>(cut->m_matrix, &edgeNormal);
     if (phDot3(phUnrotate(*inverse, edgeNormal), faceNormal) > 0.0f) {
@@ -128,7 +127,7 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
 
     const phBoundPolyhedron* other = phGuestPtr<const phBoundPolyhedron>(cut->m_pOther);
     const phVec4* corners = phMesh_Corners(other);
-    const int sideCount = phPolygonLayout_VertexCount(face);
+    const int sideCount = face.GetVertexCount();
     float firstTime = FLT_MAX;
     float nearest = FLT_MAX;
     int firstSide = -1;
@@ -152,7 +151,7 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
     }
 
     int side = nearestSide;
-    if (firstTime < g_cm_frameTime * 1.5f) {
+    if (firstTime < g_timeManager.m_frameTime * 1.5f) {
         *outIsMoving = 1;
         side = firstSide;
     } else {
@@ -184,7 +183,7 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
     }
     if (neighbor != 0xFFFF) {
         const phVec4 neighborNormal =
-            phMesh_NormalAt(phGuestPtr<const phPolygonLayout>(other->m_pPolygons), neighbor);
+            phMesh_NormalAt(phGuestPtr<const phPolygon>(other->m_pPolygons), neighbor);
         if (!(phDot3(phUnrotate(*matrix, delta), phCross3(faceNormal, neighborNormal)) > 0.0f) ||
             !phEdge_IsNormalBetween(outNormal, &faceNormal, &neighborNormal, matrix, 0, 0.003f)) {
             return false;
@@ -220,15 +219,15 @@ static bool IsEdgeAgainstNormal(const phVec4& edge, const phVec4& normalSum, con
  */
 int phMeshes_RemoveVertexImpacts(const phBoundPolyhedron* boundA, phImpactListLayout* list, int end, int edgeA, int edgeB) {
     const phBoundPolyhedron* boundB = phGuestPtr<const phBoundPolyhedron>(list->m_pBound[1]);
-    const phPolygonLayout& polygonA = phGuestPtr<const phPolygonLayout>(boundA->m_pPolygons)[edgeA >> 2];
-    const phPolygonLayout& polygonB = phGuestPtr<const phPolygonLayout>(boundB->m_pPolygons)[edgeB >> 2];
+    const phPolygon& polygonA = phGuestPtr<const phPolygon>(boundA->m_pPolygons)[edgeA >> 2];
+    const phPolygon& polygonB = phGuestPtr<const phPolygon>(boundB->m_pPolygons)[edgeB >> 2];
     const int startA = polygonA.m_vertex[edgeA & 3];
     const int endA = polygonA.m_vertex[phMesh_NextSide(polygonA, edgeA & 3)];
     const int startB = polygonB.m_vertex[edgeB & 3];
     const int endB = polygonB.m_vertex[phMesh_NextSide(polygonB, edgeB & 3)];
     const phVec4* cornersA = phMesh_Corners(boundA);
     const phVec4* cornersB = phMesh_Corners(boundB);
-    const phVec4 normalSum = phPolygonLayout_Normal(polygonB) + phPolygonLayout_Normal(polygonA);
+    const phVec4 normalSum = polygonB.GetNormal() + polygonA.GetNormal();
 
     int removed = 0;
     for (int i = list->m_firstOfPair; i < end; i++) {
@@ -335,15 +334,15 @@ static void ShareResults(phMeshCut* cuts, int count) {
 
 /** An edge of a mesh with its polygons. */
 struct EdgeOfCut {
-    const phPolygonLayout* polygons;
-    const phPolygonLayout* polygon;
+    const phPolygon* polygons;
+    const phPolygon* polygon;
     const phVec4* corners;
     int side;
     int neighbor;
 
     explicit EdgeOfCut(const phMeshCut& cut) {
         const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(cut.m_pBound);
-        polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+        polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
         polygon = &polygons[cut.m_edge >> 2];
         corners = phMesh_Corners(bound);
         side = cut.m_edge & 3;
@@ -353,9 +352,9 @@ struct EdgeOfCut {
 
     /** For an edge between two polygons: it sticks out, and `normal` lies between the polygons. */
     bool HasInFold(const phVec4& normal, const phMat44& matrix, uint8_t reversed) const {
-        const phVec4 own = phPolygonLayout_Normal(*polygon);
+        const phVec4 own = polygon->GetNormal();
         const phVec4* next = reinterpret_cast<const phVec4*>(polygons[neighbor].m_normal);
-        const phVec4 edge = corners[polygon->m_vertex[(side + 1) % phPolygonLayout_VertexCount(*polygon)]] -
+        const phVec4 edge = corners[polygon->m_vertex[(side + 1) % polygon->GetVertexCount()]] -
                             corners[polygon->m_vertex[side]];
         return phDot3(phCross3(own, *next), edge) > 0.0f &&
                phEdge_IsNormalBetween(&normal, &own, next, &matrix, reversed, 0.003f);
@@ -376,8 +375,8 @@ static void CrossEdges(MeshPair* pair, int indexA, bool withNextA, int indexB, b
     const bool isFixed = edgeA.IsOpen() != edgeB.IsOpen();
     phVec4 fixedNormal;
     if (isFixed) {
-        fixedNormal = edgeA.IsOpen() ? phPolygonLayout_Normal(*edgeA.polygon)
-                                     : g_phZeroVector - phRotate(cutB->m_matrix, phPolygonLayout_Normal(*edgeB.polygon));
+        fixedNormal = edgeA.IsOpen() ? edgeA.polygon->GetNormal()
+                                     : g_phZeroVector - phRotate(cutB->m_matrix, edgeB.polygon->GetNormal());
     }
     phVec4 normal, onA, onB;
     phEdges_Overlap(&cutA->m_start, &cutA->m_end, &deltaA, &cutB->m_start, &cutB->m_end, &deltaB, &normal, &onA, &onB,
@@ -404,10 +403,10 @@ static void CrossEdges(MeshPair* pair, int indexA, bool withNextA, int indexB, b
     if (depth != 0.0f) {
         const bool bothFold = !edgeA.IsOpen() && !edgeB.IsOpen();
         fits = bothFold ? edgeB.HasInFold(normal, cutB->m_matrix, 1)
-                        : phDot3(normal, phRotate(cutB->m_matrix, phPolygonLayout_Normal(*edgeB.polygon))) <= 0.0f;
+                        : phDot3(normal, phRotate(cutB->m_matrix, edgeB.polygon->GetNormal())) <= 0.0f;
         if (fits) {
             fits = bothFold ? edgeA.HasInFold(normal, cutA->m_matrix, 0)
-                            : phDot3(normal, phRotate(cutA->m_matrix, phPolygonLayout_Normal(*edgeA.polygon))) >= 0.0f;
+                            : phDot3(normal, phRotate(cutA->m_matrix, edgeA.polygon->GetNormal())) >= 0.0f;
         }
     }
     const phVec4 cross = phCross3(deltaA, deltaB);
@@ -419,7 +418,7 @@ static void CrossEdges(MeshPair* pair, int indexA, bool withNextA, int indexB, b
         phVec4 movedA, movedB;
         phMat44_TravelOfPoint(pair->matrix[0], pair->lastMatrix[0], &onA, &movedA);
         phMat44_TravelOfPoint(pair->matrix[1], pair->lastMatrix[1], &onB, &movedB);
-        const float speed = phDot3(normal, (movedA - movedB) * g_cm_frameRate);
+        const float speed = phDot3(normal, (movedA - movedB) * g_timeManager.m_frameRate);
         if (speed <= 0.0f) {
             time = FLT_MAX;
         } else if (!(depth < 0.0f)) {
@@ -580,7 +579,7 @@ static void AddFaceEdgeImpacts(MeshPair* pair, int side) {
             phVec4 moved, faceMoved;
             phMat44_TravelOfPoint(pair->matrix[side], pair->lastMatrix[side], &current->m_position, &moved);
             phMat44_TravelOfPoint(faceMatrix, pair->lastMatrix[1 - side], &current->m_position, &faceMoved);
-            const phVec4 velocity = (moved - faceMoved) * g_cm_frameRate;
+            const phVec4 velocity = (moved - faceMoved) * g_timeManager.m_frameRate;
             int edge = -1;
             if (phMeshCut_FindFaceEdge(current, &velocity, faceMatrix, &inverse, &direction, &normal, &middle,
                                        &pair->depth, &edge, &pair->flag, side == 0 ? 1 : 0)) {
@@ -643,7 +642,7 @@ bool phMeshes_MakeImpacts(phBoundPolyhedron* bound, const phVec4* separation, co
                      impacts,
                      &impacts->m_impacts[first],
                      free,
-                     g_cm_frameTime * 1.5f,
+                     g_timeManager.m_frameTime * 1.5f,
                      0.0f,
                      0};
     phMeshCuts_Pair(g_phMeshCutsA, countA);

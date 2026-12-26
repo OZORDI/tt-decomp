@@ -6,13 +6,12 @@
 
 #include "game/match/match_timing.hpp"
 #include "game/match/pong_context.hpp"
+#include "game/match/pong_pause.hpp"
 #include "game/pong_shell.hpp"
 #include "rage/time_manager.hpp"
 #include "hud.hpp"
 #include "xam/xapi.h"
 
-extern pongShell* g_pShell;                  // @ 0x825EAB30
-extern int32_t g_pausingPlayer;             // @ 0x825C478C
 
 inline void* CreateManualResetEvent() {
     return xam_CreateEvent(nullptr, 1, 0, nullptr);

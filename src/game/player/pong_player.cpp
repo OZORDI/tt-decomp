@@ -31,23 +31,15 @@
 #include "game/camera/match_camera.hpp"
 #include "game/drill/pong_drill.hpp"
 #include "game/creature/locomotion_controller.hpp"
+#include "game/creature/pong_creature.hpp"
+#include "game/creature/pong_mover.hpp"
 #include "game/match/gm_logic.hpp"
+#include "game/match/pong_context.hpp"
 #include "game/match/swing_practice.hpp"
+#include "game/pong_lerp_queue.hpp"
 
 using namespace pongGuest;
 
-extern const float g_kOneMinusAlpha;  // @ 0x8202CFE8  0.1
-
-extern uint32_t g_messageSinkCount;     // @ 0x825F3864
-extern void*    g_messageSinks[256];    // @ 0x825F3868
-extern uint32_t g_messageSinkGroups[];  // @ 0x825F3968
-extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
-
-extern void pongMover_UpdateVelocity(void* physicsBound);                   // @ 0x820CA080
-extern void gdBallPredictManager_BlendToTarget(void* queue);                // @ 0x821D3410
-extern void pongCreature_UpdateReplay(void* creature);                      // @ 0x820C59C0
-extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
-extern void* g_pCameraMgr;                                                  // @ 0x8260641C
 
 /**
  * pongPlayer::HasController @ 0x8218EDB0 | size: 0x5C
@@ -184,7 +176,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
     player->m_playMode = playMode;
     pongCreature_SetPlayMode(player->m_creature, playMode);
 
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
+    g_pCameraMgr->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
 
     const bool disable = playMode == PLAY_MODE_NONE || playMode == PLAY_MODE_SERVE || playMode == PLAY_MODE_RESTING
                       || playMode == PLAY_MODE_WAITING || playMode == PLAY_MODE_EMOTE;

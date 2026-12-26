@@ -11,8 +11,10 @@
 #include "crt/crt_internal.h"
 #include "demo_check.hpp"
 #include "game/camera/camera_viewport.hpp"
+#include "game/match/pong_context.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/screen_capture.hpp"
+#include "graphics/d3d_device.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_font.hpp"
 #include "graphics/grc_state.hpp"
@@ -20,6 +22,7 @@
 #include "platform/host_display.hpp"
 #include "rage/at_singleton.hpp"
 #include "rage/data/at_string_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/grmodel/grm_shader.hpp"
@@ -28,17 +31,13 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_base.h"
 
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, prints in a debug build
-extern uint8_t g_bInitComplete;                 // @ 0x825EE296
-extern void* g_threadpool_head;                 // @ 0x825EBCBC  first of the listed string maps
-extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-}
+uint8_t g_bInitComplete = 0;  // @ 0x825EE296
+
 extern sysParam PARAM_nographics;               // @ 0x825CA8B8
 
-static sysParam s_widthOption("width");         // @ 0x825CB6F8
-static sysParam s_heightOption("height");       // @ 0x825CB70C
-static sysParam s_showStatsOption("showstats"); // @ 0x825CB720
+static sysParam PARAM_width("width");           // @ 0x825CB6F8
+static sysParam PARAM_height("height");         // @ 0x825CB70C
+static sysParam PARAM_showstats("showstats"); // @ 0x825CB720
 
 bool g_quitRequested = false;                   // @ 0x825EB9ED
 
@@ -112,8 +111,8 @@ void shShell::SetFramelock(float framelock) {
 static float ChooseDisplaySize() {
     int width = 1280;
     int height = 720;
-    s_widthOption.Get(width);
-    s_heightOption.Get(height);
+    PARAM_width.Get(width);
+    PARAM_height.Get(height);
     g_screenWidth = width;
     g_screenHeight = height;
     return static_cast<float>(static_cast<int>(GetRefreshRate() + 0.5f));
@@ -165,7 +164,7 @@ void shShell::Start(void* argument) {
     s_reservedAtStart = 0;
     grmShaderPreset::Allocate(static_cast<uint32_t>(params.m_maxShaderPresets));
     g_renderContext = new pongPostEffects;
-    if (s_showStatsOption.IsSet()) {
+    if (PARAM_showstats.IsSet()) {
         m_bShowStats = true;
     }
 
@@ -207,7 +206,7 @@ void shShell::Stop() {
     }
     delete g_parManager;
     g_parManager = nullptr;
-    for (auto* map = static_cast<atListedStringMap*>(g_threadpool_head); map != nullptr; map = map->m_pNext) {
+    for (auto* map = g_threadpool_head; map != nullptr; map = map->m_pNext) {
         map->Clear();
     }
 }
@@ -337,7 +336,7 @@ void shShell::PrintStats() {
     char text[0x80];
     rage_snprintf(text, sizeof(text), "CPU UP=%6.2f CTH=%6.2f DRAW=%6.2f TOT=%6.2f GPU=%6.2f FPS=%6.2f", updateTime,
                   m_clothTime, drawTime, frameTime, gpuTime, 1000.0f / frameTime);
-    const auto* const viewport = static_cast<const cameraViewport*>(g_pHudOverlay);
+    const auto* const viewport = g_pHudOverlay;
     if (viewport == nullptr) {
         return;
     }
