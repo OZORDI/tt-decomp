@@ -2,8 +2,9 @@
  * host_input.mm — controllers with GameController and CoreHaptics, for macOS and iOS
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. A new controller gets the first free player. The keyboard plays for the first player as
- * long as that one has no controller, and on iOS also the controls on the screen, see touch_controls.mm.
+ * Not part of the original game. A new controller gets the player who has lost one, or else the first free one. The keyboard
+ * plays for the first player and for one who has lost his controller, as long as they have none, and on iOS also the
+ * controls on the screen, see touch_controls.mm. Otherwise a match would wait for a controller that never comes back.
  */
 #include "platform/platform.h"
 
@@ -23,15 +24,17 @@
 
 namespace {
 
-/** One motor. The system lets a pattern run for 30 seconds at most, so it is repeated. */
+/** One motor. Its pattern has no end, only the strength changes. */
 struct Motor {
     CHHapticEngine*                    m_engine = nil;
-    id<CHHapticAdvancedPatternPlayer>  m_player = nil;
+    id<CHHapticPatternPlayer>  m_player = nil;
     uint16_t                           m_speed = 0;
 };
 
 struct Pad {
     GCController* m_controller = nil;
+    bool          m_isLost = false;    // it had a controller
+    double        m_startTime = 0.0;   // of the controller, in seconds
     Motor         m_motors[2];    // left with the low frequency, right with the high one
 };
 
@@ -46,13 +49,52 @@ void StopMotors(Pad& pad) {
     }
 }
 
-/** Drops controllers that are gone and gives new ones to the first free player. */
+/** The player for a new controller, or kHostPadCount. */
+int FindFreePad() {
+    const auto isWaiting = [](const Pad& pad) { return pad.m_controller == nil && pad.m_isLost; };
+    const auto isFree = [](const Pad& pad) { return pad.m_controller == nil; };
+    Pad* const end = s_pads + kHostPadCount;
+    Pad* const waiting = std::find_if(s_pads, end, isWaiting);
+    return static_cast<int>((waiting != end ? waiting : std::find_if(s_pads, end, isFree)) - s_pads);
+}
+
+void GiveController(int player, GCController* controller, double time) {
+    Pad& pad = s_pads[player];
+    pad.m_controller = controller;
+    pad.m_isLost = false;
+    pad.m_startTime = time;
+    controller.playerIndex = static_cast<GCControllerPlayerIndex>(player);
+    std::fprintf(stderr, "[input] player %d has the controller %s\n", player + 1, controller.vendorName.UTF8String);
+}
+
+/** A controller that connects again can be there twice for a moment. Then the new one has got another player. */
+void TakeNewerController(int player, NSArray<GCController*>* controllers, double time) {
+    constexpr double kLongestOverlap = 5.0;    // seconds
+    for (int i = player + 1; i < kHostPadCount; ++i) {
+        Pad& other = s_pads[i];
+        if (other.m_controller != nil && [controllers containsObject:other.m_controller] &&
+            time - other.m_startTime < kLongestOverlap) {
+            GCController* const controller = other.m_controller;
+            StopMotors(other);
+            other.m_controller = nil;
+            GiveController(player, controller, time);
+            return;
+        }
+    }
+}
+
+/** Drops controllers that are gone and gives new ones to a player. */
 void UpdatePads() {
+    const double time = NSProcessInfo.processInfo.systemUptime;
     NSArray<GCController*>* const controllers = GCController.controllers;
-    for (Pad& pad : s_pads) {
+    for (int i = 0; i < kHostPadCount; ++i) {
+        Pad& pad = s_pads[i];
         if (pad.m_controller != nil && ![controllers containsObject:pad.m_controller]) {
+            std::fprintf(stderr, "[input] the controller of player %d is gone\n", i + 1);
             StopMotors(pad);
             pad.m_controller = nil;
+            pad.m_isLost = true;
+            TakeNewerController(i, controllers, time);
         }
     }
     for (GCController* controller in controllers) {
@@ -60,12 +102,8 @@ void UpdatePads() {
         if (controller.extendedGamepad == nil || std::any_of(s_pads, s_pads + kHostPadCount, holds)) {
             continue;
         }
-        for (int i = 0; i < kHostPadCount; ++i) {
-            if (s_pads[i].m_controller == nil) {
-                s_pads[i].m_controller = controller;
-                controller.playerIndex = static_cast<GCControllerPlayerIndex>(i);
-                break;
-            }
+        if (const int player = FindFreePad(); player < kHostPadCount) {
+            GiveController(player, controller, time);
         }
     }
 }
@@ -152,6 +190,24 @@ void ReadKeyboard(GCKeyboardInput* keyboard, XINPUT_GAMEPAD& pad) {
     pad.bRightTrigger = isDown(GCKeyCodeThree) ? 255 : 0;
 }
 
+/** Also with an engine that the system has stopped: the next speed starts it again, with a new player. */
+void WatchEngine(CHHapticEngine* engine) {
+    __weak CHHapticEngine* const weakEngine = engine;
+    void (^const forgetPlayer)() = ^{
+        std::lock_guard<std::mutex> lock(s_mutex);
+        for (Pad& pad : s_pads) {
+            for (Motor& motor : pad.m_motors) {
+                if (motor.m_engine != nil && motor.m_engine == weakEngine) {
+                    motor.m_player = nil;
+                    motor.m_speed = 0;
+                }
+            }
+        }
+    };
+    engine.resetHandler = forgetPlayer;
+    engine.stoppedHandler = ^(CHHapticEngineStoppedReason) { forgetPlayer(); };
+}
+
 /** A pattern without an end whose strength is changed later. */
 void StartMotor(Motor& motor, GCController* controller, bool isLeft) {
     GCDeviceHaptics* const haptics = controller.haptics;
@@ -162,6 +218,8 @@ void StartMotor(Motor& motor, GCController* controller, bool isLeft) {
         GCHapticsLocality const side = isLeft ? GCHapticsLocalityLeftHandle : GCHapticsLocalityRightHandle;
         motor.m_engine = [haptics createEngineWithLocality:[haptics.supportedLocalities containsObject:side]
                                                                ? side : GCHapticsLocalityDefault];
+        motor.m_engine.playsHapticsOnly = YES;
+        WatchEngine(motor.m_engine);
     }
     if (motor.m_engine == nil || ![motor.m_engine startAndReturnError:nil]) {
         motor.m_engine = nil;
@@ -174,11 +232,10 @@ void StartMotor(Motor& motor, GCController* controller, bool isLeft) {
                                                       value:isLeft ? 0.1f : 0.8f];
     CHHapticEvent* const event = [[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous
                                                                parameters:@[intensity, sharpness]
-                                                             relativeTime:0.0 duration:30.0];
+                                                             relativeTime:0.0 duration:GCHapticDurationInfinite];
     NSError* error = nil;
     CHHapticPattern* const pattern = [[CHHapticPattern alloc] initWithEvents:@[event] parameters:@[] error:&error];
-    motor.m_player = pattern != nil ? [motor.m_engine createAdvancedPlayerWithPattern:pattern error:&error] : nil;
-    motor.m_player.loopEnabled = YES;
+    motor.m_player = pattern != nil ? [motor.m_engine createPlayerWithPattern:pattern error:&error] : nil;
     if (motor.m_player == nil || ![motor.m_player startAtTime:CHHapticTimeImmediate error:&error]) {
         std::fprintf(stderr, "[input] rumble: %s\n", error.localizedDescription.UTF8String);
         motor.m_player = nil;
@@ -216,13 +273,17 @@ bool hostInput_GetPad(uint32_t user, XINPUT_GAMEPAD* pPad) {
     std::lock_guard<std::mutex> lock(s_mutex);
     @autoreleasepool {
         UpdatePads();
+        const Pad& pad = s_pads[user];
         bool isConnected = false;
-        if (GCController* const controller = s_pads[user].m_controller) {
-            ReadController(controller.extendedGamepad, *pPad);
+        if (pad.m_controller != nil) {
+            ReadController(pad.m_controller.extendedGamepad, *pPad);
             isConnected = true;
-        } else if (GCKeyboardInput* const keyboard = user == 0 ? GCKeyboard.coalescedKeyboard.keyboardInput : nil) {
-            ReadKeyboard(keyboard, *pPad);
-            isConnected = true;
+        } else if (user == 0 || pad.m_isLost) {
+            GCKeyboardInput* const keyboard = GCKeyboard.coalescedKeyboard.keyboardInput;
+            if (keyboard != nil) {
+                ReadKeyboard(keyboard, *pPad);
+            }
+            isConnected = keyboard != nil || !TT_PLATFORM_IOS;    // a Mac has one, also if the system does not tell it yet
         }
 #if TT_PLATFORM_IOS
         if (user == 0 && touch::Read(*pPad)) {
@@ -239,7 +300,7 @@ bool hostInput_SetRumble(uint32_t user, uint16_t lowFrequency, uint16_t highFreq
         UpdatePads();
         Pad& pad = s_pads[user];
         if (pad.m_controller == nil) {
-            return user == 0 && GCKeyboard.coalescedKeyboard != nil;
+            return user == 0 || pad.m_isLost;    // the keyboard has no motors
         }
         SetMotor(pad, 0, lowFrequency);
         SetMotor(pad, 1, highFrequency);

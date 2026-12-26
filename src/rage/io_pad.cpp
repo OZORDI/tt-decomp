@@ -7,7 +7,7 @@
 
 #include "xam/input.h"
 
-alignas(16) rage::ioPad g_ioPads[rage::IO_PAD_COUNT] = {};  // @ 0x82619AF0
+alignas(16) rage::ioPad g_ioPads[rage::IO_PAD_COUNT];  // @ 0x82619AF0, constructor @ 0x8257D908
 
 /** Nothing in the game sets one. */
 rage::ioUpdateCallback g_ioUpdateCallbacks[rage::IO_UPDATE_CALLBACK_COUNT] = {};     // @ 0x825F2E18

@@ -46,18 +46,18 @@ struct ioPad {
     float GetRightX() const { return StickToFloat(m_rightX); }      // @ 0x8221F038
     float GetRightY() const { return StickToFloat(m_rightY); }      // @ 0x8216BBF0
 
-    uint8_t m_reservedAtStart[4];       // +0x00  purpose unknown
-    uint32_t m_buttons;                 // +0x04  see Button
-    uint32_t m_previousButtons;         // +0x08
-    uint8_t m_leftX;                    // +0x0C  0 to 255
-    uint8_t m_leftY;                    // +0x0D
-    uint8_t m_rightX;                   // +0x0E
-    uint8_t m_rightY;                   // +0x0F
-    uint8_t m_analogButtons[12];        // +0x10  0 to 255, see AnalogButton
-    bool m_bConnected;                  // +0x1C
-    bool m_bMotorsEnabled;              // +0x1D  otherwise the motors get speed 0
-    bool m_bMotorsChanged;              // +0x1E  the speeds have not been sent yet
-    uint16_t m_motorSpeeds[2];          // +0x20  left and right
+    uint8_t m_reservedAtStart[4] = {};  // +0x00  purpose unknown
+    uint32_t m_buttons = 0;             // +0x04  see Button
+    uint32_t m_previousButtons = 0;     // +0x08
+    uint8_t m_leftX = kStickCenter;     // +0x0C  0 to 255
+    uint8_t m_leftY = kStickCenter;     // +0x0D
+    uint8_t m_rightX = kStickCenter;    // +0x0E
+    uint8_t m_rightY = kStickCenter;    // +0x0F
+    uint8_t m_analogButtons[12] = {};   // +0x10  0 to 255, see AnalogButton
+    bool m_bConnected = true;           // +0x1C
+    bool m_bMotorsEnabled = true;       // +0x1D  otherwise the motors get speed 0
+    bool m_bMotorsChanged = true;       // +0x1E  the speeds have not been sent yet
+    uint16_t m_motorSpeeds[2] = {};     // +0x20  left and right
 
 private:
     static float StickToFloat(uint8_t position) {
