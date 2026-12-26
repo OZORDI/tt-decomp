@@ -96,14 +96,17 @@ bool IsPictureKept() {
     return g_pShell->m_bPaused || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
-const gdCrData* GetSlotCreature(int slot) {
-    int character = 0;
+/** The character of a slot, or the first one before there are players. */
+int GetLoadedCharacter(int slot) {
     if (g_pPlayerMgr == nullptr) {
         rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
-    } else {
-        character = GetSlotCharacter(slot);
+        return 0;
     }
-    return g_pCharDataMgr->m_ppCharacters[character]->m_pCreature;
+    return GetSlotCharacter(slot);
+}
+
+const gdCrData* GetSlotCreature(int slot) {
+    return g_pCharDataMgr->m_ppCharacters[GetLoadedCharacter(slot)]->m_pCreature;
 }
 
 /** The value of a variable, or something else if the movie does not have it. */
@@ -346,7 +349,7 @@ bool pongFrontendContext::HasCharacter(int slot) {
     if (!IsPlayerStreamReady(GetPlayerManager(), slot, kLoadedStream)) {
         return false;
     }
-    const int character = GetSlotCharacter(slot);
+    const int character = GetLoadedCharacter(slot);
     return character >= 0 && character < g_pCharDataMgr->m_count;
 }
 
