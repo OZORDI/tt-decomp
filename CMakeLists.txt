@@ -75,6 +75,7 @@ set(SOURCES
     src/platform/audio.cpp
     src/platform/host_mixer.cpp
     src/platform/host_xma.c
+    src/platform/reverb.cpp
     src/platform/sound_effects.cpp
     src/platform/sound_source.cpp
     src/platform/xact_functions.cpp

@@ -28,7 +28,11 @@ struct D3DRECT {        // src/graphics/grc_tiling.cpp
 struct D3DPOINT {
     int32_t m_x, m_y;
 };
-struct D3DGAMMARAMP;    // src/graphics/gamma_control.cpp
+struct D3DGAMMARAMP {    // as in src/graphics/gamma_control.cpp
+    uint16_t m_red[256];
+    uint16_t m_green[256];
+    uint16_t m_blue[256];
+};
 
 extern "C" {
 void* GetCurrentThreadId(void);                           // @ 0x82566B78, the id of the thread
@@ -405,9 +409,12 @@ void D3DDevice_SetPredication(D3DDevice* /*pDevice*/, uint32_t mask) {
     s_state.m_predication = mask;
 }
 
-/** @ 0x823567C8 */
-void D3DDevice_SetGammaRamp(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const D3DGAMMARAMP* /*pRamp*/) {
-    HOST_NOT_IMPLEMENTED("brightness curve of the screen");
+/**
+ * The original first converts the curve from sRGB to the gamma of the screen (0x82360EF8). For an sRGB screen nothing changes.
+ * @ 0x823567C8
+ */
+void D3DDevice_SetGammaRamp(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const D3DGAMMARAMP* pRamp) {
+    hostRenderer_SetGammaRamp(pRamp->m_red, pRamp->m_green, pRamp->m_blue);
 }
 
 // ── Drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────────

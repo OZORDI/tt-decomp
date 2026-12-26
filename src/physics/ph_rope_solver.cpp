@@ -120,7 +120,7 @@ void PrepareSpring(const phRope& rope, const phRopeEdge& edge, const phRopeSprin
     const float threeInvLengthSq = invLengthSq * 3.0f;
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
-            const float product = threeInvLengthSq * d[i] * d[j];
+            const float product = threeInvLengthSq * d[i > j ? i : j] * d[i > j ? j : i];
             phVec4 row = bend * (i == j ? 1.0f - product : -product);
             if (i == j) {
                 (&row.x)[i] += s[i] * 2.0f;
