@@ -329,7 +329,7 @@ void PongNetRoundRobinCoordinator::StartPendingMatch() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** PongNetRoundRobinCoordinator::OnEvent @ 0x823A04D8 | size: 0x4D8 */
-bool PongNetRoundRobinCoordinator::OnEvent(const pongGameEvent& event) {
+bool PongNetRoundRobinCoordinator::OnEvent(const pongMessage& event) {
     if (PongNetGameModeCoordinator::OnEvent(event)) {
         return true;
     }

@@ -7,6 +7,7 @@
  */
 
 #include "singles_match_states.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <cfloat>
 
@@ -102,9 +103,9 @@ void gmLogicSinglesMatch::statePreGame::onEnterState(int /*previousState*/) {
     SetNextState(kAnticipationCam);
     PostGameMessagef(msgGame::kSetGames, kEventToEveryone, "ii", GetScore()->m_games[0], GetScore()->m_games[1]);
     GetReplay()->m_requestedState = gdReplayMgr::kStopped;
-    for (netPlayerHitRecord& record : g_ballHitData) {
-        record.m_isLockingEnabled = true;
-        record.m_isLocked = true;
+    for (pongBallHit& shot : g_playerShots) {
+        shot.m_hit.m_isLockingEnabled = true;
+        shot.m_hit.m_isLocked = true;
     }
     m_pLogic->m_reservedFlag = false;
     GetScore()->m_isPointOver = false;

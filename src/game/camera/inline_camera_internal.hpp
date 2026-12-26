@@ -28,7 +28,6 @@ int32_t ActiveCamera_GetShot(void* pActiveCamera);       // @ 0x821E7D90  the sh
 namespace inlineCinematicParts {
 
 using pongGuest::FieldAt;
-using pongGuest::ReadGuestPtr;
 using rage::cmVec4;
 
 inline float NotNegative(float value) {
@@ -71,7 +70,7 @@ inline const pongPlayer* GetPlayer(int slot) {
 }
 
 inline const cmVec4& GetPlayerPosition(int slot) {
-    return FieldAt<cmVec4>(GetPlayer(slot), 0x70);
+    return reinterpret_cast<const cmVec4&>(GetPlayer(slot)->m_attachmentMatrices[0].row[3]);
 }
 inline const cmVec4& GetPaddlePosition(int slot) {
     return GetPlayer(slot)->m_pPaddle->m_matrix.m_aRows[3];
@@ -84,15 +83,6 @@ inline const pongTableDims& GetTable() {
 /** Both have the last of the three stages of "on fire". */
 inline bool AreBothPlayersOnFire() {
     return g_pGameData->m_onFire[0][2].m_isSet && g_pGameData->m_onFire[1][2].m_isSet;
-}
-
-/** 0 up to but not including 1, from one of the generators of the game: value and carry. */
-inline float NextRandomFraction(uint32_t* pState) {
-    constexpr float kRandomScale = 1.0f / 8388608.0f;        // @ 0x82079E68
-    const uint64_t product = static_cast<uint64_t>(pState[0]) * 0x5CDCFAA7u + pState[1];
-    pState[0] = static_cast<uint32_t>(product);
-    pState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<float>(pState[0] & 0x7FFFFF) * kRandomScale;
 }
 
 }  // namespace inlineCinematicParts

@@ -406,7 +406,7 @@ void pongLiveManager::Process(const pongMessage* message) {
         break;
     case msgUI::kVibChangedInGame: {
         int controller;
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         Gamer* const user = GetGamer(controller);
         if (user != nullptr && user->IsSignedIn()) {
             const bool isWanted = g_pOptionsData->m_profiles[controller].m_bVibration;
@@ -462,7 +462,7 @@ void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotify
 
 /** pongLiveManager::OnPing @ 0x823B2EE8 | size: 0xF0, called by 0x823B3ED0 */
 void pongLiveManager::OnPing(rage::rlQos* query, rage::rlQos::NotifyCode code,
-                             const rage::rlQos::QosResult* report) {
+                             rage::rlQos::QosResult* report) {
     const int index = static_cast<int>(query - m_pingQueries);
     PingReport& result = m_pingReports[index];
     switch (static_cast<int>(code)) {

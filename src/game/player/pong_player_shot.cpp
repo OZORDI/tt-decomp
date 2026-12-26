@@ -31,7 +31,6 @@ using namespace pongGuest;
 
 extern const float g_shotGravity;  // @ 0x825C7600  -11.85
 extern float g_gravity[];             // @ 0x825CBCE0  element 1 is -9.8 once initialised
-extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 
 extern void*   g_pPlayerMgr;          // @ 0x82606430
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the times of a swing

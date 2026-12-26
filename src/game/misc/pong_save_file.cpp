@@ -118,7 +118,7 @@ void pongSaveFile::Process(const pongMessage* message) {
         return;
     }
     int32_t user = 0;           // the original leaves this uninitialised
-    Message_ReadArguments(message, "i", &user);
+    message->ReadArguments("i", &user);
 
     Slot& slot = m_slots[user];
     slot.m_request = REQUEST_NONE;

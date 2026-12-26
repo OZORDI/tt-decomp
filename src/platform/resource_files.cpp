@@ -230,6 +230,10 @@ void hostResource_ReportNotStreamed(const char* name) {
     static std::mutex lock;
     static std::set<std::string> reported;
     const std::lock_guard<std::mutex> guard(lock);
+    // The original does not look whether the file of a character was read: it would use the empty memory.
+    if (std::strstr(name, "resource/char") != nullptr) {
+        hostResource_ReportMissing(name);
+    }
     if (hostFiles_HasArchives() && reported.insert(name).second) {
         std::fprintf(stderr, "[host] the resource file %s cannot be opened, so what is in it will not appear: it has not been converted. "
                              "Run in the folder of the project: python3 -m tools.assets.convert\n", name);

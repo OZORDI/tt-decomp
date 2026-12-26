@@ -5,6 +5,7 @@
 
 #include "ai_player.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "rage/math/random.hpp"
 
 #include <cmath>
 
@@ -20,7 +21,7 @@ void aiPlayer::SetMeterUse(bool isWanted) {
     }
     const float meter = m_pPlayer->m_swingLogic.m_focusMeter.m_value * 0.001f;
     if (IsBehindOrLevel()) {
-        const float random = NextRandomFraction();
+        const float random = g_random.GetFloat();
         if (random <= AiData()->GetIntelligence() && meter <= 0.125f
             && MatchSlots()->m_onFire[m_pPlayer->m_inputSlotIdx][2].m_isSet == 0) {
             isFocusShot = 0;
@@ -105,7 +106,7 @@ void aiPlayer::PlanShot() {
         return;
     float aimX = m_aimX;
     float aimY = m_aimY;
-    const float random = NextRandomFraction();
+    const float random = g_random.GetFloat();
     if (random <= AiData()->GetIntelligence())
         ChooseShot(&aimX, &aimY);
     m_pSpin->Choose();
@@ -115,7 +116,7 @@ void aiPlayer::PlanShot() {
 
 /** aiPlayer::PlanKillShot @ 0x821A2858 | size: 0x110 */
 void aiPlayer::PlanKillShot(float* aimX) {
-    const float random = NextRandomFraction();
+    const float random = g_random.GetFloat();
     const bool isWide = random <= m_wideFactor * AiData()->GetAttackWide();
     m_pPlayer->m_swingLogic.m_isSoftShot = 0;
     m_pSpin->Clear();
@@ -170,10 +171,10 @@ void aiPlayer::SetAim(float x, float y) {
  * are not used.
  */
 void aiPlayer::GetRandomAim(float* outX, float* outY) const {
-    NextRandomFraction();
-    NextRandomFraction();
-    const float randomX = NextRandomFraction();
-    const float randomY = NextRandomFraction();
+    g_random.GetFloat();
+    g_random.GetFloat();
+    const float randomX = g_random.GetFloat();
+    const float randomY = g_random.GetFloat();
     const auto choose = [](float random) {
         if (random < 0.3333f)
             return 0.0f;
@@ -188,7 +189,7 @@ void aiPlayer::MixUpAim() {
     float x = m_aimX;
     float y = m_aimY;
     m_isAimFinal = 0;
-    const float random = NextRandomFraction();
+    const float random = g_random.GetFloat();
     const bool attacksOpenSide = random <= AiData()->GetAttackOpenSide();
     const int32_t zone = ShotEntry(m_pPlayer->m_inputSlotIdx)->m_hitZone;
     if ((!m_attacksWide || zone == 4 || zone == 12) && attacksOpenSide) {
@@ -276,7 +277,7 @@ void aiSpin::Choose() {
 
     if (!m_usePositiveY && !m_useNegativeY && !m_usePositiveX && !m_useNegativeX) {
         float total = m_chancePositiveY + m_chanceNegativeY + m_chanceNegativeX + m_chancePositiveX;
-        const float random = NextRandomFraction();
+        const float random = g_random.GetFloat();
         if (total == 0.0f)
             total = 1.0f;
         const float scale = 1.0f / total;
