@@ -25,6 +25,7 @@
 #include "network/pong_net.hpp"
 #include "network/pong_net_clock.hpp"
 #include "network/pong_net_events.hpp"
+#include "platform/host_frame_time.hpp"
 #include "pong_controls.hpp"
 #include "player/pong_player.hpp"
 #include "pong_draw_bucket.hpp"
@@ -83,6 +84,7 @@ pongShell::~pongShell() = default;
 
 /** pongShell::onBeginUpdate @ 0x822BDC38 | size: 0x44 */
 void pongShell::onBeginUpdate() {
+    hostFrameTime_BeginUpdate();
     if (!m_bPaused && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         g_pongMatchTiming->Update();
     }

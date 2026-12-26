@@ -7,6 +7,7 @@
  */
 
 #include "pong_blender.hpp"
+#include "platform/host_frame_time.hpp"
 #include "pong_player_internal.hpp"
 
 #include "game/pong_lerp_queue.hpp"
@@ -177,7 +178,8 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         if (sum > 0.0f) {
             const auto charge = [&](float* strength, float limit, float share, float pressed) {
                 limit = ClampToRange(limit, 0.0f, 0.99f);
-                Float_Approach(strength, timeStep / ((1.0f - limit) * chargeTime) * share * pressed * 1000.0f,
+                Float_Approach(strength,
+                               hostFrameTime_PerConsolePicture(timeStep) / ((1.0f - limit) * chargeTime) * share * pressed * 1000.0f,
                                chargeRate * limit, timeStep);
             };
             charge(&player->m_spinChargeLeft, sideLimit, leftShare, left);
@@ -206,7 +208,8 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     player->m_hasHitBall = 0;
     if ((isSmashZone || upShare >= 0.5f || MatchSlots()->m_onFire[player->m_inputSlotIdx][2].m_isSet)
         && shot->m_kickPitchOffset < 1 && !player->m_isOTTZone)
-        shot->m_forceIncrease = ClampToRange(force * force * 0.003f + shot->m_forceIncrease, 0.0f, 1.0f);
+        shot->m_forceIncrease = ClampToRange(
+            hostFrameTime_PerPicture(force * force * 0.003f) + shot->m_forceIncrease, 0.0f, 1.0f);
 
     if (IsInServeMode(player)) {
         const float presses[4] = { left, right, up, down };
@@ -224,10 +227,10 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         if (player->m_spinChargeLeft > 0.0f || player->m_spinChargeRight > 0.0f)
             mostSpin = ClampToRange(1.0f - shot->m_distanceFactor, 0.0f, 1.0f) * 0.75f + 0.25f;
         const float presses[4] = {
-            player->m_spinChargeLeft * weakness * kMeterScale,
-            player->m_spinChargeRight * weakness * kMeterScale,
-            player->m_spinChargeUp * weakness * kMeterScale,
-            player->m_spinChargeDown * weakness * kMeterScale,
+            hostFrameTime_PerPicture(player->m_spinChargeLeft * weakness * kMeterScale),
+            hostFrameTime_PerPicture(player->m_spinChargeRight * weakness * kMeterScale),
+            hostFrameTime_PerPicture(player->m_spinChargeUp * weakness * kMeterScale),
+            hostFrameTime_PerPicture(player->m_spinChargeDown * weakness * kMeterScale),
         };
         shot->AddSpin(presses, 0.0f, mostSpin);
 
@@ -241,7 +244,8 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
                 const float intensityCost = (player->m_intensityGhost + 1.0f) * 0.5f;
                 const float levelCost = player->m_swingLogic.m_focusLevel.m_value == 0 ? 0.8f : player->m_swingLogic.m_focusLevel.m_value == 1 ? 0.7f : 0.6f;
                 if (!IsOnFire(ownSlot)) {
-                    record->RaiseFocusMeterGhost(player->m_spinCost * levelCost * cost * intensityCost * frames, ownSlot);
+                    record->RaiseFocusMeterGhost(
+                        hostFrameTime_PerPicture(player->m_spinCost * levelCost * cost * intensityCost * frames), ownSlot);
                     if (!record->m_isMeterRising && !record->m_isGhostFalling)
                         record->m_isMeterRising = 1;
                 }
@@ -250,7 +254,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
                                     - static_cast<int32_t>(record->m_focusMeter.m_value);
                 if (spent >= 0 && static_cast<float>(static_cast<int64_t>(spent)) < 280.0f
                     && !IsOnFire(ownSlot) && !ShotEntry(g_currentInputSlot)->m_isNetHit) {
-                    record->LowerFocusMeter(10.0f);
+                    record->LowerFocusMeter(hostFrameTime_PerPicture(10.0f));
                     record->SettleGhost(false);
                 }
             }
@@ -344,10 +348,10 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
                 player->m_spinPushX += shareX * relativeSquared * push * 0.0f;
             } else if (against < 0.0f) {
                 leftX = ownX * 0.5f + spin.x;
-                player->m_spinPushX += shareX * relativeSquared * push * 0.1f;
+                player->m_spinPushX += hostFrameTime_PerPicture(shareX * relativeSquared * push * 0.1f);
             }
             if (ownY == 0.0f && std::fabs(spin.y) > 0.0f) {
-                player->m_spinPushY += shareY * relativeSquared * push * 0.275f;
+                player->m_spinPushY += hostFrameTime_PerPicture(shareY * relativeSquared * push * 0.275f);
                 shot->m_isAimPushed = 1;
             }
         }
@@ -356,16 +360,16 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
             if (against > 0.0f)
                 player->m_spinPushY += shareY * relativeSquared * push * 0.0f;
             else if (against < 0.0f)
-                player->m_spinPushY += shareY * relativeSquared * push * 0.1f;
+                player->m_spinPushY += hostFrameTime_PerPicture(shareY * relativeSquared * push * 0.1f);
             if (ownX == 0.0f && std::fabs(leftX) > 0.0f) {
-                player->m_spinPushX += shareX * relativeSquared * push * 0.5f;
+                player->m_spinPushX += hostFrameTime_PerPicture(shareX * relativeSquared * push * 0.5f);
                 shot->m_isAimPushed = 1;
             }
         }
     }
 
     const float pressure = tracker->GetPressure(incoming->m_postHitSpeed, player->m_speedDefense);
-    float pushX = pressure * push + player->m_spinPushX;
+    float pushX = hostFrameTime_PerPicture(pressure * push) + player->m_spinPushX;
     player->m_spinPushX = pushX;
     float pushY = signY >= 0.0f ? player->m_spinPushY : player->m_spinPushY * -1.0f;
     if (!(signX >= 0.0f))

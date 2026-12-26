@@ -24,6 +24,9 @@ struct ResourceMap;
 
 /** A std::string, which takes 0x18 bytes in the original. */
 struct mfName {
+    /** Takes the characters from `first` up to `last`: std::string::assign, 0x8222CFA8 in the original. */
+    void Set(const char* first, const char* last);
+
     std::string m_text;
     uint8_t     m_paddingAfterText[0x0C];
 };

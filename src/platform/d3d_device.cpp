@@ -17,6 +17,7 @@
 #include "graphics/d3d_device.hpp"
 #include "platform/host_address.h"
 #include "platform/host_clock.h"
+#include "platform/host_frame_time.hpp"
 #include "platform/host_log.h"
 #include "platform/host_renderer.hpp"
 #include "platform/xenon_format.hpp"
@@ -28,7 +29,7 @@ struct D3DRECT {        // src/graphics/grc_tiling.cpp
 struct D3DPOINT {
     int32_t m_x, m_y;
 };
-struct D3DGAMMARAMP {    // as in src/graphics/gamma_control.cpp
+struct D3DGAMMARAMP {    // src/graphics/gamma_control.cpp
     uint16_t m_red[256];
     uint16_t m_green[256];
     uint16_t m_blue[256];
@@ -126,8 +127,10 @@ hostDrawState GetDrawState(D3DDevice* pDevice) {
     for (int i = 0; i < 16; ++i) {
         const auto& stream = pDevice->m_aStreams[i];
         if (stream.m_pBuffer != nullptr) {
-            const uint32_t address = reinterpret_cast<const D3DBuffer*>(stream.m_pBuffer)->m_address & ~3u;
-            state.m_streams[i] = {address + stream.m_offset, pDevice->m_aStreamStrides[i] * 4u};
+            const D3DBuffer* const pVertices = reinterpret_cast<const D3DBuffer*>(stream.m_pBuffer);
+            const uint32_t size = pVertices->m_size & 0x3FFFFFC;
+            state.m_streams[i] = {(pVertices->m_address & ~3u) + stream.m_offset, pDevice->m_aStreamStrides[i] * 4u,
+                                  size > stream.m_offset ? size - stream.m_offset : 0};
         }
     }
     if (pDevice->m_pIndices != nullptr) {
@@ -536,19 +539,27 @@ void D3DDevice_BlockOnFence(D3DDevice* pDevice, const uint32_t* pFence) {
     pDevice->m_currentFence = hostRenderer_GetCurrentFence();
 }
 
-/** Waits for the next of 60 vertical blanks in a second, counted by a clock and not by the screen. @ 0x8235B5E0 */
+/**
+ * The console waits for the next of 60 vertical blanks in a second. Here it is as many as the renderer can show, counted by a
+ * clock and not by the screen; see hostFrameTime_BeginUpdate. @ 0x8235B5E0
+ */
 void D3DDevice_SynchronizeToPresentationInterval(D3DDevice* /*pDevice*/) {
-    constexpr uint64_t kTicksPerSecond = 49875000;
-    constexpr uint64_t kTicksPerPicture = kTicksPerSecond / 60;     // without a remainder
+    constexpr double kTicksPerSecond = 49875000.0;
+    const double fixedRate = hostFrameTime_GetFixedRate();
+    const double rate = fixedRate > 0.0 ? fixedRate : hostRenderer_GetHighestFrameRate();
+    if (rate <= 0.0) {
+        return;
+    }
+    const uint64_t ticksPerPicture = static_cast<uint64_t>(kTicksPerSecond / rate);
     const uint64_t now = hostClock_ReadTimeBase();
     if (now < s_state.m_nextVerticalBlank) {
-        const uint64_t ticks = s_state.m_nextVerticalBlank - now;   // never more than a picture
-        const timespec delay = {0, static_cast<long>(ticks * 1000000000 / kTicksPerSecond)};
+        const uint64_t ticks = std::min(s_state.m_nextVerticalBlank - now, ticksPerPicture);    // the rate can change
+        const timespec delay = {0, static_cast<long>(static_cast<double>(ticks) * 1.0e9 / kTicksPerSecond)};
         nanosleep(&delay, nullptr);
     } else {
         s_state.m_nextVerticalBlank = now;
     }
-    s_state.m_nextVerticalBlank += kTicksPerPicture;
+    s_state.m_nextVerticalBlank += ticksPerPicture;
 }
 
 /** Shows the picture. @ 0x8235B750 */

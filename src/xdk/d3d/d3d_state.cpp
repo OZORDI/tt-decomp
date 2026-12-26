@@ -3,7 +3,7 @@
  * Xbox 360 Direct3D device (0x82353A30-0x82355DF0).
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * symbols.txt has them under phArticulatedCollider; signature matching identifies
+ * Their first names put them under phArticulatedCollider; signature matching identifies
  * the per-sampler getters as D3DDevice_GetSamplerState_*.
  *
  * The names follow the D3DRS_ and D3DSAMP_ states of the Xbox 360 Direct3D: the

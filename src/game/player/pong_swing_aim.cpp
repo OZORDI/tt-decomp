@@ -4,6 +4,7 @@
  */
 
 #include "ai_player.hpp"
+#include "platform/host_frame_time.hpp"
 #include "pong_player_internal.hpp"
 #include "game/ball/pong_ball_internal.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -342,15 +343,15 @@ void shotTarget::MoveBySpin(int /*unused*/, float left, float right, float up, f
  */
 void pongSwingGrid::MoveTargetOffset(float left, float right, float up, float down, uint8_t isComputer,
                                      uint8_t isServing) {
-    constexpr float kStep = 0.0015f;
+    const float kStep = hostFrameTime_PerPicture(0.0015f);
     const float stepZ = (isServing ? 0.75f : 1.0f) * kStep;
     m_isMovingLeft = left > 0.0f;
     m_isMovingRight = right > 0.0f;
     m_isMovingUp = up > 0.0f;
     m_isMovingDown = down > 0.0f;
     if (left > 0.0f || right > 0.0f || up > 0.0f || down > 0.0f) {
-        m_movementLimit.x += 0.0075f;
-        m_movementLimit.z += 0.0075f;
+        m_movementLimit.x += hostFrameTime_PerPicture(0.0075f);
+        m_movementLimit.z += hostFrameTime_PerPicture(0.0075f);
     }
 
     // Which way is left depends on the camera, for a person.
@@ -404,7 +405,7 @@ void pongSwingGrid::MoveByStick(const vec3* kick, int32_t direction, const vec3*
             g_swingSlotGridDefault = slowed * force * 0.01f;
         else
             Float_Approach(&g_swingSlotGridDefault, force * 0.01f, 0.25f, g_timeManager.m_frameTime);
-        const float step = g_swingSlotGridDefault * force;
+        const float step = hostFrameTime_PerPicture(g_swingSlotGridDefault * force);
         m_stickStep = m_mode ? -step : step;
         if (direction >= 1 && direction <= 8) {
             const vec3& way = s_directions[direction];

@@ -27,6 +27,7 @@
 #include "game/data/gd_unlock_mgr.hpp"
 #include "graphics/color.hpp"
 #include "graphics/draw_frames.h"
+#include "platform/host_scene.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/time_manager.hpp"
@@ -350,6 +351,8 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
         fxBallTrailShader* const shader = m_pShader;
         shader->m_pShader->BeginDraw(0, true, 0);
         shader->m_pShader->Bind(0);
+        if (!isVolume)
+            hostScene_BeginTrail(g_renderContext->m_pCourt);
     }
 
     if (isVolume)
@@ -358,6 +361,7 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
         DrawStrip(frame, startColor, endColor);
 
     if (m_pData->m_refractTrail) {
+        hostScene_EndTrail();
         fxBallTrailShader* const shader = m_pShader;
         shader->m_pShader->UnBind();
         shader->m_pShader->EndDraw();

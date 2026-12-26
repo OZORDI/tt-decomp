@@ -330,7 +330,7 @@ void pcrSwingBlender::FillPlayback(const SwingPlan* plan) const {
     if (HasContact(plan)) {
         const int32_t framesLeft = CountFrames(clip) - plan->m_contactFrame;
         playback->m_contactTime = m_contactTime;
-        playback->m_endTime = (static_cast<float>(framesLeft) - 0.5f) * kFrameTime + m_contactTime;
+        playback->m_endTime = rage::RoundedProduct(static_cast<float>(framesLeft) - 0.5f, kFrameTime) + m_contactTime;
     } else {
         playback->m_endTime = clip->m_duration + MatchTime();
         playback->m_contactTime = plan->m_contactFrame * kFrameTime + MatchTime();

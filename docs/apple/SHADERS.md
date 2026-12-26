@@ -53,6 +53,7 @@ Every library holds an empty function with the version in its name. The program 
 
 ## How the program and the shaders meet
 
+- The positions are marked `[[invariant]]`, which Metal only heeds with `-fpreserve-invariance`. Libraries made before that option still work, but hair has holes in them; `python3 -m tools.assets.shader_library` makes them again.
 - A function is called `vs_` or `ps_` and the first 16 digits of the SHA-256 of the original shader as it is in the effect.
 - Buffers 0 to 4 are lists of 2D textures, arrays, 3D textures, cube textures and samplers. The shaders read an index for each slot from the shared constants.
 - Buffer 8 has three addresses: vertex constants, pixel constants, shared constants. `SharedConstants` in `metal_renderer.mm` has the layout.
