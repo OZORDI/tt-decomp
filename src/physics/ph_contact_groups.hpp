@@ -97,14 +97,6 @@ struct phPointConstraint {
 PH_CHECK_OFFSET(phPointConstraint, m_localPoint, 0x30);
 PH_CHECK_OFFSET(phPointConstraint, m_ropeVertex, 0xA0);
 
-/** Header of the memory for the point constraints; free ones form a list. */
-struct phConstraintPool {
-    uint8_t  m_skippedBeforeFreeCount[6];  // not described here
-    uint16_t m_freeCount;         // +0x06
-    uint8_t  m_skippedBeforeFree[4];  // not described here
-    uint32_t m_pFree;             // +0x0C
-};
-
 struct phContactProblem;
 
 struct phContactGroups {
@@ -130,7 +122,7 @@ struct phContactGroups {
     uint32_t m_workMemorySize;    // +0x2C
     int32_t  m_addedCount;        // +0x30 — contacts added in this step
     uint8_t  m_reservedAfterAddedCount[4];  // purpose unknown
-    uint32_t m_pConstraintPool;   // +0x38 — phConstraintPool, may be null
+    uint32_t m_pConstraintPool;   // +0x38 — atPoolBase of phPointConstraint, may be null
     uint32_t m_pConstraints;      // +0x3C — the active phPointConstraint*
     int32_t  m_constraintCount;   // +0x40
 

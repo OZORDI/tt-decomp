@@ -100,7 +100,9 @@ class Texture:
             w, h = (w + 31) // 32 * 32, (h + 31) // 32 * 32
             size = (w * h * self.stored_slices(level) * self.block + 4095) // 4096 * 4096
             x, y = self.packed_place(level) if level >= self.packed_level else (0, 0)
-            base = self.address if level == 0 else self.mip_address
+            # A texture of up to 16 texels has its levels in the tile of the first one, and may have no second address.
+            alone = level != 0 and not (self.packed_level == 0 and self.mip_address == 0)
+            base = self.mip_address if alone else self.address
             for face in range(self.faces):
                 out.append((level, face, base + start + face * size, w, h, x, y))
             if level != 0 and level != self.packed_level and level < self.packed_level:

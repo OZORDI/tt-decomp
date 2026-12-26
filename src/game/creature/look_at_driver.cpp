@@ -5,10 +5,12 @@
 
 #include "look_at_driver.hpp"
 
+#include "platform/resource_files.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/ik_parts.hpp"
 #include "rage/animation/ik_solver.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/math/random.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
@@ -21,21 +23,12 @@ bool  Float_Approach(float* value, float target, float rate, float timeStep);   
 extern "C" void rage_DebugLog(const char* format, ...);                             // @ 0x8240E6D0, empty in the retail build
 
 extern "C" float g_cm_frameTime;   // @ 0x825CAEC0
-extern uint32_t g_prngState[2];    // @ 0x825CA2C8  value, carry
 
 float g_lookAtSpeedScale = 1.0f;   // @ 0x825C9D6C
 
 namespace {
 
 const phVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};  // @ 0x825CB7A0
-
-/** The next 31 bits of the game's random number generator. Expanded inline in the original. */
-int32_t NextRandom() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<int32_t>(g_prngState[0] & 0x7FFFFFFF);
-}
 
 float AngleBetween(const phVec4& a, const phVec4& b) {
     return rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(a), reinterpret_cast<const rage::cmVec4&>(b));
@@ -80,7 +73,7 @@ void pongLookAtDriver::UpdateWeight(float speed, float outWeight, float inWeight
 /** pongLookAtDriver::VirtualConstructFromPtr @ 0x820C9D98 | size: 0xF0 */
 void pongLookAtDriver::VirtualConstructFromPtr(const rage::ResourceMap& map, pongLookAtDriver* driver) {
     // Characters of low detail have none. The original has no check and reads the type from address 4.
-    if (driver == nullptr) {
+    if (!hostResource_IsThere(driver)) {
         return;
     }
     switch (static_cast<uint32_t>(driver->m_type)) {
@@ -338,7 +331,7 @@ void LookAtEyes::Update(const LookAtTarget* target) {
     switch (m_state) {
     case STATE_START:
         m_isJumpDue = false;
-        m_framesLeft = NextRandom() % 5 + 28;
+        m_framesLeft = g_random.GetInt() % 5 + 28;
         [[fallthrough]];
     case STATE_REST:
         for (int eye : kEyes) {
@@ -349,7 +342,7 @@ void LookAtEyes::Update(const LookAtTarget* target) {
     case STATE_FOLLOW: {
         if (m_isJumpDue) {
             m_isJumpDue = false;
-            m_framesLeft = NextRandom() % 5 + 28;
+            m_framesLeft = g_random.GetInt() % 5 + 28;
         } else if (--m_framesLeft <= 0) {
             m_isJumpDue = true;
         }

@@ -29,8 +29,11 @@ public:
 /** The types of all events. @ 0x823EFAE0 */
 snEventTypeRegistry& GetEventTypes();
 
-/** rage::snEvent, vtable @ 0x82072878, size 0xC. Constructor @ 0x823DDA08 */
-class snEvent : public hsmEvent {};
+/** rage::snEvent, vtable @ 0x82072878, size 0xC */
+class snEvent : public hsmEvent {
+public:
+    snEvent() {}   // @ 0x823DDA08
+};
 
 /** Number and name of an event. */
 template <class Event, class Base = snEvent> class snEventType : public Base {
@@ -44,17 +47,6 @@ public:
 
 template <class Event, class Base>
 netMessageType snEventType<Event, Base>::s_type{Event::kName, GetEventTypes()};
-
-/** True if an event is of the type `Event`. Inlined in the original. */
-template <class Event> bool Is(const hsmEvent& event) { return event.GetType() == Event::s_type.m_id; }
-
-/**
- * The event that has led to the current state. The original uses dynamic_cast, but only events of
- * the right type lead to the states that call this.
- */
-template <class Event> const Event& GetEvent(hsmStateBase& state) {
-    return static_cast<const Event&>(*state.GetContext()->GetEvent());
-}
 
 // Creating a session
 struct EvtCreateFailed final : snEventType<EvtCreateFailed> {

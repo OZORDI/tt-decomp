@@ -43,7 +43,7 @@ bool rlSession::Join(const rlGamer* const* gamers, const int32_t* slotTypes) {
 bool rlSession::InitJoinWorker(const rlGamer* const* gamers, const int32_t* slotTypes) {
     m_joinWorker.Reset();
     m_joinWorker.m_pSession = this;
-    return m_memberLists.InitJoin(*this, gamers, slotTypes, kGamersPerOperation);
+    return m_memberLists.InitJoin(*this, gamers, slotTypes);
 }
 
 /** rlSession::Leave @ 0x8236EE00 | size: 0x1DC */
@@ -72,7 +72,7 @@ bool rlSession::Leave(const rlGamer* const* gamers) {
     }
     m_leaveWorker.Reset();
     m_leaveWorker.m_pSession = this;
-    if (!m_memberLists.InitLeave(*this, gamers, kGamersPerOperation)) {
+    if (!m_memberLists.InitLeave(*this, gamers)) {
         rage_DebugLog("Error initializing leave worker");
         return false;
     }
@@ -236,7 +236,7 @@ void rlSession::MemberLists::AddRemote(uint64_t id, bool isPrivate) {
 
 /** rlSession::MemberLists::InitJoin @ 0x823713A0 | size: 0x2B4 */
 bool rlSession::MemberLists::InitJoin(const rlSession& session, const rlGamer* const* gamers,
-                                      const int32_t* slotTypes, int count) {
+                                      const int32_t* slotTypes) {
     m_remoteCount = 0;
     m_localCount = 0;
     m_pIsLocalPrivate = m_isPrivate;
@@ -244,7 +244,7 @@ bool rlSession::MemberLists::InitJoin(const rlSession& session, const rlGamer* c
     int freePublicSlots = session.m_config.m_publicSlots - session.m_publicCount;
     int freePrivateSlots = session.m_config.m_privateSlots - session.m_privateCount;
 
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0; i < kGamersPerOperation; ++i) {
         const rlGamer& gamer = *gamers[i];
         const int32_t slotType = slotTypes[i];
         const char* slotName = slotType == kPublicSlot ? "PUBLIC" : slotType == kPrivateSlot ? "PRIVATE" : "INVALID";
@@ -286,12 +286,12 @@ bool rlSession::MemberLists::InitJoin(const rlSession& session, const rlGamer* c
 }
 
 /** rlSession::MemberLists::InitLeave @ 0x82371658 | size: 0x138 */
-bool rlSession::MemberLists::InitLeave(const rlSession& session, const rlGamer* const* gamers, int count) {
+bool rlSession::MemberLists::InitLeave(const rlSession& session, const rlGamer* const* gamers) {
     m_pIsRemotePrivate = nullptr;
     m_pIsLocalPrivate = nullptr;
     m_remoteCount = 0;
     m_localCount = 0;
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0; i < kGamersPerOperation; ++i) {
         const rlGamer& gamer = *gamers[i];
         rage_DebugLog("%s gamer:\"%s\" is leaving session:0x%I64x...", GetLocationName(gamer.IsLocal()),
                       gamer.GetName(), session.m_info.m_session.sessionID);

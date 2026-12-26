@@ -6,6 +6,7 @@
 
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 #include <cmath>
@@ -145,7 +146,7 @@ void cmAngleLinearApproach::Update() {
     }
     float current = m_pState->m_float;
     const float target = m_aPorts[1].GetFloat();
-    const float step = m_aPorts[2].GetFloat() * cmGetTimeStep();
+    const float step = RoundedProduct(m_aPorts[2].GetFloat(), cmGetTimeStep());
     const float difference = Angle_Wrap(current - target);
     if (difference < 0.0f) {
         current = -difference < step ? target : current + step;

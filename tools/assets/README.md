@@ -34,7 +34,9 @@ Each result holds the version of its converter, and the archives also hold a dig
 
 A file that fails or whose kind is not known yet is left out of the archive and named at the end of the run. The game then says that it is missing: files that it loads at once end the program, files that it streams (characters, levels, portraits) are named once in the log.
 
-A converted resource file may be an eighth larger than the original, because the game's buffers were made for the original and the host makes them so much larger. An archive may have up to 4 GB. Both limits are checked.
+A converted resource file may be a quarter larger than the original, because the game's buffers were made for the original and the host makes them so much larger. An archive may have up to 4 GB. Both limits are checked.
+
+The conversion of a file also stops when it finds objects that no rule leads to, which happens if a rule in `rules.py` has too small a number for an array. The message names the class and the fields that lead to such objects.
 
 ## The files here
 

@@ -39,24 +39,4 @@ BitSet& BitSet::operator=(const BitSet& other) {
     return *this;
 }
 
-/** BitSet_Copy @ 0x82126998 | size: 0x94. The copy constructor of BitSet for the other layout. */
-void BitSet_Copy(BitSetLayout* set, const BitSetLayout* from) {
-    set->m_wordCount = from->m_wordCount;
-    set->m_pWords = phHeap_Allocate(from->m_wordCount * sizeof(uint32_t));
-    set->m_bitCount = from->m_bitCount;
-    for (int i = 0; i < set->m_wordCount; i++) {
-        phGuestPtr<uint32_t>(set->m_pWords)[i] = phGuestPtr<const uint32_t>(from->m_pWords)[i];
-    }
-}
-
-/** BitSet_Assign @ 0x82126A30 | size: 0x5C. BitSet::operator= for the other layout. */
-BitSetLayout* BitSet_Assign(BitSetLayout* set, const BitSetLayout* from) {
-    if (set != from) {
-        rage_free(phGuestPtr(set->m_pWords));
-        set->m_pWords = 0;
-        BitSet_Copy(set, from);
-    }
-    return set;
-}
-
 }  // namespace rage

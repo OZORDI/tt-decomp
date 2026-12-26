@@ -29,7 +29,7 @@ public:
         uint32_t m_upBitsPerSecond;     // +0x08
         uint32_t m_downBitsPerSecond;   // +0x0C
     };
-    using Notifier = rlNotifier<rlQos, const QosResult>;
+    using Notifier = rlNotifier<rlQos, QosResult>;
 
     bool IsPending() const { return m_pResults != nullptr; }
     Notifier& GetNotifier() { return m_notifier; }
