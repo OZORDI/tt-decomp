@@ -79,10 +79,10 @@ gdBallPredictData* BallPath() {
 uint32_t BallFlags() {
     return BallPath()->Outcome();
 }
-/** Whether both of these flags of the ball are set. @ 0x820D9C18 | size: 0x58 */
-bool HasBallFlags1And4() {
+/** Whether the ball will touch the table twice. @ 0x820D9C18 | size: 0x58 */
+bool BallBouncesTwice() {
     const uint32_t ballFlags = BallFlags();
-    return (ballFlags & 0x1) && (ballFlags & 0x4);
+    return (ballFlags & gdBallPredictData::kOutcomeKnown) && (ballFlags & gdBallPredictData::kOutcomeTwoBounces);
 }
 float MatchTime() {
     return GetMatchTiming()->m_time;
@@ -704,7 +704,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
         return true;
 
     if (set->m_bShortAndLow) {
-        if (HasBallFlags1And4())
+        if (BallBouncesTwice())
             return false;
         const bool  isNearSide = MatchSlots()->m_bFarSide[m_playerIndex] == 0;
         const float depth = isNearSide ? -m_targetPosition.z : m_targetPosition.z;
@@ -717,7 +717,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
 
     const int32_t zone = set->m_hitZone;
     if (zone == HIT_ZONE_FH_SOT || zone == HIT_ZONE_BH_SOT) {
-        if (HasBallFlags1And4())
+        if (BallBouncesTwice())
             return false;
         const atArray<pcrSwingData*>& swings = set->m_swings;
         if (zone == HIT_ZONE_FH_SOT) {
@@ -741,9 +741,9 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
         rage_DebugLog("Unknown SOT swing set!  (Power Zone %d)", zone);
     }
 
-    if (!HasBallFlags1And4()) {
+    if (!BallBouncesTwice()) {
         const uint32_t ballFlags = BallFlags();
-        if (!((ballFlags & 0x1) && (ballFlags & 0x10)))
+        if (!((ballFlags & gdBallPredictData::kOutcomeKnown) && (ballFlags & gdBallPredictData::kOutcomeShort)))
             return set->IsNotOverTable();
     }
     return true;

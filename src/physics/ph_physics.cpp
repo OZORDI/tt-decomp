@@ -81,7 +81,7 @@ void* ph_GetSimulationContext(void* object) {
  */
 extern "C" void ResetViewBound(void* /*unused*/, const float* angle) {
     const lvlLevelMgr& levels = *g_pLevelMgr;
-    const lvlLevel& level = g_pShell->m_bClearColor ? *levels.m_pFrontEndLevel : *levels.m_pLevel;
+    const lvlLevel& level = g_pShell->m_bInFrontEnd ? *levels.m_pFrontEndLevel : *levels.m_pLevel;
     for (int32_t i = 0; i < level.m_pieceCount; i++) {
         alignas(16) phMat44 matrix = {};
         matrix.row[0].x = 1.0f;

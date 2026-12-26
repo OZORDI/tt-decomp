@@ -17,7 +17,7 @@ namespace {
 // Weights closer than this to 0 and 1 count as such.
 constexpr float kMinWeight = 0.001f;    // @ 0x8202D168
 constexpr float kMaxWeight = 0.999f;    // @ 0x82079C48
-constexpr float kEpsilon = 1.0e-6f;     // @ 0x82079F30
+constexpr float kEpsilon = kMinWeight * kMinWeight;  // @ 0x82079F30
 
 void CopyLanes(float* out, const float* value) {
     std::memcpy(out, value, 4 * sizeof(float));
