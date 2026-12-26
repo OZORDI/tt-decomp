@@ -71,7 +71,9 @@ void pongCMCamera::Init() {
     m_pCachedOperators = new cmCachedOperatorList;
     m_pMachine->m_data.m_pCachedOperators = m_pCachedOperators;
 
-    m_pPlant = new cmSampleCamMotorPlant(m_pParameters->GetValue(CAM_PARAM_DESIRED_CAMERA_POS));
+    auto* const pPlant = new cmSampleCamMotorPlant;
+    pPlant->m_pPosition = m_pParameters->GetValue(CAM_PARAM_DESIRED_CAMERA_POS);
+    m_pPlant = pPlant;
     m_pPlant->Init();
     m_pMachine->SetPlant(m_pPlant);
 

@@ -101,8 +101,10 @@ pongCreature::pongCreature(const rage::ResourceMap& map) : phUpdateObject(map) {
     m_pendingTeleport.m_wait = 0;
 
     Relocate(m_pClothObjects, map);
-    RelocateWith(m_lookAtDriver, map, [](pongLookAtDriver* driver) { new (driver) pongLookAtDriver; });
-    pongLookAtDriver::VirtualConstructFromPtr(map, m_lookAtDriver);
+    if (m_lookAtDriver != nullptr) {   // characters of low detail have none
+        RelocateWith(m_lookAtDriver, map, [](pongLookAtDriver* driver) { new (driver) pongLookAtDriver; });
+        pongLookAtDriver::VirtualConstructFromPtr(map, m_lookAtDriver);
+    }
     RestoreLookAtController(map, m_lookAtController);
     Relocate(m_pReservedMemory, map);
     RelocateObject(m_type, map);

@@ -205,7 +205,7 @@ void LocomotionController::UpdateMovement(float timeStep, const LocomotionInput*
     }
 
     float catchUp = 0.0f;
-    if (rage::cmDot3(m_error, m_error) > 0.00000001f) {
+    if (rage::cmDot3(m_error, m_error) > 0.0001f * 0.0001f) {
         float errorKept = Settings().m_actions[m_action].m_errorKept;
         if (errorKept < 0.0f) {
             Settings().GetCatchUpValues(kLocomotionAnyAction, 0, &errorKept, &errorKept);

@@ -184,9 +184,9 @@ void fxHair::UpdateBones() {
 
     int i = 1;
     for (; i < m_segments.GetCount(); ++i) {
+        std::memcpy(m_segments[i]->m_boneMatrix, m_segments[i]->m_localBone->m_matrix, sizeof(phMat44));
         phMat44& previous = *m_segments[i - 1]->m_boneMatrix;
         phMat44& matrix = *m_segments[i]->m_boneMatrix;
-        std::memcpy(&matrix, m_segments[i]->m_localBone->m_matrix, sizeof(matrix));
         Matrix_PostMultiply(&matrix, &previous);
 
         // The bone goes to its ring, and the one before it turns towards it.

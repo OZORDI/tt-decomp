@@ -98,7 +98,7 @@ void cmSampleCamConfigurationState::ApplyVertigo() {
 
 // ── Motor plant ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-cmSampleCamMotorPlant::cmSampleCamMotorPlant(cmValue* pPosition) : cmMotorPlant(kAllSlots), m_pPosition(pPosition) {
+cmSampleCamMotorPlant::cmSampleCamMotorPlant() : cmMotorPlant(kAllSlots) {
     m_pValues = cmCreateCamValues();
 }
 

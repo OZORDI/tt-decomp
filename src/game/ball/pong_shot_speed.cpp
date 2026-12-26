@@ -8,6 +8,7 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cmath>
 
@@ -124,8 +125,8 @@ void pongBallHit::UpdateSpeed(float meter, int32_t level) {
             fast = __builtin_fmaf(ServeSpeed(type), -0.5f, FastServeSpeed(type));
         }
         const float scale = __builtin_fmaf(shot->m_hitForce, 0.200000048f, 1.0f) * height;
-        slow = scale * slow;
-        fast = scale * fast;
+        slow = rage::RoundedProduct(scale, slow);
+        fast = rage::RoundedProduct(scale, fast);
 
         if (spin > 0.0f) {
             const float spinAmount = std::fabs(spin > 0.0f ? spin : 0.0f);
@@ -157,8 +158,8 @@ void pongBallHit::UpdateSpeed(float meter, int32_t level) {
         if (type == pongBallHitData::SWING_SOFT) {
             const float distance = ClampToRange(squared * 0.1f * (squared * 0.1f), 0.0f, 1.0f);
             const float scale = __builtin_fmaf(distance, 0.475000024f, 0.524999976f);
-            slowest = scale * 5.5f;    // @ 0x825C758C
-            fastest = scale * 7.5f;    // @ 0x825C75E8
+            slowest = rage::RoundedProduct(scale, 5.5f);    // @ 0x825C758C
+            fastest = rage::RoundedProduct(scale, 7.5f);    // @ 0x825C75E8
             MatchSlots()->m_gamePace[0] = 0.0f;
             MatchSlots()->m_gamePace[1] = 0.0f;
         } else if (type == pongBallHitData::SWING_SLAM) {
@@ -169,9 +170,9 @@ void pongBallHit::UpdateSpeed(float meter, int32_t level) {
             fastest = 22.0f;           // @ 0x825C75AC
         } else if (spin > 0.0f) {
             const float scale = ClampToRange(squared * 0.0625f * (squared * 0.0625f), 0.6f, 1.0f);
-            const float slow = ByKind(type, 7.8f, 5.7f, 7.7f) * scale;
+            const float slow = rage::RoundedProduct(ByKind(type, 7.8f, 5.7f, 7.7f), scale);
             fastest = ByKind(type, 8.5f, 8.7f, 9.0f) * scale;
-            const float withSpin = ByKind(type, 8.0f, 6.5f, 8.0f) * scale;
+            const float withSpin = rage::RoundedProduct(ByKind(type, 8.0f, 6.5f, 8.0f), scale);
             slowest = Mix(slow, withSpin,
                           std::fabs(ClampToRange(std::fabs(shot->m_spinAxis.y) + spin, 0.0f, 1.0f)));
         } else {
@@ -184,10 +185,10 @@ void pongBallHit::UpdateSpeed(float meter, int32_t level) {
             const float lowness = ClampToRange(surface * below * 2.0f, 0.0f, 1.0f);
             const float scale = __builtin_fmaf(std::fabs(shot->m_spinAxis.y), -0.120000005f, 1.0f)
                               * __builtin_fmaf(lowness, -0.25f, 1.0f) * __builtin_fmaf(farness, 0.25f, 0.75f);
-            const float slowWithSpin = ByKind(type, 13.0f, 9.5f, 10.0f) * scale;
-            const float fastWithSpin = ByKind(type, 15.0f, 15.0f, 11.0f) * scale;
-            const float slow = ByKind(type, 8.0f, 6.5f, 8.0f) * scale;
-            const float fast = shot->GetFastestSpeed() * scale;
+            const float slowWithSpin = rage::RoundedProduct(ByKind(type, 13.0f, 9.5f, 10.0f), scale);
+            const float fastWithSpin = rage::RoundedProduct(ByKind(type, 15.0f, 15.0f, 11.0f), scale);
+            const float slow = rage::RoundedProduct(ByKind(type, 8.0f, 6.5f, 8.0f), scale);
+            const float fast = rage::RoundedProduct(shot->GetFastestSpeed(), scale);
             slowest = Mix(slow, slowWithSpin, backspin);
             fastest = Mix(fast, fastWithSpin, backspin);
         }
