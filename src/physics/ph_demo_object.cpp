@@ -198,7 +198,7 @@ static void RestorePlainInstance(const rage::ResourceMap& map, uint32_t& instanc
 /** phDemoObject::phDemoObject (phDemoObject_Restore) @ 0x8227DB78 | size: 0x1A8 */
 phDemoObject::phDemoObject(const rage::ResourceMap& map)
     : m_updateMode(m_updateMode), m_pInstance(m_pInstance), m_resetMatrix(m_resetMatrix), m_pDrawable(m_pDrawable),
-      m_pTextureDictionary(m_pTextureDictionary), m_pMatrixOverride(m_pMatrixOverride), m_pCloth(m_pCloth),
+      m_pTextureDictionary(m_pTextureDictionary), m_pMatrixOverride(m_pMatrixOverride), m_pSkeleton(m_pSkeleton),
       m_scale{m_scale[0], m_scale[1], m_scale[2], m_scale[3]}, m_pFrameMatrices(m_pFrameMatrices), m_isOwnedByWorld(m_isOwnedByWorld),
       m_isVisible(m_isVisible), m_ownsInstance(m_ownsInstance) {
     if (m_ownsInstance != 0) {
@@ -214,6 +214,6 @@ phDemoObject::phDemoObject(const rage::ResourceMap& map)
     if (m_pDrawable != 0) {
         new (phGuestPtr<void>(m_pDrawable)) pongDrawable(map);
     }
-    rage::Relocate(m_pCloth, map);
+    rage::Relocate(m_pSkeleton, map);
     rage::Relocate(m_pFrameMatrices, map);
 }

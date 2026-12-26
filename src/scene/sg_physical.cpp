@@ -11,7 +11,6 @@
 #include "graphics/draw_frames.h"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_demo_world.hpp"
-#include "physics/ph_field_access.hpp"
 #include "physics/ph_heap.hpp"
 #include "physics/ph_update_object.hpp"
 #include "rage/data/at_string_map.hpp"
@@ -31,18 +30,13 @@ phDemoObject* ObjectOf(const sgPhysicalObject& node) {
     return phGuestPtr<phDemoObject>(node.m_pObject);
 }
 
-uint32_t ReadWord(uint32_t address, uint32_t offset) {
-    return FieldAt<uint32_t>(phGuestPtr(address), offset);
-}
-
-uint32_t GetDrawMatrix(const phDemoObject* object) {
-    if (object->m_pCloth != 0) {
-        const uint32_t part = ReadWord(object->m_pCloth, 0x0C);
-        return ReadWord(ReadWord(part, 0x40), 0x14) + ReadWord(part, 0x44) * sizeof(phMat44);
+const phMat44* GetDrawMatrix(const phDemoObject* object) {
+    if (object->m_pSkeleton != 0) {
+        return object->GetRootBoneMatrix();
     }
     return object->m_pMatrixOverride != 0
-        ? object->m_pMatrixOverride
-        : phGuestAddress(&phGuestPtr<rage::phInst>(object->m_pInstance)->m_matrix);
+        ? phGuestPtr<phMat44>(object->m_pMatrixOverride)
+        : &phGuestPtr<rage::phInst>(object->m_pInstance)->m_matrix;
 }
 
 }  // namespace
@@ -256,7 +250,7 @@ void sgPhysicalObject::Draw() {
     uint8_t byteResult = 0;
     float floatResult  = 0.0f;
     const cameraViewport* const viewport = g_pCameraMgr->m_pView->m_pCamera->m_pViewport;
-    const auto& matrix = *phGuestPtr<const rage::Matrix34>(GetDrawMatrix(object));
+    const auto& matrix = *reinterpret_cast<const rage::Matrix34*>(GetDrawMatrix(object));
     if (phGuestPtr<rmcDrawable>(object->m_pDrawable)->IsVisible(matrix, *viewport, byteResult, &floatResult) != 0) {
         m_sortKey = floatResult;
         m_lod     = byteResult;
