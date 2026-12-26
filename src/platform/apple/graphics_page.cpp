@@ -158,9 +158,8 @@ bool IsShown(graphics::Setting setting) {
         return false;    // always on there
     }
 #endif
-    return setting == graphics::kUpscaling         ? graphics::SupportsMetalFx()
-           : setting == graphics::kFrameGeneration ? graphics::SupportsFrameGeneration()
-           : setting == graphics::kAutoHdr         ? graphics::SupportsHdr() : true;
+    return setting == graphics::kUpscaling ? graphics::SupportsMetalFx()
+           : setting == graphics::kAutoHdr ? graphics::SupportsHdr() : true;
 }
 
 /** The list with one more line at its end. The memory of the movie has to be bound. */

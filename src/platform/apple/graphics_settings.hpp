@@ -46,7 +46,6 @@ enum Reflections { kReflectionsOriginal, kReflectionsScreen, kReflectionsCube, k
 
 /** What this system has. Settings without support are not on the page and count as switched off. */
 bool SupportsMetalFx();
-bool SupportsFrameGeneration();
 bool SupportsHdr();
 
 /** With what the system supports taken into account. The first call reads the file. */

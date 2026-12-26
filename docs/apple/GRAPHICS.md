@@ -11,7 +11,7 @@ Options, "Graphics Settings" and "Visual Settings". The two pages exist only on 
 |VSync|Off, On|On; not shown on iOS, where it is always on|
 |Anti-aliasing|Off, TAA, MetalFX|MetalFX, or TAA where there is no MetalFX|
 |MetalFX upscaling|Native, Quality, Balanced, Performance|Native; needs MetalFX anti-aliasing|
-|Frame generation|Off, On|Off; needs macOS 26 or iOS 26 and a screen with 100 Hz or more|
+|Frame generation|Off, On|Off; needs a screen with 100 Hz or more|
 |Shadows|Original, PCSS Low, PCSS Medium, PCSS High: how soft they get|PCSS Medium|
 |Ambient occlusion|Off, GTAO|GTAO|
 |Reflections|Original, SSR, Cubemaps: on the floor and the table|SSR|
@@ -37,7 +37,13 @@ The same file adds the line "Quit Game" to the main menu on macOS. iOS has none,
 
 The game draws both pictures into textures, and a thread of its own puts them on the screen, because the game must not wait for the screen twice per picture. The generated one comes halfway between two real ones, whatever the speed of the game is at the moment. There are none for movies and menus without a scene.
 
-A generated picture takes as much work at every speed: about 13 ms on an M1 Pro at 2560 x 1440. Two thirds of that is a search for motion in the two pictures, which MetalFX does for each pixel although the game gives it the motion; there is no way to turn it off. If the graphics chip cannot hold 60 real pictures per second together with them, the renderer leaves them out for a moment to see what they cost. They come back if the screen shows at least 1.3 times as many pictures with them and at least 30 of them are real. The log says what was decided.
+The generated picture is made by `interpolate_shaders.metal`, in the full size, from the last two pictures and the movement of each pixel, which the game knows. A pixel chooses between up to eight movements: its own, those a little way beside it, and the longest and shortest one near it. The best one is the one that both pictures have at its ends, with the same colours; close ones are mixed. Where one picture hides the place, the other one is used alone. What moves without a movement of its own, such as a shadow or a reflection, takes one near it if the colours fit, and is otherwise mixed from both pictures.
+
+This takes 1 to 5 ms on an M1 Pro at 2560 x 1440, more the more moves, measured while other programs used the graphics chip as well. MetalFX took 13 ms for the same on a free chip and 17 to 28 ms under that load, two thirds of it for a search for the movement in the pictures, which cannot be turned off; that is why it is not used here. In ten moments of a match, with every second picture left out and made again, MetalFX is slightly closer to the real picture: 47.9 dB, this one 47.6 dB.
+
+The game computes the vertices of the shirts for each picture and gives its own blur only the movement of the camera for them. The velocity pass therefore draws them once more with the vertices of this picture and of the last one, which the renderer keeps.
+
+If the graphics chip cannot hold 60 real pictures per second together with the generated ones, the renderer leaves them out for a moment to see what they cost. They come back if the screen shows at least 1.3 times as many pictures with them. The log says what was decided.
 
 ## Game Mode
 
@@ -52,6 +58,7 @@ Both apps ask for Apple's Game Mode with `LSSupportsGameMode`. macOS turns it on
 |`include/platform/host_shadows.hpp`|the lamps and planes of the shadows|
 |`include/platform/host_graphics_page.hpp`|the page|
 |`src/platform/apple/metal_effects.mm`|all effects on the court|
+|`src/platform/apple/interpolate_shaders.metal`|the picture between two others|
 |`src/platform/apple/metal_presenter.mm`|a thread that shows real and generated pictures in turn|
 |`src/platform/apple/host_lights.cpp`|the fog, beams and lamps of the level for the light in the air|
 |`src/platform/apple/host_surroundings.cpp`|the pictures in five directions for Cubemaps|

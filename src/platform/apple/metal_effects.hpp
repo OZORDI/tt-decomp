@@ -19,8 +19,6 @@ struct D3DResource;
 namespace metal::effects {
 
 bool SupportsScaler();
-/** Asks only for the system and the device, not for the screen. */
-bool SupportsInterpolator();
 /** Whether the screen can show more than white. */
 bool SupportsHdr();
 /** The largest value that the screen can ever show; white is 1. Main thread. */
@@ -109,6 +107,7 @@ void EndMenuBlur(D3DResource* pBlurred);
 void SetSteady(bool isSteady);
 void KeepPicture();
 bool BeginVelocities(hostMovingThings things, float blurScale);
+void SetCloth(const void* pCloth, int vertexCount, const float (&now)[4][4], const float (&last)[4][4]);
 void EndVelocities();
 /** pDepthOfField: null without the modern one. */
 void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, const DepthOfField* pDepthOfField, bool hasBloom,

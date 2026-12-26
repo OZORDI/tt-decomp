@@ -175,6 +175,10 @@ bool hostScene_BeginVelocities(hostMovingThings things, float blurScale) {
     return metal::effects::BeginVelocities(things, blurScale);
 }
 
+void hostScene_SetCloth(const void* pCloth, int vertexCount, const float (&now)[4][4], const float (&last)[4][4]) {
+    metal::effects::SetCloth(pCloth, vertexCount, now, last);
+}
+
 void hostScene_EndVelocities() {
     metal::effects::EndVelocities();
 }
