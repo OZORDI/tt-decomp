@@ -14,7 +14,7 @@
 #include "rage/sys_param.hpp"
 
 
-static sysParam g_optionNoNarrator("nonarrator");  // @ 0x825CB0B4
+static sysParam PARAM_nonarrator("nonarrator");    // @ 0x825CB0B4
 
 static constexpr int kCueNameSize = 0x80;
 
@@ -49,7 +49,7 @@ void pongNarrator::SayCompletion(bool isSuccessful) {
 
 /** pongNarrator::Play @ 0x821C4DE8 | size: 0x88 */
 bool pongNarrator::Play(const char* pCue) {
-    if (g_optionNoNarrator.IsSet()) {
+    if (PARAM_nonarrator.IsSet()) {
         return false;
     }
     if (rage::audBankEntry* const pEntry = rage::g_pAudBankMgr->FindEntry(pCue)) {

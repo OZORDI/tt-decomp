@@ -43,7 +43,7 @@
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
+extern sysParam PARAM_noplayerdraw;    // @ 0x825C9F28
 
 
 extern "C" {
@@ -124,7 +124,7 @@ int StepIndex(int index, int step, int count) {
 
 void SetPlayerShown(pongPlayer* player, bool isShown) {
     player->m_creature->m_isVisible = isShown;
-    if (g_optionNoPlayerDraw.IsSet()) {
+    if (PARAM_noplayerdraw.IsSet()) {
         player->m_creature->m_isVisible = 0;
     }
     player->m_pPaddle->m_isVisible = isShown;

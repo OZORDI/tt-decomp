@@ -28,7 +28,7 @@
 
 using namespace pongGuest;
 
-extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
+extern sysParam PARAM_noplayerdraw;    // @ 0x825C9F28
 
 extern sysParam PARAM_nopaddledraw;
 sysParam PARAM_nopaddledraw("nopaddledraw");    // @ 0x825CAF40
@@ -50,7 +50,7 @@ void pongPlayer::Draw(bool isFrontEnd) {
     g_pShadowMap->m_bCastsShadow[m_inputSlotIdx][g_phFrameIndex] =
         m_creature->m_isVisible != 0;
     m_lightGroup = 0;
-    if (g_optionNoPlayerDraw.IsSet()) {
+    if (PARAM_noplayerdraw.IsSet()) {
         return;
     }
 

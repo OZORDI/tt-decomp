@@ -42,7 +42,7 @@ extern uint8_t g_canSkipCutScenes;          // @ 0x825C2CDB
 uint8_t g_pauseFlag = 0;  // @ 0x82606670
 extern sysParam PARAM_nodof;                // @ 0x825CA360
 
-sysParam g_forceSpectator("forcespectator");    // @ 0x825D1768
+sysParam PARAM_forcespectator("forcespectator");  // @ 0x825D1768
 
 namespace {
 
@@ -211,7 +211,7 @@ void pongGameState::onEnterState(int previousState) {
         m_pContext->m_bFrozen = false;
         m_pContext->m_bOnlinePictureShown = false;
         if (m_pContext->m_pHud != nullptr) {
-            const bool isSpectator = g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
+            const bool isSpectator = g_gameLogicType == GAME_LOGIC_SPECTATOR || PARAM_forcespectator.IsSet();
             if (isSpectator || g_gameLogicType != GAME_LOGIC_NONE) {
                 m_pContext->m_pHud->m_bIsShown = true;
                 m_pContext->m_pHud->SetSpectatorMode(isSpectator ? hudHUD::SPECTATOR_WATCHING

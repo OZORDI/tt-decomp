@@ -50,7 +50,7 @@
 #include "rage/audio/aud_control_mgr.hpp"
 
 
-sysParam g_showPhysicsStats("stats");       // @ 0x825D177C
+sysParam PARAM_stats("stats");              // @ 0x825D177C
 
 namespace {
 
@@ -191,7 +191,7 @@ void pongGameContext::Load() {
     m_pGame = new pongGame(m_pWorld);
     if (m_pGame->m_pWorld != nullptr) {
         m_pGame->m_pWorld->m_usesCamera = 0;
-        if (!g_showPhysicsStats.IsSet()) {
+        if (!PARAM_stats.IsSet()) {
             m_pGame->m_pWorld->m_showsStats = 0;
         }
     }

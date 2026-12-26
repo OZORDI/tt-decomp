@@ -35,7 +35,7 @@
 #include "ui/portraits.hpp"
 #include "game/ball/pong_ball.hpp"
 
-sysParam g_levelOption("level");                    // @ 0x825CB140
+sysParam PARAM_level("level");                      // @ 0x825CB140
 
 struct pongBallInstance;
 extern ControllerSequenceSet* g_pZoneSequences;     // @ 0x8271A390
@@ -166,8 +166,8 @@ void gdGameData::Load() {
     g_pUnlockMgr->Load();
 
     m_bLevelForced = false;
-    if (g_levelOption.IsSet()) {
-        m_level = g_pLevelDataManager->FindLevel(g_levelOption.GetValue());
+    if (PARAM_level.IsSet()) {
+        m_level = g_pLevelDataManager->FindLevel(PARAM_level.GetValue());
         m_bLevelForced = true;
     } else {
         m_level = kDefaultLevel;

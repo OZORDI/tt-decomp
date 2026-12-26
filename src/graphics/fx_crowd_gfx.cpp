@@ -27,7 +27,7 @@
 #include "rage/misc/rage_cm_types.hpp"
 
 
-sysParam g_crowdMergeOption("crowdmerge");      // @ 0x825D0F2C  the first part of the model contains the second one
+sysParam PARAM_crowdmerge("crowdmerge");        // @ 0x825D0F2C  the first part of the model contains the second one
 
 namespace {
 
@@ -84,7 +84,7 @@ fxCrowdGfx::fxCrowdGfx(const rage::ResourceMap& map)
     m_pShaders[1] = static_cast<grmShaderFx*>(m_pDrawable->m_pShaders->GetShader(1));
     const grmGeometry* const pGeometries = (*m_pDrawable->m_lodGroup.m_pLods[0])[0]->m_pGeometries;
     m_pGeometries[0] = &pGeometries[0];
-    m_pGeometries[1] = g_crowdMergeOption.IsSet() ? nullptr : &pGeometries[1];
+    m_pGeometries[1] = PARAM_crowdmerge.IsSet() ? nullptr : &pGeometries[1];
     m_visibleCount = 0;
     DisableShaderParameters();
 }

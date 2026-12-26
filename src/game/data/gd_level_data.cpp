@@ -23,7 +23,7 @@ uint8_t g_isLevelForcedOn = 0;                          // @ 0x8260648F  "forcel
 
 namespace {
 
-sysParam s_forceLevelOnOption("forcelevelon");          // @ 0x825CB3E8
+sysParam PARAM_forcelevelon("forcelevelon");            // @ 0x825CB3E8
 
 enum : uint32_t {
     TYPE_LEVEL_REGIONAL_BIAS = 0x825C752C,
@@ -129,7 +129,7 @@ const char* gdLevelRegionalBias::GetTypeName() const {
 // ─────────────────────────────────────────────────────────────────────────────
 
 gdLevelPieceData::gdLevelPieceData() {
-    g_isLevelForcedOn = s_forceLevelOnOption.IsSet();
+    g_isLevelForcedOn = PARAM_forcelevelon.IsSet();
 }
 
 /** gdLevelPieceData::~gdLevelPieceData @ 0x821DA720 */

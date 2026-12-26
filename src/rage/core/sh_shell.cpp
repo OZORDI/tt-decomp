@@ -35,9 +35,9 @@ uint8_t g_bInitComplete = 0;  // @ 0x825EE296
 
 extern sysParam PARAM_nographics;               // @ 0x825CA8B8
 
-static sysParam s_widthOption("width");         // @ 0x825CB6F8
-static sysParam s_heightOption("height");       // @ 0x825CB70C
-static sysParam s_showStatsOption("showstats"); // @ 0x825CB720
+static sysParam PARAM_width("width");           // @ 0x825CB6F8
+static sysParam PARAM_height("height");         // @ 0x825CB70C
+static sysParam PARAM_showstats("showstats"); // @ 0x825CB720
 
 bool g_quitRequested = false;                   // @ 0x825EB9ED
 
@@ -111,8 +111,8 @@ void shShell::SetFramelock(float framelock) {
 static float ChooseDisplaySize() {
     int width = 1280;
     int height = 720;
-    s_widthOption.Get(width);
-    s_heightOption.Get(height);
+    PARAM_width.Get(width);
+    PARAM_height.Get(height);
     g_screenWidth = width;
     g_screenHeight = height;
     return static_cast<float>(static_cast<int>(GetRefreshRate() + 0.5f));
@@ -164,7 +164,7 @@ void shShell::Start(void* argument) {
     s_reservedAtStart = 0;
     grmShaderPreset::Allocate(static_cast<uint32_t>(params.m_maxShaderPresets));
     g_renderContext = new pongPostEffects;
-    if (s_showStatsOption.IsSet()) {
+    if (PARAM_showstats.IsSet()) {
         m_bPostRenderOn = true;
     }
 

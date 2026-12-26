@@ -62,7 +62,7 @@ constexpr int kBufferSize = 0x4000;
 uint8_t s_buffer[kBufferSize];                                  // @ 0x825EE698  the file in memory
 const char kFileLabel[] = "SAVEFILE";                           // @ 0x8204D9A0
 
-sysParam s_disableOption("disablesavegames");                   // @ 0x825CB0C8
+sysParam PARAM_disablesavegames("disablesavegames");            // @ 0x825CB0C8
 
 /** Reads a text of the language as UTF-16. Inlined by the original. */
 void GetWideText(const char* stringId, char16_t (&out)[pongSaveFile::NAME_LENGTH]) {
@@ -325,7 +325,7 @@ void pongSaveFile::CheckRequest(int index) {
             TellGuest(index);
             slot.m_isGuestTold = true;
         }
-    } else if (!s_disableOption.IsSet()) {
+    } else if (!PARAM_disablesavegames.IsSet()) {
         switch (request) {
         case REQUEST_LOAD:
             m_currentSlot = index;

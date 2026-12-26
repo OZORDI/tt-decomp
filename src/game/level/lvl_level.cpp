@@ -30,7 +30,7 @@
 
 extern float g_extraNetHeight;                  // @ 0x826064B8
 
-sysParam g_forceFloorDrawOption("forcefloordraw");       // @ 0x825CB96C
+sysParam PARAM_forcefloordraw("forcefloordraw");         // @ 0x825CB96C
 
 namespace {
 
@@ -150,7 +150,7 @@ void lvlLevel::Terminate() {
 
 /** lvlLevel::Reset @ 0x822416E0 | size: 0x90 */
 void lvlLevel::Reset() {
-    if (!g_noLevelDrawOption.IsSet()) {
+    if (!PARAM_noleveldraw.IsSet()) {
         CallPieces(&sgNode::Reset);
     }
 }
@@ -175,7 +175,7 @@ void lvlLevel::Draw() {
         }
     };
     if (!m_isActive) {
-        if (g_forceFloorDrawOption.IsSet()) {
+        if (PARAM_forcefloordraw.IsSet()) {
             draw(PIECE_FLOOR);
             if (m_pieceCount >= 8) {    // the original does not ask for 10
                 draw(PIECE_FLOOR_EXTRA);

@@ -43,7 +43,7 @@
 #include "rage/audio/aud_control_mgr.hpp"
 
 
-static sysParam s_noLoadingAudio("noloadingaudio");     // @ 0x825D07E0
+static sysParam PARAM_noloadingaudio("noloadingaudio");  // @ 0x825D07E0
 
 
 namespace {
@@ -187,7 +187,7 @@ void pongLoadingContext::BeginLoading() {
     g_pPortraits->LoadForMatch();
     sysIpcSetEvent(m_pHud->m_hPortraitsLoaded);
     static_cast<pongAudioManager*>(g_pAudioManager)->PrepareMatch();
-    if (!s_noLoadingAudio.IsSet()) {
+    if (!PARAM_noloadingaudio.IsSet()) {
         sysIpcSetEvent(m_pHud->m_hUpdateAudio);
     }
 }
@@ -287,7 +287,7 @@ void pongTrainingLoadingContext::BeginLoading() {
     g_pPortraits->LoadForMatch();
     sysIpcSetEvent(m_pHud->m_hPortraitsLoaded);
     static_cast<pongAudioManager*>(g_pAudioManager)->PrepareMatch();
-    if (!s_noLoadingAudio.IsSet()) {
+    if (!PARAM_noloadingaudio.IsSet()) {
         sysIpcSetEvent(m_pHud->m_hUpdateAudio);
     }
 }

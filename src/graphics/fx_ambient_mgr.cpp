@@ -39,9 +39,9 @@ int32_t g_crowdVersion = 0;             // @ 0x82606504
 bool g_hasPigeon = false;               // @ 0x82606671  set once the English level is loaded
 bool g_hasPigeonDied = true;            // @ 0x825C2CDA  its sound was played
 
-sysParam g_noAmbientsOption("noambients");      // @ 0x825D0EF0
-sysParam g_noAudienceOption("noaudience");      // @ 0x825D0F50
-sysParam g_debugCrowdOption("debugcrowd");      // @ 0x825D0F64  only one spectator of each kind
+sysParam PARAM_noambients("noambients");        // @ 0x825D0EF0
+sysParam PARAM_noaudience("noaudience");        // @ 0x825D0F50
+sysParam PARAM_debugcrowd("debugcrowd");        // @ 0x825D0F64  only one spectator of each kind
 
 namespace {
 
@@ -164,7 +164,7 @@ void fxAmbientMgr::Terminate() {
 /** fxAmbientMgr::Reset @ 0x8237DF88 | size: 0x1A0 */
 void fxAmbientMgr::Reset() {
     if (m_pCrowd != nullptr) {
-        if (g_noAudienceOption.IsSet()) {
+        if (PARAM_noaudience.IsSet()) {
             for (int i = 0; i < m_pCrowd->m_archetypeCount; ++i) {
                 m_pCrowd->m_pArchetypes[i]->m_isShown = false;
             }
@@ -189,7 +189,7 @@ void fxAmbientMgr::Reset() {
             SetSide(m_pCharacterAmbients[player], g_pGameData->m_bFarSide[player]);
         }
     }
-    if (g_noAmbientsOption.IsSet()) {
+    if (PARAM_noambients.IsSet()) {
         ShowAll(false, true);
     }
 }
@@ -246,7 +246,7 @@ void fxAmbientMgr::Update() {
 /** fxAmbientMgr::Draw @ 0x8237E3A0 | size: 0xF0 */
 void fxAmbientMgr::Draw() {
     if (m_pCrowd != nullptr) {
-        const int count = g_debugCrowdOption.IsSet() ? 1 : m_pCrowd->m_archetypeCount;
+        const int count = PARAM_debugcrowd.IsSet() ? 1 : m_pCrowd->m_archetypeCount;
         for (int i = 0; i < count; ++i) {
             const fxCrowdArchetype& archetype = *m_pCrowd->m_pArchetypes[i];
             if (archetype.m_isShown) {
@@ -428,7 +428,7 @@ bool fxAmbientMgr::RestartLevelAnimation(const char* pAnimation) {
 
 /** fxAmbientMgr::ShowAll @ 0x8237E958 | size: 0x94 */
 void fxAmbientMgr::ShowAll(bool isShown, bool isForced) {
-    if (!isForced && g_noAmbientsOption.IsSet()) {
+    if (!isForced && PARAM_noambients.IsSet()) {
         return;
     }
     SetShown(m_pAmbients, isShown);

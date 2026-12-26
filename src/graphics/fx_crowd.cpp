@@ -23,7 +23,7 @@
 #include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
 
-extern sysParam g_debugCrowdOption;         // @ 0x825D0F64  "debugcrowd": only the first spectator
+extern sysParam PARAM_debugcrowd;           // @ 0x825D0F64  "debugcrowd": only the first spectator
 
 
 namespace {
@@ -185,7 +185,7 @@ fxCrowdManager::~fxCrowdManager() {
 /** fxCrowdManager::Update @ 0x8238AE10 | size: 0x29C */
 void fxCrowdManager::Update() {
     constexpr float kShortTime = 0.001f;
-    const int count = g_debugCrowdOption.IsSet() ? 1 : m_archetypeCount;
+    const int count = PARAM_debugcrowd.IsSet() ? 1 : m_archetypeCount;
     gdReplayMgr& replay = *g_pReplayMgr;
 
     if (replay.m_state == gdReplayMgr::kRecording) {

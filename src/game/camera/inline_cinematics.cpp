@@ -34,7 +34,7 @@
 
 pongInlineCinematics* g_pInlineCinematics = nullptr;  // @ 0x82606424
 
-extern sysParam g_forceSpectator;  // @ 0x825D1768
+extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 
 sysParam PARAM_frequentinline("frequentinline");     // @ 0x825CA9C8  scenes also when they do not matter
 sysParam PARAM_noinline("noinline");                 // @ 0x825CA9DC
@@ -107,7 +107,7 @@ bool IsNearPlayer(int player) {
 }
 
 bool IsSpectator() {
-    return g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
+    return g_gameLogicType == GAME_LOGIC_SPECTATOR || PARAM_forcespectator.IsSet();
 }
 
 bool IsReplay() {

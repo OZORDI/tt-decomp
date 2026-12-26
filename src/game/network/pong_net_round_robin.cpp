@@ -26,7 +26,7 @@
 #include "xam/xapi.h"
 
 extern "C" {
-sysParam g_optionAlwaysWriteStats("alwayswritestats");  // @ 0x825D0FC8
+sysParam PARAM_alwayswritestats("alwayswritestats");    // @ 0x825D0FC8
 }
 
 using rage::datBitBuffer;
@@ -691,7 +691,7 @@ void PongNetRoundRobinCoordinator::WriteStats() {
         return;
     }
     const int playerCount = m_pData->m_playerCount;
-    const bool isForced = g_optionAlwaysWriteStats.IsSet();
+    const bool isForced = PARAM_alwayswritestats.IsSet();
     const bool isForFour = playerCount == 4 || isForced;
     const bool isForEight = playerCount == 8;
     if (isForFour || isForEight) {

@@ -31,7 +31,7 @@ static char* ConvertToUpper(char* pText) {
     return pText;
 }
 
-static sysParam g_optionNoDynFx("nodynfx");  // @ 0x825CB0A0
+static sysParam PARAM_nodynfx("nodynfx");    // @ 0x825CB0A0
 int32_t     g_isAudioDriverSetUp = 0;              // @ 0x825EDD30  only written here
 
 /** pongAudioManager::pongAudioManager @ 0x821B3DC8 | size: 0xFC — m_pMenuSongs and m_pSoundTracker are not set. */
@@ -347,7 +347,7 @@ void pongAudioManager::Update() {
     pongControlGroup::UpdateAll(false);
 
     pongAudioEffectManager* const pEffectManager = g_pAudioEffectManager;
-    if (!g_optionNoDynFx.IsSet()) {
+    if (!PARAM_nodynfx.IsSet()) {
         pEffectManager->Update();
     }
     const int32_t masteringOption = g_pOptionsData->m_values.m_speakers;

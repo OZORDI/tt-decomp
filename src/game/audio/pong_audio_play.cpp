@@ -23,7 +23,7 @@
 #include "rage/time_manager.hpp"
 
 
-extern sysParam g_forceSpectator;  // @ 0x825D1768
+extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 rage::audMatrix g_audListenerMatrix;                              // @ 0x82619880
 
 static constexpr float kPlayer3dMinimumDistance = 150.0f;
@@ -53,7 +53,7 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
 
     rage::audMatrix listener = *pCamera;
     const rage::audVector cameraPosition = listener.m_position;
-    if (g_gameLogicType != GAME_LOGIC_SPECTATOR && !g_forceSpectator.IsSet()) {
+    if (g_gameLogicType != GAME_LOGIC_SPECTATOR && !PARAM_forcespectator.IsSet()) {
         const rage::audVector& backwards = listener.m_aAxes[2];
         if (g_pInlineCinematics->IsRunning()) {
             listener.m_position = rage::AddScaled(cameraPosition, backwards, 1.0f);

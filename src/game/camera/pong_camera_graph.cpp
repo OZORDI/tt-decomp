@@ -29,7 +29,7 @@
 uint8_t g_cameraResetFlag = 0;  // @ 0x8260641A  the envelope of the graph uses default values
 
 
-sysParam g_optionNoReplayTimeWarp("noreplaytimewarp");  // @ 0x825CA9B4
+sysParam PARAM_noreplaytimewarp("noreplaytimewarp");    // @ 0x825CA9B4
 uint8_t g_isFinishedShotLeft = 0;  // @ 0x82606419
 const char* g_lastCameraCondition = nullptr;  // @ 0x82606420
 
@@ -312,7 +312,7 @@ void pongCameraState::StartShot(pongCamGovernor* pGovernor) {
     gdReplayMgr* const pReplay = GetReplay();
     while (!pNode->m_shotDef) {
         const gdEnvelope* const pEnvelope = pNode->m_pDef->m_pEnvelope;
-        if (!g_optionNoReplayTimeWarp.IsSet() && pEnvelope != nullptr) {
+        if (!PARAM_noreplaytimewarp.IsSet() && pEnvelope != nullptr) {
             replaySpeedEnvelope& envelope = pReplay->m_envelope;
             pReplay->m_speed = pEnvelope->m_timeWarp;
             if (pEnvelope->m_attack < 0.0f) {

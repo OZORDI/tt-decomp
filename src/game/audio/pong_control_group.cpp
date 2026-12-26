@@ -19,7 +19,7 @@
 /** Moves a value towards a target by rate * timeStep @ 0x820C99B0. */
 bool Float_Approach(float* value, float target, float rate, float timeStep);
 
-static sysParam g_optionNoDynMix("nodynmix");  // @ 0x825CB08C
+static sysParam PARAM_nodynmix("nodynmix");    // @ 0x825CB08C
 
 bool g_audIsEmoteActive = false;
 bool g_audIsSlowMotion = false;
@@ -36,7 +36,7 @@ float s_focus = 0.0f;      // @ 0x82606488  0 to 1
 constexpr float kFadeStep = 0.001f;  // @ 0x8202D168
 
 bool IsMixFixed() {
-    return g_optionNoDynMix.IsSet();
+    return PARAM_nodynmix.IsSet();
 }
 
 float GetFadedVolume(float volume, const pongVolumeFade& fade) {

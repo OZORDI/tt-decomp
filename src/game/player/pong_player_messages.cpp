@@ -38,8 +38,8 @@
 
 using namespace pongGuest;
 
-extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
-static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
+extern sysParam PARAM_noplayerdraw;    // @ 0x825C9F28
+static sysParam PARAM_servemeter("servemeter");    // @ 0x825CAF54
 
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                           bool immediate, bool skipInstance);         // @ 0x820C7CE8
@@ -72,7 +72,7 @@ int32_t IntArgument(const pongMessage* message) {
 void SetVisible(pongPlayer* player, bool isVisible) {
     pongCreature* const creature = player->m_creature;
     creature->m_isVisible = isVisible;
-    if (g_optionNoPlayerDraw.IsSet())
+    if (PARAM_noplayerdraw.IsSet())
         creature->m_isVisible = 0;
     player->m_pPaddle->m_isVisible = isVisible;
 }
@@ -332,7 +332,7 @@ void HandleServeMeterSide(pongPlayer* player, const pongMessage* message) {
     const int32_t slot = player->m_inputSlotIdx;
     ShotEntry(slot)->m_isServeMeterLeft = IntArgument(message) == 1;
     player->m_isServeMeterSideKnown = 1;
-    if ((MatchSlots()->m_controlModes[slot] == gdGameData::CONTROL_HUMAN || g_optionServeMeter.IsSet())
+    if ((MatchSlots()->m_controlModes[slot] == gdGameData::CONTROL_HUMAN || PARAM_servemeter.IsSet())
             && IsAbout(message, player)
         && !IsRemote(player))
         PostGameMessage(msgGame::kStartServeMeter, 0x40, 0, nullptr);

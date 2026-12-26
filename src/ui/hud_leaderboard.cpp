@@ -29,7 +29,7 @@ using rage::swfCONTEXT;
 using rage::swfVALUE;
 
 
-sysParam g_debugBoards("debugboards");                  // @ 0x825D0908
+sysParam PARAM_debugboards("debugboards");              // @ 0x825D0908
 
 int g_leaderboardDebugLevel = 0;                        // @ 0x82606630
 bool g_otherColumnsRequested = false;                   // @ 0x82606634  the read is the second one of the page
@@ -230,7 +230,7 @@ hudLeaderboard::hudLeaderboard() {
     }
     ClearRows(false);
 
-    g_debugBoards.Get(g_leaderboardDebugLevel);
+    PARAM_debugboards.Get(g_leaderboardDebugLevel);
     rage_DebugLog("hudLeaderboard: Debug Level %d", g_leaderboardDebugLevel);
 }
 

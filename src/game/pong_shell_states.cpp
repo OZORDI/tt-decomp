@@ -84,9 +84,9 @@ extern int32_t g_lastPointWinner;                   // @ 0x825C76B8
 extern int32_t g_tieCount;                          // @ 0x82606494
 extern mcMemcardControl* g_pMemcardControl;         // @ 0x8271A7C0
 extern sysParam PARAM_nomovies;                     // @ 0x825D07CC
-extern sysParam g_noBootMovies;                     // @ 0x825CBCAC
+extern sysParam PARAM_nobootmovie;                  // @ 0x825CBCAC
 
-static sysParam s_noThreadedDrawOption("nomultithreaddraw");    // @ 0x825CBC84
+static sysParam PARAM_nomultithreaddraw("nomultithreaddraw");   // @ 0x825CBC84
 
 static ConsoleBanner* g_pConsoleBanner = nullptr;   // @ 0x8271A830
 
@@ -185,7 +185,7 @@ void pongShell::CreateGraphics() {
     SetUpFlash();
     pongScrnTransitionMgr::Create();
     g_pScreenTransitions->Init();
-    if (!s_noThreadedDrawOption.IsSet()) {
+    if (!PARAM_nomultithreaddraw.IsSet()) {
         m_pRenderThread = new pongRenderThread(0x50000);
     }
     rage_DebugLog("using asset path: \"%s\"", g_assetManager.m_roots[0]);
@@ -434,7 +434,7 @@ void pongShell::CreateStates(void* argument) {
 
     g_pSaveFile->SetSilent(true);
     g_pSaveFile->SetRequest(pongSaveFile::SLOT_SETTINGS, pongSaveFile::REQUEST_LOAD);
-    if (!g_noBootMovies.IsSet()) {
+    if (!PARAM_nobootmovie.IsSet()) {
         ShowIntroMovie();
     }
     Sleep(500);

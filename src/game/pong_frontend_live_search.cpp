@@ -15,11 +15,11 @@
 #include "xam/xapi.h"
 
 
-sysParam g_halfMaxPlayers("halfmaxplayers");                // @ 0x825D072C
-sysParam g_untimedRoundRobin("untimedroundrobin");          // @ 0x825D0740
-extern sysParam g_timedMatch;                               // @ 0x825CA180  "timedmatch"
-extern sysParam g_winningScore;                             // @ 0x825CB208  "winningscore"
-extern sysParam g_gamesPerMatch;                            // @ 0x825CB21C  "gamespermatch"
+sysParam PARAM_halfmaxplayers("halfmaxplayers");            // @ 0x825D072C
+sysParam PARAM_untimedroundrobin("untimedroundrobin");      // @ 0x825D0740
+extern sysParam PARAM_timedmatch;                           // @ 0x825CA180  "timedmatch"
+extern sysParam PARAM_winningscore;                         // @ 0x825CB208  "winningscore"
+extern sysParam PARAM_gamespermatch;                        // @ 0x825CB21C  "gamespermatch"
 
 using namespace frontendLive;
 
@@ -103,7 +103,7 @@ void pongFrontendLive::FillQuery(pongMatchQuery& query, bool isSpectator) {
     switch (choice) {
     case -2:
         query.Set(query.m_gamesPerMatch, Query::FIELD_GAMES_PER_MATCH,
-                  g_untimedRoundRobin.IsSet() ? Query::GAMES_2_OF_3 : Query::GAMES_3);
+                  PARAM_untimedroundrobin.IsSet() ? Query::GAMES_2_OF_3 : Query::GAMES_3);
         break;
     case 0:
         query.Clear(Query::FIELD_GAMES_PER_MATCH);
@@ -223,7 +223,7 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
             maxPlayers = sizes[choice];
         }
     }
-    if (g_halfMaxPlayers.IsSet() && properties.m_gameMode.m_value == Properties::GAME_MODE_TOURNAMENT) {
+    if (PARAM_halfmaxplayers.IsSet() && properties.m_gameMode.m_value == Properties::GAME_MODE_TOURNAMENT) {
         maxPlayers /= 2;
     }
     properties.Set(properties.m_maxPlayers, Properties::FIELD_MAX_PLAYERS, maxPlayers);
@@ -243,7 +243,7 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
     switch (choice) {
     case -2:
         properties.Set(properties.m_gamesPerMatch, Properties::FIELD_GAMES_PER_MATCH,
-                       g_untimedRoundRobin.IsSet() ? Properties::GAMES_2_OF_3 : Properties::GAMES_3);
+                       PARAM_untimedroundrobin.IsSet() ? Properties::GAMES_2_OF_3 : Properties::GAMES_3);
         break;
     case 0:
         properties.Set(properties.m_gamesPerMatch, Properties::FIELD_GAMES_PER_MATCH, Properties::GAMES_1_OF_1);
@@ -302,10 +302,10 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
             properties.Set(properties.m_roundTime, Properties::FIELD_ROUND_TIME, GetRoundTime(choice));
         }
     }
-    if (g_timedMatch.IsSet()) {
+    if (PARAM_timedmatch.IsSet()) {
         int seconds;
         properties.Set(properties.m_roundTime, Properties::FIELD_ROUND_TIME,
-                       g_timedMatch.Get(seconds) ? seconds : kDefaultPointTime);
+                       PARAM_timedmatch.Get(seconds) ? seconds : kDefaultPointTime);
     }
 
     properties.Set(properties.m_version, Properties::FIELD_VERSION, GetNetworkVersion());
@@ -324,7 +324,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
     switch (properties.m_gameMode.m_value) {
     case Properties::GAME_MODE_TOURNAMENT: {
         g_pGameData->m_gameType = gdGameData::GAME_NET_TOURNAMENT;
-        if (!g_halfMaxPlayers.IsSet()) {
+        if (!PARAM_halfmaxplayers.IsSet()) {
             const bool isSmall = static_cast<uint32_t>(properties.m_maxPlayers.m_value) <= kFewPlayers;
             properties.Set(properties.m_maxPlayers, Properties::FIELD_MAX_PLAYERS, isSmall ? kFewPlayers : kManyPlayers);
         }
@@ -338,7 +338,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
             GetTournament()->Prepare(playerCount);
             g_pLiveManager->m_statsReadMode = pongLiveManager::kTournamentStats;
         }
-        if (!g_untimedRoundRobin.IsSet()) {
+        if (!PARAM_untimedroundrobin.IsSet()) {
             g_pGameData->m_bTimedPoints = true;
             g_pGameData->m_timeLimit = static_cast<float>(static_cast<uint32_t>(properties.m_roundTime.m_value));
         }
@@ -368,7 +368,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
     gdGameData* const settings = g_pGameData;
     m_pMovie->SetInt("numberPlayersOnline", properties.m_maxPlayers.m_value);
 
-    if (!g_winningScore.IsSet()) {
+    if (!PARAM_winningscore.IsSet()) {
         const int32_t points = properties.m_pointsPerGame.m_value;
         int setting = 0;
         while (setting < 4 && g_pointsToWin[setting] != points) {
@@ -401,7 +401,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         rage_DebugLog("Unsupported Games Per Match enum value = %d", gamesSetting);
         break;
     }
-    if (!g_gamesPerMatch.IsSet()) {
+    if (!PARAM_gamespermatch.IsSet()) {
         settings->m_gamesSetting = gamesSetting;
         settings->m_gamesToWin = g_gamesToWin[gamesSetting];
     }

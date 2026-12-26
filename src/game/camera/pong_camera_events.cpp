@@ -19,7 +19,7 @@
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message.hpp"
 
-extern sysParam g_forceSpectator;  // @ 0x825D1768
+extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 
 using namespace inlineCinematicParts;
 
@@ -214,7 +214,7 @@ void pongCameraMgr::SelectFirstShot() const {
         + (pSlots->m_controlModes[1] == gdGameData::CONTROL_HUMAN);
 
     int32_t shot = kUsualShot;
-    if (g_gameLogicType == 2 || g_forceSpectator.IsSet()) {
+    if (g_gameLogicType == 2 || PARAM_forcespectator.IsSet()) {
         shot = kSpectatorShot;
     } else if (pSlots->m_bXboxLive || pSlots->m_systemLinkRole != 0) {
         shot = kOtherShot;

@@ -50,7 +50,7 @@ plrPlayerMgr* g_pPlayerMgr = nullptr;  // @ 0x82606430
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
 extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  options
 
-sysParam g_dirtyPlayerOption("dirtyPlayerAssert");      // @ 0x825CAF18
+sysParam PARAM_dirtyPlayerAssert("dirtyPlayerAssert");  // @ 0x825CAF18
 
 
 extern "C" void XMemFreeDefault(void* memory, uint32_t attributes);  // @ 0x82566C20
@@ -542,7 +542,7 @@ void plrPlayerMgr::SetUpPlayers() {
         if (side == 0) {
             pongPlayer_SetNetDirtyTracking(second, true);
         }
-        if (g_dirtyPlayerOption.IsSet()) {
+        if (PARAM_dirtyPlayerAssert.IsSet()) {
             pongPlayer_SetNetDirtyTracking(second, true);
         }
         return;

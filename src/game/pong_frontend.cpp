@@ -61,11 +61,11 @@
 #include "graphics/grc_device.hpp"
 
 pongStatsContext* g_pStatsContext = nullptr;  // @ 0x8260662C
-extern sysParam g_winningScore;                     // @ 0x825CB208  "winningscore"
-extern sysParam g_gamesPerMatch;                    // @ 0x825CB21C  "gamespermatch"
+extern sysParam PARAM_winningscore;                 // @ 0x825CB208  "winningscore"
+extern sysParam PARAM_gamespermatch;                // @ 0x825CB21C  "gamespermatch"
 
 // Command line option "noplayerdraw": { name, value, ... }.
-extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
+extern sysParam PARAM_noplayerdraw;    // @ 0x825C9F28
 
 // Settings of a match, by the position in the options.
 const int32_t g_pointsToWin[4] = { 5, 7, 11, 21 };  // @ 0x8202D068
@@ -125,7 +125,7 @@ void DrawBackground() {
 }
 
 void SetPlayerDrawn(pongPlayer* player, bool drawn) {
-    player->m_creature->m_isVisible = drawn && !g_optionNoPlayerDraw.IsSet() ? 1 : 0;
+    player->m_creature->m_isVisible = drawn && !PARAM_noplayerdraw.IsSet() ? 1 : 0;
     player->m_pPaddle->m_isVisible = drawn ? 1 : 0;
 }
 
@@ -702,11 +702,11 @@ void pongFrontendContext::SetUpOfflineMatch(int32_t& character, int32_t& opponen
 
     const gdOptionsValues& options = g_pOptionsData->m_values;
     g_pGameData->m_bRematchChosen = 0;
-    if (!g_winningScore.IsSet()) {
+    if (!PARAM_winningscore.IsSet()) {
         g_pGameData->m_pointsSetting = options.m_pointsPerGame;
         g_pGameData->m_pointsToWin = g_pointsToWin[options.m_pointsPerGame];
     }
-    if (!g_gamesPerMatch.IsSet()) {
+    if (!PARAM_gamespermatch.IsSet()) {
         g_pGameData->m_gamesSetting = options.m_gamesPerMatch;
         g_pGameData->m_gamesToWin = g_gamesToWin[options.m_gamesPerMatch];
     }

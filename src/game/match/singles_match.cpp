@@ -42,11 +42,11 @@ int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);                     // @
 using namespace matchLogic;
 
 // Options of the command line. Nothing reads the three flags that are made from them.
-static sysParam s_noReplayOption("noreplay");                   // @ 0x825CA130
-static sysParam s_alwaysEmoteOption("alwaysemote");             // @ 0x825CA144
-static sysParam s_noEmoteOption("noemote");                     // @ 0x825CA158
-static sysParam s_alwaysAnticipateOption("alwaysanticipate");   // @ 0x825CA16C
-sysParam g_timedMatch("timedmatch");                            // @ 0x825CA180
+static sysParam PARAM_noreplay("noreplay");                     // @ 0x825CA130
+static sysParam PARAM_alwaysemote("alwaysemote");               // @ 0x825CA144
+static sysParam PARAM_noemote("noemote");                       // @ 0x825CA158
+static sysParam PARAM_alwaysanticipate("alwaysanticipate");     // @ 0x825CA16C
+sysParam PARAM_timedmatch("timedmatch");                        // @ 0x825CA180
 
 uint8_t g_isEmoteForced = 0;                    // @ 0x8260637B
 uint8_t g_isEmoteDisabled = 0;                  // @ 0x826063A0
@@ -56,9 +56,9 @@ uint8_t g_isReplayDisabled = 0;                 // @ 0x826063A1
 
 /** gmLogicSinglesMatch::gmLogicSinglesMatch @ 0x82104630 | size: 0xE8 */
 gmLogicSinglesMatch::gmLogicSinglesMatch() {
-    g_isEmoteForced = s_alwaysEmoteOption.IsSet();
-    g_isEmoteDisabled = !g_isEmoteForced && s_noEmoteOption.IsSet();
-    g_isReplayDisabled = s_noReplayOption.IsSet();
+    g_isEmoteForced = PARAM_alwaysemote.IsSet();
+    g_isEmoteDisabled = !g_isEmoteForced && PARAM_noemote.IsSet();
+    g_isReplayDisabled = PARAM_noreplay.IsSet();
     m_isSinglesMatch = true;
 }
 
@@ -166,10 +166,10 @@ void gmLogicSinglesMatch::OnTwoMinuteWarning(void* /*logic*/) {
 
 /** gmLogicSinglesMatch::InitTimer @ 0x821058E0 | size: 0x100 */
 void gmLogicSinglesMatch::InitTimer() {
-    if (g_timedMatch.IsSet()) {
+    if (PARAM_timedmatch.IsSet()) {
         g_pGameData->m_bTimedPoints = true;
         float seconds;
-        if (!g_timedMatch.Get(seconds)) {
+        if (!PARAM_timedmatch.Get(seconds)) {
             seconds = 180.0f;                   // a writable global @ 0x825C8130
         }
         g_pGameData->m_timeLimit = seconds;
@@ -476,7 +476,7 @@ gmLogicSinglesMatch::AnticipationPlayer gmLogicSinglesMatch::ChooseAnticipationP
         m_anticipationScene = 0;
         return pScore->m_server == 1 ? kFirstPlayer : kSecondPlayer;
     }
-    if (s_alwaysAnticipateOption.IsSet()) {
+    if (PARAM_alwaysanticipate.IsSet()) {
         m_anticipationScene = 0;
         return kFirstPlayer;
     }

@@ -38,7 +38,7 @@
 
 using namespace pongGuest;
 
-extern sysParam g_networkedShotTester;      // @ 0x825CB3C0
+extern sysParam PARAM_networkedShotTester;  // @ 0x825CB3C0
 
 extern void  gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the prediction
 
@@ -313,7 +313,7 @@ inline void gdBallPredictData::SetInitialBallAngVelocity(const vec3& angVelocity
 void ballPredict::ProcessHit(pongBallHitData* hit, const vec3* velocity, const vec3* spin, float time,
                             bool /*unused*/, bool updatesBall) {
     const bool usesGivenTime = g_pGameData->IsOnlineMatch()
-                            || g_networkedShotTester.IsSet();
+                            || PARAM_networkedShotTester.IsSet();
     const float pace = hit->m_gamePace;
     CorrectedPath()->m_hit.SentData() = hit->SentData();
     pongBallInstance* const ball = CastBall();

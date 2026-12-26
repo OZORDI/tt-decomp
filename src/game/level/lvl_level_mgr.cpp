@@ -40,9 +40,9 @@ lvlLevelMgr* g_pLevelMgr = nullptr;  // @ 0x82606564
 constexpr int kMaxEdgeModels = 50;
 grmEdgeModel* g_levelEdgeModels[kMaxEdgeModels];        // @ 0x82619C30  each only once; nothing else that uses it is known
 
-sysParam g_noLevelDrawOption("noleveldraw");            // @ 0x825CB930
-sysParam g_noTableDrawOption("notabledraw");            // @ 0x825CB944
-sysParam g_clothNetOption("clothnet");                  // @ 0x825CB958
+sysParam PARAM_noleveldraw("noleveldraw");              // @ 0x825CB930
+sysParam PARAM_notabledraw("notabledraw");              // @ 0x825CB944
+sysParam PARAM_clothnet("clothnet");                    // @ 0x825CB958
 
 namespace {
 
@@ -137,8 +137,8 @@ void AddEdgeModels(const atArray<grmEdgeModel*>& models) {
 
 /** lvlLevelMgr::lvlLevelMgr @ 0x8223FB70 | size: 0x180 */
 lvlLevelMgr::lvlLevelMgr() :
-    m_drawsLevel(!g_noLevelDrawOption.IsSet()), m_drawsTable(!g_noTableDrawOption.IsSet()),
-    m_usesClothNet(g_clothNetOption.IsSet()) {
+    m_drawsLevel(!PARAM_noleveldraw.IsSet()), m_drawsTable(!PARAM_notabledraw.IsSet()),
+    m_usesClothNet(PARAM_clothnet.IsSet()) {
     g_pLevelMgr = this;
     constexpr uint32_t kGameMessages   = 1u << (msgGame::kEnterFrontend >> 11);
     constexpr uint32_t kInlineMessages = 1u << (msgInline::kEnvelopeStart >> 11);
@@ -470,7 +470,7 @@ void lvlLevelMgr::FinishTable() {
 /** lvlLevelMgr::AddLevel @ 0x82240F40 | size: 0xF0 */
 void lvlLevelMgr::AddLevel() {
     m_pLevel->AppendTo(this);
-    m_drawsLevel = !g_noLevelDrawOption.IsSet();
+    m_drawsLevel = !PARAM_noleveldraw.IsSet();
     if (m_pLevel != nullptr) {
         m_pLevel->SetActive(m_drawsLevel);
     }
@@ -480,7 +480,7 @@ void lvlLevelMgr::AddLevel() {
 void lvlLevelMgr::AddTable() {
     m_pTable->FindShaderVars();
     m_pTable->AppendTo(this);
-    m_drawsTable = !g_noTableDrawOption.IsSet();
+    m_drawsTable = !PARAM_notabledraw.IsSet();
     if (m_pTable != nullptr) {
         m_pTable->SetVisible(m_drawsTable);
         m_pTable->m_usesClothNet = m_usesClothNet;

@@ -27,7 +27,7 @@
 #include "rage/rage_string.h"
 
 
-sysParam g_noBaseGridOption("nodrawbasegrid");                      // @ 0x825D0F04
+sysParam PARAM_nodrawbasegrid("nodrawbasegrid");                    // @ 0x825D0F04
 
 namespace {
 
@@ -280,20 +280,20 @@ void fxReticle::DrawGrids(int slot) {
         const pongGridCell& cell = grid.m_cells[i];
         DrawTile(cell, width, 0.0f,
                  &cell == selected ? *m_target.m_pSelectedTileColor : *m_target.m_pDefaultTileColor);
-        if (!g_noBaseGridOption.IsSet()) {
+        if (!PARAM_nodrawbasegrid.IsSet()) {
             width = m_base.m_width;
             DrawTile(grid.m_cellsFlat[i], width, kBaseGridDepth, *m_base.m_pDefaultTileColor);
         }
     }
     for (int i = 0; i < 4; ++i) {
         DrawRowEdge(grid.m_rowEdges[i], m_target.m_width, 0.0f, m_target.m_pFrameColor);
-        if (!g_noBaseGridOption.IsSet()) {
+        if (!PARAM_nodrawbasegrid.IsSet()) {
             DrawRowEdge(grid.m_rowEdgesFlat[i], m_base.m_width, kBaseGridDepth, m_base.m_pFrameColor);
         }
     }
     for (int i = 0; i < 4; ++i) {
         DrawColumnEdge(grid.m_columnEdges[i], m_target.m_width, 0.0f, m_target.m_pFrameColor);
-        if (!g_noBaseGridOption.IsSet()) {
+        if (!PARAM_nodrawbasegrid.IsSet()) {
             DrawColumnEdge(grid.m_columnEdgesFlat[i], m_base.m_width, kBaseGridDepth, m_base.m_pFrameColor);
         }
     }

@@ -14,7 +14,7 @@
 #include <cstring>
 
 
-extern sysParam g_optionNoFace;  // @ 0x825C9EB0
+extern sysParam PARAM_noface;    // @ 0x825C9EB0
 
 /**
  * pongBlender::StartPostPoint @ 0x820CC490 | size: 0x114
@@ -39,7 +39,7 @@ bool pongBlender::StartPostPoint() {
     if (bodyBlender->m_activeEmote >= 0) {
         bodyClipName = bodyBlender->m_emotes[bodyBlender->m_activeEmote]->m_clip->m_name;
     }
-    if (!faceBlender->m_isEnabled || g_optionNoFace.IsSet()) {
+    if (!faceBlender->m_isEnabled || PARAM_noface.IsSet()) {
         return started;
     }
 

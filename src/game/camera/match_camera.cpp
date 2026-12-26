@@ -49,7 +49,7 @@
 using rage::cmTuningDiff;
 using rage::cmVec4;
 
-extern sysParam g_forceSpectator;  // @ 0x825D1768
+extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
 float gdReplayMgr_GetPlaybackSpeed(const gdReplayMgr* replay);  // @ 0x821CCBD0  the speed of a replay
@@ -783,7 +783,7 @@ void CMtoCSAdapter::Update() {
 
     // The rally.
     setInt(CAM_PARAM_RALLY_COUNT, m_rallyCount);
-    setBool(CAM_PARAM_SPECTATOR, g_gameLogicType == 2 || g_forceSpectator.IsSet());
+    setBool(CAM_PARAM_SPECTATOR, g_gameLogicType == 2 || PARAM_forcespectator.IsSet());
     setVector(CAM_PARAM_IDEAL_TARGET_POS, GetSwingTarget(near));
     setBool(CAM_PARAM_BALL_IN_PLAY, g_pIntensityMgr->m_isPointRunning);
     setFloat(CAM_PARAM_SWING_CAM_TILT, rage::cmSaturate(m_swingTilt.GetValue()));

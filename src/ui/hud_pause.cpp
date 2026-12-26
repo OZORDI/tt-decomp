@@ -31,7 +31,7 @@
 #include "game/pong_shell.hpp"
 #include "rage/time_manager.hpp"
 
-extern sysParam g_forceSpectator;  // @ 0x825D1768
+extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 
 /** Changes the use of the buttons of a player during a match. @ 0x821C9C60 */
 
@@ -50,7 +50,7 @@ const float kBrightnessStep = 0.1f;
 enum Selection { SELECTION_NONE = -1, SELECTION_RESUME = 0, SELECTION_QUIT = 1 };
 
 bool IsWatching() {
-    return g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
+    return g_gameLogicType == GAME_LOGIC_SPECTATOR || PARAM_forcespectator.IsSet();
 }
 
 const char* GetQuitMessage() {

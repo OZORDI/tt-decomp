@@ -41,7 +41,7 @@
 
 using namespace pongGuest;
 
-extern sysParam g_forceSpectator;  // @ 0x825D1768
+extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 uint8_t            g_isSwingTimingLogged = 0;  // @ 0x8260642E  log the time from the button press to the end of the swing
 extern float       g_swingStick[2][2];       // @ 0x82606960  stick of each player, X and Z
 
@@ -76,7 +76,7 @@ gdInputData* Controller(const pongPlayer* player) {
 }
 
 bool IsSpectating() {
-    return g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
+    return g_gameLogicType == GAME_LOGIC_SPECTATOR || PARAM_forcespectator.IsSet();
 }
 
 /** The three shots from behind a player, or what else they have in common. */

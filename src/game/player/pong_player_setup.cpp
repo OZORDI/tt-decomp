@@ -43,8 +43,8 @@ using namespace pongGuest;
 struct pongCreature;
 
 float g_reservedLowestValue = -3.40282347e+38f;  // @ 0x825C8104  set again by pongPlayer_Reset, never read
-extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
-extern sysParam g_optionNoPonytail;  // @ 0x825CAF68
+extern sysParam PARAM_noplayerdraw;    // @ 0x825C9F28
+extern sysParam PARAM_noponytail;    // @ 0x825CAF68
 
 
 namespace {
@@ -350,7 +350,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     meter->Clear();
     meter->m_isWaitingForRelease = 0;
 
-    player->m_creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
+    player->m_creature->m_isVisible = !PARAM_noplayerdraw.IsSet();
     player->m_pPaddle->m_isVisible = 1;
 
     if (player->m_hasQueuedSwing || player->m_creature->m_isSwingQueued) {
@@ -489,7 +489,7 @@ void pongPlayer::PostUpdate(bool isReplay, bool updateHair) {
         return;
     }
     const pongCreature* const creature = m_creature;
-    if (updateHair && m_pHair && !g_optionNoPonytail.IsSet()) {
+    if (updateHair && m_pHair && !PARAM_noponytail.IsSet()) {
         m_pHair->UpdatePose(&creature->m_blender->m_frame,
                                     creature->m_skeleton);
     }

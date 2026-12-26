@@ -23,7 +23,7 @@
 
 
 // Command line options: { name, value, ... }.
-sysParam g_optionNoMultithreadFe("nomultithreadfe");  // @ 0x825D07F4
+sysParam PARAM_nomultithreadfe("nomultithreadfe");    // @ 0x825D07F4
 extern sysParam PARAM_nodof;  // @ 0x825CA360
 
 namespace {
@@ -48,7 +48,7 @@ void RequestDeactivationOfBothPlayers() {
 }
 
 void StopRenderThreadForMenus() {
-    if (g_optionNoMultithreadFe.IsSet() && IsRenderThreadRunning()) {
+    if (PARAM_nomultithreadfe.IsSet() && IsRenderThreadRunning()) {
         StopRenderThread();
     }
 }
@@ -105,7 +105,7 @@ void pongFrontendState::onEnterState(int previousState) {
     case GAME_STATE_GAME: {
         const bool isStartup = previousState == GAME_STATE_INIT || previousState == GAME_STATE_BOOT;
         if (isStartup) {
-            if (!g_optionNoMultithreadFe.IsSet() && HasRenderThread() && !IsRenderThreadRunning()) {
+            if (!PARAM_nomultithreadfe.IsSet() && HasRenderThread() && !IsRenderThreadRunning()) {
                 StartRenderThread();
             }
             GetContextManager()->Push(m_pContext);

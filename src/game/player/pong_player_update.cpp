@@ -51,7 +51,7 @@ namespace rage { struct phCollider; }
 
 static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time limit for the serve
 
-sysParam g_optionNoPonytail("noponytail");  // @ 0x825CAF68
+sysParam PARAM_noponytail("noponytail");    // @ 0x825CAF68
 
 
 namespace {
@@ -344,7 +344,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
 
     if (player->m_pStrings)
         player->m_pStrings->Update(g_timeManager.m_frameTime);
-    const bool hasHair = player->m_pHair && !g_optionNoPonytail.IsSet();
+    const bool hasHair = player->m_pHair && !PARAM_noponytail.IsSet();
     const bool hasAccessories = player->m_accessoryCount != 0;
     if (hasHair) {
         for (fxHair* hair : player->m_pHair->m_hairs)

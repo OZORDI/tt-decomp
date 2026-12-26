@@ -43,7 +43,7 @@ camShotMgr* g_pCamShotMgr = nullptr;  // @ 0x8271A318
 extern void* gdShotMultiSet_Cast(void* shotSet);    // @ 0x82101700  null for a set of another type
 ActiveCamera* g_pActiveCamera = nullptr;  // @ 0x8271A32C
 extern sysParam PARAM_nodof;  // @ 0x825CA360
-sysParam g_optionCamPrintDebug("camprintdebug");  // @ 0x825CA98C
+sysParam PARAM_camprintdebug("camprintdebug");    // @ 0x825CA98C
 
 static pongCameraMgr* GetCameraManager() {
     return g_pCameraMgr;
@@ -573,7 +573,7 @@ bool camShotMgr::onIsStateChangeOK(int state) {
 void camShotMgr::OnTransition() {
     const camShot* const pShot = static_cast<const camShot*>(m_pStates[m_shotIndex + 1]);
     GetCameraManager()->ApplyShot(pShot);
-    if (g_optionCamPrintDebug.IsSet()) {
+    if (PARAM_camprintdebug.IsSet()) {
         rage_DebugLog("shot change: %s", pShot->m_pDefinition->m_pName);
     }
 }

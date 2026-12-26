@@ -34,7 +34,7 @@
 using namespace pongGuest;
 
 extern uint8_t  g_categoryUsed[2][14];         // @ 0x825EAB48
-sysParam g_optionNoDeferredSwings("nodeferredswings");  // @ 0x825C9FA8
+sysParam PARAM_nodeferredswings("nodeferredswings");    // @ 0x825C9FA8
 
 namespace {
 
@@ -159,7 +159,7 @@ void pongBlender::PrepareServe() {
 
 /** pongBlender::MustQueueSwing @ 0x820CC2C0 | size: 0x108. Only for players at a controller. */
 bool pongBlender::MustQueueSwing(const SwingPlan* plan) const {
-    if (g_optionNoDeferredSwings.IsSet())
+    if (PARAM_nodeferredswings.IsSet())
         return false;
     if (MatchSlots()->m_controlModes[m_playerIndex] != gdGameData::CONTROL_HUMAN
             || (plan->m_flags & SwingPlan::kAbort))

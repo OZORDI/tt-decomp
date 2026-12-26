@@ -36,7 +36,7 @@ void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
 
 phDemoWorld* g_physicsSystem = nullptr;  // @ 0x82606568
 uint8_t g_isPhysicsInitialized = 0;  // @ 0x8260656C  set by phDemoWorld::InitPhysics; no reader found
-sysParam g_optionRealTime("realTime");  // @ 0x825CBA20
+sysParam PARAM_realTime("realTime");    // @ 0x825CBA20
 extern float        g_phNearlyStillDistance;  // @ 0x825C48E0
 
 namespace rage {
@@ -232,7 +232,7 @@ void phDemoWorld::MakeCurrent() {
         g_physicsSystem = nullptr;
     }
 
-    if (g_optionRealTime.IsSet()) {
+    if (PARAM_realTime.IsSet()) {
         const float refreshRate = GetDisplayRefreshRate();
         g_timeManager.m_fixedFrameRate = 60.0f;
         g_timeManager.m_fixedStepCount = 0;
