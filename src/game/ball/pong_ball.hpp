@@ -185,6 +185,12 @@ struct pongBallHit : rage::datBase {
                                 vec3* outVelocity, bool isDirect, bool checksTarget, float pitch,
                                 pongShotCandidate* candidate) const;  // @ 0x822860D8
 
+    // pong_shot_speed.cpp
+    /** Lowers `speed` and `force` for a ball that would reach the end of the table too soon. @ 0x82283458 */
+    void LimitSpeed(float* speed, float* force);
+    void UpdateSpeed(float meter, int32_t level);                    // @ 0x822836C8
+    void UpdateElasticity(float meter, int32_t level);               // @ 0x82283F10
+
     // pong_shot_search.cpp
     bool FindServe(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity, float meter,
                    float spinFraction);                              // @ 0x822847B8

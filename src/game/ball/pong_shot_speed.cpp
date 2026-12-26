@@ -1,8 +1,6 @@
 /**
  * pong_shot_speed.cpp — Speed, elasticity and spin power of a shot
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * `header` is the entry of the shot table, 0x30 bytes before the shot.
  */
 
 #include "game/player/pong_player_internal.hpp"
@@ -16,10 +14,6 @@
 using namespace pongGuest;
 
 namespace {
-
-pongBallHitData* ShotOf(void* header) {
-    return &static_cast<pongBallHit*>(header)->m_hit;
-}
 
 /** Speeds of serves by the kind of swing. */
 float ServeSpeed(int32_t swingType) {
@@ -61,15 +55,53 @@ const gdPlyrAttr& CharacterStats(int32_t slot) {
 }  // namespace
 
 /**
- * pongBallHit_UpdateSpeed @ 0x822836C8 | size: 0x848
+ * pongBallHit::LimitSpeed @ 0x82283458 | size: 0x270
+ *
+ * Works out how far the ball flies to the end of the table when it passes
+ * over the target, and keeps the shot from getting there in less than
+ * m_fastestBallTravelTime of the match slots. A shot that is too fast loses its force.
+ */
+void pongBallHit::LimitSpeed(float* speed, float* force) {
+    pongBallHitData* const shot = &m_hit;
+    const vec3 target = shot->m_worldTargetPos;
+    const vec3 ball = shot->m_ballPos;
+    const vec3 way = { target.x - ball.x, target.y - ball.y, target.z - ball.z, 0.0f };
+    const vec3 direction = NormalizeOrZero(way);
+
+    const float halfLength = TableDims()->m_extentZ * 0.5f;
+    const float remaining = ClampToRange(halfLength - target.z, 0.0f, halfLength);
+    const float cosine = target.z < 0.0f ? -direction.z : direction.z;
+    const float angle = static_cast<float>(std::acos(static_cast<double>(cosine)));
+    const float extra = static_cast<float>(std::tan(angle)) * remaining;
+
+    const vec3 toEnd = { target.x + direction.x * extra - ball.x, target.y + direction.y * extra - ball.y,
+                         target.z + direction.z * extra - ball.z, 0.0f };
+    const float distance = rage::RefinedLength(rage::DotProduct3(toEnd, toEnd));
+
+    const gdGameData* const slots = MatchSlots();
+    const float shortestTime = slots->m_fastestBallTravelTime;
+    float factor = (slots->m_gamePaceFactor - 1.0f) * std::fabs(*force) + 1.0f;
+    if (g_pGameData->GetGamePaceBias() + *force < 0.0f)
+        factor = factor > 0.0f ? 1.0f / factor : 1.0f;
+    shot->m_pacedSpeed = factor * *speed;
+
+    const float time = 1.0f / (shot->m_pacedSpeed > *speed ? shot->m_pacedSpeed : *speed) * distance;
+    if (time < shortestTime) {
+        *force = 0.0f;
+        shot->m_postHitSpeed = distance / shortestTime;
+    }
+}
+
+/**
+ * pongBallHit::UpdateSpeed @ 0x822836C8 | size: 0x848
  *
  * Works out the speed after the hit from the kind of swing, the spin about X
  * and the way to the target: a slowest and a fastest speed, between which the
  * force of the hit chooses. For a serve the distance chooses.
  * `meter` and `level` are for UpdateElasticity.
  */
-void pongBallHit_UpdateSpeed(void* header, float meter, int32_t level) {
-    pongBallHitData* const shot = ShotOf(header);
+void pongBallHit::UpdateSpeed(float meter, int32_t level) {
+    pongBallHitData* const shot = &m_hit;
     alignas(16) const vec3 target = shot->GetTargetPosition(0);
     const vec3& ball = shot->m_ballPos;
     const float spin = shot->m_spinAxis.x;
@@ -163,12 +195,12 @@ void pongBallHit_UpdateSpeed(void* header, float meter, int32_t level) {
     }
 
     shot->m_postHitSpeed = Mix(slowest, fastest, amount);
-    pongBallHit_UpdateElasticity(header, meter, level);
+    UpdateElasticity(meter, level);
 }
 
-/** pongBallHit_UpdateElasticity @ 0x82283F10 | size: 0xFC */
-void pongBallHit_UpdateElasticity(void* header, float meter, int32_t level) {
-    pongBallHitData* const shot = ShotOf(header);
+/** pongBallHit::UpdateElasticity @ 0x82283F10 | size: 0xFC */
+void pongBallHit::UpdateElasticity(float meter, int32_t level) {
+    pongBallHitData* const shot = &m_hit;
     if (shot->m_kickPitchOffset > 5) {
         shot->m_elasticity = 0.95f;
     } else if (shot->m_swingType == pongBallHitData::SWING_SOFT) {

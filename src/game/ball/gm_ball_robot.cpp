@@ -56,9 +56,6 @@ constexpr float kReturnSeconds = 0.8f;  // @ 0x8202C4E4
 
 }  // namespace
 
-
-void  pongBallHit_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Creation
 // ─────────────────────────────────────────────────────────────────────────────
@@ -198,7 +195,7 @@ void gmBallRobot::Launch() {
     shot.m_hit.m_isLocked = 1;
     shot.m_hit.m_hitElapsedTime = GetMatchTiming()->m_time;
     shot.m_hit.UpdateWorldTarget(1);
-    pongBallHit_UpdateElasticity(&shot, 0.0f, 0);
+    shot.UpdateElasticity(0.0f, 0);
     shot.m_hit.m_isLockingEnabled = 1;
     shot.m_hit.m_isLocked = 1;
     shot.m_slot = 1;

@@ -231,7 +231,7 @@ void pongPlayer::FinalizeSwing() {
                                                       m_swingLogic.m_focusLevel.m_value) + shot->m_forceIncrease, 0.0f, 1.0f);
     float speed = shot->m_postHitSpeed;
     if (slots->m_bXboxLive || slots->m_systemLinkRole)
-        pongBallHit_LimitSpeed(&g_playerShots[m_inputSlotIdx], &speed, &force);
+        g_playerShots[m_inputSlotIdx].LimitSpeed(&speed, &force);
 
     ShotEntry(m_inputSlotIdx)->m_finalSpeed = SpeedFactor(force) * speed;
     const float pace = g_pGameData->GetGamePaceBias() + force;
@@ -300,45 +300,6 @@ float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float /*unused1*/,
     else if (level == 0)
         *force = 0.1f;
     return *force;
-}
-
-/**
- * pongBallHit_LimitSpeed @ 0x82283458 | size: 0x270
- *
- * Works out how far the ball flies to the end of the table when it passes
- * over the target, and keeps the shot from getting there in less than
- * m_fastestBallTravelTime of the match slots. A shot that is too fast loses its force.
- * `header` is the entry of the shot table, 0x30 bytes before the shot.
- */
-void pongBallHit_LimitSpeed(void* header, float* speed, float* force) {
-    pongBallHitData* const shot = &static_cast<pongBallHit*>(header)->m_hit;
-    const vec3 target = shot->m_worldTargetPos;
-    const vec3 ball = shot->m_ballPos;
-    const vec3 way = { target.x - ball.x, target.y - ball.y, target.z - ball.z, 0.0f };
-    const vec3 direction = NormalizeOrZero(way);
-
-    const float halfLength = TableDims()->m_extentZ * 0.5f;
-    const float remaining = ClampToRange(halfLength - target.z, 0.0f, halfLength);
-    const float cosine = target.z < 0.0f ? -direction.z : direction.z;
-    const float angle = static_cast<float>(std::acos(static_cast<double>(cosine)));
-    const float extra = static_cast<float>(std::tan(angle)) * remaining;
-
-    const vec3 toEnd = { target.x + direction.x * extra - ball.x, target.y + direction.y * extra - ball.y,
-                         target.z + direction.z * extra - ball.z, 0.0f };
-    const float distance = rage::RefinedLength(rage::DotProduct3(toEnd, toEnd));
-
-    const gdGameData* const slots = MatchSlots();
-    const float shortestTime = slots->m_fastestBallTravelTime;
-    float factor = (slots->m_gamePaceFactor - 1.0f) * std::fabs(*force) + 1.0f;
-    if (g_pGameData->GetGamePaceBias() + *force < 0.0f)
-        factor = factor > 0.0f ? 1.0f / factor : 1.0f;
-    shot->m_pacedSpeed = factor * *speed;
-
-    const float time = 1.0f / (shot->m_pacedSpeed > *speed ? shot->m_pacedSpeed : *speed) * distance;
-    if (time < shortestTime) {
-        *force = 0.0f;
-        shot->m_postHitSpeed = distance / shortestTime;
-    }
 }
 
 /**

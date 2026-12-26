@@ -304,8 +304,6 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);                 // @ 0
 void pongPlayer_AimAgainstSpin(pongPlayer* player);                       // @ 0x82194720
 
 // ball/pong_shot_speed.cpp
-void pongBallHit_UpdateSpeed(void* header, float meter, int32_t level);      // @ 0x822836C8
-void pongBallHit_UpdateElasticity(void* header, float meter, int32_t level); // @ 0x82283F10
 int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
 
 // pong_player.cpp
@@ -339,7 +337,6 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone);  // @ 0
 void pongPlayer_RememberStick(pongPlayer* player);                        // @ 0x82196180
 float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float unused1, float unused2,
                                  int32_t level);                          // @ 0x821C9A10
-void pongBallHit_LimitSpeed(void* header, float* speed, float* force);       // @ 0x82283458
 
 // pong_swing_aim.cpp
 int32_t pongPlayer_GetAimDirection(pongPlayer* player);                   // @ 0x82191F28
