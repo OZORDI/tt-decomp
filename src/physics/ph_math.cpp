@@ -343,7 +343,7 @@ bool phMatrix33_IsOrthonormal(const phMat44* matrix, float /*tolerance*/) {
  */
 void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to) {
     const float kParallel = 0.99999f;          // @ 0x82079EE8, 0x8207A068
-    const float kSmallComponent = 0.5773503f;  // @ 0x82079F34, 1 / sqrt(3)
+    const float kSmallComponent = 0.57735026f;  // @ 0x82079F34, 1 / sqrt(3)
     const float kPi = 3.14159265f;             // @ 0x82079B30
 
     const float cosine = phDot3(*from, *to);
