@@ -37,6 +37,7 @@ constexpr char kMark[] = "TT-HOST-PLACEHOLDER-EFFECT";
 constexpr uint32_t kStructure = 1;     // bits 0-1 of FXLParameter::m_info
 constexpr uint32_t kArray = 2;
 constexpr uint32_t kMaxNumeric = 1024;    // bits in the lists of changed parameters
+constexpr uint32_t kMaxEntries = 0x4000;  // an entry number has 14 bits
 
 inline uint16_t ReadBE16(const uint8_t* p) {
     return static_cast<uint16_t>((static_cast<uint16_t>(p[0]) << 8) | p[1]);
@@ -192,7 +193,7 @@ public:
         for (uint32_t s = 0; s < span; ++s) {
             const uint8_t* pItem = body + paramTableOff + static_cast<size_t>(entryIdx + s) * 8u;
             FXLParameter entry{};
-            entry.m_info = ReadBE32(pItem) & 0x001FFFFFu;    // annotations not yet populated
+            entry.m_info = ReadBE32(pItem);
             entry.m_reservedInWords = ReadBE16(pItem + 4);
             entry.m_register = ReadBE16(pItem + 6);
             if (!entry.IsContainer()) {
@@ -321,7 +322,12 @@ struct HostEffect : FXLEffect {
     std::vector<FXLTechnique*>                  m_techniqueList;
     std::vector<FXLPass>                        m_passes;
     std::vector<std::unique_ptr<HostShaderRecord>> m_shaderRecords;
-    std::vector<uint16_t>                       m_noAnnotations;    // zeros, one for each entry of any table
+    std::vector<FXLParameter>                   m_annotations;
+    std::vector<const char*>                    m_annotationNames;
+    std::vector<uint16_t>                       m_parameterAnnotations;      // for each entry of m_table: its first annotation
+    std::vector<uint16_t>                       m_poolAnnotations;           // the same for the pool's table
+    std::vector<uint16_t>                       m_poolAnnotationCounts;
+    std::vector<FXLHANDLE>                      m_topParameters;
     D3DVertexShader*                            m_pNoVertexShader = nullptr;
     D3DPixelShader*                             m_pNoPixelShader = nullptr;
     FXLRenderStates                             m_noRenderStates{};
@@ -538,6 +544,60 @@ bool ReadStates(const uint8_t* body, size_t bodySize, uint32_t offset, uint32_t 
     return true;
 }
 
+/**
+ * Annotations and the list of the parameters that are not a part of another one. An annotation says, for example, which
+ * texture of the program belongs to a parameter ("ResourceName") or in which group a shader is drawn ("Bucket").
+ */
+bool ReadAnnotations(HostEffect* pEffect, const uint8_t* body, size_t bodySize, const EntryMap& own, const EntryMap& pool) {
+    const uint32_t table = ReadBE32(body + 0x260);
+    const uint32_t count = ReadBE32(body + 0x264);
+    const uint32_t names = ReadBE32(body + 0x2A0);
+    const uint32_t top = ReadBE32(body + 0x2A8);
+    const uint32_t topCount = ReadBE32(body + 0x2AC);
+    if (count > kMaxEntries || topCount > kMaxEntries || !InRange(top, static_cast<size_t>(topCount) * 4u, bodySize) ||
+        (count != 0 && (!InRange(table, static_cast<size_t>(count) * 8u, bodySize) ||
+                        !InRange(names, static_cast<size_t>(count) * 4u, bodySize)))) {
+        return false;
+    }
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint8_t* const pItem = body + table + i * 8u;
+        pEffect->m_annotations.push_back({ReadBE32(pItem), ReadBE16(pItem + 4), ReadBE16(pItem + 6)});
+        pEffect->m_annotationNames.push_back(ReadCStr(body, bodySize, ReadBE32(body + names + i * 4u)));
+    }
+    pEffect->m_pAnnotationTexts = reinterpret_cast<const char*>(body + ReadBE32(body + 0x26C));
+
+    const auto readNumber = [body, bodySize](uint32_t list, size_t i) -> uint16_t {
+        const size_t offset = list + i * 2u;
+        return InRange(offset, 2, bodySize) ? ReadBE16(body + offset) : 0;
+    };
+    pEffect->m_parameterAnnotations.resize(pEffect->m_table.m_entries.size());
+    for (size_t i = 1; i < own.m_entries.size(); ++i) {
+        if (own.m_entries[i] < pEffect->m_parameterAnnotations.size()) {
+            pEffect->m_parameterAnnotations[own.m_entries[i]] = readNumber(ReadBE32(body + 0x27C), i);
+        }
+    }
+    pEffect->m_poolAnnotations.resize(kMaxEntries);
+    pEffect->m_poolAnnotationCounts.resize(kMaxEntries);
+    for (size_t i = 1; count != 0 && i < pool.m_entries.size(); ++i) {
+        if (pool.m_entries[i] < kMaxEntries) {
+            pEffect->m_poolAnnotations[pool.m_entries[i]] = readNumber(ReadBE32(body + 0x280), i);
+            pEffect->m_poolAnnotationCounts[pool.m_entries[i]] = readNumber(ReadBE32(body + 0x284), i);
+        }
+    }
+
+    for (uint32_t i = 0; i < topCount; ++i) {
+        const FXLHANDLE handle = ReadBE32(body + top + i * 4u);
+        const EntryMap& map = FXLEffect::IsPooled(handle) ? pool : own;
+        const uint32_t entry = handle >> 18;
+        const uint32_t numeric = FXLEffect::GetIndex(handle);
+        if (entry < map.m_entries.size() && map.m_entries[entry] != ParameterTable::kNone &&
+            numeric < map.m_numerics.size() && map.m_numerics[numeric] != ParameterTable::kNone) {
+            pEffect->m_topParameters.push_back(map.m_entries[entry] << 18 | map.m_numerics[numeric] << 1 | (handle & 1));
+        }
+    }
+    return true;
+}
+
 /** Parses a real big-endian Xbox 360 FXLite binary (magic 0xA3D70101). */
 bool ReadBinaryFXL(HostEffect* pEffect, const uint8_t* data, size_t totalBytes) {
     if (totalBytes < kFxlHeaderBytes + 0x2B0u) {
@@ -598,6 +658,10 @@ bool ReadBinaryFXL(HostEffect* pEffect, const uint8_t* data, size_t totalBytes) 
                 entryIdx = nextIdx;
             }
         }
+    }
+
+    if (!ReadAnnotations(pEffect, body, bodySize, ownMap, poolMap)) {
+        return false;
     }
 
     // 3. Techniques, passes, and embedded Xenos shader containers
@@ -708,13 +772,20 @@ void Publish(HostEffect* pEffect) {
     pEffect->m_techniqueCount = static_cast<uint32_t>(pEffect->m_techniqueList.size());
     pEffect->m_pPasses = pEffect->m_passes.data();
 
-    pEffect->m_noAnnotations.assign(0x4000, 0);    // an entry number has 14 bits
-    uint16_t* const pZeros = pEffect->m_noAnnotations.data();
-    pEffect->m_pTechniqueAnnotations = pZeros;
-    pEffect->m_pPassAnnotations = pZeros;
-    pEffect->m_pParameterAnnotations = pZeros;
-    pEffect->m_pPoolAnnotations = pZeros;
-    pEffect->m_pPoolAnnotationCounts = pZeros;
+    static uint16_t s_noAnnotations[kMaxEntries];
+    pEffect->m_parameterAnnotations.resize(table.m_entries.size());
+    pEffect->m_poolAnnotations.resize(kMaxEntries);     // the pool grows with the effects that are loaded later
+    pEffect->m_poolAnnotationCounts.resize(kMaxEntries);
+    pEffect->m_pTechniqueAnnotations = s_noAnnotations;     // the game asks only for those of parameters
+    pEffect->m_pPassAnnotations = s_noAnnotations;
+    pEffect->m_pParameterAnnotations = pEffect->m_parameterAnnotations.data();
+    pEffect->m_pPoolAnnotations = pEffect->m_poolAnnotations.data();
+    pEffect->m_pPoolAnnotationCounts = pEffect->m_poolAnnotationCounts.data();
+    pEffect->m_pAnnotations = pEffect->m_annotations.data();
+    pEffect->m_annotationCount = static_cast<uint32_t>(pEffect->m_annotations.size());
+    pEffect->m_ppAnnotationNames = pEffect->m_annotationNames.data();
+    pEffect->m_pTopParameters = pEffect->m_topParameters.data();
+    pEffect->m_topParameterCount = static_cast<uint32_t>(pEffect->m_topParameters.size());
 }
 
 int32_t CreateFromText(void* pDevice, const std::string& source, HostEffectPool* pPool, FXLEffect** ppEffect) {
@@ -910,10 +981,10 @@ void FXLEffect_FlushConstants(FXLEffect* pEffect) {
     std::memset(pEffect->m_pPoolDirtyBits, 0, 0x80);
 }
 
-/** Reads an annotation; not decoded yet. @ 0x82446330 */
-void FXLEffect_GetScalar(const FXLEffect* /*pEffect*/, FXLHANDLE /*handle*/, void* pOut) {
-    HOST_NOT_IMPLEMENTED("annotations");
-    *static_cast<uint32_t*>(pOut) = 0;
+/** Reads an annotation that is a number. @ 0x82446330 */
+void FXLEffect_GetScalar(const FXLEffect* pEffect, FXLHANDLE handle, void* pOut) {
+    const uint32_t value = ReadBE32(reinterpret_cast<const uint8_t*>(pEffect->GetAnnotationText(handle)));
+    std::memcpy(pOut, &value, sizeof(value));
 }
 
 }  // extern "C"

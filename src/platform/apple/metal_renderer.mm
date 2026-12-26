@@ -130,7 +130,7 @@ struct Attachments {
 
 /** Between BeginScene and EndScene. */
 struct Scene {
-    bool           m_isActive = false, m_isSteady = false;
+    bool           m_isActive = false, m_isSteady = false, m_isMirrored = false;
     bool           m_hasSolids = false;    // something was drawn that hides what is behind it
     PictureSize    m_size{};
     float          m_jitter[2] = {};
@@ -167,6 +167,7 @@ struct State {
     Frame                        m_frames[kFrameCount];
     int                          m_frame = 0;
     uint32_t                     m_fence = 1;                  // of the commands that are being written
+    uint32_t                     m_pictureFences[2] = {};      // of the last two pictures, the older one first
     std::vector<Rectangles>      m_rectangles;
     uint64_t                     m_vertexConstants = 0;        // addresses of the last copies in this command buffer
     uint64_t                     m_pixelConstants = 0;
@@ -396,6 +397,11 @@ MTLPixelFormat GetTargetFormat(uint32_t dataFormat) {
     }
 }
 
+/** One of the game's reflections, while they are drawn. */
+bool IsMirroredScene(uint32_t width, uint32_t height) {
+    return s_state.m_scene.m_isMirrored && width == kScreenWidth / 4 && height == kScreenHeight / 4;
+}
+
 Target* GetTarget(D3DResource* pSurface, bool isDepthStencil) {
     if (pSurface == nullptr) {
         return nullptr;
@@ -409,6 +415,8 @@ Target* GetTarget(D3DResource* pSurface, bool isDepthStencil) {
     PictureSize physicalSize = {size.m_width, size.m_height};
     if (size.m_width == kScreenWidth && size.m_height == kScreenHeight) {
         physicalSize = s_state.m_scene.m_isActive ? s_state.m_scene.m_size : s_state.m_pictureSize;
+    } else if (IsMirroredScene(size.m_width, size.m_height)) {
+        physicalSize = s_state.m_scene.m_size;
     }
     const bool isPlane = !isDepthStencil && HasShadowPlanes(size);
     if (isPlane) {
@@ -616,6 +624,7 @@ void SetPosition(const hostDrawState& state, SharedConstants& constants, id<MTLR
     const float gameHeight = static_cast<float>(s_state.m_gameHeight);
     // Without D3DRS_HALFPIXELOFFSET a pixel has its centre at a whole number; in Metal it is half a pixel further.
     const float half = get(D3DRS_HALFPIXELOFFSET) == 0 ? 1.0f : 0.0f;
+    const bool isMirrored = IsMirroredScene(s_state.m_gameWidth, s_state.m_gameHeight);
     D3DVIEWPORT9 area = {0, 0, s_state.m_gameWidth, s_state.m_gameHeight, 0.0f, 1.0f};
     if (get(D3DRS_VIEWPORTENABLE) != 0) {
         area = state.m_viewport;
@@ -627,6 +636,10 @@ void SetPosition(const hostDrawState& state, SharedConstants& constants, id<MTLR
         constants.m_positionScale[1] = 1.0f;
         constants.m_positionOffset[0] = half / static_cast<float>(std::max(area.m_width, 1u));
         constants.m_positionOffset[1] = -half / static_cast<float>(std::max(area.m_height, 1u));
+        if (isMirrored) {
+            constants.m_positionOffset[0] = half / static_cast<float>(kScreenWidth);
+            constants.m_positionOffset[1] = -half / static_cast<float>(kScreenHeight);
+        }
     } else {
         constants.m_positionScale[0] = 2.0f / gameWidth;
         constants.m_positionScale[1] = -2.0f / gameHeight;
@@ -661,7 +674,7 @@ void SetPosition(const hostDrawState& state, SharedConstants& constants, id<MTLR
         height = targetHeight;
     }
     const Scene& scene = s_state.m_scene;
-    const bool isMoved = scene.m_isActive && !scene.m_isSteady && isScreen;
+    const bool isMoved = scene.m_isActive && !scene.m_isSteady && (isScreen || isMirrored);
     [encoder setViewport:{left + (isMoved ? static_cast<double>(scene.m_jitter[0]) : 0.0),
                           top + (isMoved ? static_cast<double>(scene.m_jitter[1]) : 0.0), width, height,
                           static_cast<double>(area.m_minZ), static_cast<double>(area.m_maxZ)}];
@@ -1073,10 +1086,15 @@ void SetFit(hostPictureFit fit) {
 void BeginScene(PictureSize size, float jitterX, float jitterY) {
     EndEncoder();
     s_state.m_scene = {};
-    s_state.m_scene.m_isActive = true;
+    s_state.m_scene.m_isActive = s_state.m_scene.m_isMirrored = true;
     s_state.m_scene.m_size = size;
     s_state.m_scene.m_jitter[0] = jitterX;
     s_state.m_scene.m_jitter[1] = jitterY;
+}
+
+void EndMirroredScenes() {
+    EndEncoder();
+    s_state.m_scene.m_isMirrored = false;
 }
 
 void SetSteady(bool isSteady) {
@@ -1617,6 +1635,11 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         if (isPair) {
             ShowPair(fence);
         }
+        // While a picture is drawn, the game already computes the clothes of the next one, in the oldest of four buffers. The
+        // graphics chip reads them without a copy, so it has to be done with the last but two by now.
+        WaitUntilFinished(s_state.m_pictureFences[0]);
+        s_state.m_pictureFences[0] = s_state.m_pictureFences[1];
+        s_state.m_pictureFences[1] = fence;
         UpdatePictureSize();
         effects::BeginPicture();
     }

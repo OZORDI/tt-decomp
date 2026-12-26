@@ -8,7 +8,8 @@
 // the longest movement near a pixel gives the direction, and a pixel on the way counts if it covers this one while it moves.
 //
 // The air has a haze that is thicker near the floor (Quílez, "Better Fog"), and the beams and lamps of the level light it.
-// All of it is computed for the ray from the camera to what the pixel shows, in half the size of the picture.
+// It is computed in a grid of voxels in front of the camera, summed up from front to back (Wronski, "Volumetric Fog"), and
+// read in half the size of the picture. Small glows of lamps are added for the ray itself, as they would be lost in the grid.
 
 #include <metal_stdlib>
 #include "host_shader_types.h"
@@ -429,7 +430,7 @@ kernel void sceneReflectionBlur(texture2d<float> source [[texture(0)]], texture2
     const float size = sizes.read(id).r;
     float4 total = source.read(id);
     if (size > 0.5) {
-        const float angle = GetNoise(float2(id), 0.0) * 2.0 * M_PI_F;
+        const float angle = GetNoise(float2(id), c.m_phase) * 2.0 * M_PI_F;
         for (int i = 0; i < kTaps; ++i) {
             const float turn = angle + float(i) * 2.3999632;
             const float2 offset = float2(cos(turn), sin(turn)) * sqrt((float(i) + 0.5) / float(kTaps)) * size;
