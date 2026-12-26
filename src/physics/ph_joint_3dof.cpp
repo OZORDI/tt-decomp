@@ -553,7 +553,7 @@ float GetLimitCorrection(float speed, float past, float pastSoft, float timeStep
             *active &= ~flag;
         }
     }
-    return -(stopped * speed) - phSelect(past, past, 0.0f) * g_phRangeFactor - pastSoft * kSoftLimitFactor;
+    return -rage::RoundedProduct(stopped, speed) - phSelect(past, past, 0.0f) * g_phRangeFactor - pastSoft * kSoftLimitFactor;
 }
 
 } // namespace
