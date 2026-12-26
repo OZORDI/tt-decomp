@@ -12,7 +12,14 @@
 /** fxLightShaftTune — vtable 0x8206A634, 0xC0 bytes. The names of the fields are those in the file. */
 class fxLightShaftTune : public rage::xmlNodeStruct {
 public:
-    fxLightShaftTune() { m_lookAtPos.x = m_lookAtPos.y = m_lookAtPos.z = 0.0f; }    // @ 0x823797F0
+    /** The w of the vectors with three values stays as it is. @ 0x823797F0 */
+    fxLightShaftTune() {
+        m_lookAtPos.x = m_lookAtPos.y = m_lookAtPos.z = 0.0f;
+        m_nearSize.x = m_nearSize.y = 0.3f;
+        m_nearSize.z = 0.0f;
+        m_farSize.x = m_farSize.y = 1.95f;
+        m_farSize.z = 7.59f;
+    }
     ~fxLightShaftTune() override = default;             // [0]  @ 0x82379590
     bool IsType(uint32_t typeId) const override;        // [20] @ 0x82379920
     void AddValues() override;                     // [21] @ 0x823799E0
@@ -31,8 +38,8 @@ public:
     float        m_noiseScale = 0.234f;                 // +0x80
     float        m_spotlightWidth = 0.145f;             // +0x84
     float        m_spotlightHeight = 0.145f;            // +0x88
-    rage::cmVec4 m_nearSize = {0.3f, 0.3f, 0.0f, 0.0f}; // +0x90
-    rage::cmVec4 m_farSize = {1.95f, 1.95f, 7.59f, 0.0f};       // +0xA0
+    rage::cmVec4 m_nearSize;                            // +0x90
+    rage::cmVec4 m_farSize;                             // +0xA0
     bool         m_fullBillboard = false;               // +0xB0  turned to the camera, not only around the y axis
     bool         m_useSinglePlane = true;               // +0xB1
     bool         m_alignNearClipPlaneToXAxis = false;   // +0xB2
