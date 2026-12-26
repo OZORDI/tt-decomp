@@ -46,6 +46,11 @@ struct datBitBuffer {
     datBitBuffer* InitCopy(const datBitBuffer* other);   // @ 0x82260128
     datBitBuffer* Assign(const datBitBuffer* other);     // @ 0x82260188
     void Clear();                                        // @ 0x82260268
+    /** Empties the buffer and gives it a new limit. Inlined in the original. */
+    void Reset(int maxBits) {
+        Clear();
+        m_maxBits = maxBits;
+    }
     /** Makes an empty buffer work in memory of its owner. Inlined in the original. */
     void SetStorage(uint8_t* storage, int maxBits) {
         m_pWriteData = storage;

@@ -19,6 +19,7 @@
 #include "rage/data/dat_parser.hpp"
 #include "rage/debug_log.h"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
@@ -63,8 +64,10 @@ vec3 Subtract(const vec3& a, const vec3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z, 0.0f};
 }
 
+/** The first product of each difference is rounded before the second is taken from it, as in the original. */
 vec3 Cross(const vec3& a, const vec3& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
+    return {rage::RoundedProduct(a.y, b.z) - a.z * b.y, rage::RoundedProduct(a.z, b.x) - a.x * b.z,
+            rage::RoundedProduct(a.x, b.y) - a.y * b.x, 0.0f};
 }
 
 /** 0 for equal positions, like the original. */
@@ -234,7 +237,8 @@ void fxTrail::AddSection(const vec3* end, const vec3* endBefore, const vec3* oth
     section.m_ends[1] = *otherEnd;
     Section& normals = m_normals[m_end];
     normals.m_ends[0] = NormalizeOrZero(Cross(Subtract(*end, *otherEnd), Subtract(*end, *endBefore)));
-    normals.m_ends[1] = NormalizeOrZero(Cross(Subtract(*otherEnd, *otherEndBefore), Subtract(*otherEnd, *end)));
+    const vec3 inward = Cross(Subtract(*otherEnd, *end), Subtract(*otherEnd, *otherEndBefore));
+    normals.m_ends[1] = NormalizeOrZero({-inward.x, -inward.y, -inward.z, 0.0f});
 
     int length = Round(static_cast<float>(m_pData->m_length) * m_lengthScale);
     if (length == 0)

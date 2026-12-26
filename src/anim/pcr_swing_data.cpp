@@ -561,7 +561,7 @@ bool pcrSwingMissRangeHeading::Contains(const gdBallPredictSample* ball, float* 
     alignas(16) const vec3 forward = { 0.0f - back.x, 0.0f - back.y, 0.0f - back.z, 0.0f - back.w };
     float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(toBall),
                                      reinterpret_cast<const rage::cmVec4&>(forward));
-    if (rage::CrossProduct(toBall, forward).y < 0.0f)
+    if (rage::CrossProduct(forward, toBall).y < 0.0f)
         angle = -angle;
     return !(angle < m_minAngle) && !(angle > m_maxAngle);
 }

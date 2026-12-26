@@ -13,6 +13,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 
 #include "anim_dof.hpp"
 #include "rage/at_array.hpp"
@@ -567,6 +568,9 @@ void AnimSkeleton_CalcLocalMatricesFrom(AnimSkeleton* skeleton, const crBoneData
 /** Local matrix of a bone that gives this matrix with its extra rotations. @ 0x8214D170 */
 void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const crBoneData* bone, const float* matrix);
 
+/** Local matrix of a bone with its extra rotations. @ 0x8214CE88 */
+void AnimSkeleton_CalcJointMatrix(const AnimSkeleton* skeleton, const crBoneData* bone, float* matrix);
+
 /** Puts every local matrix back to the rest pose. @ 0x8214C880 */
 void AnimSkeleton_ResetLocalMatrices(void* skeleton);
 
@@ -575,6 +579,23 @@ void AnimSkeleton_GetLocalMatrix(const AnimSkeleton* skeleton, const crBoneData*
 
 /** Opposite of AnimSkeleton_GetLocalMatrix. @ 0x82137D70 */
 void AnimSkeleton_SetLocalMatrix(AnimSkeleton* skeleton, const crBoneData* bone, const float* matrix);
+
+// The code of these two, for places where the original has them inline.
+inline void AnimSkeleton_GetLocalMatrixInline(const AnimSkeleton* skeleton, const crBoneData* bone, float* matrix) {
+    if (skeleton->m_data->m_flags & crSkeletonData::kPlainLocalMatrices) {
+        memcpy(matrix, skeleton->m_localBones[bone->m_index].m_matrix, 16 * sizeof(float));
+    } else {
+        AnimSkeleton_CalcJointMatrix(skeleton, bone, matrix);
+    }
+}
+
+inline void AnimSkeleton_SetLocalMatrixInline(AnimSkeleton* skeleton, const crBoneData* bone, const float* matrix) {
+    if (skeleton->m_data->m_flags & crSkeletonData::kPlainLocalMatrices) {
+        memcpy(skeleton->m_localBones[bone->m_index].m_matrix, matrix, 16 * sizeof(float));
+    } else {
+        AnimSkeleton_SetJointMatrix(skeleton, bone, matrix);
+    }
+}
 
 /** Current bone matrix; worked out from the local ones if joints have extra rotations. @ 0x82137DF0 */
 void AnimSkeleton_GetBoneMatrix(const AnimSkeleton* skeleton, const crBoneData* bone, float* matrix);

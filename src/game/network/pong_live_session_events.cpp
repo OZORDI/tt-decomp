@@ -491,21 +491,21 @@ void pongLiveManager::OnHostMigrated() {
 // ── all events ──────────────────────────────────────────────────────────────
 
 /** pongLiveManager::OnSessionEvent @ 0x823AE760 | size: 0xAC8, called by 0x823B3EC0 */
-void pongLiveManager::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code,
+void pongLiveManager::OnSessionEvent(rage::snSession* session, rage::snSession::NotifyCode code,
                                      rage::snNotifyBase* notification) {
     constexpr int kDone = 2, kFailed = 3;
 
     const int index = session == GetNetSession(kSpectatorSession) ? kSpectatorSession : kMatchSession;
     switch (code) {
-    case rage::kSnCreated:
+    case rage::snSession::kCreated:
         if (GetNetSession(kMatchSession)->IsHost() && IsSystemLink(*GetNetSession(kMatchSession))) {
             m_finder.StartAnswering(GetNetSession(kMatchSession));
         }
         break;
-    case rage::kSnJoinRequested:
+    case rage::snSession::kJoinRequested:
         OnJoinRequest(session, dynamic_cast<rage::snNotifyJoinRequest*>(notification));
         break;
-    case rage::kSnJoined:
+    case rage::snSession::kJoined:
         OnJoined(session, dynamic_cast<rage::snNotifyJoin*>(notification));
         // The players can be watched now.
         if (session->IsHost() && session == GetNetSession(kSpectatorSession) &&
@@ -515,30 +515,30 @@ void pongLiveManager::OnSessionEvent(rage::snSession* session, rage::snNotifyCod
             SendToMatchMembers(*message);
         }
         break;
-    case rage::kSnJoinFailed:
+    case rage::snSession::kJoinFailed:
         if (!g_pLiveManager->IsLocalGamerWatching() && index == kSpectatorSession) {
             rage_DebugLog("*** Player:\"%s\" failed to join the spectator session!! ***", GetLocalGamer()->GetName());
         }
         break;
-    case rage::kSnGamerAdded:
+    case rage::snSession::kGamerAdded:
         OnGamerAdded(session, dynamic_cast<rage::snNotifyGamerAdded*>(notification));
         break;
-    case rage::kSnGamerRemoved:
+    case rage::snSession::kGamerRemoved:
         OnGamerRemoved(session, dynamic_cast<rage::snNotifyGamerRemoved*>(notification));
         break;
-    case rage::kSnPeerDropped:
+    case rage::snSession::kPeerDropped:
         OnPeerDropped(session, dynamic_cast<rage::snNotifyPeerDropped*>(notification));
         break;
-    case rage::kSnMigrated:
+    case rage::snSession::kMigrated:
         if (index == kMatchSession) {
             OnHostMigrated();
         }
         break;
-    case rage::kSnMigrateFailed:
+    case rage::snSession::kMigrateFailed:
         rage_DebugLog("Host Migration Failed: Trying again...");
         ElectNewHost(session);
         break;
-    case rage::kSnStarted:
+    case rage::snSession::kStarted:
         if (index == kMatchSession) {
             pongMatchProperties properties;
             const bool hasSpectators = !IsLocalGamerWatching() && GetMatchProperties(&properties) &&
@@ -549,19 +549,19 @@ void pongLiveManager::OnSessionEvent(rage::snSession* session, rage::snNotifyCod
         }
         m_sessions[index].m_startState = kDone;
         break;
-    case rage::kSnStartFailed:
+    case rage::snSession::kStartFailed:
         m_sessions[index].m_startState = kFailed;
         break;
-    case rage::kSnArbitrationRegistered:
+    case rage::snSession::kArbitrationRegistered:
         m_sessions[index].m_arbitrationState = kDone;
         break;
-    case rage::kSnArbitrationFailed:
+    case rage::snSession::kArbitrationFailed:
         m_sessions[index].m_arbitrationState = kFailed;
         break;
-    case rage::kSnDestroyed:
+    case rage::snSession::kDestroyed:
         rage_DebugLog("NOTIFY_DESTROY_SUCCEEDED for %s", kSessionNames[index]);
         break;
-    case rage::kSnDestroyFailed:
+    case rage::snSession::kDestroyFailed:
         rage_DebugLog("NOTIFY_DESTROY_FAILED for %s", kSessionNames[index]);
         break;
     default:

@@ -115,10 +115,9 @@ void pongPostEffects_EndCallback() {
     hostScene_End(pEffects->m_pCourt, hasEffects);
     pEffects->Draw();
     pEffects->SetOverlayStates();
-    pongGammaControl* const pGammaControl = pongGetGraphicsManager()->m_pGammaControl;
-    pGammaControl->Update();
-    if (pGammaControl->m_drawsCurves) {
-        pGammaControl->DrawCurves();
+    pongGetGraphicsManager()->m_pGammaControl->Update();
+    if (pongGetGraphicsManager()->m_pGammaControl->m_drawsCurves) {
+        pongGammaControl::DrawCurves();
     }
 
     if (hasEffects) {
