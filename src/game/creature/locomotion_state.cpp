@@ -67,7 +67,8 @@ void LocomotionState::ClearClips() {
  * Reads the settings every state accepts and stops at the first other token.
  */
 bool LocomotionState::Load(rage::fiBaseTokenizer* tokenizer) {
-    char name[256];
+    char clipName[256];
+    char boneName[256];
 
     for (;;) {
         if (MatchToken(tokenizer, "looping")) {
@@ -82,12 +83,12 @@ bool LocomotionState::Load(rage::fiBaseTokenizer* tokenizer) {
             m_fullMagnitude = tokenizer->GetInt() != 0;
         } else if (MatchToken(tokenizer, "overlay")) {
             if (MatchToken(tokenizer, "anim")) {
-                ReadName(tokenizer, name);
-                m_overlayClip = m_owner->m_controller->FindClip(name);
+                ReadName(tokenizer, clipName);
+                m_overlayClip = m_owner->m_controller->FindClip(clipName);
             } else if (MatchToken(tokenizer, "bone")) {
-                ReadName(tokenizer, name);
+                ReadName(tokenizer, boneName);
                 crSkeletonData* skeletonData = m_owner->m_controller->m_skeletonData;
-                m_firstOverlayBone = (crBoneData*)AnimSkeletonData_FindBone(skeletonData, name, 0, 0);
+                m_firstOverlayBone = (crBoneData*)AnimSkeletonData_FindBone(skeletonData, boneName, 0, 0);
                 if (m_firstOverlayBone) {
                     // The range ends at the last bone below the named one.
                     AnimBoneIterator iterator = {m_firstOverlayBone, m_firstOverlayBone};
