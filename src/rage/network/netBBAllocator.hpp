@@ -8,6 +8,8 @@
 
 #include "game/network/net_io_bit_buffer.hpp"
 
+struct sysMemAllocator;
+
 namespace rage {
 
 /** rage::netBBAllocator — vtable @ 0x8204EF34 */
@@ -22,18 +24,7 @@ public:
     void CreateHeap(std::uint32_t heapSize);
 
 private:
-    // Functions of sysMemAllocator that are used here.
-    class Heap {
-    public:
-        virtual ~Heap() = default;                                            // [0]
-        virtual void* Allocate(std::uint32_t sizeBytes, std::uint32_t align) = 0;   // [1]
-        virtual void Free(void* memory) = 0;                                  // [2]
-        virtual std::uint32_t GetSize(void* memory) = 0;                      // [3]
-        virtual std::uint32_t GetMemoryUsed(int bucket) = 0;                  // [4]
-        virtual std::uint32_t GetMemoryAvailable() = 0;                       // [5]
-    };
-
-    Heap* m_pHeap = nullptr;   // +0x04  a sysMemSimpleAllocator
+    sysMemAllocator* m_pHeap = nullptr;   // +0x04  a sysMemSimpleAllocator
 };
 
 } // namespace rage

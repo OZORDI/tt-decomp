@@ -560,6 +560,14 @@ void SignInFromEnvironment() {
     if (pServer == nullptr || pGamertag == nullptr || pPassword == nullptr) {
         return;
     }
+    {
+        const std::lock_guard lock(GetState().m_mutex);
+        const AccountFile& account = GetState().m_account;
+        if (!account.m_refreshToken.empty() && account.m_gamertag == pGamertag &&
+            account.m_server.find(SplitServer(pServer).m_host) != std::string::npos) {
+            return;                     // still signed in from the last time
+        }
+    }
     hostSignInForm form = {};
     std::snprintf(form.m_server, sizeof(form.m_server), "%s", pServer);
     std::snprintf(form.m_gamertag, sizeof(form.m_gamertag), "%s", pGamertag);

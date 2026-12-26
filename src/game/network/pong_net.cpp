@@ -163,7 +163,7 @@ PongNet::~PongNet() {
     delete m_pBallHits;
 }
 
-/** InitMessages @ 0x82413078 | size: 0xE8 */
+/** InitMessages @ 0x82413078 | size: 0xE8 — the original has the size of its only caller built in */
 void InitMessages(uint32_t heapSize) {
     if (!s_hasMessageIds) {
         netMessageTypeRegistry::AssignIds();

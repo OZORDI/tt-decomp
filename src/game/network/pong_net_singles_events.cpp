@@ -8,6 +8,7 @@
 #include "game/match/gm_logic.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/message_names.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_events.hpp"
@@ -40,18 +41,38 @@ int PlayerOf(const pongMessage& event) {
     return event.GetPlayerID();
 }
 
-/** Text with the kinds of the arguments of an event, for example "ii". */
-struct gameEventGroup {
-    uint32_t m_skippedBeforeGetFormat[3];
-    const char* (*m_getFormat)(gameEventGroup* group, int eventId);   // +0x0C
+/** Tells the kinds of the arguments of an event of one group, for example "ii". */
+struct EventFormatCallback {
+    const char* (*m_function)(uint16_t eventId);                                 // +0x00
+    uint32_t m_reserved;                                                         // +0x04  never set
+    void* m_object;                                                              // +0x08  null for a plain function
+    const char* (*m_invoke)(EventFormatCallback* callback, int eventId);         // +0x0C
 };
-constexpr int kEventGroupCount = 12;
-gameEventGroup s_eventGroups[kEventGroupCount];   // @ 0x82619DC0, empty in the image
+
+/** The original shares this with other callbacks. */
+const char* InvokeFormat(EventFormatCallback* callback, int eventId) {
+    return callback->m_function(static_cast<uint16_t>(eventId));
+}
+
+/** Filled in at the start of the program by the function that ends @ 0x8257E74C. @ 0x82619DC0 */
+EventFormatCallback s_eventFormats[kMessageGroupCount] = {
+    {GetMsgBallFormat, 0, nullptr, InvokeFormat},
+    {GetMsgGameFormat, 0, nullptr, InvokeFormat},
+    {GetMsgPlyrFormat, 0, nullptr, InvokeFormat},
+    {GetMsgAudioFormat, 0, nullptr, InvokeFormat},
+    {GetMsgUIFormat, 0, nullptr, InvokeFormat},
+    {GetMsgCSFormat, 0, nullptr, InvokeFormat},
+    {GetMsgCrowdFormat, 0, nullptr, InvokeFormat},
+    {GetMsgNetFormat, 0, nullptr, InvokeFormat},
+    {GetMsgIntensityFormat, 0, nullptr, InvokeFormat},
+    {GetMsgInlineFormat, 0, nullptr, InvokeFormat},
+    {GetMsgTrainingFormat, 0, nullptr, InvokeFormat},
+    {GetMsgFaceFormat, 0, nullptr, InvokeFormat},
+};
 
 const char* GetEventFormat(uint16_t eventId) {
     const int group = eventId >> 11;
-    return group < kEventGroupCount ? s_eventGroups[group].m_getFormat(&s_eventGroups[group], eventId)
-                                    : "???";
+    return group < kMessageGroupCount ? s_eventFormats[group].m_invoke(&s_eventFormats[group], eventId) : "???";
 }
 
 } // namespace

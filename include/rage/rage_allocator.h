@@ -52,6 +52,20 @@ static inline sysMemAllocator* rage_GetThreadAllocator(void)
     return (sysMemAllocator*)HostPointer(rage_GetThreadBlock()[kThreadCurrentHeap]);
 }
 
+/**
+ * A heap that an object of the game has for itself, for example a sysMemSimpleAllocator. On the host its functions cannot
+ * be found through its first word, and it would be too small for larger pointers: there it is the heap of the host.
+ */
+static inline sysMemAllocator* rage_GetOwnHeap(void* heap)
+{
+#if TT_PLATFORM_XBOX360
+    return (sysMemAllocator*)heap;
+#else
+    (void)heap;
+    return (sysMemAllocator*)HostPointer(rage_GetThreadBlock()[kThreadBaseHeap]);
+#endif
+}
+
 /** Operator new. The memory is not cleared. @ 0x820DEC88 */
 void* rage_Alloc(uint32_t byteCount);
 /** Operator delete. @ 0x820C00C0 */

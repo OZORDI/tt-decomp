@@ -13,24 +13,25 @@ namespace rage {
 /** netBBAllocator::~netBBAllocator @ 0x82239070 | size: 0x8C */
 netBBAllocator::~netBBAllocator() {
     if (m_pHeap != nullptr) {
-        delete m_pHeap;
+        constexpr std::uint32_t kFreeObject = 1;
+        m_pHeap->vtable->Destroy(m_pHeap, kFreeObject);
         m_pHeap = nullptr;
     }
 }
 
 /** netBBAllocator::CanAllocate @ 0x82238FF0 | size: 0x4C */
 bool netBBAllocator::CanAllocate(std::uint32_t sizeBytes) const {
-    return m_pHeap->GetMemoryAvailable() >= sizeBytes;
+    return m_pHeap->vtable->GetMemoryAvailable(m_pHeap) >= sizeBytes;
 }
 
 /** netBBAllocator::Allocate @ 0x82239040 | size: 0x18 */
 void* netBBAllocator::Allocate(std::uint32_t sizeBytes) {
-    return m_pHeap->Allocate(sizeBytes, 0);
+    return m_pHeap->vtable->Allocate(m_pHeap, sizeBytes, 0);
 }
 
 /** netBBAllocator::Free @ 0x82239058 | size: 0x14 */
 void netBBAllocator::Free(void* memory) {
-    m_pHeap->Free(memory);
+    m_pHeap->vtable->Free(m_pHeap, memory);
 }
 
 void netBBAllocator::CreateHeap(std::uint32_t heapSize) {
@@ -39,7 +40,7 @@ void netBBAllocator::CreateHeap(std::uint32_t heapSize) {
     if (heap != nullptr) {
         sysMemSimpleAllocator_Constructor(heap, heapSize, 0);
     }
-    m_pHeap = static_cast<Heap*>(heap);
+    m_pHeap = rage_GetOwnHeap(heap);
 }
 
 } // namespace rage
