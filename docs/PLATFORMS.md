@@ -10,7 +10,7 @@ The code of the game is written for the Xbox 360 and stays as the original has i
 |-|-|
 |`TT_PLATFORM_XBOX360`|A PowerPC compiler. Nothing of the host is compiled.|
 |`TT_PLATFORM_MACOS`|macOS|
-|`TT_PLATFORM_IOS`|iOS and iPadOS, devices and the simulator|
+|`TT_PLATFORM_IOS`|iOS and iPadOS|
 |`TT_PLATFORM_DESKTOP`|Everything else, with SDL2 and OpenGL|
 
 `TT_PLATFORM_APPLE` is 1 for macOS and iOS. Ask with `#if TT_PLATFORM_X`, never with `#ifdef`.
@@ -31,7 +31,7 @@ The code of the game is written for the Xbox 360 and stays as the original has i
 |`host_window.hpp`|window, events, end of a frame|SDL2 with a Metal layer|UIKit, not tested|SDL2 with OpenGL|
 |`host_audio.h`|sound output for the game's mixer|AVAudioEngine|same code, not tested|SDL2|
 |`host_xma.h`|decoder for the sounds|libavcodec|no decoder yet|libavcodec|
-|`host_input.h`|controllers, keyboard|GameController, CoreHaptics|the same and controls on the screen, tested in the simulator|SDL2|
+|`host_input.h`|controllers, keyboard|GameController, CoreHaptics|the same and controls on the screen|SDL2|
 |`host_files.h`|folders for the disc, the cache and saved data|yes|same code, not tested|yes|
 |`host_assets.h`|converted archives|yes|same code, not tested|no|
 |`host_player.h`|the account that counts as signed in to Xbox Live|Game Center, see below|same code, not tested|none|
@@ -53,6 +53,7 @@ On Apple's systems the program reads only files that were converted ahead of tim
 |`TT_GAME_CENTER`|1 uses GameKit without the entitlement, to see its errors; 0 never uses it|
 |`TT_PICTURES`, `TT_PICTURE_PATH`|numbers of pictures to save, and where; for checks of the renderer|
 |`TT_SOUND_FILE`, `TT_SOUND_SECONDS`|a WAV file (six channels, 48000 Hz) that the mixed sound is written to, for 60 seconds or another time; the program itself is silent then; for checks of the sound|
+|`TT_SOUND_TEST`|1 plays the sounds of a match in the menu: the ball from eight sides, the hall, the crowd, the announcer; see `src/platform/host_sound_test.cpp`|
 |`TT_BUTTONS`|buttons pressed at certain pictures, like `1500:start,1700:down,1750:a`. Keyboard and controllers do not count then, and the window stays in the background; for checks of the menus, see `src/platform/button_script.hpp`|
 |`TT_GRAPHICS`, `TT_WINDOW_SIZE`, `TT_TOUCH`|see [apple/GRAPHICS.md](apple/GRAPHICS.md)|
 
@@ -65,10 +66,11 @@ The game's own engine, XACT, runs on every platform (`src/xdk/xact`). It reads t
 - `src/platform/xact_voices.cpp` and `audio.cpp` give the voices of XACT and of the game to the mixer, `xact_interface.cpp` connects the game's driver with XACT.
 - `src/platform/host_mixer.cpp` mixes ahead of the output in a thread of its own. `sound_source.cpp` turns the packets of a voice into samples, with the loops of the bank.
 - `include/platform/host_xma.h` is the decoder for XMA, the format of nearly all sounds. `src/platform/host_xma.c` uses libavcodec of FFmpeg, which CMake finds through pkg-config. Without it the program builds and runs, says so when it starts, and plays only the few sounds in PCM.
+- `src/platform/sound_effects.cpp` creates the game's own effects (compressor, delay, filters) and lets the mixer run them.
 
-Still missing: the reverb and the other effects, sound from a direction, voice chat. Each says so in the log.
+Still missing: the reverb, voice chat. Each says so in the log.
 
-**License.** Homebrew's FFmpeg is built under the GPL. That is fine on the machine of a user, but a program that is given away needs a build of libavcodec under the LGPL, with only the decoders `xma1` and `xma2`. iOS needs such a build for the device and the simulator inside the app; until then its sounds in XMA are silent.
+**License.** Homebrew's FFmpeg is built under the GPL. That is fine on the machine of a user, but a program that is given away needs a build of libavcodec under the LGPL, with only the decoders `xma1` and `xma2`. iOS needs such a build for the device inside the app; until then its sounds in XMA are silent.
 
 ## Player and saved games
 
@@ -138,7 +140,7 @@ For iOS nothing has been measured yet. Documented by Apple:
 - [Extended Virtual Addressing](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.kernel.extended-virtual-addressing) (iOS 14): a larger address space, meant also for games that map files. The page does not say how large the space is without it.
 - [Increased Memory Limit](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.kernel.increased-memory-limit) (iOS 15): more memory, only on some devices. The app must work without it and can ask `os_proc_available_memory`.
 
-Open: whether a device maps a program with a segment of 768 MB without the first entitlement, where the segment lies there, and how much of the heap a match uses. This has to be measured on a device; the simulator runs as a process of the Mac.
+Open: whether a device maps a program with a segment of 768 MB without the first entitlement, where the segment lies there, and how much of the heap a match uses. This has to be measured on a device.
 
 ## What the host does differently
 

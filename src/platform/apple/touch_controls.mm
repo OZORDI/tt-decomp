@@ -77,7 +77,7 @@ UIColor* ToColor(uint32_t color, CGFloat alpha) {
                             blue:(color & 0xFF) / 255.0 alpha:alpha];
 }
 
-/** TT_TOUCH=1 shows the controls also next to a controller, as the simulator has that of the Mac, and logs what they do. */
+/** TT_TOUCH=1 shows the controls also next to a controller, and logs what they do. */
 bool IsTested() {
     static const char* const s_pTouch = std::getenv("TT_TOUCH");
     return s_pTouch != nullptr && s_pTouch[0] == '1';

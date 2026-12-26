@@ -251,7 +251,7 @@ void* rage_ReloadBuild(void* buffer, int32_t bufferSize, const char* name, int32
     }
     *size = header->m_size;
     *base = header->m_base + sizeof(*header);
-    if (static_cast<int32_t>(header->m_size) > bufferSize) {
+    if (static_cast<int32_t>(header->m_size) > static_cast<int32_t>(hostResource_GetMemorySize(bufferSize))) {
         rage_DebugLog("ReloadBuild(%s): Buffer not large enough (%d > %d)", name, header->m_size,
                       bufferSize);
         fiStream_Close(stream);
