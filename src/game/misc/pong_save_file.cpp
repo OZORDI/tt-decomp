@@ -26,14 +26,14 @@
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
-#include "rage/game_loop_types.h"
 #include "rage/par_manager.hpp"
 #include "rage/save_game.hpp"
 #include "rage/sys_param.hpp"
 #include "ui/localized_text.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/pong_shell.hpp"
 
-extern gameLoop* g_pShell;                  // @ 0x825EAB30
+extern pongShell* g_pShell;                  // @ 0x825EAB30
 mcMemcardControl* g_pMemcardControl = nullptr;                                        // @ 0x8271A7C0
 
 extern "C" {
@@ -462,7 +462,7 @@ void pongSaveFile::HideStatus() {
 void pongSaveFile::ShowDialog(dialogRequest& dialog, int slot) {
     dialog.m_type = slot == SLOT_SETTINGS ? 4 : 3;
     dialog.m_controller = slot;
-    dialog.m_pausesGame = !(g_pShell->m_bClearStencil && g_pGameData->IsOnlineMatch());
+    dialog.m_pausesGame = !(g_pShell->m_bInMatch && g_pGameData->IsOnlineMatch());
     g_pDialogManager->Add(dialog, true, nullptr);
     g_pDialogManager->EnterDialogState();
 }

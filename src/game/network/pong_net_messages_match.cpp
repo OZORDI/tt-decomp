@@ -17,12 +17,12 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "game/match/event_targets.hpp"
+#include "game/pong_shell.hpp"
 
 extern "C" {
 
-extern gameLoop* g_pShell;                    // @ 0x825EAB30
+extern pongShell* g_pShell;                    // @ 0x825EAB30
 }
 
 namespace {
@@ -403,7 +403,7 @@ void TournamentCompleteMessage::Write(Buffer& buffer) {
 /** TournamentCompleteMessage::Use @ 0x823BC8C8 | size: 0x98 */
 void TournamentCompleteMessage::Use() {
     rage_DebugLog("**** REACHED THE END OF THE ROUND ROBIN TOURNAMENT ****");
-    if (g_pShell->m_bClearStencil || IsGameLoading(false)) {
+    if (g_pShell->m_bInMatch || IsGameLoading(false)) {
         GetMatchSettings()->m_quitReason = 4;
     }
     PostEvent(msgNet::kTourneyFinished, kEventToEveryone, static_cast<int32_t>(m_winner));
