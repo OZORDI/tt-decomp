@@ -66,7 +66,7 @@ void pongLogosState::onEnterState(int previousState) {
     m_pContext->ResetToReady();
     g_pMovieMgr->Play(MOVIE_LOGO, false, false, 0.0f);
     g_pMovieMgr->Update();
-    g_pShell->m_bClearColor = 1;
+    g_pShell->m_bInFrontEnd = 1;
     GetContextManager()->RequestPush(m_pContext);
 }
 

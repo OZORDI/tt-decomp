@@ -337,7 +337,7 @@ void pcrFaceAnimBlender::ScheduleActive() {
  * The first clip of the list is not chosen again.
  */
 void pcrFaceAnimBlender::ChooseIdle() {
-    const FaceClipList* list = m_lists[static_cast<const pongShell*>(g_pShell)->m_bClearColor ? FACE_LIST_IDLE_ALTERNATE : FACE_LIST_IDLE];
+    const FaceClipList* list = m_lists[static_cast<const pongShell*>(g_pShell)->m_bInFrontEnd ? FACE_LIST_IDLE_ALTERNATE : FACE_LIST_IDLE];
     if (m_idle) {
         m_idle->m_phase = 0.0f;
     }

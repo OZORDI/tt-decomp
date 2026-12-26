@@ -155,5 +155,5 @@ private:
 } // namespace rage
 
 extern rage::rlVoice* g_pVoice;                 // @ 0x8271A828
-/** Makes g_pVoice, which gameLoop then initialises. The name is ours. @ 0x822BFBC8 */
+/** Makes g_pVoice, which pongShell then initialises. The name is ours. @ 0x822BFBC8 */
 void CreateVoice();

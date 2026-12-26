@@ -7,16 +7,16 @@
 
 #include "game/camera/inline_cinematics.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 
 extern pongInlineCinematics* g_pInlineCinematics;       // @ 0x82606424
-extern gameLoop* g_pShell;                              // @ 0x825EAB30
+extern pongShell* g_pShell;                              // @ 0x825EAB30
 extern int32_t g_levelVersion;                          // @ 0x826064F8
 uint8_t g_isLevelForcedOn = 0;                          // @ 0x8260648F  "forcelevelon" was given; never read
 
@@ -478,7 +478,7 @@ gdLevelData* gdLevelDataManager::GetLevel(uint32_t index) const {
 
 /** gdLevelDataManager::GetLevelBrightness @ 0x821DC418 | size: 0x74 */
 float gdLevelDataManager::GetLevelBrightness() const {
-    const int32_t current = g_pShell->m_bClearColor ? g_pLevelDataManager->m_frontEndLevel : GetLevelOfMatch();
+    const int32_t current = g_pShell->m_bInFrontEnd ? g_pLevelDataManager->m_frontEndLevel : GetLevelOfMatch();
     const gdLevelData* const level = g_pLevelDataManager->GetLevel(current >= 0 ? current : 0);
     return 1.0f - level->m_onFireLevelDimming * m_onFireAmount;
 }
