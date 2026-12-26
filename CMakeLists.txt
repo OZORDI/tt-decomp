@@ -887,6 +887,8 @@ if(APPLE)
         src/platform/apple/achievement_list.cpp
         src/platform/apple/achievement_queue.cpp
         src/platform/apple/block_pictures.cpp
+        src/platform/apple/controls_page.cpp
+        src/platform/apple/flick_detector.cpp
         src/platform/apple/graphics_page.cpp
         src/platform/apple/graphics_settings.mm
         src/platform/apple/host_achievements.mm
@@ -908,6 +910,7 @@ if(APPLE)
         src/platform/apple/host_microphone.mm
         src/platform/apple/host_movies.mm
         src/platform/apple/host_screens.mm
+        src/platform/apple/motion_controls.cpp
     )
     set_source_files_properties(
         ${TT_WINDOW}

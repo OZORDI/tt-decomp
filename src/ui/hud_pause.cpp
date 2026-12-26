@@ -24,6 +24,7 @@
 #include "game/screen_capture.hpp"
 #include "game/screen_transition.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
+#include "platform/host_controls_page.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
@@ -172,6 +173,7 @@ void hudPause::Update() {
         if (const rage::swfVALUE* const page = movie->FindVariable("currState")) {
             m_page = page->ToInt();
         }
+        hostControlsPage_UpdatePause(*movie, m_page, g_pOptionsData->m_values.m_language);
         UpdateOptions();
 
         const rage::swfVALUE* const showHelpTips = movie->FindVariable("showHelpTips");
