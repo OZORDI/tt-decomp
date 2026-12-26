@@ -327,7 +327,8 @@ void phSimulator::ComputeImpulse(void* /*unused*/, phImpactList* impacts, int32_
         response.row[i] = response.row[i] + responseB.row[i];
     }
 
-    if (!(phDot3(impact->m_relativeVelocity, impact->m_normal) < -kMinApproachSpeed)) {
+    const float normalSpeed = phDot3(impact->m_relativeVelocity, impact->m_normal);
+    if (!(normalSpeed < -kMinApproachSpeed)) {
         impact->m_impulse = kZero;
         return;
     }
@@ -335,9 +336,8 @@ void phSimulator::ComputeImpulse(void* /*unused*/, phImpactList* impacts, int32_
     alignas(16) const phVec4 change = kZero - impact->m_relativeVelocity;
     alignas(16) phVec4 impulse;
     if (!phMatrix33_SolveRows(&response, &change, &impulse)) {
-        impulse.x = kUnsolvedImpulse;
-        impulse.y = kUnsolvedImpulse;
-        impulse.z = kUnsolvedImpulse;
+        // The fourth component means nothing; the original leaves the speed in it.
+        impulse = {kUnsolvedImpulse, kUnsolvedImpulse, kUnsolvedImpulse, normalSpeed};
     }
 
     const float normalPart = phDot3(impulse, impact->m_normal);
