@@ -62,7 +62,8 @@ bool rlSchema::SetValue(int index, const void* value, int size) {
         return false;
     }
     std::memcpy(field->m_value, value, static_cast<size_t>(size));
-    if (index < kMaxFields) {
+    // A shift by 64 or more, or by a negative index, sets nothing.
+    if (static_cast<uint32_t>(index) < static_cast<uint32_t>(kMaxFields)) {
         m_setFields |= uint64_t{1} << index;
     }
     return true;
@@ -115,10 +116,12 @@ bool rlSchema::GetProperty(int index, XUSER_PROPERTY* property) const {
     property->value.type = field->m_type;
     switch (field->m_type) {
     case kInt32:
-    case kInt64:
     case kFloat:
+        std::memcpy(&property->value.data, field->m_value, sizeof(uint32_t));
+        return true;
+    case kInt64:
     case kDateTime:
-        std::memcpy(&property->value.data, field->m_value, static_cast<size_t>(GetTypeSize(field->m_type)));
+        std::memcpy(&property->value.data, field->m_value, sizeof(uint64_t));
         return true;
     default:
         return false;

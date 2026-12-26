@@ -56,11 +56,10 @@ void SinglesNetworkClient::UseAndRelay(datBitBuffer& buffer, int flags) {
 /** Drops a message about the movement that comes after a later one. Two parts of OnMessage. */
 template <class Message>
 void SinglesNetworkClient::RelayAndUseMovement(datBitBuffer& buffer) {
-    const uint16_t number = buffer.GetHeaderSequence();
-    if (static_cast<int16_t>(number - m_lastMovement) <= 0) {
+    if (static_cast<int16_t>(buffer.GetHeaderSequence() - m_lastMovement) <= 0) {
         return;
     }
-    m_lastMovement = number;
+    m_lastMovement = buffer.GetHeaderSequence();
     const PooledMessage<Message> message;
     message->Read(buffer);
     SendToSpectators(*message, 0);
