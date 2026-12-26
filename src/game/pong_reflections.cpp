@@ -34,6 +34,8 @@
 #include "graphics/grc_state.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
+#include <new>
+
 pongReflections* g_animState = nullptr;  // @ 0x826063C4
 
 struct pongPlayer;
@@ -92,17 +94,19 @@ static void DrawVisiblePiece(const lvlLevel& level, int piece, int bucket) {
 
 /** pongReflections::Create @ 0x8213E420 | size: 0x100. The brightness of both pictures is not set. */
 void pongReflections::Create() {
-    pongReflections* const pReflections = new pongReflections;
-    pReflections->m_floorFogHeight = s_floorFogHeight;
-    pReflections->m_tableFogHeight = s_tableFogHeight;
-    pReflections->m_bIsDrawing = false;
-    pReflections->m_mirror.Identity();
-    pReflections->m_pFloor = nullptr;
-    pReflections->m_pTable = nullptr;
-    pReflections->m_pDepth = nullptr;
-    pReflections->m_pQuarter = nullptr;
-    pReflections->m_pSixteenth = nullptr;
-    pReflections->m_variant = -1;
+    pongReflections* const pReflections = new (std::nothrow) pongReflections;
+    if (pReflections != nullptr) {
+        pReflections->m_floorFogHeight = s_floorFogHeight;
+        pReflections->m_tableFogHeight = s_tableFogHeight;
+        pReflections->m_bIsDrawing = false;
+        pReflections->m_mirror.Identity();
+        pReflections->m_pFloor = nullptr;
+        pReflections->m_pTable = nullptr;
+        pReflections->m_pDepth = nullptr;
+        pReflections->m_pQuarter = nullptr;
+        pReflections->m_pSixteenth = nullptr;
+        pReflections->m_variant = -1;
+    }
     g_animState = pReflections;
 }
 

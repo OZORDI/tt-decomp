@@ -277,8 +277,13 @@ grcNameMap<T>::Node::Node(const char* pName, const T& value, Node* pNext) : m_va
 }
 
 template <class T>
-typename grcNameMap<T>::Node* grcNameMap<T>::Find(const char* pName) const {
-    for (Node* p = m_ppBuckets[rage::ComputeHash(pName) % m_bucketCount]; p != nullptr; p = p->m_pNext) {
+uint32_t grcNameMap<T>::GetBucket(const char* pName) const {
+    return rage::ComputeHash(pName) % m_bucketCount;
+}
+
+template <class T>
+typename grcNameMap<T>::Node* grcNameMap<T>::Find(const char* pName, uint32_t bucket) const {
+    for (Node* p = m_ppBuckets[bucket]; p != nullptr; p = p->m_pNext) {
         if (strcmp(pName, p->m_pName) == 0) {
             return p;
         }
@@ -291,7 +296,7 @@ T* grcNameMap<T>::Lookup(const char* pName) const {
     if (m_bucketCount == 0) {
         return nullptr;
     }
-    Node* const pNode = Find(pName);
+    Node* const pNode = Find(pName, GetBucket(pName));
     return pNode != nullptr ? &pNode->m_value : nullptr;
 }
 
@@ -307,23 +312,38 @@ void grcNameMap<T>::CreateBuckets() {
 }
 
 template <class T>
-typename grcNameMap<T>::Node* grcNameMap<T>::Insert(const char* pName, const T& value) {
-    CreateBuckets();
-    if (++m_count == m_bucketCount) {
-        Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
+bool grcNameMap<T>::CountOneMore() {
+    if (++m_count != m_bucketCount) {
+        return false;
     }
-    const uint32_t bucket = rage::ComputeHash(pName) % m_bucketCount;
+    Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
+    return true;
+}
+
+template <class T>
+typename grcNameMap<T>::Node* grcNameMap<T>::AddFirst(const char* pName, const T& value, uint32_t bucket) {
     Node* const pNode = new Node(pName, value, m_ppBuckets[bucket]);
     m_ppBuckets[bucket] = pNode;
     return pNode;
 }
 
 template <class T>
+typename grcNameMap<T>::Node* grcNameMap<T>::Insert(const char* pName, const T& value) {
+    CreateBuckets();
+    CountOneMore();
+    return AddFirst(pName, value, GetBucket(pName));
+}
+
+template <class T>
 T* grcNameMap<T>::LookupOrInsert(const char* pName) {
     CreateBuckets();
-    Node* pNode = Find(pName);
+    uint32_t bucket = GetBucket(pName);
+    Node* pNode = Find(pName, bucket);
     if (pNode == nullptr) {
-        pNode = Insert(pName, T());
+        if (CountOneMore()) {
+            bucket = GetBucket(pName);
+        }
+        pNode = AddFirst(pName, T(), bucket);
     }
     return &pNode->m_value;
 }
