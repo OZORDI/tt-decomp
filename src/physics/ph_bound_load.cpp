@@ -316,3 +316,14 @@ void phBoundRef::Init() {
     rage::Relocate(m_address, *rage::ResourceMap::GetCurrent());
     phBound::Place(*rage::ResourceMap::GetCurrent(), phGuestPtr<phBound>(m_address));
 }
+
+#if !TT_PLATFORM_XBOX360
+void phBoundRef::PlaceHostPointer(rage::phBound*& pointer) {
+    if (!rage::ResourceMap::IsLoading(pointer)) {
+        pointer = nullptr;
+        return;
+    }
+    rage::Relocate(pointer, *rage::ResourceMap::GetCurrent());
+    phBound::Place(*rage::ResourceMap::GetCurrent(), pointer);
+}
+#endif

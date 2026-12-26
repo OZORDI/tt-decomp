@@ -9,6 +9,7 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "physics/ph_spatial_math.hpp"
 #include "physics/ph_math.hpp"
+#include "platform/resource_arrays.hpp"
 
 #include <cstring>
 #include <new>
@@ -559,7 +560,7 @@ void AnimSkeleton_GetSkinMatrices(const AnimSkeleton* skeleton, float (*matrices
 static void FreeSkeletonData(crSkeletonData* data) {
     if (data->m_bones) {
         uint32_t* allocation = (uint32_t*)data->m_bones - 4;
-        for (int i = (int)allocation[0] - 1; i >= 0; --i) {
+        for (int i = hostResource_GetArrayLength(data->m_bones, (int)allocation[0], data->m_boneCount) - 1; i >= 0; --i) {
             rage_free((void*)data->m_bones[i].m_name);
         }
         rage_free(allocation);
@@ -685,7 +686,7 @@ void AnimSkeleton_Release(AnimSkeleton* skeleton) {
         pose.m_count = 0;
         pose.m_capacity = 0;
     }
-    delete[] skeleton->m_poseSlots;
+    hostResource_DeleteArray(skeleton->m_poseSlots, skeleton->m_poseCount);
     *skeleton = {};
 }
 
@@ -693,7 +694,7 @@ void AnimSkeleton_Release(AnimSkeleton* skeleton) {
 void AnimSkeleton_Destroy(AnimSkeleton* skeleton) {
     AnimSkeleton_Release(skeleton);
     if (skeleton->m_poseCapacity) {
-        delete[] skeleton->m_poseSlots;
+        hostResource_DeleteArray(skeleton->m_poseSlots, skeleton->m_poseCount);
     }
 }
 
