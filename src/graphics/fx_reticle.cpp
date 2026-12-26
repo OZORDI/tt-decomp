@@ -18,6 +18,7 @@
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/match/pong_message.hpp"
 
 extern void* g_pPlayerMgr;                                          // @ 0x82606430
 extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
@@ -25,7 +26,6 @@ extern void* g_pHudOverlay;                                         // @ 0x825EB
 extern "C" void  rage_free(void* memory);                           // @ 0x820C00C0
 extern "C" char* rage_strDuplicate(const char* text);               // @ 0x820C29E0
 extern "C" int32_t fiStream_Close(fiStream* stream);          // @ 0x822E3B38
-extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);        // @ 0x822E5908
 
 sysParam g_noBaseGridOption("nodrawbasegrid");                      // @ 0x825D0F04
@@ -236,7 +236,7 @@ void fxReticle::LoadTuning() {
 void fxReticle::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgPlyr::kSwingAnimStart:
-        if (Message_GetPlayerID(const_cast<pongMessage*>(message), 1) != m_slot) {
+        if (message->GetPlayerID() != m_slot) {
             break;
         }
         [[fallthrough]];

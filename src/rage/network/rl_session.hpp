@@ -173,6 +173,7 @@ public:
     /** The session of the system that takes the statistics. Inlined in the original. */
     uint32_t GetStatsHandle() const { return m_arbitratedHandle != 0 ? m_arbitratedHandle : m_handle; }
     Notifier& GetNotifier() { return m_notifier; }
+    void AddHandler(Notifier::NotifyHandler* handler) { m_notifier.Add(handler); }   // @ 0x823DD170
     const Config& GetConfig() const { return m_config; }
     int GetPublicMemberCount() const { return m_publicCount; }
     int GetPrivateMemberCount() const { return m_privateCount; }
@@ -201,10 +202,9 @@ private:
     /** Gamers in the form in which the system wants them, 0x210 bytes. */
     struct MemberLists {
         /** For Join: false if a gamer cannot join. @ 0x823713A0 */
-        bool InitJoin(const rlSession& session, const rlGamer* const* gamers, const int32_t* slotTypes,
-                      int count);
+        bool InitJoin(const rlSession& session, const rlGamer* const* gamers, const int32_t* slotTypes);
         /** For Leave: false if a gamer is not a member. @ 0x82371658 */
-        bool InitLeave(const rlSession& session, const rlGamer* const* gamers, int count);
+        bool InitLeave(const rlSession& session, const rlGamer* const* gamers);
         void InitAll(const rlSession& session);      // @ 0x82371790
         void AddLocal(int32_t localIndex, bool isPrivate);        // inlined in the original
         void AddRemote(uint64_t id, bool isPrivate);              // inlined in the original
@@ -229,19 +229,21 @@ private:
 
     private:
         rlWorkResult m_result;                       // +0x18
-
-    public:
-        rlSession* m_pSession = nullptr;             // +0x28
     };
     struct JoinWorker final : SessionWorker {        // vtable @ 0x82068104
         void Run() override;                         // [1] @ 0x82371AB0
+
+        rlSession* m_pSession = nullptr;             // +0x28
     };
     struct LeaveWorker final : SessionWorker {       // vtable @ 0x82068114
         void Run() override;                         // [1] @ 0x82371B08
+
+        rlSession* m_pSession = nullptr;             // +0x28
     };
     struct MigrateWorker final : SessionWorker {     // vtable @ 0x82068124
         void Run() override;                         // [1] @ 0x82371B58
 
+        rlSession* m_pSession = nullptr;             // +0x28
         const rlSessionInfo* m_pInfo = nullptr;      // +0x2C
         uint64_t m_arbitrationNonce = 0;             // +0x30
     };

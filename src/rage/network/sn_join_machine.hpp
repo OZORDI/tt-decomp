@@ -131,7 +131,7 @@ private:
     void RemoveGamer();                                                  // inlined in the original
     /** The wanted kind if a slot is free, else another one, else kInvalidSlot. @ 0x823F09E8 */
     int32_t ChooseSlotType(int32_t wanted) const;
-    void NotifyJoin(snNotifyCode code, const datBitBuffer* data) const;  // inlined in the original
+    void NotifyJoin(bool hasSucceeded, const datBitBuffer* data) const;  // inlined in the original
     void NotifyGamerAdded() const;                                       // inlined in the original
 
     snHsmLocalJoinPending m_localJoinPending;                            // +0x030

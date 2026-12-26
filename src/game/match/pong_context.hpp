@@ -18,6 +18,7 @@
 
 #include <cstdint>
 
+#include "game/match/pong_message.hpp"
 #include "game/network/pong_net_state_machine.hpp"
 #include "rage/data/dat_base.hpp"
 
@@ -176,11 +177,6 @@ inline ctxManager* GetContextManager() {
 // Messages
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Header of a game message; the arguments follow at +4. */
-struct pongMessage {
-    uint16_t m_id;
-};
-
 /** Receives broadcast messages once registered. Second base class of the contexts that use it. */
 class msgMsgSink {
 public:
@@ -192,11 +188,8 @@ public:
 // word stored with it is 0x10 for most screens and 0x16 for the front end; what
 // it selects has not been worked out.
 void RegisterMessageSink(msgMsgSink* sink, uint32_t group = 0x10);
-void UnregisterMessageSink(msgMsgSink* sink);  // @ 0x8225E8C0
-
-// Copies message arguments out by format: 'i' int, 'f' float, 's' pointer to
-// the string inside the message. One output pointer per letter. @ 0x8225E998
-void Message_ReadArguments(const pongMessage* message, const char* format, ...);
+/** Returns how many sinks are left. */
+uint32_t UnregisterMessageSink(msgMsgSink* sink);  // @ 0x8225E8C0
 
 // ─────────────────────────────────────────────────────────────────────────────
 // States

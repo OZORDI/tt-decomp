@@ -51,12 +51,12 @@ public:
     virtual bool CanEnter(int state);             // [5]  @ 0x82222BA0
     virtual bool IsValidState(int state) const;   // [6]  @ 0x82222BF0
     virtual void ApplyTransition();               // [7]  @ 0x82222C18
-    virtual void CreateStates(void* argument) = 0;              // [8]
+    virtual void CreateStates(void* /*argument*/) {}            // [8]
     virtual void DestroyStates();                 // [9]  @ 0x82222CC8
     virtual void onReset() {}                     // [10]
     virtual void OnBeforeUpdate() {}              // [11]
     virtual void OnAfterUpdate() {}               // [12]
-    virtual bool onIsStateChangeOK(int state) = 0;  // [13]
+    virtual bool onIsStateChangeOK(int /*state*/) { return false; }  // [13]
     virtual void OnTransition() {}                // [14]
 
     /** Asks for another state. It is entered at the next Update. @ 0x82222800 */

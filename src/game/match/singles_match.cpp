@@ -23,6 +23,7 @@
 #include "rage/time_manager.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
@@ -352,7 +353,7 @@ void gmLogicSinglesMatch::OnMessage(const pongMessage* message) {
         pState->OnMessage(message);
     }
     if (m_pClient != nullptr) {
-        m_pClient->OnEvent(*reinterpret_cast<const pongGameEvent*>(message));
+        m_pClient->OnEvent(*message);
     }
     // While the ball flies, the next message may belong to the next state.
     switch (m_requestedState) {
@@ -586,7 +587,7 @@ void gmLogicSinglesMatch::AwardPoint() {
 /** Expanded inline in the original. */
 void gmLogicSinglesMatch::DecideEmote() {
     statePostPointCS* const pState = static_cast<statePostPointCS*>(m_pStates[kPostPointCS]);
-    pState->onReset();
+    pState->statePostPointCS::onReset();
     pState->DecideEmote();
 }
 
@@ -684,7 +685,7 @@ void gmLogicSinglesMatch::stateBase::SetPostPointDelay(uint16_t message) {
 /** gmLogicSinglesMatch::stateBase::OnPointDeclared @ 0x82107040 | size: 0x80 */
 int gmLogicSinglesMatch::stateBase::OnPointDeclared(const pongMessage* message) {
     int32_t reason;
-    Message_ReadArguments(message, "i", &reason);
+    message->ReadArguments("i", &reason);
     ScorePoint(GetScore()->m_hitter == 1 ? 0 : 1, static_cast<uint16_t>(reason));
     AnnouncePoint();
     return reason;

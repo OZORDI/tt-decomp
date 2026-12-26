@@ -1,23 +1,12 @@
 /**
- * random_order.hpp — random numbers, and the numbers up to a limit in random order
+ * random_order.hpp — the numbers up to a limit in random order
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #pragma once
 
 #include <cstdint>
 
-extern uint32_t g_prngState[2];     // @ 0x825CA2C8  value, carry
-
-/** The next number of the game's random number generator, 31 bits. Expanded inline in the original. */
-inline int32_t NextRandom() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<int32_t>(g_prngState[0] & 0x7FFFFFFF);
-}
-
-/** A number from minimum to maximum, from a generator like g_prngState. @ 0x820C0BF0 */
-float NextRandomRanged(uint32_t* pState, float minimum, float maximum);
+#include "rage/math/random.hpp"
 
 /** Gives every number once before one comes again. The name is from the RTTI of pongRandomizer, whose base it is. */
 class aRandomizer {

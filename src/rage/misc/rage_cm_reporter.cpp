@@ -157,7 +157,7 @@ class cmTargetReporter : public cmReporter {
     void Report(const cmNodePort& port) override;       // @ 0x82274138
 
     cmValue m_target;                                   // +0x50
-    bool    m_hasTarget = false;                        // +0x70  not set by the constructor of the original
+    bool    m_hasTarget;                                // +0x70  set by Reset, not by the constructor
 };
 
 /** cmNearestToReporter — vtable @ 0x820565EC */

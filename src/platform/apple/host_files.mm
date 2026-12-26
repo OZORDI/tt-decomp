@@ -2,9 +2,14 @@
  * host_files.mm — where the files are on macOS and iOS
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. Started in the folder of the project, the program uses the folders there, as on other
- * hosts. An app has no such folder: it looks for "gamefiles" and "converted" among its own resources and then in
- * Application Support, and saves in Application Support, since the system may empty the folder for caches.
+ * Not part of the original game. Everything is in one folder, as on the console's hard disk: "TableTennis" in Application
+ * Support, which tools/assets/install.py fills. It holds
+ *   game       the files that stay as they are on the disc, above all the sound banks
+ *   converted  the converted archives, movies and shaders
+ *   saves      profiles, settings and saved games
+ *   cache      what the game puts on its cache partition
+ * An app that brings its files along has "game" and "converted" among its resources. Started in the folder of the
+ * project or of a check, the program uses the folders there, as on other hosts.
  */
 #include "platform/platform.h"
 
@@ -40,13 +45,12 @@ bool Exists(const std::string& path) {
     return access(path.c_str(), F_OK) == 0;
 }
 
-/** A folder of the system for this program. It exists afterwards. */
+/** The game's folder in a folder of the system. It exists afterwards. */
 std::string GetSystemFolder(NSSearchPathDirectory directory) {
     NSFileManager* const files = NSFileManager.defaultManager;
     NSURL* const parent = [files URLForDirectory:directory inDomain:NSUserDomainMask appropriateForURL:nil create:YES
                                            error:nil];
-    NSURL* const folder =
-        [parent URLByAppendingPathComponent:NSBundle.mainBundle.bundleIdentifier ?: @"TableTennis" isDirectory:YES];
+    NSURL* const folder = [parent URLByAppendingPathComponent:@"TableTennis" isDirectory:YES];
     [files createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:nil];
     return folder.path.UTF8String ?: ".";
 }
@@ -62,8 +66,12 @@ Folders Find() {
             const char* const pResources = NSBundle.mainBundle.resourcePath.UTF8String;
             const std::string resources = pResources != nullptr ? pResources : ".";
             const std::string root = Exists(resources + "/converted/assets") ? resources : support;
-            folders = {root + "/gamefiles", root + "/converted/assets", GetSystemFolder(NSCachesDirectory),
-                       support + "/saved"};
+#if TARGET_OS_IPHONE
+            const std::string cache = GetSystemFolder(NSCachesDirectory);    // so that no backup contains it
+#else
+            const std::string cache = support + "/cache";
+#endif
+            folders = {root + "/game", root + "/converted/assets", cache, support + "/saves"};
         }
         if (const std::string game = GetVariable("TT_GAME_PATH"); !game.empty()) {
             folders.m_game = game;
@@ -111,8 +119,8 @@ const char* hostFiles_GetProgramName(const char* name) {
         return "A:\\default.xex";    // as the console names it, see sysParam::GetArguments
     }
     if (!Exists(GetFolders().m_game + "/assets")) {
-        std::fprintf(stderr, "[host] there are no files of the game in the folder \"%s\". TT_GAME_PATH has to name the "
-                             "folder in which assets/assets.rpf is.\n", hostFiles_GetGameFolder());
+        std::fprintf(stderr, "[host] there are no files of the game in the folder \"%s\". Run python3 -m "
+                             "tools.assets.install, or name the folder in which assets/assets.rpf is in TT_GAME_PATH.\n", hostFiles_GetGameFolder());
         std::exit(2);
     }
     return name;

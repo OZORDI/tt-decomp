@@ -9,6 +9,7 @@
 #include "singles_match.hpp"
 #include "spectator_match.hpp"
 #include "swing_practice.hpp"
+#include "game/match/pong_message.hpp"
 
 /** gmLogicNode::IsType @ 0x82101E00 | size: 0x38 */
 bool gmLogicNode::IsType(uint32_t typeId) const {
@@ -72,7 +73,7 @@ void gmLogicNode::DrawDebug() {
 void gmLogicNode::Process(const pongMessage* message) {
     if (message->m_id == msgGame::kSetGameLogicType) {
         int32_t type = GAME_LOGIC_NONE;
-        Message_ReadArguments(message, "i", &type);
+        message->ReadArguments("i", &type);
         g_gameLogicType = type;
         g_pGameLogic = m_pLogics[type];
         g_pGameLogic->Reset();

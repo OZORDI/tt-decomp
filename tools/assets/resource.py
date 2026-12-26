@@ -48,6 +48,7 @@ class Resource:
         if self.size != len(self.data):
             raise ValueError(f"the header says {self.size} bytes, the file has {len(self.data)}")
         self.links, self.ends = {}, {}                  # ends: {address of a pointer: (array, elements before the place)}
+        self.capacities = {}                            # of each atArray, by the address of its elements
         self.regions, self.problems, self.outside, self.blobs = {}, Counter(), Counter(), []
         self.examples = {}                              # {problem: address of the first one}
         self._queue = []
@@ -85,6 +86,57 @@ class Resource:
         return [(self.base + int(a), int(b - a)) for a, b in edges.reshape(-1, 2) if any(self.data[a:b])]
 
     # ── Reading ──────────────────────────────────────────────────────────────────────────────────
+
+    def missed(self):
+        """{text: number} of what a rule leaves out because its array is too short: the converted file would not have it, but
+        the game would use the place. Found by what stands there: the vtable of a class that is in the file, or behind a
+        pointer without a rule one more pointer to a known object. An object that no word of the file leads to does not
+        count, except right behind one of the same class: the tool that wrote the files left such things in freed memory."""
+        def word(address):
+            return struct.unpack_from(">I", self.data, address - self.base)[0]
+        tables, starts = {}, [region.address for region in self.sorted]
+        for region in self.sorted:
+            if region.kind[0] == "class" and any(m["name"].startswith("_vptr$") and m["offset"] == 0 for _, m in self.first(region.kind[1])):
+                tables[word(region.address)] = region.kind[1]
+        def is_unregistered(address):
+            """A node that is not in its list on purpose, or a part of one. Its second word leads to the parent."""
+            parent = word(address + 4)
+            if not self.base <= parent <= self.base + len(self.data) - 8:
+                return False
+            if tables.get(word(address)) in rules.UNREGISTERED:
+                return parent in self.at
+            return parent not in self.at and tables.get(word(parent)) in rules.UNREGISTERED and is_unregistered(parent)
+
+        users = {}
+        for region in self.sorted:
+            users.setdefault(describe(region.kind), set()).add(region.user)
+        words = set(np.frombuffer(self.data, ">u4", len(self.data) // 4).tolist())
+        out = Counter()
+        for address, size in self.unknown():
+            before = self.sorted[bisect.bisect_right(starts, address) - 1]
+            for at in range((address + 3) // 4 * 4, address + size - 3, 4):
+                if word(at) not in tables or is_unregistered(at):
+                    continue
+                if at in words or at == address and before.kind == ["class", tables[word(at)]]:
+                    name = tables[word(at)]
+                    fields = ", ".join(sorted(users[describe(["class", name])]))
+                    out[f"nothing leads to a {name}; too short may be: {fields}"] += 1
+            end = before.address + before.size
+            owner, _, field = before.user.rpartition(".")
+            has_rule = field in rules.POINTERS.get(owner, rules.POINTERS.get(owner.partition("<")[0] + "<>", {}))
+            # An atArray says itself how long it is. What stands behind its capacity only fills up to the next multiple of 8 or 16.
+            is_whole = owner.startswith("atArray<") and end >= before.address + 4 * self.capacities.get(before.address, 0x10000)
+            if before.kind[0] == "pointer" and not has_rule and not is_whole and address == end and size >= 4 and word(end) in self.at:
+                out[f"{before.user} may be too short: behind it is one more pointer"] += 1
+        return out
+
+    def first(self, name):
+        """The members at the start of a class, those of its bases included: [(class, member)]"""
+        for m in self.layouts.classes[name]["members"]:
+            if m["offset"] == 0:
+                yield name, m
+                if m["name"] == "(base)":
+                    yield from self.first(m["type"][1])
 
     def value(self, address, kind):
         at = address - self.base
@@ -224,7 +276,7 @@ class Resource:
             return
         fields = self.fields(name)
         numbers = None
-        for owner, field, offset, kind, m in fields:
+        for place, (owner, field, offset, kind, m) in enumerate(fields):
             rule = rules.POINTERS.get(owner, rules.POINTERS.get(owner.partition("<")[0] + "<>", {})).get(field)
             if rule is not None and rule.startswith("="):
                 rule = (kind[1][0] == "base" and next(k for k, v in BASES.items() if v == kind[1]) or describe(kind[1])) + rule[1:]
@@ -232,10 +284,14 @@ class Resource:
             if field.startswith("_vptr$") or offset >= rules.SIZES.get(name, 1 << 32):
                 continue
             if owner.startswith("atArray<") and field == "m_data":
-                count = self.members(address, name)["m_count"]
+                numbers = self.members(address, name)
+                count = numbers["m_count"]
+                self.capacities[numbers["m_data"]] = max(numbers["m_capacity"], self.capacities.get(numbers["m_data"], 0))
                 self.links[address + offset] = self.value(address + offset, kind)
                 self.add(self.value(address + offset, kind), kind[1], count, user)
             elif rule is None:
+                if kind[0] == "pointer" and self.is_list(address, fields[place + 1:place + 3], offset):
+                    self.problems[f"{user}: a list without a rule"] += 1
                 if kind[0] == "base" and re.match(r"m_p[A-Z]", field) and kind[2] == 4 and self.value(address + offset, kind):
                     self.problems[f"{user}: an address without a rule"] += 1
                 if field.startswith("(unnamed") or (kind[0] == "class" and self.layouts.classes.get(kind[1], {}).get("union")
@@ -263,6 +319,12 @@ class Resource:
                     self.links[address + offset] = 0            # an array without elements
             elif kind[0] == "base" or kind == ["class", "rage::phClothArray"]:
                 self.links[address + offset] = 0
+
+    def is_list(self, address, behind, offset):
+        """True if a count of more than one and a capacity of 16 bits stand behind a pointer, as in atArray."""
+        u16 = BASES["u16"]
+        return ([(k, o - offset) for _, _, o, k, _ in behind] == [(u16, 4), (u16, 6)] and "apacity" in behind[1][1]
+                and self.value(address + offset, BASES["u32"]) != 0 and self.value(address + behind[0][2], u16) > 1)
 
     def plain(self, kind):
         """True without pointers in it: such a union needs no rule, its members are numbers of the same size."""

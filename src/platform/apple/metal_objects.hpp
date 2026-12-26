@@ -87,6 +87,8 @@ uint32_t AddShader(const void* pContainer, size_t size);
 const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& formats, uint32_t vertexStride,
                             NSString* pFragmentName = nil, uint32_t colorMask = 0xF);
 /** Null: no tests, nothing is written. */
+/** The depth of the velocity pass has none. */
+inline bool HasStencil(MTLPixelFormat format) { return format == MTLPixelFormatDepth32Float_Stencil8; }
 id<MTLDepthStencilState> GetDepthStencilState(const uint32_t* renderStates);
 /** For the renderer's own shaders. colorMask: only of the first colour. isBlended: by the alpha of the new colour. */
 id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const TargetFormats& formats, uint32_t colorMask,

@@ -254,7 +254,7 @@ void SpectatorNetworkClient::Leave() {
 }
 
 /** SpectatorNetworkClient::OnEvent @ 0x823CA630 | size: 0x414 */
-bool SpectatorNetworkClient::OnEvent(const pongGameEvent& event) {
+bool SpectatorNetworkClient::OnEvent(const pongMessage& event) {
     if (OnEventBase(event)) {
         return true;
     }

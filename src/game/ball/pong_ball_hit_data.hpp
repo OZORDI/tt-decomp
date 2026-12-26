@@ -74,7 +74,7 @@ struct pongBallHitData : public rage::xmlNodeStruct {
     uint8_t  m_isLocked;           // +0x0D4  nothing may be changed
     uint8_t  m_isLockingEnabled;   // +0x0D5
     uint8_t  m_side;               // +0x0D6  court side
-    uint8_t  m_isServeMeterLeft;   // +0x0D7  g_bServeMeterLeft for player 0
+    uint8_t  m_isServeMeterLeft;   // +0x0D7  moves the serve meter of the training from x 800 to 700
     uint8_t  m_bUseFixedTarget;    // +0x0D8  take m_fixedTarget instead of m_tableTargetPos
     uint8_t  m_paddingAfterFixedTargetFlag[7];  // +0x0D9
     vec3     m_tableTargetError;   // +0x0E0  XML TableTgtError

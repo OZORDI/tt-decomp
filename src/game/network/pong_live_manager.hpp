@@ -292,7 +292,7 @@ public:
 
     // ── what happens in the sessions, see pong_live_session_events.cpp ──
     /** The handler of both sessions. @ 0x823AE760 */
-    void OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification);
+    void OnSessionEvent(rage::snSession* session, rage::snSession::NotifyCode code, rage::snNotifyBase* notification);
     /** The handler of the four users. @ 0x823AE4C8 */
     void OnGamerEvent(rage::rlGamer* gamer, rage::rlGamer::NotifyCode code, void* argument);
     /** Decides whether a gamer can join, and gives him a number. @ 0x823AF228 */
@@ -311,10 +311,10 @@ public:
     static void OnPlayerCache(void* manager, bool isReceived, int connection, rage::datBitBuffer* buffer);   // @ 0x823B0560
 
     // ── what else is ready, see pong_live_manager.cpp ──
-    void OnFinderEvent(rage::snSessionFinder* finder, rage::snFinderNotifyCode code,
+    void OnFinderEvent(rage::snSessionFinder* finder, rage::snSessionFinder::NotifyCode code,
                        rage::snNotifyBase* notification);                                         // @ 0x823B2D18
     void OnPing(rage::rlQos* query, rage::rlQos::NotifyCode code,
-                const rage::rlQos::QosResult* report);                                          // @ 0x823B2EE8
+                rage::rlQos::QosResult* report);                                          // @ 0x823B2EE8
     void OnProfileRead(rage::rlGamerProfileReader* reader, rage::rlGamerProfileReader::NotifyCode code, void*);
     void OnAchievementsRead(rage::rlAchievementReader* reader, rage::rlAchievementReader::NotifyCode code, void*);
     void OnAchievementWritten(rage::rlAchievementWriter*, rage::rlAchievementWriter::NotifyCode, void*) {}
