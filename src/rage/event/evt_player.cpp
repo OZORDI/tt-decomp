@@ -86,6 +86,17 @@ evtInstance* evtInstance_Create(const void* element) {
     return event;
 }
 
+static evtTypeLayout* s_instanceType = nullptr;  // @ 0x826064E8
+
+/**
+ * evtInstance_GetClassType @ 0x82221E80 | size: 0xC
+ *
+ * The type that belongs to the class of the event. The base class has none: nothing in the game sets it.
+ */
+evtTypeLayout* evtInstance_GetClassType(const evtInstance*) {
+    return s_instanceType;
+}
+
 /** @ 0x82221E90 | size: 0x3C */
 void evtInstance_CopyFrom(evtInstance* event, const evtInstance* from) {
     event->m_start = from->m_start;
