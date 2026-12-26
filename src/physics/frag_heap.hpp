@@ -10,6 +10,7 @@
 #include "ph_field_access.hpp"
 #include "ph_bound_layout.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/rage_allocator.h"
 
 namespace rage {
 
@@ -104,22 +105,11 @@ template <class Entry> Entry* fragList<Entry>::Remove(Entry* entry) {
 }
 
 
-/** rage::atPoolBase with 32-bit pointers; see rage/at_pool.hpp. */
-struct fragPagePool {
-    uint32_t m_pMemory;     // +0x00
-    uint16_t m_capacity;    // +0x04
-    uint16_t m_freeCount;   // +0x06
-    uint32_t m_pageSize;    // +0x08
-    uint32_t m_pFirstFree;  // +0x0C  fragPage
-    uint8_t  m_ownsMemory;  // +0x10
-};
-static_assert(sizeof(fragPagePool) == 0x14, "fragPagePool");
-
 /** Start of a page; its memory follows. */
 struct fragPage {
     uint32_t      m_pFree;  // +0x00  unused memory; the next page while this one is in the pool
     uint32_t      m_pEnd;   // +0x04
-    uint32_t      m_pPool;  // +0x08  fragPagePool
+    uint32_t      m_pPool;  // +0x08  atPoolBase
     fragListLinks m_links;  // +0x0C
 
     fragListLinks* GetLinks() { return &m_links; }
@@ -137,7 +127,7 @@ struct fragPageHeap {
     static constexpr uint32_t kPageSize = 0x1C000;
     static constexpr uint32_t kPageCount = 64;
 
-    uint32_t m_pPools;    // +0x00  fragPagePool**
+    uint32_t m_pPools;    // +0x00  atPoolBase**
     uint16_t m_count;     // +0x04
     uint16_t m_capacity;  // +0x06
 
@@ -153,7 +143,7 @@ struct fragPageHeap {
  * entry gets its parts. Takes the memory from pages of that entry.
  */
 struct fragHeapAllocator {
-    uint32_t m_pVtable;  // +0x00
+    const sysMemAllocatorVtable* m_pFunctions;  // +0x00
 
     uint32_t Allocate(uint32_t size, uint32_t alignment);  // [1]  @ 0x8212B0E0
     void     Free(uint32_t block);                         // [2]  @ 0x8212B078

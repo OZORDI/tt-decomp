@@ -10,6 +10,7 @@
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "rage/math/random.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cmath>
 
@@ -339,10 +340,10 @@ void aiPlayer::PrepareShot() {
     if (m_attacksWide) {
         PlanSpinShot(&x);
     } else {
-        const float openSide = m_openSideFactor * data->GetAttackOpenSide();
-        const float targetCounter = m_targetCounterFactor * data->GetUseTargetCounter();
-        const float mixUp = m_mixUpFactor * data->GetMixUpTargets();
-        const float weakSide = m_weakSideFactor * data->GetAttackWeakSide();
+        const float openSide = rage::RoundedProduct(m_openSideFactor, data->GetAttackOpenSide());
+        const float targetCounter = rage::RoundedProduct(m_targetCounterFactor, data->GetUseTargetCounter());
+        const float mixUp = rage::RoundedProduct(m_mixUpFactor, data->GetMixUpTargets());
+        const float weakSide = rage::RoundedProduct(m_weakSideFactor, data->GetAttackWeakSide());
         const float choice = g_random.GetFloat();
         if (Happens(data->GetShotSelectionAwareness())) {
             if (choice <= openSide) {

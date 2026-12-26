@@ -94,7 +94,7 @@ bool rlStatsWriter::Write(const rlSession* session, const netGamerId& gamer, rlS
             view.m_propertyCount = 0;
             view.m_pProperties = property;
 
-            const int32_t valueCount = values != nullptr ? values->GetFieldCount() : 0;
+            const int32_t valueCount = rlSchema::CountFields(values);
             for (int32_t k = 0; k < valueCount; ++k) {
                 if (values->IsNil(k)) {
                     continue;

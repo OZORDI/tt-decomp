@@ -3,8 +3,8 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Offsets in comments are those of the original (32-bit vtable pointer).
- * Print() is only declared where the original overrides it. "[8]" marks
- * functions that are virtual in the original but not overridden anywhere.
+ * Print() is only declared where the original overrides it. "[8]" is
+ * the slot of a virtual function that a message class adds.
  */
 #pragma once
 
@@ -164,7 +164,7 @@ public:
     void Read(Buffer& buffer) override;     // @ 0x823B93C0
     void Write(Buffer& buffer) override;    // @ 0x823B9430
     void Use() override;                    // @ 0x823B9498
-    void Set(uint8_t eventArgument);        // [8] @ 0x823B9378
+    virtual void Set(uint8_t eventArgument);   // [8] @ 0x823B9378
 
     uint8_t m_eventArgument = 0xFF;         // +0x08  passed on with game event 0x824
     int16_t m_servesThisGame = -1;             // +0x0A  the fault is ignored if this is outdated
@@ -178,7 +178,7 @@ public:
     void Read(Buffer& buffer) override;     // @ 0x823B9658
     void Write(Buffer& buffer) override;    // @ 0x823B96C8
     void Use() override;                    // @ 0x823B9730
-    void Set(int8_t playerIndex);           // [8] @ 0x823B9610
+    virtual void Set(int8_t playerIndex);   // [8] @ 0x823B9610
 
     int8_t  m_playerIndex = -1;             // +0x08
     int16_t m_servesThisGame = -1;             // +0x0A  the let is ignored if this is outdated
