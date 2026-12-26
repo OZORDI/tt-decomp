@@ -10,6 +10,7 @@
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_vertex_buffer.hpp"
 #include "rage/data/dat_parser.hpp"
+#include "platform/host_scene.hpp"
 #include "pong_creature.hpp"
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/grmodel/grm_model.hpp"
@@ -112,6 +113,11 @@ void pongHairData::Draw(pongDrawable& drawable, const rage::Matrix34& matrix, in
             g_grmForcedVariant = -1;
             DrawBucket(drawable, matrix, bucket);
             return;
+        }
+        if (hostScene_BeginHairBehind()) {
+            g_grmForcedVariant = g_longHairColorVariant;
+            DrawBucket(drawable, matrix, bucket);
+            hostScene_EndHairBehind();
         }
         g_pD3DDevice->SetRenderState(kAlphaToMaskEnable, 1);
         g_pD3DDevice->SetRenderState(kAlphaToMaskOffsets, kAlphaToMaskSolid);

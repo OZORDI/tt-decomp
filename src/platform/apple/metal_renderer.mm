@@ -193,6 +193,7 @@ struct State {
     std::vector<TileClear>       m_tileClears;
     id<MTLTexture>               m_gammaRamp;            // one row, for Show
     bool                         m_hasVelocityPass = false;
+    bool                         m_isHairBehind = false;
     VelocityPass                 m_velocityPass;
     SceneCloth                   m_cloth{};
     const void*                  m_pCloth = nullptr;
@@ -1387,6 +1388,14 @@ void RestoreDepth(id<MTLTexture> depth, bool isEmpty) {
         Cover(encoder, 0.0f);
     }
     EndEncoder();
+}
+
+void SetHairBehind(bool isBehind) {
+    s_state.m_isHairBehind = isBehind;
+}
+
+bool IsHairBehind() {
+    return s_state.m_isHairBehind;
 }
 
 void SetVelocityPass(const VelocityPass* pPass) {

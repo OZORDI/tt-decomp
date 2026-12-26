@@ -334,7 +334,7 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
     }
     for (uint32_t i = 0; i < 4; ++i) {
         const bool isUsed = formats.m_colors[i] != MTLPixelFormatInvalid;
-        key.m_colorMasks[i] = isUsed ? get(D3DRS_COLORWRITEENABLE + i * 4) & 0xF : 0;
+        key.m_colorMasks[i] = isUsed ? get(D3DRS_COLORWRITEENABLE + i * 4) & (IsHairBehind() ? 0x7 : 0xF) : 0;
         key.m_formats[i] = static_cast<uint32_t>(formats.m_colors[i]);
     }
     key.m_formats[4] = static_cast<uint32_t>(formats.m_depthStencil);
@@ -415,7 +415,7 @@ id<MTLDepthStencilState> GetDepthStencilState(const uint32_t* renderStates) {
     // whole square then.
     const uint32_t kOne = 1;
     const bool addsLight = testsDepth && get(D3DRS_ALPHABLENDENABLE) != 0 && get(D3DRS_DESTBLEND) == kOne;
-    const bool writesDepth = testsDepth && get(D3DRS_ZWRITEENABLE) != 0 && !addsLight;
+    const bool writesDepth = testsDepth && get(D3DRS_ZWRITEENABLE) != 0 && !addsLight && !IsHairBehind();
     // The numbers of the comparisons and of the stencil operations are the same in Metal.
     uint64_t key = testsDepth ? 1 | (get(D3DRS_ZFUNC) & 7) << 1 | (writesDepth ? 1 << 4 : 0) : 0;
     if (usesStencil) {

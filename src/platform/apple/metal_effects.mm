@@ -937,6 +937,11 @@ void EndVelocities() {
     SetVelocityPass(nullptr);
 }
 
+void SetHairBehind(bool isBehind) {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    metal::SetHairBehind(isBehind);
+}
+
 void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, const DepthOfField* pDepthOfField,
               bool hasBloom, const Grading& grading) {
     std::lock_guard<std::recursive_mutex> lock(GetMutex());

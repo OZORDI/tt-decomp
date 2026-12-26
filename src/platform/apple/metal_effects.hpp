@@ -115,6 +115,8 @@ void FadePicture(D3DResource* pCover, uint32_t color);
 bool BeginVelocities(hostMovingThings things, float blurScale);
 void SetCloth(const void* pCloth, int vertexCount, const float (&now)[4][4], const float (&last)[4][4]);
 void EndVelocities();
+/** The next drawing calls only blend colours. They leave the depth and the alpha of the picture as they are. */
+void SetHairBehind(bool isBehind);
 /** pDepthOfField: null without the modern one. */
 void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, const DepthOfField* pDepthOfField, bool hasBloom,
               const Grading& grading);

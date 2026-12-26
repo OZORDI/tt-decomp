@@ -236,6 +236,15 @@ void hostScene_EndVelocities() {
     metal::effects::EndVelocities();
 }
 
+bool hostScene_BeginHairBehind() {
+    metal::effects::SetHairBehind(true);
+    return true;
+}
+
+void hostScene_EndHairBehind() {
+    metal::effects::SetHairBehind(false);
+}
+
 float hostScene_TakeDepthOfField(float focus, float inverseRange, float largest) {
     s_depthOfField = {focus, inverseRange, largest};
     return IsSetTo(graphics::kDepthOfField, graphics::kEffectOriginal) ? largest : 0.0f;

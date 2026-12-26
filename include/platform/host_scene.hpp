@@ -62,6 +62,13 @@ bool hostScene_BeginVelocities(hostMovingThings things, float blurScale);
 void hostScene_SetCloth(const void* pCloth, int vertexCount, const float (&now)[4][4], const float (&last)[4][4]);
 void hostScene_EndVelocities();
 
+/**
+ * Before the depth of long hair, which hides the hair behind it. The game then blends the first layer with what is there, and
+ * that would be the court. So all layers are drawn until hostScene_EndHairBehind, without depth. False: not needed.
+ */
+bool hostScene_BeginHairBehind();
+void hostScene_EndHairBehind();
+
 /** Takes over the largest blur of the game's depth of field and returns what is left for the game. */
 float hostScene_TakeDepthOfField(float focus, float inverseRange, float largest);
 bool  hostScene_ReplacesBloom();
@@ -96,6 +103,8 @@ inline bool hostScene_ReplacesMotionBlur() { return false; }
 inline bool hostScene_BeginVelocities(hostMovingThings, float) { return false; }
 inline void hostScene_SetCloth(const void*, int, const float (&)[4][4], const float (&)[4][4]) {}
 inline void hostScene_EndVelocities() {}
+inline bool hostScene_BeginHairBehind() { return false; }
+inline void hostScene_EndHairBehind() {}
 inline float hostScene_TakeDepthOfField(float, float, float largest) { return largest; }
 inline bool hostScene_ReplacesBloom() { return false; }
 inline bool hostScene_ReplacesGrading(bool) { return false; }

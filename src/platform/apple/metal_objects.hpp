@@ -157,6 +157,9 @@ void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth, bo
 void RestoreDepth(id<MTLTexture> depth, bool isEmpty);
 /** Null: back to normal. */
 void SetVelocityPass(const VelocityPass* pPass);
+/** Only colours are written, neither depth nor alpha. */
+void SetHairBehind(bool isBehind);
+bool IsHairBehind();
 /** See hostScene_SetCloth. The renderer adds the position in the target and the stride. */
 void SetCloth(const void* pCloth, uint32_t vertexCount, const SceneCloth& cloth);
 /** Before the first velocity pass of a picture and after the last one. */
