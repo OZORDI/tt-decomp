@@ -173,6 +173,8 @@ struct crAnimDofQuaternion : crAnimDof {
     void SetToIdentity() override;                                          // [13] @ 0x820C52B0
     const float* GetQuaternion() const override { return m_value; }         // [15] @ 0x823D8CD0
     void SetQuaternion(const float* value) override;                        // [18] @ 0x820C52D8
+    /** Declared only here and in the class of the numbers: the base and the vectors have no such function. No caller is known. */
+    virtual int GetClassKind() const { return kAnimDofQuaternion; }         // [20] @ 0x8210CBD0
 
     alignas(16) float m_value[4];  // +0x10  x, y, z, w
 };
@@ -199,6 +201,8 @@ struct crAnimDofFloat : crAnimDof {
     void SetToIdentity() override { m_value = 0.0f; }                       // [13] @ 0x8216EE00
     float GetFloat() const override { return m_value; }                     // [16] @ 0x8216EE10
     void SetFloat(float value) override { m_value = value; }                // [19] @ 0x8216EE18
+    /** See crAnimDofQuaternion. */
+    virtual int GetClassKind() const { return kAnimDofFloat; }              // [20] @ 0x8210CC08
 
     float m_value;  // +0x08
 };
