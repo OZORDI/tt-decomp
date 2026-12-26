@@ -35,7 +35,7 @@ struct fxEffect {
 
 /** The effects by name. The name is ours. */
 struct fxEffectTable {
-    fxEffectTable() : m_effects(true) {}
+    fxEffectTable() {}
     ~fxEffectTable();                         // @ 0x82427238
 
     /** Null if there is none. @ 0x82426E78 */

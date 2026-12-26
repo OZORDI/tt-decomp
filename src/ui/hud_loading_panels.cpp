@@ -18,7 +18,7 @@ extern pongStatsContext* g_pStatsContext;       // @ 0x8260662C
 
 namespace {
 
-// gameLoop +0x1ED, set while a dialog is open.
+// shShell::m_bDialogOpen, set while a dialog is open.
 bool IsDialogOpen() {
     return g_pShell->m_bDialogOpen != 0;
 }

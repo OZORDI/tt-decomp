@@ -128,6 +128,22 @@ struct xaudParamValue {
     uint32_t m_size;
 };
 
+/** Reverb settings after the I3DL2 standard. */
+struct xaudReverbSettings {
+    int32_t m_room;               // +0x00  hundredths of a decibel
+    int32_t m_roomHf;             // +0x04
+    float   m_roomRolloff;        // +0x08
+    float   m_decayTime;          // +0x0C  seconds
+    float   m_decayHfRatio;       // +0x10
+    int32_t m_reflections;        // +0x14
+    float   m_reflectionsDelay;   // +0x18
+    int32_t m_reverb;             // +0x1C
+    float   m_reverbDelay;        // +0x20
+    float   m_diffusion;          // +0x24  percent
+    float   m_density;            // +0x28
+    float   m_hfReference;        // +0x2C  hertz
+};
+
 enum xaudParamType : uint8_t {
     kXaudParamFloat = 1,
     kXaudParamData  = 3,

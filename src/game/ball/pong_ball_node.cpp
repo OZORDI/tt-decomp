@@ -188,7 +188,7 @@ void gmBallNode::Initialize() {
     const float mass   = archetype->GetMass();
     const float radius = rage::phInst_GetBound(instance)->m_radiusAboutCentroid;
     const float moment = mass * radius * radius * kSphereInertia;
-    alignas(16) const float inertia[3] = { moment, moment, moment };
+    alignas(16) const float inertia[4] = { moment, moment, moment };    // a whole vector is read
     archetype->SetAngInertia(inertia);
 
     // The original does not test for null here.

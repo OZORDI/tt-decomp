@@ -115,7 +115,7 @@ public:
     const char* GetName() const override;           // [13] @ 0x8230C790
     void Init() override;                           // [14] @ 0x8230CCA0
 
-    uint8_t m_bWasDialogOpen = 0;                   // +0x08  gameLoop +0x1ED as found on entry
+    uint8_t m_bWasDialogOpen = 0;                   // +0x08  shShell::m_bDialogOpen as found on entry
     pongDialogContext* m_pContext = nullptr;        // +0x0C
 };
 

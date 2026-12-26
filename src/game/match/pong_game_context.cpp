@@ -88,7 +88,7 @@ bool IsSystemOrDialogOpen() {
 
 /** A match is running, or is about to. */
 bool IsMatchState() {
-    return g_pShell->m_bClearStencil || g_pShell->m_currentState == GAME_STATE_LOADING;
+    return g_pShell->m_bInMatch || g_pShell->m_currentState == GAME_STATE_LOADING;
 }
 
 ActiveCamera* GetActiveCamera() {
@@ -180,7 +180,7 @@ void pongGameContext::Load() {
 
     phDemoWorld::InitPhysics();
     m_pWorld = new phDemoWorld;
-    const float frameTime = g_pShell->m_fTargetFPS;
+    const float frameTime = g_pShell->m_framelock;
     m_pWorld->SetFrameRate(frameTime != 0.0f ? g_pShell->m_fRefreshRate / frameTime : g_pShell->m_fRefreshRate);
     rage_DebugLog("Game framerate: %.2f Hz", m_pWorld->m_frameRate);
     m_pWorld->m_waitsForFrameTime = 0;
@@ -290,7 +290,7 @@ void pongGameContext::OnDraw() {
             m_pHud->Draw();
         }
     }
-    m_bFrozen = g_pShell->m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    m_bFrozen = g_pShell->m_bPaused || g_pScreenCaptureMgr->m_captures[0].m_bActive;
     m_bOnlinePictureShown = g_pScreenCaptureMgr->m_captures[1].m_bActive;
 }
 
@@ -360,7 +360,7 @@ void pongGameContext::StartNextTournamentMatch() {
 
 /** The gamer wants to join a game from the system's menu. Asks whether this match may be left. */
 void pongGameContext::AskToJoin() {
-    if (g_pShell->m_bClearColor || g_pGameData->m_bQuitRequested
+    if (g_pShell->m_bInFrontEnd || g_pGameData->m_bQuitRequested
         || g_pDialogManager->Contains(DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_ONLINE_MATCH)
         || g_pDialogManager->Contains(DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_UNRANKED_MATCH)
         || g_pDialogManager->Contains(DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_RANKED_MATCH)
