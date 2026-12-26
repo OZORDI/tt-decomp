@@ -1132,12 +1132,8 @@ void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTex
 
 /** One of the two pictures for one of the game. */
 void PresentHalf(id<CAMetalDrawable> drawable) {
-#if TARGET_OS_SIMULATOR    // has neither this nor generated pictures
-    [GetCommands() presentDrawable:drawable];
-#else
     constexpr double kHalfPicture = 1.0 / 120.0;
     [GetCommands() presentDrawable:drawable afterMinimumDuration:kHalfPicture];
-#endif
 }
 
 void Copy(id<MTLTexture> source, Texture& destination) {
