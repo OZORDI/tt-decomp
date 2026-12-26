@@ -135,6 +135,21 @@ void CheckWithoutPlayer(const std::string& path) {
     CHECK(third.m_service.m_reports.empty());
 }
 
+/** What the service has of the player already is not sent again, but the next player gets it. */
+void CheckKnown(const std::string& path) {
+    Start start(path);
+    start.Add({3, 7, 8});
+    const Ids known = {3, 8, 99, 20};
+    start.m_queue.SetPlayer("anna", known.data(), static_cast<uint32_t>(known.size()));
+    CHECK(start.m_service.m_reports == (Ids{7}));
+    CHECK(!std::filesystem::exists(path));
+    start.Add({3, 20});
+    CHECK(start.m_service.m_reports == (Ids{7}));
+    start.m_queue.SetPlayer("zoe");
+    start.Add({20});
+    CHECK(start.m_service.m_reports == (Ids{7, 20}));
+}
+
 void CheckErrors(const std::string& path) {
     {
         Start start(path);
@@ -218,6 +233,7 @@ int main(int argc, char** argv) {
     std::filesystem::remove_all(folder);
     CheckList();
     CheckWithoutPlayer(folder + "/players/unsent.txt");     // the folder does not exist yet
+    CheckKnown(folder + "/known.txt");
     CheckErrors(folder + "/errors.txt");
     CheckLateAnswers(folder + "/late.txt");
     CheckDamagedFile(folder + "/damaged.txt");

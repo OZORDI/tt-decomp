@@ -8,6 +8,7 @@
 
 #include "rage/network/rl_notifier.hpp"
 #include "xam/content.h"
+#include "xam/session.h"
 
 struct netGamerId;
 
@@ -61,8 +62,9 @@ private:
         uint32_t m_paddingAfterId;
         uint8_t  m_type;             // +0x08  XUSER_DATA type
         uint8_t  m_paddingAfterType[7];
-        uint8_t  m_value[8];         // +0x10
+        uint8_t  m_value[sizeof(XUSER_PROPERTY) - 0x10];   // +0x10  8 bytes, more where a pointer has 8
     };
+    static_assert(sizeof(Property) == sizeof(XUSER_PROPERTY), "the system reads a list of these");
     /** XSESSION_VIEW_PROPERTIES */
     struct View {
         uint32_t m_leaderboard;      // +0x00
