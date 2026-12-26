@@ -40,10 +40,6 @@
  *   0 destructor, 1 AdvanceOneFrame, 2 Update, 3 Advance, 4 RestartMovie,
  *   5 OnEnter, 6 Draw, 7 PrepareQueuedDraw. Slot 8 and up exist only on the
  *   loading screens.
- *
- * Sources: rtti_vtable_map | vtable_layout_map | offset_cluster_map
- *          | structured_pass5_final recomp (recomp.14–16.cpp)
- *          | orig/pseudocode/ | pong_states.cpp cross-reference
  */
 #pragma once
 

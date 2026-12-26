@@ -3,7 +3,7 @@
  * Xbox 360 Direct3D device (0x82353A30-0x82355DF0).
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * These functions are not physics: symbols.txt groups them under
+ * These functions are not physics: their first names put them under
  * phArticulatedCollider, but signature matching identifies the per-sampler
  * getters as D3DDevice_GetSamplerState_*. The file keeps its name because it
  * was split from ph_articulated_collider.cpp.

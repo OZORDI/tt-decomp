@@ -35,8 +35,7 @@ extern "C" std::uint32_t* util_PackColorRGB(std::uint32_t* outColor, const float
 /**
  * util_PackColorRGBA (util_F840) @ 0x8223F840 | size: 0x128
  *
- * Recovered from the exact pass5 instruction sequence, not the conflicting
- * pseudocode indexed at this address. The final rlwimi chain packs A, R, G, B
+ * Written from the instructions. The final rlwimi chain packs A, R, G, B
  * from most to least significant byte. fmuls followed by fctiwz truncates each
  * scaled channel; there is no half-unit rounding bias.
  */
