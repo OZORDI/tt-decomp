@@ -267,6 +267,10 @@ struct EvtGuestCreate final : snEventType<EvtGuestCreate, hsmEvent> {
     static constexpr const char* kName = "EvtGuestCreate";
     EvtGuestCreate(snGamer* gamer, int32_t type, const rlSessionInfo& info, uint32_t flags, bool isRanked)
         : m_pGamer(gamer), m_type(type), m_info(info), m_flags(flags), m_isRanked(isRanked) {}
+    /** The queue keeps a copy. The seven unused bits beside m_isRanked are not copied. */
+    EvtGuestCreate(const EvtGuestCreate& other)
+        : snEventType(other), m_pGamer(other.m_pGamer), m_type(other.m_type), m_info(other.m_info),
+          m_flags(other.m_flags), m_isRanked(other.m_isRanked) {}
 
     snGamer* m_pGamer;    // +0x0C
     int32_t       m_type;       // +0x10
