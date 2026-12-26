@@ -11,6 +11,7 @@
 #include "locomotion_controller.hpp"
 #include "locomotion_state_internal.hpp"
 
+#include "platform/host_frame_time.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/motion_clip.hpp"
 #include "rage/animation/motion_clip_factory.hpp"
@@ -254,12 +255,12 @@ bool LocomotionStateMf::Load(rage::fiBaseTokenizer* tokenizer) {
 void LocomotionStateMf::Update(float timeStep) {
     LocomotionState::Update(timeStep);
 
-    const float frameTime = m_owner->m_controller->GetFrameTime();
+    const float frameTime = hostFrameTime_PerConsolePicture(m_owner->m_controller->GetFrameTime());
     float realignment = m_realignment;
     if (std::fabs(frameTime - kTuningFrameTime) > 1e-4f) {
         realignment = (float)std::pow((double)realignment, (double)(kTuningFrameTime / frameTime));
     }
-    m_playback->m_registeredRoot->m_realignment = realignment;
+    m_playback->m_registeredRoot->m_realignment = hostFrameTime_Take(realignment);
 
     const float step = m_rateScale * m_speedup * timeStep;
     if (step > 0.0f) {

@@ -15,6 +15,7 @@
 #include "game/camera/dcam_polar_cam.hpp"
 #include "game/screen_capture.hpp"
 #include "graphics/grc_font.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/at_pool.hpp"
 #include "rage/debug_log.h"
 #include "rage/rage_string.h"
@@ -240,7 +241,7 @@ void phDemoWorld::MakeCurrent() {
         g_pongMatchTiming->m_usesFixedFrames = 0;
     } else {
         SetFixedFrameRate(m_frameRate);
-        g_pongMatchTiming->m_usesFixedFrames = 1;
+        g_pongMatchTiming->m_usesFixedFrames = hostFrameTime_IsConsoleStep() ? 1 : 0;
     }
 
     g_phSimulatorPtr = Simulator();

@@ -52,6 +52,10 @@ void hostRenderer_Present(D3DResource* /*pFrontBuffer*/) {
 
 void hostRenderer_SetGammaRamp(const uint16_t* /*pRed*/, const uint16_t* /*pGreen*/, const uint16_t* /*pBlue*/) {}
 
+double hostRenderer_GetHighestFrameRate() {
+    return 60.0;
+}
+
 uint32_t hostRenderer_GetPictureNumber() {
     return 0;
 }

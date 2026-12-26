@@ -120,6 +120,8 @@ public:
     // Writes the state of 14 buttons of each controller to the "controllers"
     // array of the movie. @ 0x822EBF88
     void UpdateControllers();
+    void AdvanceByTime(float seconds);
+    void SettleButtons();
 
     // Lets the movie read the "controllers" array instead of the real buttons. @ 0x822EBF20
     void EnableControllers();

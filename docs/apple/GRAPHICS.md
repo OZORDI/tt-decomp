@@ -8,7 +8,7 @@ Options, "Graphics Settings" and "Visual Settings". The two pages exist only on 
 |-|-|-|
 |Resolution|Auto, 720p, 900p, 1080p, 1440p, 2160p|Auto: the pixels of the window or screen; no 2160p on iOS|
 |Aspect ratio|Auto, 16:9, 16:10, 21:9, 4:3|Auto: the shape of the window or screen, up to its edges|
-|VSync|Off, On|On; not shown on iOS, where it is always on|
+|VSync|Off, On|On, as many pictures as the screen shows; not shown on iOS, where it is always on. Off: as many as the graphics chip draws|
 |Anti-aliasing|Off, TAA, MetalFX|MetalFX, or TAA where there is no MetalFX|
 |MetalFX upscaling|Native, Quality, Balanced, Performance|Native; needs MetalFX anti-aliasing|
 |Frame generation|Off, On|Off; needs a screen with 100 Hz or more|
@@ -61,7 +61,7 @@ This takes 1 to 5 ms on an M1 Pro at 2560 x 1440, more the more moves, measured 
 
 The game computes the vertices of the shirts for each picture and gives its own blur only the movement of the camera for them. The velocity pass therefore draws them once more with the vertices of this picture and of the last one, which the renderer keeps.
 
-They are never left out to save time. Where the graphics chip is the limit, each real picture comes later by what the generated one takes, so there are a few less real ones, but the screen shows more: if a real one takes 17 ms and a generated one 5 ms, 46 real pictures per second instead of 60, and 92 on the screen. The slower the real ones are, the less it matters: in a match on a chip that other programs kept busy, turned on and off every 60 pictures, there were 6.7 real ones per second without and 6.6 with them.
+The game draws no more than half of what the screen can show then, 60 real pictures per second at 120 Hz. They are never left out to save time. Where the graphics chip is the limit, each real picture comes later by what the generated one takes, so there are a few less real ones, but the screen shows more: if a real one takes 17 ms and a generated one 5 ms, 46 real pictures per second instead of 60, and 92 on the screen. The slower the real ones are, the less it matters: in a match on a chip that other programs kept busy, turned on and off every 60 pictures, there were 6.7 real ones per second without and 6.6 with them.
 
 ## Game Mode
 

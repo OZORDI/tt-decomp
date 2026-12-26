@@ -25,6 +25,8 @@ bool SupportsHdr();
 void SetLargestHeadroom(float headroom);
 /** Pictures per second of the screen that shows the window. Main thread. */
 void SetRefreshRate(int refreshRate);
+/** 60 if it is not known. Any thread. */
+int  GetRefreshRate();
 
 /** Width / height of the picture in a window of this shape. */
 double GetPictureRatio(double windowRatio);

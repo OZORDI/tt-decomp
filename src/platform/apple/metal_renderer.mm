@@ -1892,6 +1892,17 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
     }
 }
 
+double hostRenderer_GetHighestFrameRate() {
+    const double refreshRate = effects::GetRefreshRate();
+    if (effects::ShowsPairs()) {
+        return refreshRate / 2.0;    // every second picture on the screen is a generated one
+    }
+    // The screen sets the pace. The clock is only there for a window that nobody sees, which does not wait for the screen, and
+    // must not be slower than it.
+    constexpr double kMargin = 1.1;
+    return graphics::Get(graphics::kVSync) != 0 ? refreshRate * kMargin : 0.0;
+}
+
 uint32_t hostRenderer_GetPictureNumber() {
     return s_state.m_pictureCount;
 }

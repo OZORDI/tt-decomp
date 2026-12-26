@@ -9,6 +9,7 @@
 
 #include "ai_player.hpp"
 #include "game/network/pong_remote_player.hpp"
+#include "platform/host_frame_time.hpp"
 #include "player_char_data.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_tuning.hpp"
@@ -469,12 +470,12 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
         if (strength > player->m_maxSpinStick)
             player->m_maxSpinStick = strength;
 
-        if (now - player->m_swingTypeStartTime > g_timeManager.m_frameTime * kWait) {
+        if (now - player->m_swingTypeStartTime > hostFrameTime_PerConsolePicture(g_timeManager.m_frameTime) * kWait) {
             player->m_swingTypeStartTime = 0.0f;
             if (ShotHeader(player->m_inputSlotIdx)->m_allowsSoftShot) {
                 if (!player->m_isSpinStickUsed) {
                     shot->m_swingType = pongBallHitData::SWING_SOFT;
-                    shot->m_hitForce = ClampToRange(shot->m_hitForce + kForceUp, 0.0f, kMaxForce);
+                    shot->m_hitForce = ClampToRange(shot->m_hitForce + hostFrameTime_PerPicture(kForceUp), 0.0f, kMaxForce);
                 } else if (strength >= 0.0f && strength < 0.5f) {
                     shot->m_swingType = pongBallHitData::SWING_SOFT;
                     shot->m_hitForce = ClampToRange(player->m_maxSpinStick * 0.5f, 0.5f, kMaxForce);
@@ -482,7 +483,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
             }
             pongPlayer_SetupSwing(player);
         } else if (!player->m_isSpinStickUsed) {
-            shot->m_hitForce = ClampToRange(shot->m_hitForce + kForceUp, 0.0f, kMaxForce);
+            shot->m_hitForce = ClampToRange(shot->m_hitForce + hostFrameTime_PerPicture(kForceUp), 0.0f, kMaxForce);
         }
         return;
     }
@@ -495,7 +496,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
             player->m_swingTypeStartTime = now;
             return;
         }
-        if (!(now - player->m_swingTypeStartTime > g_timeManager.m_frameTime * kWait))
+        if (!(now - player->m_swingTypeStartTime > hostFrameTime_PerConsolePicture(g_timeManager.m_frameTime) * kWait))
             return;
         player->m_swingTypeStartTime = 0.0f;
         shot->m_hitForce = player->m_pActionState->m_softShotForce;
