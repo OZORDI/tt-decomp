@@ -24,8 +24,7 @@
 #include "platform/apple/host_shader_types.h"
 #include "platform/apple/metal_objects.hpp"
 
-// The simulator has no MetalFX.
-#if !TARGET_OS_SIMULATOR && __has_include(<MetalFX/MetalFX.h>)
+#if __has_include(<MetalFX/MetalFX.h>)
 #define TT_HAS_METALFX 1
 #import <MetalFX/MetalFX.h>
 #else

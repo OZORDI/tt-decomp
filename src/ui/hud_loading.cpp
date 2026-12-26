@@ -35,17 +35,18 @@
 #include "rage/swf_internal.hpp"
 #include "xam/xapi.h"
 #include "game/match/event_targets.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
+#include "graphics/draw_frames.h"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/debug_log.h"
+#include "rage/io_pad.hpp"
+#include "rage/time_manager.hpp"
 
-extern void* g_pAudioManager;                   // @ 0x82606410
-extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
-extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
-extern int g_loadingScreenVersion;              // @ 0x8260651C  "LoadingScreen" in versions.xml
-extern "C" void SinglesNetworkClient_TickAll();                     // @ 0x8221EFB8
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
-
-extern void* g_phShadowState;                   // @ 0x826063C8
 
 namespace {
 
@@ -403,7 +404,7 @@ void hudLoadingScreen::UpdateThread() {
     if (IsSignalled(m_hUpdateAudio)) {
         static_cast<pongAudioManager*>(g_pAudioManager)->Update();
     }
-    SinglesNetworkClient_TickAll();
+    rage::ioPad::UpdateAll();
     g_pInputDataMgr->Update();
     {
         FlashLock lock(this);
@@ -425,7 +426,7 @@ void hudLoadingScreen::UpdateThread() {
 void hudLoadingScreen::DrawThread() {
     pongShell::NextFrame();
     grcDevice_BeginFrame();
-    static_cast<pongGraphicsManager*>(g_phShadowState)->m_pGammaControl->Update();
+    g_phShadowState->m_pGammaControl->Update();
     grcClear(true, kBlack, true, 1.0f, 0);
     if (m_bDrawPortraits) {
         DrawPortraits();
@@ -599,7 +600,7 @@ void hudTrainingLoadScreen::UpdateThread() {
     if (IsSignalled(m_hUpdateAudio)) {
         static_cast<pongAudioManager*>(g_pAudioManager)->Update();
     }
-    SinglesNetworkClient_TickAll();
+    rage::ioPad::UpdateAll();
     {
         FlashLock lock(this);
         g_pSwfInput->Update();

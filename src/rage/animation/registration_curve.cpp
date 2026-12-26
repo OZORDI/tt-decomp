@@ -6,10 +6,10 @@
 #include "registration_curve.hpp"
 
 #include "motion_clip.hpp"
+#include "rage/debug_log.h"
 
 #include <new>
 
-extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 
 namespace rage {
 
@@ -158,9 +158,10 @@ mfRegistrationTrack::Position mfRegistrationTrack::Find(float x) const {
 // mfRegistrationCurveData
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Inline in the original, for example in LocomotionStateMf::Load at 0x820E1A24. */
 mfRegistrationCurveData::mfRegistrationCurveData()
-    : m_frames(nullptr), m_rootOffsets(nullptr), m_masterClock(nullptr), m_masterClockFrames(-1),
-      m_masterClip(-1) {}
+    : m_frames(nullptr), m_rootOffsets(nullptr), m_clipCount(0), m_isLooping(false), m_masterClock(nullptr),
+      m_masterClockFrames(-1), m_masterClip(-1) {}
 
 /** mfRegistrationCurveData::mfRegistrationCurveData @ 0x8222E0C0 | size: 0x140. The arrays are not kept. */
 mfRegistrationCurveData::mfRegistrationCurveData(const ResourceMap& map)

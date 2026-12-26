@@ -254,4 +254,6 @@ private:
     float Clamp(float time) const;          // to the times of the recording
 };
 
-extern gdReplayMgr* g_pReplayMgr;     // @ 0x8271A2EC
+extern gdReplayMgr* g_pReplayMgr;  // @ 0x8271A2EC  the gdReplayMgr
+
+extern uint8_t g_isReplayInterpolationDisabled;  // @ 0x8260648C  samples are not blended

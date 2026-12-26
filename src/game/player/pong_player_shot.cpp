@@ -23,22 +23,19 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/player/pong_player.hpp"
+#include "physics/ph_world.hpp"
 
 #include <cfloat>
 #include <cmath>
 
 using namespace pongGuest;
 
-extern const float g_shotGravity;  // @ 0x825C7600  -11.85
-extern float g_gravity[];             // @ 0x825CBCE0  element 1 is -9.8 once initialised
 
-extern void*   g_pPlayerMgr;          // @ 0x82606430
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the times of a swing
 
-extern void PostGameMessagef(int messageId, int flags, const char* format, ...);              // @ 0x8225E480
-extern void  pongPlayer_Serve(pongPlayer* player);                                            // @ 0x82193298
-extern void  pongPlayer_IsServeLocked(pongPlayer* player, uint32_t* result);                  // @ 0x82198A48
-extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
 extern void  pongMover_SetStick(void* physicsBound, float velocityX,
                                 float velocityZ);                           // @ 0x820CB088
 
@@ -118,7 +115,7 @@ void pongPlayer::UpdateShotTarget() {
     m_pShotTarget->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_pBall),
                                GetPlayerCharData(slot).m_pAttributes->m_approachRate, m_playMode == PLAY_MODE_WAITING,
                                slots->m_bFarSide[slot], ShotEntry(slot)->m_swingType == pongBallHitData::SWING_SOFT);
-    m_pShotTarget->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
+    m_pShotTarget->ApplyAim(PlayerPosition(slot));
 }
 
 /**
@@ -147,13 +144,13 @@ void pongPlayer::WalkToRestPosition() {
  * shown or the camera has no sides.
  */
 void pongPlayer::UpdateAlpha() {
-    const camShotMgr* const shots = static_cast<const camShotMgr*>(g_pCamShotMgr);
+    const camShotMgr* const shots = g_pCamShotMgr;
     const int32_t current = shots->m_shotIndex;
 
-    float alpha = g_kFloatOne;
-    if (current >= 0 && current < shots->m_stateCount - 1 && static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides) {
+    float alpha = 1.0f;
+    if (current >= 0 && current < shots->m_stateCount - 1 && g_pActiveCamera->m_cameraHasSides) {
         const gdViewData& view = *static_cast<const camShot*>(shots->m_pStates[current + 1])->m_pDefinition->m_pView;
-        const int32_t firstPlayer = MatchSlots()->m_bFarSide[0] ^ static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ;
+        const int32_t firstPlayer = MatchSlots()->m_bFarSide[0] ^ g_pActiveCamera->m_isCameraPosZ;
         alpha = firstPlayer == m_inputSlotIdx ? view.m_nearAlpha : view.m_farAlpha;
     }
     m_creature->m_alpha = alpha;

@@ -11,8 +11,8 @@
 #include "cm_cam_actions.hpp"
 #include "scene/sg_node.hpp"
 #include "game/match/pong_context.hpp"
-#include "game/network/pong_net_state_machine.hpp"
 #include "pong_cm_camera.hpp"
+#include "rage/core/fsm_machine.hpp"
 #include "rage/parFileIO.hpp"
 
 class CMtoCSAdapter;
@@ -233,3 +233,7 @@ struct ActiveCamera {
     /** Changes to the other set of shots for this match, if there are two of them. @ 0x821E7E50 */
     void SwitchShotSet() const;
 };
+
+extern camShotMgr* g_pCamShotMgr;  // @ 0x8271A318  the camera shot manager
+extern ActiveCamera* g_pActiveCamera;  // @ 0x8271A32C  the active camera record
+extern pongCameraMgr* g_pCameraMgr;  // @ 0x8260641C  the camera machine

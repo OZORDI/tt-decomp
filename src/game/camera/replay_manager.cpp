@@ -8,12 +8,12 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/post_point_mgr.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "rage/debug_log.h"
 #include "gd_pattern_set.hpp"
 #include "rage/sys_thread.h"
 #include "replay_heap.hpp"
 #include "xam/xapi.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace {
 

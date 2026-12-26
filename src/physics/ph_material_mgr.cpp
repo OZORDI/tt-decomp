@@ -13,10 +13,8 @@
 #include "rage/fiDevice.hpp"
 #include "rage/rage_string.h"
 
-void phNormalizePath(char* out, const char* path, int size);        // @ 0x820F0908
-void fiAsciiTokenizer_SkipBlock(void* tokenizer);                   // @ 0x822E5CC8
-bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);          // @ 0x822E5908
-bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);     // @ 0x822E59C8
+rage::phMaterialMgr* g_pMaterialMgr = nullptr;  // @ 0x826066E4
+
 
 namespace {
 

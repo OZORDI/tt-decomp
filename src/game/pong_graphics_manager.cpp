@@ -26,11 +26,13 @@
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/camera/camera_viewport.hpp"
+
+pongGraphicsManager* g_phShadowState = nullptr;  // @ 0x826063C8
 
 
 extern "C" {
 }
-extern void* g_pDrawBucketManager;             // @ 0x826064F4
 
 int32_t g_defaultPixelRegisters = 80;    // @ 0x825C9340
 FXLConstant g_groundFog;                 // @ 0x82606700
@@ -77,7 +79,7 @@ pongGraphicsManager::pongGraphicsManager() {
     pongMotionBlur* const pMotionBlur = g_pMotionBlur;
     pMotionBlur->m_testMaskVariant = grmRegisterVariant("testMask");
     pMotionBlur->m_netVariant = grmRegisterVariant("netmotionblur");
-    static_cast<pongReflections*>(g_animState)->Init();
+    g_animState->Init();
     g_refractingSpriteVariant = grmRegisterVariant("refract_sprite");
 
     g_pGrmShaderFactory->PreloadShaders("$/tune/shaders/lib", true);
@@ -88,12 +90,12 @@ pongGraphicsManager::pongGraphicsManager() {
     g_shaderPresetFolder = rage_strDuplicate(kPresetFolder);
     grmShaderPreset::LoadFolder(path, pathLength + 1);
 
-    m_pShadowMap = static_cast<pongShadowMap*>(g_pShadowMap);
-    static_cast<pongPostEffects*>(g_renderContext)->Init();
+    m_pShadowMap = g_pShadowMap;
+    g_renderContext->Init();
     m_pGammaControl = new pongGammaControl;
     g_pLightShaftMgr->Init();
     g_pMotionBlur->Init();
-    static_cast<pongShadowMap*>(g_pShadowMap)->Init();
+    g_pShadowMap->Init();
     g_ballTrailShader.Init();
     m_globalShaderTimeVar = grcEffect::LookupGlobalVar("globalShaderTime", true);
     m_groundFogVar = grcEffect::LookupGlobalVar("GroundFog", true);
@@ -127,7 +129,7 @@ pongGraphicsManager::~pongGraphicsManager() {
     g_ballTrailShader.Shutdown();
     delete m_pDrawBuckets;
     m_pDrawBuckets = nullptr;
-    delete static_cast<pongPostEffects*>(g_renderContext);
+    delete g_renderContext;
 }
 
 /** pongGraphicsManager::SetPixelRegisters @ 0x8213EB68 | size: 0x5C */
@@ -163,7 +165,7 @@ void pongGraphicsManager::DrawWithOverrideShader(rmcDrawable& drawable, const ra
         return;
     }
     drawable.SetBoneMatrices(&matrix, -1);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(matrix, matrix);
+    g_pHudOverlay->SetWorldMatrix(matrix, matrix);
     pShader->BeginDraw(0, true, 0);
     pShader->Bind(0);
     for (int i = 0; i < pModels->GetCount(); ++i) {
@@ -183,7 +185,7 @@ void pongGraphicsManager::DrawWithOverrideShader(rmcDrawable& drawable, const ra
 void pongGraphicsManager::DrawModels(const atArray<grmModel*>& models, grmShader& shader, const grmShaderGroup& group,
                                      const rage::Matrix34* pMatrices, uint32_t bucketMask) {
     const auto setWorldMatrix = [](const rage::Matrix34& matrix, bool isPrevious) {
-        static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(matrix, matrix);
+        g_pHudOverlay->SetWorldMatrix(matrix, matrix);
         g_pMotionBlur->SetPreviousWorldMatrix(matrix, isPrevious);
     };
     const auto isInBuckets = [&](const grmModel& model, int geometry) {

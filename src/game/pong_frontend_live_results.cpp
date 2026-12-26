@@ -11,8 +11,11 @@
 #include <algorithm>
 
 #include "xam/input.h"
+#include "game/camera/gd_timeline.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/network/pong_live_manager.hpp"
+#include "game/pong_controls.hpp"
 
-extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 
 using namespace frontendLive;
 using hudTournament::FindGamer;

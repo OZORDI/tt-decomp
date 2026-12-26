@@ -23,7 +23,6 @@
 #include "pong_blender.hpp"
 #include "pong_hit_timing.hpp"
 
-#include "game/audio/pong_audio_tuning.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/fx_hair.hpp"
 #include "game/data/gd_cr_data.hpp"
@@ -41,6 +40,8 @@
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/singles_match.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 
 #include <cmath>
 
@@ -51,15 +52,7 @@ namespace rage { struct phCollider; }
 
 static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time limit for the serve
 
-extern void*    g_pAudioManager;           // @ 0x82606410
-extern uint8_t  g_isServeMeterRunning;     // @ 0x8260642F
-sysParam g_optionNoPonytail("noponytail");  // @ 0x825CAF68
-extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
-
-extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
-
-extern rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
-extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);     // @ 0x8218EAA8
+sysParam PARAM_noponytail("noponytail");    // @ 0x825CAF68
 
 
 namespace {
@@ -138,9 +131,9 @@ __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams(
     m_negativeValue = 0.0f;
     m_positiveValue = 0.0f;
     if (m_pNegativeSource)
-        m_negativeValue = FieldAt<float>(m_pNegativeSource, 0x28);
+        m_negativeValue = m_pNegativeSource->m_value;
     if (m_pPositiveSource)
-        m_positiveValue = FieldAt<float>(m_pPositiveSource, 0x28);
+        m_positiveValue = m_pPositiveSource->m_value;
     m_difference = ClampToRange((m_positiveValue - m_negativeValue) * 25.0f, -1.0f, 1.0f);  // @ 0x825C9D64
     if (m_player)
         m_sweat = g_pCharEmotionManager->m_players[m_player->m_inputSlotIdx].m_sweat;
@@ -264,7 +257,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
     if (player->m_isServeStarted.m_isSet)
         player->m_isServeReminderDone = 1;
 
-    const float elapsed = g_gameTime - player->m_preServeStartTime;
+    const float elapsed = g_timeManager.m_time - player->m_preServeStartTime;
     if (!player->m_isServeReminderDone && player->m_preServeStartTime >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
         if (g_pGameData->m_bHost && g_gameLogicType == GAME_LOGIC_MATCH) {
             const int32_t voice = static_cast<pongAudioManager*>(g_pAudioManager)->m_pAnnouncer->m_boredomCues.Next();
@@ -351,8 +344,8 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     }
 
     if (player->m_pStrings)
-        player->m_pStrings->Update(g_cm_frameTime);
-    const bool hasHair = player->m_pHair && !g_optionNoPonytail.IsSet();
+        player->m_pStrings->Update(g_timeManager.m_frameTime);
+    const bool hasHair = player->m_pHair && !PARAM_noponytail.IsSet();
     const bool hasAccessories = player->m_accessoryCount != 0;
     if (hasHair) {
         for (fxHair* hair : player->m_pHair->m_hairs)
@@ -375,7 +368,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     if (!trail)
         return;
     trail->UpdateFade();
-    if (player->m_trailSwingType >= pongBallHitData::SWING_ITZ_SLAM || trail->m_fadeTime >= 0.0f) {
+    if (player->m_trailSwingType >= pongBallHitData::SWING_ITZ_PARTIAL || trail->m_fadeTime >= 0.0f) {
         // From the right elbow to the right wrist, in the last frame and in this one.
         const pongCreature* const creature = player->m_creature;
         const AnimLocalBone& root = creature->m_skeleton->m_localBones[0];
@@ -454,9 +447,9 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
             else if (!(random < tuning.m_rallyFootworkProbabilities[1] + chanceA))
                 sound = msgAudio::kFootScuff;
         }
-        if (g_gameTime - feet.m_lastSoundTime > tuning.m_footworkMinTime) {
+        if (g_timeManager.m_time - feet.m_lastSoundTime > tuning.m_footworkMinTime) {
             PostGameMessagef(sound, SlotMask(player->m_inputSlotIdx), "ffff", 1.0f, 1.0f, 1.0f, 1.0f);
-            feet.m_lastSoundTime = g_gameTime;
+            feet.m_lastSoundTime = g_timeManager.m_time;
         }
     }
     for (int foot = 0; foot < kFootCount; ++foot) {
@@ -493,5 +486,5 @@ bool pongPlayer_IsOnFarSide(const pongPlayer* player) {
     if (!GameShell()->m_bInFrontEnd)
         return MatchSlots()->m_bFarSide[player->m_inputSlotIdx] != 0;
     return !GameShell()->m_bInCharacterView
-        && FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30) < 0.0f;
+        && PlayerPosition(player->m_inputSlotIdx).x < 0.0f;
 }

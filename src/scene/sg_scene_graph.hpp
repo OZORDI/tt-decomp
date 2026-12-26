@@ -107,4 +107,4 @@ public:
 };
 TT_ASSERT_SIZE(sgSceneGraph, 0x34);
 
-extern sgSceneGraph* g_pSceneGraph;     // @ 0x8271A820  the scene graph of the game, a gmSceneGraph
+extern sgSceneGraph* g_pSceneGraph;  // @ 0x8271A820  the scene graph of the game, a gmSceneGraph

@@ -23,27 +23,22 @@
 #include "pong_audio_tuning.hpp"
 #include "rage/audio/aud_driver.hpp"
 #include "rage/debug_log.h"
-#include "rage/math/random.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
+#include "game/data/gd_options_data.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/gm_logic.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/pong_shell.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/math/random.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
-extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
-extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C
 extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  options
-extern float g_audRealFrameTime;                         // @ 0x825CAF0C
 extern int32_t g_lastPointWinner;                 // @ 0x825C76B8  the player who won the last point
-extern pongBallInstance** g_gameBallStatePtr;            // @ 0x8271A2F4  points to a pointer to the ball
-extern pongTableDims* g_pTableDims;                      // @ 0x8271A304  measures of the table, despite the name
-extern void* g_pInlineCinematics;                        // @ 0x82606424
-extern postPointMgr* g_pPostPointMgr;                    // @ 0x8271A2FC
-extern pongShell* g_pShell;                               // @ 0x825EAB30
-extern gdInputDataMgr* g_pInputDataMgr;               // @ 0x8271A31C
-
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 namespace {
 
@@ -77,7 +72,7 @@ pongBallInstance* GetBall() {
 }
 
 int32_t GetInlineCinematic() {
-    return static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->m_camera.m_request.m_type;
+    return g_pInlineCinematics->m_camera.m_request.m_type;
 }
 
 int32_t GetOther(int32_t player) {
@@ -132,7 +127,7 @@ bool HasPassed(float& time, float frameTime) {
 
 /** For events that can repeat in the next frame. */
 bool IsLongAgo(uint32_t lastFrame, float seconds) {
-    return static_cast<float>(g_frameNumber - lastFrame) > seconds / g_audRealFrameTime;
+    return static_cast<float>(g_timeManager.m_frame - lastFrame) > seconds / g_timeManager.m_realFrameTime;
 }
 
 }  // namespace
@@ -196,7 +191,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
         case msgBall::kBouncePaddleB: {
             const int32_t player = message.m_id == msgBall::kBouncePaddleA ? 0 : 1;
             const pongBallHitData& hit = g_playerShots[player].m_hit;
-            if (hit.m_swingType >= 9 && hit.m_swingType <= 11) {
+            if (hit.m_swingType >= pongBallHitData::SWING_ITZ_FULL && hit.m_swingType <= pongBallHitData::SWING_ITZ_SLAM) {
                 const auto& position = reinterpret_cast<const rage::audVector&>(hit.m_ballPos);
                 GetManager().Play3dSound("HUD:ITZ_CONTACT", GetManager().m_pHudGroup, position, 1.0f, player);
             }
@@ -213,7 +208,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
         case msgBall::kCollideNet:
             if (IsLongAgo(s_lastNetFrame, 3.0f)) {
                 m_rally.m_hasHitNet = true;
-                s_lastNetFrame = g_frameNumber;
+                s_lastNetFrame = g_timeManager.m_frame;
             }
             break;
 
@@ -843,7 +838,7 @@ void audMsgSink::OnIntensityMessage(const pongMessage& message) {
                 if (IsLongAgo(s_lastLobFrame, 1.0f)) {
                     ambience.OnLobApex();
                 }
-                s_lastLobFrame = g_frameNumber;
+                s_lastLobFrame = g_timeManager.m_frame;
             }
             break;
         case msgIntensity::kBallHitPlayer:
@@ -1122,10 +1117,10 @@ void audMsgSink::UpdateTimers() {
     const gdGameData* const pMatch = GetAudioMatch();
 
     if (!manager.m_isBeforeGame && !manager.m_isPostMatchUi && !isHeldUp && !GetIntensityMgr()->m_isPointRunning) {
-        m_reservedTime += g_cm_frameTime;
-        m_quietTime += g_cm_frameTime;
+        m_reservedTime += g_timeManager.m_frameTime;
+        m_quietTime += g_timeManager.m_frameTime;
     }
-    if (GetIntensityMgr()->m_isPointRunning && !isHeldUp && HasPassed(m_calloutDelay, g_cm_frameTime)) {
+    if (GetIntensityMgr()->m_isPointRunning && !isHeldUp && HasPassed(m_calloutDelay, g_timeManager.m_frameTime)) {
         GetSpeech().CalloutForPlayer(g_random.GetInt() % 2, pongSpeechPlayer::kFanCalloutForScore, 0);
         m_calloutDelay = GetRandomInterval(tuning.m_fanCalloutTimer);
     }
@@ -1138,17 +1133,17 @@ void audMsgSink::UpdateTimers() {
         PostGameMessage(msgAudio::kBoredomCallout, kEventSendNow, 0, nullptr);
         m_quietTime = 0.0f;
     }
-    if (HasPassed(m_noiseDelay, g_cm_frameTime)) {
+    if (HasPassed(m_noiseDelay, g_timeManager.m_frameTime)) {
         if (!pMatch->m_onFire[0][2].m_isSet && !pMatch->m_onFire[1][2].m_isSet) {
             GetAmbience().PlayNoise();
         }
         m_noiseDelay = GetRandomInterval(tuning.m_fanNoizTimer);
     }
-    if (HasPassed(m_specialNoiseDelay, g_cm_frameTime)) {
+    if (HasPassed(m_specialNoiseDelay, g_timeManager.m_frameTime)) {
         GetAmbience().PlaySpecialNoise(false);
         m_specialNoiseDelay = GetRandomInterval(tuning.m_noizSpecialTimer, kSecondsPerMinute);
     }
-    if (HasPassed(m_superSpecialNoiseDelay, g_cm_frameTime)) {
+    if (HasPassed(m_superSpecialNoiseDelay, g_timeManager.m_frameTime)) {
         GetAmbience().PlaySpecialNoise(true);
         m_superSpecialNoiseDelay = GetRandomInterval(tuning.m_noizSuperTimer, kSecondsPerMinute);
     }
@@ -1160,7 +1155,7 @@ void audMsgSink::UpdateSceneCallouts() {
     const pongAudioTuning& tuning = *g_pAudioTuning;
 
     if (manager.m_onlyVisiblePlayers && !m_hasPostPointCallout &&
-        HasPassed(m_postPointCalloutDelay, g_audRealFrameTime)) {
+        HasPassed(m_postPointCalloutDelay, g_timeManager.m_realFrameTime)) {
         int32_t player = pongAudioManager::GetNearerVisiblePlayer();
         if (player == -1) {
             rage_DebugLog("[audMsgSink::Update] Want fan callout in post point CS, but no player visible?!?!  Picking random player :(");
@@ -1173,7 +1168,7 @@ void audMsgSink::UpdateSceneCallouts() {
         m_postPointCalloutDelay = GetRandomInterval(tuning.m_emoteCalloutDelay);
     }
     if (manager.m_isAnticipationCamera && !m_hasAnticipationCallout &&
-        HasPassed(m_anticipationCalloutDelay, g_audRealFrameTime)) {
+        HasPassed(m_anticipationCalloutDelay, g_timeManager.m_realFrameTime)) {
         const int32_t player = manager.m_anticipatedPlayer;
         if (!GetSpeech().RequestHeckle(player)) {
             GetSpeech().CalloutForPlayer(player, pongSpeechPlayer::kFanCalloutForScore, 8);

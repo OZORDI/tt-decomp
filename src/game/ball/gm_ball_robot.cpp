@@ -10,6 +10,7 @@
 
 #include "game/match/match_timing.hpp"
 #include "game/audio/pong_audio_manager.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/pong_lerp_queue.hpp"
@@ -20,8 +21,15 @@
 #include "rage/math/scaled_sum.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
+#include "physics/ph_rotation.hpp"
+#include "rage/animation/anim_frame.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/time_manager.hpp"
+#include "anim/pcr_swing.hpp"
 
 using namespace pongGuest;
+
+gmBallRobot* g_pBallRobot = nullptr;  // @ 0x826063A4
 
 namespace {
 
@@ -47,13 +55,6 @@ constexpr float kAimSeconds = 0.3f;     // @ 0x825C4890, a writable global in th
 constexpr float kReturnSeconds = 0.8f;  // @ 0x8202C4E4
 
 }  // namespace
-
-extern void* g_pAudioManager;                   // @ 0x82606410  pongAudioManager
-
-void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused1,
-                                unsigned int unused2);  // @ 0x8214B8D8
-void  Matrix_RotateLocalY(phMat44* pMatrix, float angle);           // @ 0x82111EA0
-void  pongBallHit_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Creation
@@ -111,8 +112,8 @@ void gmBallRobot::Reset() {
     m_shot.m_spinAxis = {};
     m_shot.m_ballPos = {0.0f, 1.0f, -1.475f, 0.0f};     // @ 0x8207A060
     m_shot.m_postHitSpeed = 4.8597698f;                 // @ 0x8207A05C
-    m_shot.m_hitZone = 9;
-    m_shot.m_swingType = 0;
+    m_shot.m_hitZone = HIT_ZONE_BH;
+    m_shot.m_swingType = pongBallHitData::SWING_NONE;
     m_shot.m_side = 0;
     m_shot.m_tableTargetError = {};
     m_shot.m_tableTargetKick = {};
@@ -194,7 +195,7 @@ void gmBallRobot::Launch() {
     shot.m_hit.m_isLocked = 1;
     shot.m_hit.m_hitElapsedTime = GetMatchTiming()->m_time;
     shot.m_hit.UpdateWorldTarget(1);
-    pongBallHit_UpdateElasticity(&shot, 0.0f, 0);
+    shot.UpdateElasticity(0.0f, 0);
     shot.m_hit.m_isLockingEnabled = 1;
     shot.m_hit.m_isLocked = 1;
     shot.m_slot = 1;
@@ -232,7 +233,7 @@ bool gmBallRobot::HasTurned() const {
 /** gmBallRobot::UpdateAnimation @ 0x82112870 | size: 0x154 */
 void gmBallRobot::UpdateAnimation() {
     if (m_isReloading) {
-        m_reloadTime += g_cm_frameTime;
+        m_reloadTime += g_timeManager.m_frameTime;
         if (m_reloadTime >= m_pReloadClip->m_duration) {
             m_reloadTime = m_pReloadClip->m_duration;
             m_isReloading = false;
@@ -243,7 +244,7 @@ void gmBallRobot::UpdateAnimation() {
 
     float angle = m_toAngle;
     if (m_turnTime < s_turnDuration) {
-        m_turnTime += g_cm_frameTime;
+        m_turnTime += g_timeManager.m_frameTime;
         if (m_turnTime >= s_turnDuration) {
             m_turnTime = s_turnDuration;
         } else {

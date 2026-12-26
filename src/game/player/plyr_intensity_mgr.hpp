@@ -104,3 +104,5 @@ private:
 static_assert(sizeof(void*) == 8 || sizeof(plyrIntensityMgr) == 0xB8, "plyrIntensityMgr layout");
 
 extern float g_maxPointIntensity;  // @ 0x825C8098
+
+extern plyrIntensityMgr* g_pIntensityMgr;  // @ 0x8271A308  a plyrIntensityMgr

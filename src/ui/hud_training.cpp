@@ -16,15 +16,17 @@
 #include "game/drill/pong_drill.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/pong_states_internal.hpp"
+#include "game/misc/asset_versions.hpp"
 #include "game/player/pong_player.hpp"
 #include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/fx_reticle.hpp"
+#include "rage/debug_log.h"
 #include "hud_internal.hpp"
 #include "rage/time_manager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
-extern void* g_pPlayerMgr;                      // @ 0x82606430
-extern int g_trainingHudVersion;                // @ 0x8260653C
+hudTrainingHUD* g_pTrainingHud = nullptr;  // @ 0x82606614
+
 
 namespace {
 
@@ -58,7 +60,7 @@ const char* const kDrillVariables[hudTrainingHUD::kDrillCount] = {
 };
 
 pongPlayer* GetActivePlayer() {
-    const PlayerManagerView* const manager = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
+    const PlayerManagerView* const manager = g_pPlayerMgr;
     return manager->m_pPlayers[manager->m_slotPlayers[0]];
 }
 

@@ -16,17 +16,17 @@
 #include "rage/io_pad.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/message_names.hpp"
 #include "game/pong_shell.hpp"
+#include "rage/at_array.hpp"
+#include "rage/debug_log.h"
 
-extern pongShell* g_pShell;                      // @ 0x825EAB30
-extern gdInputDataMgr* g_pInputDataMgr;      // @ 0x8271A31C
+gdVibMgr* g_pVibMgr = nullptr;  // @ 0x8271A3A8
+
 
 /** Makes room for one more pointer in an array and returns its address. `growBy` is not used. @ 0x822665C0 */
-extern "C" void* atPtrArray_Append(void* array, int growBy);
 /** 0 for an unknown name. @ 0x8225EA68 */
-extern uint16_t GetMessageIdFromName(const char* messageName);
 /** Number of the player that a message is about, -1 for neither. @ 0x8225E408 */
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 

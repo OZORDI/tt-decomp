@@ -14,6 +14,8 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/pong_draw_bucket.hpp"
+#include "graphics/draw_frames.h"
 #include "grc_state.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/resource_map.hpp"
@@ -24,11 +26,8 @@
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern void* g_pDrawBucketManager;              // @ 0x826064F4
-extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
 
-sysParam g_crowdMergeOption("crowdmerge");      // @ 0x825D0F2C  the first part of the model contains the second one
+sysParam PARAM_crowdmerge("crowdmerge");        // @ 0x825D0F2C  the first part of the model contains the second one
 
 namespace {
 
@@ -85,7 +84,7 @@ fxCrowdGfx::fxCrowdGfx(const rage::ResourceMap& map)
     m_pShaders[1] = static_cast<grmShaderFx*>(m_pDrawable->m_pShaders->GetShader(1));
     const grmGeometry* const pGeometries = (*m_pDrawable->m_lodGroup.m_pLods[0])[0]->m_pGeometries;
     m_pGeometries[0] = &pGeometries[0];
-    m_pGeometries[1] = g_crowdMergeOption.IsSet() ? nullptr : &pGeometries[1];
+    m_pGeometries[1] = PARAM_crowdmerge.IsSet() ? nullptr : &pGeometries[1];
     m_visibleCount = 0;
     DisableShaderParameters();
 }
@@ -114,7 +113,7 @@ void fxCrowdGfx::AddToBuckets() {
     m_sortKey = 0.0f;
     m_lod = 0;
     m_lightGroup = kLightGroup;
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+    g_pDrawBucketManager->AddEntry(
             this, m_pDrawable->GetBucketMask(0));
 }
 
@@ -130,7 +129,7 @@ void fxCrowdGfx::SaveDrawData() {
 
 /** fxCrowdGfx::Render @ 0x82385AB0 | size: 0x1D8 */
 void fxCrowdGfx::Render(int /*bucket*/) {
-    cameraViewport& viewport = *static_cast<cameraViewport*>(g_pHudOverlay);
+    cameraViewport& viewport = *g_pHudOverlay;
     viewport.SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_FlushIfNeeded();
     SetVolumeFilter(false);
@@ -224,7 +223,7 @@ void fxCrowdGfx::SetLights() {
 void fxCrowdGfx::FindVisibleSlots() {
     constexpr float kRadius = 1.0f;
     const cameraViewport& viewport =
-        static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pFrameViewports[g_phFrameCounter];
+        g_pCameraMgr->m_pFrameViewports[g_phFrameCounter];
     m_visibleCount = 0;
     ForEachVisiblePiece([&](pongDrawable& drawable) {
         const pongDrawable::CrowdSlotList* const pList = drawable.m_pCrowdSlots[m_slotList];

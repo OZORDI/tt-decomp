@@ -237,3 +237,20 @@ void UpdatePaddleHitCount(const EventQuery* query);
 
 // Records which shot types lead up to the coming point. @ 0x821F78D8
 void UpdateShotMasks(const EventQuery* query);
+
+extern int32_t g_cameraState;  // @ 0x825C5EB8  the picked node of the state that is looked at
+extern float g_cameraCounterLimit;  // @ 0x825C5EBC  no code writes this; initially 99999
+extern float g_cameraTimeLimit;  // @ 0x825C5EC0  look-ahead limit; 99999 = none
+extern float g_cameraTransitionTime;  // @ 0x826064BC  clock value at the last transition
+extern int32_t g_cameraOnceTimerState;  // @ 0x826064C0  2 disables the once-timers
+extern int32_t g_cameraHitCount;  // @ 0x826064C4  paddle hits since the last transition
+extern float g_cameraBallSpeedScale;  // @ 0x826064C8  divisor for the ball's z travel
+extern uint8_t g_swapNearFar;  // @ 0x826064CC  swaps the near/far sides
+extern uint8_t g_isPreviousCameraRequested;  // @ 0x826064CD  set by a button during a replay
+extern uint8_t g_isNextCameraRequested;  // @ 0x826064CE
+extern uint32_t g_cameraShotMasks;  // @ 0x826064D0
+extern float g_cameraBallPosPrev[4];  // @ 0x82619AD0
+extern float g_cameraBallPos[4];  // @ 0x82619AE0
+extern uint8_t g_poiInFrustumPPBB;  // @ 0x825EDD3E
+extern uint8_t g_poiInFrustumPPB;  // @ 0x825EDD3F
+extern uint8_t g_poiInFrustumPPBA;  // @ 0x825EE294

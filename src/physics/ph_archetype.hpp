@@ -12,7 +12,6 @@
 
 #include "ph_bound_layout.hpp"
 #include "platform/layout.h"
-#include "ph_field_access.hpp"
 #include "rage/data/dat_base.hpp"
 
 #include <stddef.h>
@@ -165,3 +164,7 @@ PH_CHECK_OFFSET32(phArchetypeMgr, m_default, 0x10);
 TT_ASSERT_SIZE(phArchetypeMgr, 0x2C);
 
 } // namespace rage
+
+extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
+extern float g_phDefaultDensity;  // @ 0x825C4890  0.3, relative to water
+extern float g_phVectorOne[4];  // @ 0x825CB7C0  { 1, 1, 1, 0 }

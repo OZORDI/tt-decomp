@@ -148,4 +148,4 @@ private:
     void CountSkunk(int winner);
 };
 
-extern gdStatsMgr* g_pStatsMgr;         // @ 0x8271A324
+extern gdStatsMgr* g_pStatsMgr;  // @ 0x8271A324

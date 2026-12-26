@@ -144,4 +144,4 @@ private:
     }
 };
 
-extern pongScrnTransitionMgr* g_pScreenTransitions;     // @ 0x8271A320
+extern pongScrnTransitionMgr* g_pScreenTransitions;  // @ 0x8271A320  pongScrnTransitionMgr

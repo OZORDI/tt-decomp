@@ -2,12 +2,12 @@
  * xact_parameter_event.hpp — XACT: the events of a wave that change something instead of playing
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from. RepeatingEvent and ScheduledMarker are in
- * msg_xact_cue.hpp.
+ * Part of Microsoft's library; see xact.hpp for where the names come from. RepeatingEvent and ScheduledMarker are in
+ * xact_cue.hpp.
  */
 #pragma once
 
-#include "game/network/msg_xact_bank.hpp"
+#include "xdk/xact/xact_bank.hpp"
 
 namespace xact {
 

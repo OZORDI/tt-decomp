@@ -138,3 +138,6 @@ private:
     uint16_t m_count;
     uint16_t m_capacity;
 };
+
+/** atArray<T*>::Append for an array of pointers whose type the caller does not know. Gives the new element. @ 0x822665C0 */
+extern "C" void* atPtrArray_Append(void* array, int growBy);

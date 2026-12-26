@@ -16,11 +16,8 @@
 #include <cstdint>
 #include <new>
 
-extern "C" {
-extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 — operator new
-}
 
-extern "C" uint32_t g_netMessageHolderCount;   // @ 0x826066A4 (src/globals.c)
+extern uint32_t g_netMessageHolderCount;  // @ 0x826066A4
 
 /**
  * Pool of `Count` messages. Free messages form a doubly linked list of slot

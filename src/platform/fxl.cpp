@@ -24,7 +24,6 @@
 #include "platform/host_log.h"
 #include "platform/host_renderer.hpp"
 
-extern "C" uint32_t g_isPoolStateShared;    // @ 0x825B1F70  see FXLEffect_BeginPass
 
 namespace {
 

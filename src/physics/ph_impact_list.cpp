@@ -6,10 +6,10 @@
 #include "ph_impact_list.hpp"
 
 #include "rage/debug_log.h"
+#include "physics/ph_bound.hpp"
 
 const phVec4 g_phZeroVector = {0.0f, 0.0f, 0.0f, 0.0f};
 
-extern "C" uint32_t g_phCollisionFlags;        // @ 0x825C48E8
 
 namespace {
 
@@ -24,6 +24,15 @@ inline phVec4 Negate(const phVec4& v) {
 }
 
 } // namespace
+
+namespace rage {
+
+/** phImpactList_GetBound @ 0x822AFFB8 | size: 0x1C */
+phBound* phImpactList_GetBound(const phImpactListLayout* impacts, bool first) {
+    return phGuestPtr<phBound>(first ? impacts->m_pBound[0] : impacts->m_pBound[1]);
+}
+
+}  // namespace rage
 
 /** @ 0x82411168 | size: 0xB0. Friction, restitution and the solver fields start at zero. */
 void phImpact_Set(phImpactLayout* impact, uint32_t kind, int32_t elementA, int32_t elementB, float depth,
@@ -166,7 +175,7 @@ bool phImpactList_Add(phImpactListLayout* list, const phVec4* positionA, const p
                       float depth, uint32_t kind, int32_t elementA, int32_t elementB, const phVec4* impulse,
                       uint8_t isContact) {
     if (list->m_count >= kMaxImpacts) {
-        if (g_phCollisionFlags & 0x200) {
+        if (g_phCollisionFlags & kReportProblems) {
             rage_DebugLog("The maximum number of impacts in the impact list was exceeded.");
         }
         return true;
@@ -303,7 +312,7 @@ bool phImpactList_AddCulled(phImpactListLayout* list, int partA, int cull, const
                             const phVec4* positionB, const phVec4* normal, float depth, uint32_t kind, int32_t elementA,
                             int32_t elementB, uint8_t toWorld, const phVec4* planePoint, const phVec4* planeNormal) {
     if (list->m_count >= kMaxImpacts) {
-        if (g_phCollisionFlags & 0x200) {
+        if (g_phCollisionFlags & kReportProblems) {
             rage_DebugLog("The maximum number of impacts in the impact list was exceeded.");
         }
         return false;

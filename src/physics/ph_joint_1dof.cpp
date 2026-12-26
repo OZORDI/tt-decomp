@@ -8,9 +8,9 @@
 #include <cmath>
 
 #include "ph_physics.hpp"
+#include "physics/ph_joint.hpp"
 #include "rage/math/rounded_product.hpp"
 
-extern "C" float g_phRangeFactor;  // @ 0x825C5834  1.2
 
 namespace rage {
 

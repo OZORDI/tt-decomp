@@ -17,7 +17,7 @@
 
 extern "C" void* KeTlsGetValue(uint32_t dwTlsIndex);  // @ 0x8258621C
 extern "C" uint32_t KeTlsAlloc();                     // @ 0x8258623C
-extern "C" uint32_t g_currentResourceMapSlot;         // @ 0x825F5AA8  0 = not allocated yet
+extern uint32_t g_currentResourceMapSlot;  // @ 0x825F5AA8  0 = not allocated yet
 
 namespace rage {
 
