@@ -29,7 +29,7 @@
 namespace {
 
 constexpr uint32_t kFormat = 1;             // FORMAT in store.py
-constexpr uint32_t kConverterVersion = 2;   // VERSION in convert.py
+constexpr uint32_t kConverterVersion = 3;   // VERSION in convert.py
 constexpr uint32_t kMovieVersion = 1;       // VERSION in movies.py
 constexpr uint64_t kZeros = ~0ull;
 

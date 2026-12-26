@@ -28,7 +28,7 @@ from .resource import Resource
 from .rpf import FOLDER, HEADER, Archive
 from .store import Store
 
-VERSION = 2             # to be raised when a change of the converter changes what it writes; the game wants the same number
+VERSION = 3             # to be raised when a change of the converter changes what it writes; the game wants the same number
 MARK = 0x54544356       # "TTCV" at +0x10 of a converted resource file, a word that the game does not read
 SOUNDS = "audio"        # the folder of the sound banks: the game opens that archive itself, see src/platform/apple/host_assets.cpp
 FIRST = "assets/assets.rpf"     # the game does not start without the files in it

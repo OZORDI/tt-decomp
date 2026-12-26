@@ -150,6 +150,9 @@ POINTERS = {
     "pcrAnimObserver": {"m_files": "=[m_fileCount]"},                                                 # 0x820CF848
     "pcrAnimObserved": {"m_events": "=[m_eventCount]"},                                               # 0x820CF598
     "FaceClipList": {"m_clips": "=[m_count]"},
+    "LocomotionStateAnim::ClipList": {"m_choices": "=[m_count]"},      # 0x820E7350
+    "rage::crIKBoneList": {"m_bones": "=[m_count]"},                    # 0x82137940
+    "rage::crIKSolverSimple": {"m_lastMatrices": "=[m_matrixCount]"},
     "EmotePath": {"m_x": "f32[m_pointCount]", "m_z": "f32[m_pointCount]"},                            # 0x820EBB50
     "pcrFaceAnimBlender": {"m_reservedAfterIdleFrame": "crBoneData", "m_reservedAfterPostPointClips": "pongCreature"},                         # 0x820C0CA0
     "FaceBlockTable::Entry": {"m_data": "text", "m_reservedAfterData": "ClipPlayer"},                               # 0x820C2CF0
