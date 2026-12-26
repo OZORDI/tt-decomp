@@ -279,10 +279,8 @@ float pongCameraMgr::GetFocusDistance() const {
     const float* const pPoint = GetFocusPoint(m_focusTarget);
     // The original asks the manager in g_pCameraMgr for its view, not this one.
     const rage::cmVec4& camera = GetCameraManager()->m_pView->m_pCamera->m_matrix.m_aRows[3];
-    const float x = camera.x - pPoint[0];
-    const float y = camera.y - pPoint[1];
-    const float z = camera.z - pPoint[2];
-    return rage::RefinedLength(x * x + y * y + z * z);
+    const rage::cmVec4 offset = {camera.x - pPoint[0], camera.y - pPoint[1], camera.z - pPoint[2], 0.0f};
+    return rage::RefinedLength(cmDot3(offset, offset));
 }
 
 /** pongCameraMgr::ApplyShot @ 0x82166470 | size: 0x148 */
