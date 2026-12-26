@@ -25,9 +25,6 @@ void phArchetypePointer_ResourceConstruct(uint32_t* pointer) {
     phArchetype_ResourceConstruct(*reinterpret_cast<const ResourceMap*>(grcResourceMap::GetCurrent()), phGuestPtr<phArchetype>(*pointer));
 }
 
-/** Nothing in a group needs to be placed. */
-inline void ConstructInResource(fragTypeGroupLayout* /*group*/, const ResourceMap& /*map*/) {}
-
 namespace {
 
 constexpr uint32_t kVtableFragType = 0x82032CA4;
@@ -85,7 +82,8 @@ void PlaceDrawables(fragType* type, const grcResourceMap* map) {
     if (type->m_pGroups != 0) {
         phResource_Fixup(&type->m_pGroups, map);
         for (int i = 0; i < type->m_groupCount; ++i) {
-            new (phGuestPtr<uint32_t>(type->m_pGroups) + i) ResourceOwner<fragTypeGroupLayout>;
+            // Not a ResourceOwner (0x82157DF0): on a host that is twice as wide, and it wrote over what follows the array.
+            FixupResourcePointer(phGuestPtr<uint32_t>(type->m_pGroups) + i);
         }
     }
     phResource_Fixup(&type->m_pGroupNames, map);
