@@ -71,9 +71,11 @@ set(SOURCES
     src/platform/virtual_functions.cpp
     src/platform/stand_in_objects.cpp
     src/platform/host_ball_test.cpp
+    src/platform/host_sound_test.cpp
     src/platform/audio.cpp
     src/platform/host_mixer.cpp
     src/platform/host_xma.c
+    src/platform/sound_effects.cpp
     src/platform/sound_source.cpp
     src/platform/xact_functions.cpp
     src/platform/xact_interface.cpp
@@ -833,6 +835,7 @@ set(LIBRARY_SOURCES
     src/rage/audio/xact_api.cpp
     src/rage/audio/xaudio_api.cpp
     src/xam/voice_chat.c
+    src/xdk/x3daudio/x3daudio.cpp
     src/xdk/xact/xact_effect_parameter.cpp
     src/xdk/xact/xact_engine.cpp
     src/xdk/xact/xact_memory_wave_bank.cpp
@@ -899,10 +902,7 @@ if(APPLE)
         PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
     # The renderer's own shaders, as a list of bytes for metal_pipelines.mm. Those of the game: tools/assets/shader_library.py
-    if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
-        set(TT_METAL_SDK iphonesimulator)
-        set(TT_METAL_TARGET air64-apple-ios17.0-simulator)
-    elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         set(TT_METAL_SDK iphoneos)
         set(TT_METAL_TARGET air64-apple-ios17.0)
     else()
@@ -1030,9 +1030,9 @@ elseif(APPLE)
         ${GAMEKIT_LIBRARY}
         ${SECURITY_LIBRARY}
     )
-    # The simulator has none, and older systems lack a part of it; see metal_effects.mm.
+    # Older systems lack a part of it; see metal_effects.mm.
     find_library(METALFX_LIBRARY MetalFX)
-    if(METALFX_LIBRARY AND NOT CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+    if(METALFX_LIBRARY)
         target_link_libraries(${PROJECT_NAME} "-weak_framework MetalFX")
     endif()
 elseif(UNIX)

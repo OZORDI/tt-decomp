@@ -71,9 +71,7 @@ struct State {
 State& s_state = *new State();
 
 std::string GetLibraryPath() {
-#if TARGET_OS_SIMULATOR
-    const char* const pPlatform = "simulator";
-#elif TARGET_OS_IOS
+#if TARGET_OS_IOS
     const char* const pPlatform = "ios";
 #else
     const char* const pPlatform = "macos";
@@ -310,6 +308,10 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
     key.m_pixelShader = state.m_pixelShader;
     if (pFragmentName == nil && get(D3DRS_ALPHATESTENABLE) != 0) {
         key.m_alphaTest = kAlphaTest | (get(D3DRS_ALPHAFUNC) & 7) << kAlphaFunctionShift;
+    }
+    if (pFragmentName == nil && get(D3DRS_ALPHATOMASKENABLE) != 0) {
+        constexpr uint32_t kGreaterOrEqual = 6;
+        key.m_alphaTest = kAlphaTest | kGreaterOrEqual << kAlphaFunctionShift;    // see GetAlphaThreshold
     }
     const uint32_t kSeparateAlpha = 0x40;
     const uint32_t kSourceAlpha = 0x54;

@@ -63,6 +63,10 @@ static constexpr uint32_t kDitheredOffsets = 0x87;
 static constexpr float kDefaultScale = 4.0f / 255.0f;
 static constexpr float kMaxBoneIndex = 255.0f;
 
+// Buckets of the shaders, one bit for each
+static constexpr uint32_t kBodyBuckets = 0x803F;
+static constexpr uint32_t kHairBuckets = 0x07C0;
+
 static cameraViewport& Viewport() {
     return *static_cast<cameraViewport*>(g_pHudOverlay);
 }
@@ -310,8 +314,7 @@ void pongMotionBlur::DrawObject(int index) {
     m_pObjects[index]->Draw(m_objectMatrices[index], 0, 0, nullptr);
 }
 
-void pongMotionBlur::DrawCharacter(int index) {
-    static constexpr uint32_t kFlags = 0x803F;
+void pongMotionBlur::DrawCharacter(int index, uint32_t buckets) {
     rmcDrawable& drawable = *m_pCharacters[index];
     SetVariables(m_characterScales[index], 1.0f);
     // The shader finds the previous matrices of the bones behind the current ones.
@@ -319,18 +322,18 @@ void pongMotionBlur::DrawCharacter(int index) {
     pongGetGraphicsManager()->UpdateGroundFog();
     drawable.SetPreviousBoneMatrices(m_previousBones[index], -1);
     if (const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[0]) {
-        pongGraphicsManager::DrawModels(*pModels, *m_pShader, *drawable.m_pShaders, m_pBones[index], kFlags);
+        pongGraphicsManager::DrawModels(*pModels, *m_pShader, *drawable.m_pShaders, m_pBones[index], buckets);
     }
 }
 
-/** The loop of DrawObjects once more, for the velocities of the host. */
+/** The loop of DrawObjects once more, for the velocities of the host. These have the hair as well. */
 inline void pongMotionBlur::DrawMovingObjects() {
     for (int i = 0; i < 2; ++i) {
         if (m_objectCount > i) {
             DrawObject(i);
         }
         if (m_characterCount > i) {
-            DrawCharacter(i);
+            DrawCharacter(i, kBodyBuckets | kHairBuckets);
         }
     }
 }
@@ -370,7 +373,7 @@ void pongMotionBlur::DrawObjects() {
             DrawObject(i);
         }
         if (m_characterCount > i) {
-            DrawCharacter(i);
+            DrawCharacter(i, kBodyBuckets);
         }
     }
     if (s_usesAlphaToMask) {

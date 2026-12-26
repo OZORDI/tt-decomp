@@ -99,7 +99,7 @@ private:
     /** Draws the objects and forgets them. @ 0x820FDFC0 */
     void DrawObjects();
     void DrawObject(int index);
-    void DrawCharacter(int index);
+    void DrawCharacter(int index, uint32_t buckets);
     void DrawMovingObjects();
     /** @ 0x820FE4C0 */
     void DrawNet(bool usesNetVariant) const;

@@ -14,6 +14,7 @@
 #include "platform/apple/metal_objects.hpp"
 #include "platform/apple/touch_controls.hpp"
 #include "platform/host_ball_test.hpp"
+#include "platform/host_sound_test.hpp"
 #include "platform/host_clock.h"
 #include "platform/host_window.hpp"
 
@@ -226,6 +227,7 @@ void hostWindow_Update() {
     if (s_frameCount.load() % kPicturesBetween == 0) {
         dispatch_async(dispatch_get_main_queue(), ^{ UpdateHeadroom(); });
     }
+    hostSoundTest_Update();
     s_pause.Obey();
 }
 

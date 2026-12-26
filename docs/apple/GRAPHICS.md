@@ -94,4 +94,4 @@ The curve of Auto HDR in `liberty_effects.metal` is that of PumboAutoHDR (MIT). 
 
 On iPhone and iPad `src/platform/apple/touch_controls.mm` draws a controller as long as no real one is connected. The left half of the screen is the left stick, and tapping twice and holding presses it. The right side has A, B, X and Y, and a finger can slide from one to the next. The shoulder buttons and triggers are in the upper corners. `TT_TOUCH=1` shows the controls also next to a controller and logs what they do.
 
-The simulator has no tables of textures (argument buffers of tier 2), which the renderer needs: it shows the controls and shapes without textures, but not the picture of the game. That needs a device.
+The renderer needs tables of textures (argument buffers of tier 2). The program for iOS is only compiled so far; a picture needs a device.

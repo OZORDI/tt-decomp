@@ -748,6 +748,20 @@ HostVelocity GetVelocity(const hostDrawState& state) {
     return velocity;
 }
 
+/**
+ * With alpha to mask, for long hair and the net, the console covers as many of the four samples of a pixel as the alpha says.
+ * The scene has one sample here, so a pixel is covered if at least half of them would be.
+ */
+float GetAlphaThreshold(const hostDrawState& state) {
+    constexpr float kHalf = 0.5f;
+    const auto get = [&state](uint32_t renderState) { return state.m_pRenderStates[renderState / 4]; };
+    const float threshold = static_cast<float>(get(D3DRS_ALPHAREF) & 0xFF) / 255.0f;
+    if (get(D3DRS_ALPHATOMASKENABLE) == 0) {
+        return threshold;
+    }
+    return get(D3DRS_ALPHATESTENABLE) != 0 ? std::max(threshold, kHalf) : kHalf;
+}
+
 void FinishTileClears();
 
 /** Everything but the drawing call. Null if nothing can be drawn. */
@@ -805,7 +819,7 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     SharedConstants constants{};
     constants.m_booleans = state.m_booleans;
     constants.m_integerInputs = pipeline.m_integerInputs;
-    constants.m_alphaThreshold = static_cast<float>(get(D3DRS_ALPHAREF) & 0xFF) / 255.0f;
+    constants.m_alphaThreshold = GetAlphaThreshold(state);
     if (const uint32_t planes = get(D3DRS_CLIPPLANEENABLE) & 0x3F) {
         constants.m_isClipPlaneEnabled = 1;    // the shaders know one plane, and the game never uses more
         std::memcpy(constants.m_clipPlane, state.m_pClipPlanes[__builtin_ctz(planes)], sizeof(constants.m_clipPlane));
