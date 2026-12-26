@@ -292,7 +292,7 @@ private:
     void HideNoSpectate();                                  // @ 0x822F5F50
 
     /** Notes who has left the match and that the number of spectators has changed. @ 0x822F5198 */
-    void OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification);
+    void OnSessionEvent(rage::snSession* session, rage::snSession::NotifyCode code, rage::snNotifyBase* notification);
     /** A combination of rage::netMessageResult. @ 0x822F53F0 */
     uint32_t OnNetMessage(const rage::rlPeerDescriptor& from, int connection, rage::datBitBuffer& message);
 };
