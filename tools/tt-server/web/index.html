@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table Tennis Guide</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header>
+  <h1 id="server-name">Guide</h1>
+  <p id="server-state"></p>
+  <button id="sign-out" type="button" hidden>Sign out</button>
+</header>
+<p id="message" role="status" aria-live="polite"></p>
+
+<main id="entry" hidden>
+  <form id="sign-in">
+    <h2>Sign in</h2>
+    <label>Gamertag <input name="gamertag" autocomplete="username" maxlength="15" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button>Sign in</button>
+  </form>
+  <form id="sign-up">
+    <h2>New player</h2>
+    <label>Gamertag <input name="gamertag" autocomplete="off" maxlength="15" required></label>
+    <label>Password <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label id="signup-code" hidden>Sign-up code <input name="code" autocomplete="off"></label>
+    <button>Create account</button>
+  </form>
+</main>
+
+<main id="guide" hidden>
+  <nav id="tabs" aria-label="Guide">
+    <button type="button" data-tab="friends">Friends</button>
+    <button type="button" data-tab="recent">Players</button>
+    <button type="button" data-tab="leaderboards">Leaderboards</button>
+    <button type="button" data-tab="achievements">Achievements</button>
+    <button type="button" data-tab="account">Account</button>
+  </nav>
+
+  <section id="friends">
+    <div id="invites"></div>
+    <h2>Friends</h2>
+    <form id="add-friend">
+      <label>Gamertag <input name="gamertag" maxlength="15" autocomplete="off" required></label>
+      <button>Add friend</button>
+    </form>
+    <ul id="friend-list" class="players"></ul>
+  </section>
+
+  <section id="recent">
+    <h2>Players you have met</h2>
+    <ul id="recent-list" class="players"></ul>
+    <h2>Muted</h2>
+    <ul id="muted-list" class="players"></ul>
+  </section>
+
+  <section id="leaderboards">
+    <h2>Leaderboards</h2>
+    <div class="choices">
+      <label>Leaderboard <select id="board"></select></label>
+      <label>Show <select id="range">
+        <option value="top">The best</option>
+        <option value="me">Around me</option>
+        <option value="friends">Friends</option>
+      </select></label>
+    </div>
+    <table>
+      <thead><tr><th>Rank</th><th>Player</th><th id="rating-name">Rating</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="board-note"></p>
+  </section>
+
+  <section id="achievements">
+    <h2 id="card-name"></h2>
+    <p id="card-text"></p>
+    <ul id="achievement-list"></ul>
+  </section>
+
+  <section id="account">
+    <h2>Account</h2>
+    <form id="password">
+      <input name="username" autocomplete="username" hidden>
+      <label>Old password <input name="password" type="password" autocomplete="current-password" required></label>
+      <label>New password <input name="new_password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button>Change password</button>
+    </form>
+    <p>A new password signs you out in the game and everywhere else.</p>
+    <form id="delete">
+      <label>Password <input name="password" type="password" autocomplete="off" required></label>
+      <button class="danger">Delete account</button>
+    </form>
+    <p>This deletes your results, friends and achievements on this server for good.</p>
+  </section>
+</main>
+<script src="guide.js"></script>
+</body>
+</html>
