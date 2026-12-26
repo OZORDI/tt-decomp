@@ -17,6 +17,7 @@ constexpr std::int64_t kRefreshLifetime = 90 * 86400;       // seconds since it 
 constexpr std::chrono::seconds kAccessLifetime{3600};
 constexpr std::chrono::seconds kPageCodeLifetime{120};
 constexpr std::chrono::seconds kSweepInterval{1};
+constexpr std::size_t kLongestRun = 32;
 constexpr std::chrono::seconds kSleepGap{10};               // the computer has slept
 constexpr std::int64_t kInviteLifetime = 86400;
 constexpr double kSecondsPerSignIn = 6.0;
@@ -521,9 +522,11 @@ Response Service::GetToken(const json& body) {
     return response;
   }
 
-  // The game asks again every hour. Its sessions and its address stay, unless it is another console.
+  // The game asks again every hour. Its sessions and its address stay, unless it is another console
+  // or the game has started again: one that was killed could not close its sessions.
+  const std::string run = body.value("run", "").substr(0, kLongestRun);
   const auto old = consoles_.find(account->xuid);
-  const bool is_new = old == consoles_.end() || old->second.machine != machine;
+  const bool is_new = old == consoles_.end() || old->second.machine != machine || old->second.run != run;
   if (is_new && old != consoles_.end() && body.value("is_renewal", false)) {
     return Fail(409, "signed_in_elsewhere", "You have signed in on another console.");
   }
@@ -531,7 +534,8 @@ Response Service::GetToken(const json& body) {
     if (old != consoles_.end()) DropConsoleLocked(account->xuid);
     consoles_[account->xuid] = {.machine = machine,
                                 .address = account->address,
-                                .credentials = relay_.Open(account->address, machine_id)};
+                                .credentials = relay_.Open(account->address, machine_id),
+                                .run = run};
   }
   Console& console = consoles_[account->xuid];
   console.last_heard = Clock::now();

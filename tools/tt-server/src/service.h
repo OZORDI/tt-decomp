@@ -106,6 +106,7 @@ class Service {
     std::uint32_t address = 0;      // that of the account
     Relay::Credentials credentials;
     Clock::time_point last_heard{};
+    std::string run;    // chosen by the game at each start, may be empty
     std::map<std::uint32_t, std::uint32_t> contexts;
     std::map<std::uint32_t, std::int64_t> properties;
     std::deque<Event> events;

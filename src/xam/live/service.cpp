@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <random>
 #include <set>
 #include <thread>
 #include <vector>
@@ -251,6 +252,17 @@ void HandleEvent(const json& event) {
 
 enum class Result { kDone, kTryAgain, kStartAgain, kGiveUp };
 
+/** Tells the server that sessions of an earlier start of the game are over. */
+const std::string& GetRun() {
+    static const std::string s_run = [] {
+        std::random_device random;
+        char digits[17];
+        std::snprintf(digits, sizeof(digits), "%08x%08x", random(), random());
+        return std::string(digits);
+    }();
+    return s_run;
+}
+
 /** Gets new keys. Also opens the relay, unless this only makes the time longer. */
 Result GetKeys(const AccountFile& account, uint32_t generation, bool isRenewal, std::string* pError) {
     std::string machine;
@@ -262,7 +274,7 @@ Result GetKeys(const AccountFile& account, uint32_t generation, bool isRenewal, 
     Cancel cancel = {generation};
     const Reply reply = Send("POST", GetApi(account.m_server) + "token", "",
                              {{"refresh_token", account.m_refreshToken}, {"machine", machine}, {"title_id", kTitle},
-                              {"is_renewal", isRenewal}},
+                              {"is_renewal", isRenewal}, {"run", GetRun()}},
                              kRequestTime, &cancel);
     if (!reply.IsOk()) {
         *pError = reply.GetMessage();

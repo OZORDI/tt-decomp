@@ -142,7 +142,7 @@ vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover) {
     const vec3 position = GetPosition(mover);
     const vec3 way = { mover->m_posX - position.x, 0.0f, mover->m_posZ - position.z };
     const float distanceSquared = way.x * way.x + way.z * way.z;
-    const bool isBound = mover->m_creature->m_playMode == kBoundToPlace && (mover->m_flags & pongMover::kHasTarget) != 0;
+    const bool isBound = mover->m_creature->m_playMode == kBoundToPlace && (mover->m_flags & pongMover::kHasTarget) == 0;
     if (!(distanceSquared > (isBound ? mover->m_arrivalRadiusSquared : kMinDistanceSquared))) {
         mover->m_flags |= kFlagArrived;
         return out;

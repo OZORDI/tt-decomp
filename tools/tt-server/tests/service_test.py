@@ -204,6 +204,18 @@ class ServiceTest(unittest.TestCase):
         stale.token = old_token
         self.assertFails("not_signed_in", stale.get, "friends")
 
+    def test_sessions_of_a_killed_game_are_closed(self):
+        ann = self.player("Ann")
+        ann.connect(run="first")
+        for _ in range(8):
+            session = ann.create(STANDARD, {})
+        self.assertFails("too_many_sessions", ann.create, STANDARD, {})
+        ann.connect(run="first")            # the connection was gone for a moment
+        ann.act(session, "modify", flags=STANDARD, public_slots=2, private_slots=0)
+        ann.connect(run="second")           # the game has started again
+        self.assertFails("no_session", ann.act, session, "end")
+        ann.create(STANDARD, {})
+
     def test_web_page(self):
         anna = self.player("Anna")
         page = Client(self.server.url)
