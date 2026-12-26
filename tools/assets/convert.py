@@ -5,6 +5,7 @@
     python3 -m tools.assets.convert TEXT...             only files with one of the texts in their path; level/austria: both parts
     ... --check                                         also reads each converted file back, see check.py
     ... --game FOLDER --output FOLDER                   default: gamefiles and converted/assets
+    ... --jobs N                                        N files at once; each needs up to 3 GB of memory
 
 A file is done again only if it, the converter, or the layout or a rule of a class in it has changed. If one file fails, its name is
 printed, the others go on, and the old converted file stays. A file whose kind the converter does not know yet is LEFT OUT of
@@ -14,6 +15,7 @@ the archive, so that the game says that it is missing and does not read somethin
 import argparse
 import hashlib
 import json
+import multiprocessing
 import re
 import struct
 import sys
@@ -82,10 +84,20 @@ def root_of(path):
     return next((root for pattern, root in ROOTS if re.search(pattern, path)), None)
 
 
+working = None          # for the processes of prepare(): the converter and its tasks
+
+
+def attempt_task(number):
+    converter, tasks = working
+    path, archive, entry, _ = tasks[number]
+    return number, *converter.attempt(path, archive.read(entry))
+
+
 class Converter:
     def __init__(self, store, wanted, check):
         self.store, self.wanted, self.check = store, [w.lower() for w in wanted], check
         self.count, self.missing, self.failed = Counter(), Counter(), []
+        self.tried = set()                                      # files that failed in this run
         self.console, self.host = Layouts("console"), Layouts("macos")
         old = rules.without_member(self.console.classes)
         if old:
@@ -137,21 +149,53 @@ class Converter:
         if self.is_new(path, source):
             self.count["not changed"] += 1
             return self.store.files[path]
-        try:
-            if is_resource:
-                pieces, size, classes = self.resource(path, archive.read(entry))
-                record = {"stored": size, "size": size}
-            else:                                               # as it is; the game's code reads it in its own byte order
-                pieces, classes = [(0, stored)], {}
-                record = {"stored": entry.stored, "size": entry.size}
-        except (ValueError, IndexError, KeyError, NameError, struct.error) as e:
-            self.failed.append(f"{path}: {type(e).__name__} {e}")
+        if path in self.tried:
             return None
-        record |= {"source": source, "converter": VERSION, "rules": self.rules.of_file(classes), "classes": classes,
+        if is_resource:
+            return self.keep(path, source, *self.attempt(path, archive.read(entry)))
+        # As it is; the game's code reads it in its own byte order.
+        return self.keep(path, source, ([(0, stored)], entry.size, {}), None, entry.stored)
+
+    def attempt(self, path, data):
+        """Returns the result of resource() and None, or None and what went wrong."""
+        try:
+            return self.resource(path, data), None
+        except (ValueError, IndexError, KeyError, NameError, struct.error) as e:
+            return None, f"{path}: {type(e).__name__} {e}"
+
+    def keep(self, path, source, result, problem, stored=None):
+        """Puts a converted file into the store. Returns its record."""
+        if problem is not None:
+            self.failed.append(problem)
+            self.tried.add(path)
+            return None
+        pieces, size, classes = result
+        record = {"stored": size if stored is None else stored, "size": size, "source": source, "converter": VERSION,
+                  "rules": self.rules.of_file(classes), "classes": classes,
                    "pieces": [[at, len(d), *self.store.put(d)[::-1]] for at, d in pieces if d]}
         self.store.files[path] = record
-        self.count["converted" if is_resource else "copied"] += 1
+        self.count["converted" if stored is None else "copied"] += 1
         return record
+
+    def prepare(self, path, name, jobs):
+        """Converts the resource files of an archive in several processes; run() then finds them in the store."""
+        global working
+        tasks = []
+        for full, archive, entry in Archive.open(path).walk(name.lower() + "/"):
+            if full.endswith(".xeck") and root_of(full) is not None and self.is_wanted(full):
+                source = hashlib.sha256(bytes(archive.data[entry.offset:entry.offset + entry.stored])).hexdigest()
+                if not self.is_new(full, source):
+                    tasks.append((full, archive, entry, source))
+        if len(tasks) < 2:
+            return
+        working = self, tasks
+        # The children are copies of this process, so they have the layouts and the archive already.
+        with multiprocessing.get_context("fork").Pool(min(jobs, len(tasks)), maxtasksperchild=4) as pool:
+            for number, *result in pool.imap_unordered(attempt_task, range(len(tasks))):
+                full, _, _, source = tasks[number]
+                self.keep(full, source, *result)
+                print(f"{full}: {'FAILED' if result[0] is None else 'done'}", flush=True)
+                self.store.save()
 
     def archive(self, archive, path):
         """Returns (size, pieces, classes, number of files) of an archive that has the converted files, with a new index."""
@@ -219,6 +263,7 @@ def main():
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--game", type=Path, default=ROOT / "gamefiles")
     parser.add_argument("--output", type=Path, default=OUTPUT / "assets")
+    parser.add_argument("--jobs", type=int, default=1)
     options = parser.parse_args()
     assets = options.game / "assets"
     archives = sorted(p for p in assets.rglob("*")
@@ -240,6 +285,8 @@ def main():
     for path in archives:
         name = path.relative_to(options.game).as_posix()
         try:
+            if options.jobs > 1:
+                converter.prepare(path, name, options.jobs)
             size = converter.run(path, name)
             if size:
                 print(f"{name}: {size} bytes")
