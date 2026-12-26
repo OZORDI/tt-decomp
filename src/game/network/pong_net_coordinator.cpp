@@ -197,8 +197,8 @@ bool PongNetGameModeCoordinator::HasPlayerLeft(int index) const {
     return !IsPresent(gamer, index) || HasQuit(gamer, kMatchSession);
 }
 
-/** PongNetGameModeCoordinator::SendGamerUpdate @ 0x8239F718 | size: 0x104 */
-bool PongNetGameModeCoordinator::SendGamerUpdate(const netGamerId& gamer) {
+/** PongNetGameModeCoordinator::SendGamerUpdateTo @ 0x8239F718 | size: 0x104 */
+bool PongNetGameModeCoordinator::SendGamerUpdateTo(const netGamerId& gamer, int /*receiver*/) {
     const auto find = [](const netGamerId& id) {
         Gamer* found = g_pLiveManager->FindGamer(kMatchSession, id);
         return found != nullptr ? found : g_pLiveManager->FindGamer(kSpectatorSession, id);

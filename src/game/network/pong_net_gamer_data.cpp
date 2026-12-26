@@ -33,7 +33,7 @@ int32_t GetGamerValue(Gamer* gamer, netGamerValue value) {
     rage::datBitBuffer& data = gamer->m_netData;
     const int32_t readBit = data.m_readBit;
     data.m_readBit = BitOf(value);
-    int32_t result;
+    int32_t result = 0;
     data.ReadS32(&result, BitCountOf(value));
     data.m_readBit = readBit;
     return result;
