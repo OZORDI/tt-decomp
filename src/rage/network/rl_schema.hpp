@@ -38,7 +38,9 @@ public:
 
     /** Adds a field without a value. Returns its index, or kInvalidIndex. @ 0x82371EC0 */
     int AddField(uint32_t id, uint8_t type);
-    int GetFieldCount() const { return m_count; }        // @ 0x82371F60
+    int GetFieldCount() const { return m_count; }
+    /** The same, and 0 without a schema. @ 0x82371F60 */
+    static int CountFields(const rlSchema* schema) { return schema != nullptr ? schema->m_count : 0; }
     /** Forgets the fields as well. Inlined in the original. */
     void Clear() {
         m_count = 0;

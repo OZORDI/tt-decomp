@@ -42,6 +42,7 @@ bool netAddress::IsLocalHost() const {
     return m_ip == kLocalHost;
 }
 
+/** CreateNonce @ 0x82416650 | size: 0x170 */
 uint64_t CreateNonce() {
     uint8_t bytes[8];
     const uint32_t time = GetTickCount();

@@ -7,6 +7,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "anim/pcr_swing.hpp"
 
 #include "game/creature/locomotion_controller.hpp"
 #include "game/creature/pong_creature.hpp"
@@ -28,20 +29,20 @@ static constexpr float kZero               = 0.0f;   // @ 0x8202D110
  *   - it has a ball at contact, whose time (+0x80) is above zero
  *   - it is near enough (kNear) and neither a miss nor an abort
  *   - the swing need not have started yet (m_timeUntilStart, +0x120)
- *   - of that ball the byte +0x8A is non-zero and the byte +0x88 is zero
+ *   - that ball is in reach and does not bounce on the table
  * NaN in either float gives false.
  */
 bool SwingPlan_CanHitBall(void* locoState) {
-    const auto* bytes = static_cast<const uint8_t*>(locoState);
-    const uint8_t flags = bytes[0x138];
+    const auto* plan = static_cast<const SwingPlan*>(locoState);
+    const uint8_t flags = plan->m_flags;
 
-    return FieldAt<float>(locoState, 0x80) > kZero
-        && (flags & 0x01) != 0
-        && FieldAt<float>(locoState, 0x120) >= kZero
-        && bytes[0x8A] != 0
-        && bytes[0x88] == 0
-        && (flags & 0x04) == 0
-        && (flags & 0x08) == 0;
+    return plan->m_snapshot.m_time > kZero
+        && (flags & SwingPlan::kNear) != 0
+        && plan->m_timeUntilStart >= kZero
+        && plan->m_snapshot.m_isInReach != 0
+        && plan->m_snapshot.m_isTableBounce == 0
+        && (flags & SwingPlan::kMiss) == 0
+        && (flags & SwingPlan::kAbort) == 0;
 }
 
 static const vec3& PositionOf(const pongCreature* creature) {

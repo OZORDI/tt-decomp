@@ -22,6 +22,7 @@
 #include "game/network/pong_network_props.hpp"
 #include "game/misc/asset_versions.hpp"
 #include "game/network/pong_remote_player.hpp"
+#include "game/pong_drawable.hpp"
 #include "graphics/grc_texture.hpp"
 #include "pong_player_internal.hpp"
 #include "rage/endian.hpp"
@@ -262,7 +263,7 @@ void plrPlayerMgr::Terminate() {
     m_pPlayers[1] = nullptr;
     if (grcTexture* const texture = m_pSkinCubeMap) {
         if (--texture->m_refCount == 0) {
-            CallVirtual(texture, 0, 1);
+            delete texture;
         }
         m_pSkinCubeMap = nullptr;
     }
@@ -767,15 +768,14 @@ void plrPlayerMgr::FinishLoad(int slot, int lod) {
     }
     const pongCreature* const creature = m_pPlayers[row]->m_creature;
     const pongCreatureType* const type = creature ? creature->m_type : nullptr;
-    void* const drawable = type ? type->m_drawable : nullptr;
+    const pongDrawable* const drawable = type ? type->m_drawable : nullptr;
     if (drawable == nullptr) {
         return;
     }
     const AnimSkeleton* const skeleton = creature->m_skeleton;
     const gdCharData* const character = GetCharacter(stream.m_character);
     if (skeleton != nullptr && character != nullptr && character->m_pCreature != nullptr) {
-        character->m_pCreature->ConnectToModel(static_cast<const BlendShapeDrawable*>(drawable),
-                                           skeleton, stream.m_variation);
+        character->m_pCreature->ConnectToModel(drawable, skeleton, stream.m_variation);
     }
 }
 
