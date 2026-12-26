@@ -4,6 +4,7 @@
  */
 
 #include "graphics/grc_texture.hpp"
+#include "rage/at_map.hpp"
 
 #include <cstring>
 
@@ -11,16 +12,15 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/misc/rage_cm_name_table.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);  // @ 0x8223A710
-namespace rage {
-uint32_t ComputeHash(const char* text);                        // @ 0x8223A818
-uint32_t cmHashName(const char* pName, uint32_t seed);         // @ 0x82165388
-}
+rage::grcTextureFactory* g_pGrcTextureFactory = nullptr;  // @ 0x82606404
+rage::grcTexture* g_pStringTexture = nullptr;  // @ 0x82606400
 
-namespace rage { extern bool g_bTextureEndianDirty; }         // @ 0x82606562  write files for the other byte order
+grcTexture* g_pNoneTexture = nullptr;  // @ 0x825EBA20
+namespace rage { bool g_bTextureEndianDirty = false; }  // @ 0x82606562
 
 // ── grcTexture ───────────────────────────────────────────────────────────────────────────────────
 
@@ -277,8 +277,13 @@ grcNameMap<T>::Node::Node(const char* pName, const T& value, Node* pNext) : m_va
 }
 
 template <class T>
-typename grcNameMap<T>::Node* grcNameMap<T>::Find(const char* pName) const {
-    for (Node* p = m_ppBuckets[rage::ComputeHash(pName) % m_bucketCount]; p != nullptr; p = p->m_pNext) {
+uint32_t grcNameMap<T>::GetBucket(const char* pName) const {
+    return rage::ComputeHash(pName) % m_bucketCount;
+}
+
+template <class T>
+typename grcNameMap<T>::Node* grcNameMap<T>::Find(const char* pName, uint32_t bucket) const {
+    for (Node* p = m_ppBuckets[bucket]; p != nullptr; p = p->m_pNext) {
         if (strcmp(pName, p->m_pName) == 0) {
             return p;
         }
@@ -291,7 +296,7 @@ T* grcNameMap<T>::Lookup(const char* pName) const {
     if (m_bucketCount == 0) {
         return nullptr;
     }
-    Node* const pNode = Find(pName);
+    Node* const pNode = Find(pName, GetBucket(pName));
     return pNode != nullptr ? &pNode->m_value : nullptr;
 }
 
@@ -307,23 +312,38 @@ void grcNameMap<T>::CreateBuckets() {
 }
 
 template <class T>
-typename grcNameMap<T>::Node* grcNameMap<T>::Insert(const char* pName, const T& value) {
-    CreateBuckets();
-    if (++m_count == m_bucketCount) {
-        Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
+bool grcNameMap<T>::CountOneMore() {
+    if (++m_count != m_bucketCount) {
+        return false;
     }
-    const uint32_t bucket = rage::ComputeHash(pName) % m_bucketCount;
+    Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
+    return true;
+}
+
+template <class T>
+typename grcNameMap<T>::Node* grcNameMap<T>::AddFirst(const char* pName, const T& value, uint32_t bucket) {
     Node* const pNode = new Node(pName, value, m_ppBuckets[bucket]);
     m_ppBuckets[bucket] = pNode;
     return pNode;
 }
 
 template <class T>
+typename grcNameMap<T>::Node* grcNameMap<T>::Insert(const char* pName, const T& value) {
+    CreateBuckets();
+    CountOneMore();
+    return AddFirst(pName, value, GetBucket(pName));
+}
+
+template <class T>
 T* grcNameMap<T>::LookupOrInsert(const char* pName) {
     CreateBuckets();
-    Node* pNode = Find(pName);
+    uint32_t bucket = GetBucket(pName);
+    Node* pNode = Find(pName, bucket);
     if (pNode == nullptr) {
-        pNode = Insert(pName, T());
+        if (CountOneMore()) {
+            bucket = GetBucket(pName);
+        }
+        pNode = AddFirst(pName, T(), bucket);
     }
     return &pNode->m_value;
 }

@@ -9,6 +9,9 @@
 #include "../data/gd_options_data.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "../network/pong_net_message_data.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/match/gm_logic.hpp"
 #include "inline_camera_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "rage/math/refined_estimate.hpp"
@@ -16,8 +19,7 @@
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message.hpp"
 
-extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
-extern sysParam g_forceSpectator;  // @ 0x825D1768
+extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 
 using namespace inlineCinematicParts;
 
@@ -212,7 +214,7 @@ void pongCameraMgr::SelectFirstShot() const {
         + (pSlots->m_controlModes[1] == gdGameData::CONTROL_HUMAN);
 
     int32_t shot = kUsualShot;
-    if (g_gameLogicType == 2 || g_forceSpectator.IsSet()) {
+    if (g_gameLogicType == 2 || PARAM_forcespectator.IsSet()) {
         shot = kSpectatorShot;
     } else if (pSlots->m_bXboxLive || pSlots->m_systemLinkRole != 0) {
         shot = kOtherShot;
@@ -223,7 +225,7 @@ void pongCameraMgr::SelectFirstShot() const {
     } else if (playerCount == 2) {
         shot = options.m_multiPlayerCamera == 1 ? kOtherShot : kUsualShot;
     }
-    static_cast<const ActiveCamera*>(g_pActiveCamera)->SelectShot(shot);
+    g_pActiveCamera->SelectShot(shot);
 }
 
 /** pongCameraMgr::Process @ 0x82166678 | size: 0x740 */

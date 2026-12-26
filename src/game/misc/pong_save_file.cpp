@@ -26,14 +26,15 @@
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
-#include "rage/game_loop_types.h"
 #include "rage/par_manager.hpp"
 #include "rage/save_game.hpp"
 #include "rage/sys_param.hpp"
 #include "ui/localized_text.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/pong_shell.hpp"
 
-extern gameLoop* g_pShell;                  // @ 0x825EAB30
+pongSaveFile* g_pSaveFile = nullptr;  // @ 0x8271A350
+
 mcMemcardControl* g_pMemcardControl = nullptr;                                        // @ 0x8271A7C0
 
 extern "C" {
@@ -60,7 +61,7 @@ constexpr int kBufferSize = 0x4000;
 uint8_t s_buffer[kBufferSize];                                  // @ 0x825EE698  the file in memory
 const char kFileLabel[] = "SAVEFILE";                           // @ 0x8204D9A0
 
-sysParam s_disableOption("disablesavegames");                   // @ 0x825CB0C8
+sysParam PARAM_disablesavegames("disablesavegames");            // @ 0x825CB0C8
 
 /** Reads a text of the language as UTF-16. Inlined by the original. */
 void GetWideText(const char* stringId, char16_t (&out)[pongSaveFile::NAME_LENGTH]) {
@@ -323,7 +324,7 @@ void pongSaveFile::CheckRequest(int index) {
             TellGuest(index);
             slot.m_isGuestTold = true;
         }
-    } else if (!s_disableOption.IsSet()) {
+    } else if (!PARAM_disablesavegames.IsSet()) {
         switch (request) {
         case REQUEST_LOAD:
             m_currentSlot = index;
@@ -462,7 +463,7 @@ void pongSaveFile::HideStatus() {
 void pongSaveFile::ShowDialog(dialogRequest& dialog, int slot) {
     dialog.m_type = slot == SLOT_SETTINGS ? 4 : 3;
     dialog.m_controller = slot;
-    dialog.m_pausesGame = !(g_pShell->m_bClearStencil && g_pGameData->IsOnlineMatch());
+    dialog.m_pausesGame = !(g_pShell->m_bInMatch && g_pGameData->IsOnlineMatch());
     g_pDialogManager->Add(dialog, true, nullptr);
     g_pDialogManager->EnterDialogState();
 }

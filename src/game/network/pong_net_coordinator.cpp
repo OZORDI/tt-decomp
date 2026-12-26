@@ -19,13 +19,8 @@
 #include "game/network/pong_net_messages_timing.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_singles_client.hpp"
+#include "rage/debug_log.h"
 #include "rage/network/rl_gamer.hpp"
-
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
-}
-
 
 
 using rage::datBitBuffer;
@@ -197,8 +192,8 @@ bool PongNetGameModeCoordinator::HasPlayerLeft(int index) const {
     return !IsPresent(gamer, index) || HasQuit(gamer, kMatchSession);
 }
 
-/** PongNetGameModeCoordinator::SendGamerUpdate @ 0x8239F718 | size: 0x104 */
-bool PongNetGameModeCoordinator::SendGamerUpdate(const netGamerId& gamer) {
+/** PongNetGameModeCoordinator::SendGamerUpdateTo @ 0x8239F718 | size: 0x104 */
+bool PongNetGameModeCoordinator::SendGamerUpdateTo(const netGamerId& gamer, int /*receiver*/) {
     const auto find = [](const netGamerId& id) {
         Gamer* found = g_pLiveManager->FindGamer(kMatchSession, id);
         return found != nullptr ? found : g_pLiveManager->FindGamer(kSpectatorSession, id);
@@ -208,7 +203,7 @@ bool PongNetGameModeCoordinator::SendGamerUpdate(const netGamerId& gamer) {
     }
     const PooledMessage<GamerUpdateMessage> message;
     message->m_gamer = gamer;
-    message->m_data = {};
+    message->m_data.Clear();
     if (Gamer* sender = find(message->m_gamer)) {
         WriteGamerChanges(sender, message->m_data);
     }

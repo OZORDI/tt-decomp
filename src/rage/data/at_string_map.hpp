@@ -78,3 +78,5 @@ public:
 
     atListedStringMap* m_pNext = nullptr;   // +0x14
 };
+
+extern atListedStringMap* g_threadpool_head;  // @ 0x825EBCBC  an atListedStringMap, the first in the list

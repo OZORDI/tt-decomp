@@ -167,3 +167,7 @@ bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time);         // @ 0
 bool pongPlayer_GetHitTime(pongPlayer* player, float* time);              // @ 0x82194D30
 float pongPlayer_EstimateHitTime(pongHitTiming* timing, float hitTime, int32_t unused);   // @ 0x821A6E40
 void pongPlayer_Serve(pongPlayer* player);                                // @ 0x82193298
+
+namespace rage { struct phCollider; }
+rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);         // @ 0x821925C8
+void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);   // @ 0x8218EAA8

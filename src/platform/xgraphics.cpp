@@ -7,6 +7,7 @@
  * resource files, which are stored in the console's tiles, cannot be read yet.
  */
 
+#include <algorithm>
 #include <cstring>
 
 #include "graphics/d3d_device.hpp"

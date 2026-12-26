@@ -4,23 +4,27 @@
  */
 #include "hud_match.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "game/ball/pong_ball.hpp"
+#include "game/camera/gd_timeline.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/player/pong_player.hpp"
+#include "game/pong_controls.hpp"
+#include "rage/time_manager.hpp"
 #include "hud_match_internal.hpp"
+#include "platform/host_frame_time.hpp"
 
 using namespace hudMatch;
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
-extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
-extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
-extern int WrapInclusive(int value, int low, int high);             // @ 0x820DC4E8
 extern int RoundToInt(float value);         // @ 0x8210CB88
 /** 2 when the point is in front of the camera and inside of the picture. @ 0x821528D8 */
 int grcViewport_ProjectPoint(const float (&point)[3], float& x, float& y, const cameraMatrix44& pointToView,
@@ -137,14 +141,14 @@ void hudHUD::RaiseAlpha(const char* format, int player) {
     rage_snprintf(name, sizeof(name), format, player + 1);
     int32_t alpha = 0;
     GetFlashContext()->ReadInt(name, &alpha);
-    GetFlashContext()->SetInt(name, std::min(std::max(alpha + 1, 0), kFullAlpha));
+    GetFlashContext()->SetInt(name, std::min(std::max(alpha + hostFrameTime_GetStepCount(), 0), kFullAlpha));
 }
 
 /** hudHUD::PulseAlpha @ 0x822EF598 | size: 0xF0 */
 void hudHUD::PulseAlpha(int player, float /*unused*/) {
     char name[0x20];
     name[0] = '\0';
-    m_pulsePhases[player] += 0.1f;
+    m_pulsePhases[player] += hostFrameTime_PerPicture(0.1f);
     const float strength = std::min(std::max(1.0f - std::fabs(std::sin(m_pulsePhases[player])), 0.0f), 1.0f);
     rage_snprintf(name, sizeof(name), "P%d_alpha", player + 1);
     GetFlashContext()->SetInt(name, static_cast<int32_t>(100.0f - strength * 80.0f));
@@ -154,7 +158,7 @@ void hudHUD::PulseAlpha(int player, float /*unused*/) {
 void hudHUD::PulseFocusAlpha(int player, float /*unused*/) {
     char name[0x20];
     name[0] = '\0';
-    m_focusPulsePhases[player] += 0.1f;
+    m_focusPulsePhases[player] += hostFrameTime_PerPicture(0.1f);
     const float strength = std::min(std::max(1.0f - std::fabs(std::sin(m_focusPulsePhases[player])), 0.0f), 1.0f);
     rage_snprintf(name, sizeof(name), "focus_alpha_p%d", player + 1);
     GetFlashContext()->SetInt(name, static_cast<int32_t>(100.0f - strength * 75.0f));
@@ -189,7 +193,7 @@ void hudHUD::UpdateMetersAlpha() {
 
 /** hudHUD::PlaceServeMeter @ 0x822F2B80 | size: 0x128 */
 void hudHUD::PlaceServeMeter() {
-    if (m_server < 0 || static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera == nullptr) {
+    if (m_server < 0 || g_pCameraMgr->m_pView->m_pCamera == nullptr) {
         return;
     }
     const int x = RoundToInt(m_serveMeterX);
@@ -206,7 +210,7 @@ void hudHUD::StartServeMeter() {
     m_serveMeterX = 0.0f;
     m_serveMeterY = 0.0f;
     m_isServerNearCamera =
-        g_pGameData->m_bFarSide[m_server] == static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ;
+        g_pGameData->m_bFarSide[m_server] == g_pActiveCamera->m_isCameraPosZ;
 
     const pongPlayer* const player = plrPlayerMgr::GetPlayer(m_server);
     const int32_t spin = static_cast<int32_t>(player->m_serveSpin);
@@ -370,7 +374,7 @@ void hudHUD::UpdateGamertags() {
         }
         MatchFlashLock lock(this);
         swfCONTEXT* const movie = GetFlashContext();
-        const cameraViewport& viewport = *static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
+        const cameraViewport& viewport = *g_pCameraMgr->m_pView->m_pCamera->m_pViewport;
 
         float headX = 0.0f;
         float headY = 0.0f;

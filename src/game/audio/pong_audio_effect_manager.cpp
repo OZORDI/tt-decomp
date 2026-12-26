@@ -10,9 +10,11 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_control_pool.hpp"
+#include "rage/debug_log.h"
+#include "game/data/gd_options_data.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
-extern "C" float g_audRealFrameTime;                     // @ 0x825CAF0C  not changed by slow motion
 
 /** Moves a value towards a target by rate * timeStep @ 0x820C99B0. */
 bool Float_Approach(float* value, float target, float rate, float timeStep);
@@ -140,7 +142,7 @@ void pongAudioEffectManager::Update() {
     m_openingTarget = m_isFocusActive ? 1.0f - focus : 1.0f;
     const float rate = m_isFocusActive ? tuning.m_rallyFilterSweepRateDown : tuning.m_rallyFilterSweepRateUp;
     if (std::fabs(m_opening - m_openingTarget) > kOpeningStep) {
-        Float_Approach(&m_opening, m_openingTarget, rate, g_audRealFrameTime);
+        Float_Approach(&m_opening, m_openingTarget, rate, g_timeManager.m_realFrameTime);
         m_opening = LimitToUnit(m_opening);
 
         const float cutoff = (kOpenCutoff - tuning.m_rallyFilterCutoffFrequency) * m_opening + tuning.m_rallyFilterCutoffFrequency;

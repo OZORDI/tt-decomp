@@ -41,7 +41,7 @@ struct phMeshCut : phSegmentHit {
     phVec4   m_end;              // +0x70
     phVec4   m_edgeNormal;       // +0x80  sum of the normals on both sides
     phMat44  m_matrix;           // +0x90  of the mesh that has the edge
-    uint32_t m_pFace;            // +0xD0  phPolygonLayout
+    uint32_t m_pFace;            // +0xD0  phPolygon
     uint32_t m_pBound;           // +0xD4  the mesh that has the edge
     uint32_t m_pOther;           // +0xD8  the mesh that is cut
     float    m_contactTime;      // +0xDC  how long ago the contact began, FLT_MAX if it moves away
@@ -100,12 +100,12 @@ inline bool phMesh_IsNegative(float value) {
     return (bits >> 31) != 0;
 }
 
-inline int phMesh_NextSide(const phPolygonLayout& polygon, int side) {
-    return side >= phPolygonLayout_VertexCount(polygon) - 1 ? 0 : side + 1;
+inline int phMesh_NextSide(const phPolygon& polygon, int side) {
+    return side >= polygon.GetVertexCount() - 1 ? 0 : side + 1;
 }
 
-inline phVec4 phMesh_NormalAt(const phPolygonLayout* polygons, int index) {
-    return phPolygonLayout_Normal(polygons[index]);
+inline phVec4 phMesh_NormalAt(const phPolygon* polygons, int index) {
+    return polygons[index].GetNormal();
 }
 
 inline const phVec4* phMesh_Corners(const phBoundPolyhedron* bound) {
@@ -185,7 +185,7 @@ void phMesh_PushAway(phVec4* point, const phVec4* from);  // @ 0x822B0690
 
 /** Looks for an earlier polygon on the path of a vertex to `end`. `corner` is a vertex of the polygon. */
 inline void phMeshPath_TestPolygon(phMeshPath* path, const phVec4& end, float endHeight, int face,
-                                   const phPolygonLayout& polygon, const phVec4& normal, const phVec4& corner,
+                                   const phPolygon& polygon, const phVec4& normal, const phVec4& corner,
                                    const phVec4* vertices) {
     if (!(endHeight < 0.0f)) {
         return;
@@ -201,7 +201,7 @@ inline void phMeshPath_TestPolygon(phMeshPath* path, const phVec4& end, float en
         return;
     }
     const float t = startHeight / (startHeight - endHeight);
-    if (t < path->m_t && phPolygonLayout_LineEnters(&polygon, vertices, &path->m_start, &end)) {
+    if (t < path->m_t && polygon.LineEnters(vertices, &path->m_start, &end)) {
         path->m_t = t;
         path->m_depth = -endHeight;
         path->m_polygon = static_cast<uint16_t>(face);
@@ -210,7 +210,7 @@ inline void phMeshPath_TestPolygon(phMeshPath* path, const phVec4& end, float en
 
 /** Looks for an earlier or later polygon on an edge. */
 inline void phMeshEdge_TestPolygon(phMeshEdgeCuts* edge, const phVec4& start, const phVec4& end, float startHeight,
-                                   float endHeight, int face, const phPolygonLayout& polygon,
+                                   float endHeight, int face, const phPolygon& polygon,
                                    const phVec4* vertices) {
     if (phMesh_IsNegative(startHeight) == phMesh_IsNegative(endHeight)) {
         return;
@@ -219,7 +219,7 @@ inline void phMeshEdge_TestPolygon(phMeshEdgeCuts* edge, const phVec4& start, co
     if (!(t > edge->m_lastT) && !(t < edge->m_firstT)) {
         return;
     }
-    if (!phPolygonLayout_LineCrosses(&polygon, vertices, &start, &end)) {
+    if (!polygon.LineCrosses(vertices, &start, &end)) {
         return;
     }
     const float depth = startHeight >= 0.0f ? -endHeight : startHeight;
@@ -236,16 +236,16 @@ inline void phMeshEdge_TestPolygon(phMeshEdgeCuts* edge, const phVec4& start, co
 }
 
 inline void phMeshCut_SetFace(phMeshCut* cut, const phBoundPolyhedron* other, int face) {
-    const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(other->m_pPolygons) + face;
+    const phPolygon* polygon = phGuestPtr<const phPolygon>(other->m_pPolygons) + face;
     cut->m_part = static_cast<uint16_t>(face);
     cut->m_pFace = phGuestAddress(polygon);
-    cut->m_normal = phPolygonLayout_Normal(*polygon);
+    cut->m_normal = polygon->GetNormal();
 }
 
 inline void phMeshCut_SetEdge(phMeshCut* cut, phBoundPolyhedron* bound, phBoundPolyhedron* other, int edge, int face,
                               float t, float depth, const phVec4* points, const phMat44* matrix) {
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
-    const phPolygonLayout& polygon = polygons[edge >> 2];
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(bound->m_pPolygons);
+    const phPolygon& polygon = polygons[edge >> 2];
     const int side = edge & 3;
     cut->m_t = t;
     if (depth <= 0.0f) {
@@ -268,8 +268,8 @@ inline void phMeshCut_SetEdge(phMeshCut* cut, phBoundPolyhedron* bound, phBoundP
     cut->m_startVertex = startVertex;
     cut->m_endVertex = endVertex;
     const int neighbor = polygon.m_neighbor[side];
-    cut->m_edgeNormal = neighbor != 0xFFFF ? phMesh_NormalAt(polygons, neighbor) + phPolygonLayout_Normal(polygon)
-                                            : phPolygonLayout_Normal(polygon);
+    cut->m_edgeNormal = neighbor != 0xFFFF ? phMesh_NormalAt(polygons, neighbor) + polygon.GetNormal()
+                                            : polygon.GetNormal();
     cut->m_matrix = *matrix;
 }
 

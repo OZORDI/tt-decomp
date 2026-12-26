@@ -10,9 +10,11 @@
 
 #include "ph_collider.hpp"
 #include "ph_collider_math.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
+#include "physics/ph_world.hpp"
 #include "rage/at_pool.hpp"
+
+rage::phContactGroups* g_phContactGroupsPtr = nullptr;  // @ 0x825F5BD4
 
 
 namespace rage {
@@ -26,7 +28,7 @@ uint32_t LevelIndex(const void* instance) {
 }
 
 phCollider* ActiveCollider(uint32_t levelIndex) {
-    return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(levelIndex);
+    return g_phSimulatorPtr->GetCollider(levelIndex);
 }
 
 void ClearContact(phContact* contact) {
@@ -83,8 +85,8 @@ void phContact::Init(void* instanceA, void* instanceB, const phImpact* impact, i
     }
 
     const int first = isSwapped ? 1 : 0;
-    m_pInst[first] = AddressOf(instanceA);
-    m_pInst[1 - first] = AddressOf(instanceB);
+    m_pInst[first] = phGuestAddress(instanceA);
+    m_pInst[1 - first] = phGuestAddress(instanceB);
     CopyGeometry(this, impact, isSwapped);
     m_part[0] = impact->m_part[first];
     m_part[1] = impact->m_part[1 - first];
@@ -101,7 +103,7 @@ void phContact::Init(void* instanceA, void* instanceB, const phImpact* impact, i
  * geometry and material and returns true. The impulse is kept.
  */
 bool phContact::UpdateIfSame(const phImpact* impact, const void* instanceA, const void* instanceB) {
-    const uint32_t inst[2] = {AddressOf(instanceA), AddressOf(instanceB)};
+    const uint32_t inst[2] = {phGuestAddress(instanceA), phGuestAddress(instanceB)};
     for (int first = 0; first < 2; first++) {
         const int second = 1 - first;
         if (m_pInst[0] == inst[first] && m_pInst[1] == inst[second] && m_part[0] == impact->m_part[first] &&
@@ -118,23 +120,23 @@ bool phContact::UpdateIfSame(const phImpact* impact, const void* instanceA, cons
     return false;
 }
 
-/** phContact::IsAngular (phJoint3Dof_E660_2h) @ 0x822CE660 | size: 0x1C */
+/** phContact::IsAngular @ 0x822CE660 | size: 0x1C */
 bool phContact::IsAngular() const {
     return m_type == TYPE_ANGULAR;
 }
 
-/** phContact::FirstCollider (phJoint3Dof_E7C0_2h) @ 0x822DE7C0 | size: 0x4C | Null if the object is not active. */
+/** phContact::FirstCollider @ 0x822DE7C0 | size: 0x4C | Null if the object is not active. */
 phCollider* phContact::FirstCollider() const {
     return ActiveCollider(LevelIndex(phGuestPtr(m_pInst[0])));
 }
 
-/** phContact::SecondCollider (phJoint3Dof_E810_2hr) @ 0x822DE810 | size: 0x54 | Also null without a second object. */
+/** phContact::SecondCollider @ 0x822DE810 | size: 0x54 | Also null without a second object. */
 phCollider* phContact::SecondCollider() const {
     return m_pInst[1] != 0 ? ActiveCollider(LevelIndex(phGuestPtr(m_pInst[1]))) : nullptr;
 }
 
 /**
- * phContact_ApplyImpulse (phJoint3Dof_EA88_2hr) @ 0x822DEA88 | size: 0xB4
+ * phContact_ApplyImpulse @ 0x822DEA88 | size: 0xB4
  *
  * Gives the impulse to a collider, or to the instance if it has none. The
  * angular one goes to part 0 of the collider, whatever `part` is.
@@ -149,13 +151,13 @@ void phContact_ApplyImpulse(const phContact* contact, phCollider* collider, void
             collider->ApplyImpulse(impulse, point, part, nullptr, nullptr);
         }
     } else if (isAngular) {
-        static_cast<phInst*>(instance)->ApplyAngImpulse(impulse, point, part);
+        static_cast<phInst*>(instance)->ApplyAngImpulse(impulse);
     } else {
         static_cast<phInst*>(instance)->ApplyImpulse(impulse, point, part, nullptr);
     }
 }
 
-/** phContact::ApplyImpulse (phJoint3Dof_EB40) @ 0x822DEB40 | size: 0xE8 | Gives m_impulse to both objects. */
+/** phContact::ApplyImpulse @ 0x822DEB40 | size: 0xE8 | Gives m_impulse to both objects. */
 void phContact::ApplyImpulse() const {
     phContact_ApplyImpulse(this, ActiveCollider(LevelIndex(phGuestPtr(m_pInst[0]))), phGuestPtr(m_pInst[0]),
                            &m_impulse, &m_position[0], m_part[0]);
@@ -165,7 +167,7 @@ void phContact::ApplyImpulse() const {
     }
 }
 
-/** phContact::ApplyPush (phSimulator_EC28_2h) @ 0x822DEC28 | size: 0x198 | Moves the objects that have a collider. */
+/** phContact::ApplyPush @ 0x822DEC28 | size: 0x198 | Moves the objects that have a collider. */
 void phContact::ApplyPush(float timeStep, const phVec4* push) const {
     alignas(16) const phVec4 opposite = kZero - *push;
     for (int side = 0; side < 2; side++) {
@@ -201,7 +203,7 @@ phContactGroups* phContactGroups::Construct() {
             ClearContact(&contacts[i]);
         }
     }
-    m_pContacts = AddressOf(contacts);
+    m_pContacts = phGuestAddress(contacts);
     m_pGroups = phHeap_Allocate(MAX_GROUPS * 4);
     m_pSorted[0] = phHeap_Allocate(0x2000);
     m_pSorted[1] = phHeap_Allocate(0x2000);
@@ -216,7 +218,7 @@ phContactGroups* phContactGroups::Construct() {
 }
 
 /**
- * phContactGroups::Clear (phJoint3Dof_EB48_p45) @ 0x822CEB48 | size: 0x158
+ * phContactGroups::Clear @ 0x822CEB48 | size: 0x158
  *
  * Frees all contacts and moves the targets of the constraints to a fixed point
  * to where they are.
@@ -238,8 +240,8 @@ void phContactGroups::Clear() {
     m_addedCount = 0;
     m_pFreeContacts = m_pContacts;
     for (int i = 1; i < MAX_CONTACTS; i++) {
-        contacts[i - 1].m_pNext = AddressOf(&contacts[i]);
-        contacts[i].m_pPrevious = AddressOf(&contacts[i - 1]);
+        contacts[i - 1].m_pNext = phGuestAddress(&contacts[i]);
+        contacts[i].m_pPrevious = phGuestAddress(&contacts[i - 1]);
     }
 
     m_groupCount = 0;
@@ -252,7 +254,7 @@ void phContactGroups::Clear() {
 }
 
 /**
- * phContactGroups::TakeContact (phJoint3Dof_54D0_p39) @ 0x822D54D0 | size: 0xD0
+ * phContactGroups::TakeContact @ 0x822D54D0 | size: 0xD0
  *
  * A free contact, or an old one. Null if all are in use in this step.
  */
@@ -279,7 +281,7 @@ phContact* phContactGroups::TakeContact() {
 }
 
 /**
- * phContactGroups::FindGroup (phJoint3Dof_55A0_p39) @ 0x822D55A0 | size: 0xA4
+ * phContactGroups::FindGroup @ 0x822D55A0 | size: 0xA4
  *
  * Group with a contact of the instance, or -1. A fixed instance does not
  * connect the objects that touch it, so it has no group.
@@ -288,7 +290,7 @@ int32_t phContactGroups::FindGroup(const void* instance) const {
     if (phLevel_GetState(phLevel_Current(), LevelIndex(instance)) == PH_LEVEL_FIXED) {
         return -1;
     }
-    const uint32_t address = AddressOf(instance);
+    const uint32_t address = phGuestAddress(instance);
     for (int32_t group = 0; group < m_groupCount; group++) {
         for (const phContact* contact = Group(group); contact != nullptr;
              contact = phGuestPtr<phContact>(contact->m_pNext)) {
@@ -301,7 +303,7 @@ int32_t phContactGroups::FindGroup(const void* instance) const {
 }
 
 /**
- * phContactGroups::Insert (phJoint3Dof_5648_p39) @ 0x822D5648 | size: 0xC8
+ * phContactGroups::Insert @ 0x822D5648 | size: 0xC8
  *
  * Adds a contact to a group, which stays sorted by the level index of side 0.
  * False if the group is full.
@@ -322,25 +324,25 @@ bool phContactGroups::Insert(phContact* contact, int32_t group) {
     }
 
     const uint32_t next = previous != nullptr ? previous->m_pNext : head;
-    contact->m_pPrevious = AddressOf(previous);
+    contact->m_pPrevious = phGuestAddress(previous);
     contact->m_pNext = next;
     if (previous != nullptr) {
-        previous->m_pNext = AddressOf(contact);
+        previous->m_pNext = phGuestAddress(contact);
     } else {
-        Groups()[group] = AddressOf(contact);
+        Groups()[group] = phGuestAddress(contact);
     }
     if (next != 0) {
-        phGuestPtr<phContact>(next)->m_pPrevious = AddressOf(contact);
+        phGuestPtr<phContact>(next)->m_pPrevious = phGuestAddress(contact);
     }
 
     GroupSizes()[group]++;
-    m_pLastContact = AddressOf(contact);
+    m_pLastContact = phGuestAddress(contact);
     m_lastGroup = group;
     return true;
 }
 
 /**
- * phContactGroups::Add (util_5710) @ 0x822D5710 | size: 0x370
+ * phContactGroups::Add @ 0x822D5710 | size: 0x370
  *
  * Adds the contact of an impact, or refreshes it if it is known, and joins the
  * groups of the two objects. The impact list is sorted, so the search goes on
@@ -367,7 +369,7 @@ phContact* phContactGroups::Add(void* instanceA, void* instanceB, const phImpact
     int32_t searchedGroup = m_lastGroup;
     for (phContact* contact = phGuestPtr<phContact>(m_pLastContact); contact != nullptr;) {
         if (LevelIndex(phGuestPtr(contact->m_pInst[0])) == firstIndex) {
-            m_pLastContact = AddressOf(contact);
+            m_pLastContact = phGuestAddress(contact);
             m_lastGroup = searchedGroup;
             isIndexFound = true;
             group = searchedGroup;
@@ -406,7 +408,7 @@ phContact* phContactGroups::Add(void* instanceA, void* instanceB, const phImpact
             GroupSizes()[group] = 0;
         }
         if (m_pLastContact == 0) {
-            m_pLastContact = AddressOf(contact);
+            m_pLastContact = phGuestAddress(contact);
             m_lastGroup = group;
         }
     } else if (group == -1) {
@@ -424,7 +426,7 @@ phContact* phContactGroups::Add(void* instanceA, void* instanceB, const phImpact
 }
 
 /**
- * phContactGroups::ReplaceInstance (pongCreatureInst_5A80_wrh) @ 0x822D5A80 | size: 0x140
+ * phContactGroups::ReplaceInstance @ 0x822D5A80 | size: 0x140
  *
  * Gives the contacts of one part of an instance to another instance, or drops
  * them if that is null. Only side 0 is looked at where both sides are the
@@ -441,9 +443,9 @@ bool phContactGroups::ReplaceInstance(const void* instance, int32_t part, void* 
             continue;
         }
         int side;
-        if (contact->m_pInst[0] == AddressOf(instance)) {
+        if (contact->m_pInst[0] == phGuestAddress(instance)) {
             side = 0;
-        } else if (contact->m_pInst[1] == AddressOf(instance)) {
+        } else if (contact->m_pInst[1] == phGuestAddress(instance)) {
             side = 1;
         } else {
             continue;
@@ -452,7 +454,7 @@ bool phContactGroups::ReplaceInstance(const void* instance, int32_t part, void* 
             hasOthers = true;
             continue;
         }
-        contact->m_pInst[side] = AddressOf(newInstance);
+        contact->m_pInst[side] = phGuestAddress(newInstance);
         contact->m_part[side] = newPart;
         if (newInstance == nullptr) {
             Unlink(contact, group);
@@ -464,7 +466,7 @@ bool phContactGroups::ReplaceInstance(const void* instance, int32_t part, void* 
 // ── Point constraints ────────────────────────────────────────────────────────
 
 /**
- * phContactGroups::ReleaseConstraint (pongCreatureInst_4B50_w) @ 0x822D4B50 | size: 0x88
+ * phContactGroups::ReleaseConstraint @ 0x822D4B50 | size: 0x88
  *
  * Returns whether it was an active one.
  */
@@ -475,7 +477,7 @@ bool phContactGroups::ReleaseConstraint(phPointConstraint* constraint) {
 
     uint32_t* active = phGuestPtr<uint32_t>(m_pConstraints);
     for (int i = 0; i < m_constraintCount; i++) {
-        if (active[i] == AddressOf(constraint)) {
+        if (active[i] == phGuestAddress(constraint)) {
             active[i] = active[--m_constraintCount];
             return true;
         }
@@ -483,7 +485,7 @@ bool phContactGroups::ReleaseConstraint(phPointConstraint* constraint) {
     return false;
 }
 
-/** phContactGroups::TakeConstraint (phPolytree_4BD8_2hr) @ 0x822D4BD8 | size: 0x12C — null if none is free */
+/** phContactGroups::TakeConstraint @ 0x822D4BD8 | size: 0x12C — null if none is free */
 phPointConstraint* phContactGroups::TakeConstraint() {
     atPoolBase* pool = phGuestPtr<atPoolBase>(m_pConstraintPool);
     if (pool == nullptr || !pool->HasFree()) {
@@ -515,12 +517,12 @@ phPointConstraint* phContactGroups::TakeConstraint() {
         constraint->m_allowsSlack = 1;
         constraint->m_isDisabled = 0;
     }
-    phGuestPtr<uint32_t>(m_pConstraints)[m_constraintCount++] = AddressOf(constraint);
+    phGuestPtr<uint32_t>(m_pConstraints)[m_constraintCount++] = phGuestAddress(constraint);
     return constraint;
 }
 
 /**
- * phContactGroups::AddPointConstraint (phPolytree_4D08_2h) @ 0x822D4D08 | size: 0x104
+ * phContactGroups::AddPointConstraint @ 0x822D4D08 | size: 0x104
  *
  * Holds a world point of an instance at its distance from a fixed target. The
  * part and the last argument are not used.
@@ -532,7 +534,7 @@ phPointConstraint* phContactGroups::AddPointConstraint(const phVec4* target, con
         return nullptr;
     }
     alignas(16) const phVec4 difference = *target - *point;
-    constraint->m_pInst[0] = AddressOf(instance);
+    constraint->m_pInst[0] = phGuestAddress(instance);
     constraint->m_part[0] = 0;
     phInst_ToPartSpace(constraint, point, instance, 0, &constraint->m_localPoint);
     constraint->m_pInst[1] = 0;
@@ -552,7 +554,7 @@ static phVec4 PointToLocal(const phMat44& matrix, const phVec4& point) {
     return local;
 }
 
-/** phInst_ToPartSpace (phPolytree_8D88_2h) @ 0x822D8D88 | size: 0xA4 — the first argument is not used */
+/** phInst_ToPartSpace @ 0x822D8D88 | size: 0xA4 — the first argument is not used */
 void phInst_ToPartSpace(void* /*unused*/, const phVec4* point, const void* instance, int32_t part, phVec4* out) {
     *out = PointToLocal(static_cast<const phInst*>(instance)->m_matrix, *point);
 

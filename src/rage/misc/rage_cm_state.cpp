@@ -5,6 +5,7 @@
 #include "rage_cm_state.hpp"
 
 #include "rage/math/scaled_sum.hpp"
+#include "rage/time_manager.hpp"
 
 namespace rage {
 
@@ -146,7 +147,7 @@ void cmDifferential::EvaluateVector(cmVec4* pOut) {
 
 /** cmDifferential::EvaluateFloat @ 0x82277E28 | size: 0x50 */
 void cmDifferential::EvaluateFloat(float* pOut) {
-    *pOut = m_aPorts[0].GetFloat() * g_cm_frameTime * g_cm_timeScale;
+    *pOut = m_aPorts[0].GetFloat() * g_timeManager.m_frameTime * g_cm_timeScale;
 }
 
 /** cmDifferential::RegisterPorts @ 0x822628E0 */
@@ -174,9 +175,9 @@ void cmTimer::Start() {
 /** cmTimer::Update @ 0x82278630 | size: 0xC8 */
 void cmTimer::Update() {
     if (m_useTimeScale) {
-        m_elapsed += g_cm_frameTime * g_cm_timeScale;
+        m_elapsed += g_timeManager.m_frameTime * g_cm_timeScale;
     } else {
-        m_elapsed += g_cm_unwarpedFrameTime;
+        m_elapsed += g_timeManager.m_realFrameTime;
     }
     SetTimerResult(m_pState, m_outputType, m_elapsed, m_aPorts[0].GetFloat());
 }
@@ -217,7 +218,7 @@ void cmResettableTimer::Start() {
 
 /** cmResettableTimer::Update @ 0x82278730 | size: 0xC4 */
 void cmResettableTimer::Update() {
-    m_elapsed += g_cm_frameTime * g_cm_timeScale;
+    m_elapsed += g_timeManager.m_frameTime * g_cm_timeScale;
     const float duration = m_aPorts[0].GetFloat();
     if (m_aPorts[1].GetBool()) {
         m_elapsed = 0.0f;

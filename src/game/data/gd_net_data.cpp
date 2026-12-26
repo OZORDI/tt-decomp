@@ -11,7 +11,9 @@
 #include "xml_enum_types.hpp"
 #include "rage/debug_log.h"
 
-extern pongTableDims* g_pTableDims;                     // @ 0x8271A304
+gdPropDataMgr* g_pPropDataMgr = nullptr;  // @ 0x8271A7D0
+gdNetDataMgr* g_pNetDataMgr = nullptr;  // @ 0x8271A7D4
+
 
 namespace {
 

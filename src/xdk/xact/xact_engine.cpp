@@ -2,7 +2,7 @@
  * xact_engine.cpp — XACT: the engine as the game sees it, and the function that the renderer calls all the time
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from.
+ * Part of Microsoft's library; see xact.hpp for where the names come from.
  */
 #include "xdk/xact/xact_memory_wave_bank.hpp"
 

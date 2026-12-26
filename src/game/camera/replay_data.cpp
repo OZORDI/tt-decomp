@@ -14,11 +14,11 @@
 #include "game/match/pong_message_ids.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
 
-extern uint8_t g_isReplayInterpolationDisabled;  // @ 0x8260648C  samples are not blended
-extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  not changed by slow motion
+gdReplayMgr* g_pReplayMgr = nullptr;  // @ 0x8271A2EC
 
-void PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
+uint8_t g_isReplayInterpolationDisabled = 0;  // @ 0x8260648C
 
 namespace {
 
@@ -151,9 +151,14 @@ replayJudgeSample* replayJudgeTrack::Sample(float time) {
     int32_t first = -1;
     int32_t second = -1;
     float weight = 0.0f;
+#if TT_PLATFORM_XBOX360
     // The function for the net only looks at the time, which both begin with.
     if (replayNetRing_FindNeighborIndices(reinterpret_cast<replayNetRing*>(&m_ring), time, &first, &second,
                                           &weight)) {
+#else
+    // With an address of 64 bits the samples of the judge are longer than those of the net.
+    if (replayJudgeRing_FindNeighborIndices(&m_ring, time, &first, &second, &weight)) {
+#endif
         const replayJudgeSample& from = m_ring.At(first);
         const replayJudgeSample& to = m_ring.At(second);
         if (!g_isReplayInterpolationDisabled && from.m_pClip == to.m_pClip) {
@@ -247,7 +252,7 @@ void gdReplayMgr::UpdateTime() {
     }
 
     const float difference = m_targetSpeed - m_currentSpeed;
-    const float change = g_audRealFrameTime * (static_cast<float>(std::pow(std::fabs(difference), 0.75)) * 12.0f);
+    const float change = g_timeManager.m_realFrameTime * (static_cast<float>(std::pow(std::fabs(difference), 0.75)) * 12.0f);
     m_currentSpeed += difference > 0.0f ? change : -change;
 }
 

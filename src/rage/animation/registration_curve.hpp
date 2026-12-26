@@ -68,8 +68,8 @@ struct mfRegistrationTrack {
     /** That u and the point there. */
     Position Find(float x) const;                    // @ 0x82234B50
 
-    cvCurveNurbsWM<Vector3WM>* m_curve3;                // +0x00
-    cvCurveNurbsWM<Vector2WM>* m_curve2;                // +0x04
+    cvCurveNurbsWM<Vector3WM>* m_reservedCurve;         // +0x00  purpose unknown
+    cvCurveNurbsWM<Vector2WM>* m_clockCurve;            // +0x04  the 2D curve; named by its use
     std::vector<Point>         m_firstPoints;           // +0x08  only in the files, which skip them
     std::vector<Point>         m_secondPoints;          // +0x14  the same
     int32_t                    m_reservedNumber;        // +0x20  only read from the file, purpose unknown

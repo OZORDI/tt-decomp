@@ -13,7 +13,12 @@
 #include "../game/data/gd_game_data.hpp"
 #include "../game/dialog/dialog_manager.hpp"
 #include "../game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
+#include "rage/time_manager.hpp"
+#include "ui/hud.hpp"
 #include "localized_text.hpp"
+
+hudDialog* g_pHudDialog = nullptr;  // @ 0x82606628
 
 namespace {
 
@@ -76,7 +81,7 @@ void hudDialog::SendRequestToMovie() {
         SetPromptTexts();
         SetPrompts();
         if (m_page.m_pausesGame) {
-            ++g_pShell->m_nPendingUpdates;
+            ++g_pShell->m_pauseCount;
         }
         m_bHasPage = true;
     } else {
@@ -170,7 +175,7 @@ void hudDialog::Update() {
         }
     }
     if (m_page.m_pausesGame) {
-        --g_pShell->m_nPendingUpdates;
+        --g_pShell->m_pauseCount;
     }
     SendRequestToMovie();
 }

@@ -25,23 +25,23 @@
 #include "game/camera/replay_data.hpp"
 #include "../pong_shell.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "rage/fiAsciiTokenizer.hpp"
+#include "rage/fiAssetManager.hpp"
+#include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
+#include "anim/pcr_swing.hpp"
 
 #include <cmath>
 #include <cstdio>
 
 using namespace pongGuest;
 
-extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  1/60
-extern "C" uint32_t g_frameNumber;           // @ 0x825CAEE0  number of the frame
 
-extern int GetSlotCharacter(int slot);       // @ 0x821C9B70
-extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // @ 0x822E5908
-// @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-extern void* g_pIntensityMgr;    // @ 0x8271A308
+// @ 0x82430978 — __RTDynamicCast, see dynamic_cast.cpp
+plyrIntensityMgr* g_pIntensityMgr = nullptr;  // @ 0x8271A308
 
 namespace rage {
 struct cmVec4;
-float cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsigned
 }
 
 // ── Tuning, read from $/tune/intensity/intensity.tune ───────────────────
@@ -112,16 +112,16 @@ const vec3* GetBallMatrix() {
 }
 
 bool IsLunge(int32_t hitZone) {
-    return hitZone == 2 || hitZone == 10;
+    return hitZone == HIT_ZONE_FH_LUNGE || hitZone == HIT_ZONE_BH_LUNGE;
 }
 bool IsFarLunge(int32_t hitZone) {
-    return hitZone == 3 || hitZone == 11;
+    return hitZone == HIT_ZONE_FH_LUNGE_FAR || hitZone == HIT_ZONE_BH_LUNGE_FAR;
 }
 
 /** Whether more than `seconds` have passed since a frame. */
 bool HasPassed(uint32_t sinceFrame, float seconds) {
-    const uint32_t frames = g_frameNumber - sinceFrame;
-    return static_cast<float>(static_cast<int64_t>(frames)) > seconds / g_audRealFrameTime;
+    const uint32_t frames = g_timeManager.m_frame - sinceFrame;
+    return static_cast<float>(static_cast<int64_t>(frames)) > seconds / g_timeManager.m_realFrameTime;
 }
 
 int32_t FindLevel(float share, const float (&ranges)[5]) {
@@ -211,12 +211,12 @@ void plyrIntensityMgr::Reset() {
  * or a cut scene.
  */
 void plyrIntensityMgr::Update() {
-    if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bClearColor)
+    if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bInFrontEnd)
         return;
 
     if (g_pReplayMgr->m_state == gdReplayMgr::kRecording && !g_pCutScenePlayer->m_isPlaying &&
         m_isDecaying) {
-        const float step = g_cm_frameTime;
+        const float step = g_timeManager.m_frameTime;
         for (int32_t i = 0; i < 2; ++i) {
             m_pointDecayTime[i] -= step;
             m_gameDecayTime[i] -= step;
@@ -232,7 +232,7 @@ void plyrIntensityMgr::Update() {
     }
 
     if (!m_isDeepRallyFalling && m_rallyCount >= m_deepRallyCount) {
-        m_deepRallyTime += g_audRealFrameTime;
+        m_deepRallyTime += g_timeManager.m_realFrameTime;
         if (m_deepRallyTime > g_deepRallyTimerSeconds) {
             PostEvent(msgIntensity::kDeepRallyBeginDescent, kToAll);
             m_deepRallyTime = 0.0f;
@@ -241,7 +241,7 @@ void plyrIntensityMgr::Update() {
         }
     }
     if (m_isDeepRallyFalling) {
-        Float_Approach(&m_deepRally, 1.0f, 1.0f / g_deepRallyDescentTime, g_audRealFrameTime);
+        Float_Approach(&m_deepRally, 1.0f, 1.0f / g_deepRallyDescentTime, g_timeManager.m_realFrameTime);
         if (m_deepRally >= 1.0f && !m_hasDeepRallyFallen) {
             PostEvent(msgIntensity::kDeepRallyEndDescent, kToAll);
             m_hasDeepRallyFallen = 1;
@@ -251,9 +251,9 @@ void plyrIntensityMgr::Update() {
     // Both players have reached the third step of their meters.
     gdGameData* const slots = MatchSlots();
     if (slots->m_onFire[0][2].m_isSet && slots->m_onFire[1][2].m_isSet)
-        Float_Approach(&m_deepFocus, 1.0f, 1.0f / g_deepFocusDescentTime, g_audRealFrameTime);
+        Float_Approach(&m_deepFocus, 1.0f, 1.0f / g_deepFocusDescentTime, g_timeManager.m_realFrameTime);
     else
-        Float_Approach(&m_deepFocus, 0.0f, 10.0f, g_audRealFrameTime);     // @ 0x825C8A50
+        Float_Approach(&m_deepFocus, 0.0f, 10.0f, g_timeManager.m_realFrameTime);     // @ 0x825C8A50
 }
 
 /** Intensity of the point for both players together, within the maximum. */
@@ -294,7 +294,7 @@ float plyrIntensityMgr::GetMatchProgress() const {
 
 /** plyrIntensityMgr::Process [1] @ 0x8219C528 | size: 0x88 */
 void plyrIntensityMgr::Process(const pongMessage* message) {
-    if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bClearColor)
+    if (MatchSlots()->m_trainingType > 0 || g_pShell->m_bInFrontEnd)
         return;
     DetectEvents(message);
     ApplyEvent(message);
@@ -428,11 +428,11 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     if (shot->m_swingType == pongBallHitData::SWING_SOFT) {
         m_hasSoftShot = 1;
         PostEvent(msgIntensity::kSoftShot, target);
-    } else if (shot->m_hitZone == 4 || shot->m_hitZone == 12) {
+    } else if (shot->m_hitZone == HIT_ZONE_FH_SLAM || shot->m_hitZone == HIT_ZONE_BH_SLAM) {
         PostEvent(msgIntensity::kSlamShot, target);
     }
 
-    if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= pongBallHitData::SWING_ITZ_SLAM) {
+    if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= pongBallHitData::SWING_ITZ_PARTIAL) {
         m_hasFocusShot = 1;
         PostEvent(msgIntensity::kFocusShot, target);
     }
@@ -641,13 +641,13 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     case MESSAGE_SWING_MISSED:
         if (HasPassed(g_lastMissedSwingFrame, 2.0f))
             HandleMissedSwing(message->GetPlayerID());
-        g_lastMissedSwingFrame = g_frameNumber;
+        g_lastMissedSwingFrame = g_timeManager.m_frame;
         break;
     case MESSAGE_BALL_ON_BODY_A:
     case MESSAGE_BALL_ON_BODY_B:
         if (HasPassed(g_lastBallHitPlayerFrame, 3.0f))  // @ 0x825C2EA0
             PostEvent(msgIntensity::kBallHitPlayer, kToAll);
-        g_lastBallHitPlayerFrame = g_frameNumber;
+        g_lastBallHitPlayerFrame = g_timeManager.m_frame;
         break;
     default:
         break;

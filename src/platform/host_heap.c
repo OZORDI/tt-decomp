@@ -45,6 +45,29 @@ typedef struct FreeRun {
     size_t m_size;
 } FreeRun;
 
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define HOST_HEAP_IS_CHECKED 1
+#endif
+#endif
+
+/*
+ * In a build with -fsanitize=address only the bytes that were asked for may be used. The heap itself reads its headers
+ * and lists all the same, and a freed block waits a while before it is given out again.
+ */
+#ifdef HOST_HEAP_IS_CHECKED
+#include <sanitizer/asan_interface.h>
+#pragma clang attribute push(__attribute__((no_sanitize("address"))), apply_to = function)
+enum { kWaitingCount = 0x4000 };
+static void* s_waiting[kWaitingCount];
+static uint32_t s_nextWaiting = 0;
+#define FORBID(memory, size) ASAN_POISON_MEMORY_REGION(memory, size)
+#define ALLOW(memory, size) ASAN_UNPOISON_MEMORY_REGION(memory, size)
+#else
+#define FORBID(memory, size) ((void)0)
+#define ALLOW(memory, size) ((void)0)
+#endif
+
 static pthread_mutex_t s_mutex = PTHREAD_MUTEX_INITIALIZER;
 static uint8_t* s_arena = NULL;
 static uint8_t* s_arenaEnd = NULL;
@@ -233,6 +256,8 @@ void* hostHeap_Allocate(size_t size, size_t alignment)
     header->m_start = (uint32_t)(memory - block);
     header->m_class = index;
     header->m_size = (uint32_t)size;
+    FORBID(block, index < kClassCount ? ClassSize(index) : (size_t)(index - kClassCount) * kPageSize);
+    ALLOW(memory, size);
     return memory;
 }
 
@@ -261,6 +286,23 @@ static int IsInArena(const void* memory)
     return (const uint8_t*)memory >= s_arena && (const uint8_t*)memory < s_arenaEnd;
 }
 
+static void GiveBlock(void* memory)
+{
+    const BlockHeader* const header = (const BlockHeader*)memory - 1;
+    uint8_t* const block = (uint8_t*)memory - header->m_start;
+    const uint32_t index = header->m_class;
+
+    pthread_mutex_lock(&s_mutex);
+    if (index < kClassCount) {
+        FreeBlock* const freeBlock = (FreeBlock*)block;
+        freeBlock->m_pNext = s_free[index];
+        s_free[index] = freeBlock;
+    } else {
+        GiveRun(block, (size_t)(index - kClassCount) * kPageSize);
+    }
+    pthread_mutex_unlock(&s_mutex);
+}
+
 void hostHeap_Free(void* memory)
 {
     if (memory == NULL) {
@@ -276,18 +318,21 @@ void hostHeap_Free(void* memory)
         abort();
     }
     header->m_magic = 0;
-    uint8_t* const block = (uint8_t*)memory - header->m_start;
-    const uint32_t index = header->m_class;
-
-    pthread_mutex_lock(&s_mutex);
-    if (index < kClassCount) {
-        FreeBlock* const freeBlock = (FreeBlock*)block;
-        freeBlock->m_pNext = s_free[index];
-        s_free[index] = freeBlock;
-    } else {
-        GiveRun(block, (size_t)(index - kClassCount) * kPageSize);
+#ifdef HOST_HEAP_IS_CHECKED
+    FORBID(memory, header->m_size);
+    if (header->m_class < kClassCount) {
+        pthread_mutex_lock(&s_mutex);
+        void* const oldest = s_waiting[s_nextWaiting];
+        s_waiting[s_nextWaiting] = memory;
+        s_nextWaiting = (s_nextWaiting + 1) % kWaitingCount;
+        pthread_mutex_unlock(&s_mutex);
+        if (oldest != NULL) {
+            GiveBlock(oldest);
+        }
+        return;
     }
-    pthread_mutex_unlock(&s_mutex);
+#endif
+    GiveBlock(memory);
 }
 
 void* hostHeap_Reallocate(void* memory, size_t size)
@@ -330,3 +375,7 @@ uint32_t hostHeap_GetAvailable(void)
     pthread_mutex_unlock(&s_mutex);
     return (uint32_t)size;
 }
+
+#ifdef HOST_HEAP_IS_CHECKED
+#pragma clang attribute pop
+#endif

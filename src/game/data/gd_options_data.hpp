@@ -71,4 +71,4 @@ public:
     gdProfileOptionsValues m_profiles[kProfileCount];   // +0x48
 };
 
-extern gdOptionsData* g_pOptionsData;   // @ 0x8271A364
+extern gdOptionsData* g_pOptionsData;  // @ 0x8271A364  options; +0x34 is the language

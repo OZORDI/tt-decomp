@@ -9,6 +9,7 @@
 #include <new>
 
 #include "graphics/grc_texture.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_internal.hpp"
 
 static constexpr int kGrowBy = 16;

@@ -36,7 +36,7 @@ enum GameMode : int32_t {
 class PongNetGameModeCoordinator : public NetworkClient {
 public:
     static constexpr int kSessionCount = 2;
-    static constexpr int kAllGamers = -2;        // for SendLevelConfig
+    static constexpr int kAllGamers = -2;        // for SendLevelConfig and SendGamerUpdateTo
 
     /** The sessions of the match and of the spectators. */
     struct SessionEntry {
@@ -80,7 +80,7 @@ public:
     /** A player has quit: writes his results. */
     virtual void WriteQuitterStats(int /*player*/) {}          // [18]
     /** Sends the changed values of a gamer to everybody. False if he is not in a session. */
-    virtual bool SendGamerUpdate(const netGamerId& gamer);     // [19] @ 0x8239E6A8, body @ 0x8239F718
+    virtual bool SendGamerUpdate(const netGamerId& gamer) { return SendGamerUpdateTo(gamer, kAllGamers); }   // [19] @ 0x8239E6A8
     virtual void OnNextMatch(NextMatchMessage& message);       // [20] @ 0x8239FAA8
     virtual void OnReservedAfterNextMatch() {}                 // [21] no caller found, purpose unknown
     /** A player left his match. */
@@ -113,6 +113,9 @@ public:
 private:
     /** What the constructor and the destructor have in common. Inlined in the original. */
     void Clear();
+
+    /** The receiver is not used: the message goes to all members. @ 0x8239F718 */
+    bool SendGamerUpdateTo(const netGamerId& gamer, int receiver);
 
     /** Called by the sessions. @ 0x823A8410, body @ 0x823A0120 */
     void OnSessionEvent(rage::snSession* session, rage::snSession::NotifyCode code, rage::snNotifyBase* notification);

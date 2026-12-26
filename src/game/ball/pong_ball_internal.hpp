@@ -101,3 +101,5 @@ inline float BallRadius() {
 inline float BallRestHeight() {
     return BallRadius() + TableDims()->m_surfaceY;
 }
+
+extern int32_t g_postHitVelocityCalls;  // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared

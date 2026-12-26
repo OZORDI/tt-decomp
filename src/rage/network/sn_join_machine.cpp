@@ -44,18 +44,25 @@ void snJoinMachine::OnEnter() {
 
 /** snJoinMachine::OnInitialEntry [vtable slot 13] @ 0x823F0A70 | size: 0x2F8 */
 void snJoinMachine::OnInitialEntry() {
+    const hsmEvent* const event = GetCurrentEvent();
     if (IsEvent<EvtJoin>()) {
         if (m_pSession->IsHost()) {
             GoTo(m_localJoinPending);
         } else {
             GoTo(m_requestingJoin);
         }
-    } else if (IsEvent<EvtRemoteJoin>() &&
-               !m_pSession->HasMember(GetEvent<EvtRemoteJoin>().m_info.m_gamerId)) {
-        GoTo(m_remoteJoinPending);
-    } else if (IsEvent<EvtJoinRequest>() &&
-               !m_pSession->HasMember(GetEvent<EvtJoinRequest>().m_request.m_info.m_gamerId)) {
-        GoTo(m_acceptingJoinRequest);
+    } else if (IsEvent<EvtRemoteJoin>()) {
+        if (!m_pSession->HasMember(dynamic_cast<const EvtRemoteJoin*>(event)->m_info.m_gamerId)) {
+            GoTo(m_remoteJoinPending);
+        } else {
+            Post(EvtJoinFailed());
+        }
+    } else if (IsEvent<EvtJoinRequest>()) {
+        if (!m_pSession->HasMember(dynamic_cast<const EvtJoinRequest*>(event)->m_request.m_info.m_gamerId)) {
+            GoTo(m_acceptingJoinRequest);
+        } else {
+            Post(EvtJoinFailed());
+        }
     } else {
         Post(EvtJoinFailed());
     }
@@ -212,15 +219,25 @@ bool snJoinMachine::SendJoinRequest() {
 
     snConnectionManager& connections = m_pSession->GetConnections();
     const rlPeerDescriptor& host = m_pSession->GetHostAddress();
-    const bool isConnected = connections.IsConnected(host, m_pSession);
-    snNetMsgJoinRequest message(request);
-    if (isConnected) {
-        if (connections.SendTo(host, message)) {
+    if (connections.IsConnected(host, m_pSession)) {
+        bool isSent;
+        {
+            snNetMsgJoinRequest message(request);
+            isSent = connections.SendTo(host, message);
+        }
+        if (isSent) {
             return true;
         }
-    } else if (connections.Open(snConnectionManager::kRequest, host, m_pSession, &message) != nullptr) {
-        m_hasOpenedConnection = 1;
-        return true;
+    } else {
+        bool isOpen;
+        {
+            snNetMsgJoinRequest message(request);
+            isOpen = connections.Open(snConnectionManager::kRequest, host, m_pSession, &message) != nullptr;
+        }
+        if (isOpen) {
+            m_hasOpenedConnection = 1;
+            return true;
+        }
     }
     rage_DebugLog("Error sending join request message");
     return false;
@@ -265,9 +282,13 @@ uint32_t snJoinMachine::snHsmRequestingJoin::snHsmWaitingForReply::OnMessage(con
         return kMessageIgnored;
     }
     if (reply.m_isAccepted) {
-        m_pSession->DispatchNow(EvtJoinAccepted(reply));
+        EvtJoinAccepted event;
+        event.m_reply = reply;
+        m_pSession->DispatchNow(event);
     } else {
-        m_pSession->DispatchNow(EvtJoinDenied(reply));
+        EvtJoinDenied event;
+        event.m_reply = reply;
+        m_pSession->DispatchNow(event);
     }
     return kMessageHandled;
 }
@@ -430,11 +451,11 @@ void snJoinMachine::SendDenial() {
     snConnectionManager& connections = m_pSession->GetConnections();
     snJoinReply reply;
     InitReply(reply, false);
-    const bool isConnected = connections.IsConnected(m_address, m_pSession);
-    snNetMsgJoinReply message(reply);
-    if (isConnected) {
+    if (connections.IsConnected(m_address, m_pSession)) {
+        snNetMsgJoinReply message(reply);
         connections.SendTo(m_address, message);
     } else {
+        snNetMsgJoinReply message(reply);
         netAddress target;
         if (connections.Resolve(m_address, *m_pSession, target)) {
             rage_DebugLog("Denying connection from %d.%d.%d.%d:%d...", target.m_ip >> 24, (target.m_ip >> 16) & 0xFF,
@@ -455,7 +476,7 @@ void snJoinMachine::snSendingGamerData::OnEnter() {
 /** snSendingGamerData::Update [vtable slot 9] @ 0x823E01F8 | size: 0x160 */
 void snJoinMachine::snSendingGamerData::Update(int time) {
     constexpr int kSendIntervalMs = 100;
-    const bool isTimeToSend = time - m_nextTime >= 0 || m_index == 0;
+    const bool isTimeToSend = HasCome(m_nextTime, time) || m_index == 0;
     if (m_phase == kSendGamer) {
         if (isTimeToSend) {
             SendGamerToPeer();

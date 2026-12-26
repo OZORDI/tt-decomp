@@ -11,16 +11,12 @@
 #include "game/player/player_char_data.hpp"
 #include "physics/ph_level.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "anim/pcr_swing.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-
-extern vec3 g_kCourtBoxOuterMin;    // @ 0x82607210
-extern vec3 g_kCourtBoxOuterMax;    // @ 0x82607220
-extern vec3 g_kCourtBoxInnerMax;    // @ 0x82607230
-extern vec3 g_kCourtBoxInnerMin;    // @ 0x82607240
 
 namespace {
 
@@ -178,7 +174,7 @@ void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* out
     const vec3& nearEdge = mirrored ? lower : upper;
     const vec3& farEdge  = mirrored ? upper : lower;
 
-    const vec3& position = FieldAt<vec3>(slots->GetPlayerMatrix(playerIndex), 0x30);
+    const vec3& position = PlayerPosition(playerIndex);
     const float depth = (position.z - nearEdge.z) / (farEdge.z - nearEdge.z);
     const float width = position.x / farEdge.x;
     *outB = ClampToRange(depth, 0.0f, 1.0f);

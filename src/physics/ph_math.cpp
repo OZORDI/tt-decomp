@@ -7,12 +7,16 @@
  * reproduced here because callers can read those lanes.
  */
 
+#include "ph_math.hpp"
+
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_physics_internal.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
 
-void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
-void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);              // @ 0x820C3BC8
+phVec4 g_zeroVector = {};  // @ 0x82606750
+
 
 // =============================================================================
 // Scalar helpers
@@ -343,7 +347,7 @@ bool phMatrix33_IsOrthonormal(const phMat44* matrix, float /*tolerance*/) {
  */
 void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to) {
     const float kParallel = 0.99999f;          // @ 0x82079EE8, 0x8207A068
-    const float kSmallComponent = 0.5773503f;  // @ 0x82079F34, 1 / sqrt(3)
+    const float kSmallComponent = 0.57735026f;  // @ 0x82079F34, 1 / sqrt(3)
     const float kPi = 3.14159265f;             // @ 0x82079B30
 
     const float cosine = phDot3(*from, *to);

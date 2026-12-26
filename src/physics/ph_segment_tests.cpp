@@ -605,9 +605,9 @@ static int TestLineTwoSided(const phVec4& offset, const phVec4& delta, const phV
  * is hit outside the segment, 5 or 6 if the only triangle is missed and 7 or 8
  * if the second one is.
  */
-int phPolygon_TestSegmentTwoSided(const phVec4* start, const phVec4* delta, const phVec4* end, const phVec4* normal,
-                                  const phVec4* v0, const phVec4* v1, const phVec4* v2, const phVec4* v3,
-                                  float* outStartHeight, float* outEndHeight, float* outT) {
+int phTestSegmentTwoSided(const phVec4* start, const phVec4* delta, const phVec4* end, const phVec4* normal,
+                          const phVec4* v0, const phVec4* v1, const phVec4* v2, const phVec4* v3,
+                          float* outStartHeight, float* outEndHeight, float* outT) {
     const phVec4 offset = *start - *v0;
     *outStartHeight = phDot3(offset, *normal);
     *outEndHeight = phDot3(*end - *v0, *normal);
@@ -635,11 +635,11 @@ int phPolygon_TestSegmentTwoSided(const phVec4* start, const phVec4* delta, cons
     }
 }
 
-static const phVec4* PolygonVertex(const phPolygonLayout* polygon, const phVec4* vertices, int index) {
+static const phVec4* PolygonVertex(const phPolygon* polygon, const phVec4* vertices, int index) {
     return &vertices[polygon->m_vertex[index]];
 }
 
-static phVec4 PolygonNormal(const phPolygonLayout* polygon) {
+static phVec4 PolygonNormal(const phPolygon* polygon) {
     return {polygon->m_normal[0], polygon->m_normal[1], polygon->m_normal[2], polygon->m_area};
 }
 
@@ -649,20 +649,19 @@ static phVec4 PolygonNormal(const phPolygonLayout* polygon) {
  * Tests a segment against the front of a polygon. A hit beyond `maxT` does not
  * count. `hit` may be null.
  */
-bool phPolygonLayout_TestSegment(const phPolygonLayout* polygon, const phVec4* vertices, const phSegment* segment,
-                                 phSegmentHit* hit, float maxT) {
+bool phPolygon::TestSegment(const phVec4* vertices, const phSegment* segment, phSegmentHit* hit, float maxT) const {
     const phVec4 delta = segment->end - segment->start;
-    const phVec4 normal = PolygonNormal(polygon);
-    const phVec4* v0 = PolygonVertex(polygon, vertices, 0);
-    const phVec4* v2 = PolygonVertex(polygon, vertices, 2);
+    const phVec4 normal = PolygonNormal(this);
+    const phVec4* v0 = PolygonVertex(this, vertices, 0);
+    const phVec4* v2 = PolygonVertex(this, vertices, 2);
     float startHeight;
     float endHeight;
     float t;
     int result = phTriangle_TestSegment(&segment->start, &delta, &segment->end, &normal, v0,
-                                        PolygonVertex(polygon, vertices, 1), v2, &startHeight, &endHeight, &t);
-    if (result >= 4 && polygon->m_vertex[3] != 0) {
+                                        PolygonVertex(this, vertices, 1), v2, &startHeight, &endHeight, &t);
+    if (result >= 4 && m_vertex[3] != 0) {
         result = phTriangle_TestSegment(&segment->start, &delta, &segment->end, &normal, v0, v2,
-                                        PolygonVertex(polygon, vertices, 3), &startHeight, &endHeight, &t);
+                                        PolygonVertex(this, vertices, 3), &startHeight, &endHeight, &t);
     }
     if (result != 0 || t > maxT) {
         return false;
@@ -670,7 +669,7 @@ bool phPolygonLayout_TestSegment(const phPolygonLayout* polygon, const phVec4* v
     if (hit != nullptr) {
         hit->m_position = phAddScaled(segment->start, delta, t);
         hit->m_normal = normal;
-        phSegmentHit_SetCommon(hit, t, -endHeight, 0, phPolygon_GetMaterialIndex(polygon), 1);
+        phSegmentHit_SetCommon(hit, t, -endHeight, 0, GetMaterialIndex(), 1);
     }
     return true;
 }
@@ -681,17 +680,17 @@ bool phPolygonLayout_TestSegment(const phPolygonLayout* polygon, const phVec4* v
  * Tests a segment against both sides of a polygon. A hit between `firstT` and
  * `lastT` does not count: the caller looks for the first and the last one.
  */
-bool phPolygonLayout_TestSegmentTwoSided(const phPolygonLayout* polygon, const phVec4* vertices,
-                                         const phSegment* segment, phSegmentHit* hit, float firstT, float lastT) {
+bool phPolygon::TestSegmentTwoSided(const phVec4* vertices, const phSegment* segment, phSegmentHit* hit, float firstT,
+                                    float lastT) const {
     const phVec4 delta = segment->end - segment->start;
-    const phVec4 normal = PolygonNormal(polygon);
-    const phVec4* v3 = polygon->m_vertex[3] != 0 ? PolygonVertex(polygon, vertices, 3) : nullptr;
+    const phVec4 normal = PolygonNormal(this);
+    const phVec4* v3 = m_vertex[3] != 0 ? PolygonVertex(this, vertices, 3) : nullptr;
     float startHeight;
     float endHeight;
     float t;
-    if (phPolygon_TestSegmentTwoSided(&segment->start, &delta, &segment->end, &normal,
-                                      PolygonVertex(polygon, vertices, 0), PolygonVertex(polygon, vertices, 1),
-                                      PolygonVertex(polygon, vertices, 2), v3, &startHeight, &endHeight, &t) != 0) {
+    if (phTestSegmentTwoSided(&segment->start, &delta, &segment->end, &normal,
+                              PolygonVertex(this, vertices, 0), PolygonVertex(this, vertices, 1),
+                              PolygonVertex(this, vertices, 2), v3, &startHeight, &endHeight, &t) != 0) {
         return false;
     }
     if (t < lastT && t > firstT) {
@@ -700,7 +699,7 @@ bool phPolygonLayout_TestSegmentTwoSided(const phPolygonLayout* polygon, const p
     hit->m_position = segment->start + delta * t;
     hit->m_t = t;
     hit->m_normal = normal;
-    hit->m_materialId = phPolygon_GetMaterialIndex(polygon);
+    hit->m_materialId = GetMaterialIndex();
     const bool fromFront = startHeight > 0.0f;
     hit->m_depth = -(fromFront ? endHeight : startHeight);
     hit->m_startsOutside = fromFront;
@@ -1135,11 +1134,30 @@ bool phSegment_ComesNearOrigin(float radiusSq, const phVec4* start, const phVec4
     return phDot3(*start, *start) * lengthSq - along * along <= lengthSq * radiusSq;
 }
 
-/** phMat44_TransformPoints @ 0x82296DB8 | size: 0x370. Sets w to 0. The original handles four points per loop. */
+/**
+ * phMat44_TransformPoints @ 0x82296DB8 | size: 0x370
+ *
+ * Sets w to 0. The original handles four points per loop, from the last one down, and adds the three products in
+ * another order for the points that are left at the start. The order decides the last bits, because each step is
+ * rounded.
+ */
 void phMat44_TransformPoints(const phMat44* matrix, const phVec4* points, phVec4* out, int count) {
-    for (int i = count - 1; i >= 0; i--) {
-        out[i] = phTransformPoint(*matrix, points[i]);
-        out[i].w = 0.0f;
+    const phVec4& x = matrix->row[0];
+    const phVec4& y = matrix->row[1];
+    const phVec4& z = matrix->row[2];
+    const phVec4& offset = matrix->row[3];
+    const int leftOver = count % 4;
+    for (int i = count - 1; i >= leftOver; i--) {
+        const phVec4 p = points[i];
+        out[i] = {phProduct(p.y, y.x) + p.z * z.x + p.x * x.x + offset.x,
+                  phProduct(p.y, y.y) + p.z * z.y + p.x * x.y + offset.y,
+                  phProduct(p.y, y.z) + p.z * z.z + p.x * x.z + offset.z, 0.0f};
+    }
+    for (int i = leftOver - 1; i >= 0; i--) {
+        const phVec4 p = points[i];
+        out[i] = {phProduct(p.y, y.x) + p.x * x.x + p.z * z.x + offset.x,
+                  phProduct(p.z, z.y) + p.x * x.y + p.y * y.y + offset.y,
+                  phProduct(p.z, z.z) + p.x * x.z + p.y * y.z + offset.z, 0.0f};
     }
 }
 

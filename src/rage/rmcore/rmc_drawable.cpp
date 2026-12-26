@@ -23,6 +23,9 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/camera/camera_viewport.hpp"
+#include "rage/fiAssetManager.hpp"
+#include "rage/grmodel/grm_geometry.hpp"
 
 using rage::Matrix34;
 
@@ -31,7 +34,6 @@ void TransformPoint3x4(float* pResult, const float* pPoint, const float* pMatrix
 void* XPhysicalAlloc(uint32_t size, int32_t physicalAddress, uint32_t alignment, uint32_t protect);  // @ 0x82566AC8
 void XPhysicalFree(void* memory);                                          // @ 0x82566B58
 }
-extern void* g_pHudOverlay;                                                // @ 0x825EBAA0  the current cameraViewport
 
 // Matrices of the previous frame for the shaders. Nothing in the game sets any of these.
 static bool s_sendsPreviousMatrices = false;               // @ 0x8260633D
@@ -187,7 +189,7 @@ void rmcLodGroup::Draw(const grmShaderGroup& shaders, const Matrix34* pMatrices,
             currentBone = bone;
             const Matrix34& matrix =
                 bone == kIdentity ? g_identityMatrix : pMatrices[bone];
-            static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(matrix, matrix);
+            g_pHudOverlay->SetWorldMatrix(matrix, matrix);
         }
     };
     const grmMatrixSet* const pMatrixSet = reinterpret_cast<const grmMatrixSet*>(pMatrices);
@@ -453,8 +455,8 @@ static void WriteBoneTransforms(rmcDrawable::BoneTransform* pTransforms, const M
         if (std::isfinite(matrix.m_aRows[0].x)) {
             Quat_FromMatrix(rotation, &matrix.m_aRows[0].x);
         }
-        const float lengthSquared = rotation[0] * rotation[0] + rotation[1] * rotation[1] +
-                                    rotation[2] * rotation[2] + rotation[3] * rotation[3];
+        const float lengthSquared = rotation[3] * rotation[3] + rotation[2] * rotation[2] +
+                                    rotation[1] * rotation[1] + rotation[0] * rotation[0];
         const float scale = lengthSquared == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSquared);
         for (int j = 0; j < 4; ++j) {
             pTransforms[i].m_rotation[j] = rotation[j] * scale;

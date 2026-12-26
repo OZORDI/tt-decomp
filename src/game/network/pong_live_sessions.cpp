@@ -21,7 +21,7 @@
 #include "rage/sys_param.hpp"
 #include "xam/input.h"
 
-sysParam g_forceSyslink("forcesyslink");                 // @ 0x825D0FDC
+sysParam PARAM_forcesyslink("forcesyslink");             // @ 0x825D0FDC
 
 namespace {
 
@@ -36,7 +36,7 @@ struct SessionKind {
     uint32_t m_flags = rage::rlSession::kUsesStats | rage::rlSession::kUsesArbitration;
 
     SessionKind() {
-        if (g_forceSyslink.IsSet()) {
+        if (PARAM_forcesyslink.IsSet()) {
             m_type = rage::rlSession::kSystemLink;
             m_flags = 0;
         }
@@ -63,7 +63,7 @@ void pongLiveManager::FindSessions(int controller, const rage::rlSchema& query) 
     Gamer* const gamer = GetGamer(controller);
     ClearFoundSessions();
     m_searchState = kSearching;
-    if (g_forceSyslink.IsSet()) {
+    if (PARAM_forcesyslink.IsSet()) {
         m_finder.FindSyslink(kInterval, kAttempts, nullptr);
     } else {
         m_finder.FindOnline(gamer, 1, kMaxFound, query, 0);

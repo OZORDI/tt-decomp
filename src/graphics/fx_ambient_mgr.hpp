@@ -91,8 +91,8 @@ private:
     void LoadAmbients(const gdLevelData& level);            // @ 0x8237E9F0
 };
 
-extern void* g_pAmbientMgr;     // @ 0x8260668C  fxAmbientMgr
+extern fxAmbientMgr* g_pAmbientMgr;  // @ 0x8260668C  bystander manager
 
 inline fxAmbientMgr* GetAmbientManager() {
-    return static_cast<fxAmbientMgr*>(g_pAmbientMgr);
+    return g_pAmbientMgr;
 }

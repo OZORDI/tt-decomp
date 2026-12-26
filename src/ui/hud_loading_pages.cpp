@@ -13,6 +13,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/match/pong_ladder.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "hud_internal.hpp"
 #include "hud_tournament.hpp"

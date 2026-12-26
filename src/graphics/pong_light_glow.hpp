@@ -78,4 +78,4 @@ private:
     void LoadLevel(XmlTree* pTree, const char* pLevelName);     // @ 0x8237D3C0
 };
 
-extern pongLightGlowMgr* g_pLightGlowMgr;       // @ 0x82606688
+extern pongLightGlowMgr* g_pLightGlowMgr;  // @ 0x82606688

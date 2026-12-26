@@ -81,3 +81,5 @@ private:
 static_assert(sizeof(void*) != 4 || (offsetof(pongInlineCinematics, m_time) == 0x3094 &&
                                      sizeof(pongInlineCinematics) == 0x30E0),
               "pongInlineCinematics layout");
+
+extern pongInlineCinematics* g_pInlineCinematics;  // @ 0x82606424  pongInlineCinematics

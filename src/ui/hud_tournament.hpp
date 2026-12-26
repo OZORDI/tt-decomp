@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/data/gd_unlock_internal.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_game_modes.hpp"
 #include "game/network/pong_net_round_robin.hpp"

@@ -19,7 +19,7 @@
 #include <cstdint>
 
 #include "game/match/pong_message.hpp"
-#include "game/network/pong_net_state_machine.hpp"
+#include "rage/core/fsm_machine.hpp"
 #include "rage/data/dat_base.hpp"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -167,10 +167,10 @@ public:
     }
 };
 
-extern "C" void* g_pCtxManager;             // @ 0x8271A358  the ctxManager
+extern ctxManager* g_pCtxManager;  // @ 0x8271A358  the ctxManager
 
 inline ctxManager* GetContextManager() {
-    return static_cast<ctxManager*>(g_pCtxManager);
+    return g_pCtxManager;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -236,3 +236,8 @@ enum pongGameStateIndex {
     GAME_STATE_TRAINING_UI = 13,
     GAME_STATE_COUNT = 14,
 };
+
+extern uint32_t g_messageSinkCount;  // @ 0x825F3864  number of listeners
+extern void* g_messageSinks[256];  // @ 0x825F3868  the sinks; the original has 64 slots
+extern uint32_t g_messageSinkGroups[256];  // @ 0x825F3968  a number per sink, meaning unknown
+extern uint8_t g_messageSinkTargets[64];  // @ 0x825F3A68  same bits as pongMessage::m_targets

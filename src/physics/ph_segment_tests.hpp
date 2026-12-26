@@ -48,19 +48,9 @@ int phPolygon_TestSphere(const phVec4* center, float radius, const phVec4* verti
 int phTriangle_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* end, const phVec4* normal,
                            const phVec4* v0, const phVec4* v1, const phVec4* v2, float* outStartHeight,
                            float* outEndHeight, float* outT);                                // @ 0x8223DBC8
-int phPolygon_TestSegmentTwoSided(const phVec4* start, const phVec4* delta, const phVec4* end, const phVec4* normal,
-                                  const phVec4* v0, const phVec4* v1, const phVec4* v2, const phVec4* v3,
-                                  float* outStartHeight, float* outEndHeight, float* outT);  // @ 0x8223DD28
-bool phPolygonLayout_TestSegment(const phPolygonLayout* polygon, const phVec4* vertices, const phSegment* segment,
-                                 phSegmentHit* hit, float maxT);                             // @ 0x822200C0
-bool phPolygonLayout_TestSegmentTwoSided(const phPolygonLayout* polygon, const phVec4* vertices,
-                                         const phSegment* segment, phSegmentHit* hit, float firstT,
-                                         float lastT);                                       // @ 0x82220248
-
-bool phPolygonLayout_LineEnters(const phPolygonLayout* polygon, const phVec4* vertices, const phVec4* start,
-                                const phVec4* end);                                          // @ 0x822203C8
-bool phPolygonLayout_LineCrosses(const phPolygonLayout* polygon, const phVec4* vertices, const phVec4* start,
-                                 const phVec4* end);                                         // @ 0x822205B0
+int phTestSegmentTwoSided(const phVec4* start, const phVec4* delta, const phVec4* end, const phVec4* normal,
+                          const phVec4* v0, const phVec4* v1, const phVec4* v2, const phVec4* v3,
+                          float* outStartHeight, float* outEndHeight, float* outT);          // @ 0x8223DD28
 
 /** What phEdge_TestCapsule found; the two "crossing" values touch an edge from the side. */
 enum phEdgeContact : int {

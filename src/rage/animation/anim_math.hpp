@@ -206,3 +206,5 @@ void Quat_ClampEulers(float* quat, const float* lowEulers, const float* highEule
  * where the angles jump, the last ones are taken instead. @ 0x82137FD8
  */
 void Eulers_Clamp(float* eulers, const float* low, const float* high, const float* last);
+
+extern const QuatPose g_identityQuatPose;  // @ 0x825CB850  no rotation, no offset

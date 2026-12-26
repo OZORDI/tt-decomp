@@ -5,6 +5,9 @@
 #include "game/network/pong_net_message_data.hpp"
 
 #include "rage/debug_log.h"
+#include "game/ball/pong_ball.hpp"
+#include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball_hit_data.hpp"
 
 #include <cstdio>
 #include <cstring>
@@ -13,7 +16,6 @@
 
 using rage::datBitBuffer;
 
-extern const float g_shotGravity;                       // @ 0x825C7600 = -11.85f
 
 namespace {
 
@@ -52,8 +54,8 @@ netBallHitData::netBallHitData() {
     m_elasticity = 1.0f;
     m_extraCornerBounceAngle = 0.0f;
     m_gravity = g_shotGravity;
-    m_hitZone = 1;
-    m_swingType = 0;
+    m_hitZone = HIT_ZONE_FH;
+    m_swingType = pongBallHitData::SWING_NONE;
     m_rallyCount = 0;
     m_servesThisGame = -1;
     m_gameCount = 0;

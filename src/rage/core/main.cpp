@@ -17,6 +17,7 @@
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/match/render_thread.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/grc_setup.hpp"
 #include "platform/host_heap.h"
 #include "rage/archives.hpp"
@@ -25,7 +26,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
 #include "rage/fiPackfile.hpp"
-#include "rage/game_loop_types.h"
+#include "rage/grmodel/grm_geometry.hpp"
 #include "rage/pgStreamer.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/sys_param.hpp"
@@ -37,13 +38,11 @@ extern "C" {
 int rage_main_stub(void* argumentCount, void* arguments);   // @ 0x82186970
 }
 
-extern gameLoop* g_pShell;                                  // @ 0x825EAB30
 
 extern uint32_t g_ringBufferPrimarySize;                    // @ 0x825C9060
 extern uint32_t g_ringBufferSecondarySize;                  // @ 0x825C9064
 extern uint32_t g_ringBufferSegmentCount;                   // @ 0x825EB9E4
 extern bool g_usesDoubleBuffer;                                 // @ 0x825EB9EC  bit 0 of the flags that make the device
-extern "C" int32_t g_grmMemExportFrameCount;                // @ 0x825C9A6C
 
 // Only main writes these four: nothing in the game reads them.
 bool g_hasGameHeap;                                         // @ 0x8260642C
@@ -53,20 +52,20 @@ bool g_isStarting = true;                                   // @ 0x825C583E
 // Options of the command line
 // ─────────────────────────────────────────────────────────────────────────────
 
-static sysParam s_breakOnAllocOption("breakonalloc");               // @ 0x825CAE40
-static sysParam s_dumpLeaksOption("dumpleaks");                     // @ 0x825CAE54
-static sysParam s_logMemoryOption("logmemory");                     // @ 0x825CAE68
-static sysParam s_logAllocStackOption("logallocstack");             // @ 0x825CAE7C
+static sysParam PARAM_breakonalloc("breakonalloc");                 // @ 0x825CAE40
+static sysParam PARAM_dumpleaks("dumpleaks");                       // @ 0x825CAE54
+static sysParam PARAM_logmemory("logmemory");                       // @ 0x825CAE68
+static sysParam PARAM_logallocstack("logallocstack");               // @ 0x825CAE7C
 
-static sysParam s_netAssetsOption("netassets");                     // @ 0x825C9DD4
-static sysParam s_assetPathOption("path");                          // @ 0x825C9DE8
-static sysParam s_singleBufferVertsOption("singlebufferverts");     // @ 0x825C9E10
-static sysParam s_noClothNetOption("noclothnet");                   // @ 0x825C9E24
-static sysParam s_noDoubleBufferOption("nodbcb");                   // @ 0x825C9E74
-static sysParam s_ringBufferSizeOption("cbsize");                   // @ 0x825C9E88  in megabytes
-static sysParam s_ringBufferSegmentsOption("cbsegs");               // @ 0x825C9E9C
-extern sysParam g_optionNoFaceBlink;                               // @ 0x825C9EC4
-extern sysParam g_clothNetOption;                                   // @ 0x825CB958
+static sysParam PARAM_netassets("netassets");                       // @ 0x825C9DD4
+static sysParam PARAM_path("path");                                 // @ 0x825C9DE8
+static sysParam PARAM_singlebufferverts("singlebufferverts");       // @ 0x825C9E10
+static sysParam PARAM_noclothnet("noclothnet");                     // @ 0x825C9E24
+static sysParam PARAM_nodbcb("nodbcb");                             // @ 0x825C9E74
+static sysParam PARAM_cbsize("cbsize");                             // @ 0x825C9E88  in megabytes
+static sysParam PARAM_cbsegs("cbsegs");                             // @ 0x825C9E9C
+extern sysParam PARAM_nofaceblink;                                 // @ 0x825C9EC4
+extern sysParam PARAM_clothnet;                                     // @ 0x825CB958
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Main function of the game
@@ -108,10 +107,10 @@ static void UnmountMainArchive() {
 }
 
 static const char* GetAssetFolder() {
-    if (s_assetPathOption.IsSet()) {
-        return s_assetPathOption.GetValue();
+    if (PARAM_path.IsSet()) {
+        return PARAM_path.GetValue();
     }
-    if (s_netAssetsOption.IsSet()) {
+    if (PARAM_netassets.IsSet()) {
         return "//sanpong/pong/pong/assets";
     }
     const char* const folder = IsStartedFromDisc() ? s_discAssetFolder : s_devkitAssetFolder;
@@ -147,13 +146,13 @@ static int GameMain() {
 
     int ringBufferMegabytes = 8;
     int ringBufferSegments = 4;
-    s_ringBufferSizeOption.Get(ringBufferMegabytes);
-    s_ringBufferSegmentsOption.Get(ringBufferSegments);
+    PARAM_cbsize.Get(ringBufferMegabytes);
+    PARAM_cbsegs.Get(ringBufferSegments);
     g_ringBufferPrimarySize = 0x8000;
     g_ringBufferSecondarySize = static_cast<uint32_t>(ringBufferMegabytes) << 20;
     g_ringBufferSegmentCount = static_cast<uint32_t>(ringBufferSegments);
-    g_usesDoubleBuffer = !s_noDoubleBufferOption.IsSet();
-    g_grmMemExportFrameCount = s_singleBufferVertsOption.IsSet() ? 1 : 4;
+    g_usesDoubleBuffer = !PARAM_nodbcb.IsSet();
+    g_grmMemExportFrameCount = PARAM_singlebufferverts.IsSet() ? 1 : 4;
 
     // A second heap for the shell. The host's heap has no limits, so there it is not made.
     sysMemSimpleAllocator heap;
@@ -164,10 +163,10 @@ static int GameMain() {
 
     g_random.SetSeed(static_cast<uint32_t>(ReadTimeBase()) & 0x8FFFFFFF);
 
-    if (!s_noClothNetOption.IsSet()) {
-        g_clothNetOption.Set("");
+    if (!PARAM_noclothnet.IsSet()) {
+        PARAM_clothnet.Set("");
     }
-    g_optionNoFaceBlink.Set("");
+    PARAM_nofaceblink.Set("");
 
     pgStreamer::Init();
     g_archiveRoot = s_discAssetFolder;
@@ -200,7 +199,7 @@ static int GameMain() {
     g_pShell = new atSingleton<pongShell>;
     g_pShell->Start(&params);
     g_isStarting = false;
-    g_pShell->m_bUpdateEnabled = true;
+    g_pShell->m_bQuitAllowed = true;
 
     if (IsStartedFromDisc()) {
         UnmountMainArchive();
@@ -302,24 +301,24 @@ int rage_main_stub(void* argumentCountWord, void* argumentsPointer) {
     sysParam::Parse(argumentCount, arguments);
 
     sysMemAllocator* const heap = rage_GetThreadAllocator();
-    if (s_breakOnAllocOption.IsSet()) {
+    if (PARAM_breakonalloc.IsSet()) {
         int allocId;
-        s_breakOnAllocOption.Get(allocId);
+        PARAM_breakonalloc.Get(allocId);
         heap->vtable->SetBreakAllocId(heap, static_cast<uint32_t>(allocId));
     }
     heap->vtable->BeginLayer(heap);
-    if (s_logMemoryOption.IsSet()) {
-        heap->vtable->BeginLogging(heap, GetPath(s_logMemoryOption, "c:/logmemory.csv"),
-                                   s_logAllocStackOption.IsSet());
+    if (PARAM_logmemory.IsSet()) {
+        heap->vtable->BeginLogging(heap, GetPath(PARAM_logmemory, "c:/logmemory.csv"),
+                                   PARAM_logallocstack.IsSet());
     }
 
     const int result = RunGame();
 
-    if (s_logMemoryOption.IsSet()) {
+    if (PARAM_logmemory.IsSet()) {
         heap->vtable->EndLogging(heap);
     }
     heap->vtable->EndLayer(heap, "Main()",
-                           s_dumpLeaksOption.IsSet() ? GetPath(s_dumpLeaksOption, "c:/leaks.txt") : nullptr);
+                           PARAM_dumpleaks.IsSet() ? GetPath(PARAM_dumpleaks, "c:/leaks.txt") : nullptr);
 
     if (--s_mainDepth == 0) {
         xWSACleanup();

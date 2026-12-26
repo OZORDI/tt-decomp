@@ -35,11 +35,12 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/camera/gd_timeline.hpp"
+#include "game/pong_controls.hpp"
+#include "game/pong_shell.hpp"
 
-extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
-extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 
-sysParam g_noFrontEndCharacters("nofecharload");    // @ 0x825D08F4
+sysParam PARAM_nofecharload("nofecharload");        // @ 0x825D08F4
 
 namespace {
 
@@ -564,7 +565,7 @@ void hudFrontEnd::LoadChosenCharacters() {
             continue;
         }
         const int32_t character = m_characters[m_characterEntries[player]].m_index;
-        if (character > -1 && character < g_pCharDataMgr->m_count && !g_noFrontEndCharacters.IsSet()) {
+        if (character > -1 && character < g_pCharDataMgr->m_count && !PARAM_nofecharload.IsSet()) {
             PostGameMessagef(msgGame::kLoadPlayerReq, static_cast<uint8_t>(1u << player) | kEventSendNow, "iii",
                              character, g_pGameData->m_players[player].m_variation, 1);
         }

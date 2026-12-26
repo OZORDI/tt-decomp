@@ -15,9 +15,9 @@
 #include "rage/rage_allocator.h"
 #include "platform/host_heap.h"
 #include "platform/resource_files.hpp"
+#include "rage/debug_log.h"
 #include "xam/xapi.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0
 
 const char g_resourceExtension[] = "xeck";      // @ 0x8202FB50
 

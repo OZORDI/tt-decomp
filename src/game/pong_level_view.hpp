@@ -11,12 +11,10 @@
 #include "game/pong_shell.hpp"
 #include "graphics/grc_state.hpp"
 
-extern pongShell* g_pShell;          // @ 0x825EAB30
-
 
 /** The level behind the menus is shown, and not that of the match. */
 inline bool pongShowsFrontEndLevel() {
-    return g_pShell->m_bClearColor;
+    return g_pShell->m_bInFrontEnd;
 }
 
 /** Number of the level that is shown; negative = none. */

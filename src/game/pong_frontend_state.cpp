@@ -17,12 +17,13 @@
 #include "rage/sys_param.hpp"
 #include "xam/xapi.h"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_states.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/pong_shell.hpp"
 
-extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
-extern void* g_renderContext;                       // @ 0x826063D4  post effects object
 
 // Command line options: { name, value, ... }.
-sysParam g_optionNoMultithreadFe("nomultithreadfe");  // @ 0x825D07F4
+sysParam PARAM_nomultithreadfe("nomultithreadfe");    // @ 0x825D07F4
 extern sysParam PARAM_nodof;  // @ 0x825CA360
 
 namespace {
@@ -33,7 +34,7 @@ const int kPollMilliseconds = 15;
 // first is known: it depends on the "nodof" (depth of field) option.
 void ResetMatchEffects() {
     if (!PARAM_nodof.IsSet()) {
-        static_cast<pongPostEffects*>(g_renderContext)->m_bHasDepthOfField = false;
+        g_renderContext->m_bHasDepthOfField = false;
     }
     g_pLightShaftMgr->m_bEnabled = false;
     g_pLightGlowMgr->m_bEnabled = false;
@@ -47,13 +48,13 @@ void RequestDeactivationOfBothPlayers() {
 }
 
 void StopRenderThreadForMenus() {
-    if (g_optionNoMultithreadFe.IsSet() && IsRenderThreadRunning()) {
+    if (PARAM_nomultithreadfe.IsSet() && IsRenderThreadRunning()) {
         StopRenderThread();
     }
 }
 
 void SendFrontendMessage(int message) {
-    SendContextMessage(message, kEventSendNow, 0, 0);
+    PostGameMessage(message, kEventSendNow, 0, nullptr);
 }
 
 // The front end's screens count as visible only while the state is current.
@@ -94,7 +95,7 @@ void pongFrontendState::Init() {
  * table treats that as an invalid previous state.
  */
 void pongFrontendState::onEnterState(int previousState) {
-    g_pShell->m_bClearColor = 1;
+    g_pShell->m_bInFrontEnd = 1;
     SetScreensCurrent(m_pContext, true);
 
     switch (previousState) {
@@ -104,7 +105,7 @@ void pongFrontendState::onEnterState(int previousState) {
     case GAME_STATE_GAME: {
         const bool isStartup = previousState == GAME_STATE_INIT || previousState == GAME_STATE_BOOT;
         if (isStartup) {
-            if (!g_optionNoMultithreadFe.IsSet() && HasRenderThread() && !IsRenderThreadRunning()) {
+            if (!PARAM_nomultithreadfe.IsSet() && HasRenderThread() && !IsRenderThreadRunning()) {
                 StartRenderThread();
             }
             GetContextManager()->Push(m_pContext);
@@ -153,7 +154,7 @@ void pongFrontendState::onExitState(int nextState) {
 
     switch (nextState) {
     case GAME_STATE_END:
-        g_pShell->m_bClearColor = 0;
+        g_pShell->m_bInFrontEnd = 0;
         SendFrontendMessage(msgGame::kExitFrontend);
         GetContextManager()->RequestPop();
         break;
@@ -169,7 +170,7 @@ void pongFrontendState::onExitState(int nextState) {
         break;
 
     case GAME_STATE_LOADING:
-        g_pShell->m_bClearColor = 0;
+        g_pShell->m_bInFrontEnd = 0;
         SendFrontendMessage(msgGame::kExitFrontend);
         StopAllCharacterLoad(GetPlayerManager());
         RequestDeactivationOfBothPlayers();

@@ -11,8 +11,9 @@
 #include "ph_world.hpp"
 #include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
+#include "physics/ph_math.hpp"
+#include "platform/resource_arrays.hpp"
 
-extern "C" float g_hitVectorFlip[4];                         // @ 0x82606750  zero
 
 using rage::phClothArray;
 using rage::phVerletCloth;
@@ -83,9 +84,9 @@ void phClothVerletBehavior::Update(float timeStep) {
     bound->m_radiusAboutCentroid = radius;
     bound->m_radius = phSplat(radius);
     bound->CalculateExtents();
-    bound->SetCentroidOffset(reinterpret_cast<const phVec4*>(g_hitVectorFlip));
+    bound->SetCentroidOffset(&g_zeroVector);
 
-    static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(m_pInst->m_levelIndex, previousRadius);
+    g_pPhLevel->UpdateRadius(m_pInst->m_levelIndex, previousRadius);
 }
 
 /**
@@ -158,7 +159,7 @@ void mfResource_Free(void* elements, int flags) {
     (void)flags;
     uint32_t* block = static_cast<uint32_t*>(elements) - 1;
     const phClothArray* arrays = static_cast<const phClothArray*>(elements);
-    for (int32_t i = static_cast<int32_t>(block[0]) - 1; i >= 0; --i) {
+    for (int32_t i = hostResource_GetArrayLength(elements, static_cast<int32_t>(block[0]), 0) - 1; i >= 0; --i) {    // 0: a file has the arrays too
         FreeArray(&arrays[i]);
     }
     rage_free(block);

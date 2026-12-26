@@ -11,7 +11,9 @@
 
 #include "game/ball/ball_spin.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/camera/camera_viewport.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_level_data.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/level/lvl_table.hpp"
 #include "game/player/pong_player.hpp"
@@ -20,15 +22,20 @@
 #include "game/pong_level_view.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/d3d_device.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_effect.hpp"
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
+#include "graphics/grc_texture.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "platform/host_scene.hpp"
 #include "platform/layout.h"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/grmodel/grm_geometry.hpp"
+#include "rage/grmodel/grm_model.hpp"
+#include "rage/grmodel/grm_shader.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -42,10 +49,7 @@ TT_ASSERT_SIZE(pongMotionBlur, 0x189E0);
 
 extern "C" {
 struct gmBallNode;
-extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 }
-extern void* g_pHudOverlay;     // @ 0x825EBAA0  the current cameraViewport
-extern void* g_pPlayerMgr;      // @ 0x82606430
 void pongLevel_SetAmbientCube(int group);          // @ 0x820FFF78  ambient light of a light group
 
 sysParam PARAM_nomotionblur("nomotionblur");    // @ 0x825CA0F0
@@ -63,8 +67,12 @@ static constexpr uint32_t kDitheredOffsets = 0x87;
 static constexpr float kDefaultScale = 4.0f / 255.0f;
 static constexpr float kMaxBoneIndex = 255.0f;
 
+// Buckets of the shaders, one bit for each
+static constexpr uint32_t kBodyBuckets = 0x803F;
+static constexpr uint32_t kHairBuckets = 0x07C0;
+
 static cameraViewport& Viewport() {
-    return *static_cast<cameraViewport*>(g_pHudOverlay);
+    return *g_pHudOverlay;
 }
 
 static void SetIdentity() {
@@ -111,7 +119,7 @@ void pongMotionBlur::Init() {
     m_prevFrameSkelMatricesVar = grcEffect::LookupGlobalVar("prevFrameSkelMatrices", false);
     m_blurScaleVar = m_pShader->m_effect.LookupVar("blurScale", true);
 
-    const pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
+    const pongPostEffects& effects = *g_renderContext;
     const int width = effects.m_width;
     const int height = effects.m_height;
     grcRenderTargetParams params = {};
@@ -196,7 +204,7 @@ void pongMotionBlur::SetVariables(float scale, float strength) const {
 /** pongMotionBlur::SetScreenSize @ 0x820FD610 | size: 0xE4 */
 void pongMotionBlur::SetScreenSize() const {
     if (m_screenSizeVar >= 0) {
-        const pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
+        const pongPostEffects& effects = *g_renderContext;
         const float texelWidth = 1.0f / static_cast<float>(effects.m_width);
         const float texelHeight = 1.0f / static_cast<float>(effects.m_height);
         grcEffect::SetGlobalVar(m_screenSizeVar, FXLConstant{{texelWidth, texelHeight, (texelWidth + 1.0f) * 0.5f,
@@ -271,7 +279,7 @@ void pongMotionBlur::End() {
         }
 
         // Continues with a new surface that has the same picture.
-        pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
+        pongPostEffects& effects = *g_renderContext;
         effects.EndCourt();
         s_pCourt = effects.m_pCourt;
         effects.Begin(false, true, true);
@@ -310,8 +318,8 @@ void pongMotionBlur::DrawObject(int index) {
     m_pObjects[index]->Draw(m_objectMatrices[index], 0, 0, nullptr);
 }
 
+template <uint32_t kBuckets>
 void pongMotionBlur::DrawCharacter(int index) {
-    static constexpr uint32_t kFlags = 0x803F;
     rmcDrawable& drawable = *m_pCharacters[index];
     SetVariables(m_characterScales[index], 1.0f);
     // The shader finds the previous matrices of the bones behind the current ones.
@@ -319,18 +327,57 @@ void pongMotionBlur::DrawCharacter(int index) {
     pongGetGraphicsManager()->UpdateGroundFog();
     drawable.SetPreviousBoneMatrices(m_previousBones[index], -1);
     if (const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[0]) {
-        pongGraphicsManager::DrawModels(*pModels, *m_pShader, *drawable.m_pShaders, m_pBones[index], kFlags);
+        pongGraphicsManager::DrawModels(*pModels, *m_pShader, *drawable.m_pShaders, m_pBones[index], kBuckets);
     }
 }
 
-/** The loop of DrawObjects once more, for the velocities of the host. */
+/** What DrawCharacter draws as if it did not move: the parts whose vertices the game computes, relative to the first bone. */
+inline void pongMotionBlur::DrawMovingCloth(int index) {
+    rmcDrawable& drawable = *m_pCharacters[index];
+    const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[0];
+    if (pModels == nullptr) {
+        return;
+    }
+    cameraViewport& viewport = Viewport();
+    const auto getMatrix = [](const cameraMatrix44& viewProjection, const Matrix34& matrix) {
+        cameraMatrix44 world;
+        for (int row = 0; row < 4; ++row) {
+            world.m[row][0] = matrix.m_aRows[row].x;
+            world.m[row][1] = matrix.m_aRows[row].y;
+            world.m[row][2] = matrix.m_aRows[row].z;
+            world.m[row][3] = row == 3 ? 1.0f : 0.0f;
+        }
+        cameraMatrix44 result;
+        grcMultiply(result, viewProjection, world);
+        return result;
+    };
+    viewport.SetWorldMatrix(m_pBones[index][0], m_pBones[index][0]);
+    const cameraMatrix44 now = viewport.m_worldViewProjection;
+    const cameraMatrix44 last = getMatrix(m_previousViewProjection, m_previousBones[index][0]);
+    for (int i = 0; i < pModels->GetCount(); ++i) {
+        const grmModel* const pModel = (*pModels)[i];
+        if (pModel == nullptr || pModel->m_bSkinned) {
+            continue;
+        }
+        for (int geometry = 0; geometry < pModel->m_geometryCount; ++geometry) {
+            const grmGeometry& part = pModel->m_pGeometries[geometry];
+            if (part.m_bUsesFrames) {
+                hostScene_SetCloth(&part, part.m_pBuffers->m_pVertices[g_grmMemExportFrame]->m_count, now.m, last.m);
+                pModel->Draw(geometry);
+            }
+        }
+    }
+    SetIdentity();
+}
+
+/** The loop of DrawObjects once more, for the velocities of the host. These have the hair as well. */
 inline void pongMotionBlur::DrawMovingObjects() {
     for (int i = 0; i < 2; ++i) {
         if (m_objectCount > i) {
             DrawObject(i);
         }
         if (m_characterCount > i) {
-            DrawCharacter(i);
+            DrawCharacter<kBodyBuckets | kHairBuckets>(i);
         }
     }
 }
@@ -361,7 +408,11 @@ void pongMotionBlur::DrawObjects() {
 
     g_grmForcedVariant = -1;
     g_pGrmOverrideShader = m_pShader;
-    if (hostScene_BeginVelocities(kHostMovingObjects, s_blurScale)) {
+    if (hostScene_BeginVelocities(kHostMovingCloth, s_blurScale)) {
+        for (int i = 0; i < 2 && i < m_characterCount; ++i) {
+            DrawMovingCloth(i);
+        }
+        hostScene_BeginVelocities(kHostMovingObjects, s_blurScale);
         DrawMovingObjects();
         hostScene_EndVelocities();
     }
@@ -370,7 +421,7 @@ void pongMotionBlur::DrawObjects() {
             DrawObject(i);
         }
         if (m_characterCount > i) {
-            DrawCharacter(i);
+            DrawCharacter<kBodyBuckets>(i);
         }
     }
     if (s_usesAlphaToMask) {
@@ -405,7 +456,7 @@ void pongMotionBlur::DrawNet(bool usesNetVariant) const {
     g_pGrmOverrideShader = nullptr;
     g_grmForcedVariant = usesNetVariant ? m_netVariant : -1;
     // With a level of its own there is no net; the original then calls through a null pointer.
-    lvlTable* const pTable = pongShowsFrontEndLevel() ? nullptr : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
+    lvlTable* const pTable = pongShowsFrontEndLevel() ? nullptr : g_pLevelMgr->m_pTable;
     pTable->DrawNet();
     g_grmForcedVariant = -1;
 }

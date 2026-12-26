@@ -1,41 +1,22 @@
 /**
- * pong_player.hpp — pongPlayer class declaration (reconstructed)
+ * pong_player.hpp — a player at the table
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Reconstructed from:
- *   - Offset-frequency clustering (279 methods, 52k symbols)
- *   - Debug string field hints (Activate/Draw/Render/Process/Teleport/StartSwing/Deactivate)
- *   - Lifted method bodies (D550 through 7C78, Destroy/Reset/Update)
- *   - Caller names: pongPlayer_Update1, pongPlayer::StartSwing, pongPlayer::StartServe,
- *                   pongPlayerShaderParams_UpdateParams, ServeStartedMessage_5728
- *   - RAGE engine naming conventions (m_ prefix, PascalCase methods)
- *
- * ── Class hierarchy ───────────────────────────────────────────────────
- *
- *   atSingleton              (RAGE singleton base — ID, pool, ownership)
- *       └── pongPlayer       (table-tennis player: physics, input, swing AI)
- *
- * ── Architecture notes ────────────────────────────────────────────────
- *
- *  pongPlayer is a moderately large object (>500 bytes confirmed).  It acts
- *  as the outer shell for everything about a single player:
+ * pongPlayer is the outer shell for everything about a single player:
  *
  *     m_creature      +0x1C4  the body: instance, mover, skeleton and the
  *                             blenders (pongCreature::m_blender)
  *     m_inputSlotIdx  +0x1D0  slot of the player in the match, 0 or 1
  *     m_pActionState  +0x1F0  aiPlayer
  *
- * Field offsets are given beside each member below. They were read from the
- * original code; members of unknown purpose are named m_reserved and by their neighbour.
+ * The offsets beside the members are those of the console.
  *
  * The animations are those of the creature, see pongBlender in pong_blender.hpp.
  *
  * ── Notes ─────────────────────────────────────────────────────────────
  *
- *   A swing is running while `!(phase >= end of the blend)`.  The PPC
- *   sequence is `fcmpu; blt L; li 1; bns done; L: li 0`, which yields
- *   `x >= y` with NaN giving 0; the cntlzw/rlwinm pair that follows negates it.
- *   A NaN therefore counts as running.  See pcrSwingBlender::IsRunning.
+ *   A swing is running while `!(phase >= end of the blend)`, so a NaN counts
+ *   as running.  See pcrSwingBlender::IsRunning.
  */
 
 #pragma once
@@ -164,11 +145,17 @@ struct pongServeMeter {
     void    Update(bool isFull);                // @ 0x821A7C60
 };
 
+/** Where pongPlayerShaderParams gets a value from. Only this member is known. */
+struct pongShaderValueSource {
+    uint8_t m_skippedBeforeValue[0x28];  // not described here
+    float   m_value;                     // +0x28
+};
+
 /** Values for the shaders of a player. The two sources are not identified. */
 struct pongPlayerShaderParams : rage::datBase {  // vtable @ 0x8203A8F8
     pongPlayer* m_player;       // +0x04
-    const void* m_pPositiveSource;  // +0x08  its value at +0x28 raises m_difference; named by its use
-    const void* m_pNegativeSource;  // +0x0C  its value at +0x28 lowers m_difference; named by its use
+    const pongShaderValueSource* m_pPositiveSource;  // +0x08  raises m_difference; named by its use
+    const pongShaderValueSource* m_pNegativeSource;  // +0x0C  lowers m_difference; named by its use
     uint8_t     m_isEnabled;    // +0x10
     uint8_t     m_paddingAfterIsEnabled[0x0F];  // +0x11
     int32_t     m_scaledSweatVar;  // +0x20  a grmShaderGroupVar that gets m_sweat times m_sweatScale; 0 = none
@@ -415,14 +402,21 @@ static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_attachmentMatrices) 
                                      && offsetof(pongPlayer, m_movedMessageAmount) == 0x19FC),
               "pongPlayer layout");
 
-// ── Global constants and singletons ──────────────────────────────────────
-extern const float g_recoveryTimerThreshold; // @ 0x8202D108
-extern const float g_kZero;                  // @ 0x8202D110
-extern const float g_clipFrameTime;          // @ 0x82079BB8 = 1/30
-extern const vec3  g_hitVectorFlip;         // @ 0x82606750  zero in the image
-extern uint8_t     g_swingInFlightFlag;      // @ 0x8260633C
-extern uint32_t    g_swingCountFlag;         // @ 0x82606340
+constexpr float kClipFrameTime = 1.0f / 30.0f;  // @ 0x82079BB8
 
 // ── Swing input and court bounds (pong_player_swing.cpp) ───────────────
 bool SwingPlan_CanHitBall(void* locoState);                           // @ 0x820D6AA0
 void pongMover_GetStopPosition(vec3* out, void* physicsBound);        // @ 0x820CAB48
+
+/** Whether it is the turn of the player to serve; in training only slot 0 in the two serve drills. */
+bool pongPlayer_IsServing(const pongPlayer* player);                  // @ 0x8218C690
+/** Back to how a player is before a point. */
+void pongPlayer_Reset(pongPlayer* player, bool isFullReset);          // @ 0x8218BEE0
+/** Lunges, scoops, hits at the side of the table and hits just in time. */
+bool IsStretchedHit(int32_t hitZone);                                 // @ 0x821D6050
+/** Sets the time of the clock as text, and returns it. */
+const char* pongNet_GetTimeText(void* self);                          // @ 0x82391510
+bool pongBall_GetSample(void* unused, void* outSnapshot);             // @ 0x820D9420
+void pongPlayer_TransformAndApplyVector(void* physicsBound, const vec3* movement);  // @ 0x820CB130
+extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix);       // @ 0x820DC070
+extern "C" bool IsInsideCourtBox(const vec3* pos);                    // @ 0x820E8E28

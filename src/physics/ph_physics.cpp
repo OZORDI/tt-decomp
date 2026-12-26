@@ -4,26 +4,23 @@
  * helpers, and the placing of the level's pieces.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The physics code itself is in ph_math, ph_collision, ph_simulator,
+ * The physics code itself is in ph_math, ph_simulator,
  * ph_archetype, ph_articulated_collider and the ph_bound and
  * ph_joint files.
  */
 
 #include "ph_bound_layout.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_physics_internal.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_shell.hpp"
+#include "physics/ph_rotation.hpp"
 #include "rage/data/resource_map.hpp"
 
 #include <new>
 #include <stdlib.h>
 
-void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
-
-extern pongShell* g_pShell;     // @ 0x825EAB30
 
 // =============================================================================
 // Strings
@@ -64,11 +61,6 @@ uint32_t phAlignUp4(uint32_t value) {
     return (value + 3) & ~3u;
 }
 
-/** ph_GetSimulationContext @ 0x820F95A8 | size: 0x8 — returns the word at +0x94 */
-void* ph_GetSimulationContext(void* object) {
-    return PointerAt(object, 0x94);
-}
-
 // =============================================================================
 // Drawing
 // =============================================================================
@@ -81,7 +73,7 @@ void* ph_GetSimulationContext(void* object) {
  */
 extern "C" void ResetViewBound(void* /*unused*/, const float* angle) {
     const lvlLevelMgr& levels = *g_pLevelMgr;
-    const lvlLevel& level = g_pShell->m_bClearColor ? *levels.m_pFrontEndLevel : *levels.m_pLevel;
+    const lvlLevel& level = g_pShell->m_bInFrontEnd ? *levels.m_pFrontEndLevel : *levels.m_pLevel;
     for (int32_t i = 0; i < level.m_pieceCount; i++) {
         alignas(16) phMat44 matrix = {};
         matrix.row[0].x = 1.0f;

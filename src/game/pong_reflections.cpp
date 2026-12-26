@@ -4,6 +4,8 @@
  */
 #include "game/ball/pong_ball.hpp"
 #include "game/ball/pong_paddle.hpp"
+#include "game/camera/camera_viewport.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "game/pong_reflections.hpp"
 
 #include "game/creature/pong_creature.hpp"
@@ -22,18 +24,23 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/pong_light_glow.hpp"
+#include "platform/host_scene.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "graphics/draw_frames.h"
+#include "graphics/grc_state.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern void* g_pPlayerMgr;                                         // @ 0x82606430
+#include <new>
+
+pongReflections* g_animState = nullptr;  // @ 0x826063C4
+
 struct pongPlayer;
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640
 
-extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
 
 static float s_floorFogHeight = 1.5f;     // @ 0x825C9C8C
 static float s_tableFogHeight = 10.0f;    // @ 0x825C8A50
@@ -87,17 +94,19 @@ static void DrawVisiblePiece(const lvlLevel& level, int piece, int bucket) {
 
 /** pongReflections::Create @ 0x8213E420 | size: 0x100. The brightness of both pictures is not set. */
 void pongReflections::Create() {
-    pongReflections* const pReflections = new pongReflections;
-    pReflections->m_floorFogHeight = s_floorFogHeight;
-    pReflections->m_tableFogHeight = s_tableFogHeight;
-    pReflections->m_bIsDrawing = false;
-    pReflections->m_mirror.Identity();
-    pReflections->m_pFloor = nullptr;
-    pReflections->m_pTable = nullptr;
-    pReflections->m_pDepth = nullptr;
-    pReflections->m_pQuarter = nullptr;
-    pReflections->m_pSixteenth = nullptr;
-    pReflections->m_variant = -1;
+    pongReflections* const pReflections = new (std::nothrow) pongReflections;
+    if (pReflections != nullptr) {
+        pReflections->m_floorFogHeight = s_floorFogHeight;
+        pReflections->m_tableFogHeight = s_tableFogHeight;
+        pReflections->m_bIsDrawing = false;
+        pReflections->m_mirror.Identity();
+        pReflections->m_pFloor = nullptr;
+        pReflections->m_pTable = nullptr;
+        pReflections->m_pDepth = nullptr;
+        pReflections->m_pQuarter = nullptr;
+        pReflections->m_pSixteenth = nullptr;
+        pReflections->m_variant = -1;
+    }
     g_animState = pReflections;
 }
 
@@ -163,6 +172,7 @@ void pongReflections::Draw() {
     g_groundFog.f[0] = 1000.0f;
     g_groundFog.f[1] = -1000.0f;
     pongGetGraphicsManager()->UpdateGroundFog();
+    hostScene_DrawSurroundings(*this);
 }
 
 /** Draws a texture on the whole target. The size of both is asked for in this order. Inlined in the original. */
@@ -206,8 +216,8 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     grcState_SetLightingGroup(levelLights);
     g_grmForcedVariant = m_variant;
 
-    if (isFloor) {
-        const auto* const pLevelMgr = static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+    if (isFloor && !hostScene_ReplacesSurroundings()) {
+        const auto* const pLevelMgr = g_pLevelMgr;
         const lvlLevel* const pLevel = pongShowsFrontEndLevel() ? pLevelMgr->m_pFrontEndLevel : pLevelMgr->m_pLevel;
         if (pLevel != nullptr && pLevel->m_pieceCount > lvlLevel::PIECE_REFLECTION_ONLY) {
             if (lvlLevelPiece* const pPiece = pLevel->m_pPieces[lvlLevel::PIECE_REFLECTION_ONLY]) {
@@ -236,7 +246,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     m_mirror.m_aRows[3] = {0.0f, isFloor ? 0.0f : kTwiceTableHeight, 0.0f, 0.0f};
 
     pongDrawBucket_SetDefaultStates(-1);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     rage::cmVec4 cameraPosition = pongCameraMgr_GetViewport(g_pCameraMgr)->m_camera.m_aRows[3];
     cameraPosition.w = 1.0f;
@@ -254,7 +264,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
 
     m_bIsDrawing = true;
     uint8_t lod = 0;
-    pongShadowMap* const pShadowMap = static_cast<pongShadowMap*>(g_pShadowMap);
+    pongShadowMap* const pShadowMap = g_pShadowMap;
     if (!g_cheatStates[kCheatSilhouettes].m_bEntered) {
         for (int i = 0; i < kPlayerCount; ++i) {
             const pongPlayer* const pPlayer = GetPlayer(i);
@@ -305,7 +315,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     }
     g_grmForcedVariant = -1;
     if (isFloor) {
-        if (!isFrontEndLevel()) {
+        if (!isFrontEndLevel() && !hostScene_ReplacesSurroundings()) {
             pongDrawBucket_SetDefaultStates(1);
             pongCameraMgr_UseViewport(g_pCameraMgr);
             g_pLightGlowMgr->Draw(true);
@@ -318,11 +328,12 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     s_resolveFlags.m_bClearColor = true;
     s_resolveFlags.m_bClearDepth = false;
     s_resolveFlags.m_color = 0;
+    hostScene_KeepMirrored(isFloor);
     g_pGrcTextureFactory->UnlockRenderTarget(0, &s_resolveFlags);
     m_bIsDrawing = false;
     pongCameraMgr_UseViewport(g_pCameraMgr);
     pongDrawBucket_SetDefaultStates(-1);
-    if (blurCount == 0) {
+    if (blurCount == 0 || hostScene_ReplacesReflections()) {
         return;
     }
 
@@ -337,7 +348,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     CopyTexture(*pBlurred, *pTarget, 0xFFFFFFFF);
     g_pGrcTextureFactory->UnlockRenderTarget(0, &s_resolveFlags);
 
-    pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
+    pongPostEffects* const pEffects = g_renderContext;
     if (blurCount > 1) {
         pBlurred = m_pSixteenth;
         g_pGrcTextureFactory->LockRenderTarget(0, pBlurred, nullptr, 0, true);

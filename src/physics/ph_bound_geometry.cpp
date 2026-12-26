@@ -8,15 +8,13 @@
  */
 
 #include "ph_bound_geometry.hpp"
+#include "ph_bound_load.hpp"
 #include "ph_heap.hpp"
 #include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
+#include "physics/ph_bound.hpp"
 
-extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
-void phCollisionPairArrayInit(void* polygon);     // @ 0x8221FD78, resets one phPolygonLayout
-extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88
-namespace rage { bool ph_WarnsAboutBounds(); }   // @ 0x8228C1C8
 
 /** @ 0x82290F78 | size: 0x8C */
 phBoundGeometry::phBoundGeometry()
@@ -32,6 +30,11 @@ phBoundPolyhedron::phBoundPolyhedron(const rage::ResourceMap& map)
     rage::Relocate(m_pWorldVertices, map);
     rage::Relocate(m_pPolygons, map);
     rage::Relocate(m_pWorldPolygons, map);
+}
+
+/** @ 0x820F95A8 | size: 0x8 */
+uint32_t phBoundPolyhedron::GetVertexCount() const {
+    return m_vertexCount;
 }
 
 /** @ 0x82291310 | size: 0x6C */
@@ -66,14 +69,14 @@ void phBoundGeometry::Allocate(uint32_t vertexCount, uint8_t materialCount, uint
     m_vertexCount = vertexCount;
     m_NumPolygons = polygonCount;
     m_materialCount = materialCount;
-    const uint32_t polygons = phHeap_Allocate(ArraySize(polygonCount, sizeof(phPolygonLayout)));
+    const uint32_t polygons = phHeap_Allocate(ArraySize(polygonCount, sizeof(phPolygon)));
     if (polygons != 0) {
         for (int i = 0; i < static_cast<int>(polygonCount); i++) {
-            phCollisionPairArrayInit(phGuestPtr<phPolygonLayout>(polygons) + i);
+            (phGuestPtr<phPolygon>(polygons) + i)->Reset();
         }
     }
     m_pPolygons = polygons;
-    m_pWorldPolygons = phHeap_Allocate(ArraySize(m_NumPolygons, sizeof(phPolygonLayout)));
+    m_pWorldPolygons = phHeap_Allocate(ArraySize(m_NumPolygons, sizeof(phPolygon)));
     m_pVertices = phHeap_Allocate(ArraySize((m_vertexCount + 3) & ~3u, sizeof(phVec4)));
     m_pWorldVertices = phHeap_Allocate(ArraySize((m_vertexCount + 3) & ~3u, sizeof(phVec4)));
     m_pMaterials = phHeap_Allocate(m_materialCount * sizeof(uint32_t));
@@ -124,10 +127,10 @@ void phBoundGeometry::Copy(const phBound* other) {
 /** Slot 8 @ 0x822B9468 | size: 0x64. Divergence theorem: area * (normal . vertex) / 3. */
 float phBoundPolyhedron::GetVolume() const {
     const phVec4* vertices = phGuestPtr<const phVec4>(m_pVertices);
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(m_pPolygons);
+    const phPolygon* polygons = phGuestPtr<const phPolygon>(m_pPolygons);
     float sum = 0.0f;
     for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
-        const phPolygonLayout& polygon = polygons[i];
+        const phPolygon& polygon = polygons[i];
         const phVec4& v = vertices[polygon.m_vertex[0]];
         const float height = polygon.m_normal[0] * v.x + polygon.m_normal[1] * v.y + polygon.m_normal[2] * v.z;
         sum += polygon.m_area * height;
@@ -155,10 +158,10 @@ const rage::phMaterial* phBoundGeometry::GetMaterialFromPartIndex(int partIndex,
 int phBoundGeometry::GetMaterialIndexFromPartIndex(int partIndex, int /*component*/) const {
     const int polygonCount = static_cast<int>(m_NumPolygons);
     if (partIndex < polygonCount && partIndex >= 0) {
-        return phPolygon_GetMaterialIndex(&phGuestPtr<const phPolygonLayout>(m_pPolygons)[partIndex]);
+        return phGuestPtr<const phPolygon>(m_pPolygons)[partIndex].GetMaterialIndex();
     }
 
-    if (g_phCollisionFlags & 0x200) {
+    if (g_phCollisionFlags & kReportProblems) {
         rage_DebugLog("Bad part index in phBoundGeometry::GetMaterialIndexFromPartIndex().\n");
         rage_DebugLog("m_NumPolygons = %i \t partIndex = %i \n", polygonCount, partIndex);
     }
@@ -258,15 +261,15 @@ bool phBoundGeometry::RecalculateExtents() {
 // ── Center ──────────────────────────────────────────────────────────────────
 
 /** Mean of the corners of a polygon. */
-static phVec4 PolygonMiddle(const phPolygonLayout& polygon, const phVec4* vertices) {
+static phVec4 PolygonMiddle(const phPolygon& polygon, const phVec4* vertices) {
     phVec4 sum = vertices[polygon.m_vertex[0]] + vertices[polygon.m_vertex[1]] + vertices[polygon.m_vertex[2]];
-    if (phPolygonLayout_VertexCount(polygon) == 3) {
+    if (polygon.GetVertexCount() == 3) {
         return sum * 0.33333334f;
     }
     return (sum + vertices[polygon.m_vertex[3]]) * 0.25f;
 }
 
-static bool HasOpenEdge(const phPolygonLayout& polygon) {
+static bool HasOpenEdge(const phPolygon& polygon) {
     const uint16_t kNone = 0xFFFF;
     return polygon.m_neighbor[0] == kNone || polygon.m_neighbor[1] == kNone || polygon.m_neighbor[2] == kNone ||
            (polygon.m_vertex[3] != 0 && polygon.m_neighbor[3] == kNone);
@@ -279,7 +282,7 @@ static bool HasOpenEdge(const phPolygonLayout& polygon) {
  * pyramid over the mean of its corners.
  */
 void phBoundPolyhedron::CalculateCenter(phVec4* outCenter) const {
-    const phPolygonLayout* polygons = phGuestPtr<phPolygonLayout>(m_pPolygons);
+    const phPolygon* polygons = phGuestPtr<phPolygon>(m_pPolygons);
     const phVec4* vertices = phGuestPtr<phVec4>(m_pVertices);
     const int count = static_cast<int>(m_NumPolygons);
 
@@ -291,13 +294,13 @@ void phBoundPolyhedron::CalculateCenter(phVec4* outCenter) const {
     *outCenter = {0.0f, 0.0f, 0.0f, 0.0f};
     float total = 0.0f;
     for (int i = 0; i < count; i++) {
-        const phPolygonLayout& polygon = polygons[i];
+        const phPolygon& polygon = polygons[i];
         phVec4 middle = PolygonMiddle(polygon, vertices);
         float weight = polygon.m_area;
         if (!isOpen) {
             // Pyramid from the origin: its center is at 3/4 of the way, its volume a third of this weight.
             middle = middle * 0.75f;
-            weight = phProduct(weight, phDot3(phPolygonLayout_Normal(polygon), vertices[polygon.m_vertex[0]]));
+            weight = phProduct(weight, phDot3(polygon.GetNormal(), vertices[polygon.m_vertex[0]]));
         }
         *outCenter = *outCenter + middle * weight;
         total += weight;
@@ -323,13 +326,13 @@ void phBoundGeometry::FindNeighbors(const char* fileName) {
     if (m_NumPolygons == 0) {
         return;
     }
-    phPolygonLayout* polygons = phGuestPtr<phPolygonLayout>(m_pPolygons);
+    phPolygon* polygons = phGuestPtr<phPolygon>(m_pPolygons);
     phBaseHeapScope baseHeap;
     uint32_t* usesOfVertex = static_cast<uint32_t*>(rage_Alloc(ArraySize(m_vertexCount, sizeof(uint32_t))));
     memset(usesOfVertex, 0, m_vertexCount * sizeof(uint32_t));
 
     for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
-        phPolygonLayout& polygon = polygons[i];
+        phPolygon& polygon = polygons[i];
         polygon.m_neighbor[0] = 0xFFFF;
         polygon.m_neighbor[1] = 0xFFFF;
         polygon.m_neighbor[2] = 0xFFFF;
@@ -346,7 +349,7 @@ void phBoundGeometry::FindNeighbors(const char* fileName) {
     }
 
     for (uint32_t i = 0; i < m_NumPolygons - 1; i++) {
-        phPolygonLayout& polygon = polygons[i];
+        phPolygon& polygon = polygons[i];
         const int count = polygon.m_vertex[3] != 0 ? 4 : 3;
         for (int j = 0; j < count; j++) {
             const uint16_t vertex = polygon.m_vertex[j];
@@ -358,7 +361,7 @@ void phBoundGeometry::FindNeighbors(const char* fileName) {
                     continue;
                 }
                 // The other polygon runs along the edge in the opposite direction.
-                phPolygonLayout& other = polygons[otherIndex];
+                phPolygon& other = polygons[otherIndex];
                 const int otherCount = other.m_vertex[3] != 0 ? 4 : 3;
                 int k = 0;
                 while (k < otherCount && other.m_vertex[k] != vertex) {

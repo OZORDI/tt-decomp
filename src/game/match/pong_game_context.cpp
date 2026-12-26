@@ -45,16 +45,12 @@
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
 #include "game/match/event_targets.hpp"
-
-extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
-
-extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
-extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
-extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
+#include "game/match/gm_logic.hpp"
+#include "game/pong_shell.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
 
 
-sysParam g_showPhysicsStats("stats");       // @ 0x825D177C
+sysParam PARAM_stats("stats");              // @ 0x825D177C
 
 namespace {
 
@@ -88,11 +84,11 @@ bool IsSystemOrDialogOpen() {
 
 /** A match is running, or is about to. */
 bool IsMatchState() {
-    return g_pShell->m_bClearStencil || g_pShell->m_currentState == GAME_STATE_LOADING;
+    return g_pShell->m_bInMatch || g_pShell->m_currentState == GAME_STATE_LOADING;
 }
 
 ActiveCamera* GetActiveCamera() {
-    return static_cast<ActiveCamera*>(g_pActiveCamera);
+    return g_pActiveCamera;
 }
 
 gdReplayMgr* GetReplay() {
@@ -180,7 +176,7 @@ void pongGameContext::Load() {
 
     phDemoWorld::InitPhysics();
     m_pWorld = new phDemoWorld;
-    const float frameTime = g_pShell->m_fTargetFPS;
+    const float frameTime = g_pShell->m_framelock;
     m_pWorld->SetFrameRate(frameTime != 0.0f ? g_pShell->m_fRefreshRate / frameTime : g_pShell->m_fRefreshRate);
     rage_DebugLog("Game framerate: %.2f Hz", m_pWorld->m_frameRate);
     m_pWorld->m_waitsForFrameTime = 0;
@@ -195,7 +191,7 @@ void pongGameContext::Load() {
     m_pGame = new pongGame(m_pWorld);
     if (m_pGame->m_pWorld != nullptr) {
         m_pGame->m_pWorld->m_usesCamera = 0;
-        if (!g_showPhysicsStats.IsSet()) {
+        if (!PARAM_stats.IsSet()) {
             m_pGame->m_pWorld->m_showsStats = 0;
         }
     }
@@ -228,7 +224,7 @@ void pongGameContext::OnReset() {
     if (m_pTrainingHud != nullptr) {
         m_pTrainingHud->OnEnter();
     }
-    static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Reset();
+    g_pIntensityMgr->Reset();
     m_bResetDone = false;
 }
 
@@ -242,11 +238,11 @@ void pongGameContext::OnUpdate() {
         if (GetReplay()->m_state == gdReplayMgr::kRecording) {
             g_pCharEmotionManager->Update(g_timeManager.m_frameTime);
         }
-        static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Update();
+        g_pIntensityMgr->Update();
         static_cast<pongAudioManager*>(g_pAudioManager)->SetListener(
             *reinterpret_cast<const rage::audMatrix*>(GetActiveCamera()->m_pMatrix));
     } else {
-        static_cast<pongCameraMgr*>(g_pCameraMgr)->CaptureFrameViewport();
+        g_pCameraMgr->CaptureFrameViewport();
     }
 
     if (!IsWorldRunning() && (!m_bTournamentPageOpen || IsSystemOrDialogOpen())) {
@@ -290,7 +286,7 @@ void pongGameContext::OnDraw() {
             m_pHud->Draw();
         }
     }
-    m_bFrozen = g_pShell->m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    m_bFrozen = g_pShell->m_bPaused || g_pScreenCaptureMgr->m_captures[0].m_bActive;
     m_bOnlinePictureShown = g_pScreenCaptureMgr->m_captures[1].m_bActive;
 }
 
@@ -360,7 +356,7 @@ void pongGameContext::StartNextTournamentMatch() {
 
 /** The gamer wants to join a game from the system's menu. Asks whether this match may be left. */
 void pongGameContext::AskToJoin() {
-    if (g_pShell->m_bClearColor || g_pGameData->m_bQuitRequested
+    if (g_pShell->m_bInFrontEnd || g_pGameData->m_bQuitRequested
         || g_pDialogManager->Contains(DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_ONLINE_MATCH)
         || g_pDialogManager->Contains(DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_UNRANKED_MATCH)
         || g_pDialogManager->Contains(DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_RANKED_MATCH)

@@ -12,7 +12,7 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern void* g_threadpool_head;    // @ 0x825EBCBC  an atListedStringMap, the first in the list
+atListedStringMap* g_threadpool_head = nullptr;  // @ 0x825EBCBC
 
 constexpr int kMinBucketCount = 100;
 

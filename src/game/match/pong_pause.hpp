@@ -44,3 +44,5 @@ public:
     pongPauseContext* m_pContext = nullptr;         // +0x08
     bool m_bPaused = false;                         // +0x0C  this state has stopped the match
 };
+
+extern int32_t g_pausingPlayer;  // @ 0x825C478C  who opened the pause menu

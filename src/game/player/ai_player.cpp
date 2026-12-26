@@ -9,16 +9,19 @@
 
 #include "game/match/match_timing.hpp"
 #include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/data/gd_ai_data_mgr.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "rage/math/random.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/time_manager.hpp"
 
 #include <new>
 #include <cmath>
 
 using namespace pongGuest;
 
-extern "C" void rage_free(void* ptr);   // @ 0x820C00C0
 
 namespace {
 
@@ -156,7 +159,7 @@ void aiPlayer::Update() {
     case 3: {
         // Holds the button until the serve is charged, and lets go at a good value of the meter.
         const float target = m_serveChargeTarget;
-        m_serveTimer -= g_cm_frameTime;
+        m_serveTimer -= g_timeManager.m_frameTime;
         m_isSwingPressed = !(ShotEntry(m_pPlayer->m_inputSlotIdx)->m_serveSpinFraction >= target)
                         || m_pPlayer->m_pServeMeter->GetValue() <= m_serveMeterTarget;
         break;
@@ -175,7 +178,7 @@ void aiPlayer::Update() {
         m_pServePlan->Update(m_pPlayer, this);
         m_hasStartedSwing = 0;
         m_isWalkingToCatch = 0;
-        m_serveTimer -= g_cm_frameTime;
+        m_serveTimer -= g_timeManager.m_frameTime;
         break;
     case 5:
         ReconsiderReadyPosition();
@@ -401,15 +404,15 @@ void aiServePlan::Restart() {
 bool aiServePlan::Update(pongPlayer* player, aiPlayer* ai) {
     const bool isReady = UpdateWalk(player, ai);
     if (isReady)
-        m_timeLeft -= g_cm_frameTime;
+        m_timeLeft -= g_timeManager.m_frameTime;
     if (m_isWaiting)
-        m_waitTime += g_cm_frameTime;
+        m_waitTime += g_timeManager.m_frameTime;
     return isReady;
 }
 
 /** aiServePlan::UpdateWalk @ 0x821A6930 | size: 0x164. True when the walk is over or has taken too long. */
 bool aiServePlan::UpdateWalk(pongPlayer* player, aiPlayer* ai) {
-    m_walkTimeLeft -= g_cm_frameTime;
+    m_walkTimeLeft -= g_timeManager.m_frameTime;
     if (!m_hasTarget) {
         alignas(16) float matrix[16];
         pongMover::CalcInitMatrix(matrix, player->m_creature->m_mover, false);
@@ -556,8 +559,8 @@ void aiShotMemory::LearnFromShot(const Entry* entry) {
             last = kEntryCount;
         const Entry* previous = &m_shots[last];
         isRepeated = entry->m_spinDirection == previous->m_spinDirection && entry->m_swingType == previous->m_swingType
-                  && entry->m_swingType != pongBallHitData::SWING_SPECIAL
-                  && entry->m_swingType != pongBallHitData::SWING_ITZ_MAX;
+                  && entry->m_swingType != pongBallHitData::SWING_SLAM
+                  && entry->m_swingType != pongBallHitData::SWING_ITZ_SLAM;
     } else {
         // Entry 4 of the shots, unless it is the end of the list before it.
         const Entry* previous = &m_shots[kEntryCount - 1];

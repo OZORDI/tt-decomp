@@ -85,7 +85,7 @@ private:
     uint32_t           m_reservedAfterOrder = 0;  // +0x1C  only cleared, purpose unknown
     uint32_t           m_reservedBeforeLook = 0;  // +0x20  only cleared, purpose unknown
     practiceTargetLook m_look;                  // +0x24
-    practiceTargetLook m_look2;                 // +0x34  loaded but not used by this class
+    practiceTargetLook m_secondLook;            // +0x34  loaded but not used by this class
     int32_t            m_setId = 0;             // +0x44  target set in use
     tableTargetSet*    m_pSets = nullptr;       // +0x48
 
@@ -110,6 +110,8 @@ struct tableTargetArea {
     float MaxZ() const { return m_corners[3].m_z; }
 };
 
-extern gmPracticeTarget* g_pTableTargets;                                   // @ 0x826063A8
-extern tableTargetArea   g_tableTargetAreas[tableTarget::kAreaCount];       // @ 0x82617C90
-extern int32_t           g_tableTargetActive[tableTarget::kAreaCount];      // @ 0x825EB280  1 = in use
+extern gmPracticeTarget* g_pTableTargets;  // @ 0x826063A8
+extern tableTargetArea g_tableTargetAreas[tableTarget::kAreaCount];  // @ 0x82617C90
+extern int32_t g_tableTargetActive[9];  // @ 0x825EB280  1 = in use
+
+extern int32_t g_tableTargetSetCount;  // @ 0x826063AC

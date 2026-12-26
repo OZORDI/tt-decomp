@@ -55,7 +55,7 @@ struct pcrFaceAnimBlender : rage::datBase {
         FACE_LIST_HIT             = 13,
         FACE_LIST_BLINK           = 14,
         FACE_LIST_IDLE            = 15,
-        FACE_LIST_IDLE_ALTERNATE  = 16,  // while pongShell::m_bClearColor is set
+        FACE_LIST_IDLE_ALTERNATE  = 16,  // while pongShell::m_bInFrontEnd is set
         FACE_LIST_COUNT           = 17,
     };
 
@@ -128,3 +128,5 @@ private:
     bool ChooseFrom(int32_t listIndex);             // @ 0x820C2290
     void AnnounceActive();                          // no function of its own
 };
+
+extern uint8_t g_faceAnimDirty;  // @ 0x82606324  kFaceAlmostDone was sent for the active clip

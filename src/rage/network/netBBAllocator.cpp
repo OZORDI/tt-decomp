@@ -3,10 +3,10 @@
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "rage/network/netBBAllocator.hpp"
+#include "rage/rage_allocator.h"
 
 extern "C" void sysMemSimpleAllocator_Constructor(void* heap, std::uint32_t heapSize,
                                                   std::uint32_t reservedOption);   // @ 0x82186CA8
-extern "C" void* rage_Alloc(std::uint32_t byteCount);  // @ 0x820DEC88, operator new
 
 namespace rage {
 

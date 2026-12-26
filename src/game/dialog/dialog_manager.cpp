@@ -12,6 +12,9 @@
 #include "game/match/pong_states_internal.hpp"
 #include "ui/localized_text.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/pong_shell.hpp"
+
+dialogManager* g_pDialogManager = nullptr;  // @ 0x8271A33C
 
 namespace {
 

@@ -12,22 +12,17 @@
 #include "../player/plyr_intensity_mgr.hpp"
 #include "../player/pong_player_internal.hpp"
 #include "../pong_shell.hpp"
+#include "game/table_dims.hpp"
+#include "rage/debug_log.h"
 #include "inline_cinematics.hpp"
 #include "match_camera.hpp"
 #include "pong_camera.hpp"
 
-extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr
-extern void* g_pActiveCamera;                // @ 0x8271A32C  ActiveCamera
-extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
-extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
-extern void* g_pIntensityMgr;                // @ 0x8271A308  plyrIntensityMgr
-extern "C" void rage_DebugLog(const char* format, ...);    // debug text, compiled out
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);       // @ 0x821E7D90  the shot in the set of shots in use
 
 namespace inlineCinematicParts {
 
-using pongGuest::FieldAt;
 using rage::cmVec4;
 
 inline float NotNegative(float value) {
@@ -35,19 +30,19 @@ inline float NotNegative(float value) {
 }
 
 inline const plyrIntensityMgr& GetIntensity() {
-    return *static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
+    return *g_pIntensityMgr;
 }
 
 inline pongInlineCinematics* GetInlineCinematics() {
-    return static_cast<pongInlineCinematics*>(g_pInlineCinematics);
+    return g_pInlineCinematics;
 }
 
 inline CMtoCSAdapter* GetMatchCamera() {
-    return static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera;
+    return g_pCameraMgr->m_pMatchCamera;
 }
 
 inline const pongShell& GetShell() {
-    return *static_cast<const pongShell*>(g_pShell);
+    return *g_pShell;
 }
 
 /** Of the picture, in frames per second. */
@@ -77,7 +72,7 @@ inline const cmVec4& GetPaddlePosition(int slot) {
 }
 
 inline const pongTableDims& GetTable() {
-    return *static_cast<const pongTableDims*>(g_pTableDims);
+    return *g_pTableDims;
 }
 
 /** Both have the last of the three stages of "on fire". */

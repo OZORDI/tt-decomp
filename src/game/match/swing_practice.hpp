@@ -88,3 +88,5 @@ private:
     class stateReturnHit;
     class statePostPoint;
 };
+
+extern float g_swingPracticeFadeTime;  // @ 0x825C9A28

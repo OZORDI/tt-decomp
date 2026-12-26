@@ -34,7 +34,7 @@ public:
     int32_t       m_animatedPlayer = -1;    // +0x0C  the player the camera shows an animation of
 };
 
-extern pongCutScenePlayer* g_pCutScenePlayer;   // @ 0x8271A340
+extern pongCutScenePlayer* g_pCutScenePlayer;  // @ 0x8271A340
 
 /** pongCutSceneManager — vtable @ 0x82065420, 0x24 bytes. Starts cut scenes when a message asks for them. */
 class pongCutSceneManager : public msgMsgSink {
@@ -53,3 +53,5 @@ public:
 private:
     void AddActionTypes(XmlTree& script);                   // @ 0x82348168
 };
+
+extern pongCutSceneManager* g_pCutSceneManager;  // @ 0x8271A824

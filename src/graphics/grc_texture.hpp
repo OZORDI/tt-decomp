@@ -21,6 +21,8 @@ using rage::grcRenderTargetXenon;
 
 /** Settings of one texture in a .textune file. */
 struct grcTextureTune {
+    grcTextureTune() {}  // sets the members only, not the two bytes between them
+
     bool    m_bWrapU = false;      // +0x00  "clamps"
     bool    m_bWrapV = false;      // +0x01  "clampt"
     float   m_lodBias = 0.0f;      // +0x04  "d3d_bias"
@@ -141,7 +143,9 @@ public:
 
     void AddRef() { ++m_refCount; }
     /** Deletes the object when no reference is left. @ 0x820C2E18, shared with other classes */
-    int Release() {
+    int Release() { return ReleaseInPlace(); }
+    /** The same, for places where the original has the function expanded. */
+    int ReleaseInPlace() {
         if (--m_refCount == 0) {
             delete this;
             return 0;
@@ -328,7 +332,7 @@ namespace rage {
 class grcTextureFactory;
 }
 using rage::grcTextureFactory;
-extern "C" grcTextureFactory* g_pGrcTextureFactory;  // @ 0x82606404
+extern rage::grcTextureFactory* g_pGrcTextureFactory;  // @ 0x82606404
 
 namespace rage {
 
@@ -408,18 +412,20 @@ struct grcNameMap {
     void  Clear();
 
 private:
-    Node* Find(const char* pName) const;
+    uint32_t GetBucket(const char* pName) const;
+    Node* Find(const char* pName, uint32_t bucket) const;
+    Node* AddFirst(const char* pName, const T& value, uint32_t bucket);
+    bool  CountOneMore();                               // true if the table got a new size
     void  CreateBuckets();
     void  Rehash(uint16_t bucketCount);
 };
 
+namespace rage { extern bool g_bTextureEndianDirty; }  // @ 0x82606562  resource files are written for the other byte order
+
 extern "C" {
 extern grcTexture*        g_pNoneTexture;       // @ 0x825EBA20  used where a texture is missing
-extern grcTexture*        g_pStringTexture;     // @ 0x82606400  the only texture of the string factory's screen
-extern grcTextureDictionary* g_pTextureDictionary;  // @ 0x8271A378  the current one
+extern rage::grcTexture* g_pStringTexture;  // @ 0x82606400  the only texture of the factory without a device
+extern grcTextureDictionary* g_pTextureDictionary;  // @ 0x8271A378  in fact the current texture dictionary
 extern grcNameMap<grcTexture*>    g_textureRegistry;  // @ 0x82617E78  textures that references can name
 extern grcNameMap<grcTextureTune> g_textureTunes;     // @ 0x82617E80
-extern int32_t            g_grcFrameCounter;    // @ 0x825C9010
-extern int32_t            g_screenWidth;        // @ 0x825C9014
-extern int32_t            g_screenHeight;       // @ 0x825C9018
 }

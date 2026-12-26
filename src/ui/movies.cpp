@@ -9,12 +9,12 @@
 
 #include "game/data/xml_node_types.hpp"
 #include "game/match/render_thread.hpp"
+#include "game/pong_shell.hpp"
 #include "game/screen_capture.hpp"
 #include "graphics/draw_frames.h"
 #include "platform/host_window.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
-#include "rage/game_loop_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
 
@@ -168,8 +168,8 @@ void pongMovieMgr::SwitchMovie() {
 /** pongMovieMgr::Update @ 0x82305E78 | size: 0x188 */
 void pongMovieMgr::Update() {
     hostWindow_Update();    // PC build only
-    if (g_pShell->m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive) {
-        // gameLoop +0x1ED: a dialog is open.
+    if (g_pShell->m_bPaused || g_pScreenCaptureMgr->m_captures[0].m_bActive) {
+        // shShell::m_bDialogOpen: a dialog is open.
         if (!m_runsWhenFrozen || g_pShell->m_bDialogOpen != 0 || g_pShell->m_bSystemUIOpen != 0) {
             return;
         }

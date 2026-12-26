@@ -41,6 +41,7 @@ def main():
     parser.add_argument("--game", type=Path, default=ROOT / "gamefiles")
     parser.add_argument("--output", type=Path, default=HOME)
     parser.add_argument("--no-shaders", action="store_true")
+    parser.add_argument("--jobs", type=int, default=2, help="files converted at once; each needs up to 3 GB of memory")
     options = parser.parse_args()
     assets = options.game / "assets"
     # The game looks for assets.rpf to see whether its archives are there, and opens the archives of the sound itself.
@@ -53,7 +54,7 @@ def main():
         (options.output / name).mkdir(parents=True, exist_ok=True)
 
     converted = options.output / "converted"
-    steps = [("convert", converted / "assets"), ("movies", converted / "movies")]
+    steps = [("convert", converted / "assets", "--jobs", str(options.jobs)), ("movies", converted / "movies")]
     if not options.no_shaders:
         steps.append(("shader_library", converted / "shaders", "macos"))
     failed = [name for name, output, *more in steps

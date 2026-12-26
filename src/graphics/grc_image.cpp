@@ -7,10 +7,18 @@
 #include <cstring>
 
 #include "graphics/grc_texture.hpp"
+#include "platform/platform.h"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/rage_allocator.h"
+
+// The blocks of compressed images consist of words of 16 bits. In those of the console the two bytes have changed places.
+#if TT_PLATFORM_XBOX360 || defined(__BIG_ENDIAN__)
+static constexpr int kByteSwap = 1;
+#else
+static constexpr int kByteSwap = 0;
+#endif
 
 uint8_t g_bConvertHalfFloatImages;                       // @ 0x8260640D  store half float images as RGBE
 
@@ -114,7 +122,7 @@ grcImage* grcImage::Create(uint32_t width, uint32_t height, uint32_t depth, uint
  * grcImage::SetPixel @ 0x8215BA38 | size: 0x248
  *
  * In a block format the whole block gets the colours black and white, and the pixel the index that fits.
- * Block words have the byte order of the console, so bytes are swapped in pairs.
+ * For the byte order of the blocks see kByteSwap.
  */
 void grcImage::SetPixel(int x, int y, uint32_t argb) {
     uint8_t* const pBits = static_cast<uint8_t*>(m_pBits);
@@ -134,7 +142,7 @@ void grcImage::SetPixel(int x, int y, uint32_t argb) {
         uint8_t* const pBlock = pBits + ((m_width >> 2) * (y / 4) + x / 4) * 8;
         reinterpret_cast<uint16_t*>(pBlock)[1] = 0xFFFF;
         reinterpret_cast<uint16_t*>(pBlock)[0] = 0;
-        uint8_t& indices = pBlock[4 + ((y & 3) ^ 1)];
+        uint8_t& indices = pBlock[4 + ((y & 3) ^ kByteSwap)];
         const int shift = (x & 3) * 2;
         indices &= ~(3 << shift);
         if (argb == 0xFF000000) {
@@ -154,11 +162,11 @@ void grcImage::SetPixel(int x, int y, uint32_t argb) {
         reinterpret_cast<uint16_t*>(pBlock)[4] = 0;
         const int column = x & 3;
         const int row = y & 3;
-        uint8_t& indices = pBlock[12 + (row ^ 1)];
+        uint8_t& indices = pBlock[12 + (row ^ kByteSwap)];
         indices &= ~(3 << (column * 2));
         indices |= ((argb & 0xFFFFFF) != 0 ? 1 : 0) << (column * 2);
         // The old alpha is not cleared.
-        pBlock[(row * 2 + (column >> 1)) ^ 1] |= (argb >> 28) << ((column & 1) != 0 ? 4 : 0);
+        pBlock[(row * 2 + (column >> 1)) ^ kByteSwap] |= (argb >> 28) << ((column & 1) != 0 ? 4 : 0);
         break;
     }
     default:

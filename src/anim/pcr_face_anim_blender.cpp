@@ -21,18 +21,19 @@
 #include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/time_manager.hpp"
 
 #include <cstring>
 
-extern "C" void rage_free(void* memory);          // @ 0x820C00C0
-extern uint8_t g_faceAnimDirty;                 // @ 0x82606324  kFaceAlmostDone was sent for the active clip
+uint8_t g_faceAnimDirty = 0;  // @ 0x82606324
 
 // Command line options: name, value. The value is null unless it was given.
-sysParam g_optionNoFace("noface");  // @ 0x825C9EB0
-sysParam g_optionNoFaceBlink("nofaceblink");  // @ 0x825C9EC4
-sysParam g_optionNoFaceDelay("nofacedelay");  // @ 0x825C9ED8
-sysParam g_optionDebugFace("debugface");  // @ 0x825C9F00
-sysParam g_optionNoFaceAnim("nofaceanim");  // @ 0x825C9F14
+sysParam PARAM_noface("noface");    // @ 0x825C9EB0
+sysParam PARAM_nofaceblink("nofaceblink");    // @ 0x825C9EC4
+sysParam PARAM_nofacedelay("nofacedelay");    // @ 0x825C9ED8
+sysParam PARAM_debugface("debugface");    // @ 0x825C9F00
+sysParam PARAM_nofaceanim("nofaceanim");    // @ 0x825C9F14
 
 using namespace pongGuest;
 
@@ -41,7 +42,7 @@ namespace {
 constexpr float kFrameRate = 30.0f;           // @ 0x82079BBC
 constexpr float kEndingFrames = 3.0f;         // @ 0x825C2EA0
 constexpr float kMinBlinkDelay = 3.0f;        // @ 0x825C2EA0
-constexpr float kBlinkDelayScale = 7.0f / 8388607.0f;  // @ 0x8207A084  adds up to 7 s
+constexpr float kBlinkDelayScale = 7.0f * rage::mthRandom::kStep;  // @ 0x8207A084  adds up to 7 s
 
 float MatchTime() {
     return GetMatchTiming()->m_time;
@@ -218,7 +219,7 @@ void pcrFaceAnimBlender::Reset() {
 
 /** pcrFaceAnimBlender::UpdateBlink @ 0x820C1978 | size: 0x214 */
 void pcrFaceAnimBlender::UpdateBlink() {
-    m_blinkTimer -= g_cm_frameTime;
+    m_blinkTimer -= g_timeManager.m_frameTime;
     if (m_blinkTimer < 0.0f) {
         m_blinkTimer = g_random.GetSteps() * kBlinkDelayScale + kMinBlinkDelay;
         const FaceClipList* list = m_lists[FACE_LIST_BLINK];
@@ -227,7 +228,7 @@ void pcrFaceAnimBlender::UpdateBlink() {
         }
     }
 
-    if (m_blink && !g_optionNoFaceBlink.IsSet() && !g_optionNoFaceAnim.IsSet()) {
+    if (m_blink && !PARAM_nofaceblink.IsSet() && !PARAM_nofaceanim.IsSet()) {
         m_blink->SampleAndAdvance(m_clipFrame);
         BlendBones(m_frame, m_clipFrame, GetWeight(m_blink), m_blinkFilter);
         if (m_blink->m_phase == 0.0f) {
@@ -264,7 +265,7 @@ void pcrFaceAnimBlender::UpdateIdle() {
     AnimClip_Sample(clip, clip->m_duration * m_base->m_phase, m_clipFrame, false, true);
     m_base->Advance();
 
-    if (m_idle && !g_optionNoFaceAnim.IsSet()) {
+    if (m_idle && !PARAM_nofaceanim.IsSet()) {
         m_idle->SampleAndAdvance(m_idleFrame);
 
         float weight;
@@ -287,12 +288,12 @@ void pcrFaceAnimBlender::UpdateIdle() {
 
 /** pcrFaceAnimBlender::Update @ 0x820C1E68 | size: 0x184 */
 void pcrFaceAnimBlender::Update(crAnimFrame* bodyFrame) {
-    if (!m_isEnabled || g_optionNoFace.IsSet()) {
+    if (!m_isEnabled || PARAM_noface.IsSet()) {
         return;
     }
 
     UpdateIdle();
-    if (!m_active || g_optionNoFaceAnim.IsSet()) {
+    if (!m_active || PARAM_nofaceanim.IsSet()) {
         UpdateBlink();
     } else if (MatchTime() >= m_eventTime) {
         if (m_eventTime != 0.0f) {
@@ -318,15 +319,15 @@ void pcrFaceAnimBlender::AnnounceActive() {
  * too late for that.
  */
 void pcrFaceAnimBlender::ScheduleActive() {
-    if (!m_isEnabled || !m_active || g_optionNoFace.IsSet()) {
+    if (!m_isEnabled || !m_active || PARAM_noface.IsSet()) {
         return;
     }
 
     const float now = MatchTime();
-    const float timeLeft = g_optionNoFaceDelay.IsSet() ? 0.0f : m_contactTime - now;
+    const float timeLeft = PARAM_nofacedelay.IsSet() ? 0.0f : m_contactTime - now;
     const float timeNeeded = m_active->m_clip->m_duration * m_active->m_eventPhase;
     m_eventTime = timeLeft < timeNeeded ? now : timeLeft - timeNeeded + now;
-    if (m_eventTime <= 0.0f || g_optionNoFaceDelay.IsSet()) {
+    if (m_eventTime <= 0.0f || PARAM_nofacedelay.IsSet()) {
         AnnounceActive();
     }
 }
@@ -337,11 +338,11 @@ void pcrFaceAnimBlender::ScheduleActive() {
  * The first clip of the list is not chosen again.
  */
 void pcrFaceAnimBlender::ChooseIdle() {
-    const FaceClipList* list = m_lists[static_cast<const pongShell*>(g_pShell)->m_bClearColor ? FACE_LIST_IDLE_ALTERNATE : FACE_LIST_IDLE];
+    const FaceClipList* list = m_lists[g_pShell->m_bInFrontEnd ? FACE_LIST_IDLE_ALTERNATE : FACE_LIST_IDLE];
     if (m_idle) {
         m_idle->m_phase = 0.0f;
     }
-    if (list->m_count > 1 && !g_optionDebugFace.IsSet()) {
+    if (list->m_count > 1 && !PARAM_debugface.IsSet()) {
         m_idle = list->m_clips[RandomIndex(list->m_count - 1) + 1];
     }
 }
@@ -360,7 +361,7 @@ bool pcrFaceAnimBlender::ChooseFrom(int32_t listIndex) {
 }
 
 bool pcrFaceAnimBlender::Choose(const FaceClipMap& clips, const char* bodyClipName) {
-    if (!m_isEnabled || g_optionNoFace.IsSet()) {
+    if (!m_isEnabled || PARAM_noface.IsSet()) {
         return false;
     }
     ClipPlayer* const* const entry = clips.Find(bodyClipName);
@@ -397,7 +398,7 @@ void pcrFaceAnimBlender::StartEmote(const char* bodyClipName, float startTime) {
 
 /** pcrFaceAnimBlender::StartSwing @ 0x820C2358 | size: 0x31C */
 void pcrFaceAnimBlender::StartSwing(uint8_t swingFlags, uint32_t hitZone) {
-    if (!m_isEnabled || m_active || g_optionNoFace.IsSet()) {
+    if (!m_isEnabled || m_active || PARAM_noface.IsSet()) {
         return;
     }
 

@@ -14,13 +14,12 @@
 #include "rage/math/scaled_sum.hpp"
 #include "rage/mesh/msh_mesh.hpp"
 #include "rage/rage_allocator.h"
+#include "graphics/d3d_device.hpp"
 
-namespace rage {
+int32_t g_grmMemExportFrameCount = 3;  // @ 0x825C9A6C
 
-extern bool g_bTextureEndianDirty;           // @ 0x82606562
-}
-extern uint32_t g_grmMemExportFrame;         // @ 0x8260634C
-extern uint32_t g_grmWriteFrame;             // @ 0x82606348
+uint32_t g_grmMemExportFrame = 0u;  // @ 0x8260634C
+uint32_t g_grmWriteFrame = 0u;  // @ 0x82606348
 
 // Of all models. Nothing in the game reads them.
 int32_t g_grmPrimitiveTotal = 0;      // @ 0x825EAB6C

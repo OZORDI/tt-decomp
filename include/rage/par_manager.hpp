@@ -66,4 +66,4 @@ private:
 
 } // namespace rage
 
-extern rage::parManager* g_parManager;      // @ 0x8271A374
+extern rage::parManager* g_parManager;  // @ 0x8271A374  rage::parManager

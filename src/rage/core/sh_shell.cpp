@@ -11,8 +11,10 @@
 #include "crt/crt_internal.h"
 #include "demo_check.hpp"
 #include "game/camera/camera_viewport.hpp"
+#include "game/match/pong_context.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/screen_capture.hpp"
+#include "graphics/d3d_device.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_font.hpp"
 #include "graphics/grc_state.hpp"
@@ -20,6 +22,7 @@
 #include "platform/host_display.hpp"
 #include "rage/at_singleton.hpp"
 #include "rage/data/at_string_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/grmodel/grm_shader.hpp"
@@ -28,17 +31,13 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_base.h"
 
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, prints in a debug build
-extern uint8_t g_bInitComplete;                 // @ 0x825EE296
-extern void* g_threadpool_head;                 // @ 0x825EBCBC  first of the listed string maps
-extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-}
+uint8_t g_bInitComplete = 0;  // @ 0x825EE296
+
 extern sysParam PARAM_nographics;               // @ 0x825CA8B8
 
-static sysParam s_widthOption("width");         // @ 0x825CB6F8
-static sysParam s_heightOption("height");       // @ 0x825CB70C
-static sysParam s_showStatsOption("showstats"); // @ 0x825CB720
+static sysParam PARAM_width("width");           // @ 0x825CB6F8
+static sysParam PARAM_height("height");         // @ 0x825CB70C
+static sysParam PARAM_showstats("showstats"); // @ 0x825CB720
 
 bool g_quitRequested = false;                   // @ 0x825EB9ED
 
@@ -104,7 +103,7 @@ void shShell::SetFramelock(float framelock) {
         rage_DebugLog("Attempting to set invalid framelock value (%f), defaulting to 1.", framelock);
         framelock = 1.0f;
     }
-    m_fTargetFPS = framelock;
+    m_framelock = framelock;
     rage_SetRenderMode(static_cast<int32_t>(framelock), true);
 }
 
@@ -112,8 +111,8 @@ void shShell::SetFramelock(float framelock) {
 static float ChooseDisplaySize() {
     int width = 1280;
     int height = 720;
-    s_widthOption.Get(width);
-    s_heightOption.Get(height);
+    PARAM_width.Get(width);
+    PARAM_height.Get(height);
     g_screenWidth = width;
     g_screenHeight = height;
     return static_cast<float>(static_cast<int>(GetRefreshRate() + 0.5f));
@@ -165,8 +164,8 @@ void shShell::Start(void* argument) {
     s_reservedAtStart = 0;
     grmShaderPreset::Allocate(static_cast<uint32_t>(params.m_maxShaderPresets));
     g_renderContext = new pongPostEffects;
-    if (s_showStatsOption.IsSet()) {
-        m_bPostRenderOn = true;
+    if (PARAM_showstats.IsSet()) {
+        m_bShowStats = true;
     }
 
     if (fiStream* const stream = fiStream_OpenAll(&g_assetManager, "scenegraph", "xml", 1, true)) {
@@ -207,7 +206,7 @@ void shShell::Stop() {
     }
     delete g_parManager;
     g_parManager = nullptr;
-    for (auto* map = static_cast<atListedStringMap*>(g_threadpool_head); map != nullptr; map = map->m_pNext) {
+    for (auto* map = g_threadpool_head; map != nullptr; map = map->m_pNext) {
         map->Clear();
     }
 }
@@ -272,7 +271,7 @@ void shEnd::onEnterState(int /*previousState*/) {
 
 /** shShell::BeginUpdate @ 0x82229768 | size: 0x70 */
 void shShell::BeginUpdate() {
-    m_bSkipRender = m_nPendingUpdates > 0;
+    m_bPaused = m_pauseCount > 0;
     m_setup.BeginUpdate();
     rage::ioPad::UpdateAll();
     onBeginUpdate();
@@ -286,7 +285,7 @@ void shShell::Update() {
     GetContextManager()->UpdateAll();
     m_pStates[m_currentState]->Update();
     OnAfterUpdate();
-    if (m_bUpdateEnabled) {
+    if (m_bQuitAllowed) {
         const bool quits = g_quitRequested;
         g_quitRequested = false;
         if (quits) {
@@ -311,7 +310,7 @@ void shShell::BeginRender() {
 
 /** shShell::BeginDraw @ 0x82229A58 | size: 0xA0 */
 void shShell::BeginDraw(bool mayClear) {
-    m_setup.BeginDraw(mayClear && m_bFullscreenMode);
+    m_setup.BeginDraw(mayClear && m_bClearScreen);
     const float guardBand = 1.5f;       // @ 0x825C9C8C
     uint32_t value;
     std::memcpy(&value, &guardBand, sizeof(value));
@@ -321,7 +320,7 @@ void shShell::BeginDraw(bool mayClear) {
 
 /** shShell::Draw @ 0x82229AF8 | size: 0xA8 */
 void shShell::Draw() {
-    const int32_t fillMode = m_bWidescreen ? 1 : 2;
+    const int32_t fillMode = m_bWireframe ? 1 : 2;
     g_grcDefaultState[grcsFillMode] = fillMode;
     grcSetState(grcsFillMode, fillMode);
     onDraw();
@@ -333,11 +332,11 @@ void shShell::PrintStats() {
     const float drawTime = m_setup.m_drawTime;
     const float frameTime = m_setup.m_frameTime;
     const float gpuTime = m_setup.m_gpuTime;
-    const float updateTime = m_setup.m_updateTime + s_renderTime - m_fLastSceneTime;
+    const float updateTime = m_setup.m_updateTime + s_renderTime - m_clothTime;
     char text[0x80];
     rage_snprintf(text, sizeof(text), "CPU UP=%6.2f CTH=%6.2f DRAW=%6.2f TOT=%6.2f GPU=%6.2f FPS=%6.2f", updateTime,
-                  m_fLastSceneTime, drawTime, frameTime, gpuTime, 1000.0f / frameTime);
-    const auto* const viewport = static_cast<const cameraViewport*>(g_pHudOverlay);
+                  m_clothTime, drawTime, frameTime, gpuTime, 1000.0f / frameTime);
+    const auto* const viewport = g_pHudOverlay;
     if (viewport == nullptr) {
         return;
     }
@@ -356,7 +355,7 @@ void shShell::PrintStats() {
 
     // Red, green or purple for the part that makes the frame too long.
     const float limit = 1000.0f / GetRefreshRate();
-    const float totalUpdateTime = updateTime + m_fLastSceneTime;
+    const float totalUpdateTime = updateTime + m_clothTime;
     if (frameTime - 0.01f > limit) {
         if (gpuTime > limit && gpuTime > totalUpdateTime) {
             font->m_color = 0xFFE04040;
@@ -379,7 +378,7 @@ void shShell::PrintStats() {
 
 /** shShell::EndDraw @ 0x82229BA0 | size: 0x38C */
 void shShell::EndDraw() {
-    if (m_bPostRenderOn) {
+    if (m_bShowStats) {
         PrintStats();
     }
     m_setup.EndDraw();

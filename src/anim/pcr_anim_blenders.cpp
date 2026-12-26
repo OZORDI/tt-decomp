@@ -12,6 +12,7 @@
 
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_swing.hpp"
+#include "game/camera/gd_timeline.hpp"
 #include "game/data/gd_hit_tuning.hpp"
 #include "game/creature/creature_internal.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -22,18 +23,17 @@
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/player/pong_player.hpp"
+#include "physics/ph_math.hpp"
 #include "rage/data/xml_field_types.hpp"
+#include "rage/rage_string.h"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <cstring>
 
-extern "C" char* rage_strDuplicate(const char* text);           // @ 0x820C29E0
-extern int WrapInclusive(int value, int low, int high);         // @ 0x820DC4E8
-extern void pongPlayer_TransformAndApplyVector(void* mover, const vec3* movement);  // @ 0x820CB130
 
-extern void* g_pIntensityMgr;            // @ 0x8271A308
-extern uint32_t g_emotePathBytes;        // @ 0x82606344
-extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
+uint32_t g_emotePathBytes = 0;  // @ 0x82606344  total size of the paths of all emotes
 
 namespace {
 
@@ -328,7 +328,7 @@ bool pcrPostPointBlender::HasClip() const {
  * the player's emotion wins.
  */
 int32_t pcrPostPointBlender::SelectEmote() const {
-    const float emotion = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_emotion[m_playerIndex];
+    const float emotion = g_pIntensityMgr->m_emotion[m_playerIndex];
     const float* creatureMatrix =
         g_pGameData->GetPlayerMatrix(m_playerIndex);
 
@@ -410,7 +410,7 @@ bool pcrJunkSwingBlender::Start(float startTime) {
  */
 void pcrJunkSwingBlender::Update() {
     if (!HasWaited()) {
-        m_waitTime -= g_cm_frameTime;
+        m_waitTime -= g_timeManager.m_frameTime;
         if (HasWaited()) {
             Start(0.0f);
         }
@@ -462,8 +462,8 @@ vec3 pcrJunkSwingBlender::GetMotion() const {
     }
     std::memcpy(&result, motion.m_translation, sizeof(result));
     if (!g_pGameData->m_bFarSide[m_playerIndex]) {
-        result = { g_hitVectorFlip.x - result.x, g_hitVectorFlip.y - result.y, g_hitVectorFlip.z - result.z,
-                   g_hitVectorFlip.w - result.w };
+        result = { g_zeroVector.x - result.x, g_zeroVector.y - result.y, g_zeroVector.z - result.z,
+                   g_zeroVector.w - result.w };
     }
     return result;
 }

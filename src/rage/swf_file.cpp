@@ -9,8 +9,8 @@
 #include <strings.h>
 
 #include "game/camera/camera_viewport.hpp"
+#include "platform/resource_arrays.hpp"
 
-extern void* g_pHudOverlay;                                     // @ 0x825EBAA0  cameraViewport* that is being drawn
 
 float g_swfScreenScaleX = 0.0f;                                 // @ 0x82602824
 float g_swfScreenScaleY = 0.0f;                                 // @ 0x8260283C
@@ -76,7 +76,7 @@ swfSPRITE::swfSPRITE(const datResourceMap& map) {
 
 /** swfSPRITE::~swfSPRITE @ 0x824035B0 | size: 0x78 */
 swfSPRITE::~swfSPRITE() {
-    delete[] m_pFrames;
+    hostResource_DeleteArray(m_pFrames, m_frameCount);
 }
 
 /** swfSPRITE::Execute @ 0x82403628 | size: 0x130 */
@@ -196,7 +196,7 @@ swfFILE::~swfFILE() {
 
 /** swfFILE::Draw @ 0x823F9CA8 | size: 0x120 */
 void swfFILE::Draw(swfINSTANCE* root, swfINSTANCE* focus) {
-    const auto* const viewport = static_cast<const cameraViewport*>(g_pHudOverlay);
+    const auto* const viewport = g_pHudOverlay;
     g_pSwfFile = this;
     g_pSwfFocus = focus;
     g_swfScreenScaleX = static_cast<float>(static_cast<int>(viewport->m_width * viewport->m_window.m_width)) / m_width;

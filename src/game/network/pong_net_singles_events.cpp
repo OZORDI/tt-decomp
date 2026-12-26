@@ -18,13 +18,8 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "rage/debug_log.h"
 #include "game/match/event_targets.hpp"
+#include "game/match/match_logic_common.hpp"
 
-extern "C" {
-extern float   g_postPointDelay;       // @ 0x825C9A18  seconds that the state after a point takes
-extern float   g_pointEndTimeLeft;     // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
-extern float   g_replayRequestTime;    // @ 0x825C9A20  match time of the last replay request
-extern uint8_t g_isLet;                // @ 0x826063A2  the serve is repeated, nobody gets a point
-}
 
 void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block);    // @ 0x82195010
 
@@ -57,13 +52,6 @@ const char* GetEventFormat(uint16_t eventId) {
     const int group = eventId >> 11;
     return group < kEventGroupCount ? s_eventGroups[group].m_getFormat(&s_eventGroups[group], eventId)
                                     : "???";
-}
-
-/** The int argument of an event that has one. */
-int32_t ReadArgument(const pongMessage& event) {
-    int32_t value;
-    event.ReadArguments("i", &value);
-    return value;
 }
 
 } // namespace
@@ -296,7 +284,7 @@ bool SinglesNetworkClient::OnPlayerEvent(const pongMessage& event) {
 bool SinglesNetworkClient::OnMatchEvent(const pongMessage& event) {
     switch (event.m_id) {
     case msgNet::kRequestData: {
-        const int32_t dataId = ReadArgument(event);
+        const int32_t dataId = event.GetArgument();
         const PooledMessage<DataRequestMessage> message;
         message->m_time = GetFrameTime();
         message->m_dataId = static_cast<int16_t>(dataId);
@@ -321,14 +309,14 @@ bool SinglesNetworkClient::OnMatchEvent(const pongMessage& event) {
 
     case msgNet::kPointDeclared: {
         PongNet::Get()->RemovePendingTerminateRally();
-        const int32_t pointMessage = ReadArgument(event);
+        const int32_t pointMessage = event.GetArgument();
         const PooledMessage<PointDeclaredMessage> message;
         message->m_pointMessage = static_cast<uint16_t>(pointMessage);
         SendToPeer(*message, kSendReliable);
         return true;
     }
     case msgNet::kPostSignalReadyToServeMessage: {
-        const int32_t player = ReadArgument(event);
+        const int32_t player = event.GetArgument();
         RemovePendingReadyToServe(GetClock(), false);
         SignalReadyToServeMessage* message = SignalReadyToServeMessage::Allocate();
         message->Set(static_cast<uint8_t>(player));
@@ -364,7 +352,7 @@ bool SinglesNetworkClient::OnMatchEvent(const pongMessage& event) {
 
 /** Part of OnEvent */
 void SinglesNetworkClient::SendBallHit(const pongMessage& event) {
-    const int32_t isOwnHit = ReadArgument(event);
+    const int32_t isOwnHit = event.GetArgument();
     if (m_connection != kNoConnection && isOwnHit != 0) {
         const PooledMessage<BallHitMessage> message;
         message->Set(NetworkIndex(PlayerOf(event)), GetFrameTime());
@@ -452,7 +440,7 @@ bool SinglesNetworkClient::OnEvent(const pongMessage& event) {
         Reset();
         break;
     case msgNet::kResetMatchTimer: {
-        const int32_t mustLock = ReadArgument(event);
+        const int32_t mustLock = event.GetArgument();
         ResetMatchTime();
         if (mustLock != 0) {
             LockMatchTime();
@@ -490,7 +478,7 @@ bool SinglesNetworkClient::OnSpectatorEvent(const pongMessage& event) {
 
     case msgGame::kServeFault:
         if (hasSpectators) {
-            const int32_t player = ReadArgument(event);
+            const int32_t player = event.GetArgument();
             const PooledMessage<ServeFaultMessage> message;
             message->Set(static_cast<uint8_t>(player));
             SendToSpectators(*message, kSendReliable);
@@ -515,7 +503,7 @@ bool SinglesNetworkClient::OnSpectatorEvent(const pongMessage& event) {
 
     case msgGame::kExitPostPoint:
         if (hasSpectators) {
-            const int32_t isSwipeWanted = ReadArgument(event);
+            const int32_t isSwipeWanted = event.GetArgument();
             const PooledMessage<PostPointExitMessage> message;
             message->m_isSwipeWanted = isSwipeWanted != 0;
             message->m_time = GetFrameTime();

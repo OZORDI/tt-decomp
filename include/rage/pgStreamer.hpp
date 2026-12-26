@@ -83,14 +83,14 @@ void* pgFileLoad_Start(const char* name, pgFileLoad* load, void* buffer);
 /** False if the file is still being read; with `isWaiting`, waits for the end. @ 0x820F9178 */
 bool pgFileLoad_Finish(pgFileLoad* load, bool isWaiting);
 
-extern sysParam g_synchronousOption;    // @ 0x825CA074
+extern sysParam PARAM_synchronous;      // @ 0x825CA074
 
 /** Gives up a load; the original has no function for it. Waits only for the block being read. */
 inline void pgFileLoad_Cancel(pgFileLoad* load) {
     if (load->m_request == nullptr) {
         return;
     }
-    if (!g_synchronousOption.IsSet()) {
+    if (!PARAM_synchronous.IsSet()) {
         const_cast<pgStreamerRequest*>(load->m_request)->m_buffer |= 1;
     }
     load->m_request = nullptr;

@@ -5,9 +5,11 @@
 #include "game/drill/drill_internal.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/player/pong_player_internal.hpp"
+#include "platform/host_frame_time.hpp"
+#include "ui/hud_training.hpp"
 
 struct pongPlayer;
-extern bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);  // @ 0x82194648
 
 namespace {
 
@@ -67,7 +69,7 @@ void pongDrillCharging::Update(float seconds) {
 
     const pongPlayer* const player = ActivePlayer();
     if (!LastHit(player->m_inputSlotIdx).m_isFocusShot && pongPlayer_IsSpinTooEarly(player)) {
-        m_pendingCharge = m_pChargingConfig->m_chargePerFrame + m_pendingCharge;
+        m_pendingCharge = hostFrameTime_PerPicture(m_pChargingConfig->m_chargePerFrame) + m_pendingCharge;
     }
 
     g_pTrainingHud->SetValue("charge_meter", ToPercent(m_charge));

@@ -12,19 +12,19 @@
 #include "../creature/pong_creature_inst.hpp"
 #include "../match/match_timing.hpp"
 #include "../match/pong_message_ids.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "inline_camera_internal.hpp"
 #include "inline_cinematics.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "graphics/draw_frames.h"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "rage/time_manager.hpp"
 
 using namespace inlineCinematicParts;
 
-extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
 
-void         PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
 float        pongCameraMgr_GetTuningFloat(const char* pName);   // @ 0x821734D0
 uint32_t     pongCameraMgr_GetTuningInt(const char* pName);     // @ 0x82173548
 uint8_t      pongCameraMgr_GetTuningBool(const char* pName);    // @ 0x821735C0
@@ -468,7 +468,7 @@ bool inlineCameraMgr::Update(float beginTime) {
         m_paddlePositions.Clear();
         m_ballPositions.Clear();
     } else {
-        timeStep = rage::g_cm_unwarpedFrameTime;
+        timeStep = g_timeManager.m_realFrameTime;
     }
 
     const bool isActive = m_clock.m_isActive;

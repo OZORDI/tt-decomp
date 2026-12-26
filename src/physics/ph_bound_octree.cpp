@@ -144,7 +144,7 @@ bool phBoundOctree::FindImpactsToPoly(phImpactListLayout* impacts) {
     if (!FindTreeCuts(impacts, g_phMeshCutsA, kMaxMeshCuts, &ownCount, g_phMeshCutsB, kMaxMeshCuts, &otherCount)) {
         return false;
     }
-    if ((g_phCollisionFlags & 0x200) != 0 && (ownCount == kMaxMeshCuts || otherCount == kMaxMeshCuts)) {
+    if ((g_phCollisionFlags & kReportProblems) != 0 && (ownCount == kMaxMeshCuts || otherCount == kMaxMeshCuts)) {
         rage_DebugLog("phBoundOctree::FindImpactsToPoly() : Completely filled up intersection table.  "
                       "Likely missed intersections.");
     }

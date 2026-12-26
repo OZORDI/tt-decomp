@@ -84,5 +84,5 @@ public:
     gdAssetDataFile* CreateFile() override;         // [5] @ 0x822116B0
 };
 
-extern gdNetDataMgr* g_pNetDataMgr;         // @ 0x8271A7D4
-extern gdPropDataMgr* g_pPropDataMgr;       // @ 0x8271A7D0
+extern gdNetDataMgr* g_pNetDataMgr;  // @ 0x8271A7D4  a gdNetDataMgr
+extern gdPropDataMgr* g_pPropDataMgr;  // @ 0x8271A7D0  a gdPropDataMgr

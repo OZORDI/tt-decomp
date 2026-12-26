@@ -14,32 +14,30 @@
 #include "game/ball/pong_ball_internal.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_net_data.hpp"
+#include "game/player/pong_player_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/pong_shell.hpp"
 #include "game/screen_capture.hpp"
 #include "game/table_dims.hpp"
 #include "graphics/grc_state.hpp"
+#include "physics/environment_cloth.hpp"
 #include "physics/ph_archetype.hpp"
-#include "physics/ph_field_access.hpp"
 #include "physics/ph_update_object.hpp"
 #include "physics/ph_world.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/data/resource_map.hpp"
-#include "rage/game_loop_types.h"
 #include "rage/rage_allocator.h"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
+#include "rage/time_manager.hpp"
 
-extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
-extern "C" float g_audRealFrameTime;                // @ 0x825CAF0C  not changed by slow motion
 
 bool g_wasNetHit = false;                           // @ 0x8271A7F4  a hit was recorded that no replay has shown yet
 
-extern vec3 g_lastNetHitVelocity;                   // @ 0x82619D00  velocity of the last hit on the net; only written
-extern float g_blendCurveOffset;                    // @ 0x825C8078  0.01
+vec3 g_lastNetHitVelocity = {};  // @ 0x82619D00  velocity of the last hit on the net; only written
 
-extern void clothController_MoveFixedPoints(void* controller);                  // @ 0x823D8A20
-extern void clothController_UpdateVertices(void* controller);                   // @ 0x823D8910
 
 namespace {
 
@@ -50,8 +48,8 @@ gdReplayMgr& Replay() {
     return *g_pReplayMgr;
 }
 
-const gameLoop& Shell() {
-    return *static_cast<const gameLoop*>(g_pShell);
+const pongShell& Shell() {
+    return *g_pShell;
 }
 
 bool IsReplayPlaying() {
@@ -59,7 +57,7 @@ bool IsReplayPlaying() {
 }
 
 const pongTableDims& Table() {
-    return *static_cast<const pongTableDims*>(g_pTableDims);
+    return *g_pTableDims;
 }
 
 /** The ball that is in play, or null. */
@@ -283,9 +281,10 @@ void lvlTable::Update() {
     constexpr float kMaxBallSpeed = 8.0f;               // @ 0x8202C518
 
     const float timeStep =
-        IsReplayPlaying() ? gdReplayMgr_GetPlaybackSpeed(&Replay()) / Shell().m_fRefreshRate : g_cm_frameTime;
+        IsReplayPlaying() ? hostFrameTime_PerPicture(gdReplayMgr_GetPlaybackSpeed(&Replay()) / Shell().m_fRefreshRate)
+                          : g_timeManager.m_frameTime;
     m_timeSinceHit += timeStep;
-    if (!Shell().m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
+    if (!Shell().m_bPaused && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         UpdateStrength(timeStep);
     }
     if (m_netPenetrationVar == -1) {
@@ -328,7 +327,8 @@ void lvlTable::UpdateStrength(float timeStep) {
         const float rate = net.m_netDampening + m_strength;
         m_strength -= rate * rate * timeStep;
     }
-    if (replay.m_state == gdReplayMgr::kRecording && m_strength != net.m_netInitialImpact) {
+    if (replay.m_state == gdReplayMgr::kRecording && m_strength != net.m_netInitialImpact &&
+        hostFrameTime_GetStepCount() != 0) {
         replayNetSample sample;
         sample.m_strength = m_strength;
         sample.m_timeSinceHit = m_timeSinceHit;
@@ -383,7 +383,7 @@ void lvlTable::SetShaderVars(float timeStep) {
     grmShaderGroup& shaders = *phGuestPtr<rmcDrawable>(phGuestPtr<phDemoObject>(m_pObject)->m_pDrawable)->m_pShaders;
     shaders.SetVar(m_netPenetrationVar, m_penetration);
     shaders.SetVar(m_netCenterPointVar, ToConstant(center));
-    shaders.SetVar(m_netImpactVecVar, ToConstant(m_hitVelocity * timeStep));
+    shaders.SetVar(m_netImpactVecVar, ToConstant(m_hitVelocity * hostFrameTime_PerConsolePicture(timeStep)));
     shaders.SetVar(m_netImpactPointVar, ToConstant(hit));
     shaders.SetVar(m_netUpperLeftVar, ToConstant(upper));
     shaders.SetVar(m_netLowerRightVar, ToConstant(lower));
@@ -457,7 +457,7 @@ void lvlTable::UpdateBentCloth(pongBallInstance& ball, float ballSpeed, float ti
     // Slow motion has less effect on the cloth when the ball is far away.
     const float distance = std::fabs(GetBallPosition(ball).z);
     const float share    = distance >= 1.0f ? 1.0f : distance;
-    cloth.Update((g_audRealFrameTime - timeStep) * share + timeStep, &m_instances, &m_colliders);
+    cloth.Update((g_timeManager.m_realFrameTime - timeStep) * share + timeStep, &m_instances, &m_colliders);
     SetSphereRadius(radius);
     clothController_UpdateVertices(controller);
 }
@@ -468,7 +468,7 @@ void lvlTable::UpdateFreeCloth(int index, pongBallInstance& ball, const phVec4& 
     const float radius = GetRadius(ball);
     const phMat44& matrix = ::GetMatrix(ball);
     phMat44 lastMatrix = matrix;
-    lastMatrix.row[3] = rage::SubtractScaled(matrix.row[3], ballVelocity, g_cm_frameTime);
+    lastMatrix.row[3] = rage::SubtractScaled(matrix.row[3], ballVelocity, g_timeManager.m_frameTime);
     phGuestPtr<rage::phInst>(*phGuestPtr<uint32_t>(m_instances.m_pElements))->m_matrix = matrix;
     MoveSphere(matrix, lastMatrix);
     SetSphereRadius((ballSpeed * 0.375f + 2.0f) * radius);
@@ -504,9 +504,9 @@ void lvlTable::SlowBallBehindTable(const pongBallInstance& ball) {
         position.y <= Table().m_surfaceY + GetRadius(ball)) {
         return;
     }
-    velocity.x *= 0.9f;
-    velocity.z *= 0.8f;
-    velocity.y *= velocity.y - 0.1f >= 0.0f ? 0.5f : 1.0f;
+    velocity.x *= hostFrameTime_Keep(0.9f);
+    velocity.z *= hostFrameTime_Keep(0.8f);
+    velocity.y *= hostFrameTime_Keep(velocity.y - 0.1f >= 0.0f ? 0.5f : 1.0f);
     collider->SetVelocity(&velocity);
 }
 

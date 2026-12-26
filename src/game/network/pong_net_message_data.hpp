@@ -145,6 +145,7 @@ struct netMatchState {
     bool    m_isTimeExpired = false;  // +0x62
     int32_t m_matchWinner = -1;  // +0x64
     bool    m_isPointOver = false;  // +0x68
+    uint8_t m_reservedAtEnd[3];     // +0x69  never set, but copied: the original copies 27 words
 
     void Read(rage::datBitBuffer& buffer);          // @ 0x82100640
     void Write(rage::datBitBuffer& buffer) const;   // @ 0x82100860
@@ -197,3 +198,5 @@ struct netPlayerCache {
     /** The player with this id, null without one. @ 0x822F97B8 */
     const netCachedPlayer* Find(const char* gamerId) const;
 };
+
+bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second);   // @ 0x821D5290

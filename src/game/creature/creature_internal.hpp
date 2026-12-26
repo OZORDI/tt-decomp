@@ -9,18 +9,16 @@
 
 #include <cstddef>
 #include "game/data/player_slots.hpp"
+#include "rage/debug_log.h"
 #include "platform/virtual_functions.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/rage_allocator.h"
 #include <cstdint>
 #include <cstring>
 
 struct pongCreature;
 struct pongPlayer;
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
-extern "C" void rage_free(void* ptr);                       // @ 0x820C00C0
-
-extern uint8_t g_phBoundRefCounting;                   // @ 0x826064E1
 
 /** Deletes an object through vtable slot 0 (the original's deleting destructor). */
 inline void DeleteObject(void* object) {

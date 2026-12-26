@@ -12,10 +12,10 @@
 #include "game/match/pong_message_ids.hpp"
 #include "rage/at_singleton.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/misc/asset_versions.hpp"
+#include "game/pong_shell.hpp"
+#include "graphics/draw_frames.h"
 
-extern int g_shellHudVersion;                   // @ 0x8260654C  "ShellHUD" in versions.xml
-extern int g_controllerHudVersion;              // @ 0x82606550  "ControllerHUD"
-extern int g_unlocksHudVersion;                 // @ 0x82606554  "UnlocksHUD"
 
 pongShellContext* g_pShellContext = nullptr;            // @ 0x8271A7C8
 pongControllerContext* g_pControllerContext = nullptr;  // @ 0x8271A82C
@@ -23,7 +23,7 @@ pongUnlockContext* g_pUnlockContext = nullptr;          // @ 0x8271A354
 
 namespace {
 
-// gameLoop +0x1ED, set while a dialog is open.
+// shShell::m_bDialogOpen, set while a dialog is open.
 bool IsDialogOpen() {
     return g_pShell->m_bDialogOpen != 0;
 }
@@ -190,7 +190,7 @@ void pongUnlockContext::Show(int controller) {
     m_bSkipDraw = true;
     m_bFirstUpdate = true;
     if (PausesGame()) {
-        ++g_pShell->m_nPendingUpdates;
+        ++g_pShell->m_pauseCount;
     }
     // A button that is still down must not reach the new screen.
     m_pHud->m_bReportButtons = 0;
@@ -206,9 +206,9 @@ void pongUnlockContext::Finish() {
     m_bFinished = true;
     m_bActive = false;
     if (PausesGame()) {
-        --g_pShell->m_nPendingUpdates;
+        --g_pShell->m_pauseCount;
     }
-    if (g_pShell->m_bClearColor || g_pShell->m_bClearStencil) {
+    if (g_pShell->m_bInFrontEnd || g_pShell->m_bInMatch) {
         GetContextManager()->Pop();
     }
 }
@@ -259,5 +259,5 @@ void pongUnlockContext::OnDraw() {
 bool pongUnlockContext::PausesGame() {
     // The flags have the names of the renderer's use of them: the front end is
     // up, and the screens after a match are.
-    return g_pShell->m_bClearColor || (g_pShell->m_bClearStencil && !g_pGameData->IsOnlineMatch());
+    return g_pShell->m_bInFrontEnd || (g_pShell->m_bInMatch && !g_pGameData->IsOnlineMatch());
 }

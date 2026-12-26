@@ -14,7 +14,6 @@
 #include "rage/debug_log.h"
 #include "rage/math/refined_estimate.hpp"
 
-extern void* AnimSkeletonData_FindBone(void* data, const char* name, unsigned int, unsigned int);  // @ 0x8214B8D8
 
 namespace {
 

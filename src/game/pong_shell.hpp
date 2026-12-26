@@ -39,13 +39,13 @@ public:
     void* m_pLegalsScreen = nullptr;                    // +0x234  hudLegals
     bool m_bThreadStopped = false;                      // +0x238  the boot screen has stopped the render thread
     int32_t m_playerUpdateFrame;                        // +0x23C  last frame in which the players were updated; not read
-    bool m_bClearColor = false;                         // +0x240  the front end is shown
-    bool m_bClearDepth = false;                         // +0x241  the screen with the characters is shown
-    bool m_bClearStencil = false;                       // +0x242  a match or a drill is shown
-    bool m_bClear3 = false;                             // +0x243  the pause menu is shown
-    bool m_bClear4 = false;                             // +0x244
-    bool m_bClear5 = false;                             // +0x245  paused because of the console's own window
-    bool m_bClear6 = false;                             // +0x246  paused in the last frame
+    bool m_bInFrontEnd = false;                         // +0x240  the menus or the pictures before them are shown
+    bool m_bInCharacterView = false;                    // +0x241  the screen with the characters is shown
+    bool m_bInMatch = false;                            // +0x242  a match or a drill is shown
+    bool m_bInPauseMenu = false;                        // +0x243  the pause menu is shown
+    bool m_reservedAfterPauseMenu = false;              // +0x244  never used, purpose unknown
+    bool m_bPausedBySystemUI = false;                   // +0x245  a match is paused by the console's own window
+    bool m_bWasPaused = false;                          // +0x246  paused in the last frame
     void* m_hNotifications = nullptr;                   // +0x248  what the console tells
 
 private:
@@ -59,3 +59,5 @@ private:
     void CreateManagers(const shShellParams& params);   // @ 0x822BEAA0
     void StopLegalsScreen();                            // @ 0x822BF5F0
 };
+
+extern pongShell* g_pShell;  // @ 0x825EAB30
