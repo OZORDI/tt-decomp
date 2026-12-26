@@ -1,10 +1,14 @@
 /**
- * metal_effects.mm — anti-aliasing, generated pictures, motion blur, depth of field and bloom of the host
+ * metal_effects.mm — anti-aliasing, generated pictures and all effects of the host
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. The court is drawn as always, but moved by a part of a pixel that is another one in each
  * picture. At its end the pictures so far are put together, by MetalFX or by a shader. That needs the movement of each
  * pixel, see scene_shaders.metal; the modern motion blur and the generated pictures use the same movement.
+ *
+ * Before that the scene gets its ambient occlusion and the light of the air. The reflections are pictures that the shaders of
+ * the floor and the table read, so they are made before the court is drawn, from the last picture. DrawLens is the end:
+ * depth of field, bloom, exposure and colours, all with more than 8 bits up to the last step.
  */
 #include "platform/platform.h"
 
@@ -19,6 +23,8 @@
 #include <cmath>
 #include <cstdio>
 #include <initializer_list>
+#include <numeric>
+#include <utility>
 
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/host_shader_types.h"
@@ -63,6 +69,21 @@ struct State {
     id<MTLTexture> m_bloom[kMaxBloomLevels];
     id<MTLTexture> m_kept[2], m_generated;
 
+    id<MTLTexture> m_occlusion, m_air, m_lit;       // half the size of the scene; m_lit all of it
+    id<MTLTexture> m_finished;                      // the court without loss, for DrawLens
+    id<MTLTexture> m_exposure[2], m_neutral;
+    int            m_currentExposure = 0;
+    bool           m_hasExposure = false;
+    id<MTLTexture> m_lastColor;                     // of the last picture, half the size
+    uint32_t       m_lastColorPicture = 0;
+    id<MTLTexture> m_reflection, m_reflectionBlur;
+    id<MTLTexture> m_reflections[2];
+    id<MTLTexture> m_faces;
+    Face           m_faceSides[kFaces];
+    float          m_probe[3] = {};
+    uint32_t       m_facesDrawn = 0;                // one bit for each
+    id<MTLTexture> m_menuBlur[4];
+
     bool m_triedScaler = false, m_triedInterpolator = false;
     id   m_scaler, m_interpolator;    // of MetalFX
 };
@@ -71,6 +92,7 @@ struct State {
 State& s_state = *new State;
 
 std::atomic<int> s_refreshRate{60};
+std::atomic<float> s_largestHeadroom{1.0f};
 
 bool IsSetTo(graphics::Setting setting, int value) {
     return graphics::Get(setting) == value;
@@ -326,42 +348,148 @@ id<MTLTexture> BlurDepth(id<MTLTexture> color, id<MTLTexture> depth, const Camer
     return s_state.m_lens;
 }
 
-/** Light that the lens scatters. The plan of the sizes is that of LibertyRecomp, photoreal_bloom.mm. */
-void DrawBloom(id<MTLTexture> color, id<MTLTexture> __strong& result) {
+/** Half the size of the last level each time, with the filter of LibertyRecomp. Returns the count. */
+int ShrinkPicture(id<MTLTexture> color, id<MTLTexture> __strong* pLevels, int levelLimit) {
+    uint32_t width = static_cast<uint32_t>(color.width);
+    uint32_t height = static_cast<uint32_t>(color.height);
+    for (int i = 0; i < levelLimit; ++i) {
+        width = (width + 1) / 2;
+        height = (height + 1) / 2;
+        if (std::min(width, height) < 2) {
+            return i;
+        }
+        Prepare(pLevels[i], MTLPixelFormatRGBA16Float, width, height);
+        const LibertyBloom constants = {{1.0f / static_cast<float>(width), 1.0f / static_cast<float>(height)}, 0.0f};
+        Draw(i == 0 ? @"libertyBloomDownScene" : @"libertyBloomDown", pLevels[i], @[i == 0 ? color : pLevels[i - 1]],
+             &constants, sizeof(constants));
+    }
+    return levelLimit;
+}
+
+/** Back to the first level. coarseMix: how much of the smaller level each one gets. */
+void WidenPicture(id<MTLTexture> __strong* pLevels, int levelCount, float coarseMix) {
+    for (int i = levelCount - 2; i >= 0; --i) {
+        const LibertyBloom constants = {{1.0f / static_cast<float>(pLevels[i].width),
+                                         1.0f / static_cast<float>(pLevels[i].height)}, coarseMix};
+        Draw(@"libertyBloomUp", pLevels[i], @[pLevels[i + 1]], &constants, sizeof(constants), true);
+    }
+}
+
+/**
+ * Light that the lens scatters, in m_bloom[0]; returns how much of it the picture gets. The plan of the sizes is that of
+ * LibertyRecomp, photoreal_bloom.mm.
+ */
+float DrawBloom(id<MTLTexture> color) {
     constexpr float kScatter = 0.04f;      // part of the light, for a picture of 1080 lines
     constexpr float kCoarseMix = 0.5f;
     constexpr float kCoarsestHeight = 16.0f;
-    const uint32_t width = static_cast<uint32_t>(color.width);
-    const uint32_t height = static_cast<uint32_t>(color.height);
-    const int wanted = static_cast<int>(std::lround(std::log2(static_cast<float>(height) / kCoarsestHeight)));
-    const int levelLimit = std::clamp(wanted, 1, kMaxBloomLevels);
-    const auto getConstants = [](id<MTLTexture> target, float mix) {
-        return LibertyBloom{{1.0f / static_cast<float>(target.width), 1.0f / static_cast<float>(target.height)}, mix};
-    };
-    int levelCount = 0;
-    uint32_t levelWidth = width;
-    uint32_t levelHeight = height;
-    for (int i = 0; i < levelLimit; ++i) {
-        levelWidth = (levelWidth + 1) / 2;
-        levelHeight = (levelHeight + 1) / 2;
-        if (std::min(levelWidth, levelHeight) < 2) {
-            break;
-        }
-        Prepare(s_state.m_bloom[i], MTLPixelFormatRGBA16Float, levelWidth, levelHeight);
-        const LibertyBloom constants = getConstants(s_state.m_bloom[i], 0.0f);
-        Draw(i == 0 ? @"libertyBloomDownScene" : @"libertyBloomDown", s_state.m_bloom[i],
-             @[i == 0 ? color : s_state.m_bloom[i - 1]], &constants, sizeof(constants));
-        ++levelCount;
-    }
-    for (int i = levelCount - 2; i >= 0; --i) {
-        const LibertyBloom constants = getConstants(s_state.m_bloom[i], kCoarseMix);
-        Draw(@"libertyBloomUp", s_state.m_bloom[i], @[s_state.m_bloom[i + 1]], &constants, sizeof(constants), true);
-    }
+    const float height = static_cast<float>(color.height);
+    const int wanted = static_cast<int>(std::lround(std::log2(height / kCoarsestHeight)));
+    const int levelCount = ShrinkPicture(color, s_state.m_bloom, std::clamp(wanted, 1, kMaxBloomLevels));
+    WidenPicture(s_state.m_bloom, levelCount, kCoarseMix);
     // More lines have more levels, and each of them takes its part of the light.
-    const float scatter = kScatter * std::pow(kCoarseMix, -std::log2(static_cast<float>(height) / 1080.0f));
-    Prepare(result, MTLPixelFormatRGBA16Float, width, height);
-    const LibertyBloom constants = getConstants(result, std::clamp(scatter, 0.0f, 1.0f));
-    Draw(@"libertyBloomComposite", result, @[color, s_state.m_bloom[0]], &constants, sizeof(constants));
+    return levelCount > 0 ? std::clamp(kScatter * std::pow(kCoarseMix, -std::log2(height / 1080.0f)), 0.0f, 1.0f) : 0.0f;
+}
+
+simd_float4 ToVector(const float (&values)[3], float last = 0.0f) {
+    return {values[0], values[1], values[2], last};
+}
+
+constexpr simd_float2 kHalfPixel = {1.0f / static_cast<float>(kScreenWidth), -1.0f / static_cast<float>(kScreenHeight)};
+
+/** For noise that the anti-aliasing takes away again; without it the noise has to stand still. */
+float GetPhase() {
+    return HasAntiAliasing() ? static_cast<float>(s_state.m_picture % 32) : 0.0f;
+}
+
+/** The scene with ambient occlusion and the light of the air. */
+id<MTLTexture> LightScene(id<MTLTexture> color, const Air* pAir) {
+    const bool hasOcclusion = graphics::Get(graphics::kAmbientOcclusion) != 0;
+    if (!hasOcclusion && pAir == nullptr) {
+        return color;
+    }
+    const PictureSize size = s_state.m_sceneSize;
+    const PictureSize half = {(size.m_width + 1) / 2, (size.m_height + 1) / 2};
+    const Camera& camera = s_state.m_camera;
+    const simd_float2 extent = {static_cast<float>(size.m_width), static_cast<float>(size.m_height)};
+    Prepare(s_state.m_occlusion, MTLPixelFormatR8Unorm, half.m_width, half.m_height);
+    Prepare(s_state.m_air, MTLPixelFormatRGBA16Float, half.m_width, half.m_height);
+    Prepare(s_state.m_lit, MTLPixelFormatRGBA16Float, size.m_width, size.m_height);
+    if (hasOcclusion) {
+        constexpr float kHalfDegree = 3.14159265f / 360.0f;
+        constexpr float kGolden = 0.61803399f;
+        const float tangent = std::tan(camera.m_fieldOfView * kHalfDegree);
+        LibertyOcclusion constants{};
+        constants.m_extent = extent;
+        constants.m_tangents = {tangent * camera.m_aspectRatio, tangent};
+        constants.m_depthScale = camera.m_depthScale;
+        constants.m_depthOffset = camera.m_depthOffset;
+        constants.m_radius = 1.0f;
+        constants.m_strength = 1.2f;
+        constants.m_farthest = 40.0f;
+        constants.m_phase = GetPhase() * kGolden;
+        Run(@"libertyOcclusion", {s_state.m_depth, s_state.m_occlusion}, &constants, sizeof(constants), half);
+    }
+    if (pAir != nullptr) {
+        SceneAir constants{};
+        constants.m_toWorld = simd_inverse(ToMatrix(camera.m_viewProjection));
+        constants.m_camera = ToVector(camera.m_position);
+        constants.m_fog = ToVector(pAir->m_fog, pAir->m_density);
+        constants.m_extent = extent;
+        constants.m_halfPixel = kHalfPixel;
+        constants.m_depthScale = camera.m_depthScale;
+        constants.m_depthOffset = camera.m_depthOffset;
+        constants.m_fogStart = pAir->m_fogStart;
+        constants.m_fogHeight = pAir->m_fogHeight;
+        constants.m_time = pAir->m_time;
+        constants.m_phase = GetPhase();
+        constants.m_shaftCount = std::min(pAir->m_shaftCount, kMaxShafts);
+        for (int i = 0; i < constants.m_shaftCount; ++i) {
+            const Shaft& from = pAir->m_pShafts[i];
+            constants.m_shafts[i] = {ToVector(from.m_position, from.m_length), ToVector(from.m_axis, from.m_falloff),
+                                     ToVector(from.m_right), ToVector(from.m_up),
+                                     {from.m_near[0], from.m_near[1], from.m_far[0], from.m_far[1]},
+                                     ToVector(from.m_color, from.m_hasCorners ? 1.0f : 0.0f), {from.m_dust, 0.0f, 0.0f, 0.0f}};
+        }
+        constants.m_glowCount = std::min(pAir->m_glowCount, kMaxGlows);
+        for (int i = 0; i < constants.m_glowCount; ++i) {
+            const Glow& from = pAir->m_pGlows[i];
+            constants.m_glows[i] = {ToVector(from.m_a, from.m_size), ToVector(from.m_b), ToVector(from.m_color)};
+        }
+        static_assert(sizeof(SceneAir) <= 4096, "more needs a buffer");
+        Run(@"sceneAir", {s_state.m_depth, s_state.m_air}, &constants, sizeof(constants), half);
+    }
+    const SceneCompose constants = {camera.m_depthScale, camera.m_depthOffset, hasOcclusion ? 1 : 0, pAir != nullptr ? 1 : 0};
+    Run(@"sceneCompose", {color, s_state.m_depth, s_state.m_occlusion, s_state.m_air, s_state.m_lit}, &constants,
+        sizeof(constants), size);
+    return s_state.m_lit;
+}
+
+/** One pixel with the factor for the light of the picture. */
+id<MTLTexture> GetExposure(id<MTLTexture> color) {
+    if (graphics::Get(graphics::kEyeAdaptation) == 0) {
+        s_state.m_hasExposure = false;
+        if (s_state.m_neutral == nil) {
+            MTLTextureDescriptor* const descriptor =
+                [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR32Float width:1 height:1 mipmapped:NO];
+            constexpr float kNeutral = 1.0f;
+            s_state.m_neutral = [GetDevice() newTextureWithDescriptor:descriptor];
+            [s_state.m_neutral replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&kNeutral
+                                 bytesPerRow:sizeof(kNeutral)];
+        }
+        return s_state.m_neutral;
+    }
+    constexpr float kSeconds = 0.9f;
+    const int last = s_state.m_currentExposure;
+    const int next = 1 - last;
+    for (id<MTLTexture> __strong& exposure : s_state.m_exposure) {
+        Prepare(exposure, MTLPixelFormatR32Float, 1, 1);
+    }
+    const SceneExposure constants = {1.0f - std::exp(-1.0f / (60.0f * kSeconds)), s_state.m_hasExposure ? 0 : 1};
+    Run(@"sceneExposure", {color, s_state.m_exposure[last], s_state.m_exposure[next]}, &constants, sizeof(constants), {1, 1});
+    s_state.m_currentExposure = next;
+    s_state.m_hasExposure = true;
+    return s_state.m_exposure[next];
 }
 
 }  // namespace
@@ -391,6 +519,15 @@ bool SupportsInterpolator() {
     }
 #endif
     return false;
+}
+
+bool SupportsHdr() {
+    constexpr float kLeast = 1.2f;
+    return s_largestHeadroom > kLeast;
+}
+
+void SetLargestHeadroom(float headroom) {
+    s_largestHeadroom = headroom;
 }
 
 void SetRefreshRate(int refreshRate) {
@@ -451,7 +588,93 @@ void BeginScene(const Camera& camera) {
     }
 }
 
-void EndScene(D3DResource* pCourt) {
+void KeepFace(int number, const Face& face, const float (&position)[3], float depthScale, float depthOffset) {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    @autoreleasepool {
+        id<MTLTexture> color = nil;
+        id<MTLTexture> depth = nil;
+        if (!GetCurrentTargets(color, depth)) {
+            return;
+        }
+        const NSUInteger size = color.width;
+        if (s_state.m_faces == nil || s_state.m_faces.width != size) {
+            MTLTextureDescriptor* const descriptor = [MTLTextureDescriptor new];
+            descriptor.textureType = MTLTextureType2DArray;
+            descriptor.pixelFormat = MTLPixelFormatRGBA16Float;
+            descriptor.width = descriptor.height = size;
+            descriptor.arrayLength = kFaces;
+            descriptor.storageMode = MTLStorageModePrivate;
+            descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+            s_state.m_faces = [GetDevice() newTextureWithDescriptor:descriptor];
+            s_state.m_facesDrawn = 0;
+        }
+        static_assert(kFaces == kFaceCount, "the count in the shaders");
+        SceneKeepFace constants{};
+        constants.m_extent = {static_cast<float>(size), static_cast<float>(color.height)};
+        constants.m_depthScale = depthScale;
+        constants.m_depthOffset = depthOffset;
+        constants.m_face = number;
+        Run(@"sceneKeepFace", {color, depth, s_state.m_faces}, &constants, sizeof(constants),
+            {static_cast<uint32_t>(size), static_cast<uint32_t>(size)});
+        s_state.m_faceSides[number] = face;
+        std::copy_n(position, 3, s_state.m_probe);
+        s_state.m_facesDrawn |= 1u << number;
+    }
+}
+
+bool HasFaces() {
+    return s_state.m_facesDrawn == (1u << kFaces) - 1;
+}
+
+void DrawReflection(int number, D3DResource* pTexture, const Mirror& mirror, bool isUsed) {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    @autoreleasepool {
+        Texture* const pMirrored = GetTargetTexture(pTexture);
+        if (pMirrored == nullptr) {
+            return;
+        }
+        const bool usesFaces = IsSetTo(graphics::kReflections, graphics::kReflectionsCube);
+        const bool hasSource = usesFaces ? HasFaces() : s_state.m_lastColorPicture + 1 == s_state.m_picture;
+        if (!isUsed || !hasSource || IsSetTo(graphics::kReflections, graphics::kReflectionsOriginal)) {
+            Replace(*pMirrored, nil);
+            return;
+        }
+        EndEncoder();
+        const PictureSize size = {(s_state.m_pictureSize.m_width + 1) / 2, (s_state.m_pictureSize.m_height + 1) / 2};
+        Prepare(s_state.m_reflection, MTLPixelFormatRGBA16Float, size.m_width, size.m_height);
+        Prepare(s_state.m_reflectionBlur, MTLPixelFormatR16Float, size.m_width, size.m_height);
+        Prepare(s_state.m_reflections[number], MTLPixelFormatRGBA16Float, size.m_width, size.m_height);
+        const Camera& now = s_state.m_camera;
+        const Camera& last = s_state.m_lastCamera;
+        LibertyReflection constants{};
+        constants.m_toWorld = simd_inverse(ToMatrix(now.m_viewProjection));
+        constants.m_lastViewProjection = ToMatrix(last.m_viewProjection);
+        constants.m_camera = ToVector(now.m_position);
+        constants.m_probe = ToVector(s_state.m_probe);
+        constants.m_plane = {mirror.m_height, mirror.m_width, mirror.m_length, mirror.m_brightness};
+        constants.m_extent = {static_cast<float>(size.m_width), static_cast<float>(size.m_height)};
+        constants.m_halfPixel = kHalfPixel;
+        constants.m_depthScale = last.m_depthScale;
+        constants.m_depthOffset = last.m_depthOffset;
+        constants.m_phase = GetPhase();
+        constants.m_usesFaces = usesFaces ? 1 : 0;
+        for (int i = 0; i < kFaces; ++i) {
+            const Face& face = s_state.m_faceSides[i];
+            constants.m_faces[i] = {ToVector(face.m_right), ToVector(face.m_up), ToVector(face.m_forward)};
+        }
+        // Each way needs only its own source, but the shader has a place for all of them.
+        id<MTLTexture> const image = s_state.m_lastColor != nil ? s_state.m_lastColor : pMirrored->m_view;
+        id<MTLTexture> const depth = s_state.m_depth != nil ? s_state.m_depth : pMirrored->m_view;
+        Run(@"libertyReflection", {pMirrored->m_view, image, depth, s_state.m_faces, s_state.m_reflection,
+                                   s_state.m_reflectionBlur}, &constants, sizeof(constants), size);
+        const SceneReflectionBlur blur = {constants.m_extent};
+        Run(@"sceneReflectionBlur", {s_state.m_reflection, s_state.m_reflectionBlur, s_state.m_reflections[number]}, &blur,
+            sizeof(blur), size);
+        Replace(*pMirrored, s_state.m_reflections[number]);
+    }
+}
+
+void EndScene(D3DResource* pCourt, const Air* pAir) {
     std::lock_guard<std::recursive_mutex> lock(GetMutex());
     @autoreleasepool {
         if (!s_state.m_isInScene) {
@@ -461,13 +684,15 @@ void EndScene(D3DResource* pCourt) {
         id<MTLTexture> color = nil;
         id<MTLTexture> depth = nil;
         metal::EndScene(color, depth);
-        if (color == nil || depth == nil || !NeedsMotion()) {
+        if (color == nil || depth == nil) {
             s_state.m_hasHistory = false;
             return;
         }
         s_state.m_lastScene = s_state.m_picture;
         ComputeMotion(depth);
 
+        id<MTLTexture> const source = color;
+        color = LightScene(color, pAir);
         id<MTLTexture> result = color;
         if (HasAntiAliasing()) {
             const bool isReset = s_state.m_isCut || !s_state.m_hasHistory;
@@ -485,7 +710,12 @@ void EndScene(D3DResource* pCourt) {
         if (IsSetTo(graphics::kMotionBlur, graphics::kEffectModern) && !s_state.m_isCut) {
             result = BlurMotion(result);
         }
-        if (result != color) {
+        if (IsSetTo(graphics::kReflections, graphics::kReflectionsScreen)) {
+            ShrinkPicture(result, &s_state.m_lastColor, 1);
+            s_state.m_lastColorPicture = s_state.m_picture;
+        }
+        s_state.m_finished = result;
+        if (result != source) {
             if (Texture* const pTexture = GetTargetTexture(pCourt)) {
                 Copy(result, *pTexture);
             }
@@ -526,25 +756,77 @@ void EndVelocities() {
 }
 
 void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, const DepthOfField* pDepthOfField,
-              bool hasBloom) {
+              bool hasBloom, const Grading& grading) {
     std::lock_guard<std::recursive_mutex> lock(GetMutex());
     @autoreleasepool {
         Texture* const pColorTexture = GetTargetTexture(pCourt);
         Texture* const pDepthTexture = GetTargetTexture(pDepth);
-        if (pColorTexture == nullptr || pDepthTexture == nullptr || (pDepthOfField == nullptr && !hasBloom)) {
+        if (pColorTexture == nullptr || pDepthTexture == nullptr) {
             return;
         }
         EndEncoder();
-        // The view has the colours in their order. The first drawing copies them, so writing into the texture is safe.
-        id<MTLTexture> result = pColorTexture->m_view;
+        const bool isScene = s_state.m_finished != nil;
+        id<MTLTexture> result = std::exchange(s_state.m_finished, nil);
+        if (result == nil) {
+            // The view has the colours in their order. It cannot be read while the texture is written, so this is a copy.
+            id<MTLTexture> const view = pColorTexture->m_view;
+            result = Prepare(s_state.m_blurred, MTLPixelFormatRGBA16Float, static_cast<uint32_t>(view.width),
+                             static_cast<uint32_t>(view.height));
+            HostCopy copy{};
+            copy.m_scale = {1.0f, 1.0f};
+            std::iota(copy.m_channels, copy.m_channels + 4, 0);
+            Draw(@"hostCopyColor", result, @[view], &copy, sizeof(copy));
+        }
         if (pDepthOfField != nullptr) {
             result = BlurDepth(result, pDepthTexture->m_view, camera, *pDepthOfField);
         }
-        if (hasBloom) {
-            DrawBloom(result, s_state.m_blurred);
-            result = s_state.m_blurred;
+        SceneFinish constants{};
+        std::copy_n(pColorTexture->m_targetChannels, 4, constants.m_channels);
+        constants.m_colorCorrect = ToVector(grading.m_colorCorrect, grading.m_contrast);
+        constants.m_constAdd = ToVector(grading.m_constAdd, grading.m_saturation);
+        constants.m_bloom = hasBloom ? DrawBloom(result) : 0.0f;
+        constants.m_sepia = graphics::Get(graphics::kSepia) != 0 ? 0.9f : 0.0f;
+        constants.m_radialBlur = isScene && graphics::Get(graphics::kRadialBlur) != 0 ? 0.12f : 0.0f;
+        constants.m_noise = static_cast<float>(s_state.m_picture % 64);
+        id<MTLTexture> const exposure = GetExposure(result);
+        Draw(@"sceneFinish", pColorTexture->m_storage, @[result, constants.m_bloom > 0.0f ? s_state.m_bloom[0] : result, exposure],
+             &constants, sizeof(constants));
+    }
+}
+
+void BeginTrail(D3DResource* pPicture) {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    if (Texture* const pTexture = GetTargetTexture(pPicture)) {
+        SetTrailPicture(pTexture->m_view);
+    }
+}
+
+void EndTrail() {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    SetTrailPicture(nil);
+}
+
+void BeginMenuBlur(D3DResource* pPicture, D3DResource* pBlurred) {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    @autoreleasepool {
+        Texture* const pSource = GetTargetTexture(pPicture);
+        Texture* const pTarget = GetTargetTexture(pBlurred);
+        if (pSource == nullptr || pTarget == nullptr) {
+            return;
         }
-        Copy(result, *pColorTexture);
+        EndEncoder();
+        constexpr float kCoarseMix = 0.75f;
+        const int wanted = static_cast<int>(std::lround(std::log2(static_cast<double>(pSource->m_view.height) / 90.0)));
+        const int count = ShrinkPicture(pSource->m_view, s_state.m_menuBlur, std::clamp(wanted, 2, 4));
+        WidenPicture(s_state.m_menuBlur, count, kCoarseMix);
+        Replace(*pTarget, s_state.m_menuBlur[0]);
+    }
+}
+
+void EndMenuBlur(D3DResource* pBlurred) {
+    std::lock_guard<std::recursive_mutex> lock(GetMutex());
+    if (Texture* const pTarget = GetTargetTexture(pBlurred)) {
+        Replace(*pTarget, nil);
     }
 }
 
@@ -575,6 +857,7 @@ void KeepPicture() {
 void BeginPicture() {
     ++s_state.m_picture;
     s_state.m_hasMotion = s_state.m_isKept = false;
+    s_state.m_finished = nil;
 }
 
 bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& generated) {

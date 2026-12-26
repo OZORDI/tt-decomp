@@ -58,6 +58,9 @@ void UpdateScreen() {
     }
     NSScreen* const screen = appWindow_Get().screen;
     metal::effects::SetRefreshRate(screen != nil ? static_cast<int>(screen.maximumFramesPerSecond) : 0);
+    metal::effects::SetLargestHeadroom(
+        screen != nil ? static_cast<float>(screen.maximumPotentialExtendedDynamicRangeColorComponentValue) : 1.0f);
+    metal::UpdateHdr(screen != nil ? static_cast<float>(screen.maximumExtendedDynamicRangeColorComponentValue) : 1.0f);
 }
 
 /** For checks, the variable TT_WINDOW_SIZE sets another size: "1600x686". */

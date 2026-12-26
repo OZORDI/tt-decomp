@@ -377,6 +377,16 @@ void pongPostEffects::UpdateSettings() {
     SetVar(m_deSatVar, m_saturation);
     SetVar(m_contrastVar, m_contrast);
     SetVar(m_halfContrastVar, 0.5f - m_contrast * 0.5f);
+    if (hostScene_ReplacesGrading(m_mode == kDepthOfField || m_mode == kDepthOfFieldAndBloom)) {
+        // The shaders of the game leave the colours as they are.
+        SetVar(m_fogParamsVar, FXLConstant{});
+        SetVar(m_fogColorVar, FXLConstant{});
+        SetVar(m_colorCorrectVar, FXLConstant{{1.0f, 1.0f, 1.0f, 1.0f}});
+        SetVar(m_constAddVar, FXLConstant{});
+        SetVar(m_deSatVar, 1.0f);
+        SetVar(m_contrastVar, 1.0f);
+        SetVar(m_halfContrastVar, 0.0f);
+    }
 }
 
 // ── Drawing on textures ──────────────────────────────────────────────────────────────────────────
@@ -612,12 +622,14 @@ void pongPostEffects::DrawOnTarget(grcRenderTarget* pTarget, float focus, float 
     SetVar(m_dofParamsVar, FXLConstant{{focus, dof1, dof2, dof3}});
     SetVar(m_fullResMapVar, m_pCourt);
     SetVar(m_renderMapLinearVar, m_pQuarter);
+    hostScene_BeginMenuBlur(m_pCourt, m_pQuarter);
     g_pGrcTextureFactory->LockRenderTarget(0, pTarget, nullptr, 0, true);
     const int border = GetOverdraw() > 0 ? kOverdrawBorder : 0;
     const int height = pTarget->GetHeight();
     m_pShader->Blit(0, border, pTarget->GetWidth(), height - border, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, kWhite,
                     m_crossBlend);
     g_pGrcTextureFactory->UnlockRenderTarget(0, nullptr);
+    hostScene_EndMenuBlur(m_pQuarter);
     grcSetState(grcsDepthFunc, depthFunc);
     grcSetState(grcsDepthWrite, 1);
 }

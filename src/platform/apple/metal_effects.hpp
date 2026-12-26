@@ -21,6 +21,10 @@ namespace metal::effects {
 bool SupportsScaler();
 /** Asks only for the system and the device, not for the screen. */
 bool SupportsInterpolator();
+/** Whether the screen can show more than white. */
+bool SupportsHdr();
+/** The largest value that the screen can ever show; white is 1. Main thread. */
+void SetLargestHeadroom(float headroom);
 /** Pictures per second of the screen that shows the window. Main thread. */
 void SetRefreshRate(int refreshRate);
 
@@ -43,14 +47,70 @@ struct DepthOfField {
     float m_focus, m_inverseRange, m_largest;
 };
 
+/** A beam with four sides. */
+struct Shaft {
+    float m_position[3], m_axis[3], m_right[3], m_up[3];
+    float m_length, m_falloff;
+    float m_near[2], m_far[2];    // half of the width and the height
+    float m_color[3];             // light, not as the screen takes it
+    float m_dust;
+    bool  m_hasCorners;
+};
+
+/** From a to b; for a round lamp both are the same. */
+struct Glow {
+    float m_a[3], m_b[3];
+    float m_size;
+    float m_color[3];
+};
+
+struct Air {
+    float        m_fog[3], m_density, m_fogStart, m_fogHeight;
+    float        m_time;
+    const Shaft* m_pShafts;
+    int          m_shaftCount;
+    const Glow*  m_pGlows;
+    int          m_glowCount;
+};
+
+/** The colours of the level. */
+struct Grading {
+    float m_colorCorrect[3], m_constAdd[3];
+    float m_saturation, m_contrast;
+};
+
+/** A horizontal mirror. The size is half of it, 0 = without an end. */
+struct Mirror {
+    float m_height, m_width, m_length;
+    float m_brightness;
+};
+
+/** One side of the surroundings, seen with a right angle. */
+struct Face {
+    float m_right[3], m_up[3], m_forward[3];
+};
+constexpr int kFaces = 5;    // nothing looks up in the mirrored world
+
+/** What was drawn last is one side of the surroundings. */
+void KeepFace(int number, const Face& face, const float (&position)[3], float depthScale, float depthOffset);
+bool HasFaces();
+/** number: 0 the floor, 1 the table. isUsed: false gives the texture of the game its own picture back. */
+void DrawReflection(int number, D3DResource* pTexture, const Mirror& mirror, bool isUsed);
+
 void BeginScene(const Camera& camera);
-void EndScene(D3DResource* pCourt);
+/** pAir: null without lamps and fog. */
+void EndScene(D3DResource* pCourt, const Air* pAir);
+void BeginTrail(D3DResource* pPicture);
+void EndTrail();
+void BeginMenuBlur(D3DResource* pPicture, D3DResource* pBlurred);
+void EndMenuBlur(D3DResource* pBlurred);
 void SetSteady(bool isSteady);
 void KeepPicture();
 bool BeginVelocities(hostMovingThings things, float blurScale);
 void EndVelocities();
 /** pDepthOfField: null without the modern one. */
-void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, const DepthOfField* pDepthOfField, bool hasBloom);
+void DrawLens(D3DResource* pCourt, D3DResource* pDepth, const Camera& camera, const DepthOfField* pDepthOfField, bool hasBloom,
+              const Grading& grading);
 
 #if defined(__OBJC__)
 /** After each picture. */

@@ -198,6 +198,9 @@ void CopyWords(D3DResource& resource, uint32_t (&words)[6]) {
 }
 
 void Retire(std::unique_ptr<Texture> pTexture) {
+    if (pTexture->m_pReplacement != nullptr) {
+        Retire(std::move(pTexture->m_pReplacement));
+    }
     s_state.m_retired.push_back({hostRenderer_GetCurrentFence(), std::move(pTexture)});
 }
 
@@ -432,6 +435,27 @@ void ForgetTexture(const D3DResource* pResource) {
     if (found != s_state.m_textures.end()) {
         Retire(std::move(found->second));
         s_state.m_textures.erase(found);
+    }
+}
+
+void Replace(Texture& texture, id<MTLTexture> replacement) {
+    std::unique_ptr<Texture>& pOld = texture.m_pReplacement;
+    if ((pOld != nullptr ? pOld->m_view : nil) == replacement) {
+        return;
+    }
+    if (pOld != nullptr) {
+        Retire(std::move(pOld));
+    }
+    if (replacement == nil) {
+        return;
+    }
+    // A place of its own in the heap: drawing calls that are not finished still need the other one.
+    pOld = std::make_unique<Texture>();
+    pOld->m_storage = pOld->m_view = replacement;
+    pOld->m_heap = kHeap2D;
+    pOld->m_index = TakePlace(kHeap2D);
+    if (pOld->m_index != 0) {
+        WriteHeap(kHeap2D, pOld->m_index, replacement.gpuResourceID);
     }
 }
 

@@ -11,6 +11,7 @@
 #import <QuartzCore/CAMetalLayer.h>
 
 #include <cstdint>
+#include <memory>
 #include <mutex>
 
 #include "platform/apple/soft_shadows.hpp"
@@ -41,6 +42,7 @@ struct Texture {
     int32_t        m_targetChannels[4];   // for HostCopy
     uint64_t       m_usedByEncoder;       // see UseTexture in metal_renderer.mm
     uint32_t       m_width, m_height;     // for the game; m_storage can be larger, see GetPictureSize
+    std::unique_ptr<Texture> m_pReplacement;    // what the game's shaders read instead, see Replace
 };
 
 id<MTLBuffer> GetHeapBuffer(Heap heap);
@@ -53,6 +55,8 @@ Texture* GetTargetTexture(D3DResource* pResource);
 /** states: 20 values, by D3DSAMPLERSTATETYPE / 4. Returns the index in the heap. */
 uint32_t GetSampler(const uint32_t* states);
 void     ForgetTexture(const D3DResource* pResource);
+/** From the next drawing call on the shaders of the game read the replacement, until it is null. */
+void     Replace(Texture& texture, id<MTLTexture> replacement);
 /** Places in the heaps can be used again when the commands up to this fence are finished. */
 void     ReleaseTextures(uint32_t finishedFence);
 
@@ -82,10 +86,10 @@ struct Pipeline {
 uint32_t AddShader(const void* pContainer, size_t size);
 /**
  * For the state of a drawing call. vertexStride: of stream 0 if it is not that of the state, or 0. pFragmentName: one of the
- * renderer's own shaders instead of that of the game, without blending; colorMask is for this one.
+ * renderer's own shaders instead of that of the game; colorMask and isBlended, with the blending of the state, are for this one.
  */
 const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& formats, uint32_t vertexStride,
-                            NSString* pFragmentName = nil, uint32_t colorMask = 0xF);
+                            NSString* pFragmentName = nil, uint32_t colorMask = 0xF, bool isBlended = false);
 /** Null: no tests, nothing is written. */
 /** The depth of the velocity pass has none. */
 inline bool HasStencil(MTLPixelFormat format) { return format == MTLPixelFormatDepth32Float_Stencil8; }
@@ -141,6 +145,12 @@ void ClearVelocities();
 void FinishVelocities();
 /** The target of the last drawing call, if it has the size of the picture. */
 id<MTLTexture> GetCurrentTarget();
+/** All targets of the last drawing call, finished. False if one is missing. */
+bool GetCurrentTargets(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth);
+/** Until it is null, what is drawn bends this picture, see sceneTrail. */
+void SetTrailPicture(id<MTLTexture> picture);
+/** The format of the window follows the setting for Auto HDR. Main thread. headroom: of its screen, white is 1. */
+void UpdateHdr(float headroom);
 /** Draws over all of a texture. The constants are optional. */
 void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources, const void* pConstants,
           size_t constantsSize, bool isBlended = false);

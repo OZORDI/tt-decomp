@@ -187,7 +187,10 @@ struct State {
     float                        m_ball[2] = {}, m_lastBall[2] = {};    // its centre, after the projection
     uint32_t                     m_ballPicture = 0, m_lastBallPicture = 0;
 
+    id<MTLTexture>               m_trailPicture;
+
     CAMetalLayer*                m_layer;
+    float                        m_headroom = 1.0f;
     std::atomic<uint32_t>        m_pictureCount = 0;
     uint32_t                     m_drawCount = 0, m_skippedCount = 0;    // in this picture
 };
@@ -668,9 +671,12 @@ void SetTextures(const hostDrawState& state, SharedConstants& constants, id<MTLR
         if (pResource == nullptr) {
             continue;
         }
-        Texture* const pTexture = GetTexture(pResource);
+        Texture* pTexture = GetTexture(pResource);
         if (pTexture == nullptr) {
             continue;
+        }
+        if (pTexture->m_pReplacement != nullptr) {
+            pTexture = pTexture->m_pReplacement.get();
         }
         constants.m_textures[pTexture->m_heap][slot] = pTexture->m_index;
         constants.m_samplers[slot] = GetSampler(state.m_pSamplerStates[slot]);
@@ -745,7 +751,9 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
         ++s_state.m_skippedCount;
         return nil;
     }
-    const Pipeline& pipeline = !isVelocity ? GetPipeline(state, s_state.m_formats, vertexStride)
+    const bool isTrail = s_state.m_trailPicture != nil && !isVelocity;
+    const Pipeline& pipeline = isTrail ? GetPipeline(state, s_state.m_formats, vertexStride, @"sceneTrail", 7, true)
+        : !isVelocity ? GetPipeline(state, s_state.m_formats, vertexStride)
         : things == kHostUnsteadyEffects ? GetPipeline(state, s_state.m_formats, vertexStride, @"sceneUnsteady", 8)
         : GetPipeline(state, s_state.m_formats, vertexStride,
                       things == kHostMovingBall ? @"sceneBallVelocity" : @"sceneVelocity");
@@ -768,6 +776,11 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     } else {
         [encoder setDepthStencilState:GetDepthStencilState(s_state.m_attachments.m_pDepthStencil != nullptr
                                                                ? state.m_pRenderStates : nullptr)];
+    }
+    if (isTrail) {
+        const SceneTrail trail = {{static_cast<float>(s_state.m_width), static_cast<float>(s_state.m_height)}, 0.035f};
+        [encoder setFragmentBytes:&trail length:sizeof(trail) atIndex:9];
+        [encoder setFragmentTexture:s_state.m_trailPicture atIndex:0];
     }
     [encoder setStencilReferenceValue:get(D3DRS_STENCILREF) & 0xFF];
     const uint32_t cullMode = get(D3DRS_CULLMODE);    // bit 0 the front, 1 the back, 2 clockwise is the front
@@ -995,6 +1008,22 @@ void SetLayer(CAMetalLayer* pLayer) {
     s_state.m_layer = pLayer;
 }
 
+void UpdateHdr(float headroom) {
+    std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
+    CAMetalLayer* const layer = s_state.m_layer;
+    s_state.m_headroom = headroom;
+    const bool isHdr = graphics::Get(graphics::kAutoHdr) != 0;
+    const MTLPixelFormat format = isHdr ? MTLPixelFormatRGBA16Float : MTLPixelFormatBGRA8Unorm;
+    if (layer == nil || layer.pixelFormat == format) {
+        return;
+    }
+    layer.pixelFormat = format;
+    layer.wantsExtendedDynamicRangeContent = isHdr;
+    CGColorSpaceRef const space = isHdr ? CGColorSpaceCreateWithName(kCGColorSpaceExtendedLinearSRGB) : nullptr;
+    layer.colorspace = space;
+    CGColorSpaceRelease(space);
+}
+
 // ── The picture and its scene ────────────────────────────────────────────────────────────────────────────────────────
 
 std::recursive_mutex& GetMutex() {
@@ -1094,6 +1123,24 @@ void FinishVelocities() {
             FinishClear(pTarget, pTarget == &s_state.m_velocityDepth);
         }
     }
+}
+
+bool GetCurrentTargets(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth) {
+    Target* const pColor = s_state.m_attachments.m_pColors[0];
+    Target* const pDepth = s_state.m_attachments.m_pDepthStencil;
+    if (pColor == nullptr || pDepth == nullptr) {
+        return false;
+    }
+    EndEncoder();
+    FinishClear(pColor, false);
+    FinishClear(pDepth, true);
+    color = pColor->m_texture;
+    depth = pDepth->m_texture;
+    return true;
+}
+
+void SetTrailPicture(id<MTLTexture> picture) {
+    s_state.m_trailPicture = picture;
 }
 
 id<MTLTexture> GetCurrentTarget() {
@@ -1441,7 +1488,8 @@ static void Show(id<CAMetalDrawable> drawable, NSArray<id<MTLTexture>>* pSources
     // The game moves everything by half a pixel of its own; that leaves an edge empty if the pixels are smaller.
     const HostShow show = {{static_cast<float>(area.m_left), static_cast<float>(area.m_top)}, {width, height},
                            {std::floor(static_cast<float>(pSources[0].width) * 0.5f / kScreenWidth),
-                            std::floor(static_cast<float>(pSources[0].height) * 0.5f / kScreenHeight)}};
+                            std::floor(static_cast<float>(pSources[0].height) * 0.5f / kScreenHeight)},
+                           drawable.texture.pixelFormat == MTLPixelFormatRGBA16Float ? s_state.m_headroom : 0.0f};
     MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
     pass.colorAttachments[0].texture = drawable.texture;
     pass.colorAttachments[0].loadAction = MTLLoadActionClear;

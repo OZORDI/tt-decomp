@@ -212,9 +212,20 @@ AppWindow* appWindow_Get() {
     return s_window;
 }
 
+/** The main thread asks how bright the screen can get now; it depends on the light in the room. */
+static void UpdateHeadroom() {
+    UIScreen* const screen = s_window.screen;
+    metal::effects::SetLargestHeadroom(static_cast<float>(screen.potentialEDRHeadroom));
+    metal::UpdateHdr(static_cast<float>(screen.currentEDRHeadroom));
+}
+
 /** The game's thread, once per picture. */
 void hostWindow_Update() {
+    constexpr uint32_t kPicturesBetween = 15;
     hostBallTest_Update();
+    if (s_frameCount.load() % kPicturesBetween == 0) {
+        dispatch_async(dispatch_get_main_queue(), ^{ UpdateHeadroom(); });
+    }
     s_pause.Obey();
 }
 

@@ -868,8 +868,10 @@ if(APPLE)
         src/platform/apple/graphics_settings.mm
         src/platform/apple/host_assets.cpp
         src/platform/apple/host_files.mm
+        src/platform/apple/host_lights.cpp
         src/platform/apple/host_scene.cpp
         src/platform/apple/host_shadows.cpp
+        src/platform/apple/host_surroundings.cpp
         ${TT_WINDOW}
         src/platform/apple/metal_effects.mm
         src/platform/apple/metal_pipelines.mm

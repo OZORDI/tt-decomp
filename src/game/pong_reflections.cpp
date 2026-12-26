@@ -22,6 +22,7 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/pong_light_glow.hpp"
+#include "platform/host_scene.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "game/data/player_slots.hpp"
@@ -163,6 +164,7 @@ void pongReflections::Draw() {
     g_groundFog.f[0] = 1000.0f;
     g_groundFog.f[1] = -1000.0f;
     pongGetGraphicsManager()->UpdateGroundFog();
+    hostScene_DrawSurroundings(*this);
 }
 
 /** Draws a texture on the whole target. The size of both is asked for in this order. Inlined in the original. */
@@ -206,7 +208,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     grcState_SetLightingGroup(levelLights);
     g_grmForcedVariant = m_variant;
 
-    if (isFloor) {
+    if (isFloor && !hostScene_ReplacesSurroundings()) {
         const auto* const pLevelMgr = static_cast<const lvlLevelMgr*>(g_pLevelMgr);
         const lvlLevel* const pLevel = pongShowsFrontEndLevel() ? pLevelMgr->m_pFrontEndLevel : pLevelMgr->m_pLevel;
         if (pLevel != nullptr && pLevel->m_pieceCount > lvlLevel::PIECE_REFLECTION_ONLY) {
@@ -305,7 +307,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     }
     g_grmForcedVariant = -1;
     if (isFloor) {
-        if (!isFrontEndLevel()) {
+        if (!isFrontEndLevel() && !hostScene_ReplacesSurroundings()) {
             pongDrawBucket_SetDefaultStates(1);
             pongCameraMgr_UseViewport(g_pCameraMgr);
             g_pLightGlowMgr->Draw(true);

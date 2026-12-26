@@ -1,9 +1,9 @@
 /**
- * graphics_page.cpp — the page Graphics Settings in the options, and the line Exit Game in the main menu
+ * graphics_page.cpp — Graphics Settings and Visual Settings in the options, and the line Exit Game in the main menu
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. The movie of the menu (pongui) stays as it is. Its pages are lists in variables: the
- * options get one more line that leads to the page of the audio options, and while that line is chosen, the page gets
+ * options get two more lines that lead to the page of the audio options, and while one of them is chosen, the page gets
  * another title and another list. A line of a list is [text, state, number of the value, value 0, value 1, ...]. The
  * movie does the rest: it draws the page and changes the numbers. The state of a line is the page it leads to. That of
  * Exit Game is no page of the movie; when the movie wants to go there, the program ends.
@@ -39,8 +39,19 @@ constexpr int kValueColumn = 2;
 enum Language { kEnglish, kSpanish, kFrench, kGerman, kItalian, kLanguageCount };
 typedef const char* Text[kLanguageCount];
 
-const Text kTitle = {"GRAPHICS SETTINGS", "AJUSTES GRÁFICOS", "PARAMÈTRES GRAPHIQUES", "GRAFIKEINSTELLUNGEN",
-                     "IMPOSTAZIONI GRAFICHE"};
+struct Page {
+    Text              m_title;
+    graphics::Setting m_begin, m_end;
+    const char *      m_pList, *m_pDefaults;    // variables of the movie
+};
+const Page kPages[] = {
+    {{"GRAPHICS SETTINGS", "AJUSTES GRÁFICOS", "PARAMÈTRES GRAPHIQUES", "GRAFIKEINSTELLUNGEN", "IMPOSTAZIONI GRAFICHE"},
+     graphics::kResolution, graphics::kFirstEffect, "LIST_GRAPHICS_OPTIONS", "DEFAULTS_GRAPHICS_OPTIONS"},
+    {{"VISUAL SETTINGS", "AJUSTES VISUALES", "PARAMÈTRES VISUELS", "VISUELLE EINSTELLUNGEN", "IMPOSTAZIONI VISIVE"},
+     graphics::kFirstEffect, graphics::kSettingCount, "LIST_VISUAL_OPTIONS", "DEFAULTS_VISUAL_OPTIONS"},
+};
+constexpr int kPageCount = 2;
+constexpr int kNoPage = -1;
 
 const Text kNames[graphics::kSettingCount] = {
     {"RESOLUTION", "RESOLUCIÓN", "RÉSOLUTION", "AUFLÖSUNG", "RISOLUZIONE"},
@@ -49,10 +60,16 @@ const Text kNames[graphics::kSettingCount] = {
     {"ANTI-ALIASING", "ANTIALIASING", "ANTICRÉNELAGE", "KANTENGLÄTTUNG", "ANTI-ALIASING"},
     {"METALFX UPSCALING", "ESCALADO METALFX", "UPSCALING METALFX", "METALFX-SKALIERUNG", "UPSCALING METALFX"},
     {"FRAME GENERATION", "GENERACIÓN DE IMÁGENES", "GÉNÉRATION D'IMAGES", "BILDGENERIERUNG", "GENERAZIONE FRAME"},
+    {"SHADOWS", "SOMBRAS", "OMBRES", "SCHATTEN", "OMBRE"},
+    {"AMBIENT OCCLUSION", "OCLUSIÓN AMBIENTAL", "OCCLUSION AMBIANTE", "UMGEBUNGSVERDECKUNG", "OCCLUSIONE AMBIENTALE"},
+    {"REFLECTIONS", "REFLEJOS", "REFLETS", "SPIEGELUNGEN", "RIFLESSI"},
     {"MOTION BLUR", "DESENFOQUE DE MOV.", "FLOU DE MOUVEMENT", "BEWEGUNGSUNSCHÄRFE", "SFOCATURA MOVIMENTO"},
     {"DEPTH OF FIELD", "PROFUNDIDAD DE CAMPO", "PROFONDEUR DE CHAMP", "TIEFENSCHÄRFE", "PROFONDITÀ DI CAMPO"},
     {"BLOOM", "RESPLANDOR", "BLOOM", "BLOOM", "BLOOM"},
-    {"SHADOWS", "SOMBRAS", "OMBRES", "SCHATTEN", "OMBRE"},
+    {"EYE ADAPTATION", "ADAPTACIÓN DEL OJO", "ADAPTATION VISUELLE", "AUGENANPASSUNG", "ADATTAMENTO OCCHIO"},
+    {"AUTO HDR", "HDR AUTOMÁTICO", "HDR AUTO", "AUTO-HDR", "HDR AUTOMATICO"},
+    {"SEPIA", "SEPIA", "SÉPIA", "SEPIA", "SEPPIA"},
+    {"RADIAL BLUR", "DESENFOQUE RADIAL", "FLOU RADIAL", "RADIALE UNSCHÄRFE", "SFOCATURA RADIALE"},
 };
 
 const Text kOff = {"OFF", "NO", "NON", "AUS", "NO"};
@@ -78,6 +95,9 @@ const Text kPerformance = {"PERFORMANCE", "RENDIMIENTO", "PERFORMANCE", "LEISTUN
 const Text kSoftLow = {"PCSS LOW", "PCSS BAJO", "PCSS FAIBLE", "PCSS GERING", "PCSS BASSO"};
 const Text kSoftMedium = {"PCSS MEDIUM", "PCSS MEDIO", "PCSS MOYEN", "PCSS MITTEL", "PCSS MEDIO"};
 const Text kSoftHigh = {"PCSS HIGH", "PCSS ALTO", "PCSS FORT", "PCSS HOCH", "PCSS ALTO"};
+const Text kGtao = {"GTAO", "GTAO", "GTAO", "GTAO", "GTAO"};
+const Text kScreen = {"SSR", "SSR", "SSR", "SSR", "SSR"};
+const Text kCube = {"CUBEMAPS", "CUBEMAPS", "CUBEMAPS", "CUBEMAPS", "CUBEMAPS"};
 
 const std::vector<const Text*> kValues[graphics::kSettingCount] = {
     {&kAuto, &k720, &k900, &k1080, &k1440, &k2160},
@@ -86,15 +106,21 @@ const std::vector<const Text*> kValues[graphics::kSettingCount] = {
     {&kOff, &kTemporal, &kMetalFx},
     {&kNative, &kQuality, &kBalanced, &kPerformance},
     {&kOff, &kOn},
-    {&kOff, &kOriginal, &kModern},
-    {&kOff, &kOriginal, &kModern},
-    {&kOff, &kOriginal, &kModern},
     {&kOriginal, &kSoftLow, &kSoftMedium, &kSoftHigh},
+    {&kOff, &kGtao},
+    {&kOriginal, &kScreen, &kCube},
+    {&kOff, &kOriginal, &kModern},
+    {&kOff, &kOriginal, &kModern},
+    {&kOff, &kOriginal, &kModern},
+    {&kOff, &kOn},
+    {&kOff, &kOn},
+    {&kOff, &kOn},
+    {&kOff, &kOn},
 };
 
-bool                           s_isChosen = false;    // the line in the options, and so the page
-bool                           s_isOpen = false;
-std::vector<graphics::Setting> s_lines;
+int                            s_chosenPage = kNoPage;    // by the line in the options
+int                            s_openPage = kNoPage;
+std::vector<graphics::Setting> s_lines[kPageCount];
 
 swfVALUE GetElement(const swfVALUE& array, int index) {
     swfVALUE value;
@@ -133,7 +159,8 @@ bool IsShown(graphics::Setting setting) {
     }
 #endif
     return setting == graphics::kUpscaling         ? graphics::SupportsMetalFx()
-           : setting == graphics::kFrameGeneration ? graphics::SupportsFrameGeneration() : true;
+           : setting == graphics::kFrameGeneration ? graphics::SupportsFrameGeneration()
+           : setting == graphics::kAutoHdr         ? graphics::SupportsHdr() : true;
 }
 
 /** The list with one more line at its end. The memory of the movie has to be bound. */
@@ -178,17 +205,18 @@ void UpdateExit(swfCONTEXT&, int) {}
 #endif
 
 /** Adds the line to the options and makes the list of the page. The movie keeps only what a variable leads to. */
-void AddPage(swfCONTEXT& movie, int language) {
+void AddPage(swfCONTEXT& movie, int number, int language) {
+    const Page& description = kPages[number];
     const swfVALUE options = GetVariable(movie, "LIST_OPTIONS");
-    if (movie.FindVariable("LIST_GRAPHICS_OPTIONS") != nullptr || GetLength(options) == 0) {
+    if (movie.FindVariable(description.m_pList) != nullptr || GetLength(options) == 0) {
         return;
     }
     const swfVALUE state = GetVariable(movie, "FE_AUDIO_OPTIONS");    // the movie also compares the types
     movie.Bind(true);
-    s_lines.clear();
+    s_lines[number].clear();
     std::vector<swfVALUE> list;
     std::vector<swfVALUE> defaults;
-    for (int i = 0; i < graphics::kSettingCount; ++i) {
+    for (int i = description.m_begin; i < description.m_end; ++i) {
         const graphics::Setting setting = static_cast<graphics::Setting>(i);
         if (!IsShown(setting)) {
             continue;
@@ -200,16 +228,16 @@ void AddPage(swfCONTEXT& movie, int language) {
         }
         list.push_back(MakeArray(line));
         defaults.push_back(swfVALUE(graphics::GetDefault(setting)));
-        s_lines.push_back(setting);
+        s_lines[number].push_back(setting);
     }
     const swfVALUE page = MakeArray(list);
     const swfVALUE defaultValues = MakeArray(defaults);
 
-    const swfVALUE allOptions = AddLine(options, kTitle[language], state);
-    if (swfVALUE* const pVariable = movie.FindOrAddVariable("LIST_GRAPHICS_OPTIONS")) {
+    const swfVALUE allOptions = AddLine(options, description.m_title[language], state);
+    if (swfVALUE* const pVariable = movie.FindOrAddVariable(description.m_pList)) {
         *pVariable = page;
     }
-    if (swfVALUE* const pVariable = movie.FindOrAddVariable("DEFAULTS_GRAPHICS_OPTIONS")) {
+    if (swfVALUE* const pVariable = movie.FindOrAddVariable(description.m_pDefaults)) {
         *pVariable = defaultValues;
     }
     *movie.FindVariable("LIST_OPTIONS") = allOptions;
@@ -219,16 +247,18 @@ void AddPage(swfCONTEXT& movie, int language) {
 
 /**
  * The page is that of the audio options with other lines. Its button for the default values copies DEFAULTS_AUDIO_OPTIONS to
- * LIST_AUDIO_OPTIONS, so both are those of the graphics settings while the page is open.
+ * LIST_AUDIO_OPTIONS, so both are those of the graphics page while it is open. kNoPage = the audio options again.
  */
-void ExchangeAudioOptions(swfCONTEXT& movie, bool isOpen) {
+void ExchangeAudioOptions(swfCONTEXT& movie, int number) {
+    const bool isOpen = number != kNoPage;
     struct Names {
         const char *m_pUsed, *m_pKept, *m_pOwn;
     };
-    constexpr Names kLists[] = {{"LIST_AUDIO_OPTIONS", "KEPT_LIST_AUDIO_OPTIONS", "LIST_GRAPHICS_OPTIONS"},
-                                {"DEFAULTS_AUDIO_OPTIONS", "KEPT_DEFAULTS_AUDIO_OPTIONS", "DEFAULTS_GRAPHICS_OPTIONS"}};
+    const Names lists[] = {
+        {"LIST_AUDIO_OPTIONS", "KEPT_LIST_AUDIO_OPTIONS", isOpen ? kPages[number].m_pList : nullptr},
+        {"DEFAULTS_AUDIO_OPTIONS", "KEPT_DEFAULTS_AUDIO_OPTIONS", isOpen ? kPages[number].m_pDefaults : nullptr}};
     movie.Bind(true);
-    for (const Names& names : kLists) {
+    for (const Names& names : lists) {
         const swfVALUE used = GetVariable(movie, names.m_pUsed);
         const swfVALUE next = GetVariable(movie, isOpen ? names.m_pOwn : names.m_pKept);
         if (isOpen) {
@@ -247,29 +277,33 @@ bool hostGraphicsPage_Update(swfCONTEXT& movie, int page, int language) {
     const int text = language >= 0 && language < kLanguageCount ? language : static_cast<int>(kEnglish);
     UpdateExit(movie, text);
     if (page == FE_OPTIONS) {
-        AddPage(movie, text);
+        for (int i = 0; i < kPageCount; ++i) {
+            AddPage(movie, i, text);
+        }
+        // The pages are the last lines.
         const int line = GetElement(GetVariable(movie, "MENU_SELECTIONS"), kOptionsMenu).ToInt();
-        const int count = GetLength(GetVariable(movie, "LIST_OPTIONS"));
-        s_isChosen = !s_lines.empty() && line == count - 1;
+        const int number = line - (GetLength(GetVariable(movie, "LIST_OPTIONS")) - kPageCount);
+        s_chosenPage = number >= 0 && number < kPageCount && !s_lines[number].empty() ? number : kNoPage;
+        const Page* const pPage = s_chosenPage != kNoPage ? &kPages[s_chosenPage] : nullptr;
         movie.SetArrayElement("LIST_CURRENT", kAudioMenu,
-                              GetVariable(movie, s_isChosen ? "LIST_GRAPHICS_OPTIONS" : "LIST_AUDIO_OPTIONS"));
+                              GetVariable(movie, pPage != nullptr ? pPage->m_pList : "LIST_AUDIO_OPTIONS"));
         movie.SetArrayElement("MENU_TITLES", kAudioMenu,
-                              s_isChosen ? swfVALUE(kTitle[text]) : GetVariable(movie, "t_audio_options"));
+                              pPage != nullptr ? swfVALUE(pPage->m_title[text]) : GetVariable(movie, "t_audio_options"));
     }
-    const bool isOpen = s_isChosen && page == FE_AUDIO_OPTIONS;
-    if (isOpen != s_isOpen) {
-        s_isOpen = isOpen;
-        ExchangeAudioOptions(movie, isOpen);
-        if (!isOpen) {
+    const int openPage = page == FE_AUDIO_OPTIONS ? s_chosenPage : kNoPage;
+    if (openPage != s_openPage) {
+        s_openPage = openPage;
+        ExchangeAudioOptions(movie, openPage);
+        if (openPage == kNoPage) {
             graphics::Save();
         }
     }
-    if (!isOpen) {
+    if (openPage == kNoPage) {
         return false;
     }
-    const swfVALUE list = GetVariable(movie, "LIST_GRAPHICS_OPTIONS");
-    for (size_t i = 0; i < s_lines.size(); ++i) {
-        graphics::Set(s_lines[i], GetElement(GetElement(list, static_cast<int>(i)), kValueColumn).ToInt());
+    const swfVALUE list = GetVariable(movie, kPages[openPage].m_pList);
+    for (size_t i = 0; i < s_lines[openPage].size(); ++i) {
+        graphics::Set(s_lines[openPage][i], GetElement(GetElement(list, static_cast<int>(i)), kValueColumn).ToInt());
     }
     return true;
 }

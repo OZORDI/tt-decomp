@@ -302,7 +302,7 @@ uint32_t AddShader(const void* pContainer, size_t size) {
 }
 
 const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& formats, uint32_t vertexStride,
-                            NSString* pFragmentName, uint32_t colorMask) {
+                            NSString* pFragmentName, uint32_t colorMask, bool isBlended) {
     Load();
     const auto get = [&state](uint32_t renderState) { return state.m_pRenderStates[renderState / 4]; };
     PipelineKey key{};
@@ -315,7 +315,7 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
     const uint32_t kSourceAlpha = 0x54;
     const uint32_t kDestinationAlpha = 0x58;
     const uint32_t kAlphaOperation = 0x5C;
-    if (pFragmentName == nil && get(D3DRS_ALPHABLENDENABLE) != 0) {
+    if ((pFragmentName == nil || isBlended) && get(D3DRS_ALPHABLENDENABLE) != 0) {
         const bool isSeparate = get(kSeparateAlpha) != 0;
         key.m_isBlending = 1;
         key.m_sourceColor = get(D3DRS_SRCBLEND);

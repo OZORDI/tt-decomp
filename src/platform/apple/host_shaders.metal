@@ -57,6 +57,9 @@ fragment float4 hostFill(constant float4& color [[buffer(0)]]) {
     return color;
 }
 
+/** In liberty_effects.metal. */
+float3 libertyAutoHdr(float3 encoded, float headroom);
+
 /** Pixel by pixel if the sizes are the same. The empty edge gets the pixels next to it. */
 static float4 GetShown(float4 position, texture2d<float> picture, constant HostShow& show) {
     constexpr sampler linear(filter::linear, address::clamp_to_edge);
@@ -65,17 +68,18 @@ static float4 GetShown(float4 position, texture2d<float> picture, constant HostS
     return all(size == show.m_size) ? picture.read(uint2(place)) : picture.sample(linear, place / size);
 }
 
-/** The brightness curves of the console's screen: 256 values for each colour. */
-static float4 ApplyGammaRamp(float3 color, texture2d<float> ramp) {
+/** The brightness curves of the console's screen: 256 values for each colour. After them the screen can get brighter. */
+static float4 Finish(float3 color, texture2d<float> ramp, constant HostShow& show) {
     constexpr sampler linear(filter::linear, address::clamp_to_edge);
     const float3 place = (saturate(color) * 255.0 + 0.5) / 256.0;
-    return float4(ramp.sample(linear, float2(place.r, 0.5)).r, ramp.sample(linear, float2(place.g, 0.5)).g,
-                  ramp.sample(linear, float2(place.b, 0.5)).b, 1.0);
+    const float3 shown = {ramp.sample(linear, float2(place.r, 0.5)).r, ramp.sample(linear, float2(place.g, 0.5)).g,
+                          ramp.sample(linear, float2(place.b, 0.5)).b};
+    return float4(show.m_headroom > 0.0 ? libertyAutoHdr(shown, show.m_headroom) : shown, 1.0);
 }
 
 fragment float4 hostShow(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]],
                          texture2d<float> picture [[texture(0)]], texture2d<float> ramp [[texture(3)]]) {
-    return ApplyGammaRamp(GetShown(in.m_position, picture, show).rgb, ramp);
+    return Finish(GetShown(in.m_position, picture, show).rgb, ramp, show);
 }
 
 /**
@@ -88,5 +92,5 @@ fragment float4 hostShowGenerated(Corner in [[stage_in]], constant HostShow& sho
     const float3 real = GetShown(in.m_position, picture, show).rgb;
     const float3 difference = abs(real - GetShown(in.m_position, scene, show).rgb);
     const float overlay = smoothstep(0.01, 0.06, max3(difference.r, difference.g, difference.b));
-    return ApplyGammaRamp(mix(GetShown(in.m_position, generated, show).rgb, real, overlay), ramp);
+    return Finish(mix(GetShown(in.m_position, generated, show).rgb, real, overlay), ramp, show);
 }
