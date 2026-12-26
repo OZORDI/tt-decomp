@@ -17,6 +17,7 @@
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/pong_shell.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/data/serialized_fields.hpp"
@@ -216,7 +217,7 @@ void fxAmbientMgr::Update() {
         } else {
             pAmbient->Update();
             const fxAmbAnim* const pCurrent = pAmbient->m_animations.m_pCurrent;
-            if (isRecording && pCurrent != nullptr && pCurrent->m_pFrame != nullptr) {
+            if (isRecording && hostFrameTime_GetStepCount() != 0 && pCurrent != nullptr && pCurrent->m_pFrame != nullptr) {
                 g_pReplayMgr->RecordJudgeSample(pCurrent->m_pClip, pAmbient->m_animations.m_time);
             }
         }

@@ -11,6 +11,7 @@
 
 #if TT_PLATFORM_APPLE
 
+#include "platform/apple/metal_effects.hpp"
 #include "platform/apple/metal_objects.hpp"
 
 #include <algorithm>
@@ -27,7 +28,6 @@ namespace metal {
 namespace {
 
 constexpr int kPairCount = 3;
-constexpr double kShortestTime = 1.0 / 60.0;    // between two pictures of the game
 constexpr double kLongestTime = 1.0 / 10.0;     // longer ones are pauses, for example while something is loaded
 
 struct Entry {
@@ -44,7 +44,7 @@ struct State {
     Entry                   m_entries[kPairCount];
     uint32_t                m_queuedCount = 0, m_shownCount = 0, m_freeCount = 0;    // since the start
     id<MTLCommandQueue>     m_queue;
-    double                  m_lastQueued = 0.0, m_pictureTime = kShortestTime;    // the mean of the last pictures
+    double                  m_lastQueued = 0.0, m_pictureTime = 1.0 / 60.0;    // the mean of the last pictures
 };
 
 /** Never destroyed: the thread runs until the end of the program. */
@@ -187,7 +187,8 @@ void ShowPair(uint32_t fence) {
     s_state.m_lastQueued = now;
     if (pictureTime < kLongestTime * 2.0) {
         constexpr double kWeight = 1.0 / 16.0;
-        s_state.m_pictureTime += (std::clamp(pictureTime, kShortestTime, kLongestTime) - s_state.m_pictureTime) * kWeight;
+        const double shortestTime = 2.0 / effects::GetRefreshRate();
+        s_state.m_pictureTime += (std::clamp(pictureTime, shortestTime, kLongestTime) - s_state.m_pictureTime) * kWeight;
     }
     s_state.m_entries[s_state.m_queuedCount % kPairCount].m_fence = fence;
     ++s_state.m_queuedCount;

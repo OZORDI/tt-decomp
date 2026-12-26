@@ -8,6 +8,7 @@
 #include <algorithm>
 
 #include "../match/match_timing.hpp"
+#include "platform/host_frame_time.hpp"
 #include "replay_heap.hpp"
 #include "xam/xapi.h"
 #include "rage/debug_log.h"
@@ -23,6 +24,9 @@ float GetNow() {
 /** With the normal pace every frame is recorded. In slow motion some are left out. */
 template <typename Ring>
 bool IsSampleDue(const Ring& ring) {
+    if (hostFrameTime_GetStepCount() == 0) {
+        return false;
+    }
     if (ring.m_count == 0 || g_timeManager.m_timeScale == 1.0f) {
         return true;
     }

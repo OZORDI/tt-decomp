@@ -30,6 +30,7 @@
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/host_shader_types.h"
 #include "platform/apple/metal_objects.hpp"
+#include "rage/time_manager.hpp"
 
 #if __has_include(<MetalFX/MetalFX.h>)
 #define TT_HAS_METALFX 1
@@ -546,7 +547,7 @@ id<MTLTexture> GetExposure(id<MTLTexture> color) {
     for (id<MTLTexture> __strong& exposure : s_state.m_exposure) {
         Prepare(exposure, MTLPixelFormatR32Float, 1, 1);
     }
-    const SceneExposure constants = {1.0f - std::exp(-1.0f / (60.0f * kSeconds)), s_state.m_hasExposure ? 0 : 1};
+    const SceneExposure constants = {1.0f - std::exp(-g_timeManager.m_realFrameTime / kSeconds), s_state.m_hasExposure ? 0 : 1};
     Run(@"sceneExposure", {color, s_state.m_exposure[last], s_state.m_exposure[next]}, &constants, sizeof(constants), {1, 1});
     s_state.m_currentExposure = next;
     s_state.m_hasExposure = true;
@@ -580,6 +581,11 @@ void SetLargestHeadroom(float headroom) {
 
 void SetRefreshRate(int refreshRate) {
     s_refreshRate = refreshRate;
+}
+
+int GetRefreshRate() {
+    const int rate = s_refreshRate;
+    return rate > 0 ? rate : 60;
 }
 
 double GetPictureRatio(double windowRatio) {

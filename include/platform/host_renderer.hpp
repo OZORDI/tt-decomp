@@ -71,6 +71,9 @@ void     hostRenderer_Present(D3DResource* pFrontBuffer);
 /** The brightness curves of the screen, 256 values each. They change everything that is shown from the next picture on. */
 void     hostRenderer_SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, const uint16_t* pBlue);
 
+/** So many pictures of the game per second can be seen at most; 0 = the renderer waits for the screen by itself or never. */
+double   hostRenderer_GetHighestFrameRate();
+
 /** Number of the picture that was shown last, as in TT_PICTURES. Any thread. */
 uint32_t hostRenderer_GetPictureNumber();
 

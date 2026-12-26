@@ -15,6 +15,7 @@
 #include "ph_collider_math.hpp"
 #include "ph_inst.hpp"
 #include "ph_spatial_math.hpp"
+#include "platform/host_frame_time.hpp"
 
 
 namespace rage {
@@ -115,7 +116,7 @@ void phVerletEdges_Relax(int count, phVec4* positions, const phVerletEdge* edges
 /** Part of Update and UpdateAttached. Fits the kept velocity to the time step and returns the old value. */
 float phVerletCloth::BeginStep(float timeStep) {
     const float keptVelocity = m_keptVelocity;
-    m_keptVelocity = keptVelocity / m_lastTimeStep * timeStep;
+    m_keptVelocity = hostFrameTime_Keep(keptVelocity) / m_lastTimeStep * timeStep;
     m_lastTimeStep = timeStep;
     return keptVelocity;
 }

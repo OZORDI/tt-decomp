@@ -11,6 +11,7 @@
 #include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
 #include "physics/ph_math.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/at_singleton.hpp"
 #include "screen_transition.hpp"
 
@@ -22,7 +23,7 @@ namespace {
 float GetFrameSeconds(float direction) {
     XVideoMode mode;
     XGetVideoMode(&mode);
-    return direction / mode.m_refreshRate;
+    return hostFrameTime_PerPicture(direction / mode.m_refreshRate);
 }
 
 void SetViewport(cameraViewport* viewport) {

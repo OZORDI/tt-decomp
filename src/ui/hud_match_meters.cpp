@@ -19,6 +19,7 @@
 #include "game/pong_controls.hpp"
 #include "rage/time_manager.hpp"
 #include "hud_match_internal.hpp"
+#include "platform/host_frame_time.hpp"
 
 using namespace hudMatch;
 using rage::swfCONTEXT;
@@ -140,14 +141,14 @@ void hudHUD::RaiseAlpha(const char* format, int player) {
     rage_snprintf(name, sizeof(name), format, player + 1);
     int32_t alpha = 0;
     GetFlashContext()->ReadInt(name, &alpha);
-    GetFlashContext()->SetInt(name, std::min(std::max(alpha + 1, 0), kFullAlpha));
+    GetFlashContext()->SetInt(name, std::min(std::max(alpha + hostFrameTime_GetStepCount(), 0), kFullAlpha));
 }
 
 /** hudHUD::PulseAlpha @ 0x822EF598 | size: 0xF0 */
 void hudHUD::PulseAlpha(int player, float /*unused*/) {
     char name[0x20];
     name[0] = '\0';
-    m_pulsePhases[player] += 0.1f;
+    m_pulsePhases[player] += hostFrameTime_PerPicture(0.1f);
     const float strength = std::min(std::max(1.0f - std::fabs(std::sin(m_pulsePhases[player])), 0.0f), 1.0f);
     rage_snprintf(name, sizeof(name), "P%d_alpha", player + 1);
     GetFlashContext()->SetInt(name, static_cast<int32_t>(100.0f - strength * 80.0f));
@@ -157,7 +158,7 @@ void hudHUD::PulseAlpha(int player, float /*unused*/) {
 void hudHUD::PulseFocusAlpha(int player, float /*unused*/) {
     char name[0x20];
     name[0] = '\0';
-    m_focusPulsePhases[player] += 0.1f;
+    m_focusPulsePhases[player] += hostFrameTime_PerPicture(0.1f);
     const float strength = std::min(std::max(1.0f - std::fabs(std::sin(m_focusPulsePhases[player])), 0.0f), 1.0f);
     rage_snprintf(name, sizeof(name), "focus_alpha_p%d", player + 1);
     GetFlashContext()->SetInt(name, static_cast<int32_t>(100.0f - strength * 75.0f));

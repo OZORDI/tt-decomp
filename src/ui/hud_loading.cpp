@@ -31,6 +31,7 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "hud_internal.hpp"
+#include "platform/host_frame_time.hpp"
 #include "portraits.hpp"
 #include "rage/swf_internal.hpp"
 #include "xam/xapi.h"
@@ -416,7 +417,7 @@ void hudLoadingScreen::UpdateThread() {
     if (m_bDrawPortraits) {
         UpdatePortraits();
     }
-    hudFlashBase::Advance(1.0f / g_pShell->m_fRefreshRate);
+    hudFlashBase::Advance(hostFrameTime_PerPicture(1.0f / g_pShell->m_fRefreshRate));
     UpdateControllerScreen();
     UpdatePanels();
     GetContextManager()->UpdateOverlays();
@@ -611,7 +612,7 @@ void hudTrainingLoadScreen::UpdateThread() {
     if (m_bDrawPortraits) {
         UpdatePortraits();
     }
-    hudFlashBase::Advance(1.0f / g_pShell->m_fRefreshRate);
+    hudFlashBase::Advance(hostFrameTime_PerPicture(1.0f / g_pShell->m_fRefreshRate));
 }
 
 /** hudTrainingLoadScreen::OnLoadComplete @ 0x8231EBB0 | size: 0x88 */

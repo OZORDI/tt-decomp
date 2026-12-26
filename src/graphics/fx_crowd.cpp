@@ -18,6 +18,7 @@
 #include "game/match/pong_ladder.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/player/player_char_data.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/math/random.hpp"
@@ -188,7 +189,7 @@ void fxCrowdManager::Update() {
     const int count = PARAM_debugcrowd.IsSet() ? 1 : m_archetypeCount;
     gdReplayMgr& replay = *g_pReplayMgr;
 
-    if (replay.m_state == gdReplayMgr::kRecording) {
+    if (replay.m_state == gdReplayMgr::kRecording && hostFrameTime_GetStepCount() != 0) {
         const pongMatchTiming& timing = *GetMatchTiming();
         for (int i = 0; i < count; ++i) {
             replayCrowdSample sample;

@@ -7,6 +7,7 @@
  */
 
 #include "pong_ball_audio.hpp"
+#include "platform/host_frame_time.hpp"
 #include "pong_ball_internal.hpp"
 
 #include "game/pong_shell.hpp"
@@ -180,7 +181,7 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
     case BALL_HIT_TABLE:
         if (Prediction().m_count == 0) {
             const int slot = IsOnSideOf(0, contactZ) ? 0 : 1;
-            if (g_timeManager.m_frame - m_tableHitFrame[slot] > 5)
+            if (g_timeManager.m_frame - m_tableHitFrame[slot] > hostFrameTime_GetPictures(5))
                 PostGameMessage(slot == 0 ? 1 : 2, kEventToEveryone, 0, nullptr);
             m_tableHitFrame[slot] = g_timeManager.m_frame;
         }

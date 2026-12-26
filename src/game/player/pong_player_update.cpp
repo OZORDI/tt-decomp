@@ -12,6 +12,7 @@
 #include "game/network/pong_net.hpp"
 #include "game/match/match_timing.hpp"
 #include "anim/pcr_serve_blender.hpp"
+#include "platform/host_frame_time.hpp"
 #include "pong_player_internal.hpp"
 #include "ai_player.hpp"
 #include "game/match/pong_message_ids.hpp"
@@ -289,7 +290,7 @@ void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive) {
 
     if (player->m_isIntensityRising) {
         if (player->m_intensity < target) {
-            player->m_intensity += rate * kStep;
+            player->m_intensity += hostFrameTime_PerPicture(rate * kStep);
             player->m_intensityGhost = player->m_intensity;
         } else {
             player->m_intensity = target;
@@ -301,7 +302,7 @@ void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive) {
     }
     if (player->m_isIntensityFalling) {
         if (player->m_intensity > target) {
-            player->m_intensity -= rate * kStep;
+            player->m_intensity -= hostFrameTime_PerPicture(rate * kStep);
             player->m_intensityGhost = player->m_intensity;
         } else {
             player->m_intensity = target;
@@ -313,13 +314,13 @@ void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive) {
     }
     if (target > player->m_settledIntensity) {
         if (player->m_intensity < player->m_intensityGhost) {
-            player->m_intensity += rate * kStep;
+            player->m_intensity += hostFrameTime_PerPicture(rate * kStep);
         } else {
             player->m_intensity = player->m_intensityGhost;
             player->m_settledIntensity = player->m_intensityGhost;
         }
     } else if (player->m_intensityGhost > player->m_intensity) {
-        player->m_intensityGhost -= rate * kStep;
+        player->m_intensityGhost -= hostFrameTime_PerPicture(rate * kStep);
     } else {
         player->m_intensityGhost = player->m_intensity;
         player->m_settledIntensity = player->m_intensity;
@@ -425,7 +426,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     float distances[kFootCount];
     bool hasLanded = false;
     for (int foot = 0; foot < kFootCount; ++foot) {
-        distances[foot] = Distance(positions[foot], feet.m_previousPosition[foot]);
+        distances[foot] = hostFrameTime_PerConsolePicture(Distance(positions[foot], feet.m_previousPosition[foot]));
         const float average = (distances[foot] + feet.m_previousDistance[foot]) * 0.5f;
         if (feet.m_isPlanted[foot] == 1) {
             if (average >= liftDistance)

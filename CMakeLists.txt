@@ -58,6 +58,7 @@ set(SOURCES
     # The host in place of the libraries of the console; nothing here is decompiled
     src/platform/host_clock.c
     src/platform/host_crash.c
+    src/platform/host_frame_time.cpp
     src/platform/host_heap.c
     src/platform/host_text.c
     src/platform/host_thread.c
