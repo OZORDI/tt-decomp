@@ -134,7 +134,7 @@ float GetTurn(const phPointConstraint& constraint, phVec4* axis) {
 
     alignas(16) phVec4 wanted;
     Quat_Multiply(&wanted.x, &otherRotation.x, &constraint.m_rotation.x);
-    if (rotation.x * wanted.x + rotation.y * wanted.y + rotation.z * wanted.z + rotation.w * wanted.w < 0.0f) {
+    if (rotation.w * wanted.w + rotation.y * wanted.y + rotation.x * wanted.x + rotation.z * wanted.z < 0.0f) {
         wanted = {-wanted.x, -wanted.y, -wanted.z, -wanted.w};
     }
     alignas(16) phVec4 turn;
