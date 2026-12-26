@@ -28,7 +28,7 @@ namespace {
 
 constexpr int kPairCount = 3;
 constexpr double kShortestTime = 1.0 / 60.0;    // between two pictures of the game
-constexpr double kLongestTime = 1.0 / 25.0;     // longer ones are pauses, for example while something is loaded
+constexpr double kLongestTime = 1.0 / 10.0;     // longer ones are pauses, for example while something is loaded
 
 struct Entry {
     PicturePair                m_pair;
