@@ -682,8 +682,8 @@ void phJoint3Dof::ApplyDrive() {
     phVec4 fromSpeeds = phSplat(0.0f);
     if (DrivesSpeed()) {
         alignas(16) phVec4 error = m_targetSpeeds;
-        error.x -= swingX * sideSpeed + m_swingSpeed * swingY;
-        error.y -= m_swingSpeed * swingX - swingY * sideSpeed;
+        error.x -= swingX * sideSpeed + rage::RoundedProduct(m_swingSpeed, swingY);
+        error.y -= m_swingSpeed * swingX - rage::RoundedProduct(swingY, sideSpeed);
         error.z -= m_twistSpeed;
         fromSpeeds = phScale(error, m_speedGain);
     }
