@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 using rage::Matrix34;
@@ -106,7 +107,7 @@ void cameraShake::Update(Matrix34* pMatrix, float timeStep) {
             displacement = m_current.Update((m_blendDuration - m_blendTime) * rate, timeStep);
             const Matrix34 next = m_next.Update(weight, timeStep);
             for (int i = 0; i < 3; i++) {
-                displacement.m_aRows[i] = rage::cmNormalize(displacement.m_aRows[i] + next.m_aRows[i]);
+                displacement.m_aRows[i] = rage::RefinedNormalized(displacement.m_aRows[i] + next.m_aRows[i]);
             }
             displacement.m_aRows[3] = displacement.m_aRows[3] + next.m_aRows[3];
         }
