@@ -62,7 +62,8 @@ bool rlSchema::SetValue(int index, const void* value, int size) {
         return false;
     }
     std::memcpy(field->m_value, value, static_cast<size_t>(size));
-    if (index < kMaxFields) {
+    // A shift by 64 or more, or by a negative index, sets nothing.
+    if (static_cast<uint32_t>(index) < static_cast<uint32_t>(kMaxFields)) {
         m_setFields |= uint64_t{1} << index;
     }
     return true;
