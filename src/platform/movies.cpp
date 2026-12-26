@@ -13,6 +13,7 @@
 
 #include "platform/host_audio.h"
 #include "platform/host_files.h"
+#include "platform/host_frame_time.hpp"
 #include "platform/host_log.h"
 #include "platform/host_movies.hpp"
 #include "ui/bink_player.hpp"
@@ -181,11 +182,21 @@ int32_t BinkDoFrame(BINK* bink) {
     BINKFRAMEBUFFERS& buffers = *movie.m_pFrameBuffers;
     buffers.FrameNum = buffers.FrameNum + 1 < buffers.TotalFrames ? buffers.FrameNum + 1 : 0;
     const BINKPLANE* const planes = buffers.Frames[buffers.FrameNum];
-    hostMovie_ReadFrame(movie.m_pSource,
-                        {static_cast<uint8_t*>(planes[BINK_PLANE_Y].Buffer), planes[BINK_PLANE_Y].BufferPitch,
-                         static_cast<uint8_t*>(planes[BINK_PLANE_CR].Buffer), planes[BINK_PLANE_CR].BufferPitch,
-                         static_cast<uint8_t*>(planes[BINK_PLANE_CB].Buffer), planes[BINK_PLANE_CB].BufferPitch});
-    movie.m_shownSamples += movie.m_info.m_soundRate / bink->FrameRate;
+    const hostMoviePlanes target = {
+        static_cast<uint8_t*>(planes[BINK_PLANE_Y].Buffer),  planes[BINK_PLANE_Y].BufferPitch,
+        static_cast<uint8_t*>(planes[BINK_PLANE_CR].Buffer), planes[BINK_PLANE_CR].BufferPitch,
+        static_cast<uint8_t*>(planes[BINK_PLANE_CB].Buffer), planes[BINK_PLANE_CB].BufferPitch,
+    };
+    const auto readNext = [&] {
+        hostMovie_ReadFrame(movie.m_pSource, target);
+        movie.m_shownSamples += movie.m_info.m_soundRate / bink->FrameRate;
+    };
+    // Not past the last one: after it BinkNextFrame begins the movie again, and the game waits for its number.
+    for (int missed = hostFrameTime_TakeMissedMoviePictures(); missed > 0 && bink->FrameNum + 1 < bink->Frames; --missed) {
+        readNext();
+        ++bink->FrameNum;
+    }
+    readNext();
     return 0;
 }
 

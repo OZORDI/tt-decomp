@@ -15,6 +15,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/grc_tiling.hpp"
+#include "platform/host_frame_time.hpp"
 #include "platform/host_scene.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_shader.hpp"
@@ -804,7 +805,7 @@ void pongPostEffects::UpdateAdaptedLuminance() {
     DrawTexture(m_pLuminance4, m_pLuminance16, m_reSampleAverageLuminance, m_toneMapVar);
     DrawTexture(m_pLuminance1, m_pLuminance4, m_reSampleAverageLuminanceExp, m_toneMapVar);
     SetVar(m_elapsedTimeVar, g_timeManager.m_time);
-    SetVar(m_fpsVar, 1.0f / g_timeManager.m_realFrameTime / (m_adaptationTime * 100.0f));
+    SetVar(m_fpsVar, 1.0f / hostFrameTime_GetDrawnTime(g_timeManager.m_realFrameTime) / (m_adaptationTime * 100.0f));
     SetVar(m_adaptedLuminanceMapVar, m_pAdaptedLuminance);
     DrawTexture(m_pAdaptedLuminance, m_pLuminance1, m_calculateAdaptedLuminance, m_toneMapVar);
     SetVar(m_toneMapVar, g_pNoneTexture);

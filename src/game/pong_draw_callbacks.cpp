@@ -26,6 +26,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/pong_light_glow.hpp"
+#include "platform/host_frame_time.hpp"
 #include "platform/host_scene.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -76,7 +77,7 @@ void pongPostEffects_BeginCallback() {
     if (intensity > 0.0f) {
         levelIntensity = Clamp01(intensity / (0.4f / 3.0f));
     } else {
-        Float_Approach(&levelIntensity, 0.0f, 5.0f, g_timeManager.m_realFrameTime);
+        Float_Approach(&levelIntensity, 0.0f, 5.0f, hostFrameTime_GetDrawnTime(g_timeManager.m_realFrameTime));
     }
 
     pongReflections* const pReflections = g_animState;

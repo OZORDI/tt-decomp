@@ -14,6 +14,7 @@
 #include "../game/dialog/dialog_manager.hpp"
 #include "../game/pong_controls.hpp"
 #include "game/pong_shell.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/time_manager.hpp"
 #include "ui/hud.hpp"
 #include "localized_text.hpp"
@@ -180,10 +181,17 @@ void hudDialog::Update() {
     SendRequestToMovie();
 }
 
-/** hudDialog::UpdateButtons @ 0x823222D0 | size: 0x1A0 — tells the movie which button goes down. */
-void hudDialog::UpdateButtons() {
+/** Part of UpdateButtons. */
+void hudDialog::ReleaseButtons() {
     for (int i = 0; i < kMaxButtons; ++i) {
         GetFlashContext()->SetArrayElement("iButtonPressed", i, rage::swfVALUE(0));
+    }
+}
+
+/** hudDialog::UpdateButtons @ 0x823222D0 | size: 0x1A0 — tells the movie which button goes down. */
+void hudDialog::UpdateButtons() {
+    if (hostFrameTime_IsConsoleStep()) {
+        ReleaseButtons();
     }
     for (int controller = 0; controller < 4; ++controller) {
         if (m_page.m_controller != controller && m_page.m_controller < 4) {

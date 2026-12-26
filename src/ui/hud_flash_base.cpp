@@ -194,7 +194,8 @@ void hudFlashBase::Advance(float seconds) {
 /**
  * Not in the original, where a movie runs one frame per picture. With another number of pictures one can bring no frame of the
  * movie or two, and still each press and release of a button has to be seen by exactly one frame. Until then
- * UpdateControllers keeps it in the variables of the movie, afterwards SettleButtons turns it into "down" and "up".
+ * UpdateControllers keeps it in the variables of the movie, afterwards SettleButtons turns it into "down" and "up". The movie
+ * of the dialogs has variables of its own for that.
  */
 void hudFlashBase::AdvanceByTime(float seconds) {
     rage::swfCONTEXT* const movie = m_pFlashContext;
@@ -206,6 +207,9 @@ void hudFlashBase::AdvanceByTime(float seconds) {
         const bool hasRunFrame = movie->m_time < timeBefore + part * 0.5f;
         if (hasRunFrame && m_bUpdateControllers) {
             SettleButtons();
+        }
+        if (hasRunFrame && this == g_pHudDialog) {
+            g_pHudDialog->ReleaseButtons();
         }
     }
 }

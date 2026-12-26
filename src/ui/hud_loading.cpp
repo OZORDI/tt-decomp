@@ -401,6 +401,7 @@ void hudLoadingScreen::RunFrame() {
 
 /** hudLoadingScreen::UpdateThread @ 0x8231CA58 | size: 0x120 */
 void hudLoadingScreen::UpdateThread() {
+    hostFrameTime_BeginLoadingPicture();
     g_pScreenTransitions->Update();
     if (IsSignalled(m_hUpdateAudio)) {
         static_cast<pongAudioManager*>(g_pAudioManager)->Update();
@@ -597,6 +598,7 @@ void hudTrainingLoadScreen::RunFrame() {
 
 /** hudTrainingLoadScreen::UpdateThread @ 0x8231EAB8 | size: 0xF8 */
 void hudTrainingLoadScreen::UpdateThread() {
+    hostFrameTime_BeginLoadingPicture();
     g_pScreenTransitions->Update();
     if (IsSignalled(m_hUpdateAudio)) {
         static_cast<pongAudioManager*>(g_pAudioManager)->Update();

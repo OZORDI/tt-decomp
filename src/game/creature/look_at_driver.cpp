@@ -5,6 +5,7 @@
 
 #include "look_at_driver.hpp"
 
+#include "platform/host_frame_time.hpp"
 #include "platform/resource_files.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/ik_parts.hpp"
@@ -343,7 +344,7 @@ void LookAtEyes::Update(const LookAtTarget* target) {
         if (m_isJumpDue) {
             m_isJumpDue = false;
             m_framesLeft = g_random.GetInt() % 5 + 28;
-        } else if (--m_framesLeft <= 0) {
+        } else if ((m_framesLeft -= hostFrameTime_GetStepCount()) <= 0) {
             m_isJumpDue = true;
         }
 

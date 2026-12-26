@@ -7,6 +7,7 @@
 
 #include "hud_internal.hpp"
 #include "graphics/grc_device.hpp"
+#include "platform/host_frame_time.hpp"
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "xam/xapi.h"
@@ -31,7 +32,9 @@ void RunBootMovieFrame(hudFlashBase* screen, const BootMovie& movie) {
         *movie.m_pIsStopping = true;
     }
     // One frame of the movie each time.
-    movie.m_pContext->Advance(256.0f / static_cast<float>(movie.m_pContext->m_pFile->m_frameRateFixed), true, true);
+    hostFrameTime_BeginLoadingPicture();
+    movie.m_pContext->Advance(
+        hostFrameTime_PerPicture(256.0f / static_cast<float>(movie.m_pContext->m_pFile->m_frameRateFixed)), true, true);
     sysIpcReleaseSema(GetRenderThread()->m_hFlashSemaphore, 1, nullptr);
 
     pongShell::NextFrame();
