@@ -39,6 +39,45 @@ bool IsSetTo(graphics::Setting setting, int value) {
     return graphics::Get(setting) == value;
 }
 
+/** Twips. The commands are those of swfSHAPE::Draw. */
+rage::swfRECT GetOutline(const rage::swfSHAPE& shape) {
+    rage::swfRECT outline = shape.m_bounds;
+    const auto add = [&outline](float x, float y) {
+        outline.m_left = std::min(outline.m_left, static_cast<int32_t>(x));
+        outline.m_top = std::min(outline.m_top, static_cast<int32_t>(y));
+        outline.m_right = std::max(outline.m_right, static_cast<int32_t>(x));
+        outline.m_bottom = std::max(outline.m_bottom, static_cast<int32_t>(y));
+    };
+    for (const auto* pWord = shape.m_pCommands;;) {
+        const uint32_t command = (pWord++)->m_command;
+        switch (command) {
+        case 1:    // a line through points
+        case 2:    // a fan, with integers
+        case 6:    // single lines
+        case 7: {  // triangles
+            const uint32_t count = (pWord++)->m_command * (command == 6 ? 2 : 1);
+            for (uint32_t i = 0; i < count; ++i, pWord += 2) {
+                if (command == 2) {
+                    add(static_cast<float>(pWord[0].m_integer), static_cast<float>(pWord[1].m_integer));
+                } else {
+                    add(pWord[0].m_coordinate, pWord[1].m_coordinate);
+                }
+            }
+            break;
+        }
+        case 3:
+            pWord += 2;
+            break;
+        case 4:
+        case 5:
+            ++pWord;
+            break;
+        default:
+            return outline;
+        }
+    }
+}
+
 }  // namespace
 
 float hostDisplay_GetAspectRatio(float aspectRatio) {
@@ -65,13 +104,19 @@ void hostDisplay_BeginFlashObject(rage::swfOBJECT& object, const rage::swfDRAWST
     if (pBounds == nullptr) {
         return;
     }
+    rage::swfRECT bounds = *pBounds;
+    if (object.m_type == rage::swfOBJECT::kShape &&
+        (bounds.m_left == bounds.m_right || bounds.m_top == bounds.m_bottom)) {
+        // The black behind the start screen says that it has no height.
+        bounds = GetOutline(static_cast<const rage::swfSHAPE&>(object));
+    }
     const rage::swfMATRIX& matrix = state.m_worldMatrix;
     float left = FLT_MAX;
     float top = FLT_MAX;
     float right = -FLT_MAX;
     float bottom = -FLT_MAX;
-    for (const int32_t cornerX : {pBounds->m_left, pBounds->m_right}) {
-        for (const int32_t cornerY : {pBounds->m_top, pBounds->m_bottom}) {
+    for (const int32_t cornerX : {bounds.m_left, bounds.m_right}) {
+        for (const int32_t cornerY : {bounds.m_top, bounds.m_bottom}) {
             const float x = static_cast<float>(cornerX) * kTwip;
             const float y = static_cast<float>(cornerY) * kTwip;
             const float screenX = (matrix.m_a * x + matrix.m_c * y + matrix.m_x) * g_swfScreenScaleX;

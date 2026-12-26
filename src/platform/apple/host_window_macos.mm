@@ -37,17 +37,75 @@ struct Window {
     SDL_Window*   m_pWindow = nullptr;
     SDL_MetalView m_view = nullptr;
     CAMetalLayer* m_layer = nil;
+    NSWindow*     m_cover = nil;            // over all of the screen; see UpdateCover
+    bool          m_isFullScreen = false;   // not while it changes
 } s_window;
 
 std::atomic<uint32_t> s_frameCount{0};
 std::atomic<uint32_t> s_nextReport{1};
 
 void UpdateSize() {
-    int width = 0;
-    int height = 0;
-    SDL_Metal_GetDrawableSize(s_window.m_pWindow, &width, &height);
-    if (width > 0 && height > 0) {
-        s_window.m_layer.drawableSize = CGSizeMake(width, height);
+    NSView* const view = (__bridge NSView*)s_window.m_view;
+    const NSSize size = [view convertSizeToBacking:view.bounds.size];
+    if (size.width >= 1.0 && size.height >= 1.0) {
+        s_window.m_layer.drawableSize = size;
+    }
+}
+
+void MoveViewTo(NSWindow* window) {
+    NSView* const view = (__bridge NSView*)s_window.m_view;
+    view.frame = window.contentView.bounds;
+    [window.contentView addSubview:view];
+    UpdateSize();
+}
+
+void WatchFullScreen(NSWindow* window) {
+    const auto watch = [window](NSNotificationName name, bool isFullScreen) {
+        [NSNotificationCenter.defaultCenter addObserverForName:name object:window queue:nil
+                                                    usingBlock:^(NSNotification*) {
+            s_window.m_isFullScreen = isFullScreen;
+        }];
+    };
+    watch(NSWindowDidEnterFullScreenNotification, true);
+    watch(NSWindowWillExitFullScreenNotification, false);
+}
+
+/**
+ * macOS keeps a window in full screen below the camera housing. With the aspect ratio "Auto" the picture goes up to the
+ * edges of the screen: into a second window without a frame, which lets the mouse and the keys through to the first one.
+ */
+void UpdateCover() {
+    NSWindow* const window = appWindow_Get();
+    NSScreen* const screen = window.screen;
+    // A panel of Game Center would be covered.
+    const bool hasPanel = NSApp.keyWindow != nil && NSApp.keyWindow != window;
+    const bool isWanted = s_window.m_isFullScreen && !hasPanel && screen != nil && screen.safeAreaInsets.top > 0.0 &&
+                          graphics::Get(graphics::kAspectRatio) == graphics::kAspectAuto;
+    if (!isWanted) {
+        if (s_window.m_cover != nil) {
+            MoveViewTo(window);
+            [window removeChildWindow:s_window.m_cover];
+            [s_window.m_cover orderOut:nil];
+            s_window.m_cover = nil;
+        }
+        return;
+    }
+    if (s_window.m_cover == nil) {
+        NSWindow* const cover = [[NSWindow alloc] initWithContentRect:screen.frame styleMask:NSWindowStyleMaskBorderless
+                                                              backing:NSBackingStoreBuffered defer:NO];
+        cover.releasedWhenClosed = NO;
+        cover.backgroundColor = NSColor.blackColor;
+        cover.ignoresMouseEvents = YES;
+        cover.animationBehavior = NSWindowAnimationBehaviorNone;
+        cover.collectionBehavior = NSWindowCollectionBehaviorFullScreenAuxiliary;
+        s_window.m_cover = cover;
+        [window addChildWindow:cover ordered:NSWindowAbove];
+        cover.level = NSMainMenuWindowLevel + 1;    // macOS lays a black bar over the lines beside the camera housing
+        MoveViewTo(cover);
+    }
+    if (!NSEqualRects(s_window.m_cover.frame, screen.frame)) {
+        [s_window.m_cover setFrame:screen.frame display:YES];
+        UpdateSize();
     }
 }
 
@@ -96,6 +154,9 @@ bool StartsInFullScreen() {
 void Close() {
     metal::SetLayer(nil);
     s_window.m_layer = nil;
+    [s_window.m_cover orderOut:nil];
+    s_window.m_cover = nil;
+    s_window.m_isFullScreen = false;
     if (s_window.m_view != nullptr) {
         SDL_Metal_DestroyView(s_window.m_view);
         s_window.m_view = nullptr;
@@ -144,6 +205,7 @@ void Open() {
     s_window.m_layer.device = device;
     s_window.m_layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
     s_window.m_layer.framebufferOnly = YES;
+    WatchFullScreen(appWindow_Get());
     if (StartsInFullScreen() && SDL_SetWindowFullscreen(s_window.m_pWindow, SDL_WINDOW_FULLSCREEN_DESKTOP) != 0) {
         std::fprintf(stderr, "[metal] no full screen: %s\n", SDL_GetError());
     }
@@ -182,6 +244,7 @@ void hostWindow_Update() {
                 UpdateSize();
             }
         }
+        UpdateCover();
         UpdateScreen();
     }
 }

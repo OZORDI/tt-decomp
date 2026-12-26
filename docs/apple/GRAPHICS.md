@@ -7,7 +7,7 @@ Options, "Graphics Settings" and "Visual Settings". The two pages exist only on 
 |Setting|Values|Default|
 |-|-|-|
 |Resolution|Auto, 720p, 900p, 1080p, 1440p, 2160p|Auto: the pixels of the window or screen; no 2160p on iOS|
-|Aspect ratio|Auto, 16:9, 16:10, 21:9, 4:3|Auto: the shape of the window or screen, up to its edges|
+|Aspect ratio|Auto, 16:9, 16:10, 21:9, 4:3|Auto: the shape of the window or screen, up to its edges, also beside the camera housing. The others stay below it on the Mac|
 |VSync|Off, On|On, as many pictures as the screen shows; not shown on iOS, where it is always on. Off: as many as the graphics chip draws|
 |Anti-aliasing|Off, TAA, MetalFX|MetalFX, or TAA where there is no MetalFX|
 |MetalFX upscaling|Native, Quality, Balanced, Performance|Native; needs MetalFX anti-aliasing|
@@ -65,7 +65,7 @@ The game draws no more than half of what the screen can show then, 60 real pictu
 
 ## Game Mode
 
-Both apps ask for Apple's Game Mode with `LSSupportsGameMode`. macOS turns it on for an app in full screen, so the app starts in full screen; Control-Command-F leaves it. A program that is not an app starts in a window and gets no Game Mode. `cmake -B build_app -DTT_APPLE_BUNDLE=ON` makes the app; where it looks for the files of the game is in [../PLATFORMS.md](../PLATFORMS.md).
+Both apps ask for Apple's Game Mode with `LSSupportsGameMode`. macOS turns it on for an app in full screen, so the app starts in full screen; Control-Command-F leaves it. macOS keeps a window in full screen below the camera housing, so with the aspect ratio "Auto" the picture is in a second window over all of the screen (`UpdateCover` in `host_window_macos.mm`). A program that is not an app starts in a window and gets no Game Mode. `cmake -B build_app -DTT_APPLE_BUNDLE=ON` makes the app; where it looks for the files of the game is in [../PLATFORMS.md](../PLATFORMS.md).
 
 ## Files
 
