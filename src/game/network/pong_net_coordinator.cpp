@@ -203,7 +203,7 @@ bool PongNetGameModeCoordinator::SendGamerUpdateTo(const netGamerId& gamer, int 
     }
     const PooledMessage<GamerUpdateMessage> message;
     message->m_gamer = gamer;
-    message->m_data = {};
+    message->m_data.Clear();
     if (Gamer* sender = find(message->m_gamer)) {
         WriteGamerChanges(sender, message->m_data);
     }

@@ -70,4 +70,5 @@ void WriteRows(Gamer* gamer, rage::rlStatsRow* const (&rows)[Count]) {
 }
 
 /** Writes the place that a player of the first session has reached. Update the writer until it is done. */
-void WriteRelativeScore(rage::rlStatsWriter& writer, Gamer* gamer, int32_t score, int32_t team);
+void WriteRelativeScore(rage::rlStatsWriter& writer, Gamer* gamer, int32_t score, int32_t team,
+                        int32_t peerIndex);
