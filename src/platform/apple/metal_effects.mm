@@ -88,6 +88,7 @@ struct State {
     id<MTLTexture> m_bloom[kMaxBloomLevels];
     id<MTLTexture> m_kept[2], m_generated;
     id<MTLTexture> m_longest[2];                    // movements in tiles, for the generated picture
+    id<MTLTexture> m_found;                         // the movement through each pixel of it, and the share of the later picture
 
     id<MTLTexture> m_occlusion, m_air, m_lit;       // half the size of the scene; m_lit all of it
     id<MTLTexture> m_airVoxels, m_airSums;
@@ -375,8 +376,8 @@ id<MTLTexture> BlurMotion(id<MTLTexture> color) {
     const uint32_t tileSize = static_cast<uint32_t>(constants.m_tileSize);
     const PictureSize tiles = {(motionSize.m_width + tileSize - 1) / tileSize,
                                (motionSize.m_height + tileSize - 1) / tileSize};
-    Prepare(s_state.m_tiles, MTLPixelFormatRG16Float, tiles.m_width, tiles.m_height);
-    Prepare(s_state.m_neighbors, MTLPixelFormatRG16Float, tiles.m_width, tiles.m_height);
+    Prepare(s_state.m_tiles, MTLPixelFormatRGBA16Float, tiles.m_width, tiles.m_height);
+    Prepare(s_state.m_neighbors, MTLPixelFormatRGBA16Float, tiles.m_width, tiles.m_height);
     Prepare(s_state.m_blurred, MTLPixelFormatRGBA16Float, size.m_width, size.m_height);
     Run(@"sceneBlurTiles", {s_state.m_motion, s_state.m_tiles}, &constants, sizeof(constants), tiles);
     Run(@"sceneBlurNeighbors", {s_state.m_tiles, s_state.m_neighbors}, nullptr, 0, tiles);
@@ -1051,8 +1052,10 @@ bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& genera
     Run(@"interpolateNeighbors", {s_state.m_longest[0], s_state.m_longest[1]}, nullptr, 0, tiles);
     generated = Prepare(s_state.m_generated, MTLPixelFormatRGBA16Float, static_cast<uint32_t>(now.width),
                         static_cast<uint32_t>(now.height), MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget);
-    Draw(@"interpolatePicture", generated, @[now, last, motion, lastMotion, s_state.m_longest[1]], &constants,
-         sizeof(constants));
+    Run(@"interpolateSearch", {now, last, motion, lastMotion, s_state.m_longest[1],
+                               Prepare(s_state.m_found, MTLPixelFormatRGBA16Float, from.m_width, from.m_height)},
+        &constants, sizeof(constants), from);
+    Draw(@"interpolateFound", generated, @[now, last, s_state.m_found], &constants, sizeof(constants));
     scene = now;
     return true;
 }
