@@ -442,7 +442,7 @@ bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix,
         cut->m_start = points[vertexCount + i];
         cut->m_end = points[i];
         cut->m_pOther = phGuestAddress(this);
-        cut->m_pBound = phGuestAddress(mesh);
+        cut->m_pBound = phGuestAddress(this);  // sic, the strip and not the mesh
         cut->m_pFace = 0;
         cut->m_part = 0;
         cut->m_edge = i;

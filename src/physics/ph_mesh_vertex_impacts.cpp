@@ -109,7 +109,7 @@ static bool IsVertexUnderFace(const phMeshCut& cut, const phMat44& otherMatrix, 
         const phVec4 toEnd = cut.m_end - cut.m_position;
         *position = cut.m_position + phSubtractScaled(toEnd, cut.m_normal, phDot3(toEnd, cut.m_normal));
         const phVec4 offset = *position - cut.m_end;
-        if (phDot3(offset, offset) > 0.01f) {
+        if (phDot3(offset, offset) > 0.1f * 0.1f) {
             start = cut.m_end;
             end = offset * 2.0f + start;
         } else {
