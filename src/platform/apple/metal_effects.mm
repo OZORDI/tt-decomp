@@ -933,9 +933,8 @@ constexpr double kPictureTime = 1.0 / 60.0;    // the game has at most 60 pictur
  * workTime: for a picture without them.
  */
 static bool IsWorthIt(double workTime, double gain) {
-    constexpr double kLongestTime = 1.0 / 30.0;    // Apple's advice for the real pictures
     const double time = std::max(workTime + s_state.m_cost, kPictureTime);
-    return time <= kLongestTime && 2.0 * std::max(workTime, kPictureTime) >= gain * time;
+    return 2.0 * std::max(workTime, kPictureTime) >= gain * time;
 }
 
 /**

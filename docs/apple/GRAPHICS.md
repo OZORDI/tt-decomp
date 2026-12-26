@@ -41,7 +41,7 @@ The generated picture is made by `interpolate_shaders.metal`, in the full size, 
 
 This takes 1 to 3 ms on an M1 Pro at 2560 x 1440, more the more moves. MetalFX took 13 ms for the same, two thirds of it for a search for the movement in the pictures, which cannot be turned off; that is why it is not used here.
 
-If the graphics chip cannot hold 60 real pictures per second together with the generated ones, the renderer leaves them out for a moment to see what they cost. They come back if the screen shows at least 1.3 times as many pictures with them and at least 30 of them are real. The log says what was decided.
+If the graphics chip cannot hold 60 real pictures per second together with the generated ones, the renderer leaves them out for a moment to see what they cost. They come back if the screen shows at least 1.3 times as many pictures with them. The log says what was decided.
 
 ## Game Mode
 
