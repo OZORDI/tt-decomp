@@ -42,12 +42,18 @@ void snLeaveMachine::OnInitialEntry() {
         } else {
             GoTo(m_requestingLeave);
         }
-    } else if (IsEvent<EvtRemoteLeave>() &&
-               m_pSession->HasMember(dynamic_cast<const EvtRemoteLeave*>(event)->m_info.m_gamerId)) {
-        GoTo(m_remoteLeavePending);
-    } else if (IsEvent<EvtLeaveRequest>() &&
-               m_pSession->HasMember(dynamic_cast<const EvtLeaveRequest*>(event)->m_info.m_gamerId)) {
-        GoTo(m_acceptingLeaveRequest);
+    } else if (IsEvent<EvtRemoteLeave>()) {
+        if (m_pSession->HasMember(dynamic_cast<const EvtRemoteLeave*>(event)->m_info.m_gamerId)) {
+            GoTo(m_remoteLeavePending);
+        } else {
+            Post(EvtLeaveFailed());
+        }
+    } else if (IsEvent<EvtLeaveRequest>()) {
+        if (m_pSession->HasMember(dynamic_cast<const EvtLeaveRequest*>(event)->m_info.m_gamerId)) {
+            GoTo(m_acceptingLeaveRequest);
+        } else {
+            Post(EvtLeaveFailed());
+        }
     } else {
         Post(EvtLeaveFailed());
     }

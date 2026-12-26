@@ -51,12 +51,18 @@ void snJoinMachine::OnInitialEntry() {
         } else {
             GoTo(m_requestingJoin);
         }
-    } else if (IsEvent<EvtRemoteJoin>() &&
-               !m_pSession->HasMember(dynamic_cast<const EvtRemoteJoin*>(event)->m_info.m_gamerId)) {
-        GoTo(m_remoteJoinPending);
-    } else if (IsEvent<EvtJoinRequest>() &&
-               !m_pSession->HasMember(dynamic_cast<const EvtJoinRequest*>(event)->m_request.m_info.m_gamerId)) {
-        GoTo(m_acceptingJoinRequest);
+    } else if (IsEvent<EvtRemoteJoin>()) {
+        if (!m_pSession->HasMember(dynamic_cast<const EvtRemoteJoin*>(event)->m_info.m_gamerId)) {
+            GoTo(m_remoteJoinPending);
+        } else {
+            Post(EvtJoinFailed());
+        }
+    } else if (IsEvent<EvtJoinRequest>()) {
+        if (!m_pSession->HasMember(dynamic_cast<const EvtJoinRequest*>(event)->m_request.m_info.m_gamerId)) {
+            GoTo(m_acceptingJoinRequest);
+        } else {
+            Post(EvtJoinFailed());
+        }
     } else {
         Post(EvtJoinFailed());
     }
