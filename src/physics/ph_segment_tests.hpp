@@ -48,6 +48,9 @@ int phPolygon_TestSphere(const phVec4* center, float radius, const phVec4* verti
 int phTriangle_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* end, const phVec4* normal,
                            const phVec4* v0, const phVec4* v1, const phVec4* v2, float* outStartHeight,
                            float* outEndHeight, float* outT);                                // @ 0x8223DBC8
+int phTestSegmentTwoSided(const phVec4* start, const phVec4* delta, const phVec4* end, const phVec4* normal,
+                          const phVec4* v0, const phVec4* v1, const phVec4* v2, const phVec4* v3,
+                          float* outStartHeight, float* outEndHeight, float* outT);          // @ 0x8223DD28
 
 /** What phEdge_TestCapsule found; the two "crossing" values touch an edge from the side. */
 enum phEdgeContact : int {

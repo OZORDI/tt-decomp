@@ -605,9 +605,9 @@ static int TestLineTwoSided(const phVec4& offset, const phVec4& delta, const phV
  * is hit outside the segment, 5 or 6 if the only triangle is missed and 7 or 8
  * if the second one is.
  */
-int (const phVec4* start)->TestSegmentTwoSided(const phVec4* delta, const phVec4* end, const phVec4* normal,
-                                               const phVec4* v0, const phVec4* v1, const phVec4* v2, const phVec4* v3,
-                                               float* outStartHeight, float* outEndHeight, float* outT) {
+int phTestSegmentTwoSided(const phVec4* start, const phVec4* delta, const phVec4* end, const phVec4* normal,
+                          const phVec4* v0, const phVec4* v1, const phVec4* v2, const phVec4* v3,
+                          float* outStartHeight, float* outEndHeight, float* outT) {
     const phVec4 offset = *start - *v0;
     *outStartHeight = phDot3(offset, *normal);
     *outEndHeight = phDot3(*end - *v0, *normal);
@@ -649,8 +649,7 @@ static phVec4 PolygonNormal(const phPolygon* polygon) {
  * Tests a segment against the front of a polygon. A hit beyond `maxT` does not
  * count. `hit` may be null.
  */
-bool phPolygon::TestSegment(const phVec4* vertices, const phSegment* segment,
-                                 phSegmentHit* hit, float maxT) const {
+bool phPolygon::TestSegment(const phVec4* vertices, const phSegment* segment, phSegmentHit* hit, float maxT) const {
     const phVec4 delta = segment->end - segment->start;
     const phVec4 normal = PolygonNormal(this);
     const phVec4* v0 = PolygonVertex(this, vertices, 0);
@@ -681,17 +680,17 @@ bool phPolygon::TestSegment(const phVec4* vertices, const phSegment* segment,
  * Tests a segment against both sides of a polygon. A hit between `firstT` and
  * `lastT` does not count: the caller looks for the first and the last one.
  */
-bool phPolygon::TestSegmentTwoSided(const phVec4* vertices,
-                                         const phSegment* segment, phSegmentHit* hit, float firstT, float lastT) const {
+bool phPolygon::TestSegmentTwoSided(const phVec4* vertices, const phSegment* segment, phSegmentHit* hit, float firstT,
+                                    float lastT) const {
     const phVec4 delta = segment->end - segment->start;
     const phVec4 normal = PolygonNormal(this);
     const phVec4* v3 = m_vertex[3] != 0 ? PolygonVertex(this, vertices, 3) : nullptr;
     float startHeight;
     float endHeight;
     float t;
-    if (segment->start.TestSegmentTwoSided(&delta, &segment->end, &normal,
-                                           PolygonVertex(this, vertices, 0), PolygonVertex(this, vertices, 1),
-                                           PolygonVertex(this, vertices, 2), v3, &startHeight, &endHeight, &t) != 0) {
+    if (phTestSegmentTwoSided(&segment->start, &delta, &segment->end, &normal,
+                              PolygonVertex(this, vertices, 0), PolygonVertex(this, vertices, 1),
+                              PolygonVertex(this, vertices, 2), v3, &startHeight, &endHeight, &t) != 0) {
         return false;
     }
     if (t < lastT && t > firstT) {
