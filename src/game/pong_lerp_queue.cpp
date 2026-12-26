@@ -6,6 +6,7 @@
 #include "game/pong_lerp_queue.hpp"
 
 #include "anim/pcr_swing.hpp"
+#include "game/camera/replay_data.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
@@ -220,6 +221,13 @@ bool replayCrowd_FindNeighborIndices(replayCrowdRing* ring, float time, int32_t*
                                      int32_t* outSecond, float* outT) {
     return FindNeighbors(*ring, time, outFirst, outSecond, outT);
 }
+
+#if !TT_PLATFORM_XBOX360
+bool replayJudgeRing_FindNeighborIndices(replayJudgeRing* ring, float time, int32_t* outFirst, int32_t* outSecond,
+                                         float* outT) {
+    return FindNeighbors(*ring, time, outFirst, outSecond, outT);
+}
+#endif
 
 /** pongLerpQueue::pongLerpQueue @ 0x821D7668 | size: 0xE8 */
 pongLerpQueue::pongLerpQueue() {
