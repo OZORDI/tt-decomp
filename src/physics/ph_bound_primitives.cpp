@@ -9,7 +9,6 @@
 #include "ph_impact_list.hpp"
 #include "rage/debug_log.h"
 
-extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1, bounds are only released when this is set
 
 /** @ 0x8228CE50 | size: 0x90 */
 phBound::phBound()

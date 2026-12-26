@@ -7,11 +7,13 @@
 #include "physics/ph_segment_tests.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
+#include "physics/ph_rotation.hpp"
 
 #include <cmath>
 
-void Vector_RotateX(float* vector, float angle);  // @ 0x8223AB00
-void Vector_RotateY(float* vector, float angle);  // @ 0x8223AB70
+
+const rage::Matrix34 g_identityMatrix = {  // @ 0x825CB800
+    {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}};
 
 namespace rage {
 

@@ -9,6 +9,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/animation/anim_frame.hpp"
 #include "rage/math/random.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "platform/resource_arrays.hpp"
@@ -16,8 +17,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-
-extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int, unsigned int);
 
 namespace {
 

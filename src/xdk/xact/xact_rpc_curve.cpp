@@ -2,13 +2,13 @@
  * xact_rpc_curve.cpp — XACT: curves that set the volume, the pitch and the reverb of a sound from a variable
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library; see msg_xact.hpp for where the names come from. XACT calls these curves runtime parameter
- * controls (RPC). How they are attached and when they are evaluated is in msg_xact_prepare.cpp.
+ * Part of Microsoft's library; see xact.hpp for where the names come from. XACT calls these curves runtime parameter
+ * controls (RPC). How they are attached and when they are evaluated is in xact_prepare.cpp.
  */
 
 #include <cmath>
 
-#include "game/network/msg_xact_bank.hpp"
+#include "xdk/xact/xact_bank.hpp"
 #include "xdk/xact/xact_volumes.hpp"
 
 namespace xact {

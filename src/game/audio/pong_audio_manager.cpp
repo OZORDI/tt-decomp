@@ -12,10 +12,14 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_effect_manager.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
+#include "game/data/gd_char_data.hpp"
+#include "game/data/gd_options_data.hpp"
+#include "rage/audio/aud_control_mgr.hpp"
+#include "rage/fiAssetManager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0, empty in this build
 
 /** _strupr @ 0x82433A98 */
 static char* ConvertToUpper(char* pText) {
@@ -27,7 +31,7 @@ static char* ConvertToUpper(char* pText) {
     return pText;
 }
 
-static sysParam g_optionNoDynFx("nodynfx");  // @ 0x825CB0A0
+static sysParam PARAM_nodynfx("nodynfx");    // @ 0x825CB0A0
 int32_t     g_isAudioDriverSetUp = 0;              // @ 0x825EDD30  only written here
 
 /** pongAudioManager::pongAudioManager @ 0x821B3DC8 | size: 0xFC — m_pMenuSongs and m_pSoundTracker are not set. */
@@ -343,7 +347,7 @@ void pongAudioManager::Update() {
     pongControlGroup::UpdateAll(false);
 
     pongAudioEffectManager* const pEffectManager = g_pAudioEffectManager;
-    if (!g_optionNoDynFx.IsSet()) {
+    if (!PARAM_nodynfx.IsSet()) {
         pEffectManager->Update();
     }
     const int32_t masteringOption = g_pOptionsData->m_values.m_speakers;

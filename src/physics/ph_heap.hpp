@@ -79,3 +79,6 @@ public:
 private:
     phHeapSelection* m_heaps;
 };
+
+extern uint32_t g_savedHeaps[8];  // @ 0x825EBCC0  heaps of the thread that others replace for a while
+extern int32_t g_savedHeapCount;  // @ 0x825EBCE0

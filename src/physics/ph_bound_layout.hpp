@@ -197,27 +197,46 @@ inline bool phAnyNonZero3(const phVec4& v) {
 
 // ── Polygons ────────────────────────────────────────────────────────────────
 
+struct phSegment;
+struct phSegmentHit;
+
 /** Triangle or quad. The low byte of the area's bit pattern holds the material index. */
-struct phPolygonLayout {
+struct phPolygon {
+    /** 3 when the fourth index is zero. @ 0x8221FD58 */
+    int GetVertexCount() const { return m_vertex[3] == 0 ? 3 : 4; }
+    phVec4 GetNormal() const { return *reinterpret_cast<const phVec4*>(m_normal); }
+    void Reset();                                                             // @ 0x8221FD78
+    void SetTriangle(uint16_t v0, uint16_t v1, uint16_t v2, const phVec4* vertices);  // @ 0x8221FDD0
+    void SetQuad(uint16_t v0, uint16_t v1, uint16_t v2, uint16_t v3, const phVec4* vertices);  // @ 0x8221FDF0
+    void CopyFrom(const phPolygon* source);                                   // @ 0x8221FE10
+    void ComputeNormalAndArea(const phVec4* vertices);                        // @ 0x8221FE48
+    // @ 0x822200C0
+    bool TestSegment(const phVec4* vertices, const phSegment* segment, phSegmentHit* hit, float maxT) const;
+    bool LineEnters(const phVec4* vertices, const phVec4* start, const phVec4* end) const;  // @ 0x822203C8
+    bool LineCrosses(const phVec4* vertices, const phVec4* start, const phVec4* end) const;  // @ 0x822205B0
+    // @ 0x8223DD28
+    bool TestSegmentTwoSided(const phVec4* vertices, const phSegment* segment, phSegmentHit* hit, float firstT,
+                             float lastT) const;
+
+    uint8_t GetMaterialIndex() const {
+        uint32_t bits;
+        memcpy(&bits, &m_area, sizeof bits);
+        return static_cast<uint8_t>(bits);
+    }
+    /** @ 0x8221FD70 */
+    void SetMaterialIndex(uint8_t index) {
+        uint32_t bits;
+        memcpy(&bits, &m_area, sizeof bits);
+        bits = (bits & 0xFFFFFF00u) | index;
+        memcpy(&m_area, &bits, sizeof bits);
+    }
+
     float    m_normal[3];      // +0x00  unit length
-    float    m_area;           // +0x0C  see phPolygon_GetMaterialIndex
+    float    m_area;           // +0x0C  see GetMaterialIndex
     uint16_t m_vertex[4];      // +0x10  the fourth is 0 for a triangle
     uint16_t m_neighbor[4];   // +0x18  polygon across each edge, 0xFFFF = none
 };
-static_assert(sizeof(phPolygonLayout) == 0x20, "phPolygonLayout");
-
-inline uint8_t phPolygon_GetMaterialIndex(const phPolygonLayout* polygon) {
-    uint32_t bits;
-    memcpy(&bits, &polygon->m_area, sizeof bits);
-    return static_cast<uint8_t>(bits);
-}
-
-inline void phPolygon_SetMaterialIndex(phPolygonLayout* polygon, uint8_t index) {
-    uint32_t bits;
-    memcpy(&bits, &polygon->m_area, sizeof bits);
-    bits = (bits & 0xFFFFFF00u) | index;
-    memcpy(&polygon->m_area, &bits, sizeof bits);
-}
+static_assert(sizeof(phPolygon) == 0x20, "phPolygon");
 
 // ── Segment queries ─────────────────────────────────────────────────────────
 
@@ -296,7 +315,6 @@ int phIntersectSegmentSphere(const phVec4* start, const phVec4* delta, float rad
 /** Whether any point of a segment is within `radius` of `center`. */
 bool phSegment_TouchesSphere(const phVec4* center, float radius, const phSegment* segment);  // @ 0x8228D6B0
 
-void phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vertices);  // @ 0x8221FE48
 void phSphere_Enclose(phVec4* center, float* radius, const phVec4* points, uint32_t count);  // @ 0x822B7208
 
 #include "ph_bound.hpp"

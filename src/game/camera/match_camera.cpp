@@ -38,28 +38,21 @@
 #include "rage/misc/rage_cm_tuning_set.hpp"
 #include "rage/sys_param.hpp"
 #include "../cutscene/cutscene_manager.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/camera/pong_camera_conditions.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/player/player_char_data.hpp"
+#include "rage/debug_log.h"
 #include "rage/time_manager.hpp"
 
 using rage::cmTuningDiff;
 using rage::cmVec4;
 
-extern "C" int32_t g_gameLogicType;          // @ 0x825C9A2C
-extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
-extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
-extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern uint8_t g_poiInFrustumPPBB;           // @ 0x825EDD3E
-extern uint8_t g_poiInFrustumPPB;            // @ 0x825EDD3F
-extern uint8_t g_poiInFrustumPPBA;           // @ 0x825EE294
-extern float g_cameraBallPos[4];             // @ 0x82619AE0
-extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
-extern void* g_pActiveCamera;                // @ 0x8271A32C  ActiveCamera
-extern void* g_pIntensityMgr;                // @ 0x8271A308  plyrIntensityMgr
-extern sysParam g_forceSpectator;  // @ 0x825D1768
-extern "C" void rage_DebugLog(const char* format, ...);
+extern sysParam PARAM_forcespectator;  // @ 0x825D1768
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
 float gdReplayMgr_GetPlaybackSpeed(const gdReplayMgr* replay);  // @ 0x821CCBD0  the speed of a replay
-void* plrPlayerMgr_GetCharData(void* pSlots, uint32_t playerIndex);                     // @ 0x821C9C00
 void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* outB);     // @ 0x821729F8
 
 sysParam PARAM_noreplayclipper("noreplayclipper");       // @ 0x825CAA24  the camera of a replay may leave the hall
@@ -94,7 +87,7 @@ constexpr float kServiceChangePositions[kHallCount][2] = {
 };
 
 const pongShell& GetShell() {
-    return *static_cast<const pongShell*>(g_pShell);
+    return *g_pShell;
 }
 
 gdReplayMgr* GetReplay() {
@@ -314,7 +307,7 @@ void CMtoCSAdapter::UpdateBallPath() {
     constexpr float kMinStep = 0.001f;
     cmVec4 ball;
     std::memcpy(&ball, g_cameraBallPos, sizeof(ball));
-    if (static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics->m_state != pongCineCamMgr::kReplay) {
+    if (g_pCameraMgr->m_pCinematics->m_state != pongCineCamMgr::kReplay) {
         m_ballPathOrigin = {};
         m_ballPathBearing = 0.0f;
         m_ballPosition = ball;
@@ -422,7 +415,7 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
         const int first = GetFirstPlayer();
         const int second = first == 0;
         gdReplayMgr* const pReplay = GetReplay();
-        if (static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics->m_state == pongCineCamMgr::kReplay &&
+        if (g_pCameraMgr->m_pCinematics->m_state == pongCineCamMgr::kReplay &&
             pReplay->IsReady()) {
             pReplay->GetPlayerPosition(&m_endPositions[0], first, duration);
             GetReplay()->GetPlayerPosition(&m_endPositions[1], second, duration);
@@ -677,9 +670,9 @@ float CMtoCSAdapter::Tilt::GetValue() const {
 void CMtoCSAdapter::Update() {
     constexpr int kShotTuning = 2;
     constexpr float kHalfAngleToDegrees = 114.591553f;       // the angle is twice that
-    const pongInlineCinematics* const pInline = static_cast<const pongInlineCinematics*>(g_pInlineCinematics);
+    const pongInlineCinematics* const pInline = g_pInlineCinematics;
     const inlineCinematicRequest& scene = pInline->m_camera.m_request;
-    const pongCineCamMgr* const pCinematics = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pCinematics;
+    const pongCineCamMgr* const pCinematics = g_pCameraMgr->m_pCinematics;
     const auto isReplay = [pCinematics] { return pCinematics->m_state == pongCineCamMgr::kReplay; };
 
     if (m_swingTilt.m_isActive) {
@@ -794,9 +787,9 @@ void CMtoCSAdapter::Update() {
 
     // The rally.
     setInt(CAM_PARAM_RALLY_COUNT, m_rallyCount);
-    setBool(CAM_PARAM_SPECTATOR, g_gameLogicType == 2 || g_forceSpectator.IsSet());
+    setBool(CAM_PARAM_SPECTATOR, g_gameLogicType == 2 || PARAM_forcespectator.IsSet());
     setVector(CAM_PARAM_IDEAL_TARGET_POS, GetSwingTarget(near));
-    setBool(CAM_PARAM_BALL_IN_PLAY, static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_isPointRunning);
+    setBool(CAM_PARAM_BALL_IN_PLAY, g_pIntensityMgr->m_isPointRunning);
     setFloat(CAM_PARAM_SWING_CAM_TILT, rage::cmSaturate(m_swingTilt.GetValue()));
     setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_sideShift.m_isEnabled);
     setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShift.m_state);
@@ -851,7 +844,7 @@ void CMtoCSAdapter::Update() {
     // Show the result.
     rage::Matrix34 matrix = pState->m_finalCamera;
     if (!isReplay()) {
-        m_shakes[0].Update(&matrix, rage::g_cm_unwarpedFrameTime);
+        m_shakes[0].Update(&matrix, g_timeManager.m_realFrameTime);
     }
     m_matrix = matrix;
     m_fieldOfView = static_cast<float>(std::atan2(pState->m_focusEdge, pState->m_focusDistance * 2.0f)) *

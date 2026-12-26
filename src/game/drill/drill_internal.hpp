@@ -20,9 +20,8 @@
 #include "game/player/pong_player.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/debug_log.h"
 #include "rage/math/random.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
 // The drills react to messages of msgBall, msgGame and msgPlyr, and send those of msgTraining. A drill without table
 // targets counts msgBall::kBounceTableB, one with them kHitTarget and kMissedTarget. The argument of
@@ -37,8 +36,6 @@ inline void SendDrillMessage(int message) {
 }
 
 // ── Objects of other modules ─────────────────────────────────────────────
-
-extern void* g_pPlayerMgr;              // @ 0x82606430  the player manager
 
 inline pongPlayer* ActivePlayer() {
     return plrPlayerMgr::GetPlayer(0);

@@ -21,8 +21,14 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/event_targets.hpp"
 #include "rage/math/rounded_product.hpp"
+#include "rage/time_manager.hpp"
+
+pcrPlayback g_recoveryPlayback[2] = {};  // @ 0x82619990
 
 using namespace pongGuest;
+
+uint32_t g_swingCountFlag = 0;  // @ 0x82606340
+uint8_t g_swingInFlightFlag = 0;  // @ 0x8260633C
 
 namespace {
 
@@ -75,10 +81,6 @@ vec3 Scale(const vec3& v, float factor) {
 }
 bool IsZero(const vec3& v) {
     return v.x == 0.0f && v.y == 0.0f && v.z == 0.0f;
-}
-
-const vec3& PlayerPosition(int32_t playerIndex) {
-    return reinterpret_cast<const vec3&>(MatchSlots()->m_pPlayerMatrices[playerIndex]->m_aRows[3]);
 }
 
 /** Turns a vector by the first three rows of a matrix and moves it. */
@@ -159,7 +161,7 @@ void pcrSwingBlender::UpdatePhase(const SwingPlan* plan) {
     if (MatchTime() < m_startTime) {
         m_phase = 0.0f;
     } else if (!HasContact(plan)) {
-        m_phase += g_cm_frameTime / CountSteps(plan->m_clips.m_clips[0]) * kFrameRate;
+        m_phase += g_timeManager.m_frameTime / CountSteps(plan->m_clips.m_clips[0]) * kFrameRate;
     } else if (m_hasAnticipation) {
         UpdatePhaseWithAnticipation(plan);
     } else {
@@ -194,7 +196,7 @@ void pcrSwingBlender::UpdatePhaseWithAnticipation(const SwingPlan* plan) {
         const float from = FrameToPhase(clip, plan->m_anticipationFrame);
         m_phase = (FrameToPhase(clip, plan->m_contactFrame) - from) * part + from;
     } else {
-        m_phase = g_cm_frameTime / CountSteps(clip) * kFrameRate + m_phase;
+        m_phase = g_timeManager.m_frameTime / CountSteps(clip) * kFrameRate + m_phase;
     }
 }
 
@@ -216,7 +218,7 @@ void pcrSwingBlender::UpdatePhaseToContact(const SwingPlan* plan) {
     const float clipSpeed = kFrameRate / CountSteps(clip);
     const float contactSpeed = plan->m_contactFrame * kFrameTime / (m_contactTime - m_startTime) * clipSpeed;
     const float part = Saturate((m_phase - contactPhase) / (m_catchUpPhase - contactPhase));
-    m_phase = ((clipSpeed - contactSpeed) * part + contactSpeed) * g_cm_frameTime + m_phase;
+    m_phase = ((clipSpeed - contactSpeed) * part + contactSpeed) * g_timeManager.m_frameTime + m_phase;
 }
 
 /**

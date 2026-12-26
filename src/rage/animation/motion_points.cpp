@@ -8,15 +8,14 @@
 #include "motion_clip_factory.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 #include <cfloat>
 #include <cmath>
 #include <cstring>
 
-extern void ph_BuildRotationMatrixY(void* matrix, float angle);  // @ 0x820C3F98
-extern void Vector_RotateY(float* vector, float angle);          // @ 0x8223AB70
-extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused1,
-                                       unsigned int unused2);    // @ 0x8214B8D8
 
 namespace rage {
 

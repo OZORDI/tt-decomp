@@ -327,17 +327,14 @@ struct EvtJoinRequest final : snEventType<EvtJoinRequest, hsmEvent> {
 struct EvtJoinReply : snEventType<EvtJoinReply, hsmEvent> {
     static constexpr const char* kName = "EvtJoinReply";
     EvtJoinReply() {}   // @ 0x823E04A0  not "= default", which would clear a temporary object first
-    explicit EvtJoinReply(const snJoinReply& reply) : m_reply(reply) {}
 
     snJoinReply m_reply;        // +0x10
 };
 struct EvtJoinAccepted final : snEventType<EvtJoinAccepted, EvtJoinReply> {
     static constexpr const char* kName = "EvtJoinAccepted";
-    using snEventType::snEventType;
 };
 struct EvtJoinDenied final : snEventType<EvtJoinDenied, EvtJoinReply> {
     static constexpr const char* kName = "EvtJoinDenied";
-    using snEventType::snEventType;
 };
 
 struct EvtLeave final : snEventType<EvtLeave, hsmEvent> {

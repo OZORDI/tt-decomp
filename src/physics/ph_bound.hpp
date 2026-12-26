@@ -27,6 +27,7 @@
 #include "platform/layout.h"
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
+#include "physics/ph_material_mgr.hpp"
 
 namespace rage {
 struct Vector3;
@@ -404,6 +405,8 @@ struct phBoundPolyhedron : phBound {
     /** The arrays of this bound have to be large enough. */
     void Copy(const phBound* source) override;                                                      // [34] @ 0x822B99F0
 
+    uint32_t GetVertexCount() const;                                                                // @ 0x820F95A8
+
     /** Center of the volume of a closed mesh, or of the surface of an open one. */
     virtual void CalculateCenter(phVec4* outCenter) const;                                          // [38] @ 0x822B94D0
     /**
@@ -426,8 +429,8 @@ struct phBoundPolyhedron : phBound {
 
     uint32_t m_pVertices;           // +0x70  phVec4[]
     uint32_t m_pWorldVertices;      // +0x74  phVec4[], may be null
-    uint32_t m_pPolygons;           // +0x78  phPolygonLayout[]
-    uint32_t m_pWorldPolygons;      // +0x7C  phPolygonLayout[], may be null
+    uint32_t m_pPolygons;           // +0x78  phPolygon[]
+    uint32_t m_pWorldPolygons;      // +0x7C  phPolygon[], may be null
     bool     m_isCulled;            // +0x80  tests use only the listed polygons; true for an octree or quadtree
     uint8_t  m_paddingAfterIsCulled[3];  // +0x81  not written by the constructors
     uint32_t m_listedPolygonCount;  // +0x84
@@ -475,7 +478,7 @@ struct phBoundBox : phBoundPolyhedron {
 
     phVec4   m_size;                // +0xA0  full edge lengths
     phVec4   m_corners[8];          // +0xB0
-    phPolygonLayout m_polygons[6];  // +0x130
+    phPolygon m_polygons[6];  // +0x130
     uint32_t m_materialId;          // +0x1F0
     uint32_t m_reservedAfterMaterial[3];  // +0x1F4  zeroed by the constructor, purpose unknown
 };
@@ -958,3 +961,14 @@ inline const rage::phMaterial* phBound_GetDefaultMaterial() {
 inline const rage::phMaterial* phBound_GetMaterial(uint32_t materialId) {
     return &g_pMaterialMgr->GetMaterial(static_cast<int32_t>(materialId));
 }
+
+extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1  references are only counted when this is set
+
+extern uint32_t g_phCollisionFlags;  // @ 0x825C48E8
+
+/** Bits of g_phCollisionFlags. */
+const uint32_t kReportEmptyBounds = 1;
+const uint32_t kAlwaysCheckPolygons = 2;
+const uint32_t kRemoveBadPolygons = 8;
+const uint32_t kTrustPolygons = 0x10;
+const uint32_t kReportProblems = 0x200;  // debug texts about bounds and impacts

@@ -8,9 +8,10 @@
 
 #include "aud_text_file.hpp"
 #include "rage/debug_log.h"
+#include "rage/fiAssetManager.hpp"
 #include "rage/rage_string.h"
+#include "xam/xapi.h"
 
-extern "C" void Sleep(int milliseconds);  // @ 0x82566C80
 
 namespace rage {
 

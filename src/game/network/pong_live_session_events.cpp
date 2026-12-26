@@ -11,6 +11,7 @@
 #include "game/network/pong_match_properties.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_connections.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_game_modes.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
@@ -27,8 +28,6 @@
 #include "rage/network/rl_voice.hpp"
 #include "rage/network/sn_notify.hpp"
 
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
-extern gdInputDataMgr* g_pInputDataMgr;               // @ 0x8271A31C
 
 namespace {
 

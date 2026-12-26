@@ -7,13 +7,12 @@
 #include "ph_rope.hpp"
 #include "ph_collider.hpp"
 #include "ph_contact_groups.hpp"
-#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_level.hpp"
 #include "ph_world.hpp"
 #include "rage/debug_log.h"
+#include "physics/ph_math.hpp"
 
-void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);  // @ 0x820FE860
 
 namespace rage {
 namespace {
@@ -95,7 +94,7 @@ phRope::~phRope() {
 }
 
 /**
- * phRope::Init (cmOperatorCtor_2AE8_w) @ 0x82342AE8 | size: 0x8B4
+ * phRope::Init @ 0x82342AE8 | size: 0x8B4
  *
  * Gives the instance's bound a chain of vertices: one at the +y end of the
  * first capsule and one at the -y end of each. m_edgeCount and m_vertexCount
@@ -182,8 +181,8 @@ void phRope::Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, fl
         vertices[edge.m_vertex[1]].m_restPosition = phTransformPoint(instanceMatrix, bottom);
     }
 
-    bound->m_pChildMatrices = AddressOf(m_pMatrices);
-    bound->m_pLastChildMatrices = AddressOf(m_pLastMatrices);
+    bound->m_pChildMatrices = phGuestAddress(m_pMatrices);
+    bound->m_pLastChildMatrices = phGuestAddress(m_pLastMatrices);
 
     // A direction across each edge that turns as little as possible from edge to edge.
     phVec4 difference = vertices[vertices[0].m_next].m_restPosition - vertices[0].m_restPosition;
@@ -268,7 +267,7 @@ void phRope::Reset() {
     m_isAsleep = false;
 }
 
-/** phRope::RemoveEdge (phArticulatedCollider_53C0_2hr) @ 0x823453C0 | size: 0xE0 — with its second vertex */
+/** phRope::RemoveEdge @ 0x823453C0 | size: 0xE0 — with its second vertex */
 void phRope::RemoveEdge(int32_t index) {
     phRopeEdge* const edges = m_pEdges;
     phRopeVertex* const vertices = m_pVertices;
@@ -294,7 +293,7 @@ void phRope::RemoveEdge(int32_t index) {
 
 // ── From the vertices to the bound ──────────────────────────────────────────
 
-/** phRope::UpdateMatrices (phBoundCapsule_4EA8_g) @ 0x82344EA8 | size: 0x2C4 — puts each capsule around its edge */
+/** phRope::UpdateMatrices @ 0x82344EA8 | size: 0x2C4 — puts each capsule around its edge */
 void phRope::UpdateMatrices() {
     const phMat44& instanceMatrix = InstanceMatrix(m_pInst);
     phVec4 start = m_pVertices[0].m_position;
@@ -335,7 +334,7 @@ void phRope::UpdateMatrices() {
 }
 
 /**
- * phRope::UpdateBound (phBoundCapsule_5170_g) @ 0x82345170 | size: 0x250
+ * phRope::UpdateBound @ 0x82345170 | size: 0x250
  *
  * Moves the instance with the first vertex and gives its bound a sphere around
  * the vertex in the middle.
@@ -377,7 +376,7 @@ void phRope::UpdateBound(int32_t vertexCount) {
     bound->m_radiusAboutCentroid = radius;
     bound->SetCentroidOffset(&localCenter);
 
-    phLevelNew* level = static_cast<phLevelNew*>(g_pPhLevel);
+    phLevelNew* level = g_pPhLevel;
     const uint32_t levelIndex = instance->m_levelIndex;
     if (previousRadius == radius) {
         level->UpdateLocation(levelIndex);
@@ -420,7 +419,7 @@ bool phRope::AcceptsImpacts(phImpactList* impacts, phInstBehavior* otherBehavior
     }
 
     const uint32_t first = impacts->LastInst(0);
-    const int own = AddressOf(m_pInst) == first ? 0 : 1;
+    const int own = phGuestAddress(m_pInst) == first ? 0 : 1;
     const int other = 1 - own;
     phInst* const otherInstance = phGuestPtr<phInst>(own != 0 ? first : impacts->LastInst(1));
 
@@ -451,7 +450,7 @@ bool phRope::AcceptsImpacts(phImpactList* impacts, phInstBehavior* otherBehavior
         alignas(16) phVec4 normal = own == 0 ? impact.m_normal : kZero - impact.m_normal;
         alignas(16) phVec4 velocity;
         const uint32_t collider =
-            phImpactList_GetCollider(reinterpret_cast<const phImpactListLayout*>(impacts), AddressOf(otherInstance));
+            phImpactList_GetCollider(reinterpret_cast<const phImpactListLayout*>(impacts), phGuestAddress(otherInstance));
         GetVelocityAt(otherInstance, phGuestPtr<phCollider>(collider), &impact.m_position[other], impact.m_part[other],
                       &velocity);
 
@@ -492,7 +491,7 @@ bool phRope::AcceptsConstraint(phPointConstraint* constraint, float invTimeStep,
     int32_t ownPart;
     int32_t otherPart;
     phInst* otherInstance;
-    if (AddressOf(m_pInst) == c.m_pInst[0]) {
+    if (phGuestAddress(m_pInst) == c.m_pInst[0]) {
         ownPart = c.m_part[0];
         if (c.m_pInst[1] != 0) {
             c.GetWorldPoint(&c.m_target, phGuestPtr(c.m_pInst[1]), c.m_part[1], &target);
@@ -510,7 +509,7 @@ bool phRope::AcceptsConstraint(phPointConstraint* constraint, float invTimeStep,
 
     if (c.m_ropeVertex == -1) {
         alignas(16) phVec4 ownPoint;
-        if (AddressOf(m_pInst) == c.m_pInst[0]) {
+        if (phGuestAddress(m_pInst) == c.m_pInst[0]) {
             c.GetWorldPoint(&c.m_localPoint, phGuestPtr(c.m_pInst[0]), c.m_part[0], &ownPoint);
         } else if (c.m_pInst[1] != 0) {
             c.GetWorldPoint(&c.m_target, phGuestPtr(c.m_pInst[1]), c.m_part[1], &ownPoint);
@@ -534,7 +533,7 @@ bool phRope::AcceptsConstraint(phPointConstraint* constraint, float invTimeStep,
 
     alignas(16) phVec4 velocity;
     if (otherInstance != nullptr) {
-        phLevelNew* level = phGuestPtr<phLevelNew>(static_cast<phSimulator*>(g_phSimulatorPtr)->m_pLevel);
+        phLevelNew* level = phGuestPtr<phLevelNew>(g_phSimulatorPtr->m_pLevel);
         const uint16_t levelIndex = otherInstance->m_levelIndex;
         phCollider* collider = nullptr;
         if (phLevel_GetState(level, levelIndex) == PH_LEVEL_ACTIVE) {
@@ -553,7 +552,7 @@ bool phRope::AcceptsConstraint(phPointConstraint* constraint, float invTimeStep,
     return false;
 }
 
-/** phRope::AddForce (pongCreatureInst_58F0_wrh) @ 0x823458F0 | size: 0x158 — shares it between the ends of an edge */
+/** phRope::AddForce @ 0x823458F0 | size: 0x158 — shares it between the ends of an edge */
 void phRope::AddForce(const phVec4* force, const phVec4* position, int32_t edgeIndex) {
     const phRopeEdge& edge = m_pEdges[edgeIndex];
     phRopeVertex& first = m_pVertices[edge.m_vertex[0]];

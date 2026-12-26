@@ -5,8 +5,10 @@
 #include "frag_manager.hpp"
 
 #include "ph_heap.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void* rage_Alloc(uint32_t size);    // @ 0x820DEC88
+rage::fragManager* g_creatureManager = nullptr;  // @ 0x826063B8
+
 
 namespace rage {
 

@@ -52,6 +52,8 @@ static inline sysMemAllocator* rage_GetThreadAllocator(void)
     return (sysMemAllocator*)HostPointer(rage_GetThreadBlock()[kThreadCurrentHeap]);
 }
 
+/** Operator new. The memory is not cleared. @ 0x820DEC88 */
+void* rage_Alloc(uint32_t byteCount);
 /** Operator delete. @ 0x820C00C0 */
 void rage_free(void* memory);
 

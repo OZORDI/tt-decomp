@@ -14,7 +14,6 @@
 #include "rage/math/random.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern void* g_pHudOverlay;                          // @ 0x825EBAA0  the current cameraViewport
 
 rmPtxPool* g_pRmPtxPool = nullptr;                   // @ 0x8260631C
 int32_t    g_rmPtxSystemCount = 0;                   // @ 0x82606320
@@ -280,7 +279,7 @@ void rmPtxSystem::Draw() {
     for (int i = 0; i < m_pBirth->m_pShader->GetPassCount(grmdtBlit); ++i) {
         DrawParticles();
     }
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_Reset();
 }
 

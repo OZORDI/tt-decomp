@@ -97,7 +97,7 @@ struct ResourceClasses {
     rage::phBoundComposite* m_34;
     rage::phBoundTaperedCapsule* m_57;
     phPolytree* m_35;
-    phPolygonLayout* m_36;
+    phPolygon* m_36;
     phBoundRef* m_37;
     phMat44* m_38;
     rage::phCollider* m_39;

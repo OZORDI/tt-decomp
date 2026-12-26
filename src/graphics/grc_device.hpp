@@ -12,10 +12,10 @@
 
 struct grcResolveFlags;
 
-extern "C" int32_t g_screenWidth;     // @ 0x825C9014
-extern "C" int32_t g_screenHeight;    // @ 0x825C9018
+extern int32_t g_screenWidth;  // @ 0x825C9014
+extern int32_t g_screenHeight;  // @ 0x825C9018
 
-extern "C" int32_t g_grcFrameCounter;      // @ 0x825C9010
+extern int32_t g_grcFrameCounter;  // @ 0x825C9010
 
 /** Colour as the device wants it: 0xAARRGGBB. */
 struct grcColor32 {

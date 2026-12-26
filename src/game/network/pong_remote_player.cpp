@@ -22,9 +22,9 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "physics/ph_level.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
-extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 
 namespace {
 
@@ -109,8 +109,8 @@ bool netRemoteMove::Update(const vec3& position, bool average) {
     if (!(distanceX * distanceX + distanceZ * distanceZ > kMinMoveSquared)) {
         return true;
     }
-    float moveX = g_cm_frameRate * distanceX;
-    float moveZ = g_cm_frameRate * distanceZ;
+    float moveX = g_timeManager.m_frameRate * distanceX;
+    float moveZ = g_timeManager.m_frameRate * distanceZ;
 
     // Never against the reported direction.
     if (m_direction.x != 0.0f && !HasSameSign(moveX, m_direction.x)) {
@@ -412,7 +412,7 @@ void pongRemotePlayer::EndMove() {
 /** pongRemotePlayer::LimitMove @ 0x8239D7A8 | size: 0x194 */
 vec3 pongRemotePlayer::LimitMove(float maxSpeed) {
     vec3 move = m_move.m_move;
-    const float jumpSpeed = GetNetworkTuning()->m_maxMoveWithoutClothErr * g_cm_frameRate;
+    const float jumpSpeed = GetNetworkTuning()->m_maxMoveWithoutClothErr * g_timeManager.m_frameRate;
     if (jumpSpeed < maxSpeed) {
         maxSpeed = jumpSpeed;
     }

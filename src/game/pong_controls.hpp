@@ -148,7 +148,7 @@ struct gdInputDataMgr : rage::datBase {
     atRangeArray<gdInputData, 4> m_records;    // +0x0C  destructor @ 0x821E0BA8
 };
 
-extern gdInputDataMgr* g_pInputDataMgr;      // @ 0x8271A31C
+extern gdInputDataMgr* g_pInputDataMgr;  // @ 0x8271A31C  controller records
 
 // True only on the frame a button goes down. @ 0x821DFFF8
 bool CheckButtonPressed(void* record);

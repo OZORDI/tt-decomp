@@ -7,7 +7,6 @@
  */
 #pragma once
 
-#include "ph_field_access.hpp"
 #include "ph_bound_layout.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/rage_allocator.h"
@@ -46,15 +45,15 @@ template <class Entry> void fragList<Entry>::InsertAfterLast(Entry* entry) {
         fragListLinks* lastLinks = phGuestPtr<Entry>(last)->GetLinks();
         links->m_pNext = lastLinks->m_pNext;
         if (links->m_pNext != 0) {
-            phGuestPtr<Entry>(links->m_pNext)->GetLinks()->m_pPrevious = AddressOf(entry);
+            phGuestPtr<Entry>(links->m_pNext)->GetLinks()->m_pPrevious = phGuestAddress(entry);
         } else {
-            m_pLast = AddressOf(entry);
+            m_pLast = phGuestAddress(entry);
         }
-        lastLinks->m_pNext = AddressOf(entry);
+        lastLinks->m_pNext = phGuestAddress(entry);
         links->m_pPrevious = last;
     } else {
-        m_pLast = AddressOf(entry);
-        m_pFirst = AddressOf(entry);
+        m_pLast = phGuestAddress(entry);
+        m_pFirst = phGuestAddress(entry);
         links->m_pPrevious = 0;
         links->m_pNext = 0;
     }
@@ -68,15 +67,15 @@ template <class Entry> void fragList<Entry>::InsertBeforeFirst(Entry* entry) {
         fragListLinks* firstLinks = phGuestPtr<Entry>(first)->GetLinks();
         links->m_pPrevious = firstLinks->m_pPrevious;
         if (links->m_pPrevious != 0) {
-            phGuestPtr<Entry>(links->m_pPrevious)->GetLinks()->m_pNext = AddressOf(entry);
+            phGuestPtr<Entry>(links->m_pPrevious)->GetLinks()->m_pNext = phGuestAddress(entry);
         } else {
-            m_pFirst = AddressOf(entry);
+            m_pFirst = phGuestAddress(entry);
         }
-        firstLinks->m_pPrevious = AddressOf(entry);
+        firstLinks->m_pPrevious = phGuestAddress(entry);
         links->m_pNext = first;
     } else {
-        m_pLast = AddressOf(entry);
-        m_pFirst = AddressOf(entry);
+        m_pLast = phGuestAddress(entry);
+        m_pFirst = phGuestAddress(entry);
         links->m_pPrevious = 0;
         links->m_pNext = 0;
     }

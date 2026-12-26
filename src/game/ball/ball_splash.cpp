@@ -19,21 +19,19 @@
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "graphics/color.hpp"
+#include "graphics/draw_frames.h"
 #include "rage/debug_log.h"
+#include "rage/fiAssetManager.hpp"
 #include "rage/math/random.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <new>
 
 using namespace pongGuest;
 
-struct fiAssetManager;
-
-extern void*    g_pHudOverlay;              // @ 0x825EBAA0  the current cameraViewport
-extern uint32_t g_assetManager[];           // @ 0x825D0080  the depth of its folder stack is at +0x600
-
-extern void  fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);    // @ 0x822E2E60
 
 fxBallSplashLook g_ballSplashLooks[fxBallSplash2D::kMarkCount];    // @ 0x82630730
 
@@ -87,11 +85,11 @@ grcTexture* LoadTexture(const char* name) {
 }
 
 void PushTextureFolder() {
-    fiAssetManager_PushFolder(reinterpret_cast<fiAssetManager*>(g_assetManager), "tex");
+    fiAssetManager_PushFolder(&g_assetManager, "tex");
 }
 
 void PopFolder() {
-    --g_assetManager[0x600 / 4];
+    --g_assetManager.m_folderDepth;
 }
 
 }  // namespace
@@ -240,7 +238,7 @@ void fxBallSplash2D::Update() {
             continue;
         if (g_pReplayMgr->m_state == gdReplayMgr::kPlaying)
             mark.m_isActive = 0;
-        mark.m_age += g_cm_frameTime;
+        mark.m_age += g_timeManager.m_frameTime;
         const float duration = isTopspin ? look.m_scaleTimeFast : look.m_scaleTimeSlow;
         if (mark.m_age >= duration)
             mark.m_isActive = 0;
@@ -305,7 +303,7 @@ void fxBallSplash2D::Render(int) {
         return;
     const bool isTopspin = (velocity.z > 0.0f && spin.x > 0.0f) || (velocity.z < 0.0f && spin.x < 0.0f);
 
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
+    g_pHudOverlay->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     for (int i = 0; i < kMarkCount; ++i) {
         const Mark& mark = m_frameMarks[frame][i];
         if (!mark.m_isActive)
