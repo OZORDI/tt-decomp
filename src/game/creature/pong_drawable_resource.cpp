@@ -5,11 +5,11 @@
 
 #include "fx_cloth.hpp"
 #include "game/pong_drawable.hpp"
-#include "game/random_order.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/grmodel/grm_edge_model.hpp"
+#include "rage/math/random.hpp"
 
 using rage::Relocate;
 
@@ -89,7 +89,7 @@ pongDrawable::pongDrawable(const rage::ResourceMap& map)
         RestoreCrowdSlots(map, list);
         if (list != nullptr) {
             for (CrowdSlot* slot = list->m_pFirst; slot != nullptr; slot = slot->m_pNext) {
-                slot->m_randomValue = static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale;
+                slot->m_randomValue = g_random.GetSteps() * kRandomScale;
             }
         }
     }

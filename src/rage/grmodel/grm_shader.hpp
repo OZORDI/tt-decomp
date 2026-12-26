@@ -166,7 +166,7 @@ public:
                              int unused, bool restoreStates) = 0;                                 // [4]
     /** Transforms the vertices into a buffer (pass 0) or draws from it (pass 1). */
     virtual void DrawMemExport(int pass, const grmModel& model, int geometry, const grmMatrixSet* pMatrices,
-                               int matrixCount, int unused, bool restoreStates) {}                // [5]
+                               int matrixCount, int unused, bool restoreStates) = 0;             // [5]
     /** Returns the number of passes. */
     virtual int BeginDraw(int drawType, bool restoreStates, FXLHANDLE technique);                 // [6] @ 0x820F5330
     virtual void EndDraw();                                                                       // [7] @ 0x820F5350
@@ -220,6 +220,7 @@ public:
     void Draw(const grmModel& model, int geometry, int unused, bool restoreStates) override;  // [3] @ 0x820F7D08
     void DrawSkinned(const grmModel& model, int geometry, const grmMatrixSet* pMatrices, int matrixCount, int unused,
                      bool restoreStates) override;                              // [4]  @ 0x820F7D78
+    void DrawMemExport(int, const grmModel&, int, const grmMatrixSet*, int, int, bool) override {}  // [5]
     void Bind(int pass) override;                                               // [8]  @ 0x820F7E50
     const char* GetTemplateName() const override { return "rage_default.shadert"; }  // [10] @ 0x820F7CF8
     int GetPassCount(int) const override { return 1; }                          // [11]
@@ -269,6 +270,9 @@ public:
     void UpdatePresetVars() override;                                           // [15] @ 0x820EF880
     grmShaderVar* GetVars() const override { return m_pVars; }                  // [16] @ 0x820F0730
     void ReloadTemplate() override;                                             // [17] @ 0x820F0578
+    // Only this class has the last two. Nothing is known about their purpose, the names say no more than that.
+    virtual int  GetReserved() const { return 0; }                              // [18] @ 0x8210CAF8
+    virtual void Reserved() {}                                                  // [19] @ 0x8240E6D0
 
     char*         m_pVarFileName;    // +0x30  *.sva
     char*         m_pPresetName;     // +0x34

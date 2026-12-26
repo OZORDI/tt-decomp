@@ -15,7 +15,6 @@
 namespace rage {
 
 class snSession;
-class snRoot;
 
 /** A state, or a machine, that waits for an operation of the online session. */
 template <class Machine> class snOperationState : public hsmState<snSession, Machine> {
@@ -26,7 +25,7 @@ protected:
     /** Calls a function when the online session has something to tell. */
     template <class T, void (T::*Method)(rlSession*, rlSession::NotifyCode, void*)> void Listen(T* object) {
         m_sessionHandler.template Bind<T, Method>(object);
-        m_sessionHandler.Register(this->m_pSession->GetOnlineSession().GetNotifier());
+        this->m_pSession->GetOnlineSession().AddHandler(&m_sessionHandler);
     }
     void StopListening() {
         this->m_pSession->GetOnlineSession().GetNotifier().Remove(&m_sessionHandler);
@@ -39,7 +38,7 @@ protected:
 /** A state that waits for a message of another console. */
 template <class Machine> class snMessageState : public hsmState<snSession, Machine> {
 public:
-    void OnExit() override {   // [15] @ 0x823E3588, 0x823DE408 for snHsmRequestingConfig
+    void OnExit() override {   // [15] @ 0x823E3588
         this->m_pSession->GetConnections().RemoveHandler(&m_messageHandler);
     }
 
@@ -53,7 +52,7 @@ protected:
 };
 
 /** A state of the session that lets another machine do the work. */
-template <class ChildMachine> class snMachineState : public hsmState<snSession, snRoot> {
+template <class Machine, class ChildMachine> class snMachineState : public hsmState<snSession, Machine> {
 public:
     bool HasChildren() const override { return true; }                  // [1] @ 0x8210CBD0
     void AddChildren() override { this->AddMachine(m_machine); }        // [5] @ 0x823E3F50
@@ -65,7 +64,7 @@ protected:
 };
 
 /** No other command is executed during such a state. */
-template <class ChildMachine> class snBusyState : public snMachineState<ChildMachine> {
+template <class Machine, class ChildMachine> class snBusyState : public snMachineState<Machine, ChildMachine> {
 public:
     void OnEnter() override { this->m_pSession->BeginCommand(); }   // [14] @ 0x823E2660
     void OnExit() override { this->m_pSession->EndCommand(); }      // [15] @ 0x823E2678

@@ -56,14 +56,11 @@ public:
     virtual const char* GetPropertyName(int index) const = 0;   // [12]
     virtual const char* GetPropertyValue(int index) const = 0;  // [13]
     virtual const char* FindPropertyValue(const char* name) const;  // [14] @ 0x821A9F60
-    virtual void SetPropertyValue(const char* name, const char* value) {    // [15]
-        (void)name;
-        (void)value;
-    }
-    virtual void SetText(const char* text) { (void)text; }  // [16] text between the tags
-    virtual void RemoveProperty(int index) { (void)index; } // [17]
-    virtual void InsertProperty(int index) { (void)index; } // [18]
-    virtual const char* GetName() const;                    // [19] @ 0x821AA2B0
+    virtual void SetPropertyValue(const char* name, const char* value) = 0; // [15]
+    virtual void SetText(const char* text) = 0;             // [16] text between the tags
+    virtual void RemoveProperty(int index) = 0;             // [17]
+    virtual void InsertProperty(int index) = 0;             // [18]
+    virtual const char* GetName() const = 0;                // [19]
     virtual bool IsType(uint32_t typeId) const;             // [20] @ 0x821A9400
 
     void Unlink();                      // @ 0x821A9EC0
@@ -108,6 +105,7 @@ public:
     void SetText(const char* text) override;                // [16] @ 0x821AA230
     void RemoveProperty(int index) override;                // [17] @ 0x821AA280
     void InsertProperty(int index) override;                // [18] @ 0x821AA298
+    const char* GetName() const override;                   // [19] @ 0x821AA2B0, one function for both classes
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x821AA028
 };
 
@@ -124,6 +122,10 @@ public:
     int GetNumProperties() const override { return 1; }     // [11] @ 0x8210CBD0, shared code
     const char* GetPropertyName(int index) const override;  // [12] @ 0x82227AC0
     const char* GetPropertyValue(int index) const override; // [13] @ 0x82227AB0
+    void SetPropertyValue(const char* /*name*/, const char* /*value*/) override {}  // [15]
+    void SetText(const char* /*text*/) override {}          // [16]
+    void RemoveProperty(int /*index*/) override {}          // [17]
+    void InsertProperty(int /*index*/) override {}          // [18]
     const char* GetName() const override { return GetPropertyName(0); }    // [19] @ 0x82227AC0
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x82227B50
 
@@ -167,6 +169,10 @@ public:
     const char* GetPropertyName(int index) const override;  // [12] @ 0x821A9038
     const char* GetPropertyValue(int index) const override; // [13] @ 0x821A9068
     void SetPropertyValue(const char* name, const char* value) override;    // [15] @ 0x821A9148
+    void SetText(const char* /*text*/) override {}          // [16]
+    void RemoveProperty(int /*index*/) override {}          // [17]
+    void InsertProperty(int /*index*/) override {}          // [18]
+    const char* GetName() const override { return GetPropertyName(0); }    // [19] @ 0x821AA2B0, see xmlNodeString
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x821A8898
     virtual void AddValues() = 0;                      // [21]
     virtual const char* GetTypeName() const = 0;            // [22] name of the XML element

@@ -15,9 +15,9 @@ Never publish the results. The folders `shaders/`, `build_xenos/` and `converted
 
 1. Put the libraries of the translator into `tools/XenosRecomp/thirdparty`, once.
 2. Build the translator: `cmake -S tools/XenosRecomp -B build_xenos` and `cmake --build build_xenos`.
-3. Make the libraries in the root of the project: `python3 -m tools.assets.shader_library`. With `macos`, `ios` or `simulator` as arguments it makes only these.
+3. Make the libraries in the root of the project: `python3 -m tools.assets.shader_library`. With `macos` or `ios` as argument it makes only that one.
 
-The result is `converted/shaders/shaders-macos.metallib`, `shaders-ios.metallib` and `shaders-simulator.metallib`. A compiled shader is used again only if its translated text is the same. The script stops if the translator is older than its sources.
+The result is `converted/shaders/shaders-macos.metallib` and `shaders-ios.metallib`. A compiled shader is used again only if its translated text is the same. The script stops if the translator is older than its sources.
 
 ## The tools
 
@@ -49,6 +49,7 @@ Every library holds an empty function with the version in its name. The program 
 - Constants that the compiler of the console put into the shader itself are written into the translated text.
 - Inputs with 10, 10, 10 and 2 bits as integers are multiplied back, because Metal can only read them divided by 511.
 - The position is scaled as well as moved, for drawing without a viewport.
+- The numbers of the bones are fractions. The vertices hold them as a colour, so the shader gets a byte divided by 255; 33 of the 37 shaders with bones multiply it by 255.002 themselves, and the other four have the wrong scale for a colour in the original as well. This change is in the source of the translator only, not in the patch file.
 
 ## How the program and the shaders meet
 

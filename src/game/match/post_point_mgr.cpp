@@ -9,8 +9,7 @@
 #include "pong_message_ids.hpp"
 #include "singles_match.hpp"
 #include "game/match/event_targets.hpp"
-
-extern uint32_t g_prngState[2];              // @ 0x825CA2C8  value, carry
+#include "rage/math/random.hpp"
 
 void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
@@ -31,7 +30,7 @@ bool postPointMgr::IsEmoteWanted() {
 
 bool postPointMgr::IsWinnerShown() {
     constexpr float kLimit = 2.0f / 3.0f;       // @ 0x825D4164
-    return NextRandomFraction(g_prngState) < kLimit;
+    return g_random.GetFloat() < kLimit;
 }
 
 /** postPointMgr::FinishDecisions @ 0x821D6958 | size: 0x150 */

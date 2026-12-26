@@ -4,6 +4,7 @@
  */
 #include "game/player/pong_blender.hpp"
 #include "anim/pcr_serve_blender.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 
@@ -18,7 +19,6 @@ extern "C" {
 extern "C" void rage_DebugLog(const char* format, ...);       // @ 0x8240E6D0 — debug print, empty in retail
 }
 
-int GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
 
 // ── netBallHitRecord ────────────────────────────────────────────────────────
 
@@ -182,7 +182,7 @@ netBallHitRecord* NetBallHitManager::CreateRecord(int playerIndex) {
     }
     record->m_time = GetGameTime();
     record->m_playerIndex = playerIndex;
-    record->m_hit = g_ballHitData[playerIndex].m_hit;
+    record->m_hit = g_playerShots[playerIndex].m_hit.SentData();
     return record;
 }
 
@@ -217,8 +217,8 @@ void NetBallHitManager::AddSwing(int playerIndex, bool isFromHit) {
 }
 
 /** NetBallHitManager::OnEvent @ 0x823CF878 | size: 0x424 */
-bool NetBallHitManager::OnEvent(const pongGameEvent& event) {
-    const auto getPlayer = [&event] { return GetPlayerID(const_cast<pongGameEvent*>(&event), 1); };
+bool NetBallHitManager::OnEvent(const pongMessage& event) {
+    const auto getPlayer = [&event] { return event.GetPlayerID(); };
 
     switch (event.m_id) {
     case msgNet::kServeStarted:

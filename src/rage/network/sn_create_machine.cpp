@@ -43,21 +43,45 @@ void snCreateMachine::OnEnter() {
     m_attempts = 0;
     m_requestId = 0;
     m_isInProgress = 0;
-    m_sessionHandler.Register(GetOnlineSession().GetNotifier());
+    GetOnlineSession().AddHandler(&m_sessionHandler);
 }
 
 /** snCreateMachine::OnInitialEntry [vtable slot 13] @ 0x823DDAB0 | size: 0x198 */
 void snCreateMachine::OnInitialEntry() {
-    const hsmEvent& event = *GetContext()->GetEvent();
-    if (Is<EvtHostCreate>(event)) {
+    if (IsEvent<EvtHostCreate>()) {
         GoTo(m_creatingHost);
-    } else if (Is<EvtGuestCreate>(event)) {
+    } else if (IsEvent<EvtGuestCreate>()) {
         GoTo(m_creatingGuest);
-    } else if (Is<EvtOfflineCreate>(event)) {
+    } else if (IsEvent<EvtOfflineCreate>()) {
         GoTo(m_creatingOffline);
     } else {
         Post(EvtCreateFailed());
     }
+}
+
+bool snCreateMachine::HostOnline() {
+    const auto& event = GetEvent<EvtHostCreate>();
+    return GetOnlineSession().HostOnline(event.m_pGamer, event.m_type, event.m_publicSlots, event.m_privateSlots,
+                                         &event.m_attributes, event.m_flags);
+}
+
+bool snCreateMachine::GuestOnline() {
+    const auto& event = GetEvent<EvtGuestCreate>();
+    return GetOnlineSession().GuestOnline(event.m_pGamer, event.m_type, &event.m_info, event.m_flags,
+                                          event.m_isRanked);
+}
+
+bool snCreateMachine::HostOffline() {
+    const auto& event = GetEvent<EvtOfflineCreate>();
+    return GetOnlineSession().HostOffline(event.m_pGamer, &event.m_attributes, event.m_flags);
+}
+
+/** Takes the settings that the host has sent. */
+bool snCreateMachine::ApplyConfig() {
+    const snConfigReply& reply = GetEvent<EvtReceivedConfig>().m_reply;
+    m_nonce = reply.m_nonce;
+    m_isInProgress = reply.m_isInProgress;
+    return GetOnlineSession().Resolve(&reply.m_config);
 }
 
 /** snCreateMachine::Operation::OnExit [vtable slot 15] @ 0x823DDD58 | size: 0x18 */
@@ -67,11 +91,9 @@ void snCreateMachine::Operation::OnExit() { m_pMachine->m_sessionHandler.Unbind(
 
 /** snHsmCreatingHost::OnEnter [vtable slot 14] @ 0x823DDC58 | size: 0x100 */
 void snCreateMachine::snHsmCreatingHost::OnEnter() {
-    const auto& event = GetEvent<EvtHostCreate>(*this);
-    m_pMachine->m_pGamer = event.m_pGamer;
+    m_pMachine->m_pGamer = GetEvent<EvtHostCreate>().m_pGamer;
     m_pMachine->m_nonce = CreateNonce();
-    if (!m_pMachine->GetOnlineSession().HostOnline(event.m_pGamer, event.m_type, event.m_publicSlots,
-                                                   event.m_privateSlots, &event.m_attributes, event.m_flags)) {
+    if (!m_pMachine->HostOnline()) {
         Post(EvtCreateFailed());
     }
     m_pMachine->SetOperation(*this);
@@ -90,11 +112,9 @@ void snCreateMachine::snHsmCreatingHost::OnNotify(rlSession*, rlSession::NotifyC
 
 /** snHsmCreatingGuest::OnEnter [vtable slot 14] @ 0x823DDE08 | size: 0x100 */
 void snCreateMachine::snHsmCreatingGuest::OnEnter() {
-    const auto& event = GetEvent<EvtGuestCreate>(*this);
-    m_pMachine->m_pGamer = event.m_pGamer;
+    m_pMachine->m_pGamer = GetEvent<EvtGuestCreate>().m_pGamer;
     m_pMachine->m_nonce = 0;   // the host has the right one
-    if (!m_pMachine->GetOnlineSession().GuestOnline(event.m_pGamer, event.m_type, &event.m_info, event.m_flags,
-                                                    event.m_isRanked)) {
+    if (!m_pMachine->GuestOnline()) {
         Post(EvtCreateFailed());
     }
     m_pMachine->SetOperation(*this);
@@ -110,9 +130,9 @@ void snCreateMachine::snHsmCreatingGuest::OnNotify(rlSession*, rlSession::Notify
 }
 
 /** snHsmCreatingGuest::OnEvent [vtable slot 12] @ 0x823DDFF0 | size: 0xA4 */
-void snCreateMachine::snHsmCreatingGuest::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snCreateMachine::snHsmCreatingGuest::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtGuestCreateSucceeded>(event)) {
+    if (IsEvent<EvtGuestCreateSucceeded>()) {
         GoTo(m_pMachine->m_requestingConfig);
     } else {
         isHandled = false;
@@ -133,7 +153,8 @@ bool snCreateMachine::HasGivenUp() const {
 /** snHsmRequestingConfig::OnEnter [vtable slot 14] @ 0x823DE238 | size: 0x1D0 */
 void snCreateMachine::snHsmRequestingConfig::OnEnter() {
     constexpr int kRetryMs = 500;
-    Listen<snHsmRequestingConfig, &snHsmRequestingConfig::OnMessage>(this);
+    m_messageHandler.Bind<snHsmRequestingConfig, &snHsmRequestingConfig::OnMessage>(this);
+    m_pMachine->m_pSession->GetConnections().AddHandler(&m_messageHandler);
     if (!m_pMachine->HasGivenUp() && m_pMachine->SendConfigRequest()) {
         rage_DebugLog("Attempt:%d to request session config from host", m_pMachine->m_attempts);
         ++m_pMachine->m_attempts;
@@ -143,14 +164,19 @@ void snCreateMachine::snHsmRequestingConfig::OnEnter() {
     }
 }
 
+/** snHsmRequestingConfig::OnExit [vtable slot 15] @ 0x823DE408 | size: 0x48 */
+void snCreateMachine::snHsmRequestingConfig::OnExit() {
+    m_pMachine->m_pSession->GetConnections().RemoveHandler(&m_messageHandler);
+}
+
 /** snHsmRequestingConfig::OnEvent [vtable slot 12] @ 0x823DE450 | size: 0x190 */
-void snCreateMachine::snHsmRequestingConfig::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snCreateMachine::snHsmRequestingConfig::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtReceivedConfig>(event)) {
+    if (IsEvent<EvtReceivedConfig>()) {
         GoTo(m_pMachine->m_applyingConfig);
-    } else if (Is<EvtRequestConfigFailed>(event)) {
+    } else if (IsEvent<EvtRequestConfigFailed>()) {
         GoTo(m_pMachine->m_destroyingSession);
-    } else if (event.GetType() == hsmEvent::kTimeout) {
+    } else if (IsTimeout()) {
         GoTo(m_pMachine->m_requestingConfig);   // tries again
     } else {
         isHandled = false;
@@ -160,7 +186,7 @@ void snCreateMachine::snHsmRequestingConfig::OnEvent(const hsmEvent& event, bool
 /** snCreateMachine::SendConfigRequest @ 0x823F2178 | size: 0x270 */
 bool snCreateMachine::SendConfigRequest() {
     m_requestId = CreateNonce();
-    const rlSessionInfo& info = m_pSession->GetInfo();
+    const rlSessionInfo info = m_pSession->GetInfo();
     m_hostAddress.m_address = info.m_session.hostAddress;
 
     netAddress target;
@@ -196,10 +222,7 @@ uint32_t snCreateMachine::snHsmRequestingConfig::OnMessage(const rlPeerDescripto
 
 /** snHsmApplyingConfig::OnEnter [vtable slot 14] @ 0x823DE5F0 | size: 0xD8 */
 void snCreateMachine::snHsmApplyingConfig::OnEnter() {
-    const snConfigReply& reply = GetEvent<EvtReceivedConfig>(*m_pMachine).m_reply;
-    m_pMachine->m_nonce = reply.m_nonce;
-    m_pMachine->m_isInProgress = reply.m_isInProgress;
-    if (!m_pMachine->GetOnlineSession().Resolve(&reply.m_config)) {
+    if (!m_pMachine->ApplyConfig()) {
         Post(EvtApplyConfigFailed());
     }
     m_pMachine->SetOperation(*this);
@@ -219,11 +242,11 @@ void snCreateMachine::snHsmApplyingConfig::OnNotify(rlSession*, rlSession::Notif
 }
 
 /** snHsmApplyingConfig::OnEvent [vtable slot 12] @ 0x823DE7E8 | size: 0x120 */
-void snCreateMachine::snHsmApplyingConfig::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snCreateMachine::snHsmApplyingConfig::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtStartInProgressSession>(event)) {
+    if (IsEvent<EvtStartInProgressSession>()) {
         GoTo(m_pMachine->m_startingSession);
-    } else if (Is<EvtApplyConfigFailed>(event)) {
+    } else if (IsEvent<EvtApplyConfigFailed>()) {
         GoTo(m_pMachine->m_destroyingSession);
     } else {
         isHandled = false;
@@ -248,9 +271,9 @@ void snCreateMachine::snHsmStartingSession::OnNotify(rlSession*, rlSession::Noti
 }
 
 /** snHsmStartingSession::OnEvent [vtable slot 12] @ 0x823DEA18 | size: 0xA4 */
-void snCreateMachine::snHsmStartingSession::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snCreateMachine::snHsmStartingSession::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtStartSessionFailed>(event)) {
+    if (IsEvent<EvtStartSessionFailed>()) {
         GoTo(m_pMachine->m_destroyingSession);
     } else {
         isHandled = false;
@@ -276,10 +299,9 @@ void snCreateMachine::snHsmDestroyingSession::OnNotify(rlSession*, rlSession::No
 
 /** snHsmCreatingOffline::OnEnter [vtable slot 14] @ 0x823DE0A8 | size: 0xF8 */
 void snCreateMachine::snHsmCreatingOffline::OnEnter() {
-    const auto& event = GetEvent<EvtOfflineCreate>(*this);
-    m_pMachine->m_pGamer = event.m_pGamer;
+    m_pMachine->m_pGamer = GetEvent<EvtOfflineCreate>().m_pGamer;
     m_pMachine->m_nonce = CreateNonce();
-    if (!m_pMachine->GetOnlineSession().HostOffline(event.m_pGamer, &event.m_attributes, event.m_flags)) {
+    if (!m_pMachine->HostOffline()) {
         Post(EvtCreateFailed());
     }
     m_pMachine->SetOperation(*this);

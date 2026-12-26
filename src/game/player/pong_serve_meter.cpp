@@ -13,6 +13,7 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/match/gm_logic.hpp"
 #include "ui/hud_match.hpp"
+#include "ui/hud_match_internal.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
@@ -21,8 +22,6 @@ using namespace pongGuest;
 
 extern hudFlashBase* g_pMatchHud;      // @ 0x82606610
 extern void*         g_pTrainingHud;   // @ 0x82606614
-extern int32_t       g_flashLockCount;  // @ 0x8271A834
-
 
 extern int32_t g_postHitVelocityCalls;  // @ 0x82606580
 
@@ -36,6 +35,10 @@ constexpr float kPrepareTime   = 0.5f;          // seconds before a serve may be
 double Clamp(double value, double lower, double upper) {
     const double raised = value - lower >= 0.0 ? value : lower;
     return raised - upper >= 0.0 ? upper : raised;
+}
+
+void ShowPerfectServe(hudFlashBase* hud) {
+    hud->GetFlashContext()->SetInt("perfectServe", 1);
 }
 
 /** Characteristics of the player's character. */
@@ -130,14 +133,17 @@ void pongServeMeter::Stop() {
     m_isStopped = 1;
     if (m_stoppedValue != 1.0f)
         return;
-    const bool isTraining = g_gameLogicType == GAME_LOGIC_TRAINING;
-    hudFlashBase* const hud = isTraining ? static_cast<hudFlashBase*>(g_pTrainingHud) : g_pMatchHud;
-    const bool isLocked = hud->LockFlash();
-    hud->GetFlashContext()->SetInt("perfectServe", 1);
-    if (isLocked)
-        hud->UnlockFlash();
-    if (!isTraining)
-        --g_flashLockCount;
+    if (g_gameLogicType == GAME_LOGIC_TRAINING) {
+        auto* const hud = static_cast<hudFlashBase*>(g_pTrainingHud);
+        const bool isLocked = hud->LockFlash();
+        ShowPerfectServe(hud);
+        if (isLocked)
+            hud->UnlockFlash();
+    } else {
+        auto* const hud = static_cast<hudHUD*>(g_pMatchHud);
+        const hudMatch::MatchFlashLock lock(hud);
+        ShowPerfectServe(hud);
+    }
 }
 
 /**
@@ -209,7 +215,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
     if (player->m_serveDelay < kPrepareTime) {
         player->m_serveDelay += g_cm_frameTime;
     } else {
-        pongShot* const header = ShotHeader(player->m_inputSlotIdx);
+        pongBallHit* const header = ShotHeader(player->m_inputSlotIdx);
         if (!header->m_isServeWanted && !header->m_isServeReady) {
             header->m_isServeWanted = 1;
             player->m_isServeStarted.Set(false);

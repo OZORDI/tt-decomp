@@ -58,7 +58,7 @@ void gdUnlockGroupData::PostLoadChildren() {
         if (child->IsType(TYPE_UNLOCK_ITEM_DATA)) {
             gdUnlockItemData* const item = static_cast<gdUnlockItemData*>(child);
             m_ppItems[m_itemCount++] = item;
-            m_itemsByName.Insert(item->m_name, item);
+            m_itemsByName.Insert(static_cast<const char*>(item->m_name), item);
         }
     }
 }

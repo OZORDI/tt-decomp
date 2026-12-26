@@ -5,8 +5,9 @@
     python3 -m tools.assets.convert TEXT...             only files with one of the texts in their path; level/austria: both parts
     ... --check                                         also reads each converted file back, see check.py
     ... --game FOLDER --output FOLDER                   default: gamefiles and converted/assets
+    ... --jobs N                                        N files at once; each needs up to 3 GB of memory
 
-A file is done again only if it, the converter, or the layout of a class in it has changed. If one file fails, its name is
+A file is done again only if it, the converter, or the layout or a rule of a class in it has changed. If one file fails, its name is
 printed, the others go on, and the old converted file stays. A file whose kind the converter does not know yet is LEFT OUT of
 the archive, so that the game says that it is missing and does not read something it cannot use.
 """
@@ -14,6 +15,7 @@ the archive, so that the game says that it is missing and does not read somethin
 import argparse
 import hashlib
 import json
+import multiprocessing
 import re
 import struct
 import sys
@@ -28,10 +30,10 @@ from .resource import Resource
 from .rpf import FOLDER, HEADER, Archive
 from .store import Store
 
-VERSION = 2             # to be raised when a change of the converter changes what it writes; the game wants the same number
+VERSION = 3             # to be raised when a change of the converter changes what it writes; the game wants the same number
 MARK = 0x54544356       # "TTCV" at +0x10 of a converted resource file, a word that the game does not read
 SOUNDS = "audio"        # the folder of the sound banks: the game opens that archive itself, see src/platform/apple/host_assets.cpp
-FIRST = "assets/assets.rpf"     # the game does not start without the files in it
+FIRST = "assets/assets.rpf"     # small, and the game does not start without the files in it: always converted
 LIMIT = 0xFFFFFFFF      # the game keeps the places of the files in 32 bits
 
 # The class of the first object, by the path of the file
@@ -45,21 +47,62 @@ ROOTS = [
     (r"resource/ambients/", "fxAmbient"),
     (r"resource/crowd/", "fxCrowdManager"),
 ]
-RULES = hashlib.sha256(json.dumps([rules.POINTERS, rules.CLASSES, rules.SIZES, rules.TAILS], sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+class RuleDigests:
+    """What rules.py says about the classes of a file, so that a new rule does not make every file old."""
+
+    def __init__(self, layouts, module=rules):
+        self.classes, self.module, self._of_class = layouts.classes, module, {}
+
+    def _parts(self, name, found):
+        """The class with its bases and the classes of its members."""
+        if name in found or name not in self.classes:
+            return
+        found.add(name)
+        for member in self.classes[name]["members"]:
+            kind = member["type"]
+            while kind[0] == "array":
+                kind = kind[1]
+            if kind[0] == "class":
+                self._parts(kind[1], found)
+
+    def of_class(self, name):
+        if name not in self._of_class:
+            found, m = set(), self.module
+            self._parts(name, found)
+            self._of_class[name] = [[part, m.POINTERS.get(part, m.POINTERS.get(part.partition("<")[0] + "<>")), m.CLASSES.get(part),
+                                     m.SIZES.get(part), m.TAILS.get(part)] for part in sorted(found)]
+        return self._of_class[name]
+
+    def of_file(self, classes):
+        text = json.dumps([self.of_class(name) for name in sorted(classes)], sort_keys=True, default=str)
+        return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def root_of(path):
     return next((root for pattern, root in ROOTS if re.search(pattern, path)), None)
 
 
+working = None          # for the processes of prepare(): the converter and its tasks
+
+
+def attempt_task(number):
+    converter, tasks = working
+    path, archive, entry, _ = tasks[number]
+    return number, *converter.attempt(path, archive.read(entry))
+
+
 class Converter:
     def __init__(self, store, wanted, check):
         self.store, self.wanted, self.check = store, [w.lower() for w in wanted], check
         self.count, self.missing, self.failed = Counter(), Counter(), []
+        self.tried = set()                                      # files that failed in this run
         self.console, self.host = Layouts("console"), Layouts("macos")
         old = rules.without_member(self.console.classes)
         if old:
             raise SystemExit(f"rules.py names classes or members that do not exist any more: {', '.join(old)}")
+        self.rules = RuleDigests(self.console)
         phone = Layouts("ios")
         self.digests = {name: self.host.digest(name) for name in self.host.classes}
         different = [n for n, d in self.digests.items() if n not in phone.classes or phone.digest(n) != d]
@@ -67,15 +110,18 @@ class Converter:
             raise SystemExit(f"macOS and iOS lay out {len(different)} classes differently ({different[:3]}): this needs two sets")
 
     def is_wanted(self, path):
-        return not self.wanted or any(all(part in path for part in w.split("/")) for w in self.wanted)
+        return not self.wanted or path.startswith(FIRST) or any(all(part in path for part in w.split("/")) for w in self.wanted)
 
     def is_new(self, path, source):
         old = self.store.files.get(path)
-        return (old is not None and old["source"] == source and old["converter"] == VERSION and old["rules"] == RULES
+        return (old is not None and old["source"] == source and old["converter"] == VERSION
+                and old["rules"] == self.rules.of_file(old["classes"])
                 and all(self.digests.get(n) == h[0] and self.console.digest(n) == h[1] for n, h in old["classes"].items()))
 
     def resource(self, path, data):
-        image = Image(Resource(data, self.console, root_of(path)), self.host)
+        source = Resource(data, self.console, root_of(path))
+        source.problems.update(source.missed())
+        image = Image(source, self.host)
         if image.problems:
             raise ValueError("; ".join(f"{text} ({n})" for text, n in image.problems.most_common(3)))
         if not rules.may_have_size(root_of(path), image.size, len(data)):
@@ -103,21 +149,53 @@ class Converter:
         if self.is_new(path, source):
             self.count["not changed"] += 1
             return self.store.files[path]
-        try:
-            if is_resource:
-                pieces, size, classes = self.resource(path, archive.read(entry))
-                record = {"stored": size, "size": size}
-            else:                                               # as it is; the game's code reads it in its own byte order
-                pieces, classes = [(0, stored)], {}
-                record = {"stored": entry.stored, "size": entry.size}
-        except (ValueError, IndexError, KeyError, NameError, struct.error) as e:
-            self.failed.append(f"{path}: {type(e).__name__} {e}")
+        if path in self.tried:
             return None
-        record |= {"source": source, "converter": VERSION, "rules": RULES, "classes": classes,
+        if is_resource:
+            return self.keep(path, source, *self.attempt(path, archive.read(entry)))
+        # As it is; the game's code reads it in its own byte order.
+        return self.keep(path, source, ([(0, stored)], entry.size, {}), None, entry.stored)
+
+    def attempt(self, path, data):
+        """Returns the result of resource() and None, or None and what went wrong."""
+        try:
+            return self.resource(path, data), None
+        except (ValueError, IndexError, KeyError, NameError, struct.error) as e:
+            return None, f"{path}: {type(e).__name__} {e}"
+
+    def keep(self, path, source, result, problem, stored=None):
+        """Puts a converted file into the store. Returns its record."""
+        if problem is not None:
+            self.failed.append(problem)
+            self.tried.add(path)
+            return None
+        pieces, size, classes = result
+        record = {"stored": size if stored is None else stored, "size": size, "source": source, "converter": VERSION,
+                  "rules": self.rules.of_file(classes), "classes": classes,
                    "pieces": [[at, len(d), *self.store.put(d)[::-1]] for at, d in pieces if d]}
         self.store.files[path] = record
-        self.count["converted" if is_resource else "copied"] += 1
+        self.count["converted" if stored is None else "copied"] += 1
         return record
+
+    def prepare(self, path, name, jobs):
+        """Converts the resource files of an archive in several processes; run() then finds them in the store."""
+        global working
+        tasks = []
+        for full, archive, entry in Archive.open(path).walk(name.lower() + "/"):
+            if full.endswith(".xeck") and root_of(full) is not None and self.is_wanted(full):
+                source = hashlib.sha256(bytes(archive.data[entry.offset:entry.offset + entry.stored])).hexdigest()
+                if not self.is_new(full, source):
+                    tasks.append((full, archive, entry, source))
+        if len(tasks) < 2:
+            return
+        working = self, tasks
+        # The children are copies of this process, so they have the layouts and the archive already.
+        with multiprocessing.get_context("fork").Pool(min(jobs, len(tasks)), maxtasksperchild=4) as pool:
+            for number, *result in pool.imap_unordered(attempt_task, range(len(tasks))):
+                full, _, _, source = tasks[number]
+                self.keep(full, source, *result)
+                print(f"{full}: {'FAILED' if result[0] is None else 'done'}", flush=True)
+                self.store.save()
 
     def archive(self, archive, path):
         """Returns (size, pieces, classes, number of files) of an archive that has the converted files, with a new index."""
@@ -185,6 +263,7 @@ def main():
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--game", type=Path, default=ROOT / "gamefiles")
     parser.add_argument("--output", type=Path, default=OUTPUT / "assets")
+    parser.add_argument("--jobs", type=int, default=1)
     options = parser.parse_args()
     assets = options.game / "assets"
     archives = sorted(p for p in assets.rglob("*")
@@ -203,11 +282,11 @@ def main():
         return
     started = time.time()
     converter = Converter(Store(options.output), options.wanted, options.check)
-    if not converter.is_wanted(FIRST) and not any(name.startswith(FIRST) for name in converter.store.files):
-        raise SystemExit(f"nothing of {FIRST} is converted yet, and the game does not start without it: name it too")
     for path in archives:
         name = path.relative_to(options.game).as_posix()
         try:
+            if options.jobs > 1:
+                converter.prepare(path, name, options.jobs)
             size = converter.run(path, name)
             if size:
                 print(f"{name}: {size} bytes")

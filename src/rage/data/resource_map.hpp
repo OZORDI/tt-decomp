@@ -163,14 +163,21 @@ std::vector<T> RestoreVector(std::vector<T>& saved, const ResourceMap& map) {
  * the class is not known). Such a pointer is relocated through the map of the
  * current thread; one that is not in the resource being loaded becomes null.
  * @ 0x82121B00
+ * Only for an address of 32 bits: the parameter keeps out a pointer of the host, half of which would be lost.
  */
-void FixupResourcePointer(void* pointerField);
+void FixupResourcePointer(uint32_t* pointer);
 
 namespace rage {
 
 template <typename T>
 void RelocateOrClear(T*& pointer) {
-    FixupResourcePointer(&pointer);
+    if constexpr (sizeof(pointer) == sizeof(uint32_t)) {
+        FixupResourcePointer(reinterpret_cast<uint32_t*>(&pointer));
+    } else if (ResourceMap::IsLoading(pointer)) {
+        ResourceMap::GetCurrent()->Fixup(pointer);
+    } else {
+        pointer = nullptr;
+    }
 }
 
 template <typename T>

@@ -8,6 +8,7 @@
 #include "ph_physics.hpp"
 #include "ph_tokenizer.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <new>
 #include <string.h>
@@ -15,7 +16,7 @@
 
 // Constructors of the two reference fields. They relocate the pointer while a
 // resource is being loaded and otherwise clear it.
-extern void FixupResourcePointer(void* reference);                  // @ 0x82121B00
+extern void FixupResourcePointer(uint32_t* pointer);  // @ 0x82121B00
 
 extern uint16_t    g_phDefaultPropertyFlags;  // @ 0x826065E8
 extern const float g_phVectorOne[4];          // @ 0x825CB7C0  { 1, 1, 1, 0 }
@@ -328,9 +329,9 @@ void phArchetypePhys::LoadData(void* tokenizer, phBound* bound) {
     } else if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "inertiaBox:", 1)) {
         float size[3];
         phTokenizer_GetVector3(tokenizer, size);
-        const float xx = size[0] * size[0];
-        const float yy = size[1] * size[1];
-        const float zz = size[2] * size[2];
+        const float xx = rage::RoundedProduct(size[0], size[0]);
+        const float yy = rage::RoundedProduct(size[1], size[1]);
+        const float zz = rage::RoundedProduct(size[2], size[2]);
         const float scale = m_mass * (1.0f / 12.0f);
         m_angInertia[0] = (zz + yy) * scale;
         m_angInertia[1] = (xx + zz) * scale;

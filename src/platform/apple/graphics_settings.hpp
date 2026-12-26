@@ -9,7 +9,9 @@
 
 namespace graphics {
 
+/** The page of the menu has place for ten of them. */
 enum Setting {
+    kResolution,         // Resolution
     kAspectRatio,        // AspectRatio
     kVSync,              // 0 or 1
     kAntiAliasing,       // AntiAliasing
@@ -19,15 +21,18 @@ enum Setting {
     kDepthOfField,       // Effect
     kBloom,              // Effect
     kShadows,            // Shadows
-    kShadowSoftness,     // 0 to 2, only with soft shadows
     kSettingCount
 };
 
+/** Lines of the picture; the width follows from the aspect ratio. Automatic: the pixels of the window. */
+enum Resolution {
+    kResolutionAuto, kResolution720, kResolution900, kResolution1080, kResolution1440, kResolution2160, kResolutionCount
+};
 enum AspectRatio { kAspectAuto, kAspect16To9, kAspect16To10, kAspect21To9, kAspect4To3, kAspectCount };
 enum AntiAliasing { kAntiAliasingOff, kAntiAliasingTemporal, kAntiAliasingMetalFx, kAntiAliasingCount };
 enum Upscaling { kUpscalingNative, kUpscalingQuality, kUpscalingBalanced, kUpscalingPerformance, kUpscalingCount };
 enum Effect { kEffectOff, kEffectOriginal, kEffectModern, kEffectCount };
-enum Shadows { kShadowsOriginal, kShadowsSoft, kShadowsCount };
+enum Shadows { kShadowsOriginal, kShadowsSoftLow, kShadowsSoftMedium, kShadowsSoftHigh, kShadowsCount };
 
 /** What this system has. Settings without support are not on the page and count as switched off. */
 bool SupportsMetalFx();

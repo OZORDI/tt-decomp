@@ -239,10 +239,19 @@ void gmPracticeTarget::Render(int /*bucket*/) {
         return;
     }
 
-    // A circle with a cross in it
-    const cmVec4 center = {m_position[0], m_position[1], m_position[2], 0.0f};
-    cmVec4 axisX = {1.0f, 0.0f, 0.0f, 0.0f};
-    cmVec4 axisZ = {0.0f, 0.0f, 1.0f, 0.0f};
+    // A circle with a cross in it. Nobody reads the fourth numbers of the points, the original leaves them unset.
+    cmVec4 center;
+    center.x = m_position[0];
+    center.y = m_position[1];
+    center.z = m_position[2];
+    cmVec4 axisX;
+    axisX.x = 1.0f;
+    axisX.y = 0.0f;
+    axisX.z = 0.0f;
+    cmVec4 axisZ;
+    axisZ.x = 0.0f;
+    axisZ.y = 0.0f;
+    axisZ.z = 1.0f;
     Vector_RotateY(&axisX.x, m_angle);
     Vector_RotateY(&axisZ.x, m_angle);
     grcState_SetDefaults();
@@ -293,15 +302,14 @@ void gmPracticeTarget::SelectSet(int32_t setId, int32_t /*unusedFirst*/, int32_t
 
 /** gmPracticeTarget::SetRandomPosition @ 0x82113A98 | size: 0x110 */
 void gmPracticeTarget::SetRandomPosition(int32_t /*unused*/) {
-    constexpr float kRandomScale = 1.1920929e-07f;          // @ 0x82079E68
     constexpr float kRadius = 0.2f;                         // @ 0x825C8084, a writable global in the original
     constexpr float kNetDistance = 0.2f;
 
     const float maxX = TableDims()->m_extentX * 0.5f - kRadius;
     const float minX = kRadius - TableDims()->m_extentX * 0.5f;
     const float minZ = kRadius - TableDims()->m_extentZ * 0.5f;
-    const float randomX = static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale;
-    const float randomZ = static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale;
+    const float randomX = g_random.GetFloat();
+    const float randomZ = g_random.GetFloat();
     const float target[4] = {
         (maxX - minX) * randomX + minX,
         TableDims()->m_surfaceY,

@@ -22,6 +22,7 @@
 #include "game/network/pong_network_props.hpp"
 #include "game/misc/asset_versions.hpp"
 #include "game/network/pong_remote_player.hpp"
+#include "game/pong_drawable.hpp"
 #include "graphics/grc_texture.hpp"
 #include "pong_player_internal.hpp"
 #include "rage/endian.hpp"
@@ -45,7 +46,6 @@ struct fiAssetManager {
 
 extern fiAssetManager g_assetManager;                   // @ 0x825D0080
 extern void*    g_pPlayerMgr;                           // @ 0x82606430
-extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchData
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
 extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  options
 extern uint32_t g_frameNumber;                          // @ 0x825CAEE0  frame number
@@ -55,7 +55,6 @@ sysParam g_dirtyPlayerOption("dirtyPlayerAssert");      // @ 0x825CAF18
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
-extern "C" int32_t Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 
 extern "C" void rage_free(void* memory);                // @ 0x820C00C0
 extern "C" void XMemFreeDefault(void* memory, uint32_t attributes);  // @ 0x82566C20
@@ -264,7 +263,7 @@ void plrPlayerMgr::Terminate() {
     m_pPlayers[1] = nullptr;
     if (grcTexture* const texture = m_pSkinCubeMap) {
         if (--texture->m_refCount == 0) {
-            CallVirtual(texture, 0, 1);
+            delete texture;
         }
         m_pSkinCubeMap = nullptr;
     }
@@ -416,8 +415,8 @@ void plrPlayerMgr::Process(const pongMessage* message) {
         int32_t character = 0;
         int32_t variation = 0;
         int32_t lod = 0;
-        const int slot = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
-        Message_ReadArguments(message, "iii", &character, &variation, &lod);
+        const int slot = message->GetPlayerID();
+        message->ReadArguments("iii", &character, &variation, &lod);
         const int row = m_slotPlayers[slot];
         StopCharacterLoad(this, slot);
         m_requests[row] = { character, variation, lod };
@@ -432,7 +431,7 @@ void plrPlayerMgr::Process(const pongMessage* message) {
         }
         break;
     case msgNet::kSetSpectatorPlayerSides: {
-        const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+        const MatchData* const score = g_pMatchData;
         const bool isEvenGame = (score->m_games[0] + score->m_games[1]) % 2 == 0;
         pongPlayer* const first  = m_pPlayers[m_slotPlayers[0]];
         pongPlayer* const second = m_pPlayers[m_slotPlayers[1]];
@@ -769,15 +768,14 @@ void plrPlayerMgr::FinishLoad(int slot, int lod) {
     }
     const pongCreature* const creature = m_pPlayers[row]->m_creature;
     const pongCreatureType* const type = creature ? creature->m_type : nullptr;
-    void* const drawable = type ? type->m_drawable : nullptr;
+    const pongDrawable* const drawable = type ? type->m_drawable : nullptr;
     if (drawable == nullptr) {
         return;
     }
     const AnimSkeleton* const skeleton = creature->m_skeleton;
     const gdCharData* const character = GetCharacter(stream.m_character);
     if (skeleton != nullptr && character != nullptr && character->m_pCreature != nullptr) {
-        character->m_pCreature->ConnectToModel(static_cast<const BlendShapeDrawable*>(drawable),
-                                           skeleton, stream.m_variation);
+        character->m_pCreature->ConnectToModel(drawable, skeleton, stream.m_variation);
     }
 }
 

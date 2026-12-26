@@ -9,12 +9,12 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_controls.hpp"
-#include "game/random_order.hpp"
 #include "game/table_dims.hpp"
 #include "gd_char_data.hpp"
 #include "gd_cr_data.hpp"
 #include "gd_unlock_data.hpp"
 #include "gd_unlock_mgr.hpp"
+#include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/event_targets.hpp"
@@ -47,7 +47,6 @@ extern "C" const float g_onFireTimes[3];                 // @ 0x825C76DC  for th
 extern pongTableDims* g_pTableDims;                      // @ 0x8271A304
 extern void* g_pActiveCamera;                            // @ 0x8271A32C
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0
-extern MatchData* g_pMatchData;                         // @ 0x825EAB2C
 
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
@@ -157,7 +156,7 @@ int32_t gdGameData::CalculateVariation(int player, int32_t character, int32_t lo
 
     int32_t variation = -1;
     if (choice == VARIATION_RANDOM) {
-        variation = NextRandom() % count;
+        variation = g_random.GetInt() % count;
     } else if (choice != VARIATION_KEEP && choice != VARIATION_FIRST) {
         variation = setup.m_variation;
     }

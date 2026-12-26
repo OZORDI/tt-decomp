@@ -345,7 +345,7 @@ void gdUnlockDataMgr::LoadRules() {
             ++m_limitedRuleCount;
         }
         m_rules.Append(rule);
-        m_rulesByName.Insert(rule->m_name, rule);
+        m_rulesByName.Insert(static_cast<const char*>(rule->m_name), rule);
     }
     rage_DebugLog("Unlock rules load done...");
 }

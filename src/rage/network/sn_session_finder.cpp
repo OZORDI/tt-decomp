@@ -15,19 +15,18 @@ namespace rage {
 
 /** snSessionFinder::snSessionFinder @ 0x823EEB50 | size: 0x1E0 */
 snSessionFinder::snSessionFinder() {
-    sysMemSimpleAllocator_ConstructorInPlace(&m_allocator, m_heap, sizeof(m_heap), 0);
     m_messageHandler.Bind<snSessionFinder, &snSessionFinder::OnMessage>(this);
     m_finderHandler.Bind<snSessionFinder, &snSessionFinder::OnFinderChanged>(this);
 }
 
 /** snSessionFinder::~snSessionFinder [vtable slot 0] body @ 0x823AAE90 | size: 0x108 */
-snSessionFinder::~snSessionFinder() { sysMemSimpleAllocator_Destroy(&m_allocator); }
+snSessionFinder::~snSessionFinder() = default;
 
 void snSessionFinder::Init(netConnectionManager* connections) {
     rage_DebugLog("Initializing session finder");
     m_pConnections = connections;
     m_root.InitRoot(this, &m_root);
-    Start(reinterpret_cast<sysMemAllocator*>(&m_allocator), &m_root);
+    Start(reinterpret_cast<sysMemAllocator*>(&m_eventHeap.m_allocator), &m_root);
     m_isInitialized = 1;
     EnterRoot();
 }
@@ -96,7 +95,7 @@ uint32_t snSessionFinder::OnMessage(const netAddress&, int connection, datBitBuf
 
     snNotifySyslinkRequest argument;
     argument.m_requestData = request.m_data;
-    m_notifier.Notify(this, kSnFinderSyslinkRequest, &argument);
+    m_notifier.Notify(this, kSyslinkRequest, &argument);
     if (argument.m_isAccepted) {
         const rlSession& session = m_pHostedSession->GetOnlineSession();
         const rlSession::Config& config = session.GetConfig();
@@ -116,7 +115,7 @@ uint32_t snSessionFinder::OnMessage(const netAddress&, int connection, datBitBuf
 
 /** snSessionFinder::OnFinderChanged @ 0x823EF438 | size: 0xF8, called by 0x823EF998 */
 void snSessionFinder::OnFinderChanged(rlSessionFinder* finder, rlSessionFinder::NotifyCode code, void*) {
-    if (code != 0) {
+    if (code != rlSessionFinder::kStatusChanged) {
         return;
     }
     if (finder->GetState() == rlSessionFinder::kDone) {
@@ -127,7 +126,7 @@ void snSessionFinder::OnFinderChanged(rlSessionFinder* finder, rlSessionFinder::
                     m_hasFound = 1;
                     Cancel();
                 }
-                m_notifier.Notify(this, kSnFinderFoundOnline, &argument);
+                m_notifier.Notify(this, kFoundOnline, &argument);
             }
         }
         if (!m_hasFound) {
@@ -162,13 +161,13 @@ void snSessionFinder::slfRoot::ResetChildren() {
 }
 
 /** slfRoot::OnEvent [vtable slot 12] @ 0x823EE2C8 | size: 0x188 */
-void snSessionFinder::slfRoot::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snSessionFinder::slfRoot::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtFindSessionSyslink>(event)) {
+    if (IsEvent<EvtFindSessionSyslink>()) {
         GoTo(m_searching.m_findingSyslink);
-    } else if (Is<EvtFindSessionOnline>(event)) {
+    } else if (IsEvent<EvtFindSessionOnline>()) {
         GoTo(m_searching.m_findingOnline);
-    } else if (Is<EvtFindSessionCancel>(event)) {
+    } else if (IsEvent<EvtFindSessionCancel>()) {
         GoTo(m_final);
     } else {
         isHandled = false;
@@ -196,7 +195,7 @@ void snSessionFinder::slfRoot::slfSearching::OnEnter() {
 
 /** slfFindingSyslink::OnEnter [vtable slot 14] @ 0x823EE4D8 | size: 0xB8 */
 void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::OnEnter() {
-    const EvtFindSessionSyslink& event = rage::GetEvent<EvtFindSessionSyslink>(*this);
+    const EvtFindSessionSyslink& event = GetEvent<EvtFindSessionSyslink>();
     m_pSession->m_interval = event.m_interval;
     m_pSession->m_maxAttempts = event.m_attempts;
     m_pSession->m_attempt = 0;
@@ -218,10 +217,10 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting:
 }
 
 /** slfBroadcasting::OnEvent [vtable slot 12] @ 0x823EE658 | size: 0xE8 */
-void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::OnEvent(const hsmEvent& event,
+void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::OnEvent(const hsmEvent&,
                                                                                          bool& isHandled) {
     isHandled = true;
-    if (event.GetType() != hsmEvent::kTimeout) {
+    if (!IsTimeout()) {
         isHandled = false;
     } else if (m_pSession->m_attempt < m_pSession->m_maxAttempts) {
         GoTo(*this);
@@ -264,7 +263,7 @@ uint32_t snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcast
         argument.m_data = reply.m_data;
         argument.m_detail = reply.m_detail;
         finder.m_hasFound = 1;
-        finder.m_notifier.Notify(&finder, kSnFinderFoundSyslink, &argument);
+        finder.m_notifier.Notify(&finder, kFoundSyslink, &argument);
     }
     return kMessageHandled;
 }
@@ -274,7 +273,7 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::OnEnter() {
     rlSessionFinder& finder = m_pSession->m_finder;
     finder.GetNotifier().Add(&m_pSession->m_finderHandler);
     finder.Reset();
-    const EvtFindSessionOnline& event = rage::GetEvent<EvtFindSessionOnline>(*this);
+    const EvtFindSessionOnline& event = GetEvent<EvtFindSessionOnline>();
     if (!finder.Find(*event.m_pGamer, event.m_userCount, event.m_schema, event.m_procedure, event.m_maxResults)) {
         Post(EvtFindSessionCancel());
     }
@@ -290,7 +289,7 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::OnExit() {
 void snSessionFinder::slfRoot::slfFinal::OnEnter() {
     m_pSession->m_finder.Cancel();
     if (!m_pSession->m_hasFound) {
-        m_pSession->m_notifier.Notify(m_pSession, kSnFinderFoundNothing, nullptr);
+        m_pSession->m_notifier.Notify(m_pSession, kFoundNothing, nullptr);
     }
 }
 

@@ -42,10 +42,10 @@ public:
     struct SessionEntry {
         // Values of m_state, named after what sets them.
         enum State : int32_t {
-            kNone = 0,           // after a reset and after kSnLeft
+            kNone = 0,           // after a reset and after rage::snSession::kLeft
             kStateSet = 1,       // SetState, and event 0x3838 for the second session
-            kFailed = 2,         // kSnCreateFailed, kSnJoinFailed
-            kJoined = 3,         // kSnJoined
+            kFailed = 2,         // rage::snSession::kCreateFailed, rage::snSession::kJoinFailed
+            kJoined = 3,         // rage::snSession::kJoined
             kStarted = 4,        // StartSession
         };
 
@@ -60,7 +60,7 @@ public:
     void Update() override;                                    // [2] @ 0x8239E8E0
     void Reset() override;                                     // [3] @ 0x8239E920
     uint32_t GetEventGroups() const override { return 1; }     // [4] @ 0x8210CBD0
-    bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x8239E9E8
+    bool OnEvent(const pongMessage& event) override;         // [5] @ 0x8239E9E8
     int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x8239ECA8
 
     /** Asks another member for the state of the game. */
@@ -115,7 +115,7 @@ private:
     void Clear();
 
     /** Called by the sessions. @ 0x823A8410, body @ 0x823A0120 */
-    void OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification);
+    void OnSessionEvent(rage::snSession* session, rage::snSession::NotifyCode code, rage::snNotifyBase* notification);
 
     void OnLevelConfig(rage::datBitBuffer& buffer);            // these are inlined in the original
     void OnJoinSpectatorSession(rage::datBitBuffer& buffer);
@@ -149,7 +149,7 @@ public:
     void Update() override;                                    // [2] @ 0x8239DF30
     void Reset() override;                                     // [3] @ 0x8239DF80
     uint32_t GetEventGroups() const override { return kEventGroups; }   // [4] @ 0x8239E008
-    bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x8239E2A0
+    bool OnEvent(const pongMessage& event) override;         // [5] @ 0x8239E2A0
     int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x8239E260
     void Process(const pongMessage* message) override;         // [1] of the sink @ 0x8239E288
 

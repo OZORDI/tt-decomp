@@ -406,7 +406,7 @@ void pongLiveManager::Process(const pongMessage* message) {
         break;
     case msgUI::kVibChangedInGame: {
         int controller;
-        Message_ReadArguments(message, "i", &controller);
+        message->ReadArguments("i", &controller);
         Gamer* const user = GetGamer(controller);
         if (user != nullptr && user->IsSignedIn()) {
             const bool isWanted = g_pOptionsData->m_profiles[controller].m_bVibration;
@@ -423,19 +423,19 @@ void pongLiveManager::Process(const pongMessage* message) {
 // ── events of the console ───────────────────────────────────────────────────
 
 /** pongLiveManager::OnFinderEvent @ 0x823B2D18 | size: 0x1D0, called by 0x823B3EC8 */
-void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotifyCode code,
+void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snSessionFinder::NotifyCode code,
                                     rage::snNotifyBase* notification) {
     constexpr int kFound = 2, kFoundNothing = 3;
 
     switch (code) {
-    case rage::kSnFinderSyslinkRequest:
+    case rage::snSessionFinder::kSyslinkRequest:
         rage_DebugLog("A system link request occurred!");
         if (GetNetSession(kMatchSession)->GetOnlineSession().GetConfig().m_type == rage::rlSession::kSystemLink) {
             rage_DebugLog("A system link request occurred - accepting it?");
             dynamic_cast<rage::snNotifySyslinkRequest*>(notification)->m_isAccepted = true;
         }
         break;
-    case rage::kSnFinderFoundSyslink: {
+    case rage::snSessionFinder::kFoundSyslink: {
         m_searchState = kFound;
         rage_DebugLog("A system link session was found!!!");
         const auto* const found = dynamic_cast<rage::snNotifyFoundSyslink*>(notification);
@@ -444,7 +444,7 @@ void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotify
         }
         break;
     }
-    case rage::kSnFinderFoundOnline: {
+    case rage::snSessionFinder::kFoundOnline: {
         m_searchState = kFound;
         rage_DebugLog("An online session was found!");
         const auto* const found = dynamic_cast<rage::snNotifyFoundOnline*>(notification);
@@ -453,7 +453,7 @@ void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotify
         }
         break;
     }
-    case rage::kSnFinderFoundNothing:
+    case rage::snSessionFinder::kFoundNothing:
         rage_DebugLog("No search results were found!");
         m_searchState = kFoundNothing;
         break;
@@ -462,7 +462,7 @@ void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotify
 
 /** pongLiveManager::OnPing @ 0x823B2EE8 | size: 0xF0, called by 0x823B3ED0 */
 void pongLiveManager::OnPing(rage::rlQos* query, rage::rlQos::NotifyCode code,
-                             const rage::rlQos::QosResult* report) {
+                             rage::rlQos::QosResult* report) {
     const int index = static_cast<int>(query - m_pingQueries);
     PingReport& result = m_pingReports[index];
     switch (static_cast<int>(code)) {

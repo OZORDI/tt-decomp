@@ -127,7 +127,12 @@ static int AddElements(grcVertexElement* pElements, const grcFvf& format, int st
     grcVertexElement* pElement = pElements;
     const auto add = [&](int channel, grcVertexElementType type, int& count) {
         if (format.Has(channel)) {
-            AddElement(pElement, stream, type, count, format.GetSize(channel), format.GetFormat(channel));
+            AddElement(pElement, stream, type, count, format.GetSize(channel), format.GetFormatInline(channel));
+        }
+    };
+    const auto addVector = [&](int channel, grcVertexElementType type, int& count) {
+        if (format.Has(channel)) {
+            AddElement(pElement, stream, type, count, format.GetSizeInline(channel), format.GetFormatInline(channel));
         }
     };
     add(grcFvf::kPosition, grcvetTransformedPosition, position);
@@ -140,10 +145,10 @@ static int AddElements(grcVertexElement* pElements, const grcFvf& format, int st
         add(grcFvf::kTexture0 + i, grcvetTexture, texture);
     }
     for (int i = 0; i < grcFvf::kTextureCount; ++i) {
-        add(grcFvf::kTangent0 + i, grcvetTangent, tangent);
+        addVector(grcFvf::kTangent0 + i, grcvetTangent, tangent);
     }
     for (int i = 0; i < grcFvf::kTextureCount; ++i) {
-        add(grcFvf::kBinormal0 + i, grcvetBinormal, binormal);
+        addVector(grcFvf::kBinormal0 + i, grcvetBinormal, binormal);
     }
     if (format.Has(grcFvf::kBlendIndices)) {
         AddSkinningPositions(pElement, position);

@@ -105,19 +105,19 @@ public:
 };
 
 // no ports -> bool
-class cmBoolSource : public cmSourceOperator {
+class cmBoolSource : public cmNaryOperator<0> {
 public:
     void RegisterPorts() override;  // @ 0x82262278
 };
 
 // no ports -> vector
-class cmVectorSource : public cmSourceOperator {
+class cmVectorSource : public cmNaryOperator<0> {
 public:
     void RegisterPorts() override;  // @ 0x82262288
 };
 
 // no ports -> float
-class cmFloatSource : public cmSourceOperator {
+class cmFloatSource : public cmNaryOperator<0> {
 public:
     void RegisterPorts() override;  // @ 0x82262298
 };
@@ -515,8 +515,8 @@ public:
 // vtable @ 0x82054CA4
 class cmDevArg : public cmBoolSource {
 public:
-    const char* m_pName = nullptr;                          // +0x0C
-    uint32_t    m_reservedAfterName = 0;                    // +0x10  never read, purpose unknown
+    const char* m_pName;                                    // +0x0C  only set for the operators of a compiled bank
+    uint32_t    m_reservedAfterName;                        // +0x10  neither set nor read, purpose unknown
 
     void EvaluateBool(bool* pOut) override;                 // @ 0x8227ACE8
 };
@@ -530,7 +530,7 @@ public:
 
 // Reads one entry of a tuning set. The set owns the value, so the type is whatever the entry holds.
 // vtable @ 0x82056B34
-class cmTunable : public cmSourceOperator {
+class cmTunable : public cmNaryOperator<0> {
 public:
     int32_t           m_index = 0;            // +0x0C
     const cmValueSet* m_pTuningSet = nullptr;  // +0x10
@@ -545,7 +545,7 @@ public:
 
 // Reads one of the values that a block got from its state.
 // vtable @ 0x82056B8C
-class cmControlRef : public cmSourceOperator {
+class cmControlRef : public cmNaryOperator<0> {
 public:
     const cmBlock* m_pBlock = nullptr;         // +0x0C
     int32_t        m_index = 0;                // +0x10

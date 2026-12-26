@@ -269,4 +269,3 @@ struct LocomotionStateMf : LocomotionState {
 };
 
 /** Random generator shared by the locomotion and look-at code: {state, carry}. @ 0x825CA2B8 */
-extern uint32_t g_locomotionRngState[2];

@@ -46,7 +46,7 @@ public:
     virtual void Update() = 0;                                 // [2]
     virtual void Reset() = 0;                                  // [3]
     virtual uint32_t GetEventGroups() const = 0;               // [4] bits as in g_messageSinkGroups
-    virtual bool OnEvent(const pongGameEvent& event) = 0;      // [5]
+    virtual bool OnEvent(const pongMessage& event) = 0;      // [5]
     virtual int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) = 0;   // [6]
     virtual void OnMatchTimeSync(rage::datBitBuffer& /*buffer*/, int /*connection*/) {}        // [7]
     virtual void OnForceMatchTimeSync(rage::datBitBuffer& /*buffer*/, int /*connection*/) {}   // [8]
@@ -165,13 +165,6 @@ public:
     virtual void OnMatchTimeSyncRequestEx(rage::datBitBuffer& buffer, int connection);     // [20] @ 0x8239B1F0
     virtual void OnReservedAfterSyncRequest() {}               // [21] no caller found, purpose unknown
 
-    /**
-     * Connects the client with the running match and gives it a state. NetStateSync
-     * and NetDataQuery start again. The original declares this in both derived
-     * classes: [22] @ 0x82392070 and 0x823CA4C8.
-     */
-    virtual bool Start(gmLogic* logic, int state) = 0;
-
     /** Functions that get this client when it gets a state and when it loses it. */
     void SetCallbacks(const netCallback& onActive, const netCallback& onReset) {
         m_onActive = onActive;
@@ -185,7 +178,7 @@ protected:
     // The derived classes call these from the functions of the same slot.
     bool SetStateBase(int state);                              // @ 0x8239AAB0
     void ResetBase();                                          // @ 0x8239AB18
-    bool OnEventBase(const pongGameEvent& event);              // @ 0x8239A718
+    bool OnEventBase(const pongMessage& event);              // @ 0x8239A718
     int  OnMessageBase(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer);   // @ 0x8239ABD8
 
     NetBallOwner m_ballOwner;                // +0x24

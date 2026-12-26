@@ -403,7 +403,7 @@ float swfINSTANCE::GetWidth(float* left) {
     float minimum = FLT_MAX;
     float maximum = -FLT_MAX;
     if (const swfRECT* const bounds = m_pObject->GetBounds()) {
-        Extend(static_cast<float>(bounds->m_left) * kPixelsPerTwip,
+        Extend(RoundedProduct(static_cast<float>(bounds->m_left), kPixelsPerTwip),
                RoundedProduct(static_cast<float>(bounds->m_right - bounds->m_left), kPixelsPerTwip), &minimum, &maximum);
     }
     for (swfINSTANCE* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
@@ -425,7 +425,7 @@ float swfINSTANCE::GetHeight(float* top) {
     float minimum = FLT_MAX;
     float maximum = -FLT_MAX;
     if (const swfRECT* const bounds = m_pObject->GetBounds()) {
-        Extend(static_cast<float>(bounds->m_top) * kPixelsPerTwip,
+        Extend(RoundedProduct(static_cast<float>(bounds->m_top), kPixelsPerTwip),
                RoundedProduct(static_cast<float>(bounds->m_bottom - bounds->m_top), kPixelsPerTwip), &minimum, &maximum);
     }
     for (swfINSTANCE* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {

@@ -22,7 +22,6 @@
 #include "player_slots.hpp"
 #include "rage/data/xml_field_types.hpp"
 
-extern MatchData* g_pMatchData;            // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                  // @ 0x82606430
 
 namespace {
@@ -31,7 +30,7 @@ int GetController(int player) {
     return g_pInputDataMgr->m_playerControllers[player];
 }
 
-gdStatsGroup& GetSavedStats(int player, gdStatsMgr::Group group) {
+const gdStatsGroup& GetSavedStats(int player, gdStatsMgr::Group group) {
     return *g_pStatsMgr->GetGroup(GetController(player), group);
 }
 
