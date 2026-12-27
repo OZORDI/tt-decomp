@@ -24,10 +24,10 @@ namespace motion {
 
 namespace {
 
-// Together 1 is a flick. A gentle one of the wrist peaks at 4 radians per second, a swing of the arm at 15 to 28. Moving in
-// the seat while playing stays below 2 radians per second and 0.3 g.
-constexpr float kFlickRotation = 2.6f;        // radians per second
-constexpr float kFlickAcceleration = 1.5f;    // g
+// Together 1 is a flick. A flick of the wrist turns by 30 to 50 degrees and peaks at 5 to 12 radians per second, a swing of the
+// arm at 15 to 28. Drawing the wrist back before it stays below 4 most of the time, and so does moving in the seat.
+constexpr float kFlickRotation = 4.2f;        // radians per second
+constexpr float kFlickAcceleration = 2.2f;    // g
 constexpr float kQuiet = 0.5f;                // the hand has come to rest
 constexpr float kAhead = 0.015f;              // seconds. A movement that gets faster counts as it will be then
 constexpr float kLeastStrength = 0.6f;        // it has to have by itself
