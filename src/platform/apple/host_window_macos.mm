@@ -2,8 +2,9 @@
  * host_window_macos.mm — the window of the Mac program
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game: there Direct3D owns the screen. A window of SDL2 with a layer for Metal; the renderer
- * (metal_renderer.mm) draws into the layer, also from other threads.
+ * Not part of the original game: there Direct3D owns the screen. A window with a layer for Metal; the renderer
+ * (metal_renderer.mm) draws into the layer, also from other threads. The game has its own main loop and does not give it to
+ * AppKit: it takes the events once per picture. The installer uses the same window before the game starts.
  */
 #include "platform/platform.h"
 
@@ -19,13 +20,19 @@
 #include "platform/host_window.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 
-#include <SDL.h>
-#include <SDL_metal.h>
-#include <SDL_syswm.h>
+#import <QuartzCore/CAMetalLayer.h>
+
+/** The picture of the game. */
+@interface GameView : NSView
+@end
+
+@interface GameWindowDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate>
+@end
 
 namespace {
 
@@ -33,41 +40,34 @@ constexpr int kWidth = 1280;
 constexpr int kHeight = 720;
 
 struct Window {
-    bool          m_wasTried = false;
-    SDL_Window*   m_pWindow = nullptr;
-    SDL_MetalView m_view = nullptr;
-    CAMetalLayer* m_layer = nil;
-    NSWindow*     m_cover = nil;            // over all of the screen; see UpdateCover
-    bool          m_isFullScreen = false;   // not while it changes
+    bool                m_wasTried = false;
+    bool                m_isGameOn = false;     // the renderer has the layer
+    bool                m_isQuitting = false;
+    NSWindow*           m_window = nil;
+    GameView*           m_view = nil;
+    CAMetalLayer*       m_layer = nil;
+    GameWindowDelegate* m_delegate = nil;
+    NSWindow*           m_cover = nil;          // over all of the screen; see UpdateCover
+    bool                m_isFullScreen = false; // not while it changes
+    id                  m_activity = nil;       // nobody touches the Mac with a controller in his hands
 } s_window;
 
 std::atomic<uint32_t> s_frameCount{0};
 std::atomic<uint32_t> s_nextReport{1};
+const auto s_start = std::chrono::steady_clock::now();
 
 void UpdateSize() {
-    NSView* const view = (__bridge NSView*)s_window.m_view;
-    const NSSize size = [view convertSizeToBacking:view.bounds.size];
+    const NSSize size = [s_window.m_view convertSizeToBacking:s_window.m_view.bounds.size];
     if (size.width >= 1.0 && size.height >= 1.0) {
+        s_window.m_layer.contentsScale = s_window.m_view.window.backingScaleFactor;
         s_window.m_layer.drawableSize = size;
     }
 }
 
 void MoveViewTo(NSWindow* window) {
-    NSView* const view = (__bridge NSView*)s_window.m_view;
-    view.frame = window.contentView.bounds;
-    [window.contentView addSubview:view];
+    s_window.m_view.frame = window.contentView.bounds;
+    [window.contentView addSubview:s_window.m_view];
     UpdateSize();
-}
-
-void WatchFullScreen(NSWindow* window) {
-    const auto watch = [window](NSNotificationName name, bool isFullScreen) {
-        [NSNotificationCenter.defaultCenter addObserverForName:name object:window queue:nil
-                                                    usingBlock:^(NSNotification*) {
-            s_window.m_isFullScreen = isFullScreen;
-        }];
-    };
-    watch(NSWindowDidEnterFullScreenNotification, true);
-    watch(NSWindowWillExitFullScreenNotification, false);
 }
 
 /**
@@ -75,7 +75,7 @@ void WatchFullScreen(NSWindow* window) {
  * edges of the screen: into a second window without a frame, which lets the mouse and the keys through to the first one.
  */
 void UpdateCover() {
-    NSWindow* const window = appWindow_Get();
+    NSWindow* const window = s_window.m_window;
     NSScreen* const screen = window.screen;
     // The sign-in screen or a panel of Game Center would be covered.
     const bool hasPanel = NSApp.keyWindow != nil && NSApp.keyWindow != window;
@@ -131,7 +131,7 @@ void UpdateScreen() {
     if (s_window.m_layer.displaySyncEnabled != waits) {
         s_window.m_layer.displaySyncEnabled = waits;
     }
-    NSScreen* const screen = appWindow_Get().screen;
+    NSScreen* const screen = s_window.m_window.screen;
     metal::effects::SetRefreshRate(screen != nil ? static_cast<int>(screen.maximumFramesPerSecond) : 0);
     metal::UpdateHdr(GetHeadroom(screen));
 }
@@ -151,99 +151,213 @@ bool StartsInFullScreen() {
            [[NSBundle.mainBundle objectForInfoDictionaryKey:@"LSSupportsGameMode"] boolValue];
 }
 
+void MakeMenus() {
+    NSMenu* const bar = [NSMenu new];
+    const auto addMenu = [bar](NSString* title) {
+        NSMenuItem* const item = [NSMenuItem new];
+        item.submenu = [[NSMenu alloc] initWithTitle:title];
+        [bar addItem:item];
+        return item.submenu;
+    };
+    NSMenu* const app = addMenu(@"Table Tennis");
+    [app addItemWithTitle:@"Hide Table Tennis" action:@selector(hide:) keyEquivalent:@"h"];
+    NSMenuItem* const others = [app addItemWithTitle:@"Hide Others" action:@selector(hideOtherApplications:) keyEquivalent:@"h"];
+    others.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
+    [app addItemWithTitle:@"Show All" action:@selector(unhideAllApplications:) keyEquivalent:@""];
+    [app addItem:NSMenuItem.separatorItem];
+    [app addItemWithTitle:@"Quit Table Tennis" action:@selector(terminate:) keyEquivalent:@"q"];
+    NSMenu* const window = addMenu(@"Window");
+    [window addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
+    [window addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [window addItemWithTitle:@"Zoom" action:@selector(performZoom:) keyEquivalent:@""];
+    NSMenuItem* const full = [window addItemWithTitle:@"Toggle Full Screen" action:@selector(toggleFullScreen:) keyEquivalent:@"f"];
+    full.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagControl;
+    NSApp.mainMenu = bar;
+    NSApp.windowsMenu = window;
+}
+
+/** Without the function that AppKit wants to have the main loop. A scripted check must not take the keyboard away. */
+void StartApplication() {
+    const bool isScripted = buttonScript_IsUsed();
+    [NSApplication sharedApplication];
+    NSApp.activationPolicy = isScripted ? NSApplicationActivationPolicyAccessory : NSApplicationActivationPolicyRegular;
+    NSWindow.allowsAutomaticWindowTabbing = NO;
+    s_window.m_delegate = [GameWindowDelegate new];
+    NSApp.delegate = s_window.m_delegate;
+    MakeMenus();
+    [NSApp finishLaunching];
+    if (!isScripted) {
+        [NSApp activateIgnoringOtherApps:YES];
+    }
+    s_window.m_activity = [NSProcessInfo.processInfo
+        beginActivityWithOptions:NSActivityUserInitiated | NSActivityIdleDisplaySleepDisabled
+                          reason:@"A match is played with a controller"];
+}
+
 void Close() {
     metal::SetLayer(nil);
     s_window.m_layer = nil;
+    s_window.m_isGameOn = false;
     [s_window.m_cover orderOut:nil];
     s_window.m_cover = nil;
     s_window.m_isFullScreen = false;
-    if (s_window.m_view != nullptr) {
-        SDL_Metal_DestroyView(s_window.m_view);
-        s_window.m_view = nullptr;
+    s_window.m_view = nil;
+    s_window.m_window.delegate = nil;
+    [s_window.m_window close];
+    s_window.m_window = nil;
+}
+
+/** Gives the window to the renderer, once. Without a window the program goes on; the reason is in the log. */
+void StartGame() {
+    if (s_window.m_isGameOn || appWindow_Open() == nil) {
+        return;
     }
-    if (s_window.m_pWindow != nullptr) {
-        SDL_DestroyWindow(s_window.m_pWindow);
-        s_window.m_pWindow = nullptr;
+    s_window.m_isGameOn = true;
+    UpdateSize();
+    metal::SetLayer(s_window.m_layer);
+    std::fprintf(stderr, "[metal] window on %s\n", metal::GetDevice().name.UTF8String);
+}
+
+}  // namespace
+
+@implementation GameView
+
+- (instancetype)initWithFrame:(NSRect)frame {
+    self = [super initWithFrame:frame];
+    self.wantsLayer = YES;
+    self.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    return self;
+}
+
+- (CALayer*)makeBackingLayer {
+    CAMetalLayer* const layer = [CAMetalLayer layer];
+    layer.device = metal::GetDevice();
+    layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
+    layer.framebufferOnly = YES;
+    layer.opaque = YES;
+    return layer;
+}
+
+- (BOOL)acceptsFirstResponder {
+    return YES;
+}
+
+/** The game reads the keyboard by itself (host_input.mm). Without this the Mac makes a sound for each key. */
+- (void)keyDown:(NSEvent*)event {
+    (void)event;
+}
+
+- (void)setFrameSize:(NSSize)size {
+    [super setFrameSize:size];
+    if (s_window.m_isGameOn) {
+        UpdateSize();
     }
 }
 
-/** Once. Without a window the program goes on; the reason is in the log. */
-void Open() {
+- (void)viewDidChangeBackingProperties {
+    [super viewDidChangeBackingProperties];
+    if (s_window.m_isGameOn) {
+        UpdateSize();
+    }
+}
+
+@end
+
+@implementation GameWindowDelegate
+
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication*)application {
+    (void)application;
+    appWindow_Quit();
+    return NSTerminateCancel;
+}
+
+- (BOOL)windowShouldClose:(NSWindow*)window {
+    (void)window;
+    appWindow_Quit();
+    return NO;
+}
+
+- (void)windowDidEnterFullScreen:(NSNotification*)notification {
+    (void)notification;
+    s_window.m_isFullScreen = true;
+}
+
+- (void)windowWillExitFullScreen:(NSNotification*)notification {
+    (void)notification;
+    s_window.m_isFullScreen = false;
+}
+
+@end
+
+AppWindow* appWindow_Get() {
+    return s_window.m_window;
+}
+
+AppWindow* appWindow_Open() {
     if (s_window.m_wasTried) {
-        return;
+        return s_window.m_window;
     }
     s_window.m_wasTried = true;
     id<MTLDevice> const device = metal::GetDevice();
     if (device == nil) {
         std::fprintf(stderr, "[metal] this system has no device for Metal\n");
-        return;
+        return nil;
     }
+    StartApplication();
     int width;
     int height;
     GetFirstSize(width, height);
+    constexpr NSWindowStyleMask kStyle = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable |
+                                         NSWindowStyleMaskResizable;
+    NSWindow* const window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, width, height) styleMask:kStyle
+                                                           backing:NSBackingStoreBuffered defer:NO];
+    window.releasedWhenClosed = NO;
+    window.title = @"Rockstar Games presents Table Tennis";
+    window.backgroundColor = NSColor.blackColor;
+    window.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
+    window.delegate = s_window.m_delegate;
+    s_window.m_window = window;
+    s_window.m_view = [[GameView alloc] initWithFrame:window.contentView.bounds];
+    s_window.m_layer = static_cast<CAMetalLayer*>(s_window.m_view.layer);
+    [window.contentView addSubview:s_window.m_view];
+    [window makeFirstResponder:s_window.m_view];
+    [window center];
     if (buttonScript_IsUsed()) {
-        SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1");
-        SDL_SetHint(SDL_HINT_WINDOW_NO_ACTIVATION_WHEN_SHOWN, "1");
+        [window orderFront:nil];
+    } else {
+        [window makeKeyAndOrderFront:nil];
     }
-    if (SDL_Init(SDL_INIT_VIDEO) == 0) {
-        s_window.m_pWindow = SDL_CreateWindow("Rockstar Games presents Table Tennis", SDL_WINDOWPOS_CENTERED,
-                                              SDL_WINDOWPOS_CENTERED, width, height,
-                                              SDL_WINDOW_METAL | SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE |
-                                                  SDL_WINDOW_ALLOW_HIGHDPI);
+    if (StartsInFullScreen()) {
+        [window toggleFullScreen:nil];
     }
-    if (s_window.m_pWindow != nullptr) {
-        s_window.m_view = SDL_Metal_CreateView(s_window.m_pWindow);
-    }
-    if (s_window.m_view != nullptr) {
-        s_window.m_layer = (__bridge CAMetalLayer*)SDL_Metal_GetLayer(s_window.m_view);
-    }
-    if (s_window.m_layer == nil) {
-        std::fprintf(stderr, "[metal] no window: %s\n", SDL_GetError());
-        Close();
-        return;
-    }
-    s_window.m_layer.device = device;
-    s_window.m_layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
-    s_window.m_layer.framebufferOnly = YES;
-    WatchFullScreen(appWindow_Get());
-    if (StartsInFullScreen() && SDL_SetWindowFullscreen(s_window.m_pWindow, SDL_WINDOW_FULLSCREEN_DESKTOP) != 0) {
-        std::fprintf(stderr, "[metal] no full screen: %s\n", SDL_GetError());
-    }
-    UpdateSize();
-    metal::SetLayer(s_window.m_layer);
-    std::fprintf(stderr, "[metal] window on %s\n", device.name.UTF8String);
+    return window;
 }
 
-}  // namespace
+void appWindow_Quit() {
+    s_window.m_isQuitting = true;       // see appWindow_PollEvents
+}
 
-AppWindow* appWindow_Get() {
-    SDL_SysWMinfo info;
-    SDL_VERSION(&info.version);
-    if (s_window.m_pWindow == nullptr || SDL_GetWindowWMInfo(s_window.m_pWindow, &info) != SDL_TRUE) {
-        return nil;
+void appWindow_PollEvents(double seconds) {
+    NSDate* until = seconds > 0.0 ? [NSDate dateWithTimeIntervalSinceNow:seconds] : NSDate.distantPast;
+    while (NSEvent* const event = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:until inMode:NSDefaultRunLoopMode dequeue:YES]) {
+        [NSApp sendEvent:event];
+        until = NSDate.distantPast;
     }
-    return info.info.cocoa.window;
+    if (s_window.m_isQuitting) {
+        Close();
+        std::exit(0);
+    }
 }
 
 void hostWindow_Update() {
     hostBallTest_Update();
     hostSoundTest_Update();
     @autoreleasepool {
-        Open();
-        if (s_window.m_pWindow == nullptr) {
+        StartGame();
+        if (s_window.m_window == nil) {
             return;
         }
-        SDL_Event event;
-        while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT) {
-                Close();
-                SDL_Quit();
-                std::exit(0);
-            }
-            if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
-                UpdateSize();
-            }
-        }
+        appWindow_PollEvents(0.0);
         UpdateCover();
         UpdateScreen();
     }
@@ -254,7 +368,8 @@ void hostWindow_FinishFrame() {
     const uint32_t count = s_frameCount.fetch_add(1) + 1;
     uint32_t next = s_nextReport.load();
     if (count == next && s_nextReport.compare_exchange_strong(next, next * 10)) {
-        std::fprintf(stderr, "[metal] frame %u finished after %u ms\n", count, SDL_GetTicks());
+        const auto time = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - s_start);
+        std::fprintf(stderr, "[metal] frame %u finished after %lld ms\n", count, static_cast<long long>(time.count()));
     }
 }
 

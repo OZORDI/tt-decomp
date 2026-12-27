@@ -63,28 +63,24 @@ What the number does not show:
 
 ## Build and Play
 
-Tested on macOS with Apple Silicon only. You need the Xcode command line tools and these packages:
+Tested on macOS with Apple Silicon only. To build it you need Xcode and these packages:
 
 ```bash
-brew install cmake ninja pkgconf sdl2 ffmpeg
+brew install cmake ninja
 python3 -m pip install pyelftools
 ```
-
-Both of the last two are needed for a complete game: without `ffmpeg` most sounds are silent, and without `pyelftools` the program refuses the converted files.
 
 ```bash
 git clone https://github.com/OZORDI/tt-decomp.git
 cd tt-decomp
-cmake -G Ninja -S . -B build -DSDL2_DIR="$(brew --prefix)/lib/cmake/SDL2"
+sh tools/assets/ffmpeg/build.sh macos
+cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release
 ninja -C build
 ```
 
-The program is then `build/bin/RockstarTableTennis`. If the linker reports undefined `_SDL_` names, CMake has found an Intel version of SDL2: delete `build` and check `SDL2_DIR`.
+`tools/assets/ffmpeg/build.sh` downloads FFmpeg and builds the few decoders that the game needs. Without it CMake takes the FFmpeg of Homebrew if it is there; with neither, most sounds are silent and the movies cannot be converted.
 
-To play, the program needs the files of your own copy of the game, converted once:
-
-1. Put them into `gamefiles/`.
-2. Follow [Converting the files of the game](tools/assets/README.md) and, for the shaders, [SHADERS.md](docs/apple/SHADERS.md).
+The program is then `build/bin/RockstarTableTennis`. At its first start it asks for your own copy of the game, a disc image or a folder with its files, converts it and starts. That takes a few minutes, once ([the installer, and mods](docs/apple/INSTALLER.md)). Start it from another folder than that of the project; there it uses the files in `gamefiles/` and `converted/`, which are for developers ([how](tools/assets/README.md)).
 
 Everything is then in `~/Library/Application Support/TableTennis/`, with the saved games. The options of the game have a page "Graphics Settings" ([what they do](docs/apple/GRAPHICS.md)).
 
@@ -137,7 +133,8 @@ Names come from the binary where possible. Where it has none, the name is chosen
 |`src/platform/`|The host in place of the console: Direct3D, sound, movies, windows, input|
 |`src/xam/`|Host versions of Xbox system functions|
 |`include/`|Shared headers|
-|`tools/assets/`|Converts your own copy of the game's files, once, before the game runs ([how](tools/assets/README.md))|
+|`src/installer/`|Reads the disc and converts it at the first start ([how](docs/apple/INSTALLER.md))|
+|`tools/assets/`|The same as scripts, for developers, and the rules for both ([how](tools/assets/README.md))|
 |`tools/XenosRecomp/`|Translates the shaders of the console to Metal ([how](docs/apple/SHADERS.md))|
 |`tools/host/`|Placeholder files for a start without the game's files, and a test of the rounding|
 |`gamefiles/`|Empty; your own copy of the game's files goes here|
@@ -157,4 +154,4 @@ Related: [re3](https://github.com/GTAmodding/re3), [reVC](https://github.com/GTA
 
 This project is for educational and preservation purposes. You must own a legal copy of Rockstar Presents Table Tennis to use this software. No game assets are included in this repository.
 
-The code is under CC0, except `src/platform/apple/liberty_effects.metal` and `tools/assets/liberty_shadows.metal`, which come from LibertyRecomp and are under the [GPL version 3](LICENSES/GPL-3.0.txt). `src/platform/apple/smaa_shaders.metal` and `smaa_tables.hpp` come from SMAA and have its terms at their beginning. A program that contains the files from LibertyRecomp can only be passed on under the terms of the GPL.
+The code is under CC0, except `src/platform/apple/liberty_effects.metal` and `tools/assets/liberty_shadows.metal`, which come from LibertyRecomp and are under the [GPL version 3](LICENSES/GPL-3.0.txt). `src/platform/apple/smaa_shaders.metal` and `smaa_tables.hpp` come from SMAA and have its terms at their beginning. The reader of disc images is after xdvdfs ([MIT](LICENSES/xdvdfs-MIT.txt)). The fonts of the installer are [Squada One](LICENSES/SquadaOne-OFL.txt) and [Urbanist](LICENSES/Urbanist-OFL.txt), under the Open Font License. A program built with `tools/assets/ffmpeg/build.sh` contains parts of FFmpeg under the [LGPL version 2.1](LICENSES/FFmpeg-LGPL-2.1.txt). A program that contains the files from LibertyRecomp can only be passed on under the terms of the GPL.

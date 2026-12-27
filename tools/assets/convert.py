@@ -200,7 +200,7 @@ class Converter:
     def archive(self, archive, path):
         """Returns (size, pieces, classes, number of files) of an archive that has the converted files, with a new index."""
         raw, names = archive._raw, archive._names
-        places = {e.offset: e for e in archive.entries}
+        places = {(e.offset, e.stored): e for e in archive.entries}        # an empty file has the place of the next one
         index, data = [raw[0]], []
         folders, number_of_files = [0], 0
         while folders:
@@ -215,7 +215,7 @@ class Converter:
                     self.folder[len(index) - 1] = self.folder.get(at, "") + name + "/"
                     continue
                 full = f"{path}/{self.folder.get(at, '')}{name}".lower()
-                entry = places[old[1]]
+                entry = places[old[1], old[2]]
                 if name.lower().endswith(".rpf"):
                     kept, self.folder = self.folder, {}
                     size, pieces, classes, files = self.archive(Archive(archive.read(entry), full), full)

@@ -1,4 +1,5 @@
-"""install.py: makes the folder in which the Mac version has everything, like the console's hard disk.
+"""install.py: makes the folder in which the Mac version has everything, like the console's hard disk. For developers: the
+program has its own installer, see docs/apple/INSTALLER.md.
 
     python3 -m tools.assets.install                     converts whatever is new and copies the rest
     ... --game FOLDER --output FOLDER                   default: gamefiles and ~/Library/Application Support/TableTennis

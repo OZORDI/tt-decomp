@@ -2,6 +2,8 @@
 
 The effects of the game hold shaders for the graphics chip of the console. They are translated and compiled once, ahead of time, on the machine of each user who has the files of the game. No shader is compiled from source while the game runs.
 
+The installer in the program does that at the first start, without Xcode ([INSTALLER.md](INSTALLER.md)): it has the same translator built in (`src/installer/shader_translator.cpp`), gives each text to Metal and saves the compiled result, one file for each shader, in `converted/shaders/macos-v3` or `ios-v3`. If the system cannot save a compiled shader, the text is kept and compiled at the start. The rest of this page is for developers. If there is a library from the steps below, the program takes it first.
+
 Never publish the results. The folders `shaders/`, `build_xenos/` and `converted/` are ignored by git for that reason.
 
 ## What is needed

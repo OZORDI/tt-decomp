@@ -2,9 +2,10 @@
  * metal_pipelines.mm — shaders and pipeline states of the Metal renderer
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. No shader is compiled here: tools/assets/shader_library.py makes one library of all shaders
- * of the game, and the build one of host_shaders.metal. A pipeline state combines two shaders with the vertex format, the
- * formats of the targets and the blending; it is made at its first use.
+ * Not part of the original game. No shader is compiled here: the installer makes a library of each shader of the game
+ * (device_shaders.mm), or a developer one of all (tools/assets/shader_library.py), and the build one of host_shaders.metal.
+ * A pipeline state combines two shaders with the vertex format, the formats of the targets and the blending; it is made at
+ * its first use.
  */
 #include "platform/apple/app_files.hpp"
 #include "platform/host_files.h"
@@ -12,6 +13,7 @@
 
 #if TT_PLATFORM_APPLE
 
+#include "platform/apple/device_shaders.hpp"
 #include "platform/apple/metal_objects.hpp"
 
 #include <CommonCrypto/CommonDigest.h>
@@ -24,6 +26,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include <unistd.h>
+
 // The library of host_shaders.metal; the build makes this list of its bytes, see CMakeLists.txt.
 alignas(16) static const unsigned char kHostShaderLibrary[] = {
 #include "host_shaders.inc"
@@ -33,14 +37,13 @@ namespace metal {
 
 namespace {
 
-constexpr int kLibraryVersion = 3;    // VERSION in tools/assets/shader_library.py
-
 // Function constant 0 of the game's shaders
 constexpr uint32_t kAlphaTest = 1 << 1;
 constexpr uint32_t kAlphaFunctionShift = 8;
 
 struct Shader {
     std::string                                   m_name;
+    id<MTLLibrary>                                m_library;      // null until it is needed
     std::unordered_map<uint32_t, id<MTLFunction>> m_functions;    // by function constant 0
 };
 
@@ -56,7 +59,8 @@ struct PipelineKey {
 };
 
 struct State {
-    id<MTLLibrary>                                        m_gameLibrary;
+    id<MTLLibrary>                                        m_gameLibrary;    // of a developer; null if each shader has its own
+    std::string                                           m_shaderFolder;
     id<MTLLibrary>                                        m_hostLibrary;
     bool                                                  m_isLoaded;
     std::vector<Shader>                                   m_shaders;    // number - 1
@@ -93,17 +97,21 @@ void Load() {
         std::fprintf(stderr, "[metal] the renderer's own shaders: %s\n", error.localizedDescription.UTF8String);
     }
 
+    s_state.m_shaderFolder = deviceShaders_GetFolder();
     const std::string path = GetLibraryPath();
-    error = nil;
-    id<MTLLibrary> const library =
-        [device newLibraryWithURL:[NSURL fileURLWithPath:@(path.c_str())] error:&error];
-    NSString* const version = [NSString stringWithFormat:@"shader_library_version_%d", kLibraryVersion];
-    if (library == nil) {
-        std::fprintf(stderr, "[host] %s cannot be used: %s\n", path.c_str(), error.localizedDescription.UTF8String);
-    } else if (![library.functionNames containsObject:version]) {
-        std::fprintf(stderr, "[host] %s cannot be used: another version of the converter has written it\n", path.c_str());
-    } else {
-        s_state.m_gameLibrary = library;
+    if (access(path.c_str(), F_OK) == 0) {
+        error = nil;
+        id<MTLLibrary> const library = [device newLibraryWithURL:[NSURL fileURLWithPath:@(path.c_str())] error:&error];
+        NSString* const version = [NSString stringWithFormat:@"shader_library_version_%d", kShaderVersion];
+        if (library == nil) {
+            std::fprintf(stderr, "[host] %s cannot be used: %s\n", path.c_str(), error.localizedDescription.UTF8String);
+        } else if (![library.functionNames containsObject:version]) {
+            std::fprintf(stderr, "[host] %s cannot be used: another version of the converter has written it\n", path.c_str());
+        } else {
+            s_state.m_gameLibrary = library;
+        }
+    }
+    if (s_state.m_gameLibrary != nil || deviceShaders_IsComplete(s_state.m_shaderFolder)) {
         return;
     }
     std::fprintf(stderr, "[host] Nothing will be drawn. Run in the folder of the project: "
@@ -113,8 +121,18 @@ void Load() {
     }
 }
 
+/** The library with a shader. That of all shaders does not have those of a mod. */
+id<MTLLibrary> GetLibrary(Shader& shader) {
+    if (shader.m_library == nil) {
+        NSString* const name = @(shader.m_name.c_str());
+        shader.m_library = [s_state.m_gameLibrary.functionNames containsObject:name]
+            ? s_state.m_gameLibrary : deviceShaders_Load(shader.m_name, s_state.m_shaderFolder);
+    }
+    return shader.m_library;
+}
+
 id<MTLFunction> GetFunction(uint32_t number, uint32_t constant) {
-    if (number == 0 || number > s_state.m_shaders.size() || s_state.m_gameLibrary == nil) {
+    if (number == 0 || number > s_state.m_shaders.size()) {
         return nil;
     }
     Shader& shader = s_state.m_shaders[number - 1];
@@ -125,7 +143,7 @@ id<MTLFunction> GetFunction(uint32_t number, uint32_t constant) {
     MTLFunctionConstantValues* const constants = [MTLFunctionConstantValues new];
     [constants setConstantValue:&constant type:MTLDataTypeUInt atIndex:0];
     NSError* error = nil;
-    id<MTLFunction> const function = [s_state.m_gameLibrary newFunctionWithName:@(shader.m_name.c_str())
+    id<MTLFunction> const function = [GetLibrary(shader) newFunctionWithName:@(shader.m_name.c_str())
                                                                  constantValues:constants error:&error];
     if (function == nil) {
         std::fprintf(stderr, "[metal] shader %s: %s\n", shader.m_name.c_str(),
@@ -293,7 +311,7 @@ uint32_t AddShader(const void* pContainer, size_t size) {
     if (found != s_state.m_shaderNumbers.end()) {
         return found->second;
     }
-    s_state.m_shaders.push_back({name, {}});
+    s_state.m_shaders.push_back({name, nil, {}});
     const uint32_t number = static_cast<uint32_t>(s_state.m_shaders.size());
     s_state.m_shaderNumbers[name] = number;
     return number;

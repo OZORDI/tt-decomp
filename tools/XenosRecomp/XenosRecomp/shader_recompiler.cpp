@@ -1554,8 +1554,7 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
                     const uint32_t place = offset + i * 4;
                     if (place < firstConstant || place >= firstConstant + 0x1000)
                     {
-                        fmt::println("a number at 0x{:X} is not a float constant", place);
-                        std::exit(1);
+                        throw std::runtime_error(fmt::format("a number at 0x{:X} is not a float constant", place));
                     }
                     literals[(place - firstConstant) / 16][(place - firstConstant) / 4 % 4] = readBE32(shaderData + at);
                 }

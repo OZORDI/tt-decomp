@@ -31,19 +31,16 @@ else()
 endif()
 
 # Find required packages
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
-    find_package(SDL2 REQUIRED)
-endif()
 if(NOT APPLE)
+    find_package(SDL2 REQUIRED)
     find_package(OpenGL REQUIRED)
     find_package(GLEW REQUIRED)
 endif()
 find_package(ZLIB REQUIRED)
 
 # Include directories
-include_directories(${SDL2_INCLUDE_DIRS})
 if(NOT APPLE)
-    include_directories(${OPENGL_INCLUDE_DIRS} ${GLEW_INCLUDE_DIRS})
+    include_directories(${SDL2_INCLUDE_DIRS} ${OPENGL_INCLUDE_DIRS} ${GLEW_INCLUDE_DIRS})
 endif()
 include_directories(include src)
 
@@ -868,22 +865,45 @@ set_property(SOURCE
     src/xam/live/stats.cpp
     APPEND PROPERTY INCLUDE_DIRECTORIES ${CMAKE_SOURCE_DIR}/tools/tt-server/third_party)
 
+# The installer: reads the disc and makes everything that the game reads (docs/apple/INSTALLER.md). Portable; only the shaders
+# and movies need the system, so it is used on Apple's systems for now.
+set(TT_INSTALLER_SOURCES
+    src/installer/asset_converter.cpp
+    src/installer/asset_store.cpp
+    src/installer/byte_source.cpp
+    src/installer/class_tables.cpp
+    src/installer/disc_image.cpp
+    src/installer/game_source.cpp
+    src/installer/installation.cpp
+    src/installer/mods.cpp
+    src/installer/resource_reader.cpp
+    src/installer/resource_writer.cpp
+    src/installer/rpf_archive.cpp
+    src/installer/sha256.cpp
+    src/installer/shader_translator.cpp
+    src/installer/texture_tiles.cpp
+    tools/XenosRecomp/XenosRecomp/shader_recompiler.cpp
+)
+
 # One implementation of each interface in include/platform; see include/platform/platform.h
 if(APPLE)
     set(TT_APPLE_KIND macos)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         set(TT_APPLE_KIND ios)
         set(TT_WINDOW src/platform/apple/host_window_ios.mm src/platform/apple/touch_controls.mm)
+        set(TT_INSTALLER_WINDOW src/platform/apple/installer_ios.mm)
         # There UIKit has the first thread and starts the game on another one.
         set_property(SOURCE src/rage/core/rage_core_utils.cpp APPEND PROPERTY COMPILE_DEFINITIONS main=hostApp_RunGame)
     else()
-        set(TT_WINDOW src/platform/apple/host_window_macos.mm)
+        set(TT_WINDOW src/platform/apple/host_window_macos.mm src/platform/apple/touch_surface.mm)
+        set(TT_INSTALLER_WINDOW src/platform/apple/installer_macos.mm)
     endif()
     list(APPEND SOURCES
         src/platform/apple/achievement_list.cpp
         src/platform/apple/achievement_queue.cpp
         src/platform/apple/block_pictures.cpp
         src/platform/apple/controls_page.cpp
+        src/platform/apple/device_shaders.mm
         src/platform/apple/flick_detector.cpp
         src/platform/apple/graphics_page.cpp
         src/platform/apple/graphics_settings.mm
@@ -907,8 +927,15 @@ if(APPLE)
         src/platform/apple/host_microphone.mm
         src/platform/apple/host_movies.mm
         src/platform/apple/host_screens.mm
+        src/platform/apple/install_setup.mm
+        src/platform/apple/installer_art.mm
+        src/platform/apple/installer_sounds.mm
+        src/platform/apple/installer_view.mm
+        ${TT_INSTALLER_WINDOW}
         src/platform/apple/motion_controls.cpp
         src/platform/apple/motion_reader.mm
+        src/platform/apple/movie_converter.mm
+        ${TT_INSTALLER_SOURCES}
     )
     set(TT_OBJCXX_SOURCES ${SOURCES})
     list(FILTER TT_OBJCXX_SOURCES INCLUDE REGEX "\\.mm$")
@@ -942,16 +969,46 @@ if(APPLE)
     file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
     find_program(TT_PYTHON python3)
     execute_process(COMMAND ${TT_PYTHON} -c "import elftools" RESULT_VARIABLE TT_NO_ELFTOOLS ERROR_QUIET)
+    # The same for the installer: the layouts of the classes on the disc and here, and what is done with each member.
+    set(TT_TABLES ${CMAKE_BINARY_DIR}/generated/class_tables.inc)
     if(TT_NO_ELFTOOLS)
-        message(WARNING "python3 with pyelftools was not found: this program will refuse all converted files")
-        file(WRITE ${TT_LAYOUTS} "")
-    else()
-        add_custom_command(OUTPUT ${TT_LAYOUTS}
-            COMMAND ${TT_PYTHON} -m tools.assets.layout --table ${TT_APPLE_KIND} ${TT_LAYOUTS}
-            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-            DEPENDS tools/assets/types.cpp tools/assets/layout.py
-            DEPFILE ${TT_LAYOUTS}.d)
+        message(FATAL_ERROR "The installer needs the layouts of the classes: python3 -m pip install pyelftools")
     endif()
+    add_custom_command(OUTPUT ${TT_LAYOUTS}
+        COMMAND ${TT_PYTHON} -m tools.assets.layout --table ${TT_APPLE_KIND} ${TT_LAYOUTS}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        DEPENDS tools/assets/types.cpp tools/assets/layout.py
+        DEPFILE ${TT_LAYOUTS}.d)
+    add_custom_command(OUTPUT ${TT_TABLES}
+        COMMAND ${TT_PYTHON} -B -m tools.assets.export_tables ${TT_APPLE_KIND} ${TT_TABLES}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        DEPENDS ${TT_LAYOUTS} tools/assets/export_tables.py tools/assets/rules.py tools/assets/convert.py)
+    set_source_files_properties(src/installer/class_tables.cpp PROPERTIES
+        INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_TABLES})
+
+    # The fonts of the installer's screens.
+    set(TT_FONTS ${CMAKE_BINARY_DIR}/generated/font_squada_one.inc ${CMAKE_BINARY_DIR}/generated/font_urbanist.inc)
+    add_custom_command(OUTPUT ${TT_FONTS}
+        COMMAND xxd -i < SquadaOne-Regular.ttf > ${CMAKE_BINARY_DIR}/generated/font_squada_one.inc
+        COMMAND xxd -i < Urbanist.ttf > ${CMAKE_BINARY_DIR}/generated/font_urbanist.inc
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/src/platform/apple/fonts
+        DEPENDS src/platform/apple/fonts/SquadaOne-Regular.ttf src/platform/apple/fonts/Urbanist.ttf)
+    set_source_files_properties(src/platform/apple/installer_art.mm PROPERTIES
+        INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS "${TT_FONTS}")
+
+    # The translator of the game's shaders, with the texts that it puts in front of them.
+    set(TT_SHADER_TEXTS ${CMAKE_BINARY_DIR}/generated/shader_common.inc ${CMAKE_BINARY_DIR}/generated/liberty_shadows.inc)
+    add_custom_command(OUTPUT ${TT_SHADER_TEXTS}
+        COMMAND xxd -i < tools/XenosRecomp/XenosRecomp/shader_common.h > ${CMAKE_BINARY_DIR}/generated/shader_common.inc
+        COMMAND xxd -i < tools/assets/liberty_shadows.metal > ${CMAKE_BINARY_DIR}/generated/liberty_shadows.inc
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        DEPENDS tools/XenosRecomp/XenosRecomp/shader_common.h tools/assets/liberty_shadows.metal)
+    set(TT_TRANSLATOR ${CMAKE_SOURCE_DIR}/tools/XenosRecomp/XenosRecomp)
+    set_source_files_properties(src/installer/shader_translator.cpp tools/XenosRecomp/XenosRecomp/shader_recompiler.cpp PROPERTIES
+        COMPILE_OPTIONS "-std=c++20;-include;${TT_TRANSLATOR}/pch.h;-fms-extensions;-Wno-switch;-Wno-unused-variable;-Wno-null-arithmetic"
+        COMPILE_DEFINITIONS "NDEBUG;XENOS_RECOMP_LIBRARY"
+        INCLUDE_DIRECTORIES "${CMAKE_BINARY_DIR}/generated;${TT_TRANSLATOR}"
+        OBJECT_DEPENDS "${TT_SHADER_TEXTS}")
     set_source_files_properties(src/platform/apple/host_assets.cpp PROPERTIES
         INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_LAYOUTS})
 else()
@@ -962,6 +1019,7 @@ else()
         src/platform/desktop/host_files.c
         src/platform/desktop/host_http.c
         src/platform/desktop/host_input_sdl.c
+        src/platform/desktop/host_installer.c
         src/platform/desktop/host_microphone_sdl.c
         src/platform/desktop/host_movies.cpp
         src/platform/desktop/host_renderer.cpp
@@ -1007,18 +1065,30 @@ if(NOT APPLE)
     endif()
 endif()
 
-# The decoder for XMA, the format of most sounds: libavcodec of FFmpeg. Without it the game runs and these sounds are silent.
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+# FFmpeg: libavcodec decodes XMA, the format of most sounds, and with libavformat the installer reads the movies of the disc.
+# tools/assets/ffmpeg/build.sh makes a small one that goes into the program; without it the Mac takes the one of the system.
+set(TT_FFMPEG ${CMAKE_SOURCE_DIR}/build_ffmpeg/${TT_APPLE_KIND} CACHE PATH "Folder that tools/assets/ffmpeg/build.sh has made")
+if(APPLE AND EXISTS ${TT_FFMPEG}/lib/libavformat.a)
+    set(TT_HAS_FFMPEG ON)
+    set_property(SOURCE src/platform/host_xma.c src/platform/apple/movie_converter.mm
+        APPEND PROPERTY INCLUDE_DIRECTORIES ${TT_FFMPEG}/include)
+    target_link_libraries(${PROJECT_NAME} ${TT_FFMPEG}/lib/libavformat.a ${TT_FFMPEG}/lib/libavcodec.a ${TT_FFMPEG}/lib/libavutil.a)
+elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     find_package(PkgConfig)
     if(PkgConfig_FOUND)
-        pkg_check_modules(AVCODEC IMPORTED_TARGET libavcodec libavutil)
+        pkg_check_modules(AVCODEC IMPORTED_TARGET libavformat libavcodec libavutil)
+    endif()
+    if(AVCODEC_FOUND)
+        set(TT_HAS_FFMPEG ON)
+        target_link_libraries(${PROJECT_NAME} PkgConfig::AVCODEC)
     endif()
 endif()
-if(AVCODEC_FOUND)
-    set_source_files_properties(src/platform/host_xma.c PROPERTIES COMPILE_DEFINITIONS TT_HAS_LIBAVCODEC=1)
-    target_link_libraries(${PROJECT_NAME} PkgConfig::AVCODEC)
+if(TT_HAS_FFMPEG)
+    set_property(SOURCE src/platform/host_xma.c APPEND PROPERTY COMPILE_DEFINITIONS TT_HAS_LIBAVCODEC=1)
+    set_property(SOURCE src/platform/apple/movie_converter.mm APPEND PROPERTY COMPILE_DEFINITIONS TT_HAS_LIBAVFORMAT=1)
 else()
-    message(WARNING "libavcodec was not found: the sounds in XMA will be silent")
+    message(WARNING "FFmpeg was not found: the sounds in XMA will be silent, and the installer cannot convert movies. "
+                    "Run tools/assets/ffmpeg/build.sh")
 endif()
 
 # Platform-specific linking
@@ -1039,8 +1109,9 @@ elseif(APPLE)
         find_library(FOUNDATION_LIBRARY Foundation REQUIRED)
         find_library(COREFOUNDATION_LIBRARY CoreFoundation REQUIRED)
         find_library(COREGRAPHICS_LIBRARY CoreGraphics REQUIRED)
+        find_library(CORETEXT_LIBRARY CoreText REQUIRED)
         set(TT_SYSTEM_LIBRARIES ${UIKIT_LIBRARY} ${FOUNDATION_LIBRARY} ${COREFOUNDATION_LIBRARY}
-            ${COREGRAPHICS_LIBRARY})
+            ${COREGRAPHICS_LIBRARY} ${CORETEXT_LIBRARY})
     else()
         find_library(COCOA_LIBRARY Cocoa REQUIRED)
         find_library(IOKIT_LIBRARY IOKit REQUIRED)
@@ -1055,6 +1126,8 @@ elseif(APPLE)
     find_library(GAMECONTROLLER_LIBRARY GameController REQUIRED)
     find_library(GAMEKIT_LIBRARY GameKit REQUIRED)
     find_library(SECURITY_LIBRARY Security REQUIRED)
+    find_library(UNIFORMTYPES_LIBRARY UniformTypeIdentifiers REQUIRED)
+    find_library(VIDEOTOOLBOX_LIBRARY VideoToolbox REQUIRED)
     target_link_libraries(${PROJECT_NAME}
         ${METAL_LIBRARY}
         ${QUARTZCORE_LIBRARY}
@@ -1068,6 +1141,8 @@ elseif(APPLE)
         ${GAMECONTROLLER_LIBRARY}
         ${GAMEKIT_LIBRARY}
         ${SECURITY_LIBRARY}
+        ${UNIFORMTYPES_LIBRARY}
+        ${VIDEOTOOLBOX_LIBRARY}
     )
     # Older systems lack a part of it; see metal_effects.mm.
     find_library(METALFX_LIBRARY MetalFX)
@@ -1149,10 +1224,10 @@ install(TARGETS ${PROJECT_NAME}
 message(STATUS "Rockstar Presents Table Tennis - Cross-Platform Rewrite")
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "C++ standard: ${CMAKE_CXX_STANDARD}")
-message(STATUS "SDL2 version: ${SDL2_VERSION}")
 if(APPLE)
     message(STATUS "Renderer: Metal")
 else()
+    message(STATUS "SDL2 version: ${SDL2_VERSION}")
     message(STATUS "OpenGL found: ${OPENGL_FOUND}")
     message(STATUS "GLEW found: ${GLEW_FOUND}")
 endif()
@@ -1180,4 +1255,10 @@ if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_include_directories(client_console PRIVATE tools/tt-server/third_party)
     get_target_property(TT_GAME_LIBRARIES ${PROJECT_NAME} LINK_LIBRARIES)
     target_link_libraries(client_console PRIVATE tt_game_objects ${TT_GAME_LIBRARIES} "-Wl,-e,_RunConsole")
+
+    # The installer without a window.
+    add_executable(install_game EXCLUDE_FROM_ALL tools/assets/install_game.mm ${TT_INSTALLER_SOURCES}
+        src/platform/apple/device_shaders.mm src/platform/apple/host_files.mm src/platform/apple/install_setup.mm
+        src/platform/apple/movie_converter.mm)
+    target_link_libraries(install_game PRIVATE ${TT_GAME_LIBRARIES})
 endif()

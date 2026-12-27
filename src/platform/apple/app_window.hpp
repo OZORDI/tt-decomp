@@ -9,6 +9,13 @@
 #include "platform/platform.h"
 
 #if TT_PLATFORM_MACOS
+/** Ends the program between two pictures, as the red button of the window does. */
+void appWindow_Quit();
+#endif
+
+#if defined(__OBJC__)
+
+#if TT_PLATFORM_MACOS
 #import <AppKit/AppKit.h>
 using AppWindow = NSWindow;
 using AppViewController = NSViewController;
@@ -20,3 +27,12 @@ using AppViewController = UIViewController;
 
 /** Main thread. Nil if there is no window yet. */
 AppWindow* appWindow_Get();
+
+#if TT_PLATFORM_MACOS
+/** Makes the window of the game if it is not there. Nil if this Mac cannot show it. */
+AppWindow* appWindow_Open();
+/** Handles what has happened, after waiting this long at most. Ends the program if the player has closed the window. */
+void appWindow_PollEvents(double seconds);
+#endif
+
+#endif  // __OBJC__

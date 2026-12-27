@@ -1,5 +1,53 @@
 #pragma once
 
+#ifdef XENOS_RECOMP_LIBRARY
+
+// In the game (src/installer/shader_translator.cpp) only shader_recompiler.cpp is used, and no other library.
+#include <bit>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <format>
+#include <map>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <unordered_set>
+
+// What is used of the library fmt. The texts are not checked while compiling: some are put together at run time.
+namespace fmt
+{
+    struct runtime_string
+    {
+        std::string_view text;
+
+        template<class T>
+        runtime_string(const T& value) : text(value) {}
+        std::string_view get() const { return text; }
+    };
+
+    template<class... Args>
+    using format_string = runtime_string;
+
+    using std::make_format_args;
+    using std::vformat_to;
+
+    template<class... Args>
+    std::string format(std::string_view text, Args&&... args)
+    {
+        return std::vformat(text, std::make_format_args(args...));
+    }
+
+    template<class... Args>
+    void println(std::string_view text, Args&&... args)
+    {
+        std::fprintf(stderr, "%s\n", format(text, args...).c_str());
+    }
+}
+
+#else
+
 #ifdef _WIN32
 #define NOMINMAX
 #include <Windows.h>
@@ -20,6 +68,8 @@
 #include <unordered_set>
 #include <xxhash.h>
 #include <zstd.h>
+
+#endif
 
 template<typename T>
 static T byteSwap(T value)

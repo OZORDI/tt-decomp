@@ -1,8 +1,9 @@
 /**
- * host_assets.cpp - reads the archives that tools/assets/convert.py has written, see tools/assets/store.py for the format
+ * host_assets.cpp - reads the archives that the installer or tools/assets/convert.py has written
  * Rockstar Presents Table Tennis
  *
- * An archive is a list of pieces of one large file. It is refused if another version of the converter has written it or if a
+ * An archive is a list of pieces of one large file, see tools/assets/store.py for the format. An archive that the player has
+ * changed is in the folder "mods" beside it (src/installer/mods.hpp), with pieces of the game's file and of its own. It is refused if another version of the converter has written it or if a
  * class in it has another layout than in this program: the build puts the digests of the layouts into
  * resource_layouts.inc. The same folder serves macOS and iOS; the converter checks that their layouts are equal.
  */
@@ -32,6 +33,7 @@ constexpr uint32_t kFormat = 1;             // FORMAT in store.py
 constexpr uint32_t kConverterVersion = 3;   // VERSION in convert.py
 constexpr uint32_t kMovieVersion = 1;       // VERSION in movies.py
 constexpr uint64_t kZeros = ~0ull;
+constexpr uint64_t kPlaceInMods = 1ull << 62;    // in src/installer/asset_store.hpp
 
 struct Layout {
     const char* m_pClass;
@@ -74,6 +76,45 @@ static_assert(sizeof(MapHeader) == 0x20 && sizeof(MapClass) == 0x10 && sizeof(Pi
 
 std::string GetFolder() {
     return appFiles_GetConvertedFolder();
+}
+
+/** The folder with the archives that the player has changed, "" if there are none. */
+const std::string& GetModsFolder() {
+    static const std::string& s_folder = *new std::string([] {
+        const std::string folder = GetFolder() + "/../mods";
+        return *appFiles_GetModsFolder() != '\0' && access((folder + "/state.txt").c_str(), R_OK) == 0 ? folder : std::string();
+    }());
+    return s_folder;
+}
+
+/** The file of the player that stands for a file of the game, "" if there is none. `path` in small letters. */
+std::string FindLink(const std::string& path) {
+    static const std::string& s_links = *new std::string([] {
+        std::string text = "\n";
+        std::FILE* const pFile = GetModsFolder().empty() ? nullptr : std::fopen((GetModsFolder() + "/links.txt").c_str(), "r");
+        for (int c; pFile != nullptr && (c = std::fgetc(pFile)) != EOF;) {
+            text += static_cast<char>(c);
+        }
+        if (pFile != nullptr) {
+            std::fclose(pFile);
+        }
+        return text;
+    }());
+    const std::string line = "\n" + path + "\t";
+    const size_t at = s_links.find(line);
+    if (at == std::string::npos) {
+        return "";
+    }
+    const size_t start = at + line.size();
+    return std::string(appFiles_GetModsFolder()) + "/" + s_links.substr(start, s_links.find('\n', start) - start);
+}
+
+std::string ToLower(const char* path) {
+    std::string lower;
+    for (const char* p = path; *p != '\0'; ++p) {
+        lower += *p == '\\' ? '/' : *p >= 'A' && *p <= 'Z' ? static_cast<char>(*p + 32) : *p;
+    }
+    return lower;
 }
 
 /** Says once for each reason why the files cannot be used. */
@@ -126,11 +167,14 @@ struct hostAsset {
     std::string        m_path;
     int                m_store = -1;
     uint64_t           m_size = 0;
+    int                m_modsStore = -1;
     std::vector<Piece> m_pieces;
 
     ~hostAsset() {
-        if (m_store >= 0) {
-            close(m_store);
+        for (const int file : {m_store, m_modsStore}) {
+            if (file >= 0) {
+                close(file);
+            }
         }
     }
 };
@@ -186,10 +230,17 @@ static std::string Load(hostAsset& asset, const std::string& folder) {
     if (header.m_pieceCount != 0) {
         std::memcpy(asset.m_pieces.data(), &data[pieces], header.m_pieceCount * sizeof(Piece));
     }
-    uint64_t end = 0;
     const uint64_t storeSize = static_cast<uint64_t>(status.st_size);
+    uint64_t modsSize = 0;
+    if (!GetModsFolder().empty()) {
+        asset.m_modsStore = open((GetModsFolder() + "/store.bin").c_str(), O_RDONLY | O_CLOEXEC);
+        modsSize = asset.m_modsStore >= 0 && fstat(asset.m_modsStore, &status) == 0 ? static_cast<uint64_t>(status.st_size) : 0;
+    }
+    uint64_t end = 0;
     for (const Piece& piece : asset.m_pieces) {
-        const bool isInStore = piece.m_place == kZeros || (piece.m_place <= storeSize && piece.m_size <= storeSize - piece.m_place);
+        const bool isMod = piece.m_place != kZeros && (piece.m_place & kPlaceInMods) != 0;
+        const uint64_t place = isMod ? piece.m_place - kPlaceInMods : piece.m_place, size = isMod ? modsSize : storeSize;
+        const bool isInStore = piece.m_place == kZeros || (place <= size && piece.m_size <= size - place);
         if (piece.m_offset != end || piece.m_size > asset.m_size - end || !isInStore) {
             return "its map does not fit to store.bin";
         }
@@ -198,25 +249,31 @@ static std::string Load(hostAsset& asset, const std::string& folder) {
     return end == asset.m_size ? "" : "its map is damaged";
 }
 
-/** A movie: the game asks for NAME.bik and gets NAME.mov, which only src/platform/movies.cpp reads. */
-static hostAssetResult OpenMovie(const char* path, hostAsset** ppAsset) {
-    const char* const pSlash = std::strrchr(path, '/');
-    std::string name = pSlash != nullptr ? pSlash + 1 : path;
-    name.resize(name.size() - 4);
-    for (char& c : name) {
-        c = c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
-    }
+/** A whole file of the host. */
+static bool OpenWhole(const std::string& path, hostAsset** ppAsset) {
     auto asset = std::make_unique<hostAsset>();
-    asset->m_path = GetFolder() + "/../movies/v" + std::to_string(kMovieVersion) + "/" + name + ".mov";
-    asset->m_store = open(asset->m_path.c_str(), O_RDONLY | O_CLOEXEC);
+    asset->m_path = path;
+    asset->m_store = open(path.c_str(), O_RDONLY | O_CLOEXEC);
     struct stat status;
     if (asset->m_store < 0 || fstat(asset->m_store, &status) != 0) {
-        return Refuse(path, "it has not been converted", "movies");
+        return false;
     }
     asset->m_size = static_cast<uint64_t>(status.st_size);
     asset->m_pieces.push_back({0, asset->m_size, 0});
     *ppAsset = asset.release();
-    return HOST_ASSET_OPENED;
+    return true;
+}
+
+/** A movie: the game asks for NAME.bik and gets NAME.mov, which only src/platform/movies.cpp reads. */
+static hostAssetResult OpenMovie(const char* path, hostAsset** ppAsset) {
+    std::string name = ToLower(path);
+    name = name.substr(name.rfind('/') + 1);        // the whole name if there is no slash
+    name.resize(name.size() - 4);
+    const std::string link = FindLink("movies/" + name + ".bik");
+    const bool isOpen = (!link.empty() && OpenWhole(link, ppAsset))
+        || (!GetModsFolder().empty() && OpenWhole(GetModsFolder() + "/movies/" + name + ".mov", ppAsset))
+        || OpenWhole(GetFolder() + "/../movies/v" + std::to_string(kMovieVersion) + "/" + name + ".mov", ppAsset);
+    return isOpen ? HOST_ASSET_OPENED : Refuse(path, "it has not been converted", "movies");
 }
 
 hostAssetResult hostAsset_Open(const char* path, hostAsset** ppAsset) {
@@ -225,22 +282,34 @@ hostAssetResult hostAsset_Open(const char* path, hostAsset** ppAsset) {
     if (length > 4 && strcasecmp(path + length - 4, ".bik") == 0) {
         return OpenMovie(path, ppAsset);
     }
-    constexpr char kSoundFolder[] = "assets/audio/";    // the banks stay as they are and are decoded while they play
-    if (length < 4 || strcasecmp(path + length - 4, ".rpf") != 0
-        || strncasecmp(path, kSoundFolder, sizeof(kSoundFolder) - 1) == 0) {
+    if (length < 4 || strcasecmp(path + length - 4, ".rpf") != 0) {
         return HOST_ASSET_ORIGINAL;
     }
-    const std::string folder = GetFolder();
-    auto asset = std::make_unique<hostAsset>();
-    asset->m_path = folder + "/";
-    for (const char* p = path; *p != '\0'; ++p) {
-        asset->m_path += *p == '\\' ? '/' : *p >= 'A' && *p <= 'Z' ? static_cast<char>(*p + 32) : *p;
+    const std::string name = ToLower(path);
+    constexpr char kSoundFolder[] = "assets/audio/";    // the banks stay as they are and are decoded while they play
+    if (name.compare(0, sizeof(kSoundFolder) - 1, kSoundFolder) == 0) {
+        const std::string link = FindLink(name);
+        return !link.empty() && OpenWhole(link, ppAsset) ? HOST_ASSET_OPENED : HOST_ASSET_ORIGINAL;
     }
-    asset->m_path += ".map";
-    const std::string reason = Load(*asset, folder);
+    const std::string folder = GetFolder();
+    std::unique_ptr<hostAsset> asset;
+    std::string reason;
+    if (const std::string changed = GetModsFolder() + "/" + name + ".map"; !GetModsFolder().empty() && access(changed.c_str(), R_OK) == 0) {
+        asset = std::make_unique<hostAsset>();
+        asset->m_path = changed;
+        reason = Load(*asset, folder);
+        if (!reason.empty()) {
+            std::fprintf(stderr, "[host] the changed %s is not used: %s\n", path, reason.c_str());
+        }
+    }
+    if (asset == nullptr || !reason.empty()) {
+        asset = std::make_unique<hostAsset>();
+        asset->m_path = folder + "/" + name + ".map";
+        reason = Load(*asset, folder);
+    }
     if (!reason.empty()) {
         const hostAssetResult result = Refuse(path, reason);
-        if (strcasecmp(asset->m_path.c_str() + folder.size() + 1, "assets/assets.rpf.map") == 0) {
+        if (name == "assets/assets.rpf") {
             std::exit(2);    // the effects are in it: without them the game would crash with its first picture
         }
         return result;
@@ -281,9 +350,11 @@ int64_t hostAsset_Read(const hostAsset* asset, void* buffer, uint32_t size, int6
         const Piece& piece = asset->m_pieces[low];
         const uint64_t inside = at - piece.m_offset;
         const uint32_t part = piece.m_size - inside < rest ? static_cast<uint32_t>(piece.m_size - inside) : rest;
+        const bool isMod = (piece.m_place & kPlaceInMods) != 0;
         if (piece.m_place == kZeros) {
             std::memset(out, 0, part);
-        } else if (!ReadAll(asset->m_store, out, part, static_cast<off_t>(piece.m_place + inside))) {
+        } else if (!ReadAll(isMod ? asset->m_modsStore : asset->m_store, out, part,
+                            static_cast<off_t>((isMod ? piece.m_place - kPlaceInMods : piece.m_place) + inside))) {
             return -1;
         }
         out += part;

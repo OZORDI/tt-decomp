@@ -1,6 +1,6 @@
 # Converting the files of the game
 
-The program on macOS and iOS does not read the files of the console. Everything is converted once, before the game runs, on the machine of a user who has the files of the game. The scripts here do that. What they write belongs into `converted/`, which git ignores. Never publish it: it is still the game.
+The program on macOS and iOS does not read the files of the console. Everything is converted once, before the game runs, on the machine of a user who has the files of the game. The program does that itself at its first start ([docs/apple/INSTALLER.md](../../docs/apple/INSTALLER.md)); a player needs nothing from this folder. The scripts here do the same for developers, with checks, and are the reference for the code in `src/installer`: its rules and class layouts are written out of `rules.py` and `layout.py` when the program is built. What they write belongs into `converted/`, which git ignores. Never publish it: it is still the game.
 
 ## What is needed
 
@@ -54,6 +54,9 @@ The conversion of a file also stops when it finds objects that no rule leads to,
 | `check_tiles.py` | compares the order of the tiles with the original's own function |
 | `shader_library.py`, `shaders/` | the shaders |
 | `movies.py` | the movies |
+| `export_tables.py` | writes the rules and the layouts as C++ tables for the installer in the program |
+| `install_game.mm` | the installer without its window, to check it |
+| `ffmpeg/build.sh` | builds the small FFmpeg with the decoders for the movies and sounds |
 
 ## Lossy steps
 

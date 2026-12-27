@@ -40,7 +40,7 @@ This project follows the coding style of the original Rockstar Table Tennis code
 
 ## Cross-Platform
 
-- Use SDL2 for window/input/audio
+- Use SDL2 for window/input/audio, except on Apple's systems
 - Use OpenGL 3.3 Core for graphics
 - Avoid platform-specific code outside `crt/` directory
 - Test on Windows, macOS, and Linux

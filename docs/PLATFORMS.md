@@ -28,7 +28,8 @@ The code of the game is written for the Xbox 360 and stays as the original has i
 |File|For|macOS|iOS|Other|
 |-|-|-|-|-|
 |`host_renderer.hpp`|drawing, used by `d3d_device.cpp`|Metal|same code, not tested|nothing is drawn|
-|`host_window.hpp`|window, events, end of a frame|SDL2 with a Metal layer|UIKit, not tested|SDL2 with OpenGL|
+|`host_window.hpp`|window, events, end of a frame|AppKit with a Metal layer|UIKit, not tested|SDL2 with OpenGL|
+|`host_installer.h`|brings the files of the game onto the computer|the installer|same code, not tested on a device|nothing|
 |`host_audio.h`|sound output for the game's mixer|AVAudioEngine|same code, not tested|SDL2|
 |`host_xma.h`|decoder for the sounds|libavcodec|no decoder yet|libavcodec|
 |`host_input.h`|controllers, keyboard|GameController, CoreHaptics|the same and controls on the screen|SDL2|
@@ -58,11 +59,12 @@ Which addresses belong to which library is in [LIBRARY_CODE.md](LIBRARY_CODE.md)
 
 ## Files of the game
 
-On Apple's systems the program reads only files that were converted ahead of time; nothing is converted while the game runs. The sound banks are the exception, see Sound. The converter is in `tools/assets`. The program refuses files of another converter version or with another layout of the classes and names the command to run. The shaders are described in [apple/SHADERS.md](apple/SHADERS.md).
+On Apple's systems the program reads only files that were converted ahead of time; nothing is converted while the game runs. The sound banks are the exception, see Sound. The program converts them itself at its first start, see [apple/INSTALLER.md](apple/INSTALLER.md); the scripts in `tools/assets` do the same for developers. Files of another converter version or with another layout of the classes are refused. The shaders are described in [apple/SHADERS.md](apple/SHADERS.md).
 
 |Variable|Meaning|
 |-|-|
 |`TT_GAME_PATH`|folder with the files of the disc|
+|`TT_DATA_PATH`|the folder of the installed game, in place of the one of the system|
 |`TT_CONVERTED_PATH`|folder with the converted archives, `converted/assets` if it is not set|
 |`TT_CACHE_PATH`|folder for everything the program writes; settings and saved games are in its folder `saved`|
 |`TT_SERVER`, `TT_GAMERTAG`, `TT_PASSWORD`|signs in to an online service at the start, see [ONLINE.md](ONLINE.md)|
@@ -78,17 +80,18 @@ On Apple's systems the program reads only files that were converted ahead of tim
 
 The console shows 60 pictures per second, and the game counts on it: each one is 1/60 s of the game. On a host there are as many as it can draw, and the game goes on by the time that has passed (`include/platform/host_frame_time.hpp`). What the game adds or takes away once per picture goes through the functions `hostFrameTime_` there; for the console they return what they get. New code must not count pictures either. Below 30 pictures per second the game gets slower instead of taking longer steps.
 
-On macOS everything the game needs and writes is in one folder, `~/Library/Application Support/TableTennis`. `python3 -m tools.assets.install` fills it from the files of the disc, and again after a change of the converter:
+On macOS everything the game needs and writes is in one folder, `~/Library/Application Support/TableTennis`. The installer fills it, or `python3 -m tools.assets.install` from the folder of the project:
 
 |Folder|Contents|
 |-|-|
 |`game`|files of the disc that stay as they are: the sound banks|
 |`converted`|the converted archives, movies and shaders|
+|`Mods`|changed files of the player|
 |`saves`|profiles, settings and saved games|
 |`cache`|what the game writes to its cache partition; may be deleted|
 |`logs`|messages of each start, if the starter writes them there|
 
-The program uses this folder unless it is started in a folder that has `gamefiles/assets`, `converted/assets` or `assets`, such as that of the project, or one of the variables above names another. An app may bring `game` and `converted` among its resources. On iOS the cache is in `Library/Caches/TableTennis`.
+The program uses this folder unless it is started in a folder that has `gamefiles/assets`, `converted/assets` or `assets`, such as that of the project, or one of the variables above names another. An app may bring `game` and `converted` among its resources. On iOS `game` and `converted` are in the folder `Game` that the app Files shows, beside `Mods` and `Saves`, and the cache is in `Library/Caches/TableTennis`.
 
 ## Sound
 
@@ -96,13 +99,13 @@ The game's own engine, XACT, runs on every platform (`src/xdk/xact`). It reads t
 
 - `src/platform/xact_voices.cpp` and `audio.cpp` give the voices of XACT and of the game to the mixer, `xact_interface.cpp` connects the game's driver with XACT.
 - `src/platform/host_mixer.cpp` mixes ahead of the output in a thread of its own. `sound_source.cpp` turns the packets of a voice into samples, with the loops of the bank.
-- `include/platform/host_xma.h` is the decoder for XMA, the format of nearly all sounds. `src/platform/host_xma.c` uses libavcodec of FFmpeg, which CMake finds through pkg-config. Without it the program builds and runs, says so when it starts, and plays only the few sounds in PCM.
+- `include/platform/host_xma.h` is the decoder for XMA, the format of nearly all sounds. `src/platform/host_xma.c` uses libavcodec of FFmpeg: the small one of `tools/assets/ffmpeg/build.sh`, or the one that CMake finds through pkg-config. Without it the program builds and runs, says so when it starts, and plays only the few sounds in PCM.
 - `src/platform/sound_effects.cpp` creates the game's own effects (compressor, delay, filters) and lets the mixer run them.
 - `src/platform/reverb.cpp` is the reverb of the arenas. It belongs to XAudio and not to the game, so it is written anew after the original's code: the same network, lengths and factors.
 
 Voice chat is in `src/xam/xhv.cpp`, see [ONLINE.md](ONLINE.md).
 
-**License.** Homebrew's FFmpeg is built under the GPL. That is fine on the machine of a user, but a program that is given away needs a build of libavcodec under the LGPL, with only the decoders `xma1` and `xma2`. iOS needs such a build for the device inside the app; until then its sounds in XMA are silent.
+**License.** Homebrew's FFmpeg is built under the GPL. That is fine on the machine of a user. For a program that is given away, and for iOS, use `tools/assets/ffmpeg/build.sh`: it is under the LGPL and has only the decoders for XMA and Bink.
 
 ## Player and saved games
 

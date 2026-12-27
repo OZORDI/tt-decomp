@@ -16,10 +16,7 @@
 
 #include <vector>
 
-#if TT_PLATFORM_MACOS
-#include <SDL.h>
-#endif
-
+#include "platform/apple/app_window.hpp"
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/movie_lists.hpp"
 #include "ui/front_end_state.hpp"
@@ -167,10 +164,7 @@ void UpdateExit(swfCONTEXT& movie, int language) {
         movie.SetArrayElement("LIST_CURRENT", kMainMenu, allLines);
     }
     if (GetVariable(movie, "target_STATE_NEW").ToInt() == kExitState) {
-        // The same way as with the button of the window.
-        SDL_Event event{};
-        event.type = SDL_QUIT;
-        SDL_PushEvent(&event);
+        appWindow_Quit();
     }
 }
 #else
