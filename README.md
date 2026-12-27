@@ -66,8 +66,11 @@ What the number does not show:
 Tested on macOS with Apple Silicon only. You need the Xcode command line tools and these packages:
 
 ```bash
-brew install cmake ninja sdl2 glew
+brew install cmake ninja pkgconf sdl2 ffmpeg
+python3 -m pip install pyelftools
 ```
+
+Both of the last two are needed for a complete game: without `ffmpeg` most sounds are silent, and without `pyelftools` the program refuses the converted files.
 
 ```bash
 git clone https://github.com/OZORDI/tt-decomp.git

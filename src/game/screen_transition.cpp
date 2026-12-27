@@ -2,8 +2,7 @@
  * screen_transition.cpp — full-screen effects that lead from one screen to the next
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * CMakeLists.txt turns contraction off for this file: the original has
- * separate multiplications and additions except where std::fma is used.
+ * The original has separate multiplications and additions except where std::fma is used.
  */
 
 #include "screen_transition.hpp"
@@ -24,6 +23,7 @@
 #include "game/pong_shell.hpp"
 #include "graphics/draw_frames.h"
 #include "rage/math/random.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/time_manager.hpp"
 #include "random_order.hpp"
 #include "screen_capture.hpp"
@@ -256,7 +256,7 @@ void pongScrnTransSwipe::Draw() {
     for (int i = 0; i < 2; ++i) {
         offset[i] = pattern.m_offsetDelta[i] * progress;
         const float endSize = pattern.m_sizeDelta[i] + 1.0f;
-        size[i] = (endSize - 1.0f) * progress + 1.0f;
+        size[i] = rage::RoundedProduct(endSize - 1.0f, progress) + 1.0f;
     }
 
     float color[4];

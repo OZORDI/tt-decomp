@@ -2,7 +2,7 @@
  * xam_utils.c - permissions, screens and launch functions
  * Rockstar Presents Table Tennis (Xbox 360)
  *
- * See src/include/xam/xam_utils.h. The voice functions that used to be here are
+ * See include/xam/xam_utils.h. The voice functions that used to be here are
  * in voice_chat.c. The registration of the command line options "netassets",
  * "path", "fast", "singlebufferverts", "noclothnet", "cfgPlatform", "cfgBuild",
  * "cfgOutput" and "nodbcb" (0x8257B940 and every 0x20 bytes after it) was here

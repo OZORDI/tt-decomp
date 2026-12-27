@@ -11,7 +11,7 @@
 #include "pong_player_internal.hpp"
 
 #include "game/pong_lerp_queue.hpp"
-#include "../anim/pcr_swing_blender.hpp"
+#include "anim/pcr_swing_blender.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/data/gd_char_data.hpp"
 

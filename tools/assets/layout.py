@@ -26,8 +26,7 @@ HERE = Path(__file__).resolve().parent
 OUTPUT = ROOT / "converted"
 LLVM = Path("/opt/homebrew/opt/llvm")
 
-COMMON = ["-std=gnu++17", "-g", "-gdwarf-4", "-fstandalone-debug", "-w", "-O0", "-c", f"-I{ROOT}/include", f"-I{ROOT}/src",
-          f"-I{ROOT}/src/include"]
+COMMON = ["-std=gnu++17", "-g", "-gdwarf-4", "-fstandalone-debug", "-w", "-O0", "-c", f"-I{ROOT}/include", f"-I{ROOT}/src"]
 
 
 def _sdk(name):

@@ -43,15 +43,9 @@ find_package(ZLIB REQUIRED)
 # Include directories
 include_directories(${SDL2_INCLUDE_DIRS})
 if(NOT APPLE)
-    include_directories(${OPENGL_INCLUDE_DIRS})
-    include_directories(${GLEW_INCLUDE_DIRS})
+    include_directories(${OPENGL_INCLUDE_DIRS} ${GLEW_INCLUDE_DIRS})
 endif()
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src/include)
-
-# Add definitions
-add_definitions(${SDL2_DEFINITIONS})
+include_directories(include src)
 
 # Source files
 set(SOURCES
@@ -876,7 +870,9 @@ set_property(SOURCE
 
 # One implementation of each interface in include/platform; see include/platform/platform.h
 if(APPLE)
+    set(TT_APPLE_KIND macos)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(TT_APPLE_KIND ios)
         set(TT_WINDOW src/platform/apple/host_window_ios.mm src/platform/apple/touch_controls.mm)
         # There UIKit has the first thread and starts the game on another one.
         set_property(SOURCE src/rage/core/rage_core_utils.cpp APPEND PROPERTY COMPILE_DEFINITIONS main=hostApp_RunGame)
@@ -914,24 +910,9 @@ if(APPLE)
         src/platform/apple/motion_controls.cpp
         src/platform/apple/motion_reader.mm
     )
-    set_source_files_properties(
-        ${TT_WINDOW}
-        src/platform/apple/graphics_settings.mm
-        src/platform/apple/host_achievements.mm
-        src/platform/apple/host_audio.mm
-        src/platform/apple/host_files.mm
-        src/platform/apple/host_http.mm
-        src/platform/apple/host_input.mm
-        src/platform/apple/host_microphone.mm
-        src/platform/apple/host_movies.mm
-        src/platform/apple/host_screens.mm
-        src/platform/apple/metal_effects.mm
-        src/platform/apple/metal_pipelines.mm
-        src/platform/apple/metal_presenter.mm
-        src/platform/apple/metal_renderer.mm
-        src/platform/apple/metal_textures.mm
-        src/platform/apple/motion_reader.mm
-        PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    set(TT_OBJCXX_SOURCES ${SOURCES})
+    list(FILTER TT_OBJCXX_SOURCES INCLUDE REGEX "\\.mm$")
+    set_source_files_properties(${TT_OBJCXX_SOURCES} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
     # The renderer's own shaders, as a list of bytes for metal_pipelines.mm. Those of the game: tools/assets/shader_library.py
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -957,10 +938,6 @@ if(APPLE)
         INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_HOST_SHADERS}.inc)
 
     # The digests of the class layouts in this program, for the loader of the converted files (tools/assets).
-    set(TT_LAYOUT_TARGET macos)
-    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
-        set(TT_LAYOUT_TARGET ios)
-    endif()
     set(TT_LAYOUTS ${CMAKE_BINARY_DIR}/generated/resource_layouts.inc)
     file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
     find_program(TT_PYTHON python3)
@@ -970,7 +947,7 @@ if(APPLE)
         file(WRITE ${TT_LAYOUTS} "")
     else()
         add_custom_command(OUTPUT ${TT_LAYOUTS}
-            COMMAND ${TT_PYTHON} -m tools.assets.layout --table ${TT_LAYOUT_TARGET} ${TT_LAYOUTS}
+            COMMAND ${TT_PYTHON} -m tools.assets.layout --table ${TT_APPLE_KIND} ${TT_LAYOUTS}
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
             DEPENDS tools/assets/types.cpp tools/assets/layout.py
             DEPFILE ${TT_LAYOUTS}.d)
@@ -1126,14 +1103,9 @@ if(APPLE)
     endif()
     option(TT_APPLE_BUNDLE "Make an app instead of a single program" ${TT_IS_APP})
     if(TT_APPLE_BUNDLE)
-        if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
-            set(TT_APP_KIND ios)
-        else()
-            set(TT_APP_KIND macos)
-        endif()
         set_target_properties(${PROJECT_NAME} PROPERTIES
             MACOSX_BUNDLE ON
-            MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/src/platform/apple/Info-${TT_APP_KIND}.plist.in
+            MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/src/platform/apple/Info-${TT_APPLE_KIND}.plist.in
             MACOSX_BUNDLE_GUI_IDENTIFIER "${TT_APPLE_BUNDLE_ID}"
             MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
             MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
@@ -1147,7 +1119,7 @@ if(APPLE)
                 XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${TT_APPLE_TEAM_ID}"
                 XCODE_ATTRIBUTE_CODE_SIGN_STYLE Automatic
                 XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS
-                    ${CMAKE_SOURCE_DIR}/src/platform/apple/game_center_${TT_APP_KIND}.entitlements
+                    ${CMAKE_SOURCE_DIR}/src/platform/apple/game_center_${TT_APPLE_KIND}.entitlements
             )
         endif()
     endif()
@@ -1191,11 +1163,13 @@ if(TT_DEBUG_LOG)
     set_property(SOURCE src/rage/core/rage_core_utils.cpp APPEND PROPERTY COMPILE_DEFINITIONS TT_DEBUG_LOG)
 endif()
 
-# Optional focused regressions; also configurable directly from tools/tests.
-option(TT_BUILD_NATIVE_TESTS "Build the isolated native render regression tests" OFF)
-if(TT_BUILD_NATIVE_TESTS)
-    enable_testing()
-    add_subdirectory(tools/tests)
+# Optional focused regressions; also configurable directly from tools/tests. That folder is not in the public repository.
+if(EXISTS ${CMAKE_SOURCE_DIR}/tools/tests/CMakeLists.txt)
+    option(TT_BUILD_NATIVE_TESTS "Build the isolated native render regression tests" OFF)
+    if(TT_BUILD_NATIVE_TESTS)
+        enable_testing()
+        add_subdirectory(tools/tests)
+    endif()
 endif()
 
 # A console without a game, for tools/tt-server/tests/client_test.py. The linker takes only what src/xam needs of the game.
@@ -1203,7 +1177,7 @@ if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     add_library(tt_game_objects STATIC EXCLUDE_FROM_ALL $<TARGET_OBJECTS:${PROJECT_NAME}>)
     set_target_properties(tt_game_objects PROPERTIES LINKER_LANGUAGE CXX)
     add_executable(client_console EXCLUDE_FROM_ALL tools/tt-server/tests/client_console.cpp)
-    target_include_directories(client_console PRIVATE include src tools/tt-server/third_party)
+    target_include_directories(client_console PRIVATE tools/tt-server/third_party)
     get_target_property(TT_GAME_LIBRARIES ${PROJECT_NAME} LINK_LIBRARIES)
     target_link_libraries(client_console PRIVATE tt_game_objects ${TT_GAME_LIBRARIES} "-Wl,-e,_RunConsole")
 endif()

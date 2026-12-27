@@ -199,7 +199,7 @@ class Check:
             folder = Path(folder)
             (folder / "check.cpp").write_text("".join(code))
             made = subprocess.run(["xcrun", "clang++", "-std=gnu++17", "-w", "-O0", "-fno-access-control", "-DTT_PLATFORM_PC=1",
-                                   "-Iinclude", "-Isrc", "-Isrc/include", "-Isrc/platform", str(folder / "check.cpp"),
+                                   "-Iinclude", "-Isrc", "-Isrc/platform", str(folder / "check.cpp"),
                                    "-Wl,-undefined,dynamic_lookup", "-o", str(folder / "check")],
                                   cwd=ROOT, capture_output=True, text=True)
             if made.returncode:
