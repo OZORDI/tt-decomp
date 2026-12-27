@@ -28,6 +28,7 @@
     InstallerScreen* _screen;
     CADisplayLink* _link;
     UIBackgroundTaskIdentifier _task;
+    bool _isSecondClick;
 }
 
 - (instancetype)initWithPlace:(const installer::InstallPlace&)place done:(void (^)(void))done {
@@ -47,6 +48,10 @@
     [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
     _screen = [[InstallerScreen alloc] initWithHost:self place:_place];
     [self.view.layer addSublayer:_screen.layer];
+    UIHoverGestureRecognizer* const hover = [[UIHoverGestureRecognizer alloc] initWithTarget:self action:@selector(hover:)];
+    hover.allowedTouchTypes = @[@(UITouchTypeIndirectPointer)];    // a mouse or a trackpad, but not a pencil above the screen
+    hover.cancelsTouchesInView = NO;
+    [self.view addGestureRecognizer:hover];
     NSNotificationCenter* const center = NSNotificationCenter.defaultCenter;
     [center addObserver:self selector:@selector(suspend) name:UIApplicationDidEnterBackgroundNotification object:nil];
     [center addObserver:self selector:@selector(resume) name:UIApplicationWillEnterForegroundNotification object:nil];
@@ -85,8 +90,24 @@
     [_screen resume];
 }
 
+- (void)hover:(UIHoverGestureRecognizer*)hover {
+    if (hover.state == UIGestureRecognizerStateBegan || hover.state == UIGestureRecognizerStateChanged) {
+        [_screen movePointerTo:[hover locationInView:self.view]];
+    }
+}
+
+- (void)touchesBegan:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
+    // At the end of a click its button is not known any more.
+    _isSecondClick = (event.buttonMask & UIEventButtonMaskSecondary) != 0 && touches.anyObject.type == UITouchTypeIndirectPointer;
+}
+
 - (void)touchesEnded:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
     (void)event;
+    if (_isSecondClick) {    // back, as in the menus of the game
+        _isSecondClick = false;
+        [_screen press:InstallerKey::kBack];
+        return;
+    }
     [_screen tapAt:[touches.anyObject locationInView:self.view]];
 }
 

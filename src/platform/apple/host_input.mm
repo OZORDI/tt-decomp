@@ -3,8 +3,8 @@
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. A new controller gets the player who has lost one, or else the first free one. The keyboard
- * plays for the first player and for one who has lost his controller, as long as they have none, and on iOS also the
- * controls on the screen, see touch_controls.mm. Otherwise a match would wait for a controller that never comes back.
+ * plays for the first player and for one who has lost his controller, as long as they have none. Fingers and clicks on the
+ * menus press buttons, too, see touch_input.mm. Otherwise a match would wait for a controller that never comes back.
  */
 #include "platform/platform.h"
 
@@ -21,10 +21,11 @@
 #include "../button_script.hpp"
 #include "platform/apple/motion_controls.hpp"
 #include "platform/apple/motion_reader.hpp"
-#include "platform/apple/touch_controls.hpp"
+#include "platform/apple/touch_input.hpp"
 #include "platform/host_input.h"
 #include "platform/host_motion.hpp"
 #include "platform/host_renderer.hpp"
+#include "platform/host_touch.hpp"
 
 namespace {
 
@@ -296,7 +297,12 @@ void SetMotor(Pad& pad, int index, uint16_t speed) {
 bool hostInput_GetPad(uint32_t user, XINPUT_GAMEPAD* pPad) {
     *pPad = {};
     if (buttonScript_IsUsed()) {
-        return user == 0 && buttonScript_Read(hostRenderer_GetPictureNumber(), *pPad);
+        if (user != 0) {
+            return false;
+        }
+        buttonScript_Read(hostRenderer_GetPictureNumber(), *pPad);
+        touch::AddButtons(user, *pPad);
+        return true;
     }
     std::lock_guard<std::mutex> lock(s_mutex);
     @autoreleasepool {
@@ -312,20 +318,24 @@ bool hostInput_GetPad(uint32_t user, XINPUT_GAMEPAD* pPad) {
             if (keyboard != nil) {
                 ReadKeyboard(keyboard, *pPad);
             }
-            isConnected = keyboard != nil || !TT_PLATFORM_IOS;    // a Mac has one, also if the system does not tell it yet
+            // The first player always has something: the screen, or a keyboard that the system does not tell of yet.
+            isConnected = keyboard != nil || user == 0 || !TT_PLATFORM_IOS;
         }
-#if TT_PLATFORM_IOS
-        if (user == 0 && touch::Read(*pPad)) {
-            isConnected = true;
-        }
-#endif
+        touch::AddButtons(user, *pPad);
         return isConnected;
     }
 }
 
 bool hostMotion_IsFlick(int controller) {
+    if (controller == 0 && touch::controls::IsFullSwipe()) {
+        return true;
+    }
     std::lock_guard<std::mutex> lock(s_mutex);
     return controller >= 0 && controller < kHostPadCount && s_pads[controller].m_isFlick;
+}
+
+bool hostTouch_TakeNewSwipe(int controller) {
+    return controller == 0 && touch::controls::TakeNewSwipe();
 }
 
 bool hostInput_SetRumble(uint32_t user, uint16_t lowFrequency, uint16_t highFrequency) {

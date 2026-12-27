@@ -12,7 +12,7 @@
 
 #include "xam/input.h"
 
-/** TT_BUTTONS is set. Then only the script counts, and the window leaves keyboard and foreground to the user. */
+/** TT_BUTTONS or TT_TAPS (touch_script.hpp) is set. Then only the scripts count, and the window leaves keyboard and foreground to the user. */
 bool buttonScript_IsUsed();
 /** Adds the buttons that are down at this picture. False: TT_BUTTONS is not set. */
 bool buttonScript_Read(uint32_t picture, XINPUT_GAMEPAD& pad);

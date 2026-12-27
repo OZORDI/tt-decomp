@@ -76,7 +76,7 @@ std::vector<Press> ReadScript(const char* pText) {
 }  // namespace
 
 bool buttonScript_IsUsed() {
-    static const bool s_isUsed = std::getenv("TT_BUTTONS") != nullptr;
+    static const bool s_isUsed = std::getenv("TT_BUTTONS") != nullptr || std::getenv("TT_TAPS") != nullptr;
     return s_isUsed;
 }
 

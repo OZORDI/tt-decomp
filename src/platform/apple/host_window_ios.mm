@@ -13,7 +13,8 @@
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/metal_effects.hpp"
 #include "platform/apple/metal_objects.hpp"
-#include "platform/apple/touch_controls.hpp"
+#include "platform/apple/touch_input.hpp"
+#include "platform/apple/touch_menus.hpp"
 #include "platform/host_ball_test.hpp"
 #include "platform/host_sound_test.hpp"
 #include "platform/host_clock.h"
@@ -111,6 +112,32 @@ void StartGame() {
     return CAMetalLayer.class;
 }
 
+/** A mouse or a trackpad at an iPad. Its pointer belongs to the system, which shows and hides it by itself. */
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    UIHoverGestureRecognizer* const hover = [[UIHoverGestureRecognizer alloc] initWithTarget:self action:@selector(hover:)];
+    hover.allowedTouchTypes = @[@(UITouchTypeIndirectPointer)];    // not a pencil above the screen
+    hover.cancelsTouchesInView = NO;
+    [self addGestureRecognizer:hover];
+    UIPanGestureRecognizer* const scroll = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(scroll:)];
+    scroll.allowedScrollTypesMask = UIScrollTypeMaskAll;
+    scroll.allowedTouchTypes = @[];    // fingers on the screen are for the game
+    scroll.cancelsTouchesInView = NO;
+    [self addGestureRecognizer:scroll];
+    return self;
+}
+
+- (void)hover:(UIHoverGestureRecognizer*)hover {
+    if (hover.state == UIGestureRecognizerStateBegan || hover.state == UIGestureRecognizerStateChanged) {
+        touch::Hover([hover locationInView:self]);
+    }
+}
+
+- (void)scroll:(UIPanGestureRecognizer*)scroll {
+    touch::Scroll([scroll locationInView:self], -[scroll translationInView:self].y);
+    [scroll setTranslation:CGPointZero inView:self];
+}
+
 - (void)layoutSubviews {
     [super layoutSubviews];
     const CGFloat scale = self.window.screen.nativeScale ?: self.contentScaleFactor;
@@ -118,6 +145,41 @@ void StartGame() {
     CAMetalLayer* const layer = (CAMetalLayer*)self.layer;
     layer.drawableSize = CGSizeMake(self.bounds.size.width * scale, self.bounds.size.height * scale);
     metal::effects::SetRefreshRate(static_cast<int>(self.window.screen.maximumFramesPerSecond));
+    const UIEdgeInsets insets = self.safeAreaInsets;
+    touch::LayOut(self.bounds.size, {insets.left, insets.top, insets.right, insets.bottom}, scale);
+}
+
+- (void)safeAreaInsetsDidChange {
+    [super safeAreaInsetsDidChange];
+    [self setNeedsLayout];
+}
+
+- (void)pass:(NSSet<UITouch*>*)touches as:(touch::Phase)phase {
+    for (UITouch* finger in touches) {
+        const bool isMouse = finger.type == UITouchTypeIndirectPointer;
+        touch::Pass({reinterpret_cast<uintptr_t>((__bridge void*)finger), phase, [finger locationInView:self]},
+                    isMouse ? touch::Source::kMouse : touch::Source::kFinger);
+    }
+}
+
+- (void)touchesBegan:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
+    if ((event.buttonMask & UIEventButtonMaskSecondary) != 0 && touches.anyObject.type == UITouchTypeIndirectPointer) {
+        touch::GoBack();    // the rest of this click is not known to touch_input.mm and does nothing
+        return;
+    }
+    [self pass:touches as:touch::Phase::kBegan];
+}
+
+- (void)touchesMoved:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
+    [self pass:touches as:touch::Phase::kMoved];
+}
+
+- (void)touchesEnded:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
+    [self pass:touches as:touch::Phase::kEnded];
+}
+
+- (void)touchesCancelled:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
+    [self pass:touches as:touch::Phase::kCancelled];
 }
 
 @end
@@ -135,9 +197,8 @@ void StartGame() {
     layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
     layer.framebufferOnly = YES;
     self.view = view;
-    UIView* const controls = touch::CreateControls();
-    controls.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    [view addSubview:controls];
+    view.multipleTouchEnabled = YES;
+    touch::Attach(view.layer);
 }
 
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
@@ -236,11 +297,13 @@ void hostWindow_Update() {
         dispatch_async(dispatch_get_main_queue(), ^{ UpdateHeadroom(); });
     }
     hostSoundTest_Update();
+    touch::Update();
     s_pause.Obey();
 }
 
 /** The renderer has shown the picture already. The log tells of the frames 1, 10, 100 and so on. */
 void hostWindow_FinishFrame() {
+    touch::menus::FinishPicture();
     constexpr uint64_t kTicksPerMillisecond = 49875;
     static const uint64_t s_start = hostClock_ReadTimeBase();
     const uint32_t count = s_frameCount.fetch_add(1) + 1;

@@ -171,6 +171,34 @@ The curve of Auto HDR in `liberty_effects.metal` is that of PumboAutoHDR (MIT). 
 
 ## Controls on the screen
 
-On iPhone and iPad `src/platform/apple/touch_controls.mm` draws a controller as long as no real one is connected. The left half of the screen is the left stick, and tapping twice and holding presses it. The right side has A, B, X and Y, and a finger can slide from one to the next. The shoulder buttons and triggers are in the upper corners. `TT_TOUCH=1` shows the controls also next to a controller and logs what they do.
+They are for iPhone and iPad, and appear only while somebody can play and neither a keyboard nor a controller is connected. `touch_input.mm` decides that, `touch_controls.mm` draws them and reads the fingers.
+
+|Finger|What it does|
+|-|-|
+|anywhere in the left half|the left stick, with its middle where the finger came down; it follows a thumb that goes beyond the edge|
+|swipe in the right half|the right stick: up topspin, down backspin, left and right sidespin. Held for more spin; for a serve, swipe, hold and lift|
+|"Focus", held by another finger of the left hand|each swipe meanwhile is a focus shot|
+|"Full Focus", a tap or held|uses the whole meter|
+|very short flick in the moment of the swing|a soft shot, like a stick that comes back at once|
+|tap on the score, also that of a drill|the pause menu|
+
+The two buttons lie on an arc around the left thumb (a middle, a radius and an angle for each) and do not block the stick. A finger that comes down on one while the stick is in use is the button at once. As the first finger on the left side it becomes the stick when it moves more than 12 points; until then "Full Focus" waits 0.1 s for it to rest, so that a stick never uses the meter by accident. A stick that is drawn across a button does not press it.
+
+Whether somebody can play comes from the game (`host_play.cpp`): the program is in the state of a match, no transition and no replay runs, and the rules are between "before the serve" and "return", or in a drill of the training, there also between two balls. The keyboard and controllers are asked for every 100 ms and only then; one look takes less than half a microsecond. Notifications of the system make the next look come at once. The sizes and times are constants at the beginning of `touch_controls.mm`.
+
+For checks, `TT_TOUCH=1` acts as if nothing were connected and logs what the controls do, and `TT_TOUCH=1,5300,5500` as if a controller were connected from picture 5300 to 5500. `TT_TAPS` lets fingers touch without a person (`touch_script.hpp`), and `TT_SAFE_AREA=59,0,59,21` gives the window on the Mac the margins of an iPhone (left, top, right, bottom).
 
 The renderer needs tables of textures (argument buffers of tier 2). The program for iOS is only compiled so far; a picture needs a device.
+
+## Mouse and trackpad
+
+They work in the menus on the Mac and on an iPad, and do nothing while somebody plays. A click takes the same way as a finger (`touch_menus.mm`), so there is no second list of places.
+
+|Mouse|What it does|
+|-|-|
+|moves over a line|selects it. Only a real movement counts, so a resting mouse leaves the selection of a controller alone|
+|click|accepts the line that is lit, or presses the prompt, arrow or portrait below the pointer|
+|wheel, two fingers on a trackpad|the next or last line|
+|right button|back, where a prompt for it is seen, but not in a dialog|
+
+On the Mac the pointer hides after two seconds of rest (`pointer_rest.mm`, which knows nothing of the game). It uses `setHiddenUntilMouseMoves:`, which needs no second call to show it again. On an iPad the pointer is left to the system.

@@ -19,7 +19,7 @@ The main menu can draw ten lines on a page and Game Options now has eleven, so t
 |-|-|-|
 |controller to Mac|a Joy-Con 2 sends every 30 ms over Bluetooth|nothing; GameController hands a reading on in less than 1 ms|
 |reading to flick|with the first or second reading of a movement|`motion_reader.mm` gives each reading to the detector when it arrives, in a thread of its own with the highest priority|
-|flick to swing|the next update|the game waits 50 ms whether a stick comes back, which means a soft shot. For a flick it does not (`hostMotion_IsFlick`)|
+|flick to swing|the next update|the game waits 50 ms whether a stick comes back, which means a soft shot. For a flick, or a full swipe on the screen, it does not (`hostMotion_IsFlick`)|
 |update to picture|the updates, the drawing and the graphics chip once each|`host_latency.cpp` waits before the controllers are read, so that a picture does not wait behind two others. This helps buttons and sticks as well|
 
 `TT_LATENCY=1` writes to the log how old the input is when its picture is handed to the screen, `TT_LATENCY=0` does the same without the waiting.

@@ -40,6 +40,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_shell.hpp"
 #include "game/screen_transition.hpp"
+#include "platform/host_window.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
 
 
@@ -130,6 +131,7 @@ void pongLoadingContext::OnUpdate() {
         EndLoading();
         return;
     }
+    hostWindow_Update();    // PC build only: here no pongMovieMgr::Update does it
     if (HasRenderThread()) {
         m_pHud->Update();
         if (!m_pHud->IsFinished()) {

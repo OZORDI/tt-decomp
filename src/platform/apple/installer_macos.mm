@@ -12,6 +12,7 @@
 #include "platform/apple/install_setup.hpp"
 #include "platform/apple/installer_sounds.hpp"
 #include "platform/apple/installer_view.hpp"
+#include "platform/apple/pointer_rest.hpp"
 #include "platform/apple/touch_surface.hpp"
 #include "platform/host_installer.h"
 
@@ -33,6 +34,12 @@
     self = [super initWithFrame:frame];
     self.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [self registerForDraggedTypes:@[NSPasteboardTypeFileURL]];
+    [self addTrackingArea:[[NSTrackingArea alloc]
+                              initWithRect:NSZeroRect
+                                   options:NSTrackingMouseMoved | NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect
+                                     owner:self
+                                  userInfo:nil]];
+    pointer::HideAtRest(self);
     return self;
 }
 
@@ -79,15 +86,6 @@
     return YES;
 }
 
-- (void)updateTrackingAreas {
-    [super updateTrackingAreas];
-    for (NSTrackingArea* area in self.trackingAreas) {
-        [self removeTrackingArea:area];
-    }
-    [self addTrackingArea:[[NSTrackingArea alloc] initWithRect:self.bounds options:NSTrackingMouseMoved | NSTrackingActiveInKeyWindow owner:self
-                                                      userInfo:nil]];
-}
-
 - (void)mouseMoved:(NSEvent*)event {
     if (touch::IsMouseFromFinger()) {
         return;
@@ -101,6 +99,14 @@
         return;
     }
     [_screen tapAt:[self convertPoint:event.locationInWindow fromView:nil]];
+}
+
+/** Back, as in the menus of the game. */
+- (void)rightMouseUp:(NSEvent*)event {
+    (void)event;
+    if (!touch::IsMouseFromFinger()) {
+        [_screen press:InstallerKey::kBack];
+    }
 }
 
 - (void)keyDown:(NSEvent*)event {

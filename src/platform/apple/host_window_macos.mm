@@ -14,11 +14,16 @@
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/metal_effects.hpp"
 #include "platform/apple/metal_objects.hpp"
+#include "platform/apple/pointer_rest.hpp"
+#include "platform/apple/touch_input.hpp"
+#include "platform/apple/touch_menus.hpp"
+#include "platform/apple/touch_surface.hpp"
 #include "platform/button_script.hpp"
 #include "platform/host_ball_test.hpp"
 #include "platform/host_sound_test.hpp"
 #include "platform/host_window.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -29,6 +34,10 @@
 
 /** The picture of the game. */
 @interface GameView : NSView
+@end
+
+/** Below it in the window. It takes the mouse and the fingers, also while the picture is in the window that covers the screen. */
+@interface GameBackground : NSView
 @end
 
 @interface GameWindowDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate>
@@ -56,12 +65,35 @@ std::atomic<uint32_t> s_frameCount{0};
 std::atomic<uint32_t> s_nextReport{1};
 const auto s_start = std::chrono::steady_clock::now();
 
+/** The controls for play stay below the camera housing. For checks, TT_SAFE_AREA="59,0,59,21" sets margins as of a phone. */
+void UpdateTouch() {
+    NSWindow* const window = s_window.m_view.window;
+    touch::Margins margins = {};
+    if (window != nil && window == s_window.m_cover) {
+        const NSEdgeInsets insets = window.screen.safeAreaInsets;
+        margins = {insets.left, insets.top, insets.right, insets.bottom};
+    }
+    if (const char* const pMargins = std::getenv("TT_SAFE_AREA")) {
+        std::sscanf(pMargins, "%lf,%lf,%lf,%lf", &margins.m_left, &margins.m_top, &margins.m_right, &margins.m_bottom);
+    }
+    touch::LayOut(s_window.m_view.bounds.size, margins, window != nil ? window.backingScaleFactor : 1.0);
+}
+
 void UpdateSize() {
     const NSSize size = [s_window.m_view convertSizeToBacking:s_window.m_view.bounds.size];
     if (size.width >= 1.0 && size.height >= 1.0) {
         s_window.m_layer.contentsScale = s_window.m_view.window.backingScaleFactor;
         s_window.m_layer.drawableSize = size;
+        UpdateTouch();
     }
+}
+
+/** A point of the background in the view of the game, y down. */
+CGPoint ToView(NSView* background, NSPoint point) {
+    const NSPoint onScreen = [background.window convertPointToScreen:[background convertPoint:point toView:nil]];
+    const NSPoint inWindow = [s_window.m_view.window convertPointFromScreen:onScreen];
+    const NSPoint inView = [s_window.m_view convertPoint:inWindow fromView:nil];
+    return CGPointMake(inView.x, s_window.m_view.bounds.size.height - inView.y);
 }
 
 void MoveViewTo(NSWindow* window) {
@@ -213,6 +245,7 @@ void StartGame() {
         return;
     }
     s_window.m_isGameOn = true;
+    touch::Attach(s_window.m_layer);
     UpdateSize();
     metal::SetLayer(s_window.m_layer);
     std::fprintf(stderr, "[metal] window on %s\n", metal::GetDevice().name.UTF8String);
@@ -259,6 +292,88 @@ void StartGame() {
     if (s_window.m_isGameOn) {
         UpdateSize();
     }
+}
+
+@end
+
+@implementation GameBackground
+
+- (instancetype)initWithFrame:(NSRect)frame {
+    self = [super initWithFrame:frame];
+    __weak GameBackground* const weakSelf = self;
+    touch::AddSurface(self, ^(const touch::Contact& contact) {
+        GameBackground* const background = weakSelf;
+        if (background != nil && s_window.m_isGameOn) {
+            touch::Contact inView = contact;
+            inView.m_point = ToView(background, NSMakePoint(contact.m_point.x,
+                                                            background.bounds.size.height - contact.m_point.y));
+            touch::Pass(inView, touch::Source::kFinger);
+        }
+    });
+    [self addTrackingArea:[[NSTrackingArea alloc]
+                              initWithRect:NSZeroRect
+                                   options:NSTrackingMouseMoved | NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect
+                                     owner:self
+                                  userInfo:nil]];
+    pointer::HideAtRest(self);
+    return self;
+}
+
+/** AppKit makes such events out of a finger, too. The scripts for checks want no help. */
+- (BOOL)isMouseUsed {
+    return s_window.m_isGameOn && !touch::IsMouseFromFinger() && !buttonScript_IsUsed();
+}
+
+- (CGPoint)getPlace:(NSEvent*)event {
+    return ToView(self, [self convertPoint:event.locationInWindow fromView:nil]);
+}
+
+/** A click does in the menus what a finger does. */
+- (void)pass:(NSEvent*)event as:(touch::Phase)phase {
+    constexpr uintptr_t kMouse = UINTPTR_MAX;
+    if ([self isMouseUsed]) {
+        touch::Pass({kMouse, phase, [self getPlace:event]}, touch::Source::kMouse);
+    }
+}
+
+- (void)mouseMoved:(NSEvent*)event {
+    if ([self isMouseUsed]) {
+        touch::Hover([self getPlace:event]);
+    }
+}
+
+/** A wheel tells lines and not points. The swing of a trackpad after the fingers have gone would select too much. */
+- (void)scrollWheel:(NSEvent*)event {
+    if ([self isMouseUsed] && event.momentumPhase == NSEventPhaseNone) {
+        const CGFloat distance = event.hasPreciseScrollingDeltas
+                                     ? event.scrollingDeltaY
+                                     : std::clamp(event.scrollingDeltaY, -1.0, 1.0) * touch::kWheelLine;
+        touch::Scroll([self getPlace:event], -distance);
+    }
+}
+
+/** NSView would look for a menu of its own. */
+- (void)rightMouseDown:(NSEvent*)event {
+    (void)event;
+}
+
+- (void)rightMouseUp:(NSEvent*)event {
+    (void)event;
+    if ([self isMouseUsed]) {
+        touch::GoBack();
+    }
+}
+
+- (void)mouseDown:(NSEvent*)event {
+    [self pass:event as:touch::Phase::kBegan];
+}
+
+- (void)mouseDragged:(NSEvent*)event {
+    [self pass:event as:touch::Phase::kMoved];
+}
+
+- (void)mouseUp:(NSEvent*)event {
+    [self pass:event as:touch::Phase::kEnded];
 }
 
 @end
@@ -316,6 +431,7 @@ AppWindow* appWindow_Open() {
     window.backgroundColor = NSColor.blackColor;
     window.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
     window.delegate = s_window.m_delegate;
+    window.contentView = [[GameBackground alloc] initWithFrame:window.contentView.bounds];
     s_window.m_window = window;
     s_window.m_view = [[GameView alloc] initWithFrame:window.contentView.bounds];
     s_window.m_layer = static_cast<CAMetalLayer*>(s_window.m_view.layer);
@@ -360,11 +476,13 @@ void hostWindow_Update() {
         appWindow_PollEvents(0.0);
         UpdateCover();
         UpdateScreen();
+        touch::Update();
     }
 }
 
 /** The renderer has shown the picture already. The log tells of the frames 1, 10, 100 and so on. */
 void hostWindow_FinishFrame() {
+    touch::menus::FinishPicture();
     const uint32_t count = s_frameCount.fetch_add(1) + 1;
     uint32_t next = s_nextReport.load();
     if (count == next && s_nextReport.compare_exchange_strong(next, next * 10)) {

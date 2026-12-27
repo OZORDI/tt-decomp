@@ -151,7 +151,7 @@ double hostFrameTime_GetFixedRate() {
             const double rate = std::atof(pText);
             return rate == 1.0 ? kConsoleRate : rate;
         }
-        for (const char* pName : {"TT_BUTTONS", "TT_PICTURES", "TT_BALL_TEST"}) {
+        for (const char* pName : {"TT_BUTTONS", "TT_TAPS", "TT_PICTURES", "TT_BALL_TEST"}) {
             if (std::getenv(pName) != nullptr) {
                 return kConsoleRate;
             }

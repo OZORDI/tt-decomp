@@ -11,6 +11,7 @@
 #include "game/network/pong_remote_player.hpp"
 #include "platform/host_frame_time.hpp"
 #include "platform/host_motion.hpp"
+#include "platform/host_touch.hpp"
 #include "player_char_data.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_tuning.hpp"
@@ -128,6 +129,8 @@ bool pongPlayer_IsSwingButtonPressed(pongPlayer* player) {
             return true;
     }
     const int direction = pongPlayer_GetSpinStickDirection(player);
+    if (hostTouch_TakeNewSwipe(PlayerRecordIndex(player->m_inputSlotIdx)))
+        player->m_isSpinStickCentered = 1;
     if (!player->m_isStickSwingEnabled || direction == 0 || !player->m_isSpinStickCentered)
         return false;
     player->m_isSpinStickCentered = 0;
@@ -475,7 +478,8 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
         if (strength > player->m_maxSpinStick)
             player->m_maxSpinStick = strength;
 
-        if (now - player->m_swingTypeStartTime > hostFrameTime_PerConsolePicture(g_timeManager.m_frameTime) * kWait) {
+        if (now - player->m_swingTypeStartTime > hostFrameTime_PerConsolePicture(g_timeManager.m_frameTime) * kWait
+            || (player->m_isSpinStickUsed && hostMotion_IsFlick(PlayerRecordIndex(player->m_inputSlotIdx)))) {
             player->m_swingTypeStartTime = 0.0f;
             if (ShotHeader(player->m_inputSlotIdx)->m_allowsSoftShot) {
                 if (!player->m_isSpinStickUsed) {

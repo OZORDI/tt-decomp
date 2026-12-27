@@ -15,6 +15,7 @@
 #include "platform/apple/host_lights.hpp"
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/metal_effects.hpp"
+#include "platform/apple/movie_bounds.hpp"
 #include "platform/host_display.hpp"
 #include "platform/host_scene.hpp"
 #include "rage/swf_internal.hpp"
@@ -40,43 +41,41 @@ bool IsSetTo(graphics::Setting setting, int value) {
     return graphics::Get(setting) == value;
 }
 
-/** Twips. The commands are those of swfSHAPE::Draw. */
-rage::swfRECT GetOutline(const rage::swfSHAPE& shape) {
-    rage::swfRECT outline = shape.m_bounds;
-    const auto add = [&outline](float x, float y) {
-        outline.m_left = std::min(outline.m_left, static_cast<int32_t>(x));
-        outline.m_top = std::min(outline.m_top, static_cast<int32_t>(y));
-        outline.m_right = std::max(outline.m_right, static_cast<int32_t>(x));
-        outline.m_bottom = std::max(outline.m_bottom, static_cast<int32_t>(y));
-    };
-    for (const auto* pWord = shape.m_pCommands;;) {
-        const uint32_t command = (pWord++)->m_command;
-        switch (command) {
-        case 1:    // a line through points
-        case 2:    // a fan, with integers
-        case 6:    // single lines
-        case 7: {  // triangles
-            const uint32_t count = (pWord++)->m_command * (command == 6 ? 2 : 1);
-            for (uint32_t i = 0; i < count; ++i, pWord += 2) {
-                if (command == 2) {
-                    add(static_cast<float>(pWord[0].m_integer), static_cast<float>(pWord[1].m_integer));
-                } else {
-                    add(pWord[0].m_coordinate, pWord[1].m_coordinate);
-                }
-            }
-            break;
-        }
-        case 3:
-            pWord += 2;
-            break;
-        case 4:
-        case 5:
-            ++pWord;
-            break;
-        default:
-            return outline;
+/** A part of a Flash movie on the console's screen, in pixels. */
+struct Area {
+    float m_left = FLT_MAX, m_top = FLT_MAX, m_right = -FLT_MAX, m_bottom = -FLT_MAX;
+
+    bool IsBeside() const {
+        return m_right <= 0.0f || m_bottom <= 0.0f || m_left >= static_cast<float>(g_screenWidth) ||
+               m_top >= static_cast<float>(g_screenHeight);
+    }
+};
+
+Area FindArea(const rage::swfMATRIX& matrix, float left, float top, float right, float bottom) {
+    Area area;
+    for (const float x : {left, right}) {
+        for (const float y : {top, bottom}) {
+            const float screenX = (matrix.m_a * x + matrix.m_c * y + matrix.m_x) * g_swfScreenScaleX;
+            const float screenY = (matrix.m_b * x + matrix.m_d * y + matrix.m_y) * g_swfScreenScaleY;
+            area.m_left = std::min(area.m_left, screenX);
+            area.m_top = std::min(area.m_top, screenY);
+            area.m_right = std::max(area.m_right, screenX);
+            area.m_bottom = std::max(area.m_bottom, screenY);
         }
     }
+    return area;
+}
+
+/** Some texts wait beside the stage, where only a wider screen would show them. */
+bool IsTextBeside(const rage::swfOBJECT& object, const rage::swfDRAWSTATE& state) {
+    const bool hasRoom = std::fabs(metal::effects::GetCurrentRatio() - kOriginalRatio) > 0.001f;
+    if (!hasRoom || object.m_type != rage::swfOBJECT::kEditText || g_pSwfContext == nullptr) {
+        return false;
+    }
+    const auto& field = static_cast<const rage::swfEDITTEXT&>(object);
+    movieBounds::TextPlace place;
+    return !field.m_bHtml && movieBounds::FindText(*g_pSwfContext, field, state, place) &&
+           FindArea(state.m_worldMatrix, place.m_left, 0.0f, place.m_right, place.m_height).IsBeside();
 }
 
 }  // namespace
@@ -110,44 +109,23 @@ void hostDisplay_BeginFlashObject(rage::swfOBJECT& object, const rage::swfDRAWST
     const float width = static_cast<float>(g_screenWidth);
     const float height = static_cast<float>(g_screenHeight);
     const rage::swfRECT* const pBounds = object.GetBounds();
-    if (pBounds == nullptr) {    // a text: only its place is known
+    if (pBounds == nullptr) {    // a text
         const float y = matrix.m_y * g_swfScreenScaleY;
-        if (s_endsAtStage && (y < 0.0f || y > height)) {
+        if ((s_endsAtStage && (y < 0.0f || y > height)) || IsTextBeside(object, state)) {
             metal::effects::SetFit(kHostFitClipped);
         }
         return;
     }
-    rage::swfRECT bounds = *pBounds;
-    if (object.m_type == rage::swfOBJECT::kShape &&
-        (bounds.m_left == bounds.m_right || bounds.m_top == bounds.m_bottom)) {
-        // The black behind the start screen says that it has no height.
-        bounds = GetOutline(static_cast<const rage::swfSHAPE&>(object));
-    }
-    float left = FLT_MAX;
-    float top = FLT_MAX;
-    float right = -FLT_MAX;
-    float bottom = -FLT_MAX;
-    for (const int32_t cornerX : {bounds.m_left, bounds.m_right}) {
-        for (const int32_t cornerY : {bounds.m_top, bounds.m_bottom}) {
-            const float x = static_cast<float>(cornerX) * kTwip;
-            const float y = static_cast<float>(cornerY) * kTwip;
-            const float screenX = (matrix.m_a * x + matrix.m_c * y + matrix.m_x) * g_swfScreenScaleX;
-            const float screenY = (matrix.m_b * x + matrix.m_d * y + matrix.m_y) * g_swfScreenScaleY;
-            left = std::min(left, screenX);
-            top = std::min(top, screenY);
-            right = std::max(right, screenX);
-            bottom = std::max(bottom, screenY);
-        }
-    }
-    const bool isBeside = right <= 0.0f || bottom <= 0.0f || left >= width || top >= height;
-    const bool isWide = left <= kTolerance && right >= width - kTolerance;
-    if (isBeside || (s_endsAtStage && !isWide && (top < 0.0f || bottom > height))) {
+    const rage::swfRECT bounds = movieBounds::Correct(object, *pBounds);
+    const Area area = FindArea(matrix, static_cast<float>(bounds.m_left) * kTwip, static_cast<float>(bounds.m_top) * kTwip,
+                               static_cast<float>(bounds.m_right) * kTwip, static_cast<float>(bounds.m_bottom) * kTwip);
+    const bool isWide = area.m_left <= kTolerance && area.m_right >= width - kTolerance;
+    if (area.IsBeside() || (s_endsAtStage && !isWide && (area.m_top < 0.0f || area.m_bottom > height))) {
         metal::effects::SetFit(kHostFitClipped);
         return;
     }
     const bool isTurned = matrix.m_b != 0.0f || matrix.m_c != 0.0f;
-    if (!isTurned && left <= kTolerance && top <= kTolerance && right >= width - kTolerance &&
-        bottom >= height - kTolerance) {
+    if (!isTurned && isWide && area.m_top <= kTolerance && area.m_bottom >= height - kTolerance) {
         metal::effects::SetFit(kHostFitStretch);
     }
 }

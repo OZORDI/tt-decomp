@@ -38,7 +38,7 @@ TT_VANISHES bool     hostFrameTime_NeedsUpdate() { return false; }
 
 /**
  * Whether every picture is 1/60 s, as on the console. TT_FIXED_STEP=1 asks for it; then the same buttons at the same pictures
- * give the same game. It is also so in the checks that count pictures: TT_BUTTONS, TT_PICTURES and TT_BALL_TEST.
+ * give the same game. It is also so in the checks that count pictures: TT_BUTTONS, TT_TAPS, TT_PICTURES and TT_BALL_TEST.
  * TT_FIXED_STEP=0 follows the real time, a larger number is that many pictures per second, each of the same length.
  */
 bool     hostFrameTime_IsConsoleStep();

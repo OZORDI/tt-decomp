@@ -2015,6 +2015,16 @@ static hostRect GetShownArea(double width, double height) {
     return {left, top, left + static_cast<int32_t>(std::lround(shownWidth)), top + static_cast<int32_t>(std::lround(shownHeight))};
 }
 
+/** As the fit kHostFitInside does it. */
+metal::ScreenPlace metal::GetScreenPlace(double width, double height) {
+    const hostRect area = GetShownArea(width, height);
+    const double shownWidth = area.m_right - area.m_left;
+    const double shownHeight = area.m_bottom - area.m_top;
+    const double scale = std::min(shownWidth / kScreenWidth, shownHeight / kScreenHeight);
+    return {area.m_left + (shownWidth - kScreenWidth * scale) * 0.5, area.m_top + (shownHeight - kScreenHeight * scale) * 0.5,
+            scale};
+}
+
 static void SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, const uint16_t* pBlue) {
     constexpr NSUInteger kEntryCount = 256;
     uint16_t entries[kEntryCount][4];

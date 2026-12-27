@@ -136,6 +136,13 @@ void                 EndEncoder(bool needsDepth = true);
 /** Any thread. */
 PictureSize GetPictureSize();
 
+/** Where the screen of 1280 x 720 pixels with the menus lies in a layer: its corner, and the size of one of its pixels. */
+struct ScreenPlace {
+    double m_left, m_top, m_scale;
+};
+/** For a layer of this many pixels. Any thread. */
+ScreenPlace GetScreenPlace(double width, double height);
+
 constexpr MTLPixelFormat kShadowPlaneFormat = MTLPixelFormatRGBA16Float;
 /** Targets of this size get the soft shadows on the table and the floor now; they need another format. */
 bool        HasShadowPlanes(const host::Size& size);

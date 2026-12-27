@@ -58,7 +58,7 @@ What the number does not show:
 |-|-|
 |Menus, movies, characters, music and sound|Online matches|
 |Whole matches, and a tournament that goes on after a restart|Some arenas have not been tried with the current version|
-|Controller and keyboard|With all graphics effects at full resolution it is slow|
+|Controller, keyboard, and touch on a screen that has it (not tried on a real one)|With all graphics effects at full resolution it is slow|
 |Any frame rate, without the 60 fps limit of the console|iPhone and iPad: shares the code, not tried on a device|
 
 ## Build and Play
@@ -103,11 +103,22 @@ A connected controller works as on the console. The keyboard stands in for one:
 |Return|START|start on the title screen|pause|
 |Tab|BACK|back|change the camera|
 
-- The mouse is not used.
+- The mouse works in the menus: point at a line and click, turn the wheel for the next line, and go back with the right button. In a match it does nothing.
 - Pressing the left stick, which the game also uses for the serve, has no key yet.
 - The keys follow the controller layout that is chosen in the options; the table shows the first one.
 - Options, Game Options, "Motion Controls" (macOS and iOS): flick a controller with motion sensors up for topspin, down for backspin, left and right for sidespin, as with the right stick. See [docs/apple/MOTION_CONTROLS.md](docs/apple/MOTION_CONTROLS.md).
-- On iPhone and iPad a controller is drawn on the screen as long as no real one is connected.
+
+### Touch
+
+In the menus, tap what you want, or swipe through a list. In a match the controls are on the screen as long as neither a controller nor a keyboard is connected; the keyboard of a MacBook counts.
+
+|Where|What it does|
+|-|-|
+|Left half|A stick appears under the thumb: walk, and aim the shot|
+|Square on the right|Swipe up for topspin, down for backspin, left and right for sidespin. Stay on it for more spin. To serve, swipe, hold and let go|
+|FOCUS|Hold it with another finger of the left hand: each swipe is a focus shot|
+|FULL FOCUS|Full focus, when the meter is full|
+|The score|Tap it for a pause|
 
 ## How the Work Is Done
 

@@ -74,6 +74,8 @@ set(SOURCES
     src/platform/xact_interface.cpp
     src/platform/xact_voices.cpp
     src/platform/button_script.cpp
+    src/platform/host_play.cpp
+    src/platform/touch_script.cpp
     src/platform/system.c
 
     # CRT layer
@@ -890,12 +892,13 @@ if(APPLE)
     set(TT_APPLE_KIND macos)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         set(TT_APPLE_KIND ios)
-        set(TT_WINDOW src/platform/apple/host_window_ios.mm src/platform/apple/touch_controls.mm)
+        set(TT_WINDOW src/platform/apple/host_window_ios.mm)
         set(TT_INSTALLER_WINDOW src/platform/apple/installer_ios.mm)
         # There UIKit has the first thread and starts the game on another one.
         set_property(SOURCE src/rage/core/rage_core_utils.cpp APPEND PROPERTY COMPILE_DEFINITIONS main=hostApp_RunGame)
     else()
-        set(TT_WINDOW src/platform/apple/host_window_macos.mm src/platform/apple/touch_surface.mm)
+        set(TT_WINDOW src/platform/apple/host_window_macos.mm src/platform/apple/pointer_rest.mm
+            src/platform/apple/touch_surface.mm)
         set(TT_INSTALLER_WINDOW src/platform/apple/installer_macos.mm)
     endif()
     list(APPEND SOURCES
@@ -935,6 +938,9 @@ if(APPLE)
         src/platform/apple/motion_controls.cpp
         src/platform/apple/motion_reader.mm
         src/platform/apple/movie_converter.mm
+        src/platform/apple/touch_controls.mm
+        src/platform/apple/touch_input.mm
+        src/platform/apple/touch_menus.mm
         ${TT_INSTALLER_SOURCES}
     )
     set(TT_OBJCXX_SOURCES ${SOURCES})
