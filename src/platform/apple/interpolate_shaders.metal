@@ -12,49 +12,6 @@
 
 using namespace metal;
 
-/** The longest movement in each tile, and the shortest one. */
-kernel void interpolateTiles(texture2d<half> motion [[texture(0)]], texture2d<float, access::write> tiles [[texture(1)]],
-                             constant SceneInterpolation& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
-    if (id.x >= tiles.get_width() || id.y >= tiles.get_height()) {
-        return;
-    }
-    const uint2 start = id * uint(c.m_tileSize);
-    const uint2 end = min(start + uint(c.m_tileSize), uint2(c.m_motionExtent));
-    float2 longest = 0.0;
-    float2 shortest = 1.0e4;
-    float most = 0.0, least = 2.0e8;
-    for (uint y = start.y; y < end.y; y += 2) {
-        // Every second pixel, in turn: nothing that moves is that thin.
-        for (uint x = start.x + (y / 2 & 1); x < end.x; x += 2) {
-            const float2 movement = float2(motion.read(uint2(x, y)).xy);
-            const float square = dot(movement, movement);
-            longest = square > most ? movement : longest;
-            shortest = square < least ? movement : shortest;
-            most = max(most, square);
-            least = min(least, square);
-        }
-    }
-    tiles.write(float4(longest, shortest), id);
-}
-
-/** The same for each tile with the eight around it. */
-kernel void interpolateNeighbors(texture2d<float> tiles [[texture(0)]], texture2d<float, access::write> result [[texture(1)]],
-                                 uint2 id [[thread_position_in_grid]]) {
-    const int2 size = int2(result.get_width(), result.get_height());
-    if (any(int2(id) >= size)) {
-        return;
-    }
-    float4 found = float4(float2(0.0), float2(1.0e4));
-    for (int y = -1; y <= 1; ++y) {
-        for (int x = -1; x <= 1; ++x) {
-            const float4 tile = tiles.read(uint2(clamp(int2(id) + int2(x, y), int2(0), size - 1)));
-            found.xy = dot(tile.xy, tile.xy) > dot(found.xy, found.xy) ? tile.xy : found.xy;
-            found.zw = dot(tile.zw, tile.zw) < dot(found.zw, found.zw) ? tile.zw : found.zw;
-        }
-    }
-    result.write(found, id);
-}
-
 struct Corner {
     float4 m_position [[position]];
     float2 m_place;
@@ -124,7 +81,7 @@ static half IsInside(texture2d<float> motion, float2 place, float2 movement, flo
     return fits;
 }
 
-static Guess GetGuess(float2 place, float2 movement, thread const Pictures& pictures, constant SceneInterpolation& c) {
+static Guess GetGuess(float2 place, float2 movement, thread const Pictures& pictures, constant SceneTiles& c) {
     const float2 way = 0.5 * movement / c.m_motionExtent;
     const float2 from = place + way;    // in the last picture
     const float2 to = place - way;
@@ -160,17 +117,38 @@ static Guess GetGuess(float2 place, float2 movement, thread const Pictures& pict
     return result;
 }
 
+/** What moves in the tile and around it. */
+static int GetKind(float4 near) {
+    return distance(near.xy, near.zw) >= 1.5 ? kSceneTileMixed
+         : dot(near.xy, near.xy) < 1.0e-4    ? kSceneTileStill
+                                             : kSceneTileAlike;
+}
+
+/** Tiles of one kind. grow: pixels of the motion around them. */
+vertex Corner interpolateTile(uint corner [[vertex_id]], uint index [[instance_id]], constant SceneTiles& c [[buffer(0)]],
+                              constant int& kind [[buffer(1)]], constant float& grow [[buffer(2)]],
+                              texture2d<float> neighbors [[texture(0)]]) {
+    const uint2 tile = uint2(index % neighbors.get_width(), index / neighbors.get_width());
+    const float2 side = float2(corner & 1, corner >> 1);
+    const float2 place = saturate(((float2(tile) + side) * float(c.m_tileSize) + (side * 2.0 - 1.0) * grow) / c.m_motionExtent);
+    const bool isShown = kind == GetKind(neighbors.read(tile));
+    return {isShown ? float4(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 0.0, 1.0) : float4(-2.0, -2.0, 0.0, 1.0), place};
+}
+
+/** The movement of what comes to a place halfway, if everything near it moves alike. */
+static float2 GetMovement(texture2d<float> motion, float2 place, constant SceneTiles& c) {
+    const float2 own = motion.sample(interpolate_nearest, place).xy;
+    return motion.sample(interpolate_nearest, place - 0.5 * own / c.m_motionExtent).xy;
+}
+
 /**
- * Which movement goes through each pixel of the motion, the share of this picture in the colour, and 1 if things move in
- * different ways here. The picture has more pixels, and the search takes most of the time.
+ * Which movement goes through each pixel of the motion, and the share of this picture in the colour, where things move in
+ * different ways. The picture can have more pixels, and the search takes most of the time.
  */
-kernel void interpolateSearch(texture2d<half> now [[texture(0)]], texture2d<half> last [[texture(1)]],
-                              texture2d<float> motion [[texture(2)]], texture2d<float> lastMotion [[texture(3)]],
-                              texture2d<float> neighbors [[texture(4)]], texture2d<float, access::write> result [[texture(5)]],
-                              constant SceneInterpolation& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
-    if (any(id >= uint2(c.m_motionExtent))) {
-        return;
-    }
+fragment float4 interpolateSearch(Corner in [[stage_in]], texture2d<half> now [[texture(0)]], texture2d<half> last [[texture(1)]],
+                                  texture2d<float> motion [[texture(2)]], texture2d<float> lastMotion [[texture(3)]],
+                                  texture2d<float> neighbors [[texture(4)]], constant SceneTiles& c [[buffer(0)]]) {
+    const uint2 id = uint2(in.m_position.xy);
     const float2 pixel = float2(id) + 0.5;
     const float2 place = pixel / c.m_motionExtent;
     const float4 near = neighbors.read(id / uint(c.m_tileSize));
@@ -179,9 +157,8 @@ kernel void interpolateSearch(texture2d<half> now [[texture(0)]], texture2d<half
     float2 movements[kCount];
     const float2 own = motion.sample(interpolate_nearest, place).xy;
     movements[0] = motion.sample(interpolate_nearest, place - 0.5 * own / c.m_motionExtent).xy;
-    if (distance(near.xy, near.zw) < 1.5) {
-        result.write(float4(movements[0], 0.5, 0.0), id);    // everything here moves alike
-        return;
+    if (GetKind(near) != kSceneTileMixed) {
+        return float4(movements[0], 0.5, 0.0);    // at the edge of the tile
     }
     const float2 ownLast = lastMotion.sample(interpolate_nearest, place).xy;
     movements[1] = near.xy;
@@ -215,37 +192,39 @@ kernel void interpolateSearch(texture2d<half> now [[texture(0)]], texture2d<half
             }
         }
     }
-    result.write(float4(best, float(share), 1.0), id);
+    return float4(best, float(share), 1.0);
+}
+
+/** In host_shaders.metal. */
+float2 hostGetPlace(float4 position, float2 size, constant HostShow& show);
+float4 hostShowMade(float4 position, half3 made, constant HostShow& show, texture2d<float> picture, texture2d<half> scene,
+                    texture2d<float> ramp, texture2d<float> cover);
+
+/** The colour with one movement. */
+static half3 GetColor(texture2d<half> now, texture2d<half> last, float2 place, float2 movement, half share,
+                      constant SceneTiles& c) {
+    if (dot(movement, movement) < 1.0e-4) {
+        // GetSharp gives the pixel itself, if both pictures have as many as this one.
+        return mix(last.sample(interpolate_linear, place).rgb, now.sample(interpolate_linear, place).rgb, share);
+    }
+    const float2 way = 0.5 * movement / c.m_motionExtent;
+    return share < 0.02h ? GetSharp(last, place + way) : share > 0.98h ? GetSharp(now, place - way)
+         : mix(GetSharp(last, place + way), GetSharp(now, place - way), share);
 }
 
 /** With the movements that interpolateSearch has found. */
-fragment float4 interpolateFound(Corner in [[stage_in]], constant SceneInterpolation& c [[buffer(0)]],
-                                 texture2d<half> now [[texture(0)]], texture2d<half> last [[texture(1)]],
-                                 texture2d<float> found [[texture(2)]]) {
+static half3 GetFound(texture2d<half> now, texture2d<half> last, texture2d<float> found, float2 place, constant SceneTiles& c) {
     // The nine pixels of the motion around it, with a quadratic spline. The one in the middle is the nearest.
     constexpr int kCount = 9;
-    const float2 place = in.m_place;
     const float2 position = place * c.m_motionExtent;
     const float2 middle = floor(position);
     const float2 part = position - middle;
     const float2 sides[3] = {0.5 * (1.0 - part) * (1.0 - part), 0.75 - (part - 0.5) * (part - 0.5), 0.5 * part * part};
     const int2 largest = int2(c.m_motionExtent) - 1;
     const float4 main = found.read(uint2(clamp(int2(middle), int2(0), largest)));
-    const float2 way = 0.5 * main.xy / c.m_motionExtent;
-    const half share = half(main.z);
-    half3 color;
-    if (dot(main.xy, main.xy) < 1.0e-4) {
-        // GetSharp gives the pixel itself, if both pictures have as many as this one.
-        color = mix(last.sample(interpolate_linear, place).rgb, now.sample(interpolate_linear, place).rgb, share);
-    } else if (share < 0.02h) {
-        color = GetSharp(last, place + way);
-    } else if (share > 0.98h) {
-        color = GetSharp(now, place - way);
-    } else {
-        color = mix(GetSharp(last, place + way), GetSharp(now, place - way), share);
-    }
+    const half3 color = GetColor(now, last, place, main.xy, half(main.z), c);
     if (main.w == 0.0) {
-        return float4(float3(color), 1.0);
+        return color;
     }
     float3 movements[kCount];
     bool isAlike = true;
@@ -254,7 +233,7 @@ fragment float4 interpolateFound(Corner in [[stage_in]], constant SceneInterpola
         isAlike = isAlike && distance_squared(movements[i].xy, main.xy) < 0.25;
     }
     if (isAlike) {
-        return float4(float3(color), 1.0);    // most pixels: the loop below reads the pictures for all that it does not use
+        return color;    // most pixels: the loop below reads the pictures for all that it does not use
     }
     // Between two things that move in different ways the picture has a soft edge.
     half3 sum = 0.0h;
@@ -268,5 +247,37 @@ fragment float4 interpolateFound(Corner in [[stage_in]], constant SceneInterpola
         }
         sum += beside * half(sides[i % 3].x * sides[i / 3].y);
     }
-    return float4(float3(sum), 1.0);
+    return sum;
+}
+
+
+// The three kinds of tiles, in the window at once.
+
+fragment float4 interpolateStill(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]],
+                                 texture2d<float> picture [[texture(0)]], texture2d<half> now [[texture(1)]],
+                                 texture2d<half> last [[texture(2)]], texture2d<float> ramp [[texture(3)]],
+                                 texture2d<float> cover [[texture(4)]]) {
+    const float2 place = hostGetPlace(in.m_position, float2(now.get_width(), now.get_height()), show);
+    const half3 made = 0.5h * (last.sample(interpolate_linear, place).rgb + now.sample(interpolate_linear, place).rgb);
+    return hostShowMade(in.m_position, made, show, picture, now, ramp, cover);
+}
+
+fragment float4 interpolateAlike(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]], constant SceneTiles& c [[buffer(1)]],
+                                 texture2d<float> picture [[texture(0)]], texture2d<half> now [[texture(1)]],
+                                 texture2d<half> last [[texture(2)]], texture2d<float> ramp [[texture(3)]],
+                                 texture2d<float> cover [[texture(4)]],
+                                 texture2d<float> motion [[texture(5)]]) {
+    const float2 place = hostGetPlace(in.m_position, float2(now.get_width(), now.get_height()), show);
+    const half3 made = GetColor(now, last, place, GetMovement(motion, place, c), 0.5h, c);
+    return hostShowMade(in.m_position, made, show, picture, now, ramp, cover);
+}
+
+fragment float4 interpolateMixed(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]], constant SceneTiles& c [[buffer(1)]],
+                                 texture2d<float> picture [[texture(0)]], texture2d<half> now [[texture(1)]],
+                                 texture2d<half> last [[texture(2)]], texture2d<float> ramp [[texture(3)]],
+                                 texture2d<float> cover [[texture(4)]],
+                                 texture2d<float> found [[texture(6)]]) {
+    const float2 place = hostGetPlace(in.m_position, float2(now.get_width(), now.get_height()), show);
+    const half3 made = GetFound(now, last, found, place, c);
+    return hostShowMade(in.m_position, made, show, picture, now, ramp, cover);
 }

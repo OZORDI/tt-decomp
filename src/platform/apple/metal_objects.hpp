@@ -101,9 +101,12 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
 /** The depth of the velocity pass has none. */
 inline bool HasStencil(MTLPixelFormat format) { return format == MTLPixelFormatDepth32Float_Stencil8; }
 id<MTLDepthStencilState> GetDepthStencilState(const uint32_t* renderStates);
-/** For the renderer's own shaders. colorMask: only of the first colour. isBlended: by the alpha of the new colour. */
+/**
+ * For the renderer's own shaders. colorMask: only of the first colour. isBlended: by the alpha of the new colour. Each
+ * fragment shader has one vertex shader.
+ */
 id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const TargetFormats& formats, uint32_t colorMask,
-                                           bool isBlended = false);
+                                           bool isBlended = false, NSString* pVertexName = @"hostCover");
 id<MTLComputePipelineState> GetHostKernel(NSString* pName);
 
 // ── The picture and its scene (metal_renderer.mm) ────────────────────────────────────────────────────────────────────
@@ -199,6 +202,17 @@ void DrawAll(NSString* pFragmentName, NSArray<id<MTLTexture>>* pDestinations, NS
 /** The same for one texture. */
 void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources, const void* pConstants,
           size_t constantsSize, bool isBlended = false);
+/** A picture in tiles. Each kind of tile, see SceneTileKind, has a fragment shader of its own, or nil: not drawn. */
+struct TilePass {
+    NSString*      m_pVertexName;
+    NSString*      m_fragmentNames[kSceneTileKindCount];
+    id<MTLTexture> m_tiles;         // one pixel for each
+    const void*    m_pConstants;    // of the vertex shader
+    size_t         m_constantsSize;
+    float          m_grow;          // pixels around each tile that are drawn as well
+};
+/** The constants are also those of the fragment shaders. */
+void DrawTiles(const TilePass& tiles, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources);
 /** Copies all of it when somebody needs the destination, or before the renderer draws on the source. */
 void CopyLate(id<MTLTexture> source, Texture& destination);
 /** Makes the late copy to this texture, if there is one. */

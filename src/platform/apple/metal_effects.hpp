@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include "platform/apple/host_shader_types.h"
 #include "platform/host_display.hpp"
 #include "platform/host_scene.hpp"
 
@@ -138,8 +139,16 @@ struct Fade {
     id<MTLTexture> m_cover;          // nil: a plain colour
 };
 const Fade& GetFade();
-/** False if there is no picture to put before this one. scene: this one without texts and menus. */
-bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& generated);
+/** A picture between the last one and this. The shaders make it while they show it, so it is never stored. */
+struct Generated {
+    id<MTLTexture> m_now, m_last;    // the scenes without texts and menus
+    id<MTLTexture> m_motion;
+    id<MTLTexture> m_found;          // the movement through each pixel where things move in different ways
+    id<MTLTexture> m_tiles;
+    SceneTiles     m_constants;
+};
+/** False if there is no picture to put before this one. */
+bool Interpolate(Generated& generated);
 #endif
 
 }  // namespace metal::effects

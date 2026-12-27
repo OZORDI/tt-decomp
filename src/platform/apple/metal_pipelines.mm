@@ -449,7 +449,7 @@ id<MTLDepthStencilState> GetDepthStencilState(const uint32_t* renderStates) {
 }
 
 id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const TargetFormats& formats, uint32_t colorMask,
-                                           bool isBlended) {
+                                           bool isBlended, NSString* pVertexName) {
     Load();
     const std::string key = std::string(pFragmentName != nil ? pFragmentName.UTF8String : "-") + '/' +
                             std::to_string(colorMask) + (isBlended ? "b" : "") + ToKey(&formats, sizeof(formats));
@@ -459,7 +459,7 @@ id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const Target
     }
     MTLRenderPipelineDescriptor* const descriptor = [MTLRenderPipelineDescriptor new];
     descriptor.label = pFragmentName != nil ? pFragmentName : @"depth only";    // Metal ends the program for nil
-    descriptor.vertexFunction = [s_state.m_hostLibrary newFunctionWithName:@"hostCover"];
+    descriptor.vertexFunction = [s_state.m_hostLibrary newFunctionWithName:pVertexName];
     descriptor.fragmentFunction = pFragmentName != nil ? [s_state.m_hostLibrary newFunctionWithName:pFragmentName] : nil;
     SetFormats(descriptor, formats);
     for (int i = 0; i < 4; ++i) {

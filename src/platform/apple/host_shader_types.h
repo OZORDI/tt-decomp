@@ -54,9 +54,27 @@ struct SceneBlur {
     int         m_tileSize;          // also the longest movement
 };
 
-struct SceneInterpolation {
+/** The movements in tiles, for the motion blur and the generated picture. */
+struct SceneTiles {
     simd_float2 m_motionExtent;      // pixels of the motion
+    float       m_halfShutter;       // see SceneBlur
     int         m_tileSize;
+};
+
+/** What moves in a part of the picture; sceneTiles puts the parts of a tile together. */
+struct SceneMovements {
+    simd_float2 m_longest, m_shortest;
+    simd_float2 m_lowest, m_highest;    // of each coordinate
+    float       m_most, m_least;        // the squares of the lengths
+    float       m_break;                // the largest jump from one place to the next
+};
+
+/** What moves in a tile and around it. */
+enum SceneTileKind {
+    kSceneTileStill,
+    kSceneTileAlike,    // everything in the same way
+    kSceneTileMixed,
+    kSceneTileKindCount
 };
 
 /** A beam of light with four sides. */

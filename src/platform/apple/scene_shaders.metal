@@ -111,66 +111,147 @@ fragment Moved sceneMotion(Corner in [[stage_in]], depth2d<float> depth [[textur
 
 // ── Motion blur ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Half of the way that a pixel makes while the shutter is open. */
-static float2 GetSpread(float2 movement, constant SceneBlur& c) {
-    const float2 spread = movement * c.m_halfShutter;
-    const float square = dot(spread, spread);
-    const float most = float(c.m_tileSize);
-    return square > most * most ? spread * (most * rsqrt(square)) : spread;
-}
-
-/** The length of it. */
+/** Half of the length of the way that a pixel makes while the shutter is open. */
 static half GetSpreadSize(half2 movement, constant SceneBlur& c) {
     return half(min(length(float2(movement)) * c.m_halfShutter, float(c.m_tileSize)));
 }
 
-/** The longest movement in each tile, and how much the others there differ from it at most. */
-kernel void sceneBlurTiles(texture2d<half> motion [[texture(0)]], texture2d<float, access::write> tiles [[texture(1)]],
-                           constant SceneBlur& c [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
-    if (id.x >= tiles.get_width() || id.y >= tiles.get_height()) {
-        return;
-    }
-    const uint2 start = id * uint(c.m_tileSize);
-    const uint2 end = min(start + uint(c.m_tileSize), uint2(c.m_motionExtent));
-    float2 longest = 0.0;
-    float2 lowest = 1.0e4;
-    float2 highest = -1.0e4;
-    float most = 0.0;
-    for (uint y = start.y; y < end.y; ++y) {
-        for (uint x = start.x; x < end.x; ++x) {
-            const float2 spread = GetSpread(float2(motion.read(uint2(x, y)).xy), c);
-            const float square = dot(spread, spread);
-            longest = square > most ? spread : longest;
-            most = max(most, square);
-            lowest = min(lowest, spread);
-            highest = max(highest, spread);
-        }
-    }
-    tiles.write(float4(longest, length(max(highest - longest, longest - lowest)), 0.0), id);
+/** How far two parts next to each other are from having a movement in common. If one goes over into the other, they have. */
+static float GetGap(float2 lowest, float2 highest, float2 otherLowest, float2 otherHighest) {
+    const float2 gap = max(lowest - otherHighest, otherLowest - highest);
+    return max(gap.x, gap.y);
 }
 
-/** And in the tiles around it. */
-kernel void sceneBlurNeighbors(texture2d<float> tiles [[texture(0)]], texture2d<float, access::write> result [[texture(1)]],
+static void Join(thread SceneMovements& all, threadgroup const SceneMovements& other) {
+    all.m_longest = other.m_most > all.m_most ? other.m_longest : all.m_longest;
+    all.m_shortest = other.m_least < all.m_least ? other.m_shortest : all.m_shortest;
+    all.m_most = max(all.m_most, other.m_most);
+    all.m_least = min(all.m_least, other.m_least);
+    all.m_lowest = min(all.m_lowest, other.m_lowest);
+    all.m_highest = max(all.m_highest, other.m_highest);
+    all.m_break = max(all.m_break, other.m_break);
+}
+
+static float GetLowest(float4 values) {
+    return min(min(values.x, values.y), min(values.z, values.w));
+}
+
+static float GetHighest(float4 values) {
+    return max(max(values.x, values.y), max(values.z, values.w));
+}
+
+static float2 Pick(bool4 isIt, float4 x, float4 y) {
+    return isIt.x ? float2(x.x, y.x) : isIt.y ? float2(x.y, y.y) : isIt.z ? float2(x.z, y.z) : float2(x.w, y.w);
+}
+
+/**
+ * The longest and the shortest movement in each tile, and the limits of all. 64 threads share a tile, and each takes four
+ * pixels at a time: with one thread for a tile most of the graphics chip had nothing to do.
+ */
+kernel void sceneTiles(texture2d<float> motion [[texture(0)]], texture2d<float, access::write> tiles [[texture(1)]],
+                       texture2d<float, access::write> limits [[texture(2)]],
+                       texture2d<float, access::write> breaks [[texture(3)]], constant SceneTiles& c [[buffer(0)]],
+                       threadgroup SceneMovements* parts [[threadgroup(0)]], uint2 tile [[threadgroup_position_in_grid]],
+                       uint2 part [[thread_position_in_threadgroup]]) {
+    constexpr sampler pixels(coord::pixel, filter::nearest, address::clamp_to_edge);
+    const int size = (c.m_tileSize + 15) / 16 * 2;    // even, for the squares of four pixels
+    const int2 start = int2(tile) * c.m_tileSize + int2(part) * size;
+    const int2 end = min(min(start + size, (int2(tile) + 1) * c.m_tileSize), int2(c.m_motionExtent));
+    SceneMovements found = {0.0, 0.0, 1.0e4, -1.0e4, -1.0, 1.0e9, 0.0};
+    for (int y = start.y; y < end.y; y += 2) {
+        for (int x = start.x; x < end.x; x += 2) {
+            const float2 middle = float2(x, y) + 1.0;
+            const float4 xs = motion.gather(pixels, middle, int2(0), component::x);
+            const float4 ys = motion.gather(pixels, middle, int2(0), component::y);
+            const float4 squares = xs * xs + ys * ys;
+            const float most = GetHighest(squares);
+            const float least = GetLowest(squares);
+            if (most > found.m_most) {
+                found.m_most = most;
+                found.m_longest = Pick(squares == most, xs, ys);
+            }
+            if (least < found.m_least) {
+                found.m_least = least;
+                found.m_shortest = Pick(squares == least, xs, ys);
+            }
+            found.m_lowest = min(found.m_lowest, float2(GetLowest(xs), GetLowest(ys)));
+            found.m_highest = max(found.m_highest, float2(GetHighest(xs), GetHighest(ys)));
+        }
+    }
+    // The parts are so small that a movement which changes evenly, as that of the camera, is almost the same in all of one.
+    found.m_break = found.m_most < 0.0 ? 0.0 : max(found.m_highest.x - found.m_lowest.x, found.m_highest.y - found.m_lowest.y);
+    const uint row = part.y * 8;
+    parts[row + part.x] = found;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    float gap = 0.0;
+    for (const uint2 beside : {uint2(1, 0), uint2(0, 1)}) {
+        const uint2 other = part + beside;
+        if (all(other < 8)) {
+            const threadgroup SceneMovements& next = parts[other.y * 8 + other.x];
+            if (next.m_most >= 0.0) {
+                gap = max(gap, GetGap(found.m_lowest, found.m_highest, next.m_lowest, next.m_highest));
+            }
+        }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    found.m_break = max(found.m_break, gap);
+    parts[row + part.x].m_break = found.m_break;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (part.x == 0) {
+        for (uint i = 1; i < 8; ++i) {
+            Join(found, parts[row + i]);
+        }
+        parts[row] = found;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (all(part == 0)) {
+        for (uint i = 1; i < 8; ++i) {
+            Join(found, parts[i * 8]);
+        }
+        tiles.write(float4(found.m_longest, found.m_shortest), tile);
+        limits.write(float4(found.m_lowest, found.m_highest), tile);
+        breaks.write(float4(found.m_break), tile);
+    }
+}
+
+/**
+ * The same for each tile with the eight around it. blurs: half of the way while the shutter is open, and how much the others
+ * differ from it at most. spans: the longest and the shortest movement; twice the same one if none crosses another, even if the
+ * camera moves the near more than the far.
+ */
+kernel void sceneTileNeighbors(texture2d<float> tiles [[texture(0)]], texture2d<float> limits [[texture(1)]],
+                               texture2d<float> breaks [[texture(2)]], texture2d<float, access::write> blurs [[texture(3)]],
+                               texture2d<float, access::write> spans [[texture(4)]], constant SceneTiles& c [[buffer(0)]],
                                uint2 id [[thread_position_in_grid]]) {
-    const int2 size = int2(result.get_width(), result.get_height());
+    const int2 size = int2(spans.get_width(), spans.get_height());
     if (any(int2(id) >= size)) {
         return;
     }
-    float2 longest = 0.0;
+    float4 found = float4(float2(0.0), float2(1.0e4));
+    float2 lowest = 1.0e4;
+    float2 highest = -1.0e4;
+    float largestBreak = 0.0;
+    const float4 own = limits.read(id);
     for (int y = -1; y <= 1; ++y) {
         for (int x = -1; x <= 1; ++x) {
-            const float2 spread = tiles.read(uint2(clamp(int2(id) + int2(x, y), int2(0), size - 1))).xy;
-            longest = dot(spread, spread) > dot(longest, longest) ? spread : longest;
+            const uint2 place = uint2(clamp(int2(id) + int2(x, y), int2(0), size - 1));
+            const float4 tile = tiles.read(place);
+            const float4 limit = limits.read(place);
+            found.xy = dot(tile.xy, tile.xy) > dot(found.xy, found.xy) ? tile.xy : found.xy;
+            found.zw = dot(tile.zw, tile.zw) < dot(found.zw, found.zw) ? tile.zw : found.zw;
+            lowest = min(lowest, limit.xy);
+            highest = max(highest, limit.zw);
+            largestBreak = max(largestBreak, max(breaks.read(place).r, GetGap(own.xy, own.zw, limit.xy, limit.zw)));
         }
     }
-    float difference = 0.0;
-    for (int y = -1; y <= 1; ++y) {
-        for (int x = -1; x <= 1; ++x) {
-            const float3 tile = tiles.read(uint2(clamp(int2(id) + int2(x, y), int2(0), size - 1))).xyz;
-            difference = max(difference, tile.z + distance(tile.xy, longest));
-        }
-    }
-    result.write(float4(longest, difference, 0.0), id);
+    const float difference = length(max(highest - found.xy, found.xy - lowest)) * c.m_halfShutter;
+    const float2 spread = found.xy * c.m_halfShutter;
+    const float square = dot(spread, spread);
+    const float most = float(c.m_tileSize);
+    blurs.write(float4(square > most * most ? spread * (most * rsqrt(square)) : spread, difference, 0.0), id);
+    // What comes from further away than the tiles around this one was not looked at.
+    const bool isEven = largestBreak < 1.0 && dot(found.xy, found.xy) < most * most;
+    spans.write(isEven ? found.xyxy : found, id);
 }
 
 /** 1 if a is nearer than b, 0 if it is clearly behind it; the same for b. */
@@ -239,10 +320,45 @@ static half4 GetBlur(Blurred b, constant SceneBlur& c) {
     return half4(total / sum, b.m_center.a);
 }
 
-fragment half4 sceneBlur(Corner in [[stage_in]], texture2d<half> color [[texture(0)]], texture2d<float> depth [[texture(1)]],
-                         texture2d<half> motion [[texture(2)]], texture2d<float> neighbors [[texture(3)]],
-                         constant SceneBlur& c [[buffer(0)]]) {
-    const uint2 id = uint2(in.m_position.xy);
+static bool IsStill(float3 neighbor) {
+    return dot(neighbor.xy, neighbor.xy) < 0.25;
+}
+
+static bool IsAlike(float3 neighbor) {
+    return neighbor.z < max(0.5, 0.15 * length(neighbor.xy));
+}
+
+/**
+ * The picture tile by tile: those where nothing moves, everything moves alike, or neither. Each kind has a shader of its own,
+ * because the largest one decides how many pixels the graphics chip can have in work at the same time. The noise can lead a
+ * pixel to the tiles around its own.
+ */
+vertex Corner sceneBlurTile(uint corner [[vertex_id]], uint index [[instance_id]], constant SceneBlur& c [[buffer(0)]],
+                            constant int& kind [[buffer(1)]], texture2d<float> neighbors [[texture(0)]]) {
+    const int2 size = int2(neighbors.get_width(), neighbors.get_height());
+    const int2 tile = int2(int(index) % size.x, int(index) / size.x);
+    bool isStill = true;
+    bool isAlike = true;
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            const float3 neighbor = neighbors.read(uint2(clamp(tile + int2(x, y), int2(0), size - 1))).xyz;
+            isStill = isStill && IsStill(neighbor);
+            isAlike = isAlike && (IsStill(neighbor) || IsAlike(neighbor));
+        }
+    }
+    const float2 place = min(float2(tile + int2(corner & 1, corner >> 1)) * float(c.m_tileSize) / c.m_motionExtent, 1.0);
+    const bool isShown = kind == (isStill ? kSceneTileStill : isAlike ? kSceneTileAlike : kSceneTileMixed);
+    return {isShown ? float4(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 0.0, 1.0) : float4(-2.0, -2.0, 0.0, 1.0), place};
+}
+
+fragment half4 sceneBlurStill(Corner in [[stage_in]], texture2d<half> color [[texture(0)]]) {
+    return color.read(uint2(in.m_position.xy));
+}
+
+template <bool kIsAlike>
+static half4 BlurPixel(float2 position, texture2d<half> color, texture2d<float> depth, texture2d<half> motion,
+                       texture2d<float> neighbors, constant SceneBlur& c) {
+    const uint2 id = uint2(position);
     const half4 center = color.read(id);
     const float2 place = (float2(id) + 0.5) / c.m_extent;
     const float2 pixel = place * c.m_motionExtent;
@@ -250,17 +366,28 @@ fragment half4 sceneBlur(Corner in [[stage_in]], texture2d<half> color [[texture
     // The noise also hides the edges of the tiles.
     const float2 tile = (pixel + noise * 0.5 * float(c.m_tileSize)) / float(c.m_tileSize);
     const float3 neighbor = neighbors.read(uint2(clamp(tile, 0.0, float2(neighbors.get_width(), neighbors.get_height()) - 1.0))).xyz;
-    const float2 longest = neighbor.xy;
-    if (dot(longest, longest) < 0.25) {
+    if (IsStill(neighbor)) {
         return center;
     }
     // A short way needs fewer samples: they are about a pixel apart.
-    const Blurred blurred = {color, depth, motion, center, place, pixel, longest, noise};
-    const float size = length(longest);
-    if (neighbor.z < max(0.5, 0.15 * size)) {
+    const Blurred blurred = {color, depth, motion, center, place, pixel, neighbor.xy, noise};
+    const float size = length(neighbor.xy);
+    if (kIsAlike || IsAlike(neighbor)) {
         return size <= 4.0 ? GetBlur<7, true>(blurred, c) : GetBlur<15, true>(blurred, c);
     }
     return size <= 2.0 ? GetBlur<5, false>(blurred, c) : size <= 4.0 ? GetBlur<9, false>(blurred, c) : GetBlur<15, false>(blurred, c);
+}
+
+fragment half4 sceneBlurAlike(Corner in [[stage_in]], texture2d<half> color [[texture(0)]], texture2d<float> depth [[texture(1)]],
+                              texture2d<half> motion [[texture(2)]], texture2d<float> neighbors [[texture(3)]],
+                              constant SceneBlur& c [[buffer(0)]]) {
+    return BlurPixel<true>(in.m_position.xy, color, depth, motion, neighbors, c);
+}
+
+fragment half4 sceneBlurMixed(Corner in [[stage_in]], texture2d<half> color [[texture(0)]], texture2d<float> depth [[texture(1)]],
+                              texture2d<half> motion [[texture(2)]], texture2d<float> neighbors [[texture(3)]],
+                              constant SceneBlur& c [[buffer(0)]]) {
+    return BlurPixel<false>(in.m_position.xy, color, depth, motion, neighbors, c);
 }
 
 // ── Light in the air ─────────────────────────────────────────────────────────────────────────────────────────────────

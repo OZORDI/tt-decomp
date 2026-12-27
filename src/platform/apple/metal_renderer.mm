@@ -1645,6 +1645,44 @@ void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTex
     DrawAll(pFragmentName, @[destination], pSources, pConstants, constantsSize, false, isBlended);
 }
 
+/** In a pass that is open, with the textures and constants of the fragment shaders set. */
+static void EncodeTiles(id<MTLRenderCommandEncoder> encoder, const TilePass& tiles, const TargetFormats& formats) {
+    [encoder setVertexBytes:tiles.m_pConstants length:tiles.m_constantsSize atIndex:0];
+    [encoder setVertexBytes:&tiles.m_grow length:sizeof(tiles.m_grow) atIndex:2];
+    [encoder setVertexTexture:tiles.m_tiles atIndex:0];
+    for (int kind = 0; kind < kSceneTileKindCount; ++kind) {
+        NSString* const pName = tiles.m_fragmentNames[kind];
+        id<MTLRenderPipelineState> const pipeline =
+            pName != nil ? GetHostPipeline(pName, formats, 0xF, false, tiles.m_pVertexName) : nil;
+        if (pipeline != nil) {
+            [encoder setRenderPipelineState:pipeline];
+            [encoder setVertexBytes:&kind length:sizeof(kind) atIndex:1];
+            [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4
+                      instanceCount:tiles.m_tiles.width * tiles.m_tiles.height];
+        }
+    }
+}
+
+void DrawTiles(const TilePass& tiles, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources) {
+    FinishCopiesFrom(destination);
+    EndEncoder();
+    MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = destination;
+    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    TargetFormats formats{};
+    formats.m_colors[0] = destination.pixelFormat;
+    formats.m_sampleCount = 1;
+    id<MTLRenderCommandEncoder> const encoder = [GetCommands() renderCommandEncoderWithDescriptor:pass];
+    encoder.label = tiles.m_pVertexName;
+    for (NSUInteger i = 0; i < pSources.count; ++i) {
+        [encoder setFragmentTexture:pSources[i] atIndex:i];
+    }
+    [encoder setFragmentBytes:tiles.m_pConstants length:tiles.m_constantsSize atIndex:0];
+    EncodeTiles(encoder, tiles, formats);
+    [encoder endEncoding];
+}
+
 void DropCopy(const Texture& texture) {
     std::vector<LateCopy>& copies = s_state.m_lateCopies;
     copies.erase(std::remove_if(copies.begin(), copies.end(),
@@ -2011,16 +2049,16 @@ void hostRenderer_SetGammaRamp(const uint16_t* pRed, const uint16_t* pGreen, con
     }
 }
 
-/** sources: the picture, and for a generated one its scene and the generated scene. */
-static void Show(id<MTLTexture> target, NSArray<id<MTLTexture>>* pSources) {
+/** The picture, or the one that is generated between the last one and this. */
+static void Show(id<MTLTexture> target, id<MTLTexture> picture, const effects::Generated* pGenerated = nullptr) {
     const hostRect area = GetShownArea(static_cast<double>(target.width), static_cast<double>(target.height));
     const float width = static_cast<float>(area.m_right - area.m_left);
     const float height = static_cast<float>(area.m_bottom - area.m_top);
     // The game moves everything by half a pixel of its own; that leaves an edge empty if the pixels are smaller.
     const effects::Fade& fade = effects::GetFade();
     const HostShow show = {{static_cast<float>(area.m_left), static_cast<float>(area.m_top)}, {width, height},
-                           {std::floor(static_cast<float>(pSources[0].width) * 0.5f / kScreenWidth),
-                            std::floor(static_cast<float>(pSources[0].height) * 0.5f / kScreenHeight)},
+                           {std::floor(static_cast<float>(picture.width) * 0.5f / kScreenWidth),
+                            std::floor(static_cast<float>(picture.height) * 0.5f / kScreenHeight)},
                            s_state.m_layerHdr == graphics::kHdrAuto ? s_state.m_headroom.m_now : 0.0f,
                            s_state.m_layerHdr != graphics::kHdrNative ? 0.0f
                                : effects::IsFinished() ? std::max(s_state.m_sceneHeadroom, 1.0f) : 1.0f,
@@ -2032,16 +2070,8 @@ static void Show(id<MTLTexture> target, NSArray<id<MTLTexture>>* pSources) {
     TargetFormats formats{};
     formats.m_colors[0] = target.pixelFormat;
     formats.m_sampleCount = 1;
-    id<MTLRenderPipelineState> const pipeline =
-        GetHostPipeline(pSources.count > 1 ? @"hostShowGenerated" : @"hostShow", formats, 0xF);
-    if (pipeline == nil) {
-        return;
-    }
     id<MTLRenderCommandEncoder> const encoder = [GetCommands() renderCommandEncoderWithDescriptor:pass];
-    [encoder setRenderPipelineState:pipeline];
-    for (NSUInteger i = 0; i < pSources.count; ++i) {
-        [encoder setFragmentTexture:pSources[i] atIndex:i];
-    }
+    [encoder setFragmentTexture:picture atIndex:0];
     if (s_state.m_gammaRamp == nil) {
         SetNeutralGammaRamp();
     }
@@ -2051,22 +2081,34 @@ static void Show(id<MTLTexture> target, NSArray<id<MTLTexture>>* pSources) {
     [encoder setFragmentTexture:fade.m_cover atIndex:kCoverTexture];
     [encoder setFragmentBytes:&show length:sizeof(show) atIndex:0];
     SetArea(encoder, area);
-    Cover(encoder, 0.0f);
+    if (pGenerated != nullptr) {
+        [encoder setFragmentTexture:pGenerated->m_now atIndex:1];
+        [encoder setFragmentTexture:pGenerated->m_last atIndex:2];
+        [encoder setFragmentTexture:pGenerated->m_motion atIndex:5];
+        [encoder setFragmentTexture:pGenerated->m_found atIndex:6];
+        [encoder setFragmentBytes:&pGenerated->m_constants length:sizeof(pGenerated->m_constants) atIndex:1];
+        EncodeTiles(encoder, {@"interpolateTile", {@"interpolateStill", @"interpolateAlike", @"interpolateMixed"},
+                              pGenerated->m_tiles, &pGenerated->m_constants, sizeof(pGenerated->m_constants), 0.0f}, formats);
+    } else if (id<MTLRenderPipelineState> const pipeline = GetHostPipeline(@"hostShow", formats, 0xF)) {
+        [encoder setRenderPipelineState:pipeline];
+        Cover(encoder, 0.0f);
+    }
     [encoder endEncoding];
 }
 
 /** For checks of HDR: the light that the screen gets, white is 1. */
-static void SaveShown(NSArray<id<MTLTexture>>* pSources, uint32_t number, const char* pName) {
+static void SaveShown(id<MTLTexture> picture, uint32_t number, const char* pName,
+                      const effects::Generated* pGenerated = nullptr) {
     if (s_state.m_layerHdr == graphics::kHdrOff || GetPictureFolder(number) == nullptr) {
         return;
     }
     MTLTextureDescriptor* const descriptor =
-        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:s_state.m_layer.pixelFormat width:pSources[0].width
-                                                          height:pSources[0].height mipmapped:NO];
+        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:s_state.m_layer.pixelFormat width:picture.width
+                                                          height:picture.height mipmapped:NO];
     descriptor.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
     descriptor.storageMode = MTLStorageModePrivate;
     id<MTLTexture> const shown = [GetDevice() newTextureWithDescriptor:descriptor];
-    Show(shown, pSources);
+    Show(shown, picture, pGenerated);
     SaveValues(shown, number, pName);
 }
 
@@ -2174,31 +2216,29 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         id<MTLTexture> const shown = pTexture != nullptr ? GetReadable(*pTexture) : nil;
         if (pTexture != nullptr && s_state.m_layer != nil) {
             // A generated picture lies between the last one and this one, so it comes first.
-            id<MTLTexture> generated = nil;
-            id<MTLTexture> scene = nil;
-            const bool hasGenerated = effects::Interpolate(scene, generated);
+            effects::Generated generated{};
+            const bool hasGenerated = effects::Interpolate(generated);
             isPair = effects::ShowsPairs() || graphics::Get(graphics::kVSync) != 0;
             if (isPair) {
                 const PicturePair pair = BeginPair(s_state.m_layer, hasGenerated, effects::IsKept());
                 if (hasGenerated) {
-                    Show(pair.m_generated, @[shown, scene, generated]);
+                    Show(pair.m_generated, shown, &generated);
                 }
-                Show(pair.m_rendered, @[shown]);
+                Show(pair.m_rendered, shown);
             } else {
                 FinishPairs();
                 const double start = CACurrentMediaTime();
                 id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable];
                 times::AddWait(CACurrentMediaTime() - start);
                 if (drawable != nil) {
-                    Show(drawable.texture, @[shown]);
+                    Show(drawable.texture, shown);
                     [GetCommands() presentDrawable:drawable];
                 }
             }
             if (hasGenerated) {
-                SavePicture(generated, number, "generated");
-                SaveShown(@[shown, scene, generated], number, "shown_generated");
+                SaveShown(shown, number, "shown_generated", &generated);
             }
-            SaveShown(@[shown], number, "shown");
+            SaveShown(shown, number, "shown");
         }
         if (pTexture != nullptr) {
             DropCopy(*pTexture);    // the game never reads a picture that was shown

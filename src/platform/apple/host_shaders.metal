@@ -61,11 +61,17 @@ fragment float4 hostFill(constant float4& color [[buffer(0)]]) {
 float3 libertyAutoHdr(float3 encoded, float headroom);
 
 /** Pixel by pixel if the sizes are the same. The empty edge gets the pixels next to it. */
-static float4 GetShown(float4 position, texture2d<float> picture, constant HostShow& show) {
+template <typename T>
+static float4 GetShown(float4 position, texture2d<T> picture, constant HostShow& show) {
     constexpr sampler linear(filter::linear, address::clamp_to_edge);
     const float2 size = float2(picture.get_width(), picture.get_height());
     const float2 place = max((position.xy - show.m_origin) / show.m_size * size, show.m_margin + 0.5);
-    return all(size == show.m_size) ? picture.read(uint2(place)) : picture.sample(linear, place / size);
+    return float4(all(size == show.m_size) ? picture.read(uint2(place)) : picture.sample(linear, place / size));
+}
+
+/** The same place from 0 to 1. */
+float2 hostGetPlace(float4 position, float2 size, constant HostShow& show) {
+    return max((position.xy - show.m_origin) / show.m_size * size, show.m_margin + 0.5) / size;
 }
 
 static float3 FromSrgb(float3 color) {
@@ -102,21 +108,18 @@ fragment float4 hostShow(Corner in [[stage_in]], constant HostShow& show [[buffe
 
 /**
  * A generated picture with the texts and menus of the real one, which come after the scene: where the real picture differs
- * from its scene, it is shown as it is. If nothing was generated for a pixel, which then is exactly black, it shows the
- * scene: a generated picture that failed must not make the window dark. While the screen fades, the cover lies over both.
+ * from its scene, it is shown as it is. While the screen fades, the cover lies over both. color: from interpolate_shaders.metal,
+ * which finds a pixel only when it is shown, without a picture in between.
  */
-fragment float4 hostShowGenerated(Corner in [[stage_in]], constant HostShow& show [[buffer(0)]],
-                                  texture2d<float> picture [[texture(0)]], texture2d<float> scene [[texture(1)]],
-                                  texture2d<float> generated [[texture(2)]], texture2d<float> ramp [[texture(3)]],
-                                  texture2d<float> cover [[texture(4)]]) {
-    const float3 real = GetShown(in.m_position, picture, show).rgb;
-    float3 drawn = GetShown(in.m_position, scene, show).rgb;
-    float3 made = GetShown(in.m_position, generated, show).rgb;
-    made = any(made > 0.0) ? made : drawn;
+float4 hostShowMade(float4 position, half3 color, constant HostShow& show, texture2d<float> picture, texture2d<half> scene,
+                    texture2d<float> ramp, texture2d<float> cover) {
+    const float3 real = GetShown(position, picture, show).rgb;
+    float3 drawn = GetShown(position, scene, show).rgb;
+    float3 made = float3(color);
     if (show.m_fade.a > 0.0) {
-        const float3 color = is_null_texture(cover) ? float3(1.0) : GetShown(in.m_position, cover, show).rgb;
-        drawn = mix(drawn, color * show.m_fade.rgb, show.m_fade.a);
-        made = mix(made, color * show.m_fadeMade.rgb, show.m_fadeMade.a);
+        const float3 over = is_null_texture(cover) ? float3(1.0) : GetShown(position, cover, show).rgb;
+        drawn = mix(drawn, over * show.m_fade.rgb, show.m_fade.a);
+        made = mix(made, over * show.m_fadeMade.rgb, show.m_fadeMade.a);
     }
     const float3 difference = abs(real - drawn);
     const float overlay = smoothstep(0.01, 0.06, max3(difference.r, difference.g, difference.b));

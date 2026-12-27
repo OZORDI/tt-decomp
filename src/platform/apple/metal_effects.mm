@@ -88,11 +88,14 @@ struct State {
     id<MTLTexture> m_motion, m_depth, m_lastDepth, m_unsteady;    // pixels of the scene
     id<MTLTexture> m_lastMotion;                                  // of the last picture
     Temporal       m_court, m_mirror;
-    id<MTLTexture> m_tiles, m_neighbors, m_blurred;
+    SceneTiles m_tiles{};
+    uint32_t   m_tilesPicture = 0;                              // the one that they are of
+    id<MTLTexture> m_tileMovements, m_tileLimits, m_tileBreaks;
+    id<MTLTexture> m_tileBlurs, m_tileSpans;                    // see sceneTileNeighbors
+    id<MTLTexture> m_blurred;
     id<MTLTexture> m_half[2], m_lens;
     id<MTLTexture> m_bloom[kMaxBloomLevels];
-    id<MTLTexture> m_kept[2], m_generated;
-    id<MTLTexture> m_longest[2];                    // movements in tiles, for the generated picture
+    id<MTLTexture> m_kept[2];
     id<MTLTexture> m_found;                         // the movement through each pixel of it, and the share of the later picture
 
     id<MTLTexture> m_occlusion, m_air, m_lit;       // half the size of the scene; m_lit all of it
@@ -431,26 +434,58 @@ id<MTLTexture> Smooth(Temporal& temporal, const TemporalInput& input) {
     return input.m_from == input.m_to ? Accumulate(temporal, input, isReset) : input.m_color;
 }
 
+/** The movements of this picture in tiles, once for the motion blur and the generated picture. */
+void FindTiles() {
+    if (s_state.m_tilesPicture == s_state.m_picture) {
+        return;
+    }
+    id<MTLComputePipelineState> const pipeline = GetHostKernel(@"sceneTiles");
+    if (pipeline == nil) {
+        return;
+    }
+    s_state.m_tilesPicture = s_state.m_picture;
+    const PictureSize size = s_state.m_sceneSize;
+    SceneTiles& tiles = s_state.m_tiles;
+    tiles.m_motionExtent = {static_cast<float>(size.m_width), static_cast<float>(size.m_height)};
+    tiles.m_halfShutter = 0.25f;    // open for half of the time
+    tiles.m_tileSize = static_cast<int>(std::max(size.m_height / 36, 8u));
+    const uint32_t tileSize = static_cast<uint32_t>(tiles.m_tileSize);
+    const PictureSize count = {(size.m_width + tileSize - 1) / tileSize, (size.m_height + tileSize - 1) / tileSize};
+    const auto prepare = [&count](id<MTLTexture> __strong& texture, MTLPixelFormat format) {
+        return Prepare(texture, format, count.m_width, count.m_height, kWritten);
+    };
+    EndEncoder();
+    id<MTLComputeCommandEncoder> const encoder = [GetCommands() computeCommandEncoder];
+    encoder.label = @"sceneTiles";
+    [encoder setComputePipelineState:pipeline];
+    [encoder setTexture:s_state.m_motion atIndex:0];
+    [encoder setTexture:prepare(s_state.m_tileMovements, MTLPixelFormatRGBA16Float) atIndex:1];
+    [encoder setTexture:prepare(s_state.m_tileLimits, MTLPixelFormatRGBA16Float) atIndex:2];
+    [encoder setTexture:prepare(s_state.m_tileBreaks, MTLPixelFormatR16Float) atIndex:3];
+    [encoder setBytes:&tiles length:sizeof(tiles) atIndex:0];
+    [encoder setThreadgroupMemoryLength:sizeof(SceneMovements) * kGroupSize * kGroupSize atIndex:0];
+    [encoder dispatchThreadgroups:MTLSizeMake(count.m_width, count.m_height, 1)
+            threadsPerThreadgroup:MTLSizeMake(kGroupSize, kGroupSize, 1)];
+    [encoder endEncoding];
+    Run(@"sceneTileNeighbors", {s_state.m_tileMovements, s_state.m_tileLimits, s_state.m_tileBreaks,
+                                prepare(s_state.m_tileBlurs, MTLPixelFormatRGBA16Float),
+                                prepare(s_state.m_tileSpans, MTLPixelFormatRGBA16Float)}, &tiles, sizeof(tiles), count);
+}
+
 id<MTLTexture> BlurMotion(id<MTLTexture> color) {
+    FindTiles();
     const PictureSize size = s_state.m_pictureSize;
-    const PictureSize motionSize = s_state.m_sceneSize;
     SceneBlur constants{};
-    constants.m_motionExtent = {static_cast<float>(motionSize.m_width), static_cast<float>(motionSize.m_height)};
+    constants.m_motionExtent = s_state.m_tiles.m_motionExtent;
     constants.m_extent = {static_cast<float>(size.m_width), static_cast<float>(size.m_height)};
-    constants.m_halfShutter = 0.25f;    // open for half of the time
+    constants.m_halfShutter = s_state.m_tiles.m_halfShutter;
     constants.m_depthScale = s_state.m_camera.m_depthScale;
     constants.m_depthOffset = s_state.m_camera.m_depthOffset;
-    constants.m_tileSize = static_cast<int>(std::max(motionSize.m_height / 36, 8u));
-    const uint32_t tileSize = static_cast<uint32_t>(constants.m_tileSize);
-    const PictureSize tiles = {(motionSize.m_width + tileSize - 1) / tileSize,
-                               (motionSize.m_height + tileSize - 1) / tileSize};
-    Prepare(s_state.m_tiles, MTLPixelFormatRGBA16Float, tiles.m_width, tiles.m_height, kWritten);
-    Prepare(s_state.m_neighbors, MTLPixelFormatRGBA16Float, tiles.m_width, tiles.m_height, kWritten);
-    Prepare(s_state.m_blurred, MTLPixelFormatRGBA16Float, size.m_width, size.m_height);
-    Run(@"sceneBlurTiles", {s_state.m_motion, s_state.m_tiles}, &constants, sizeof(constants), tiles);
-    Run(@"sceneBlurNeighbors", {s_state.m_tiles, s_state.m_neighbors}, nullptr, 0, tiles);
-    Draw(@"sceneBlur", s_state.m_blurred, @[color, s_state.m_depth, s_state.m_motion, s_state.m_neighbors], &constants,
-         sizeof(constants));
+    constants.m_tileSize = s_state.m_tiles.m_tileSize;
+    DrawTiles({@"sceneBlurTile", {@"sceneBlurStill", @"sceneBlurAlike", @"sceneBlurMixed"}, s_state.m_tileBlurs, &constants,
+               sizeof(constants), 0.0f},
+              Prepare(s_state.m_blurred, MTLPixelFormatRGBA16Float, size.m_width, size.m_height),
+              @[color, s_state.m_depth, s_state.m_motion, s_state.m_tileBlurs]);
     return s_state.m_blurred;
 }
 
@@ -1202,7 +1237,7 @@ bool IsFinished() {
     return s_state.m_isFinished;
 }
 
-bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& generated) {
+bool Interpolate(Generated& generated) {
     if (!s_state.m_isKept) {
         return false;
     }
@@ -1217,25 +1252,14 @@ bool Interpolate(id<MTLTexture> __strong& scene, id<MTLTexture> __strong& genera
         lastMotion.width != motion.width || lastMotion.height != motion.height) {
         return false;
     }
-    const PictureSize from = s_state.m_sceneSize;
-    SceneInterpolation constants{};
-    constants.m_motionExtent = {static_cast<float>(from.m_width), static_cast<float>(from.m_height)};
-    constants.m_tileSize = static_cast<int>(std::max(from.m_height / 36, 8u));
-    const uint32_t tileSize = static_cast<uint32_t>(constants.m_tileSize);
-    const PictureSize tiles = {(from.m_width + tileSize - 1) / tileSize, (from.m_height + tileSize - 1) / tileSize};
-    for (id<MTLTexture> __strong& longest : s_state.m_longest) {
-        Prepare(longest, MTLPixelFormatRGBA16Float, tiles.m_width, tiles.m_height, kWritten);
-    }
-    EndEncoder();
-    Run(@"interpolateTiles", {motion, s_state.m_longest[0]}, &constants, sizeof(constants), tiles);
-    Run(@"interpolateNeighbors", {s_state.m_longest[0], s_state.m_longest[1]}, nullptr, 0, tiles);
-    generated = Prepare(s_state.m_generated, MTLPixelFormatRGBA16Float, static_cast<uint32_t>(now.width),
-                        static_cast<uint32_t>(now.height), MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget);
-    Run(@"interpolateSearch", {now, last, motion, lastMotion, s_state.m_longest[1],
-                               Prepare(s_state.m_found, MTLPixelFormatRGBA16Float, from.m_width, from.m_height, kWritten)},
-        &constants, sizeof(constants), from);
-    Draw(@"interpolateFound", generated, @[now, last, s_state.m_found], &constants, sizeof(constants));
-    scene = now;
+    FindTiles();
+    const PictureSize size = s_state.m_sceneSize;
+    const SceneTiles& tiles = s_state.m_tiles;
+    // A pixel at the edge of a tile also needs those beside it.
+    DrawTiles({@"interpolateTile", {nil, nil, @"interpolateSearch"}, s_state.m_tileSpans, &tiles, sizeof(tiles), 2.0f},
+              Prepare(s_state.m_found, MTLPixelFormatRGBA16Float, size.m_width, size.m_height),
+              @[now, last, motion, lastMotion, s_state.m_tileSpans]);
+    generated = {now, last, motion, s_state.m_found, s_state.m_tileSpans, tiles};
     return true;
 }
 
