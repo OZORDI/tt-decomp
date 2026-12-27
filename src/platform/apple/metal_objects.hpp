@@ -219,7 +219,7 @@ struct PicturePair {
  */
 PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated, bool isPaced);
 /** Another thread shows them as soon as the commands with this fence are finished. */
-void ShowPair(uint32_t fence);
+void ShowPair(uint32_t fence, uint32_t picture);
 /** Waits until all of them are shown. The textures go away, and nothing uses the layer any more. */
 void FinishPairs();
 

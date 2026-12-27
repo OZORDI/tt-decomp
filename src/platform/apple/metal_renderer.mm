@@ -17,6 +17,7 @@
 #include "platform/apple/metal_objects.hpp"
 
 #include <TargetConditionals.h>
+#import <QuartzCore/QuartzCore.h>
 
 #include <algorithm>
 #include <atomic>
@@ -35,6 +36,7 @@
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/host_shader_types.h"
 #include "platform/apple/metal_effects.hpp"
+#include "platform/apple/picture_times.hpp"
 #include "platform/host_address.h"
 #include "platform/host_heap.h"
 #include "platform/host_log.h"
@@ -188,6 +190,7 @@ struct State {
     Frame                        m_frames[kFrameCount];
     int                          m_frame = 0;
     uint32_t                     m_fence = 1;                  // of the commands that are being written
+    uint32_t                     m_endedPicture = 0;           // the commands are the last ones of this picture; 0: not the last
     uint32_t                     m_pictureFences[2] = {};      // of the last two pictures, the older one first
     std::vector<Rectangles>      m_rectangles;
     uint64_t                     m_vertexConstants = 0;        // addresses of the last copies in this command buffer
@@ -238,6 +241,7 @@ std::mutex&              s_fenceMutex = *new std::mutex;
 std::condition_variable& s_fenceReached = *new std::condition_variable;
 uint32_t                 s_finishedFence = 0;
 double                   s_lastEnd = 0.0, s_workTime = 0.0;    // of finished commands, in seconds
+double                   s_pictureWorkTime = 0.0;              // s_workTime after the last picture
 
 }  // namespace
 
@@ -355,6 +359,7 @@ void Commit() {
     EndEncoder();
     CompleteRectangles();
     const uint32_t fence = s_state.m_fence;
+    const uint32_t endedPicture = std::exchange(s_state.m_endedPicture, 0);
     [s_state.m_commands addCompletedHandler:^(id<MTLCommandBuffer> commands) {
         if (commands.status == MTLCommandBufferStatusError) {
             std::fprintf(stderr, "[metal] commands %u: %s\n", fence, commands.error.localizedDescription.UTF8String);
@@ -364,6 +369,9 @@ void Commit() {
         s_lastEnd = std::max(s_lastEnd, commands.GPUEndTime);
         s_finishedFence = std::max(s_finishedFence, fence);
         s_fenceReached.notify_all();
+        if (endedPicture != 0) {
+            times::OnDrawn(endedPicture, s_workTime - std::exchange(s_pictureWorkTime, s_workTime));
+        }
     }];
     [s_state.m_commands commit];
     s_state.m_commands = nil;
@@ -2137,6 +2145,15 @@ static void UpdatePictureSize() {
     std::fprintf(stderr, "[metal] pictures of %u x %u pixels\n", size.m_width, size.m_height);
 }
 
+/** 0: the screen does not set the pace. */
+static double GetShortestPictureTime() {
+    const double refreshRate = effects::GetRefreshRate();
+    if (graphics::Get(graphics::kVSync) == 0 || refreshRate <= 0.0) {
+        return 0.0;
+    }
+    return (effects::ShowsPairs() && s_state.m_hasScene ? 2.0 : 1.0) / refreshRate;
+}
+
 void hostRenderer_Present(D3DResource* pFrontBuffer) {
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
     @autoreleasepool {
@@ -2169,7 +2186,10 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
                 Show(pair.m_rendered, @[shown]);
             } else {
                 FinishPairs();
-                if (id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable]) {
+                const double start = CACurrentMediaTime();
+                id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable];
+                times::AddWait(CACurrentMediaTime() - start);
+                if (drawable != nil) {
                     Show(drawable.texture, @[shown]);
                     [GetCommands() presentDrawable:drawable];
                 }
@@ -2195,9 +2215,11 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         s_state.m_skippedCount = 0;
         GetCommands();    // a picture without commands gets a fence too
         const uint32_t fence = s_state.m_fence;
+        s_state.m_endedPicture = number;
         Commit();
+        times::OnCommitted(number, GetShortestPictureTime());
         if (isPair) {
-            ShowPair(fence);
+            ShowPair(fence, number);
         }
         // While a picture is drawn, the game already computes the clothes of the next one, in the oldest of four buffers. The
         // graphics chip reads them without a copy, so it has to be done with the last but two by now.
@@ -2207,6 +2229,7 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         UpdatePictureSize();
         UpdateSceneHeadroom();
         effects::BeginPicture();
+        times::OnPresented();
     }
 }
 

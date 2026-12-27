@@ -4,6 +4,7 @@
  */
 
 #include "hud_internal.hpp"
+#include "hud_match.hpp"
 
 #include "../game/camera/camera_viewport.hpp"
 #include "../game/match/pong_context.hpp"
@@ -155,7 +156,7 @@ void hudFlashBase::Render(int) {
     grcSetState(grcsDepthFunc, grccfLessEqual);
     grcSetState(grcsAlphaBlend, 1);
     g_pD3DDevice->SetRenderState(D3DRS_HALFPIXELOFFSET, 1);
-    hostDisplay_SetFit(kHostFitInside);
+    hostDisplay_BeginFlashMovie(this == g_pMatchHud);
     m_pFlashContext->Draw();
     hostDisplay_SetFit(kHostFitStretch);
     g_pD3DDevice->SetRenderState(D3DRS_HALFPIXELOFFSET, 0);

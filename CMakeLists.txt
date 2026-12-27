@@ -894,6 +894,7 @@ if(APPLE)
         src/platform/apple/host_achievements.mm
         src/platform/apple/host_assets.cpp
         src/platform/apple/host_files.mm
+        src/platform/apple/host_latency.cpp
         src/platform/apple/host_lights.cpp
         src/platform/apple/host_scene.cpp
         src/platform/apple/host_shadows.cpp
@@ -911,6 +912,7 @@ if(APPLE)
         src/platform/apple/host_movies.mm
         src/platform/apple/host_screens.mm
         src/platform/apple/motion_controls.cpp
+        src/platform/apple/motion_reader.mm
     )
     set_source_files_properties(
         ${TT_WINDOW}
@@ -928,6 +930,7 @@ if(APPLE)
         src/platform/apple/metal_presenter.mm
         src/platform/apple/metal_renderer.mm
         src/platform/apple/metal_textures.mm
+        src/platform/apple/motion_reader.mm
         PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
     # The renderer's own shaders, as a list of bytes for metal_pipelines.mm. Those of the game: tools/assets/shader_library.py

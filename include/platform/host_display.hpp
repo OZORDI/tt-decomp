@@ -30,6 +30,12 @@ float hostDisplay_GetAspectRatio(float aspectRatio);
 float hostDisplay_GetFieldOfView(float fieldOfView);
 /** For all drawing calls until the next call. */
 void  hostDisplay_SetFit(hostPictureFit fit);
+/**
+ * Before a Flash movie. endsAtStage: what reaches over the upper or lower edge of the stage ends there, unless it is as wide as
+ * the stage. That is for the movie of a match: a second meter, which no console shows, waits above the picture, and its empty
+ * parts reach into it. In menus such parts are stripes that have to go on beside the stage.
+ */
+void  hostDisplay_BeginFlashMovie(bool endsAtStage);
 /** Before and after a part of a Flash movie. What covers the whole stage there covers the screen, and what is
  *  beside the stage stays hidden. */
 void  hostDisplay_BeginFlashObject(rage::swfOBJECT& object, const rage::swfDRAWSTATE& state);
@@ -38,6 +44,7 @@ void  hostDisplay_EndFlashObject();
 inline float hostDisplay_GetAspectRatio(float aspectRatio) { return aspectRatio; }
 inline float hostDisplay_GetFieldOfView(float fieldOfView) { return fieldOfView; }
 inline void  hostDisplay_SetFit(hostPictureFit) {}
+inline void  hostDisplay_BeginFlashMovie(bool) {}
 inline void  hostDisplay_BeginFlashObject(rage::swfOBJECT&, const rage::swfDRAWSTATE&) {}
 inline void  hostDisplay_EndFlashObject() {}
 #endif

@@ -30,6 +30,7 @@
 
 #include "platform/apple/graphics_settings.hpp"
 #include "platform/apple/host_shader_types.h"
+#include "platform/apple/picture_times.hpp"
 
 namespace {
 
@@ -75,6 +76,7 @@ struct Entry {
     bool                       m_hasGenerated;
     bool                       m_isPaced;
     uint32_t                   m_fence;
+    uint32_t                   m_picture;    // its number
     CAMetalLayer*              m_layer;
     id<MTLRenderPipelineState> m_pipeline;
 };
@@ -225,6 +227,7 @@ void RunPresenter() {
     for (;;) {
         Entry* pEntry;
         double pictureTime;
+        bool hasShownGenerated = false;
         {
             std::unique_lock<std::mutex> lock(s_state.m_mutex);
             s_state.m_changed.wait(lock, [] { return s_state.m_queuedCount != s_state.m_shownCount; });
@@ -241,6 +244,8 @@ void RunPresenter() {
             SleepUntil(start);
             if (pEntry->m_hasGenerated) {
                 ShowTexture(*pEntry, pEntry->m_pair.m_generated, nil);
+                times::OnShown(pEntry->m_picture);
+                hasShownGenerated = true;
                 SleepUntil(start + pictureTime * 0.5);
             }
         }
@@ -249,6 +254,9 @@ void RunPresenter() {
             ++s_state.m_freeCount;
             s_state.m_changed.notify_all();
         });
+        if (!hasShownGenerated) {
+            times::OnShown(pEntry->m_picture);
+        }
         std::lock_guard<std::mutex> lock(s_state.m_mutex);
         ++s_state.m_shownCount;
         s_state.m_changed.notify_all();
@@ -277,7 +285,9 @@ PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated, bool isPaced) {
     Entry* pEntry;
     {
         std::unique_lock<std::mutex> lock(s_state.m_mutex);
+        const double start = CACurrentMediaTime();
         s_state.m_changed.wait(lock, [] { return s_state.m_queuedCount - s_state.m_freeCount < kPairCount; });
+        times::AddWait(CACurrentMediaTime() - start);
         pEntry = &s_state.m_entries[s_state.m_queuedCount % kPairCount];
     }
     const NSUInteger width = static_cast<NSUInteger>(std::max(pLayer.drawableSize.width, 1.0));
@@ -296,7 +306,7 @@ PicturePair BeginPair(CAMetalLayer* pLayer, bool hasGenerated, bool isPaced) {
     return pEntry->m_pair;
 }
 
-void ShowPair(uint32_t fence) {
+void ShowPair(uint32_t fence, uint32_t picture) {
     std::lock_guard<std::mutex> lock(s_state.m_mutex);
     const double now = CACurrentMediaTime();
     const double pictureTime = now - s_state.m_lastQueued;
@@ -308,6 +318,7 @@ void ShowPair(uint32_t fence) {
         s_state.m_pictureTime += (std::clamp(pictureTime, shortestTime, kLongestTime) - s_state.m_pictureTime) * kWeight;
     }
     entry.m_fence = fence;
+    entry.m_picture = picture;
     ++s_state.m_queuedCount;
     s_state.m_changed.notify_all();
 }

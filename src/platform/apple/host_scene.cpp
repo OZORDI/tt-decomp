@@ -34,6 +34,7 @@ constexpr float kOriginalRatio = 16.0f / 9.0f;
 
 metal::effects::Camera       s_camera{};
 metal::effects::DepthOfField s_depthOfField{};
+bool                         s_endsAtStage = false;   // of the movie that is drawn
 
 bool IsSetTo(graphics::Setting setting, int value) {
     return graphics::Get(setting) == value;
@@ -97,11 +98,23 @@ void hostDisplay_SetFit(hostPictureFit fit) {
     metal::effects::SetFit(fit);
 }
 
+void hostDisplay_BeginFlashMovie(bool endsAtStage) {
+    s_endsAtStage = endsAtStage;
+    metal::effects::SetFit(kHostFitInside);
+}
+
 void hostDisplay_BeginFlashObject(rage::swfOBJECT& object, const rage::swfDRAWSTATE& state) {
     constexpr float kTwip = 0.05f;
     constexpr float kTolerance = 4.0f;    // pixels
+    const rage::swfMATRIX& matrix = state.m_worldMatrix;
+    const float width = static_cast<float>(g_screenWidth);
+    const float height = static_cast<float>(g_screenHeight);
     const rage::swfRECT* const pBounds = object.GetBounds();
-    if (pBounds == nullptr) {
+    if (pBounds == nullptr) {    // a text: only its place is known
+        const float y = matrix.m_y * g_swfScreenScaleY;
+        if (s_endsAtStage && (y < 0.0f || y > height)) {
+            metal::effects::SetFit(kHostFitClipped);
+        }
         return;
     }
     rage::swfRECT bounds = *pBounds;
@@ -110,7 +123,6 @@ void hostDisplay_BeginFlashObject(rage::swfOBJECT& object, const rage::swfDRAWST
         // The black behind the start screen says that it has no height.
         bounds = GetOutline(static_cast<const rage::swfSHAPE&>(object));
     }
-    const rage::swfMATRIX& matrix = state.m_worldMatrix;
     float left = FLT_MAX;
     float top = FLT_MAX;
     float right = -FLT_MAX;
@@ -127,9 +139,9 @@ void hostDisplay_BeginFlashObject(rage::swfOBJECT& object, const rage::swfDRAWST
             bottom = std::max(bottom, screenY);
         }
     }
-    const float width = static_cast<float>(g_screenWidth);
-    const float height = static_cast<float>(g_screenHeight);
-    if (right <= 0.0f || bottom <= 0.0f || left >= width || top >= height) {
+    const bool isBeside = right <= 0.0f || bottom <= 0.0f || left >= width || top >= height;
+    const bool isWide = left <= kTolerance && right >= width - kTolerance;
+    if (isBeside || (s_endsAtStage && !isWide && (top < 0.0f || bottom > height))) {
         metal::effects::SetFit(kHostFitClipped);
         return;
     }

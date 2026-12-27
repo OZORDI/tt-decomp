@@ -21,6 +21,7 @@
 #include "graphics/grc_setup.hpp"
 #include "platform/host_frame_time.hpp"
 #include "platform/host_heap.h"
+#include "platform/host_latency.hpp"
 #include "rage/archives.hpp"
 #include "rage/at_singleton.hpp"
 #include "rage/dirty_disc.hpp"
@@ -209,11 +210,13 @@ static int GameMain() {
 
     g_pShell->m_bRunning = true;
     do {
+        hostLatency_WaitForInput();
         do {
             g_pShell->BeginUpdate();
             g_pShell->Update();
             g_pShell->EndUpdate();
         } while (hostFrameTime_NeedsUpdate());
+        hostLatency_EndUpdates();
         g_pShell->BeginRender();
         if (pongRenderThread* const thread = GetRunningRenderThread()) {
             thread->Sync();
