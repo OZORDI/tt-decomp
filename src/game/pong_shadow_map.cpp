@@ -2,6 +2,7 @@
  * pong_shadow_map.cpp — Shadows of the players and the ball
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/level/lvl_table.hpp"
 #include "game/pong_shadow_map.hpp"
 
 #include <cmath>
@@ -31,6 +32,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "platform/host_shadows.hpp"
+#include "platform/platform.h"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_internal.hpp"
@@ -103,7 +105,8 @@ static void SetMatrices(FXLHANDLE var, const cameraMatrix44* pMatrices, int coun
 
 // ── The net ──────────────────────────────────────────────────────────────────────────────────────
 
-/** The net of the table in g_pLevelMgr; only what its shadow needs. */
+#if TT_PLATFORM_XBOX360
+/** The net of the table in g_pLevelMgr; only what its shadow needs. A host has other offsets: lvlTable::DrawNetShadow. */
 struct pongShadowNet {
     struct Part {
         uint32_t     m_skippedBeforeDrawable;  // +0x00
@@ -128,6 +131,7 @@ void pongShadowNet::Draw() const {
         }
     }
 }
+#endif
 
 // ── Life cycle ───────────────────────────────────────────────────────────────────────────────────
 
@@ -819,7 +823,11 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
                 if (void* const pNet = g_pLevelMgr->m_pTable) {
                     g_pGrmOverrideShader = nullptr;
                     g_grmForcedVariant = g_netShadowVariant;
+#if TT_PLATFORM_XBOX360
                     static_cast<pongShadowNet*>(pNet)->Draw();
+#else
+                    static_cast<const lvlTable*>(pNet)->DrawNetShadow();
+#endif
                     g_grmForcedVariant = -1;
                     g_pGrmOverrideShader = g_pShadowMapShader;
                 }
