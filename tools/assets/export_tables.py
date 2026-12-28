@@ -1,7 +1,7 @@
 """export_tables.py: writes what the installer in the program needs to convert the files of the game: the layouts of the classes
 on the console and on the host, and the rules of rules.py, as tables for C++ (src/installer/class_tables.hpp).
 
-    python3 -m tools.assets.export_tables TARGET FILE       TARGET: macos or ios; used by CMakeLists.txt
+    python3 -m tools.assets.export_tables TARGET FILE       TARGET: macos, ios or linux; used by CMakeLists.txt
 
 rules.py and the headers of the game stay the only descriptions. An expression of a rule becomes a list of small steps for the
 machine in src/installer/resource_reader.cpp.

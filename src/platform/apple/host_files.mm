@@ -19,7 +19,7 @@
 
 #include "platform/host_files.h"
 
-#include "platform/apple/app_files.hpp"
+#include "platform/app_files.hpp"
 
 #include <cstdio>
 #include <cstdlib>

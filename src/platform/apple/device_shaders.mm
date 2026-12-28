@@ -13,7 +13,7 @@
 
 #include "platform/apple/device_shaders.hpp"
 
-#include "platform/apple/app_files.hpp"
+#include "platform/app_files.hpp"
 #include "platform/apple/metal_objects.hpp"
 
 #include <cstdio>

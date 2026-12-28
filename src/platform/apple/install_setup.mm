@@ -10,7 +10,7 @@
 
 #include "platform/apple/install_setup.hpp"
 
-#include "platform/apple/app_files.hpp"
+#include "platform/app_files.hpp"
 #include "platform/apple/device_shaders.hpp"
 #include "platform/apple/movie_converter.hpp"
 #include "platform/host_files.h"
