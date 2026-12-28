@@ -4,10 +4,12 @@
  */
 #include "game/network/pong_net_message_data.hpp"
 
+#include "platform/platform.h"
 #include "rage/debug_log.h"
 #include "game/ball/pong_ball.hpp"
 #include "anim/pcr_swing.hpp"
 #include "game/ball/pong_ball_hit_data.hpp"
+#include "game/network/pong_net_gamer_data.hpp"
 
 #include <cstdio>
 #include <cstring>
@@ -180,10 +182,16 @@ void netClockTime::Write(datBitBuffer& buffer) const {
 
 // ── netDataBlock ────────────────────────────────────────────────────────────
 
-// The original trusts the received byte count as well.
+// The original trusts the received byte count.
 void netDataBlock::Read(datBitBuffer& buffer) {
     buffer.ReadS16(&m_tag);
     buffer.ReadS16(&m_byteCount);
+#if !TT_PLATFORM_XBOX360
+    if (m_byteCount < 0 || m_byteCount > kMaxBytes) {
+        m_byteCount = 0;
+        return;
+    }
+#endif
     buffer.ReadBytes(m_data, m_byteCount);
 }
 
@@ -332,6 +340,10 @@ void netPlayerCache::Read(datBitBuffer& buffer) {
         buffer.ReadS32(&sessionPlayer, 8);
         buffer.ReadS32(&character, 8);
         buffer.ReadS32(&variation, 8);
+#if !TT_PLATFORM_XBOX360
+        character = KnownCharacter(character, -1);
+        variation = KnownVariation(variation, -1);
+#endif
         if (m_playerCount < kMaxPlayers) {
             m_players[m_playerCount++].Set(gamer, name, sessionPlayer, character, variation);
         } else {

@@ -310,7 +310,12 @@ void PongNetRoundRobinCoordinator::StartPendingMatch() {
         gdGameData* const settings = GetMatchSettings();
         Gamer* opponent = g_pLiveManager->GetSessionGamer(kMatchSession, m_nextOpponent);
         Gamer* const local = GetLocalGamer();
+#if TT_PLATFORM_XBOX360
         settings->SetCharacter(1, GetGamerCharacter(opponent), GetGamerVariation(opponent));
+#else
+        settings->SetCharacter(1, KnownCharacter(GetGamerCharacter(opponent), 0),
+                               KnownVariation(GetGamerVariation(opponent), 0));
+#endif
         settings->SetCharacter(0, GetGamerCharacter(local), GetGamerVariation(local));
 
         StartNextMatch(!m_isNextSenderHost);

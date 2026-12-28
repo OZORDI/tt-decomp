@@ -4,6 +4,7 @@
  */
 #include <cstring>
 
+#include "platform/platform.h"
 #include "rage/network/sn_session.hpp"
 
 namespace rage {
@@ -134,6 +135,11 @@ uint32_t snSession::HandleHostMessage(uint32_t id, datBitBuffer& message) {
         snPresenceChange change;
         change.Read(message);
         if (change.m_nonce == m_nonce) {
+#if !TT_PLATFORM_XBOX360
+            if (!snIsSameKind(change.m_info, GetInfo())) {
+                return kMessageHandled;
+            }
+#endif
             EvtChangePresence event;
             event.m_flags = change.m_flags;
             event.m_info = change.m_info;

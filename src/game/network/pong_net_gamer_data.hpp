@@ -53,6 +53,12 @@ enum netGamerRole : int32_t {
     kRoleSpectatorOnly = 2,   // connected to one player only, see IsLocalGamerWatching
 };
 
+#if !TT_PLATFORM_XBOX360
+/** For numbers of other consoles, which nobody checks later: the number, or `otherwise` if there is no such thing. */
+int32_t KnownCharacter(int32_t character, int32_t otherwise);
+int32_t KnownVariation(int32_t variation, int32_t otherwise);
+#endif
+
 int32_t GetGamerValue(Gamer* gamer, netGamerValue value);   // @ 0x823B4508
 /** Also notes the change, see netGamerChange. Inlined in the original. */
 void SetGamerValue(Gamer* gamer, netGamerValue value, int32_t newValue, uint32_t change = 0);

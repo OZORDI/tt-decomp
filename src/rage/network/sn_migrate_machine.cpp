@@ -2,6 +2,7 @@
  * sn_migrate_machine.cpp — part of the state machine of a session that changes its host
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "platform/platform.h"
 #include "rage/network/sn_migrate_machine.hpp"
 
 #include "rage/network/sn_session.hpp"
@@ -254,6 +255,11 @@ uint32_t snMigrateMachine::snMigratingAsGuest::snWaitingForMigrateMsg::OnMessage
     EvtDoGuestMigrate event;
     event.m_migration.Read(message);
     if (event.m_migration.m_nonce == m_pSession->GetNonce()) {
+#if !TT_PLATFORM_XBOX360
+        if (!snIsSameKind(event.m_migration.m_info, m_pSession->GetInfo())) {
+            return kMessageHandled;
+        }
+#endif
         m_hasMessage = 1;
         Post(event);
     }

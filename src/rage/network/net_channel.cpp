@@ -9,6 +9,7 @@
 #include <iterator>
 #include <new>
 
+#include "platform/platform.h"
 #include "rage/network/net_hardware.hpp"
 #include "rage/network/net_message.hpp"
 #include "xam/xapi.h"
@@ -377,8 +378,13 @@ bool netChannel::ReceiveReliable(datBitBuffer& message) {
                   message.GetHeaderByteLength(), sequence);
     if (IsOpening()) {
         // This answers the message that has asked for the connection.
-        m_state = kOpen;
         netQueuedMessage* const request = m_unacknowledged.First();
+#if !TT_PLATFORM_XBOX360
+        if (request == nullptr) {
+            return false;   // the packet has acknowledged it already, which no console does
+        }
+#endif
+        m_state = kOpen;
         m_unacknowledged.Remove(request);
         m_pMessages->Free(request);
     } else if (m_nextReceived != sequence) {

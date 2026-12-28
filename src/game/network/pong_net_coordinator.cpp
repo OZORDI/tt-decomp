@@ -5,6 +5,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_clock.hpp"
 #include "game/network/pong_live_manager.hpp"
@@ -394,6 +395,11 @@ void PongNetGameModeCoordinator::OnLevelConfig(datBitBuffer& buffer) {
     message->Read(buffer);
     message->Print();
     const int32_t level = message->m_level;
+#if !TT_PLATFORM_XBOX360
+    if (g_pLevelDataManager->GetLevel(static_cast<uint32_t>(level)) == nullptr) {
+        return;
+    }
+#endif
     GetMatchSettings()->m_level = level;
     if (IsHost()) {
         const PooledMessage<LevelConfigMessage> copy;
