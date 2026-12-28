@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis
  *
  * The service is a server that runs tools/tt-server; see docs/ONLINE.md. Without one there is only the local player of
- * src/xam/user.c. All functions may be called from any thread, and none of them waits for the server.
+ * src/xam/user.c. All functions may be called from any thread, and only livePlayer_Leave waits for the server.
  */
 #pragma once
 
@@ -24,6 +24,9 @@ typedef struct livePlayer {
 
 /** Once, early. Connects in the background if the player has signed in before. */
 void livePlayer_Start(void);
+
+/** Tells the server at the end of the program that the player has gone. Takes a second at most. */
+void livePlayer_Leave(void);
 
 /** Another number each time that the account or its connection has changed. Starts at 0. */
 uint32_t livePlayer_GetChangeCount(void);

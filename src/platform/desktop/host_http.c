@@ -25,7 +25,12 @@ typedef struct Answer {
 
 static size_t Receive(char* data, size_t size, size_t count, void* context)
 {
+    enum { kMostAnswer = 512 * 1024 };     /* the server is not trusted */
+
     Answer* const answer = (Answer*)context;
+    if (answer->m_size + size * count > kMostAnswer) {
+        return 0;
+    }
     char* const text = (char*)realloc(answer->m_text, answer->m_size + size * count + 1);
     if (text == NULL) {
         return 0;
