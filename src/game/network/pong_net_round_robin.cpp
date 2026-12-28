@@ -392,6 +392,11 @@ void PongNetRoundRobinCoordinator::WatchPeer(int spectatorIndex) {
         return;
     }
     const int32_t match = GetTournamentMatch(gamer);
+#if !TT_PLATFORM_XBOX360
+    if (match >= netRoundRobinData::kMaxMatches) {   // the other console has sent it
+        return;
+    }
+#endif
     if (match >= 0) {
         rage_DebugLog("Requesting to spectate off of peer:%d in match:%d", spectatorIndex, match);
         m_pExternalRequest = SpectateRequest::Begin(match);
@@ -445,6 +450,11 @@ int PongNetRoundRobinCoordinator::OnMessage(const rage::rlPeerDescriptor* from, 
         const PooledMessage<RoundRobinDataMessage> message;
         message->Read(buffer);
         message->Print();
+#if !TT_PLATFORM_XBOX360
+        if (!message->m_roundRobin.IsValid()) {
+            return kHandled;
+        }
+#endif
         *m_pData = message->m_roundRobin;
     } else {
         return kNotHandled;
@@ -463,6 +473,11 @@ void PongNetRoundRobinCoordinator::OnTournamentData(void* coordinator, bool isRe
     if (isReceived) {
         const PooledMessage<RoundRobinDataMessage> message;
         message->Read(*buffer);
+#if !TT_PLATFORM_XBOX360
+        if (!message->m_roundRobin.IsValid()) {
+            return;
+        }
+#endif
         *static_cast<PongNetRoundRobinCoordinator*>(coordinator)->m_pData = message->m_roundRobin;
     }
 }
@@ -475,6 +490,11 @@ void PongNetRoundRobinCoordinator::OnForfeit(ForfeitMatchMessage& message, bool 
         }
         return;
     }
+#if !TT_PLATFORM_XBOX360
+    if (static_cast<uint32_t>(message.m_matchIndex) >= netRoundRobinData::kMaxPlayers) {
+        return;
+    }
+#endif
     PongNetGameModeCoordinator::OnForfeit(message, isMessage);
     const int32_t quitter = message.m_matchIndex;
     m_pData->SetForfeited(quitter);
@@ -522,7 +542,13 @@ void PongNetRoundRobinCoordinator::UpdateExternalRequest(uint32_t now) {
                               &m_pData->m_matches[m_pExternalRequest->m_match], now);
     }
     while (m_pData->IsRoundFinished() && !m_pData->IsFinished()) {
+#if TT_PLATFORM_XBOX360
         m_pData->AdvanceRound();
+#else
+        if (!m_pData->AdvanceRound() && !m_pData->IsFinished()) {
+            return;     // the numbers of rounds that were sent do not fit, this would never end
+        }
+#endif
         if (!m_pData->IsFinished()) {
             rage_DebugLog("**** ADVANCED TO ROUND %d OF THE ROUND ROBIN TOURNAMENT ****", m_pData->m_round);
             continue;
@@ -555,6 +581,11 @@ void PongNetRoundRobinCoordinator::SetMatchScore(const netMatchScore& score) {
     const int away = score.m_awayPlayer;
     const int32_t* homePoints = score.m_homePoints;
     const int32_t* awayPoints = score.m_awayPoints;
+#if !TT_PLATFORM_XBOX360
+    if (match < 0 || match >= netRoundRobinData::kMaxMatches) {
+        return;
+    }
+#endif
     constexpr int kPointCount = netRoundRobinData::kMaxGames;
     const char* result = "INVALID!!!";
     switch (score.m_result) {
@@ -786,6 +817,11 @@ void PongNetRoundRobinCoordinator::WriteRelativeScoreOf(int player) {
     if (gamer == nullptr) {
         return;
     }
+#if !TT_PLATFORM_XBOX360
+    if (m_pData->FindPlayer(player) == nullptr) {
+        return;
+    }
+#endif
     rage::rlStatsWriter writer;
     WriteRelativeScore(writer, gamer, m_pData->m_playerCount - m_pData->FindPlayer(player)->m_rank - 1, player,
                        player);

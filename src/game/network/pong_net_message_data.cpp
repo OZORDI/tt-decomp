@@ -11,6 +11,7 @@
 #include "game/ball/pong_ball_hit_data.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
@@ -240,6 +241,11 @@ void netMatchState::Read(datBitBuffer& buffer) {
     ReadS8AsInt(buffer, m_rallyCount);
     ReadS8AsInt(buffer, m_games[0]);
     ReadS8AsInt(buffer, m_games[1]);
+#if !TT_PLATFORM_XBOX360
+    for (int32_t& games : m_games) {
+        games = std::max(games, 0);     // the sum is an index, and only its upper end is checked later
+    }
+#endif
     for (int32_t& value : m_gamePointsA) {
         ReadS8AsInt(buffer, value);
     }
@@ -251,6 +257,9 @@ void netMatchState::Read(datBitBuffer& buffer) {
     ReadBool(buffer, m_isTimeExpired);
     ReadS8AsInt(buffer, m_matchWinner);
     ReadBool(buffer, m_isPointOver);
+#if !TT_PLATFORM_XBOX360
+    m_matchWinner = std::clamp(m_matchWinner, -1, 1);   // an index later
+#endif
 }
 
 /** netMatchState::Write @ 0x82100860 | size: 0x318 */
@@ -293,6 +302,12 @@ void netScoreEvent::Read(datBitBuffer& buffer) {
     ReadBool(buffer, m_isEmoteChosen);
     buffer.ReadS8(&m_emotePlayer);
     buffer.ReadFloat(&m_postPointDelay);
+#if !TT_PLATFORM_XBOX360
+    if (m_pointWinner > 1) {    // both are indexes later
+        m_pointWinner = 0xFF;
+    }
+    m_emotePlayer = std::clamp<int8_t>(m_emotePlayer, -1, 1);
+#endif
 }
 
 void netScoreEvent::Write(datBitBuffer& buffer) const {
