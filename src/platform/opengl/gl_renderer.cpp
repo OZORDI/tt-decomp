@@ -1145,6 +1145,14 @@ void SavePicture(uint32_t number, int width, int height) {
 
 using namespace opengl;
 
+bool hostScene_ReplacesMotionBlur() {
+    static const bool s_isLeftOut = [] {
+        const char* const pText = std::getenv("TT_MOTION_BLUR");
+        return pText != nullptr && std::strcmp(pText, "0") == 0;
+    }();
+    return s_isLeftOut;
+}
+
 uint32_t hostRenderer_AddShader(const void* pContainer, size_t size) {
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
     const auto [found, isNew] =

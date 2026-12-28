@@ -106,7 +106,12 @@ inline void hostScene_SetSteady(bool) {}
 inline void hostScene_KeepPicture() {}
 inline void hostScene_CoverPicture() {}
 inline void hostScene_FadePicture(grcRenderTarget*, uint32_t) {}
+#if TT_PLATFORM_XBOX360
 inline bool hostScene_ReplacesMotionBlur() { return false; }
+#else
+/** Without versions of its own such a host can only leave the motion blur out: TT_MOTION_BLUR=0. */
+bool hostScene_ReplacesMotionBlur();
+#endif
 inline bool hostScene_BeginVelocities(hostMovingThings, float) { return false; }
 inline void hostScene_SetCloth(const void*, int, const float (&)[4][4], const float (&)[4][4]) {}
 inline void hostScene_EndVelocities() {}
