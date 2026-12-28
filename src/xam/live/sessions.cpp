@@ -223,14 +223,21 @@ struct ModifyArguments {
     uint32_t flags, publicSlots, privateSlots;
 };
 
+/** Without an overlapped the caller only prints an error: a slow server must not stop the picture for that. */
 uint32_t Modify(const ModifyArguments& arguments, XOVERLAPPED* overlapped) {
-    return requests::Start(Queue::kSessions, overlapped, [session = GetSession(arguments.session), arguments] {
+    const auto work = [session = GetSession(arguments.session), arguments]() -> Outcome {
         return CallSession(*session, "modify", {{"flags", arguments.flags},
                                                 {"public_slots", arguments.publicSlots},
                                                 {"private_slots", arguments.privateSlots},
                                                 {"contexts", GetContexts()},
                                                 {"properties", GetProperties()}});
-    });
+    };
+    if (overlapped != nullptr) {
+        return requests::Start(Queue::kSessions, overlapped, work);
+    }
+    requests::Post(Queue::kSessions, work);
+    Crt_SetLastError(0);
+    return 0;
 }
 
 struct SessionArguments {
@@ -294,6 +301,8 @@ struct ArbitrateArguments {
 };
 
 uint32_t Arbitrate(const ArbitrateArguments& arguments, XOVERLAPPED* overlapped) {
+    constexpr size_t kMostPlayersOfConsole = 4, kMostPlayers = 32;      // more has no place in the game
+
     return requests::Start(Queue::kSessions, overlapped, [=, session = GetSession(arguments.session)]() -> Outcome {
         if (session->m_id.empty()) {
             return {kErrorFunctionFailed, 0, nullptr};      // only the service can say who takes part
@@ -304,17 +313,24 @@ uint32_t Arbitrate(const ArbitrateArguments& arguments, XOVERLAPPED* overlapped)
             return {GetOutcome(reply, "arbitration").m_error, 0, nullptr};
         }
         const json registrants = Get(reply.m_body, "registrants", json::array());
-        size_t size = sizeof(XSESSION_REGISTRATION_RESULTS);
+        size_t playerCount = 0;
+        bool isPossible = true;
         for (const json& registrant : registrants) {
-            size += sizeof(XSESSION_REGISTRANT) + Get(registrant, "players", json::array()).size() * sizeof(uint64_t);
+            const size_t count = Get(registrant, "players", json::array()).size();
+            isPossible = isPossible && count <= kMostPlayersOfConsole;
+            playerCount += count;
         }
-        if (size > arguments.resultSize) {
+        const size_t size = sizeof(XSESSION_REGISTRATION_RESULTS) + registrants.size() * sizeof(XSESSION_REGISTRANT) +
+                            playerCount * sizeof(uint64_t);
+        if (!isPossible || playerCount > kMostPlayers || size > arguments.resultSize) {
             return {ERROR_INVALID_PARAMETER, 0, nullptr};
         }
         return {0, 0, [=] {
             Buffer buffer(arguments.results, arguments.resultSize);
             auto* const results = buffer.Add<XSESSION_REGISTRATION_RESULTS>(1);
             results->wNumRegistrants = static_cast<uint32_t>(registrants.size());
+            // The game writes a list of all players over this from the start while it reads: so the players come first.
+            uint64_t* users = buffer.Add<uint64_t>(playerCount);
             results->rgRegistrants = buffer.Add<XSESSION_REGISTRANT>(registrants.size());
             for (size_t i = 0; i < registrants.size(); ++i) {
                 const json players = Get(registrants[i], "players", json::array());
@@ -322,9 +338,9 @@ uint32_t Arbitrate(const ArbitrateArguments& arguments, XOVERLAPPED* overlapped)
                 registrant.qwMachineID = FromHex(Get(registrants[i], "machine", ""));
                 registrant.bTrustworthiness = 1;
                 registrant.bNumUsers = static_cast<uint32_t>(players.size());
-                registrant.rgUsers = buffer.Add<uint64_t>(players.size());
-                for (size_t k = 0; k < players.size(); ++k) {
-                    registrant.rgUsers[k] = FromHex(ReadAs(players[k], std::string()));
+                registrant.rgUsers = users;
+                for (const json& player : players) {
+                    *users++ = FromHex(ReadAs(player, std::string()));
                 }
             }
         }};
