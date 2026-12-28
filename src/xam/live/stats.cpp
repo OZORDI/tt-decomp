@@ -68,8 +68,13 @@ void Write(const json& boards, const std::vector<XUSER_STATS_SPEC>& specs, uint3
     }
 }
 
+/** The game asks again at once, so the same message is written only once. */
 Outcome Fail(const Reply& reply) {
-    std::fprintf(stderr, "[live] leaderboards: %s\n", reply.GetMessage().c_str());
+    static std::string s_message;       // only the thread of the reads comes here
+    if (const std::string message = reply.GetMessage(); message != s_message) {
+        s_message = message;
+        std::fprintf(stderr, "[live] leaderboards: %s\n", message.c_str());
+    }
     return {kErrorFunctionFailed, 0, nullptr};
 }
 
