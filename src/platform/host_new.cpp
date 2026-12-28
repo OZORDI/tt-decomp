@@ -13,14 +13,17 @@
 #include "platform/host_heap.h"
 #include "rage/resource_memory.hpp"
 
+/** The compiler relies on it: 16 on most systems. */
+static constexpr std::size_t kAlignment = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
+
 void* operator new(std::size_t size) {
-    void* const memory = hostHeap_Allocate(size, 0);
+    void* const memory = hostHeap_Allocate(size, kAlignment);
     if (memory == nullptr) {
         std::abort();
     }
     return memory;
 }
-void* operator new(std::size_t size, const std::nothrow_t&) noexcept { return hostHeap_Allocate(size, 0); }
+void* operator new(std::size_t size, const std::nothrow_t&) noexcept { return hostHeap_Allocate(size, kAlignment); }
 void* operator new(std::size_t size, std::align_val_t alignment) {
     void* const memory = hostHeap_Allocate(size, static_cast<std::size_t>(alignment));
     if (memory == nullptr) {
@@ -29,7 +32,7 @@ void* operator new(std::size_t size, std::align_val_t alignment) {
     return memory;
 }
 void* operator new[](std::size_t size) { return operator new(size); }
-void* operator new[](std::size_t size, const std::nothrow_t&) noexcept { return hostHeap_Allocate(size, 0); }
+void* operator new[](std::size_t size, const std::nothrow_t&) noexcept { return hostHeap_Allocate(size, kAlignment); }
 void* operator new[](std::size_t size, std::align_val_t alignment) { return operator new(size, alignment); }
 
 /** As the plain operator delete: the blocks inside a loaded resource are not freed on their own. */

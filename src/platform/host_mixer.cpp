@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "platform/host_audio.h"
+#include "platform/host_stack.h"
 
 namespace rage {
 namespace {
@@ -446,10 +447,7 @@ void mixer_Start() {
     s_mixer.m_recorder.Open();
     s_mixer.m_hasOutput = hostAudio_Open(HOST_AUDIO_GAME, kMixerSampleRate, kMixerChannels, FillOutput, nullptr);
     for (void* (*const run)(void*) : {RunMixer, RunUpdates}) {
-        pthread_t thread;
-        if (pthread_create(&thread, nullptr, run, nullptr) == 0) {
-            pthread_detach(thread);
-        }
+        hostStack_StartThread(0, run, nullptr);
     }
 }
 
