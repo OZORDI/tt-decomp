@@ -66,7 +66,7 @@ struct State {
     Machine m_machine{};
     std::map<int, uint16_t> m_ports;                    // of the game's sockets
     std::map<uint16_t, std::deque<Packet>> m_arrived;   // through the relay, for each port
-    std::map<uint32_t, Known> m_consoles;               // for each address
+    std::map<uint32_t, Known> m_consoles;               // for each address; see FindKnownLocked
 
     // the relay
     RelayAccess m_access;
@@ -85,6 +85,17 @@ struct State {
 State& GetState() {
     static State& s_state = *new State;     // other threads may still use it at the end of the program
     return s_state;
+}
+
+/** Anybody can send packets with made-up addresses, so the list starts anew when it is full. */
+Known& FindKnownLocked(uint32_t ip) {
+    constexpr size_t kMostConsoles = 1024;
+
+    std::map<uint32_t, Known>& consoles = GetState().m_consoles;
+    if (consoles.size() >= kMostConsoles && consoles.count(ip) == 0) {
+        consoles.clear();
+    }
+    return consoles[ip];
 }
 
 // ── The relay ───────────────────────────────────────────────────────────────
@@ -161,12 +172,11 @@ void HandleRelayPacket(const uint8_t* pPacket, size_t size) {
             return static_cast<uint16_t>(pPacket[offset] << 8 | pPacket[offset + 1]);
         };
         const uint16_t fromPort = readPort(kPortsOffset), toPort = readPort(kPortsOffset + 2);
-        std::memcpy(state.m_consoles[from].m_machine.data(), pPacket + kMachineOffset, sizeof(Machine));
+        std::memcpy(FindKnownLocked(from).m_machine.data(), pPacket + kMachineOffset, sizeof(Machine));
         const bool isBound = std::any_of(state.m_ports.begin(), state.m_ports.end(),
                                          [toPort](const auto& item) { return item.second == toPort; });
-        std::deque<Packet>& arrived = state.m_arrived[toPort];
-        if (isBound && arrived.size() < kMostWaiting) {
-            arrived.push_back({from, fromPort, {pPacket + kReceivedDataOffset, pPacket + size}});
+        if (isBound && state.m_arrived[toPort].size() < kMostWaiting) {
+            state.m_arrived[toPort].push_back({from, fromPort, {pPacket + kReceivedDataOffset, pPacket + size}});
         }
     } else if ((type == kProbe || type == kProbeAnswer) && size >= kProbeOffset + kProbeSize) {
         XNKID session;
@@ -445,7 +455,8 @@ int ConsoleNetwork_Receive(int socket, void* data, int32_t size, int32_t flags, 
         if (received < 0) {
             return -1;
         }
-        if (static_cast<size_t>(received) < kLinkHeaderSize || std::memcmp(packet, kLinkMagic, sizeof(kLinkMagic)) != 0) {
+        if (static_cast<size_t>(received) < kLinkHeaderSize || std::memcmp(packet, kLinkMagic, sizeof(kLinkMagic)) != 0 ||
+            IsRelayed(from->sin_addr.s_addr)) {     // nobody but the relay may speak for these
             continue;
         }
         Machine machine;
@@ -455,7 +466,7 @@ int ConsoleNetwork_Receive(int socket, void* data, int32_t size, int32_t flags, 
             if (machine == state.m_machine) {
                 continue;       // what this console has sent to everybody
             }
-            state.m_consoles[from->sin_addr.s_addr].m_machine = machine;
+            FindKnownLocked(from->sin_addr.s_addr).m_machine = machine;
         }
         const uint8_t type = packet[sizeof(kLinkMagic)];
         const size_t count = static_cast<size_t>(received) - kLinkHeaderSize;
@@ -494,11 +505,12 @@ bool ConsoleNetwork_FindIp(const XNADDR* console, const XNKID* session, uint32_t
     State& state = GetState();
     const std::lock_guard lock(state.m_mutex);
     const bool isLive = session != nullptr && session->ab[0] == kLiveSessionKind;
-    *ip = isLive ? (state.m_isOpen ? console->inaOnline : 0) : console->ina;
+    // The server says where another console is. It must not lead the game to a computer of the local network.
+    *ip = isLive ? (state.m_isOpen && IsRelayed(console->inaOnline) ? console->inaOnline : 0) : console->ina;
     if (*ip == 0) {
         return false;
     }
-    Known& known = state.m_consoles[*ip];
+    Known& known = FindKnownLocked(*ip);
     std::memcpy(known.m_machine.data(), console->abEnet, known.m_machine.size());
     return true;
 }
