@@ -997,7 +997,7 @@ else()
         src/platform/desktop/host_audio_sdl.c
         src/platform/desktop/host_files.c
         src/platform/desktop/host_http.c
-        src/platform/desktop/host_input_sdl.c
+        src/platform/desktop/host_input_sdl.cpp
         src/platform/desktop/host_installer.c
         src/platform/desktop/host_microphone_sdl.c
         src/platform/desktop/host_movies.cpp
@@ -1111,7 +1111,8 @@ elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
 endif()
 if(TT_HAS_FFMPEG)
     set_property(SOURCE src/platform/host_xma.c APPEND PROPERTY COMPILE_DEFINITIONS TT_HAS_LIBAVCODEC=1)
-    set_property(SOURCE src/platform/apple/movie_converter.mm APPEND PROPERTY COMPILE_DEFINITIONS TT_HAS_LIBAVFORMAT=1)
+    set_property(SOURCE src/platform/apple/movie_converter.mm src/platform/desktop/host_movies.cpp
+        APPEND PROPERTY COMPILE_DEFINITIONS TT_HAS_LIBAVFORMAT=1)
 else()
     message(WARNING "FFmpeg was not found: the sounds in XMA will be silent, and the installer cannot convert movies. "
                     "Run tools/assets/ffmpeg/build.sh")

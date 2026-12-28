@@ -13,6 +13,8 @@
 #include <SDL2/SDL.h>
 #include <stdio.h>
 
+#include "../limit_peak.h"
+
 static struct Output {
     SDL_AudioDeviceID m_device;     /* 0 when it is closed */
     uint32_t m_channelCount;
@@ -23,7 +25,12 @@ static struct Output {
 static void SDLCALL FillOutput(void* userData, Uint8* stream, int size)
 {
     const struct Output* const output = (const struct Output*)userData;
-    output->m_fill(output->m_context, (float*)(void*)stream, (uint32_t)size / (uint32_t)(output->m_channelCount * sizeof(float)));
+    float* const samples = (float*)(void*)stream;
+    const uint32_t count = (uint32_t)size / (uint32_t)sizeof(float);
+    output->m_fill(output->m_context, samples, count / output->m_channelCount);
+    for (uint32_t i = 0; i < count; ++i) {
+        samples[i] = LimitPeak(samples[i]);
+    }
 }
 
 bool hostAudio_Open(HostAudioSource source, uint32_t sampleRate, uint32_t channelCount, HostAudioFill fill, void* context)

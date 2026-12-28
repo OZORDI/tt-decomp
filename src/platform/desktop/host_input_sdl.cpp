@@ -1,5 +1,5 @@
 /**
- * host_input_sdl.c - controllers with SDL2
+ * host_input_sdl.cpp - controllers with SDL2
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game.
@@ -9,6 +9,8 @@
 #if TT_PLATFORM_DESKTOP
 
 #include "platform/host_input.h"
+#include "platform/host_renderer.hpp"
+#include "../button_script.hpp"
 
 #include <SDL2/SDL.h>
 #include <stdio.h>
@@ -97,11 +99,14 @@ bool hostInput_GetPad(uint32_t user, XINPUT_GAMEPAD* pad)
         { SDL_CONTROLLER_BUTTON_X,             XINPUT_GAMEPAD_X },
         { SDL_CONTROLLER_BUTTON_Y,             XINPUT_GAMEPAD_Y },
     };
+    *pad = {};
+    if (buttonScript_IsUsed()) {
+        return user == 0 && buttonScript_Read(hostRenderer_GetPictureNumber(), *pad);
+    }
     SDL_GameController* const controller = GetController(user);
     if (controller == NULL) {
         return false;
     }
-    *pad = (XINPUT_GAMEPAD){0};
     for (size_t i = 0; i < sizeof(kButtons) / sizeof(kButtons[0]); ++i) {
         if (SDL_GameControllerGetButton(controller, kButtons[i].m_button)) {
             pad->wButtons |= kButtons[i].m_mask;
