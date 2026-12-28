@@ -229,7 +229,7 @@ void RunRelay() {
         if (poll(&wait, 1, 100) > 0) {
             uint8_t packet[kMostPacket];
             ssize_t size;
-            while ((size = recv(socket, packet, sizeof(packet), 0)) > 0) {
+            while ((size = recv(socket, packet, sizeof(packet), MSG_DONTWAIT)) > 0) {
                 lastHeard = Clock::now();
                 HandleRelayPacket(packet, static_cast<size_t>(size));
             }

@@ -3,6 +3,7 @@
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "rage/debug_log.h"
+#include "platform/platform.h"
 #include "rage/network/rl_voice.hpp"
 
 #include <new>
@@ -257,6 +258,11 @@ bool rlVoice::AddTalker(const rlGamer* gamer, uint32_t ip) {
         rage_DebugLog("Gamer:\"%s\" is not online", gamer->GetName());
         return false;
     }
+#if !TT_PLATFORM_XBOX360
+    if (m_pPool == nullptr) {       // the system has refused the socket
+        return false;
+    }
+#endif
     if (m_pPool->IsEmpty()) {
         rage_DebugLog("Talker pool is exhausted");
         return false;
@@ -462,6 +468,11 @@ bool rlVoice::SetMuted(Talker* listener, Talker* talker, bool isMuted) {
 
 /** rlVoice::Update @ 0x8236A7D8 | size: 0x558 */
 void rlVoice::Update(uint32_t time) {
+#if !TT_PLATFORM_XBOX360
+    if (m_pPool == nullptr) {
+        return;
+    }
+#endif
     if (m_isTimerRunning && static_cast<int32_t>(time - m_nextUpdateTime) < 0) {
         return;
     }

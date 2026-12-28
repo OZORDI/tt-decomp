@@ -22,6 +22,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "platform/host_display.hpp"
+#include "platform/platform.h"
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
@@ -405,7 +406,12 @@ void pongBinkMovie::Load() {
     UpdateCorners();
     UpdateTextureCorners();
     g_pBinkPlayer->m_isLooping = m_isLooping;
+#if TT_PLATFORM_XBOX360
     g_pBinkPlayer->m_isPlaying = true;
+#else
+    // Otherwise the game would wait for the end of a movie that cannot be opened.
+    g_pBinkPlayer->m_isPlaying = g_pBinkPlayer->m_pBink != nullptr;
+#endif
 }
 
 /** pongBinkMovie::Unload @ 0x823179A0 | size: 0x70 */
