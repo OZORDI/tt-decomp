@@ -45,7 +45,9 @@ if(UNIX AND NOT APPLE)
     endif()
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fno-pie")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-pie -stdlib=libc++")    # libc++: see tools/assets/layout.py
-    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -no-pie")
+    # libc++ inside the program: the shared one frees texts of exceptions that it has allocated with the operator new of
+    # src/platform/host_new.cpp with its own operator delete, and an answer that is no JSON would end the program.
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -no-pie -static-libstdc++")
 endif()
 
 # Include directories
