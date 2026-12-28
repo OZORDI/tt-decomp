@@ -7,6 +7,7 @@
 
 #include <cstring>
 
+#include "platform/platform.h"
 #include "rage/network/net_compression.hpp"
 
 namespace rage {
@@ -155,7 +156,13 @@ bool netPacket::Decompress() {
         return true;
     }
     uint8_t data[kCompressionBufferSize];
-    // The original does not check whether the data fits in the buffer either.
+#if !TT_PLATFORM_XBOX360
+    if (!netCanDecompress(m_data, m_dataSize, sizeof(data))) {
+        rage_DebugLog("Packet with bad compressed data dropped");
+        return false;
+    }
+#endif
+    // The original does not check whether the data fits in the buffer.
     const uint32_t size = netDecompress(data, m_data);
     m_flags &= static_cast<uint8_t>(~kCompressed);
     if (size >= static_cast<uint32_t>(kMaxDataSize)) {

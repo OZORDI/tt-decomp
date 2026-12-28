@@ -2,6 +2,7 @@
  * sn_gamer_data.cpp — what the consoles tell each other about a gamer that joins a session
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "platform/platform.h"
 #include "rage/network/sn_gamer_data.hpp"
 
 namespace rage {
@@ -157,6 +158,9 @@ bool ReadConfig(datBitBuffer& buffer, rlSession::Config& config) {
         !buffer.ReadS32(&config.m_privateSlots, kSlotCountBits) || !buffer.ReadS32(&type, kSessionTypeBits) ||
         !buffer.ReadU32(&config.m_flags, 32) || !buffer.ReadU64(&config.m_arbitrationNonce) ||
         !buffer.ReadU32(&size, 32) ||
+#if !TT_PLATFORM_XBOX360
+        size > sizeof(config.m_attributes) ||
+#endif
         buffer.ReadBytes(&config.m_attributes, static_cast<int>(size)) != static_cast<int>(size)) {
         return false;
     }

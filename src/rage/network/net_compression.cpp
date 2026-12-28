@@ -156,4 +156,38 @@ uint32_t netDecompress(uint8_t* target, const uint8_t* source) {
     return static_cast<uint32_t>(output - target);
 }
 
+#if !TT_PLATFORM_XBOX360
+bool netCanDecompress(const uint8_t* source, uint32_t size, uint32_t room) {
+    if (size <= kLengthSize) {
+        return false;
+    }
+    uint32_t remaining = source[0] | source[1] << 8 | source[2] << 16;
+    if (remaining == 0 || remaining > size - kLengthSize) {
+        return false;
+    }
+    source += kLengthSize;
+    uint32_t written = 0;
+    while (remaining != 0) {
+        uint32_t flags = *source++;
+        --remaining;
+        for (int i = 0; i < 8 && remaining != 0; ++i, flags <<= 1) {
+            const uint32_t tokenSize = (flags & 0x80) != 0 ? 1 : 2;
+            if (tokenSize > remaining) {
+                return false;
+            }
+            if (tokenSize == 2 && static_cast<uint32_t>(source[1] << 4 | source[0] >> 4) >= written) {
+                return false;               // repeats what is before the beginning
+            }
+            written += tokenSize == 1 ? 1 : (source[0] & 0x0F) + kMinRepetition;
+            if (written > room) {
+                return false;
+            }
+            source += tokenSize;
+            remaining -= tokenSize;
+        }
+    }
+    return true;
+}
+#endif
+
 } // namespace rage

@@ -16,6 +16,8 @@
 
 #include <cstdint>
 
+#include "platform/platform.h"
+
 namespace rage {
 
 /**
@@ -26,5 +28,10 @@ uint32_t netCompress(uint8_t* target, const uint8_t* source, uint32_t size);
 
 /** Returns the size of the data. Checks neither of the buffers. @ 0x82420210 */
 uint32_t netDecompress(uint8_t* target, const uint8_t* source);
+
+#if !TT_PLATFORM_XBOX360
+/** Whether `size` bytes are whole compressed data that needs no more than `room`. Not part of the original game. */
+bool netCanDecompress(const uint8_t* source, uint32_t size, uint32_t room);
+#endif
 
 } // namespace rage
