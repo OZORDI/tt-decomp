@@ -24,6 +24,7 @@
 #include "replay_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message.hpp"
+#include "platform/host_vector.hpp"
 
 
 sysParam PARAM_alwaysreplay("alwaysreplay");                     // @ 0x825D1D00
@@ -69,9 +70,9 @@ int32_t GetSideOfSender(const pongMessage& message) {
 }
 
 /** Before the last step. */
-const cmVec4& GetBallPosition() {
+decltype(auto) GetBallPosition() {
     auto* const pInstance = dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(GetBall()));
-    return reinterpret_cast<const cmVec4&>(pInstance->GetLastMatrix()->row[3]);
+    return hostVector_As<cmVec4>(pInstance->GetLastMatrix()->row[3]);
 }
 
 /** As kAttributeStroke has it. */
@@ -333,7 +334,7 @@ void pongCSReplayDirector::RecordSwing(const pongMessage& message) {
 
 /** The ball passes a player without having been hit. */
 void pongCSReplayDirector::RecordBeyondTable() {
-    const cmVec4 ball = reinterpret_cast<const cmVec4&>(GetBall()->Position());
+    const cmVec4 ball = hostVector_As<cmVec4>(GetBall()->Position());
     const pongTableDims& table = GetTable();
     const int32_t side = ball.z > 0.0f ? 0 : 1;
     const pongPlayer* const pPlayer = GetPlayer(ball.z > 0.0f ? GetSideOfPlayer(0) : !GetSideOfPlayer(0));

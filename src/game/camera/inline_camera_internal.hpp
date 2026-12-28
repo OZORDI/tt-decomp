@@ -17,6 +17,7 @@
 #include "inline_cinematics.hpp"
 #include "match_camera.hpp"
 #include "pong_camera.hpp"
+#include "platform/host_vector.hpp"
 
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);       // @ 0x821E7D90  the shot in the set of shots in use
@@ -64,8 +65,8 @@ inline const pongPlayer* GetPlayer(int slot) {
     return plrPlayerMgr::GetPlayer(slot);
 }
 
-inline const cmVec4& GetPlayerPosition(int slot) {
-    return reinterpret_cast<const cmVec4&>(GetPlayer(slot)->m_attachmentMatrices[0].row[3]);
+inline decltype(auto) GetPlayerPosition(int slot) {
+    return hostVector_As<cmVec4>(GetPlayer(slot)->m_attachmentMatrices[0].row[3]);
 }
 inline const cmVec4& GetPaddlePosition(int slot) {
     return GetPlayer(slot)->m_pPaddle->m_matrix.m_aRows[3];

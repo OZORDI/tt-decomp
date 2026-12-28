@@ -36,6 +36,7 @@
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/math/random.hpp"
 #include "rage/time_manager.hpp"
+#include "platform/host_vector.hpp"
 
 extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  options
 extern int32_t g_lastPointWinner;                 // @ 0x825C76B8  the player who won the last point
@@ -192,7 +193,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
             const int32_t player = message.m_id == msgBall::kBouncePaddleA ? 0 : 1;
             const pongBallHitData& hit = g_playerShots[player].m_hit;
             if (hit.m_swingType >= pongBallHitData::SWING_ITZ_FULL && hit.m_swingType <= pongBallHitData::SWING_ITZ_SLAM) {
-                const auto& position = reinterpret_cast<const rage::audVector&>(hit.m_ballPos);
+                const auto& position = hostVector_As<rage::audVector>(hit.m_ballPos);
                 GetManager().Play3dSound("HUD:ITZ_CONTACT", GetManager().m_pHudGroup, position, 1.0f, player);
             }
             pongBallInstance* const pBall = GetBall();

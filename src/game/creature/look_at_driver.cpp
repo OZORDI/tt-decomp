@@ -6,6 +6,7 @@
 #include "look_at_driver.hpp"
 
 #include "platform/host_frame_time.hpp"
+#include "platform/host_vector.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/ik_parts.hpp"
 #include "rage/animation/ik_solver.hpp"
@@ -31,7 +32,7 @@ namespace {
 const phVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};  // @ 0x825CB7A0
 
 float AngleBetween(const phVec4& a, const phVec4& b) {
-    return rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(a), reinterpret_cast<const rage::cmVec4&>(b));
+    return rage::cmAngleBetween(hostVector_As<rage::cmVec4>(a), hostVector_As<rage::cmVec4>(b));
 }
 
 /**

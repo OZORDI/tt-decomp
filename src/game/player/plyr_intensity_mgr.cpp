@@ -30,6 +30,7 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/time_manager.hpp"
 #include "anim/pcr_swing.hpp"
+#include "platform/host_vector.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -467,7 +468,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     across.y = 0.0f;
     across.z = 0.0f;
     const float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(across),
-                                           reinterpret_cast<const rage::cmVec4&>(ball->GetLastMatrix()->row[3]));
+                                           hostVector_As<rage::cmVec4>(ball->GetLastMatrix()->row[3]));
     if (angle * 57.2957764f <= Factors(this, player).m_extremeAngleDegrees) {
         PostEvent(msgIntensity::kExtremeAngle, target);
         m_hasExtremeAngle = 1;

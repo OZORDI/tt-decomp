@@ -21,6 +21,7 @@
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "rage/time_manager.hpp"
+#include "platform/host_vector.hpp"
 
 using namespace inlineCinematicParts;
 
@@ -402,7 +403,11 @@ cmVec4 inlineCameraMgr::GetPosition() const {
     position.x = position.y = position.z = 0.0f;
     if (m_isAtPlayer) {
         const pongCreature* const pCreature = GetPlayer(m_player)->m_creature;
+#if TT_PLATFORM_XBOX360     // hostVector_As would change the console's code
         position = reinterpret_cast<const cmVec4&>(pCreature->m_instance->m_matrix.row[3]);
+#else
+        position = hostVector_As<cmVec4>(pCreature->m_instance->m_matrix.row[3]);
+#endif
         position.y = NotNegative(position.y);
     } else if (m_isAtPosition) {
         position = m_position;
@@ -415,7 +420,7 @@ cmVec4 inlineCameraMgr::GetPosition() const {
 void inlineCameraMgr::SendLookAtPosition(const cmVec4& position) {
     m_playerPositions.Add(GetPlayerPosition(m_player));
     m_paddlePositions.Add(GetPaddlePosition(m_player));
-    m_ballPositions.Add(reinterpret_cast<const cmVec4&>((*g_gameBallStatePtr)->Position()));
+    m_ballPositions.Add(hostVector_As<cmVec4>((*g_gameBallStatePtr)->Position()));
     const cmVec4 player = m_playerPositions.Get();
     const cmVec4 paddle = m_paddlePositions.Get();
     const cmVec4 ball = m_ballPositions.Get();
@@ -521,7 +526,7 @@ float inlineCameraMgr::CheckBegin(float pointEndTime) {
     }
 
     const bool isInRally = m_request.m_type != 10 && m_request.m_type != 11 && m_request.m_type != -1;
-    const cmVec4& velocity = reinterpret_cast<const cmVec4&>(g_activeBallNodePtr->m_velocity);
+    const cmVec4& velocity = hostVector_As<cmVec4>(g_activeBallNodePtr->m_velocity);
     const float ballSpeed = rage::RefinedLength(cmDot3(velocity, velocity));
     const bool isNearPlayerMissing = m_request.m_needsNearPlayer && !IsPlayerAtTable(GetPlayerByDistance(true));
     const bool isFarPlayerMissing = m_request.m_needsFarPlayer && !IsPlayerAtTable(GetPlayerByDistance(false));

@@ -42,6 +42,7 @@
 #include "physics/ph_segment_tests.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/time_manager.hpp"
+#include "platform/host_vector.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -78,7 +79,7 @@ bool IsReplayPlaying() {
 }
 
 void SetSoundPosition(rage::audControl3d& control, const vec3& position) {
-    control.SetPosition(reinterpret_cast<const rage::audVector&>(position));
+    control.SetPosition(hostVector_As<rage::audVector>(position));
 }
 
 void AddToDrawBucket(pongRenderable* renderable) {

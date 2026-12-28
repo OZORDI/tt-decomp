@@ -16,6 +16,7 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "physics/ph_rotation.hpp"
 #include "physics/ph_spatial_math.hpp"
+#include "platform/host_vector.hpp"
 
 #include <math.h>
 
@@ -391,8 +392,8 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
         angle = angle >= kPi ? kPi : angle;
     }
 
-    const float oldAngle = kPi - cmAngleBetween(reinterpret_cast<const cmVec4&>(toLower),
-                                                reinterpret_cast<const cmVec4&>(toAppendage));
+    const float oldAngle = kPi - cmAngleBetween(hostVector_As<cmVec4>(toLower),
+                                                hostVector_As<cmVec4>(toAppendage));
     if (angle > m_softAngle) {
         angle = Angle_SoftenChange(m_softAngle, oldAngle, angle - oldAngle) + oldAngle;
     }

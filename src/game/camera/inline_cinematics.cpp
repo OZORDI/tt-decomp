@@ -31,6 +31,7 @@
 #include "rage/math/scaled_sum.hpp"
 #include "game/match/pong_message.hpp"
 #include "rage/time_manager.hpp"
+#include "platform/host_vector.hpp"
 
 pongInlineCinematics* g_pInlineCinematics = nullptr;  // @ 0x82606424
 
@@ -155,7 +156,7 @@ gdBallPredictData* GetBallPath() {
 }
 
 cmVec4 ToVector(const vec3& v) {
-    return reinterpret_cast<const cmVec4&>(v);
+    return hostVector_As<cmVec4>(v);
 }
 
 }  // namespace

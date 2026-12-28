@@ -30,7 +30,7 @@ public:
     virtual phMat44& GetMatrix();                           // [31] @ 0x823D8CD0
     virtual void SetMatrix(const phMat44& matrix);          // [32] @ 0x823D8CD8
 
-    phMat44      m_matrix;              // +0x10  "matrix"
+    alignas(kMatrixAlignment) phMat44 m_matrix;  // +0x10  "matrix"
     char*        m_pName = nullptr;     // +0x50  "name", owned
     rmcDrawable* m_pDrawable = nullptr; // +0x54  may be null
     uint8_t      m_padding[8];          // +0x58

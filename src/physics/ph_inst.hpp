@@ -99,7 +99,7 @@ struct phInst : datBase {
     uint16_t m_levelIndex;  // +0x08  kNotInLevel outside a level
     uint16_t m_reservedAfterLevelIndex;  // +0x0A  purpose unknown
     uint32_t m_reservedBeforeMatrix;  // +0x0C  purpose unknown
-    phMat44  m_matrix;      // +0x10
+    alignas(kMatrixAlignment) phMat44 m_matrix;  // +0x10
 };
 PH_CHECK_OFFSET32(phInst, m_matrix, 0x10);
 TT_ASSERT_SIZE(phInst, 0x50);
