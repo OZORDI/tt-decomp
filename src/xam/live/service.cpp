@@ -43,6 +43,7 @@ constexpr const char* kTitle = "545407df";
 constexpr const char* kDefaultPort = "3074";
 constexpr uint32_t kRequestTime = 15000;        // milliseconds
 constexpr uint32_t kProbeTime = 5000;
+constexpr const char* kNoServer = "There is no server for this game at that address.";
 
 struct State {
     std::mutex m_mutex;                         // for everything here
@@ -503,14 +504,14 @@ std::string WaitForConnection() {
     return state.m_isOnline ? "" : state.m_connectError.empty() ? "The server does not answer." : state.m_connectError;
 }
 
-/** Returns what went wrong, for the player. */
-std::string SignIn(hostSignInForm& form, bool isNew) {
+/** Returns what went wrong, for the player. The server may have said nothing about the password: then `pIsDecided` stays false. */
+std::string SignIn(hostSignInForm& form, bool isNew, bool* pIsDecided = nullptr) {
     if (form.m_gamertag[0] == '\0' || form.m_password[0] == '\0') {
         return "Enter the server, a gamertag and a password.";
     }
     const std::string server = FindServer(form.m_server);
     if (server.empty()) {
-        return "There is no server for this game at that address.";
+        return kNoServer;
     }
     const bool isOpen = server.compare(0, 5, "http:") == 0 && !IsPrivateHost(SplitServer(server).m_host);
     if (isOpen && server != form.m_server) {
@@ -520,6 +521,9 @@ std::string SignIn(hostSignInForm& form, bool isNew) {
     }
     const Reply reply = Send("POST", GetApi(server) + (isNew ? "accounts" : "sign-in"), "",
                              {{"gamertag", form.m_gamertag}, {"password", form.m_password}}, kRequestTime);
+    if (pIsDecided != nullptr) {
+        *pIsDecided = reply.IsOk() || (reply.m_status >= 400 && reply.m_status < 500 && reply.m_status != 429);
+    }
     if (!reply.IsOk()) {
         return reply.GetMessage();
     }
@@ -598,12 +602,35 @@ void OnSignInAnswer(hostSignInChoice choice, const hostSignInForm* pForm) {
     }
 }
 
+/** For hosts without a screen: sign_in.txt. Does nothing without the file. */
+void SignInFromFile() {
+    const std::optional<SignInFile> file = ReadSignInFile();
+    if (!file) {
+        return;
+    }
+    hostSignInForm form = {};
+    std::snprintf(form.m_server, sizeof(form.m_server), "%s", file->m_server.c_str());
+    std::snprintf(form.m_gamertag, sizeof(form.m_gamertag), "%s", file->m_gamertag.c_str());
+    std::snprintf(form.m_password, sizeof(form.m_password), "%s", file->m_password.c_str());
+    bool isDecided = false;
+    const std::string error = SignIn(form, file->m_isNew, &isDecided);
+    if (isDecided) {                    // otherwise the next start tries again
+        TakePasswordOutOfSignInFile();
+    }
+    if (error.empty()) {
+        std::fprintf(stderr, "[live] signed in with sign_in.txt\n");
+    } else if (!GetState().m_isAsking.exchange(true) && !ShowSignInScreen(error.c_str(), &form)) {
+        GetState().m_isAsking = false;
+    }
+}
+
 /** For checks and for hosts without a screen: TT_SERVER, TT_GAMERTAG and TT_PASSWORD. */
 void SignInFromEnvironment() {
     const char* const pServer = std::getenv("TT_SERVER");
     const char* const pGamertag = std::getenv("TT_GAMERTAG");
     const char* const pPassword = std::getenv("TT_PASSWORD");
     if (pServer == nullptr || pGamertag == nullptr || pPassword == nullptr) {
+        SignInFromFile();
         return;
     }
     {

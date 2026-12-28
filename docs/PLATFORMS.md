@@ -36,7 +36,7 @@ The code of the game is written for the Xbox 360 and stays as the original has i
 |`host_files.h`|folders for the disc, the cache and saved data|yes|same code, not tested|yes|
 |`host_assets.h`|converted archives|yes|same code, not tested|no|
 |`host_http.h`|requests to the online service, see [ONLINE.md](ONLINE.md)|NSURLSession|same code, not tested|libcurl, not tested|
-|`host_screens.h`|the sign-in screen, an invitation, a page in the browser|AppKit|UIKit, not tested|no sign-in screen: variables, see [ONLINE.md](ONLINE.md)|
+|`host_screens.h`|the sign-in screen, an invitation, a page in the browser|AppKit|UIKit, not tested|no sign-in screen: a file, see [ONLINE.md](ONLINE.md)|
 |`host_microphone.h`|the microphone for voice chat|AudioQueue|same code, not tested|SDL2, not tested|
 |`host_achievements.h`|achievements outside the game|Game Center, see [ACHIEVEMENTS.md](ACHIEVEMENTS.md)|same code, not tested|only stored|
 |`host_display.hpp`, `host_scene.hpp`, `host_shadows.hpp`, `host_graphics_page.hpp`|shape of the picture, effects, soft shadows and their page in the options, see [apple/GRAPHICS.md](apple/GRAPHICS.md)|yes|same code|empty|
@@ -117,6 +117,7 @@ User 0 is signed in from the start, nobody else is. Without an account on an onl
 |`content/player1/00000001/NAME/`|a saved game, the file as the game writes it|
 |`0009….txt`, `content/0009…/`|the same for a player with an account on the online service|
 |`live.txt`|the account that is signed in, see [ONLINE.md](ONLINE.md); only the user of the computer can read it|
+|`sign_in.txt`|written by the player to sign in, see [ONLINE.md](ONLINE.md#without-a-screen)|
 |`unsent_achievements.txt`|achievements that Game Center does not have yet|
 |`content/shared/00000003/NAME/`|the settings of the game, which belong to no player|
 |`NAME.title`, `NAME.png`|what the console shows for a package: its name (UTF-16) and its picture|

@@ -11,7 +11,23 @@ The game plays over the internet, and Xbox Live no longer answers it. `tools/tt-
 - The player stays signed in from then on. When the server does not answer, the game goes on without it and tries again after 5, 10, 30 and then every 60 seconds.
 - An account can only play on one console at a time. The last one that signs in wins.
 
-`TT_SERVER`, `TT_GAMERTAG` and `TT_PASSWORD` sign in at the start without the screen. On systems without a sign-in screen (Windows, Linux) this is the only way; the account has to exist, which the page of the server can do.
+### Without a screen
+
+Linux and Windows have no sign-in screen. There the game reads a text file at the start, `saved/sign_in.txt`, in the same folder as `live.txt`:
+
+```
+server 192.168.1.20
+gamertag Anna
+password something you use nowhere else
+account new
+```
+
+- The last line makes the account. Leave it out when there is one already.
+- When the server has said yes or no, the game takes the lines `password` and `account` out of the file, and `live.txt` keeps the key as above. They stay when the server did not answer or the password was not sent, so that the next start tries again. Without a line `password` the file does nothing.
+- The password goes through the network as it is unless the server has https. The game refuses that for an address that is not at home; write the address in full, like `http://play.example.org:3074`, if you want it anyway.
+- Another password or account: write the file again.
+
+`TT_SERVER`, `TT_GAMERTAG` and `TT_PASSWORD` do the same for one start, for an account that exists, and then the file is not read.
 
 ## What works
 

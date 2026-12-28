@@ -2,8 +2,8 @@
  * host_screens.c - a host without screens for the online service
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. The player signs in with TT_SERVER, TT_GAMERTAG and TT_PASSWORD, or with live.txt; see
- * docs/ONLINE.md. He answers invitations on the page of the server.
+ * Not part of the original game. The player signs in with sign_in.txt or with TT_SERVER, TT_GAMERTAG and
+ * TT_PASSWORD; see docs/ONLINE.md. He answers invitations on the page of the server.
  */
 #include "platform/platform.h"
 
