@@ -184,8 +184,8 @@ void ReadMuted() {
         return;
     }
     std::set<uint64_t> muted;
-    for (const json& player : reply.m_body.value("players", json::array())) {
-        muted.insert(FromHex(player.value("xuid", "")));
+    for (const json& player : Get(reply.m_body, "players", json::array())) {
+        muted.insert(FromHex(Get(player, "xuid", "")));
     }
     {
         const std::lock_guard lock(GetState().m_mutex);
@@ -198,9 +198,9 @@ void ReadMuted() {
 void ReadAchievements() {
     const Reply reply = Call("GET", "players/" + ToHex(GetXuid()) + "/achievements");
     std::vector<uint32_t> ids;
-    for (const json& achievement : reply.m_body.value("achievements", json::array())) {
-        if (achievement.value("achieved", int64_t{0}) != 0) {
-            ids.push_back(achievement.value("id", 0u));
+    for (const json& achievement : Get(reply.m_body, "achievements", json::array())) {
+        if (Get(achievement, "achieved", int64_t{0}) != 0) {
+            ids.push_back(Get(achievement, "id", 0u));
         }
     }
     if (!ids.empty()) {
@@ -225,7 +225,7 @@ void AnswerInvite(bool isAccepted) {
 }
 
 void HandleEvent(const json& event) {
-    const std::string type = event.value("type", "");
+    const std::string type = Get(event, "type", "");
     if (type == "friends") {
         AddNews(LIVE_NEWS_FRIENDS);
     } else if (type == "muted") {
@@ -233,14 +233,14 @@ void HandleEvent(const json& event) {
     } else if (type == "invite") {
         {
             const std::lock_guard lock(GetState().m_mutex);
-            GetState().m_askedInvite = event.value("invite", "");
+            GetState().m_askedInvite = Get(event, "invite", "");
         }
-        hostScreens_ShowInvite(event.value("gamertag", "").c_str(), AnswerInvite);
+        hostScreens_ShowInvite(Get(event, "gamertag", "").c_str(), AnswerInvite);
     } else if (type == "join") {
         Invite invite;
         if (event.contains("session") && ReadSessionInfo(event["session"], &invite.m_info)) {
-            invite.m_inviter = FromHex(event.value("inviter", ""));
-            invite.m_isInvited = event.value("is_invited", false);
+            invite.m_inviter = FromHex(Get(event, "inviter", ""));
+            invite.m_isInvited = Get(event, "is_invited", false);
             {
                 const std::lock_guard lock(GetState().m_mutex);
                 GetState().m_invite = invite;
@@ -292,28 +292,28 @@ Result GetKeys(const AccountFile& account, uint32_t generation, bool isRenewal, 
     }
 
     network::RelayAccess relay;
-    const json keys = reply.m_body.value("relay", json::object());
+    const json keys = Get(reply.m_body, "relay", json::object());
     relay.m_host = SplitServer(account.m_server).m_host;
     if (relay.m_host.size() > 2 && relay.m_host.front() == '[') {
         relay.m_host = relay.m_host.substr(1, relay.m_host.size() - 2);
     }
-    relay.m_port = keys.value("port", uint16_t{0});
-    if (inet_pton(AF_INET, reply.m_body.value("address", "").c_str(), &relay.m_address) != 1 ||
-        !ReadBytes(keys.value("tag", ""), relay.m_tag.data(), relay.m_tag.size()) ||
-        !ReadBytes(keys.value("key", ""), relay.m_key.data(), relay.m_key.size())) {
+    relay.m_port = Get(keys, "port", uint16_t{0});
+    if (inet_pton(AF_INET, Get(reply.m_body, "address", "").c_str(), &relay.m_address) != 1 ||
+        !ReadBytes(Get(keys, "tag", ""), relay.m_tag.data(), relay.m_tag.size()) ||
+        !ReadBytes(Get(keys, "key", ""), relay.m_key.data(), relay.m_key.size())) {
         *pError = "The server has given an answer that this game does not understand.";
         return Result::kGiveUp;
     }
     {
         const std::lock_guard lock(GetState().m_mutex);
-        const std::string tag = keys.value("tag", "");
+        const std::string tag = Get(keys, "tag", "");
         if (generation != GetState().m_generation || (isRenewal && tag != GetState().m_relayTag)) {
             *pError = "The server has started again.";
             return Result::kStartAgain;
         }
         GetState().m_relayTag = tag;
-        GetState().m_accessToken = reply.m_body.value("access_token", "");
-        GetState().m_account.m_gamertag = reply.m_body.value("gamertag", account.m_gamertag);
+        GetState().m_accessToken = Get(reply.m_body, "access_token", "");
+        GetState().m_account.m_gamertag = Get(reply.m_body, "gamertag", account.m_gamertag);
     }
     if (!isRenewal && !network::OpenRelay(relay)) {
         std::fprintf(stderr, "[live] the server does not answer on UDP port %u: matches are not possible until it does\n",
@@ -366,8 +366,8 @@ Result StayOnline(const AccountFile& account, uint32_t generation) {
                 Send("GET", GetApi(account.m_server) + path, token, nullptr, kEventTime + kRequestTime, &cancel);
             if (reply.IsOk()) {
                 lastAnswer = Clock::now();
-                for (const json& event : reply.m_body.value("events", json::array())) {
-                    lastEvent = std::max(lastEvent, event.value("id", uint64_t{0}));
+                for (const json& event : Get(reply.m_body, "events", json::array())) {
+                    lastEvent = std::max(lastEvent, Get(event, "id", uint64_t{0}));
                     HandleEvent(event);
                 }
                 continue;
@@ -493,8 +493,8 @@ std::string SignIn(hostSignInForm& form, bool isNew) {
     if (!reply.IsOk()) {
         return reply.GetMessage();
     }
-    SetAccount(server, reply.m_body.value("gamertag", form.m_gamertag), FromHex(reply.m_body.value("xuid", "")),
-               reply.m_body.value("refresh_token", ""));
+    SetAccount(server, Get(reply.m_body, "gamertag", form.m_gamertag), FromHex(Get(reply.m_body, "xuid", "")),
+               Get(reply.m_body, "refresh_token", ""));
     return WaitForConnection();
 }
 
@@ -596,10 +596,10 @@ void SignInFromEnvironment() {
 
 // ── For the other files of the client ───────────────────────────────────────
 
-std::string Reply::GetError() const { return m_body.value("error", ""); }
+std::string Reply::GetError() const { return Get(m_body, "error", ""); }
 
 std::string Reply::GetMessage() const {
-    const std::string message = m_body.value("message", "");
+    const std::string message = Get(m_body, "message", "");
     return !message.empty() ? message
            : m_status == 0  ? "The server does not answer."
                             : "The server has refused this (" + std::to_string(m_status) + ").";
@@ -662,10 +662,10 @@ bool ReadSessionInfo(const json& source, XSESSION_INFO* info) {
 
     *info = {};
     info->hostAddress.wPortOnline = htons(kOnlinePort);
-    return ReadBytes(source.value("id", ""), info->sessionID.ab, sizeof(info->sessionID.ab)) &&
-           ReadBytes(source.value("key", ""), info->keyExchangeKey.ab, sizeof(info->keyExchangeKey.ab)) &&
-           ReadBytes(source.value("machine", ""), info->hostAddress.abEnet, sizeof(info->hostAddress.abEnet)) &&
-           inet_pton(AF_INET, source.value("address", "").c_str(), &info->hostAddress.inaOnline) == 1;
+    return ReadBytes(Get(source, "id", ""), info->sessionID.ab, sizeof(info->sessionID.ab)) &&
+           ReadBytes(Get(source, "key", ""), info->keyExchangeKey.ab, sizeof(info->keyExchangeKey.ab)) &&
+           ReadBytes(Get(source, "machine", ""), info->hostAddress.abEnet, sizeof(info->hostAddress.abEnet)) &&
+           inet_pton(AF_INET, Get(source, "address", "").c_str(), &info->hostAddress.inaOnline) == 1;
 }
 
 }  // namespace xlive
@@ -740,7 +740,7 @@ bool livePlayer_ShowPage(const char* tab, uint64_t xuid) {
             const std::lock_guard lock(GetState().m_mutex);
             url = GetState().m_account.m_server;
         }
-        url += "/#code=" + reply.m_body.value("code", "") + "&tab=" + tab;
+        url += "/#code=" + Get(reply.m_body, "code", "") + "&tab=" + tab;
         if (xuid != 0) {
             url += "&player=" + ToHex(xuid);
         }

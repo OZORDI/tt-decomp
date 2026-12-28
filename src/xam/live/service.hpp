@@ -8,8 +8,10 @@
 #pragma once
 
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
+#include <type_traits>
 
 #include <nlohmann/json.hpp>
 
@@ -18,6 +20,41 @@
 namespace xlive {
 
 using json = nlohmann::json;
+
+/** `value`, or `fallback` if it is of another kind or does not fit. A server is not trusted, and json::get() may throw. */
+template <class Type>
+Type ReadAs(const json& value, const Type& fallback) {
+    if constexpr (std::is_same_v<Type, json>) {
+        return value.type() == fallback.type() ? value : fallback;
+    } else if constexpr (std::is_same_v<Type, bool>) {
+        return value.is_boolean() ? value.get<bool>() : fallback;
+    } else if constexpr (std::is_same_v<Type, std::string>) {
+        return value.is_string() ? value.get<std::string>() : fallback;
+    } else {
+        using Limits = std::numeric_limits<Type>;
+        static_assert(Limits::is_integer);
+        if (value.is_number_unsigned()) {
+            const auto number = value.get<uint64_t>();
+            return number <= static_cast<uint64_t>(Limits::max()) ? static_cast<Type>(number) : fallback;
+        }
+        if (!value.is_number_integer() || !Limits::is_signed) {
+            return fallback;
+        }
+        const auto number = value.get<int64_t>();
+        const bool isInside = number >= static_cast<int64_t>(Limits::min()) && number <= static_cast<int64_t>(Limits::max());
+        return isInside ? static_cast<Type>(number) : fallback;
+    }
+}
+
+/** A member of an object that the server has sent, as above; json::value() may throw. */
+template <class Type>
+Type Get(const json& source, const std::string& name, const Type& fallback) {
+    const auto member = source.find(name);          // the end if `source` is no object
+    return member != source.end() ? ReadAs(*member, fallback) : fallback;
+}
+inline std::string Get(const json& source, const std::string& name, const char* fallback) {
+    return Get(source, name, std::string(fallback));
+}
 
 struct Reply {
     int m_status = 0;                   // of HTTP; 0 without an answer

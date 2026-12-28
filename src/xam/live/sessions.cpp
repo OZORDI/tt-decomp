@@ -206,8 +206,8 @@ uint32_t Create(const CreateArguments& arguments, XOVERLAPPED* overlapped) {
             if (!reply.IsOk() || !ReadSessionInfo(reply.m_body, &session->m_info)) {
                 return {GetOutcome(reply, "session").m_error | (reply.IsOk() ? kErrorFunctionFailed : 0), 0, nullptr};
             }
-            session->m_id = reply.m_body.value("id", "");
-            session->m_nonce = FromHex(reply.m_body.value("nonce", ""));
+            session->m_id = Get(reply.m_body, "id", "");
+            session->m_nonce = FromHex(Get(reply.m_body, "nonce", ""));
         }
         return {0, 0, [=] {
             if (isHost) {
@@ -303,10 +303,10 @@ uint32_t Arbitrate(const ArbitrateArguments& arguments, XOVERLAPPED* overlapped)
         if (!reply.IsOk()) {
             return {GetOutcome(reply, "arbitration").m_error, 0, nullptr};
         }
-        const json registrants = reply.m_body.value("registrants", json::array());
+        const json registrants = Get(reply.m_body, "registrants", json::array());
         size_t size = sizeof(XSESSION_REGISTRATION_RESULTS);
         for (const json& registrant : registrants) {
-            size += sizeof(XSESSION_REGISTRANT) + registrant.value("players", json::array()).size() * sizeof(uint64_t);
+            size += sizeof(XSESSION_REGISTRANT) + Get(registrant, "players", json::array()).size() * sizeof(uint64_t);
         }
         if (size > arguments.resultSize) {
             return {ERROR_INVALID_PARAMETER, 0, nullptr};
@@ -317,14 +317,14 @@ uint32_t Arbitrate(const ArbitrateArguments& arguments, XOVERLAPPED* overlapped)
             results->wNumRegistrants = static_cast<uint32_t>(registrants.size());
             results->rgRegistrants = buffer.Add<XSESSION_REGISTRANT>(registrants.size());
             for (size_t i = 0; i < registrants.size(); ++i) {
-                const json players = registrants[i].value("players", json::array());
+                const json players = Get(registrants[i], "players", json::array());
                 XSESSION_REGISTRANT& registrant = results->rgRegistrants[i];
-                registrant.qwMachineID = FromHex(registrants[i].value("machine", ""));
+                registrant.qwMachineID = FromHex(Get(registrants[i], "machine", ""));
                 registrant.bTrustworthiness = 1;
                 registrant.bNumUsers = static_cast<uint32_t>(players.size());
                 registrant.rgUsers = buffer.Add<uint64_t>(players.size());
                 for (size_t k = 0; k < players.size(); ++k) {
-                    registrant.rgUsers[k] = FromHex(players[k].get<std::string>());
+                    registrant.rgUsers[k] = FromHex(ReadAs(players[k], std::string()));
                 }
             }
         }};
@@ -352,21 +352,21 @@ void WriteResult(const json& found, Buffer& buffer, XSESSION_SEARCHRESULT& resul
     constexpr uint8_t kText = 4;
 
     ReadSessionInfo(found, &result.info);
-    result.dwOpenPublicSlots = found.value("open_public", 0u);
-    result.dwOpenPrivateSlots = found.value("open_private", 0u);
-    result.dwFilledPublicSlots = found.value("filled_public", 0u);
-    result.dwFilledPrivateSlots = found.value("filled_private", 0u);
+    result.dwOpenPublicSlots = Get(found, "open_public", 0u);
+    result.dwOpenPrivateSlots = Get(found, "open_private", 0u);
+    result.dwFilledPublicSlots = Get(found, "filled_public", 0u);
+    result.dwFilledPrivateSlots = Get(found, "filled_private", 0u);
 
-    const json contexts = found.value("contexts", json::object());
+    const json contexts = Get(found, "contexts", json::object());
     auto* const pContexts = buffer.Add<XUSER_CONTEXT>(contexts.size());
     size_t count = 0;
     for (const auto& [id, value] : contexts.items()) {
-        pContexts[count++] = {static_cast<uint32_t>(FromHex(id)), value.get<uint32_t>()};
+        pContexts[count++] = {static_cast<uint32_t>(FromHex(id)), ReadAs(value, 0u)};
     }
     result.cContexts = static_cast<uint32_t>(count);
     result.pContexts = pContexts;
 
-    const json properties = found.value("properties", json::object());
+    const json properties = Get(found, "properties", json::object());
     auto* const pProperties = buffer.Add<XUSER_PROPERTY>(properties.size() + 1);
     count = 0;
     for (const auto& [id, value] : properties.items()) {
@@ -374,12 +374,12 @@ void WriteResult(const json& found, Buffer& buffer, XSESSION_SEARCHRESULT& resul
         property.dwPropertyId = static_cast<uint32_t>(FromHex(id));
         property.value.type = static_cast<uint8_t>(property.dwPropertyId >> 28);
         if (property.value.type == 1) {
-            property.value.data.nData = value.get<int32_t>();
+            property.value.data.nData = ReadAs(value, 0);
         } else {
-            property.value.data.i64Data = value.get<int64_t>();
+            property.value.data.i64Data = ReadAs(value, int64_t{0});
         }
     }
-    const std::u16string name = GetWideText(found.value("host_name", ""));
+    const std::u16string name = GetWideText(Get(found, "host_name", ""));
     auto* const pName = buffer.Add<uint16_t>(name.size() + 1);
     std::copy(name.begin(), name.end(), pName);
     XUSER_PROPERTY& hostName = pProperties[count++];
@@ -394,9 +394,9 @@ void WriteResult(const json& found, Buffer& buffer, XSESSION_SEARCHRESULT& resul
 /** More than one result can need. */
 size_t GetResultSize(const json& found) {
     constexpr size_t kSpare = 64;       // for alignment
-    return sizeof(XSESSION_SEARCHRESULT) + found.value("contexts", json::object()).size() * sizeof(XUSER_CONTEXT) +
-           (found.value("properties", json::object()).size() + 1) * sizeof(XUSER_PROPERTY) +
-           (found.value("host_name", "").size() + 1) * sizeof(uint16_t) + kSpare;
+    return sizeof(XSESSION_SEARCHRESULT) + Get(found, "contexts", json::object()).size() * sizeof(XUSER_CONTEXT) +
+           (Get(found, "properties", json::object()).size() + 1) * sizeof(XUSER_PROPERTY) +
+           (Get(found, "host_name", "").size() + 1) * sizeof(uint16_t) + kSpare;
 }
 
 uint32_t Search(const SearchArguments& arguments, XOVERLAPPED* overlapped) {
@@ -420,7 +420,7 @@ uint32_t Search(const SearchArguments& arguments, XOVERLAPPED* overlapped) {
         if (!reply.IsOk()) {
             return GetOutcome(reply, "search");
         }
-        json sessions = reply.m_body.value("sessions", json::array());
+        json sessions = Get(reply.m_body, "sessions", json::array());
         size_t size = sizeof(XSESSION_SEARCHRESULT_HEADER), count = 0;
         while (count < sessions.size() && count < arguments.resultCount &&
                size + GetResultSize(sessions[count]) <= arguments.resultSize) {

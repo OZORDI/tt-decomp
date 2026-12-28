@@ -51,18 +51,16 @@ void WriteFriend(const json& source, XONLINE_FRIEND& entry) {
     enum : uint32_t { kOnline = 0x01, kPlaying = 0x02, kJoinable = 0x10 };      // XONLINE_FRIENDSTATE_FLAG_*
 
     entry = {};
-    entry.xuid = FromHex(source.value("xuid", ""));
-    std::snprintf(entry.szGamertag, sizeof(entry.szGamertag), "%s", source.value("gamertag", "").c_str());
-    if (source.value("is_online", false)) {
+    entry.xuid = FromHex(Get(source, "xuid", ""));
+    std::snprintf(entry.szGamertag, sizeof(entry.szGamertag), "%s", Get(source, "gamertag", "").c_str());
+    if (Get(source, "is_online", false)) {
         const XEX_EXECUTION_ID* title;
         XamGetExecutionId(&title);
-        entry.dwFriendState = kOnline | kPlaying | (source.value("is_joinable", false) ? kJoinable : 0);
+        entry.dwFriendState = kOnline | kPlaying | (Get(source, "is_joinable", false) ? kJoinable : 0);
         entry.dwTitleID = title->dwTitleId;
     }
-    if (const json session = source.value("session", json()); session.is_string()) {
-        ReadBytes(session.get<std::string>(), entry.sessionID.ab, sizeof(entry.sessionID.ab));
-    }
-    const std::string presence = source.value("presence", "");
+    ReadBytes(Get(source, "session", ""), entry.sessionID.ab, sizeof(entry.sessionID.ab));     // null without one
+    const std::string presence = Get(source, "presence", "");
     const size_t length = std::min(presence.size(), std::size(entry.wszRichPresence) - 1);
     for (size_t i = 0; i < length; ++i) {
         entry.wszRichPresence[i] = static_cast<uint8_t>(presence[i]);
@@ -77,8 +75,8 @@ Outcome ReadFriends(uint32_t first, uint32_t count, void* buffer, uint32_t buffe
     }
     std::vector<XONLINE_FRIEND> friends;
     const size_t most = std::min<size_t>(count, bufferSize / sizeof(XONLINE_FRIEND));
-    for (const json& source : reply.m_body.value("friends", json::array())) {
-        if (source.value("friend", "") != "friend") {
+    for (const json& source : Get(reply.m_body, "friends", json::array())) {
+        if (Get(source, "friend", "") != "friend") {
             continue;                   // has only been asked, or asks
         }
         if (first > 0) {
