@@ -71,4 +71,4 @@ cmake -S . -B build && cmake --build build --target client_console
 python3 tools/tt-server/tests/client_test.py path/to/tt-server build/client_console
 ```
 
-`client_console` is `src/xam` without the game. The test starts a server and two of them and lets them find each other, play a ranked match, read the leaderboards, join a friend, and lose and find the server again.
+`client_console` is `src/xam` without the game. The test starts a server and two of them and lets them find each other, play a ranked match, read the leaderboards, join a friend, sign in with the file, and lose and find the server again. One test puts a server between them that answers with nonsense.
