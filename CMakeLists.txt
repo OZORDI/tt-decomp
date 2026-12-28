@@ -1001,9 +1001,12 @@ else()
         src/platform/desktop/host_installer.c
         src/platform/desktop/host_microphone_sdl.c
         src/platform/desktop/host_movies.cpp
-        src/platform/desktop/host_renderer.cpp
         src/platform/desktop/host_screens.c
         src/platform/desktop/host_window.cpp
+        src/platform/opengl/gl_renderer.cpp
+        src/platform/opengl/gl_textures.cpp
+        src/platform/opengl/glsl_translator.cpp
+        tools/XenosRecomp/XenosRecomp/shader_recompiler.cpp
     )
 endif()
 
@@ -1042,7 +1045,8 @@ add_custom_command(OUTPUT ${TT_SHADER_TEXTS}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     DEPENDS tools/XenosRecomp/XenosRecomp/shader_common.h tools/assets/liberty_shadows.metal)
 set(TT_TRANSLATOR ${CMAKE_SOURCE_DIR}/tools/XenosRecomp/XenosRecomp)
-set_source_files_properties(src/installer/shader_translator.cpp tools/XenosRecomp/XenosRecomp/shader_recompiler.cpp PROPERTIES
+set_source_files_properties(src/installer/shader_translator.cpp src/platform/opengl/glsl_translator.cpp
+    tools/XenosRecomp/XenosRecomp/shader_recompiler.cpp PROPERTIES
     COMPILE_OPTIONS "-std=c++20;-include;${TT_TRANSLATOR}/pch.h;-fms-extensions;-Wno-switch;-Wno-unused-variable;-Wno-null-arithmetic"
     COMPILE_DEFINITIONS "NDEBUG;XENOS_RECOMP_LIBRARY"
     INCLUDE_DIRECTORIES "${CMAKE_BINARY_DIR}/generated;${TT_TRANSLATOR}"

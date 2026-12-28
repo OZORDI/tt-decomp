@@ -3,8 +3,7 @@
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. src/platform/d3d_device.cpp keeps the state of the device as on the console and hands it
- * over with each drawing call. Implementations: src/platform/apple (Metal), src/platform/desktop/host_renderer.cpp (draws
- * nothing and says so).
+ * over with each drawing call. Implementations: src/platform/apple (Metal), src/platform/opengl.
  *
  * The numbers in render and sampler states, formats and vertex types are those of the console, see graphics/d3d_device.hpp.
  */
@@ -76,6 +75,9 @@ double   hostRenderer_GetHighestFrameRate();
 
 /** Number of the picture that was shown last, as in TT_PICTURES. Any thread. */
 uint32_t hostRenderer_GetPictureNumber();
+
+/** This thread has done with drawing. The next one that draws can be another. */
+void     hostRenderer_ReleaseThread();
 
 /** The memory of a resource has changed, or belongs to another resource now. */
 void     hostRenderer_ForgetTexture(const D3DResource* pTexture);
