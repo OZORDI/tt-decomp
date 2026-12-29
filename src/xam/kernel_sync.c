@@ -2,10 +2,10 @@
  * kernel_sync.c - handles, events, semaphores, threads and locks on the host
  * Rockstar Presents Table Tennis
  *
- * One mutex guards the state of all waitable objects, and one condition
- * variable is signalled whenever any of them changes. That is enough for the
- * few threads of the game, and it lets the Ke functions work on event objects
- * that the game itself has laid out in its own structures.
+ * One mutex guards the state of all waitable objects. Each waiting thread stands
+ * in a list with its objects and has a condition variable of its own, so that a
+ * signal wakes only those who wait for that object. This lets the Ke functions
+ * work on event objects that the game itself has laid out in its own structures.
  */
 
 #include "xam/kernel.h"
@@ -41,7 +41,7 @@ typedef struct KernelObject {
 } KernelObject;
 
 static pthread_mutex_t s_mutex = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t s_changed = PTHREAD_COND_INITIALIZER;
+static pthread_cond_t s_resumed = PTHREAD_COND_INITIALIZER;     /* a suspend count is lower */
 
 /* ── Handles ─────────────────────────────────────────────────────────────── */
 
@@ -210,7 +210,34 @@ static _Thread_local KernelObject* t_thread;    /* NULL in threads made elsewher
 static void ObeySuspendLocked(void)
 {
     while (t_thread != NULL && t_thread->m_suspendCount != 0) {
-        pthread_cond_wait(&s_changed, &s_mutex);
+        pthread_cond_wait(&s_resumed, &s_mutex);
+    }
+}
+
+/** A thread that waits for objects. */
+typedef struct Waiter {
+    pthread_cond_t m_signalled;
+    DISPATCHER_HEADER* const* m_objects;
+    uint32_t m_count;
+    struct Waiter* m_pNext;
+} Waiter;
+
+static Waiter* s_waiters;       /* who has waited longest comes first */
+static _Thread_local Waiter t_waiter = { .m_signalled = PTHREAD_COND_INITIALIZER };
+
+/**
+ * Wakes everybody who waits for the object. No signal can be lost: a waiter looks at its objects and joins the list
+ * without letting go of s_mutex, and leaves the list only when it has stopped waiting; the state changes under s_mutex too.
+ */
+static void WakeWaitersLocked(const DISPATCHER_HEADER* header)
+{
+    for (Waiter* waiter = s_waiters; waiter != NULL; waiter = waiter->m_pNext) {
+        for (uint32_t i = 0; i < waiter->m_count; ++i) {
+            if (waiter->m_objects[i] == header) {
+                pthread_cond_signal(&waiter->m_signalled);
+                break;
+            }
+        }
     }
 }
 
@@ -245,18 +272,31 @@ static NTSTATUS WaitForObjects(DISPATCHER_HEADER* const* objects, uint32_t count
 
     pthread_mutex_lock(&s_mutex);
     ObeySuspendLocked();
+    t_waiter.m_objects = objects;
+    t_waiter.m_count = count;
+    t_waiter.m_pNext = NULL;
+    Waiter** link = &s_waiters;
+    while (*link != NULL) {
+        link = &(*link)->m_pNext;
+    }
+    *link = &t_waiter;
     int32_t index = FindSignalled(objects, count, waitAll);
     while (index < 0 && !timedOut) {
         if (timeout == NULL) {
-            pthread_cond_wait(&s_changed, &s_mutex);
+            pthread_cond_wait(&t_waiter.m_signalled, &s_mutex);
         } else {
             timedOut = *timeout == 0 ||
-                       pthread_cond_timedwait(&s_changed, &s_mutex, &deadline) == ETIMEDOUT;
+                       pthread_cond_timedwait(&t_waiter.m_signalled, &s_mutex, &deadline) == ETIMEDOUT;
         }
         ObeySuspendLocked();
         /* The state may have changed just as the time ran out. */
         index = FindSignalled(objects, count, waitAll);
     }
+    link = &s_waiters;
+    while (*link != &t_waiter) {
+        link = &(*link)->m_pNext;
+    }
+    *link = t_waiter.m_pNext;
     if (index >= 0) {
         for (uint32_t i = 0; i < count; ++i) {
             if (waitAll || i == (uint32_t)index) {
@@ -333,7 +373,7 @@ static int32_t SetSignalState(DISPATCHER_HEADER* header, int32_t signalState)
     const int32_t previous = header->SignalState;
     header->SignalState = signalState;
     if (signalState > 0) {
-        pthread_cond_broadcast(&s_changed);
+        WakeWaitersLocked(header);
     }
     pthread_mutex_unlock(&s_mutex);
     return previous;
@@ -423,7 +463,7 @@ NTSTATUS NtReleaseSemaphore(HANDLE SemaphoreHandle, int32_t ReleaseCount, int32_
         status = (NTSTATUS)STATUS_SEMAPHORE_LIMIT_EXCEEDED;
     } else {
         object->m_header.SignalState = previous + ReleaseCount;
-        pthread_cond_broadcast(&s_changed);
+        WakeWaitersLocked(&object->m_header);
         if (PreviousCount != NULL) {
             *PreviousCount = previous;
         }
@@ -493,6 +533,7 @@ static void FinishThread(uint32_t exitCode)
         SetSignalState(&t_thread->m_header, 1);
         ObDereferenceObject(t_thread);
         t_thread = NULL;
+        pthread_cond_destroy(&t_waiter.m_signalled);
     }
 }
 
@@ -584,7 +625,7 @@ NTSTATUS NtResumeThread(HANDLE ThreadHandle, uint32_t* SuspendCount)
     const uint32_t previous = thread->m_suspendCount;
     if (previous != 0) {
         --thread->m_suspendCount;
-        pthread_cond_broadcast(&s_changed);
+        pthread_cond_broadcast(&s_resumed);
     }
     pthread_mutex_unlock(&s_mutex);
     if (SuspendCount != NULL) {
