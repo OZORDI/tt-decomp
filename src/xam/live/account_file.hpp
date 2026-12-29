@@ -3,10 +3,14 @@
  * Rockstar Presents Table Tennis
  *
  * live.txt in the folder for saved data, which only the owner may read. The password is never stored.
+ *
+ * sign_in.txt in the same folder is written by the player, where there is no screen for signing in. docs/ONLINE.md
+ * describes it.
  */
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include "xam/live/console_network.h"
@@ -24,5 +28,15 @@ struct AccountFile {
 /** Makes the number of the machine if there is none. */
 AccountFile ReadAccountFile();
 bool WriteAccountFile(const AccountFile& account);
+
+struct SignInFile {
+    std::string m_server, m_gamertag, m_password;
+    bool m_isNew = false;               // makes the account
+};
+
+/** Nothing if there is no such file or no password in it. */
+std::optional<SignInFile> ReadSignInFile();
+/** The rest of the file stays. */
+void TakePasswordOutOfSignInFile();
 
 }  // namespace xlive

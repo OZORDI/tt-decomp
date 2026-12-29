@@ -33,18 +33,18 @@ void WriteRow(const json& source, const XUSER_STATS_SPEC& spec, Buffer& buffer, 
     constexpr uint16_t kRating = 0xFFFE;        // the rating of the row, not a real column
     constexpr uint8_t kInt64 = 2;
 
-    row.xuid = FromHex(source.value("xuid", ""));
-    row.dwRank = source.value("rank", 0u);
-    row.i64Rating = source.value("rating", int64_t{0});
-    std::snprintf(row.szGamertag, sizeof(row.szGamertag), "%s", source.value("gamertag", "").c_str());
-    const json columns = source.value("columns", json::object());
+    row.xuid = FromHex(Get(source, "xuid", ""));
+    row.dwRank = Get(source, "rank", 0u);
+    row.i64Rating = Get(source, "rating", int64_t{0});
+    std::snprintf(row.szGamertag, sizeof(row.szGamertag), "%s", Get(source, "gamertag", "").c_str());
+    const json columns = Get(source, "columns", json::object());
     row.dwNumColumns = static_cast<int32_t>(spec.dwNumColumnIds);
     row.pColumns = buffer.Add<XUSER_STATS_COLUMN>(spec.dwNumColumnIds);
     for (uint32_t i = 0; i < spec.dwNumColumnIds; ++i) {
         const uint16_t id = spec.rgwColumnIds[i];
         row.pColumns[i].wColumnId = id;
         row.pColumns[i].value.type = kInt64;
-        row.pColumns[i].value.data.i64Data = id == kRating ? row.i64Rating : columns.value(std::to_string(id), int64_t{0});
+        row.pColumns[i].value.data.i64Data = id == kRating ? row.i64Rating : Get(columns, std::to_string(id), int64_t{0});
     }
 }
 
@@ -55,11 +55,11 @@ void Write(const json& boards, const std::vector<XUSER_STATS_SPEC>& specs, uint3
     header->dwNumViews = static_cast<uint32_t>(specs.size());
     header->pViews = buffer.Add<XUSER_STATS_VIEW>(specs.size());
     for (size_t i = 0; i < specs.size(); ++i) {
-        const json rows = boards[i].value("rows", json::array());
+        const json rows = Get(boards[i], "rows", json::array());
         const size_t count = std::min<size_t>(rows.size(), rowCount);
         XUSER_STATS_VIEW& view = header->pViews[i];
         view.dwViewId = specs[i].dwViewId;
-        view.dwTotalViewRows = boards[i].value("total", 0);
+        view.dwTotalViewRows = Get(boards[i], "total", 0);
         view.dwNumRows = static_cast<int32_t>(count);
         view.pRows = buffer.Add<XUSER_STATS_ROW>(count);
         for (size_t k = 0; k < count; ++k) {
@@ -68,8 +68,13 @@ void Write(const json& boards, const std::vector<XUSER_STATS_SPEC>& specs, uint3
     }
 }
 
+/** The game asks again at once, so the same message is written only once. */
 Outcome Fail(const Reply& reply) {
-    std::fprintf(stderr, "[live] leaderboards: %s\n", reply.GetMessage().c_str());
+    static std::string s_message;       // only the thread of the reads comes here
+    if (const std::string message = reply.GetMessage(); message != s_message) {
+        s_message = message;
+        std::fprintf(stderr, "[live] leaderboards: %s\n", message.c_str());
+    }
     return {kErrorFunctionFailed, 0, nullptr};
 }
 
@@ -88,7 +93,7 @@ uint32_t Read(const ReadArguments& arguments, XOVERLAPPED* overlapped) {
     return requests::Start(requests::Queue::kReads, overlapped,
                            [=, results = arguments.results, size = arguments.resultSize]() -> Outcome {
         const Reply reply = Call("POST", "leaderboards/read", {{"boards", boards}, {"players", players}});
-        const json read = reply.m_body.value("boards", json::array());
+        const json read = Get(reply.m_body, "boards", json::array());
         if (!reply.IsOk() || read.size() != specs.size()) {
             return Fail(reply);
         }
@@ -111,7 +116,8 @@ Outcome Read(const Range& range, void* results, uint32_t resultSize) {
     if (GetSize(range) > resultSize) {
         return {kErrorInsufficientBuffer, 0, nullptr};
     }
-    const auto count = static_cast<uint32_t>(reply.m_body.value("rows", json::array()).size());
+    const size_t rowCount = Get(reply.m_body, "rows", json::array()).size();
+    const auto count = static_cast<uint32_t>(std::min<size_t>(rowCount, range.m_rowCount));     // that Write() has room for
     return {0, count, [=, board = reply.m_body] { Write(json::array({board}), {range.m_spec}, range.m_rowCount, results, resultSize); }};
 }
 

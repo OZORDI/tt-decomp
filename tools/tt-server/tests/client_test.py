@@ -4,14 +4,17 @@
     client_test.py path/to/tt-server path/to/client_console
 """
 
+import http.server
 import json
 import os
 import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -33,6 +36,7 @@ EXHIBITION_SKILL = "ffff0001"
 ROUNDS = "10000007"                         # one of the properties that a session has
 VIBRATION = "10040003"
 PORT = 1000
+LOCALHOST = 0x7F000001
 
 
 def get_free_port():
@@ -124,6 +128,41 @@ class Console:
         self.log.close()
         if os.environ.get("SHOW_LOGS"):
             print(self.folder, (Path(self.folder) / "log.txt").read_text(), file=sys.stderr)
+
+
+class Proxy(http.server.ThreadingHTTPServer):
+    """A server in front of another one that answers some requests itself. `answer` gets the last word of the path and the
+    headers. It returns the text of an answer, a status, or None if the other server has to answer."""
+
+    def __init__(self, url, answer):
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                sent = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                body, status = answer(self.path.split("?")[0].rsplit("/", 1)[1], self.headers), 200
+                if isinstance(body, int):
+                    body, status = b'{"error": "none", "message": "none"}', body
+                elif body is None:
+                    headers = {"Authorization": self.headers.get("Authorization", ""), "Content-Type": "application/json"}
+                    request = urllib.request.Request(url + self.path, sent or None, headers, method=self.command)
+                    try:
+                        with urllib.request.urlopen(request, timeout=30) as response:
+                            body = response.read()
+                    except urllib.error.HTTPError as error:
+                        body, status = error.read(), error.code
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            do_GET = do_PUT = do_PATCH = do_DELETE = do_POST
+
+            def log_message(self, *arguments):
+                pass
+
+        super().__init__(("127.0.0.1", 0), Handler)
+
+    def handle_error(self, request, address):
+        pass                            # the console has given up
 
 
 class ClientTest(unittest.TestCase):
@@ -291,6 +330,190 @@ class ClientTest(unittest.TestCase):
         self.ben.do("create", f"{PEER_NETWORK:x}", 2, 0, session["info"])
         self.anna.do("join")
         self.assertEqual(self.ben.do("search", 1, 1)["sessions"], [])
+
+    def start_with_file(self, name, *lines):
+        folder = self.folder / name
+        (folder / "saved").mkdir(parents=True)
+        (folder / "saved" / "sign_in.txt").write_bytes(b"\xef\xbb\xbf" + "\r\n".join(lines).encode())
+        console = Console(self.server, name, str(folder), is_new=False)
+        self.addCleanup(console.stop)
+        return console, folder / "saved" / "sign_in.txt"
+
+    def start_proxy(self, answer, url=None):
+        proxy = Proxy(url or self.server.url, answer)
+        self.addCleanup(proxy.server_close)
+        self.addCleanup(proxy.shutdown)
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        return f"127.0.0.1:{proxy.server_port}"
+
+    def test_sign_in_file(self):
+        address = f"server 127.0.0.1:{self.server.port}"
+        console, file = self.start_with_file("Carl", address, "gamertag Carl", f"password {PASSWORD}", "account new")
+        console.wait_until_online()
+        self.assertEqual(console.name, "Carl")
+        self.assertEqual(file.read_text(), f"{address}\ngamertag Carl\n")
+        for written in file.parent.parent.rglob("*.txt"):
+            self.assertNotIn(PASSWORD, written.read_text())
+        # A wrong password is taken out as well. It stays while there is no server.
+        console, file = self.start_with_file("Dora", address, "gamertag Carl", "password wrong one")
+        console.wait_for("state", lambda answer: "password" not in file.read_text())
+        self.assertEqual(console.call("state")["state"], LOCAL)
+        console, file = self.start_with_file("Emil", f"server 127.0.0.1:{get_free_port()}", "gamertag Emil", "password secret")
+        time.sleep(1)
+        self.assertIn("password secret", file.read_text())
+
+    def test_wrong_answers(self):
+        """A server that answers with anything at all cannot end the game."""
+        texts = [b"[1, 2", b"[" * 100000, b'"text"', b"null", b"\xff\x00", b""]
+        values = [5, -1, 1e300, 2**63, "zz", None, True, [], [1], ["a", None, {}], {}, {"a": []}]
+        names = ["events", "players", "achievements", "sessions", "boards", "rows", "friends", "items", "settings", "registrants",
+                 "id", "nonce", "session", "contexts", "properties", "host_name", "gamertag", "xuid", "columns", "error", "message"]
+
+        count = 0
+
+        def answer(name, headers):
+            nonlocal count
+            count += 1
+            if name in ("info", "sign-in", "accounts", "token"):        # these are needed
+                return None
+            if count % 4 == 0:
+                return texts[count // 4 % len(texts)]
+            value = values[count // 4 % len(values)]
+            inner = {name: value for name in names}
+            return json.dumps(inner if count % 4 == 1 else {name: [inner, value] for name in names}
+                              if count % 4 == 2 else {name: inner for name in names}).encode()
+
+        proxy = self.start_proxy(answer)
+        console, _ = self.start_with_file("Carl", f"server {proxy}", "gamertag Carl", f"password {PASSWORD}", "account new")
+        console.wait_until_online()
+        view = f"{WINS_OF_WEEK:x}"
+        for _ in range(50):
+            console.call("create", f"{RANKED | HOST:x}", 2, 0)
+            for command in (["join"], ["arbitrate", "0"], ["search", 1, 1], ["read_stats", view, 2, RATING, 1, console.xuid],
+                            ["rank_stats", 1, 10, view, 1, RATING], ["near_stats", console.xuid, 10, view, 1, RATING], ["friends"],
+                            ["achievements"], ["read_setting", self.anna.xuid, VIBRATION], ["invite"], ["delete"], ["news"]):
+                console.call(*command)
+        self.assertGreater(count, 200)
+
+    def sign_in_at(self, proxy, name="Carl"):
+        console, _ = self.start_with_file(name, f"server {proxy}", f"gamertag {name}", f"password {PASSWORD}", "account new")
+        return console.wait_until_online()
+
+    def test_large_answers(self):
+        """Correct JSON can still be too much."""
+        texts = [b'{"events": ' + b"[" * 100000 + b"]" * 100000 + b"}", b'{"events": [' + b"{}," * 1300000 + b"{}]}"]
+        count = 0
+
+        def answer(name, headers):
+            nonlocal count
+            if name != "events":
+                return None
+            count += 1
+            return texts[count % 2]
+
+        console = self.sign_in_at(self.start_proxy(answer))
+        started = time.monotonic()
+        while count < 10:
+            console.call("state")
+            time.sleep(0.05)
+        self.assertLess(time.monotonic() - started, 10)
+
+    def test_fast_answers(self):
+        """A server that answers at once, or tells the same thing again and again, does not keep the console busy."""
+        counts = {}
+
+        def answer(name, headers):
+            counts[name] = counts.get(name, 0) + 1
+            if name == "events":
+                return json.dumps({"events": [{"id": counts[name] * 100 + i, "type": "muted"} for i in range(100)]}).encode()
+            return None
+
+        self.sign_in_at(self.start_proxy(answer))
+        counts.clear()
+        time.sleep(2)
+        self.assertLess(counts["events"], 40)
+        self.assertLess(counts["muted"], 40)
+        self.assertGreater(counts["muted"], 5)
+
+    def test_arbitration_of_many(self):
+        players = 4
+
+        def answer(name, headers):
+            if name != "arbitrate":
+                return None
+            return json.dumps({"registrants": [{"machine": f"{i:016x}", "players": [f"{i:08x}{k:08x}" for k in range(players)]}
+                                               for i in range(1, 5)]}).encode()
+
+        console = self.sign_in_at(self.start_proxy(answer))
+        console.do("create", f"{RANKED | HOST:x}", 2, 0)
+        console.do("join")
+        result = console.do("arbitrate", 0)
+        self.assertEqual(result["players"], [f"{i:08x}{k:08x}" for i in range(1, 5) for k in range(4)])
+        players = 8
+        self.assertNotEqual(console.call("arbitrate", 0)["error"], 0)
+
+    def test_slow_server(self):
+        """The game does not wait where it has no use for the answer."""
+        def answer(name, headers):
+            if name == "modify":
+                time.sleep(3)
+
+        console = self.sign_in_at(self.start_proxy(answer))
+        console.do("create", f"{ONLINE | HOST:x}", 2, 0)
+        started = time.monotonic()
+        console.do("modify_and_go_on", f"{ONLINE | HOST:x}", 2, 0)
+        self.assertLess(time.monotonic() - started, 1)
+
+    def test_key_of_another_server(self):
+        """The player gets an account of a second server while the console is online at the first one."""
+        (self.folder / "second").mkdir()
+        second = Server(str(self.folder / "second"))
+        self.addCleanup(second.stop)
+        given, seen = [], []
+
+        def answer(name, headers):
+            if name == "accounts":
+                time.sleep(1)           # so that the console is online at the first server by then
+            seen.append(headers.get("Authorization"))
+
+        folder = self.folder / "anna" / "saved"
+        self.anna.stop()
+        proxy = self.start_proxy(answer, second.url)
+        (folder / "sign_in.txt").write_text(f"server {proxy}\ngamertag Anna\npassword {PASSWORD}\naccount new\n")
+        first = self.start_proxy(lambda name, headers: given.append(headers.get("Authorization")))
+        account = (folder / "live.txt").read_text().replace(self.server.url, f"http://{first}")
+        (folder / "live.txt").write_text(account)
+        self.anna = Console(self.server, "Anna", str(self.folder / "anna"), is_new=False)
+        self.anna.wait_until_online()
+        end = time.monotonic() + 3
+        while time.monotonic() < end:
+            self.anna.call("friends")
+        keys = {key for key in given if key}
+        self.assertTrue(keys and any(seen), (given, seen))
+        self.assertFalse(keys & set(seen))
+
+    def test_password_stays(self):
+        """Only an answer of the server takes the password out of the file."""
+        def answer(name, headers):
+            if name == "sign-in":
+                return 503
+
+        _, file = self.start_with_file("Carl", f"server {self.start_proxy(answer)}", "gamertag Carl", "password secret")
+        # An address that does not look like one of the home network; nothing is sent there without encryption.
+        console, number = self.start_with_file("Dora", f"server {LOCALHOST}:{self.server.port}", "gamertag Dora",
+                                               f"password {PASSWORD}", "account new")
+        time.sleep(2)
+        self.assertIn("password secret", file.read_text())
+        self.assertIn(PASSWORD, number.read_text())
+        self.assertEqual(console.call("state")["state"], LOCAL)
+        self.assertIn("no encryption", (Path(console.folder) / "log.txt").read_text())
+
+    def test_end_of_the_game(self):
+        token = self.make_friends()
+        self.anna.stop()
+        request = urllib.request.Request(self.server.url + "/api/v1/friends", headers={"Authorization": "Bearer " + token})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            self.assertFalse(json.load(response)["friends"][0]["is_online"])
 
     def test_voice_codec(self):
         self.assertGreater(self.anna.do("codec")["ratio"], 20)

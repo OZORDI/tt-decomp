@@ -647,8 +647,7 @@ uint32_t XamShowSigninUI(uint32_t cPanes, uint32_t dwFlags)
     s_uiCloseTime = GetTickCount() + kLeastOpenTime;
     ReturnPlayer();
     if (!livePlayer_ShowSignIn()) {
-        fprintf(stderr, "[live] there is no screen for signing in here: set TT_SERVER, TT_GAMERTAG and TT_PASSWORD, see "
-                        "docs/ONLINE.md\n");
+        fprintf(stderr, "[live] there is no screen for signing in here: write sign_in.txt, see docs/ONLINE.md\n");
     }
     return ERROR_SUCCESS;
 }

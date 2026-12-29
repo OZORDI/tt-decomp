@@ -161,6 +161,11 @@ const std::map<std::string, std::function<json(Words&)>> kCommands = {
         const auto publicSlots = Read<uint32_t>(words), privateSlots = Read<uint32_t>(words);
         return {{"error", Wait([&](XOVERLAPPED* o) { return XSessionModify(s_session, flags, publicSlots, privateSlots, o); })}};
     }},
+    {"modify_and_go_on", [](Words& words) -> json {     // as the game, which does not look at the result
+        const auto flags = static_cast<uint32_t>(ReadHex(words));
+        const auto publicSlots = Read<uint32_t>(words), privateSlots = Read<uint32_t>(words);
+        return {{"error", XSessionModify(s_session, flags, publicSlots, privateSlots, nullptr)}};
+    }},
     {"join", [](Words&) -> json {
         const uint32_t user = 0, isPrivate = 0;
         return {{"error", Wait([&](XOVERLAPPED* o) { return XSessionJoinLocal(s_session, 1, &user, &isPrivate, o); })}};
@@ -209,7 +214,21 @@ const std::map<std::string, std::function<json(Words&)>> kCommands = {
             }
             machines.push_back(users);
         }
-        return {{"error", error}, {"machines", machines}};
+        // The game makes one list of all players, in the same memory.
+        uint32_t count = 0;
+        const XSESSION_REGISTRANT* const registrants = results->rgRegistrants;
+        const uint32_t registrantCount = error == 0 ? results->wNumRegistrants : 0;
+        for (uint32_t i = 0; i < registrantCount; ++i) {
+            const uint64_t* users = registrants[i].rgUsers;
+            for (uint32_t left = registrants[i].bNumUsers; left > 0; --left) {
+                buffer[++count] = *users++;
+            }
+        }
+        json players = json::array();
+        for (uint32_t i = 0; i < count; ++i) {
+            players.push_back(ToHex(buffer[i + 1]));
+        }
+        return {{"error", error}, {"machines", machines}, {"players", players}};
     }},
     {"context", [](Words& words) -> json {
         const auto id = static_cast<uint32_t>(ReadHex(words));

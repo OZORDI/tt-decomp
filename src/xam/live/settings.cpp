@@ -23,7 +23,7 @@ uint32_t LiveSettings_Read(uint64_t xuid, uint32_t idCount, const uint32_t* ids,
             return {kErrorFunctionFailed, 0, nullptr};
         }
         return {0, 0, [=] {
-            const json settings = reply.m_body.value("settings", json::object());
+            const json settings = Get(reply.m_body, "settings", json::object());
             Buffer buffer(results, size);
             auto* const list = buffer.Add<XUSER_READ_PROFILE_SETTING_RESULT>(1);
             list->dwSettingsLen = static_cast<uint32_t>(wanted.size());
@@ -36,7 +36,7 @@ uint32_t LiveSettings_Read(uint64_t xuid, uint32_t idCount, const uint32_t* ids,
                 if (const auto value = settings.find(ToHex(wanted[i])); value != settings.end()) {
                     setting.source = XSOURCE_TITLE;
                     setting.type = XUSER_DATA_TYPE_INT32;
-                    setting.nData = value->get<int32_t>();
+                    setting.nData = ReadAs(*value, 0);
                 }
             }
         }};
