@@ -15,6 +15,7 @@
 void PlayerTimedMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
     buffer.ReadU8(&m_playerIndex, 8);
+    CheckPlayerIndex(m_playerIndex);
 }
 
 /** Write @ 0x823BA5F0 | size: 0x50 */
@@ -32,6 +33,7 @@ void PlayerTimedMessage::Set(uint8_t playerIndex, float time) {
 void PlayerActionMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
     buffer.ReadU8(&m_playerIndex, 8);
+    CheckPlayerIndex(m_playerIndex);
 }
 
 void PlayerActionMessage::Write(Buffer& buffer) {

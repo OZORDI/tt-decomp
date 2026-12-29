@@ -14,6 +14,16 @@
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_message_pool.hpp"
+#include "platform/platform.h"
+
+/** For a number that was read. There are two players, and nobody asks later whether the number names one of them. */
+inline void CheckPlayerIndex(uint8_t& playerIndex) {
+#if !TT_PLATFORM_XBOX360
+    playerIndex = playerIndex == 0 ? 0 : 1;
+#else
+    (void)playerIndex;
+#endif
+}
 
 /**
  * PongNetMessage — vtable @ 0x8206C304

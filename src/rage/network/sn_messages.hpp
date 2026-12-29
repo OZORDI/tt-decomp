@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/network/net_io_bit_buffer.hpp"
+#include "platform/platform.h"
 #include "rage/network/net_message.hpp"
 #include "rage/network/net_message_type.hpp"
 #include "rage/network/rl_session.hpp"
@@ -100,6 +101,16 @@ struct snMigration {
     uint64_t m_arbitrationNonce = 0;    // +0x08
     rlSessionInfo m_info;               // +0x10
 };
+
+#if !TT_PLATFORM_XBOX360
+/**
+ * Whether both sessions belong to the online service, or both to system link; the first byte tells it. If a message could
+ * change that, the game would send its packets to any address that another console names.
+ */
+inline bool snIsSameKind(const rlSessionInfo& first, const rlSessionInfo& second) {
+    return first.m_session.sessionID.ab[0] == second.m_session.sessionID.ab[0];
+}
+#endif
 
 /** Who is there? Sent to all consoles in the local network. Size 0x70 */
 struct snSyslinkRequest {

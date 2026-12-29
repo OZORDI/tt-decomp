@@ -128,6 +128,11 @@ void SinglesNetworkClient::AddHitMessage(bool isHomePlayer, float hitTime) {
 
 /** SinglesNetworkClient::HandleBallHitMessage @ 0x82395750 | size: 0x1C8 */
 void SinglesNetworkClient::HandleBallHitMessage(datBitBuffer& buffer) {
+#if !TT_PLATFORM_XBOX360
+    if (!HasBothPlayers()) {
+        return;
+    }
+#endif
     const PooledMessage<BallHitMessage> message;
     message->Read(buffer);
     if (!message->CanUse() || WasLastHitBy(PlayerIndexOf(message->m_playerIndex))) {
@@ -256,6 +261,11 @@ void SinglesNetworkClient::OnServeUnlock(datBitBuffer& buffer) {
 
 /** Messages about the players and the ball. True if it is one of them. Part of OnMessage. */
 bool SinglesNetworkClient::OnPlayerMessage(int32_t type, datBitBuffer& buffer, int* hitPlayer) {
+#if !TT_PLATFORM_XBOX360
+    if (!HasBothPlayers()) {
+        return false;
+    }
+#endif
     // Most of these mean nothing before the clocks of the machines agree.
     if (type == HitDataMessage::s_type.m_id) {
         *hitPlayer = OnHitData(buffer);

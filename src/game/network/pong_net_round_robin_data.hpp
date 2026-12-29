@@ -6,6 +6,8 @@
  */
 #pragma once
 
+#include "platform/platform.h"
+
 #include <cstdint>
 
 struct netRoundRobinData {
@@ -120,6 +122,11 @@ struct netRoundRobinData {
         }
         return nullptr;
     }
+
+#if !TT_PLATFORM_XBOX360
+    /** False if a number that another console has sent lies outside its array. Not part of the original game. */
+    bool IsValid() const;
+#endif
 
     Match* GetRound(int round) { return m_matches + round * kMaxMatchesPerRound; }
 

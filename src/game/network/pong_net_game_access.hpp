@@ -94,6 +94,10 @@ inline int SendNowUnlessLoading() { return IsGameLoading(false) ? 0 : kEventSend
 
 /** Player 0 or 1 of a network game, see the source for the exact rule. @ 0x823B58E8 */
 pongPlayer* FindPlayer(int networkIndex);
+#if !TT_PLATFORM_XBOX360
+/** Whether FindPlayer finds both. The messages about them ask nobody, and another console may send them at any time. */
+bool HasBothPlayers();
+#endif
 /** Player with this player index. Inlined in the original. */
 pongPlayer* GetPlayer(int playerIndex);
 

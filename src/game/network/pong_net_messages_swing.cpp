@@ -106,6 +106,7 @@ void SwingStartedMessage::Read(Buffer& buffer) {
     buffer.ReadFloat(&m_endPositionZ);
     buffer.ReadS16(&m_updateCount);
     buffer.ReadU8(&m_playerIndex, 8);
+    CheckPlayerIndex(m_playerIndex);
     uint8_t bits = 0;
     buffer.ReadU8(&bits, 8);
     m_predictionBits.SetFromByte(bits);
@@ -214,6 +215,11 @@ void SwingStartedMessage::MergePrediction(pongPlayer* player) {
     // The original does not check whether the data was found; MergeHit then
     // gets the address 0x10.
     netBallHitRecord* hit = FindHitRecord(m_updateCount);
+#if !TT_PLATFORM_XBOX360
+    if (hit == nullptr) {
+        return;
+    }
+#endif
     const int opponentIndex = PlayerIndex(player) == 0 ? 1 : 0;
     g_playerShots[opponentIndex].MergeHit(mergeTime, hit->m_hit, true);
 }
@@ -230,9 +236,19 @@ void SwingStartedMessage::Use() {
         return;
     }
 
+#if !TT_PLATFORM_XBOX360
+    if (GetPlayerState(player)->GetSolver(m_swingSlot) == nullptr) {
+        return;
+    }
+#endif
     crAnimation* clips[netSwingPlan::kClipCount] = {};
     for (int clip = 0; clip < netSwingPlan::kClipCount; ++clip) {
         const int32_t index = static_cast<uint16_t>(m_swing.m_clipIndices[clip]);
+#if !TT_PLATFORM_XBOX360
+        if (index >= GetCreature(player)->m_type->m_clipCount) {
+            continue;
+        }
+#endif
         if (index != 0xFFFF) {
             GetCreature(player)->LookupHashValue(&clips[clip], &index);
         }
@@ -240,6 +256,11 @@ void SwingStartedMessage::Use() {
     for (int clip = 0; clip < netSwingPlan::kClipCount; ++clip) {
         m_swing.m_plan.m_clips.m_clips[clip] = clips[clip];
     }
+#if !TT_PLATFORM_XBOX360
+    if (m_swing.m_plan.m_clips.GetHeaviestClip() == nullptr) {
+        return;
+    }
+#endif
 
     if (m_swing.IsReady() && m_updateCount != -1 && !m_hasPredictionBits) {
         MergePrediction(player);

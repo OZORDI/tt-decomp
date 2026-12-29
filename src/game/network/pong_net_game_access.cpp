@@ -7,6 +7,7 @@
 
 #include "game/creature/pong_creature.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/match_score.hpp"
@@ -16,6 +17,7 @@
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "game/network/pong_net_gamer_data.hpp"
 #include "game/pong_controls.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/pong_shell.hpp"
@@ -171,6 +173,11 @@ static pongPlayer* PlayerOfSlot(int slot) {
 static pongPlayer* FindPlayerWithNumber(int number) {
     for (int slot = 0; slot < 2; ++slot) {
         pongPlayer* const player = PlayerOfSlot(slot);
+#if !TT_PLATFORM_XBOX360
+        if (player == nullptr) {
+            continue;
+        }
+#endif
         if (player->m_networkIndex == number) {
             return player;
         }
@@ -192,6 +199,12 @@ pongPlayer* FindPlayer(int networkIndex) {
         default: return nullptr;
     }
 }
+
+#if !TT_PLATFORM_XBOX360
+bool HasBothPlayers() {
+    return GetPlayerManager() != nullptr && FindPlayer(0) != nullptr && FindPlayer(1) != nullptr;
+}
+#endif
 
 pongPlayer* GetPlayer(int playerIndex) {
     return PlayerOfSlot(GetPlayerManager()->m_slotPlayers[playerIndex]);
@@ -237,8 +250,16 @@ gdGameData* GetMatchSettings() {
 void ApplyMatchSetup(const netMatchSetup& setup) {
     gdGameData* const settings = GetMatchSettings();
     for (int player = 0; player < gdGameData::kMaxPlayers; ++player) {
+#if TT_PLATFORM_XBOX360
         settings->SetCharacter(player, setup.m_players[player].m_character, setup.m_players[player].m_variation);
+#else
+        settings->SetCharacter(player, KnownCharacter(setup.m_players[player].m_character, 0),
+                               KnownVariation(setup.m_players[player].m_variation, 0));
+#endif
     }
+#if !TT_PLATFORM_XBOX360
+    if (g_pLevelDataManager->GetLevel(static_cast<uint32_t>(setup.m_level)) != nullptr)
+#endif
     settings->m_level = setup.m_level;
     settings->m_bHost = setup.m_isHost;
 }

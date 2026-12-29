@@ -24,6 +24,7 @@
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_net_tuning.hpp"
 #include "game/pong_controls.hpp"
+#include "platform/platform.h"
 #include "rage/debug_log.h"
 #include "rage/network/rl_voice.hpp"
 #include "rage/network/sn_notify.hpp"
@@ -189,6 +190,12 @@ void pongLiveManager::OnJoinRequest(rage::snSession* session, rage::snNotifyJoin
 
     if (IsSystemLink(*session)) {
         SinglesNetworkClient* const client = dynamic_cast<SinglesNetworkClient*>(PongNet::Get()->GetClient());
+#if !TT_PLATFORM_XBOX360
+        if (client == nullptr) {
+            request->m_isAccepted = false;
+            return;
+        }
+#endif
         if (GetJoinRole(gamer) == kJoinAsPlayer) {
             rage_DebugLog("Got singles join request");
             const int connection = FindGamerConnection(gamer);
@@ -250,6 +257,12 @@ void pongLiveManager::OnJoined(rage::snSession* session, const rage::snNotifyJoi
         }
         return;
     }
+#if !TT_PLATFORM_XBOX360
+    // Without a client there is nothing to connect yet. StartNextMatch does it, as in a match over the server.
+    if (PongNet::Get()->GetClient() == nullptr) {
+        return;
+    }
+#endif
     const rage::snConnection* const host = m_sessionManager.GetConnections().Find(session->GetHostAddress());
     const int connection = host != nullptr ? host->GetId() : kNoConnection;
     if (GetJoinRole(gamer) == kJoinAsPlayer) {

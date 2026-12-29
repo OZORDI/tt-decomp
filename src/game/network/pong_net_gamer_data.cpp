@@ -7,12 +7,15 @@
 #include <cstring>
 #include <iterator>
 
+#include "game/data/gd_char_data.hpp"
+#include "game/data/gd_cr_data.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
+#include "platform/platform.h"
 
 namespace {
 
@@ -28,6 +31,16 @@ void MarkChanged(Gamer* gamer, uint32_t change) {
 
 } // namespace
 
+#if !TT_PLATFORM_XBOX360
+int32_t KnownCharacter(int32_t character, int32_t otherwise) {
+    return character >= 0 && character < g_pCharDataMgr->m_count ? character : otherwise;
+}
+
+int32_t KnownVariation(int32_t variation, int32_t otherwise) {
+    return variation >= 0 && variation < gdCrData::kMaxVariations ? variation : otherwise;
+}
+#endif
+
 /** GetGamerValue @ 0x823B4508 | size: 0x54, inlined in most of the functions below */
 int32_t GetGamerValue(Gamer* gamer, netGamerValue value) {
     rage::datBitBuffer& data = gamer->m_netData;
@@ -36,6 +49,14 @@ int32_t GetGamerValue(Gamer* gamer, netGamerValue value) {
     int32_t result = 0;
     data.ReadS32(&result, BitCountOf(value));
     data.m_readBit = readBit;
+#if !TT_PLATFORM_XBOX360
+    if (value == kGamerCharacter) {
+        return KnownCharacter(result, -1);      // as before the gamer has one
+    }
+    if (value == kGamerVariation) {
+        return KnownVariation(result, -1);
+    }
+#endif
     return result;
 }
 

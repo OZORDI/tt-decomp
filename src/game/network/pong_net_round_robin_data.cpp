@@ -269,6 +269,27 @@ void netRoundRobinData::SetForfeited(int player) {
     }
 }
 
+#if !TT_PLATFORM_XBOX360
+bool netRoundRobinData::IsValid() const {
+    const auto isPlayer = [](int number) { return number >= -1 && number < kMaxPlayers; };
+    const auto isMatch = [](int number) { return number >= -1 && number < kMaxMatches; };
+    for (const Match& match : m_matches) {
+        if (!isMatch(match.m_index) || !isPlayer(match.m_players[0]) || !isPlayer(match.m_players[1]) ||
+            std::memchr(match.m_label, '\0', sizeof(match.m_label)) == nullptr) {
+            return false;
+        }
+    }
+    for (const Player& player : m_players) {
+        if (!isPlayer(player.m_index) || !isMatch(player.m_match) || !isPlayer(player.m_rank)) {
+            return false;
+        }
+    }
+    return m_playerCount >= 0 && m_playerCount <= kMaxPlayers && m_roundCount >= -1 && m_roundCount <= kMaxRounds &&
+           m_matchesPerRound >= -1 && m_matchesPerRound <= kMaxMatchesPerRound && m_round >= (m_matchesPerRound > 0 ? 0 : -1) &&
+           m_round < kMaxRounds;
+}
+#endif
+
 /** netRoundRobinData::IsRoundFinished @ 0x82210A88 | size: 0x68 */
 bool netRoundRobinData::IsRoundFinished() const {
     const Match* match = m_matches + m_round * kMaxMatchesPerRound;

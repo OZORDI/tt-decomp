@@ -8,6 +8,7 @@
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_messages_match.hpp"
+#include "platform/platform.h"
 
 void RefuseDataRequest(NetworkClient& client, int connection) {
     const PooledMessage<DataRequestFailedMessage> message;
@@ -50,6 +51,11 @@ void ReceiveData(NetDataQuery& query, rage::datBitBuffer& buffer) {
     }
     const PooledMessage<DataSendMessage> message;
     message->Read(buffer);
+#if !TT_PLATFORM_XBOX360
+    if (query.m_block.m_byteCount + message->m_data.m_byteCount > netDataBlock::kMaxBytes) {
+        return;     // several answers to one question
+    }
+#endif
     query.m_block.AppendBytes(message->m_data.m_data, message->m_data.m_byteCount);
     query.m_result = NetDataQuery::kReceived;
 }

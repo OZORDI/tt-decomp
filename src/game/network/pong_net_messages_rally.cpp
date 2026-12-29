@@ -67,6 +67,19 @@ pongBlender* GetPlayerState(pongPlayer* player) {
     return GetCreature(player)->m_blender;
 }
 
+#if !TT_PLATFORM_XBOX360
+/** Whether the serve that is to start has this mixture. It is the last of one of two lists. */
+bool HasServeBlend(const pcrServeBlender& blender, int blend) {
+    for (const atArray<pcrServeData*>* serves : {&blender.m_serves, &blender.m_alternateServes}) {
+        const int count = serves->GetCount();
+        if (count > 0 && blend >= (*serves)[count - 1]->m_blends.GetCount()) {
+            return false;
+        }
+    }
+    return true;
+}
+#endif
+
 bool IsCreatureState3Active(pongPlayer* player) {
     const pongLocomotionController* const locomotion = GetPlayerState(player)->m_locomotion;
     return locomotion->m_mode == 0 && locomotion->m_action == 3;
@@ -85,6 +98,7 @@ void HitDataMessage::Read(Buffer& buffer) {
     m_hit.Read(buffer);
     buffer.ReadFloat(&m_estimatedHitTime);
     buffer.ReadU8(&m_playerIndex, 8);
+    CheckPlayerIndex(m_playerIndex);
 }
 
 /** HitDataMessage::Write @ 0x823B5BD8 | size: 0x68 */
@@ -474,6 +488,7 @@ void ServeStartedMessage::Read(Buffer& buffer) {
     buffer.ReadFloat(&m_endPositionX);
     buffer.ReadFloat(&m_endPositionZ);
     buffer.ReadU8(&m_playerIndex, 8);
+    CheckPlayerIndex(m_playerIndex);
     buffer.ReadU8(&m_isInnerIdle, 8);
     buffer.ReadU8(&m_transformIndex, 8);
 }
@@ -518,6 +533,11 @@ void ServeStartedMessage::Use() {
     if (PlayerRemoteFlag(player) == 0) {
         rage_DebugLog("RemotePlayer cannot send ServeStartedMessage");
     }
+#if !TT_PLATFORM_XBOX360
+    if (!HasServeBlend(*GetPlayerState(player)->m_serveBlender, m_transformIndex)) {
+        return;
+    }
+#endif
     GetShot(player).SetHit(m_hit);
 
     GetPlayerState(player)->m_serveBlender->m_blend = m_transformIndex;
@@ -610,6 +630,7 @@ void ServeLetMessage::Use() {
 void PlayerUpdateMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
     buffer.ReadU8(&m_playerIndex, 8);
+    CheckPlayerIndex(m_playerIndex);
     m_state.Read(buffer);
 }
 
@@ -733,6 +754,7 @@ void PlayerStopMessage::Use() {
 void JunkSwingStartedMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
     buffer.ReadU8(&m_playerIndex, 8);
+    CheckPlayerIndex(m_playerIndex);
 }
 
 /** Write @ 0x823BA5F0, shared with PlayerTimedMessage */

@@ -270,6 +270,12 @@ void InternalMessageRelay::Set(int eventId, const char* format, int /*argumentCo
 void InternalMessageRelay::Use() {
     constexpr int kMaxArguments = 4;
 
+#if !TT_PLATFORM_XBOX360
+    // The game passes on only these two. Any other event would do here what it does in the own game.
+    if (m_event.m_tag != msgAudio::kNetHeckleCallout && m_event.m_tag != msgAudio::kNetBoredomCallout) {
+        return;
+    }
+#endif
     m_event.m_readPosition = 0;
     const int length = m_event.Take<uint16_t>();
     const auto* letters = reinterpret_cast<const char*>(m_event.m_data + m_event.m_readPosition);
@@ -280,7 +286,11 @@ void InternalMessageRelay::Use() {
         char format[kMaxArguments + 1] = {};
         int32_t words[kMaxArguments] = {};
         for (int i = 0; i < length; ++i) {
+#if TT_PLATFORM_XBOX360
             format[i] = letters[i] == 'f' ? 'i' : letters[i];
+#else
+            format[i] = 'i';    // the words are no strings
+#endif
             words[i] = m_event.Take<int32_t>();
         }
         const auto eventId = static_cast<uint16_t>(m_event.m_tag);

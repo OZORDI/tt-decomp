@@ -139,7 +139,11 @@ void SpectatorNetworkClient::OnJunkSwingStarted(datBitBuffer& buffer) {
 
 /** Messages about the players and the ball. True if it is one of them. */
 bool SpectatorNetworkClient::OnPlayMessage(int32_t type, int connection, datBitBuffer& buffer) {
+#if TT_PLATFORM_XBOX360
     const bool canUse = CanUsePlay(connection);
+#else
+    const bool canUse = CanUsePlay(connection) && HasBothPlayers();
+#endif
     if (type == SpectatorBallHitMessage::s_type.m_id) {
         if (!IsMatchRunning()) {
             return false;

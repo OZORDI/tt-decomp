@@ -771,8 +771,13 @@ void pongFrontendContext::SetUpOnlineMatch() {
     g_pGameData->m_controlModes[1] = gdGameData::CONTROL_REMOTE;
     const int32_t players[2] = { g_pLiveManager->m_sessions[0].m_ownPlayer, g_pLiveManager->m_opponentPlayer };
     for (int slot = 0; slot < 2; ++slot) {
+#if TT_PLATFORM_XBOX360
         const int32_t character = g_pLiveManager->GetPlayerCharacter(players[slot]);
         g_pGameData->SetCharacter(slot, character, g_pLiveManager->GetPlayerVariation(players[slot]));
+#else
+        g_pGameData->SetCharacter(slot, KnownCharacter(g_pLiveManager->GetPlayerCharacter(players[slot]), 0),
+                                  KnownVariation(g_pLiveManager->GetPlayerVariation(players[slot]), 0));
+#endif
     }
 }
 

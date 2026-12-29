@@ -472,6 +472,11 @@ bool netConnectionManager::ReceiveMessages(const netAddress& from, CxnRecord& el
 }
 
 bool netConnectionManager::ReceivePacket(const netAddress& from, netPacket& packet, int size, int& droppedCount) {
+#if !TT_PLATFORM_XBOX360
+    if (packet.GetSize() != size) {         // the original believes the size in a packet that may be compressed
+        return false;
+    }
+#endif
     if (!packet.Decompress() || !packet.Validate(m_protocolId, size)) {
         return false;
     }

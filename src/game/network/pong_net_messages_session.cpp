@@ -188,6 +188,12 @@ void JoinSpectatorSessionMessage::Write(Buffer& buffer) {
 
 /** JoinSpectatorSessionMessage::Use @ 0x823BBDB0 | size: 0x20 */
 void JoinSpectatorSessionMessage::Use() {
+#if !TT_PLATFORM_XBOX360
+    const rage::snSession* const session = GetSession(0);
+    if (session->Exists() && !rage::snIsSameKind(m_sessionInfo, session->GetInfo())) {
+        return;
+    }
+#endif
     g_pLiveManager->JoinSpectatorSession(m_sessionInfo, GetLocalGamerIndex(), true);
 }
 
