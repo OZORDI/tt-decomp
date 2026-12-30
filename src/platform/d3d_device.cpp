@@ -182,6 +182,7 @@ void grcDevice_AcquireThreadOwnership(void* device) {
 
 /** @ 0x8235EB70 */
 void grcDevice_ReleaseThreadOwnership(void* device) {
+    hostRenderer_ReleaseThread();
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
     static_cast<D3DDevice*>(device)->m_ownerThreadId = 0;
 }

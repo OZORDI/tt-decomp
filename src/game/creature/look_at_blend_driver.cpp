@@ -17,6 +17,7 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/time_manager.hpp"
+#include "platform/host_vector.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -238,8 +239,8 @@ void pongBlendLookAtDriver::GetAimMatrix(phMat44* out, bool isFace) const {
     out->row[3] = WorldMatrix(m_skeleton, m_bentBones[2])->row[3];
 
     const phVec4 up = {0.0f, 1.0f, 0.0f, 0.0f};
-    const float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(out->row[1]),
-                                           reinterpret_cast<const rage::cmVec4&>(up));
+    const float angle = rage::cmAngleBetween(hostVector_As<rage::cmVec4>(out->row[1]),
+                                           hostVector_As<rage::cmVec4>(up));
     if (angle > 0.001f) {  // @ 0x8202D168
         const phVec4 axis = phCross3(out->row[1], up);
         phMat44 rotation;

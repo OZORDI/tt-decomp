@@ -10,6 +10,7 @@
 
 #include "xam/kernel.h"
 #include "kernel_object.h"
+#include "platform/host_stack.h"
 
 #include <errno.h>
 #include <pthread.h>
@@ -537,15 +538,9 @@ NTSTATUS ExCreateThread(HANDLE* ThreadHandle, uint32_t StackSize, uint32_t* Thre
     thread->m_threadId = atomic_fetch_add(&s_nextThreadId, 1u);
     const uint32_t threadId = thread->m_threadId;
 
-    pthread_attr_t attributes;
-    pthread_attr_init(&attributes);
-    pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
-    if (StackSize > kMinimumStackSize) {
-        pthread_attr_setstacksize(&attributes, ((size_t)StackSize + 0xFFFF) & ~(size_t)0xFFFF);
-    }
+    const size_t stackSize = StackSize > kMinimumStackSize ? ((size_t)StackSize + 0xFFFF) & ~(size_t)0xFFFF : 0;
 
     NTSTATUS status = OpenHandle(thread, ThreadHandle);
-    pthread_t hostThread;
     if (status == STATUS_SUCCESS) {
         pthread_mutex_lock(&s_mutex);
         thread->m_pNextThread = s_threads;
@@ -554,7 +549,7 @@ NTSTATUS ExCreateThread(HANDLE* ThreadHandle, uint32_t StackSize, uint32_t* Thre
     }
     if (status != STATUS_SUCCESS) {
         ObDereferenceObject(thread);
-    } else if (pthread_create(&hostThread, &attributes, ThreadMain, thread) != 0) {
+    } else if (!hostStack_StartThread(stackSize, ThreadMain, thread)) {
         UnlinkThread(thread);
         NtClose(*ThreadHandle);
         ObDereferenceObject(thread);
@@ -563,7 +558,6 @@ NTSTATUS ExCreateThread(HANDLE* ThreadHandle, uint32_t StackSize, uint32_t* Thre
     } else if (ThreadId != NULL) {
         *ThreadId = threadId;
     }
-    pthread_attr_destroy(&attributes);
     return status;
 }
 

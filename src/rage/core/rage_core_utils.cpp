@@ -18,6 +18,7 @@
 
 #include "platform/host_files.h"
 #include "platform/host_installer.h"
+#include "platform/host_stack.h"
 #include "rage/debug_log.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -66,6 +67,10 @@ extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
     va_start(arguments, format);
     std::vsnprintf(message, sizeof(message) - 1, format, arguments);
     va_end(arguments);
+#if !TT_PLATFORM_XBOX360
+    std::fprintf(stderr, "[host] the game has stopped itself: %s\n", message);
+    std::abort();
+#endif
     for (;;) {
         __asm__ volatile("" : : "r"(message) : "memory");
     }
@@ -80,7 +85,11 @@ extern "C" int __crt_main_entry(int argc, char** argv);     // @ 0x820C0128, src
 int main(int argc, char** argv) {
     hostInstaller_Run();
     argv[0] = const_cast<char*>(hostFiles_GetProgramName(argv[0]));
+#if TT_PLATFORM_XBOX360
     return __crt_main_entry(argc, argv);
+#else
+    return hostStack_RunMain(__crt_main_entry, argc, argv);
+#endif
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

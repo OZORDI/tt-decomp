@@ -65,6 +65,9 @@ struct lvlTable : sgPhysicalObject {
     using sgPhysicalObject::Render;
     void Render(int bucket) override;                         // [0] of the renderable  @ 0x822432A0
 
+    /** The net of cloths, for the shadow on the table. @ 0x822434A0 */
+    void DrawNetShadow() const;
+
     /** The ball hits the net in this time, or has hit it if the time is negative. @ 0x822436E8 */
     void HitNet(float timeUntilHit, const vec3& position, const vec3& velocity);
 

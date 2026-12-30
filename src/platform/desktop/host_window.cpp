@@ -11,37 +11,31 @@
 #include "platform/host_ball_test.hpp"
 #include "platform/host_sound_test.hpp"
 
-#include <atomic>
+#include "platform/opengl/gl_objects.hpp"
+
 #include <cstdlib>
+#include <mutex>
 
 #include <SDL.h>
-#include <GL/glew.h>
-#include <SDL_opengl.h>
 #include <stdio.h>
 
 /* ── SDL2 / OpenGL window state (module-local) ────────────────────────────── */
 static SDL_Window*   s_pWindow    = NULL;
 static SDL_GLContext  s_glContext  = NULL;
-static int            s_bSDLInited = 0;
-static std::atomic<bool> s_isFrameFinished{false};
-static std::atomic<bool> s_mustClear{false};
+static std::once_flag s_wasInited;
 
-/** hostWindow_Init — one-shot SDL2 + OpenGL 3.3 context creation. */
+/** hostWindow_Init — one-shot SDL2 + OpenGL 4.5 context creation. The context is left to the thread that draws. */
 static void hostWindow_Init()
 {
-    if (s_bSDLInited) return;
-    s_bSDLInited = 1;
-
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return;
     }
 
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 5);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 
     s_pWindow = SDL_CreateWindow(
         "Rockstar Table Tennis",
@@ -62,49 +56,59 @@ static void hostWindow_Init()
 
     glewExperimental = GL_TRUE;
     GLenum err = glewInit();
-    if (err != GLEW_OK) {
+    if (err != GLEW_OK && err != GLEW_ERROR_NO_GLX_DISPLAY) {   /* the second one: Wayland, without GLX */
         fprintf(stderr, "glewInit failed: %s\n", glewGetErrorString(err));
+        SDL_GL_DeleteContext(s_glContext);
+        s_glContext = NULL;
         return;
     }
 
     SDL_GL_SetSwapInterval(1);  /* vsync */
-    glViewport(0, 0, 1280, 720);
-    fprintf(stdout, "[grc] SDL2 window + OpenGL 3.3 context created (1280x720)\n");
+    SDL_GL_MakeCurrent(s_pWindow, NULL);
 }
 
-/**
- * hostWindow_Update — creates the window, handles its events and shows a finished frame. The main thread calls this:
- * macOS allows events only there, and the OpenGL context is current there.
- */
+bool opengl::MakeCurrent() {
+    std::call_once(s_wasInited, hostWindow_Init);
+    return s_glContext != NULL && SDL_GL_MakeCurrent(s_pWindow, s_glContext) == 0;
+}
+
+void opengl::ReleaseCurrent() {
+    SDL_GL_MakeCurrent(s_pWindow, NULL);
+}
+
+void opengl::GetWindowSize(int& width, int& height) {
+    SDL_GL_GetDrawableSize(s_pWindow, &width, &height);
+}
+
+void opengl::SwapWindow() {
+    SDL_GL_SwapWindow(s_pWindow);
+}
+
+double opengl::GetRefreshRate() {
+    constexpr int kUsualRate = 60;
+    SDL_DisplayMode mode;
+    if (s_pWindow == NULL || SDL_GetWindowDisplayMode(s_pWindow, &mode) != 0 || mode.refresh_rate == 0) {
+        return kUsualRate;
+    }
+    return mode.refresh_rate;
+}
+
+/** hostWindow_Update — creates the window and handles its events. The main thread calls this: macOS allows events only there. */
 void hostWindow_Update() {
     hostBallTest_Update();
     hostSoundTest_Update();
-    hostWindow_Init();
+    std::call_once(s_wasInited, hostWindow_Init);
     if (!s_pWindow) return;
 
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
         if (ev.type == SDL_QUIT) {
-            SDL_DestroyWindow(s_pWindow);
-            s_pWindow = NULL;
-            SDL_Quit();
             exit(0);
         }
     }
-
-    if (s_isFrameFinished.exchange(false)) {
-        if (s_mustClear.exchange(false)) {
-            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        }
-        SDL_GL_SwapWindow(s_pWindow);
-    }
 }
 
-/**
- * hostWindow_FinishFrame — any thread: the next hostWindow_Update shows the frame. The log tells of the frames 1, 10,
- * 100 and so on.
- */
+/** hostWindow_FinishFrame — any thread. The log tells of the frames 1, 10, 100 and so on. */
 void hostWindow_FinishFrame() {
     static uint32_t s_frameCount = 0;
     static uint32_t s_nextReport = 1;
@@ -112,12 +116,9 @@ void hostWindow_FinishFrame() {
         fprintf(stderr, "[host] frame %u finished after %u ms\n", s_frameCount, SDL_GetTicks());
         s_nextReport *= 10;
     }
-    s_isFrameFinished = true;
 }
 
-/** hostWindow_Clear — any thread: the frame that is being made is black. Nothing else draws yet. */
-void hostWindow_Clear() {
-    s_mustClear = true;
-}
+/** hostWindow_Clear — the renderer clears the picture itself. */
+void hostWindow_Clear() {}
 
 #endif

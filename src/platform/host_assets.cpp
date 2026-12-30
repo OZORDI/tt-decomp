@@ -5,13 +5,14 @@
  * An archive is a list of pieces of one large file, see tools/assets/store.py for the format. An archive that the player has
  * changed is in the folder "mods" beside it (src/installer/mods.hpp), with pieces of the game's file and of its own. It is refused if another version of the converter has written it or if a
  * class in it has another layout than in this program: the build puts the digests of the layouts into
- * resource_layouts.inc. The same folder serves macOS and iOS; the converter checks that their layouts are equal.
+ * resource_layouts.inc. The same folder serves macOS and iOS; the converter checks that their layouts are equal. The other
+ * systems have folders of their own, made by tools/assets/convert_archives.cpp.
  */
 #include "platform/platform.h"
 
-#if TT_PLATFORM_APPLE
+#if !TT_PLATFORM_XBOX360
 
-#include "platform/apple/app_files.hpp"
+#include "platform/app_files.hpp"
 #include "platform/host_assets.h"
 
 #include <cerrno>
@@ -124,8 +125,14 @@ hostAssetResult Refuse(const char* path, const std::string& reason, const char* 
     const std::lock_guard<std::mutex> guard(lock);
     if (reason != last) {
         last = reason;
+#if TT_PLATFORM_APPLE
         std::fprintf(stderr, "[host] %s cannot be used: %s. Run in the folder of the project: python3 -m tools.assets.%s\n",
                      path, reason.c_str(), pModule);
+#else
+        (void)pModule;
+        std::fprintf(stderr, "[host] %s cannot be used: %s. Run convert_archives, see tools/assets/convert_archives.cpp\n",
+                     path, reason.c_str());
+#endif
     }
     return HOST_ASSET_REFUSED;
 }
@@ -264,6 +271,7 @@ static bool OpenWhole(const std::string& path, hostAsset** ppAsset) {
     return true;
 }
 
+#if TT_PLATFORM_APPLE
 /** A movie: the game asks for NAME.bik and gets NAME.mov, which only src/platform/movies.cpp reads. */
 static hostAssetResult OpenMovie(const char* path, hostAsset** ppAsset) {
     std::string name = ToLower(path);
@@ -275,13 +283,16 @@ static hostAssetResult OpenMovie(const char* path, hostAsset** ppAsset) {
         || OpenWhole(GetFolder() + "/../movies/v" + std::to_string(kMovieVersion) + "/" + name + ".mov", ppAsset);
     return isOpen ? HOST_ASSET_OPENED : Refuse(path, "it has not been converted", "movies");
 }
+#endif
 
 hostAssetResult hostAsset_Open(const char* path, hostAsset** ppAsset) {
     *ppAsset = nullptr;
     const size_t length = std::strlen(path);
+#if TT_PLATFORM_APPLE
     if (length > 4 && strcasecmp(path + length - 4, ".bik") == 0) {
         return OpenMovie(path, ppAsset);
     }
+#endif
     if (length < 4 || strcasecmp(path + length - 4, ".rpf") != 0) {
         return HOST_ASSET_ORIGINAL;
     }
@@ -364,4 +375,4 @@ int64_t hostAsset_Read(const hostAsset* asset, void* buffer, uint32_t size, int6
     return count;
 }
 
-#endif  // TT_PLATFORM_APPLE
+#endif  // !TT_PLATFORM_XBOX360

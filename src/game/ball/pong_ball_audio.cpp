@@ -25,6 +25,7 @@
 #include "rage/math/random.hpp"
 #include "rage/rage_string.h"
 #include "rage/time_manager.hpp"
+#include "platform/host_vector.hpp"
 
 #include <cstring>
 
@@ -60,7 +61,7 @@ pongAudioManager* Manager() {
     return static_cast<pongAudioManager*>(g_pAudioManager);
 }
 void SetPosition(rage::audControl3d* sound, const vec3* position) {
-    sound->SetPosition(*reinterpret_cast<const rage::audVector*>(position));
+    sound->SetPosition(hostVector_As<rage::audVector>(*position));
 }
 
 /** Bank with the sounds of the current level. */

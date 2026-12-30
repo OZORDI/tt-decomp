@@ -7,7 +7,16 @@
  */
 #pragma once
 
+#include "platform/platform.h"
+
 #include <stddef.h>
+
+/** For a member that is also read as a vector of 16 bytes. In the original's layout it has its place already. */
+#if TT_PLATFORM_XBOX360
+#define TT_HOST_ALIGNAS(alignment)
+#else
+#define TT_HOST_ALIGNAS(alignment) alignas(alignment)
+#endif
 
 #define TT_ASSERT_LAYOUT(...) static_assert(sizeof(void*) != 4 || (__VA_ARGS__), #__VA_ARGS__)
 

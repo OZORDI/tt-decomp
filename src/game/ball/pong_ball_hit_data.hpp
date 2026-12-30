@@ -11,6 +11,7 @@
 #include "game/data/xml_enum_types.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/player/pong_player.hpp"
+#include "platform/layout.h"
 #include "rage/debug_log.h"
 
 struct netBallHitData;
@@ -47,7 +48,7 @@ struct pongBallHitData : public rage::xmlNodeStruct {
         SWING_ITZ_SLAM = 11,
     };
 
-    float    m_quality;            // +0x010  XML Quality
+    TT_HOST_ALIGNAS(16) float m_quality;   // +0x010  XML Quality; a netBallHitData begins here
     float    m_force;              // +0x014  XML Force
     float    m_hitForce;           // +0x018  XML HitForce
     uint8_t  m_paddingAfterHitForce[4];  // +0x01C

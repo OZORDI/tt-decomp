@@ -24,6 +24,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/player/player_char_data.hpp"
+#include "platform/host_vector.hpp"
 
 /** Where the sounds of a player come from. */
 struct pongAudioPlayerView {
@@ -77,8 +78,8 @@ inline int32_t GetRegionalBias(const gdLevelData& level, int32_t player) {
 }
 
 /** Where something is on the body of a player: a number of gdCrData from ATTACHMENT_HEAD on. Speech comes from the head. */
-inline const rage::audVector& GetAttachmentPosition(const pongPlayer* pPlayer, int32_t attachment) {
-    return reinterpret_cast<const rage::audVector&>(
+inline decltype(auto) GetAttachmentPosition(const pongPlayer* pPlayer, int32_t attachment) {
+    return hostVector_As<rage::audVector>(
         pPlayer->m_attachmentMatrices[attachment - gdCrData::ATTACHMENT_HEAD].row[3]);
 }
 

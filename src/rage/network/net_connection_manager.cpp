@@ -3,6 +3,7 @@
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "rage/debug_log.h"
+#include "platform/platform.h"
 #include "rage/math/random.hpp"
 #include "rage/network/net_connection_manager.hpp"
 
@@ -329,6 +330,12 @@ bool netConnectionManager::Broadcast(datBitBuffer& message) {
     copy.SetHeaderReliable(false);
     copy.SetHeaderBroadcast(true);
     bool isSent = false;
+#if !TT_PLATFORM_XBOX360
+    if (m_pSocket == nullptr) {     // the system has refused the socket
+        copy.Clear();
+        return false;
+    }
+#endif
     if (m_pSocket->IsOpen() && m_pSocket->CanBroadcast() && packet.Add(copy)) {
         packet.m_flags |= netPacket::kUnconnected;
         isSent = m_pSocket->SendTo(m_pSocket->GetBroadcastAddress(), &packet, packet.GetSize());
@@ -343,6 +350,11 @@ bool netConnectionManager::Broadcast(datBitBuffer& message) {
 bool netConnectionManager::SendUnconnected(const netAddress& address, datBitBuffer& message) {
     netPacket packet(m_protocolId, false);
     packet.Add(message);
+#if !TT_PLATFORM_XBOX360
+    if (m_pSocket == nullptr) {
+        return false;
+    }
+#endif
     return m_pSocket->SendTo(address, &packet, packet.GetSize());
 }
 
@@ -497,6 +509,11 @@ void netConnectionManager::Update() {
     constexpr int kMaxPackets = 20;
     constexpr int kMaxDropped = 5;
 
+#if !TT_PLATFORM_XBOX360
+    if (m_pSocket == nullptr) {
+        return;
+    }
+#endif
     if (!m_pSocket->IsOpen()) {
         return;
     }

@@ -30,6 +30,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/grc_tiling.hpp"
+#include "platform/host_frame_time.hpp"
 #include "platform/host_scene.hpp"
 #include "platform/layout.h"
 #include "rage/animation/anim_frame.hpp"
@@ -235,7 +236,13 @@ void pongMotionBlur::Begin() {
     if (!hostScene_ReplacesMotionBlur()) {
         grcDevice_CopySurfaces(nullptr, m_pDepthCopy);
     }
+#if TT_PLATFORM_XBOX360
     m_pShader->m_effect.SetVar(m_blurScaleVar, s_blurScale);
+#else
+    // The shader takes this share of the way since the last picture. With fewer pictures the ways are longer, not the blur.
+    constexpr float kConsoleTime = 1.0f / 60.0f;
+    m_pShader->m_effect.SetVar(m_blurScaleVar, s_blurScale * kConsoleTime / hostFrameTime_GetDrawnTime(kConsoleTime));
+#endif
     if (hostScene_ReplacesMotionBlur()) {
         return;
     }

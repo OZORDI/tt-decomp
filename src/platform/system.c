@@ -11,6 +11,10 @@
 
 #include "platform/host_log.h"
 
+/* src/ui/movie_players.cpp asks for these names. On Apple's systems they are the usual ones of C, elsewhere they are not. */
+uint32_t XamOverrideUserMusic(void) __asm__("_XamOverrideUserMusic");
+uint32_t XamRestoreUserMusic(void) __asm__("_XamRestoreUserMusic");
+
 /** XamOverrideUserMusic @ 0x82566710 - nobody can play music in the background, so there is nothing to stop. */
 uint32_t XamOverrideUserMusic(void) { return 0; }
 

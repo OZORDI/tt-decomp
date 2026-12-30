@@ -143,6 +143,9 @@ int NetDll_ioctlsocket(int caller, int32_t s, int32_t command, uint32_t* argumen
     case 0x8004667Eu:                   /* FIONBIO: do not wait */
         value = *argument != 0;
         result = ioctl(s, FIONBIO, &value);
+        if (result != 0) {
+            fprintf(stderr, "[host] a socket cannot be made non-blocking: %s\n", strerror(errno));
+        }
         break;
     case 0x4004667Fu:                   /* FIONREAD: bytes that have arrived */
         result = ioctl(s, FIONREAD, &value);
@@ -171,7 +174,11 @@ int NetDll_setsockopt(int caller, int32_t s, int32_t level, int32_t name, const 
     }
     for (size_t i = 0; level == kSocketLevel && i < sizeof(kOptions) / sizeof(kOptions[0]); ++i) {
         if (kOptions[i].m_name == name) {
-            return setsockopt(s, SOL_SOCKET, kOptions[i].m_host, value, (socklen_t)length);
+            const int result = setsockopt(s, SOL_SOCKET, kOptions[i].m_host, value, (socklen_t)length);
+            if (result != 0) {
+                fprintf(stderr, "[host] option %x of a socket cannot be set: %s\n", (unsigned)name, strerror(errno));
+            }
+            return result;
         }
     }
     /* Encryption (0x5801) and other options of the console have no counterpart. */
@@ -200,10 +207,12 @@ int NetDll_bind(int caller, int32_t s, const SOCKADDR_IN* name, int32_t length)
     }
     struct sockaddr_in host = ToHostAddress(name);
     int result = bind(s, (const struct sockaddr*)&host, sizeof(host));
-    if (result != 0 && errno == EADDRINUSE && host.sin_port != 0) {
-        /* On the console the ports belong to the game alone, and it does not expect this to fail. */
-        fprintf(stderr, "[host] port %u belongs to another program: a free port is used, "
-                        "other computers in the local network will not find this game\n", (unsigned)ntohs(host.sin_port));
+    if (result != 0 && host.sin_port != 0) {
+        /* On the console the ports belong to the game alone, and it does not expect this to fail. Some systems keep the
+         * ports below 1024 for themselves. */
+        fprintf(stderr, "[host] port %u cannot be used (%s): a free port is used, "
+                        "other computers in the local network will not find this game\n", (unsigned)ntohs(host.sin_port),
+                strerror(errno));
         host.sin_port = 0;
         result = bind(s, (const struct sockaddr*)&host, sizeof(host));
     }

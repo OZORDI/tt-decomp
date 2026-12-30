@@ -1,10 +1,10 @@
 # Rockstar Table Tennis Decompilation
 
-**Rockstar Presents Table Tennis** (Xbox 360, 2006) as readable C++ that does what the original does. It runs natively on macOS, with a Metal renderer.
+**Rockstar Presents Table Tennis** (Xbox 360, 2006) as readable C++ that does what the original does. It runs natively on macOS with a Metal renderer, and on Linux with an OpenGL renderer.
 
 The game uses RAGE, the engine that Rockstar later used for GTA IV. The work is done with Claude and an MCP server that gives it access to the original code.
 
-[Status](#status) · [Play](#build-and-play) · [Controls](#controls) · [How it works](#how-the-work-is-done) · [Repository](#what-is-in-this-repository) · [Contributing](#contributing) · [Legal](#legal)
+[Status](#status) · [Play](#build-and-play): [macOS](#macos), [Linux](#linux) · [Files](#where-the-files-go) · [Controls](#controls) · [How it works](#how-the-work-is-done) · [Repository](#what-is-in-this-repository) · [Contributing](#contributing) · [Legal](#legal)
 
 ## Status
 
@@ -61,9 +61,23 @@ What the number does not show:
 |Controller, keyboard, and touch on a screen that has it (not tried on a real one)|With all graphics effects at full resolution it is slow|
 |Any frame rate, without the 60 fps limit of the console|iPhone and iPad: shares the code, not tried on a device|
 
+### The game on Linux
+
+|Works|Not finished|
+|-|-|
+|Menus, movies, characters, music and sound, whole matches|The effects and the page "Graphics Settings" of the Mac|
+|Controllers; nearly 60 pictures per second in matches|No keyboard and no installer: the files are converted by a command|
+|Saved games||
+
+Linux was tried on x86-64 with Ubuntu 24.04 and a graphics chip of AMD. ARM is not supported yet.
+
 ## Build and Play
 
-Tested on macOS with Apple Silicon only. To build it you need Xcode and these packages:
+You need your own copy of the Xbox 360 disc, as a disc image or as a folder with its files. No file of the game is in this repository.
+
+### macOS
+
+Tested with Apple Silicon only. To build it you need Xcode and these packages:
 
 ```bash
 brew install cmake ninja
@@ -84,9 +98,66 @@ The program is then `build/bin/RockstarTableTennis`. At its first start it asks 
 
 Everything is then in `~/Library/Application Support/TableTennis/`, with the saved games. The options of the game have a page "Graphics Settings" ([what they do](docs/apple/GRAPHICS.md)).
 
+### Linux
+
+It needs a graphics driver with OpenGL 4.5, Clang and libc++. On Ubuntu 24.04:
+
+```bash
+sudo apt install clang-18 lld-18 llvm-18 libc++-18-dev libc++abi-18-dev cmake ninja-build pkg-config xxd \
+    python3-pyelftools zlib1g-dev libsdl2-dev libgl-dev libglew-dev libx11-dev libcurl4-openssl-dev \
+    libavformat-dev libavcodec-dev libavutil-dev
+```
+
+1. Build the game and the converter:
+
+   ```bash
+   git clone https://github.com/OZORDI/tt-decomp.git
+   cd tt-decomp
+   export TT_LLVM=/usr/lib/llvm-18
+   cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-18 -DCMAKE_CXX_COMPILER=clang++-18
+   ninja -C build RockstarTableTennis convert_archives
+   ```
+2. Copy the files of the disc into `gamefiles/`, so that `gamefiles/default.xex` and `gamefiles/assets/assets.rpf` are there.
+3. Convert the archives, once:
+
+   ```bash
+   build/convert_archives gamefiles converted/assets
+   ```
+4. Start it from the folder of the project, with a controller connected:
+
+   ```bash
+   build/bin/RockstarTableTennis
+   ```
+
+Shaders and movies need no conversion here. To keep the files elsewhere, set `TT_GAME_PATH` to the folder that has `assets`, `TT_CONVERTED_PATH` to the one that has `store.bin`, and `TT_CACHE_PATH` to the one for saved games.
+
+### Where the files go
+
+||macOS|Linux, from the folder of the project|
+|-|-|-|
+|Files of the disc|any place; the installer asks|`gamefiles/`|
+|Check that this is there||`gamefiles/assets/assets.rpf`|
+|Converted archives|`~/Library/Application Support/TableTennis/converted/`|`converted/assets/store.bin`|
+|Saved games|`~/Library/Application Support/TableTennis/saves/`|`cache/saved/`|
+|Messages|`~/Library/Application Support/TableTennis/logs/`|the terminal|
+
+The files of the disc look like this, and keep their names:
+
+```
+default.xex
+assets/
+    assets.rpf
+    audio/
+    resource/
+movies/
+    attract_movie.bik, logos_movie.bik, mainmenu_movie_0.bik ...
+```
+
+They take 3.3 GB and the converted archives 2.6 GB. Never publish either of them: both are the game.
+
 ## Controls
 
-A connected controller works as on the console. The keyboard stands in for one:
+A connected controller works as on the console. On macOS the keyboard stands in for one:
 
 |Key|Controller|In the menus|In a match|
 |-|-|-|-|
@@ -146,7 +217,7 @@ Names come from the binary where possible. Where it has none, the name is chosen
 |`include/`|Shared headers|
 |`src/installer/`|Reads the disc and converts it at the first start ([how](docs/apple/INSTALLER.md))|
 |`tools/assets/`|The same as scripts, for developers, and the rules for both ([how](tools/assets/README.md))|
-|`tools/XenosRecomp/`|Translates the shaders of the console to Metal ([how](docs/apple/SHADERS.md))|
+|`tools/XenosRecomp/`|Translates the shaders of the console to Metal ([how](docs/apple/SHADERS.md)); for OpenGL `src/platform/opengl` goes on from there|
 |`tools/host/`|Placeholder files for a start without the game's files, and a test of the rounding|
 |`gamefiles/`|Empty; your own copy of the game's files goes here|
 |`docs/`|[Platforms](docs/PLATFORMS.md), [linking](docs/LINKING.md), [library code](docs/LIBRARY_CODE.md), [graphics](docs/apple/GRAPHICS.md), [shaders](docs/apple/SHADERS.md)|

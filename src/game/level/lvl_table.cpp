@@ -25,6 +25,7 @@
 #include "physics/ph_update_object.hpp"
 #include "physics/ph_world.hpp"
 #include "platform/host_frame_time.hpp"
+#include "platform/platform.h"
 #include "rage/data/resource_map.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/math/refined_estimate.hpp"
@@ -543,3 +544,16 @@ void lvlTable::DrawNet() {
         }
     }
 }
+
+#if !TT_PLATFORM_XBOX360
+/** The same as pongShadowNet::Draw @ 0x822434A0, see pong_shadow_map.cpp */
+void lvlTable::DrawNetShadow() const {
+    constexpr uint32_t kShadowBucket = 6;
+    for (int i = 0; i < CLOTH_COUNT; ++i) {
+        if (m_pCloths[i] != 0 && m_usesClothNet) {
+            phGuestPtr<rmcDrawable>(Cloth(i)->m_pDrawable)
+                ->Draw(reinterpret_cast<const rage::Matrix34&>(m_matrix), kShadowBucket, 0, nullptr);
+        }
+    }
+}
+#endif

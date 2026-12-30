@@ -415,7 +415,10 @@ static NTSTATUS TransferFile(HANDLE handle, HANDLE event, IO_STATUS_BLOCK* ioSta
         count = Transfer(file->m_descriptor, readTo, writeFrom, length, offset);
     }
     if (count < 0) {
-        return Finish(object, ioStatus, event, StatusFromErrno(), 0);
+        const NTSTATUS status = StatusFromErrno();
+        fprintf(stderr, "[XAM] %u bytes of a file cannot be %s: %x\n", length, readTo != NULL ? "read" : "written",
+                (unsigned)status);
+        return Finish(object, ioStatus, event, status, 0);
     }
     const bool isAtEnd = readTo != NULL && count == 0 && length != 0;
     return Finish(object, ioStatus, event, isAtEnd ? (NTSTATUS)STATUS_END_OF_FILE : STATUS_SUCCESS,

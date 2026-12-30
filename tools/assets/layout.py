@@ -6,12 +6,15 @@
 
 A resource file is an image of C++ objects made for the console: big-endian, with 32-bit pointers. The converter makes the
 same image for the host. Both layouts come from the same headers (types.cpp), so there is no second description of a class
-that could be out of date. Needs Homebrew's LLVM (it can compile for PowerPC) and pyelftools.
+that could be out of date. Needs Homebrew's LLVM (it can compile for PowerPC) and pyelftools. On Linux TT_LLVM names the
+folder of LLVM; the host's library has to be libc++ there as well, because std::vector is in the files.
 """
 
 import hashlib
 import io
 import json
+import os
+import re
 import struct
 import subprocess
 import sys
@@ -24,7 +27,7 @@ from elftools.elf.elffile import ELFFile
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 OUTPUT = ROOT / "converted"
-LLVM = Path("/opt/homebrew/opt/llvm")
+LLVM = Path(os.environ.get("TT_LLVM", "/opt/homebrew/opt/llvm"))
 
 COMMON = ["-std=gnu++17", "-g", "-gdwarf-4", "-fstandalone-debug", "-w", "-O0", "-c", f"-I{ROOT}/include", f"-I{ROOT}/src"]
 
@@ -39,6 +42,8 @@ def _command(target):
                                  text=True).stdout.strip() + "/include"
         return [LLVM / "bin/clang++", "--target=powerpc-none-eabi", "-mcpu=750", "-fsigned-char", "-fno-exceptions", "-fno-rtti",
                 "-nostdinc", "-isystem", HERE / "ppc_headers", "-isystem", include]
+    if target == "linux":
+        return [LLVM / "bin/clang++", "--target=x86_64-linux-gnu", "-stdlib=libc++"]
     sdk, triple = {"macos": ("macosx", "arm64-apple-macos14.0"), "ios": ("iphoneos", "arm64-apple-ios17.0")}[target]
     return ["xcrun", "clang++", "-target", triple, "-isysroot", _sdk(sdk)]
 
@@ -67,17 +72,21 @@ def _make(sections, little_endian, size):
 
 
 def _elf_dwarf(elf):
-    """pyelftools does not know the relocations of 32-bit PowerPC; only type 1, a 32-bit address, is in debug sections."""
+    """pyelftools does not know the relocations of 32-bit PowerPC; only type 1, a 32-bit address, is in debug sections.
+    Those of x86-64 are type 10, an address of 32 bits, and type 1, one of 64 bits."""
+    is_host = elf.get_machine_arch() == "x64"
+    formats = {10: ("<I", 0xFFFFFFFF), 1: ("<Q", 0xFFFFFFFFFFFFFFFF)} if is_host else {1: (">I", 0xFFFFFFFF)}
     sections = {s.name[7:]: bytearray(s.data()) for s in elf.iter_sections() if s.name.startswith(".debug_")}
     for table in elf.iter_sections():
         if table.name.startswith(".rela.debug_"):
             symbols = elf.get_section(table["sh_link"])
             for r in table.iter_relocations():
-                if r["r_info_type"] != 1:
+                if r["r_info_type"] not in formats:
                     raise SystemExit(f"{table.name}: relocation of type {r['r_info_type']}")
                 value = symbols.get_symbol(r["r_info_sym"])["st_value"] + r["r_addend"]
-                struct.pack_into(">I", sections[table.name[12:]], r["r_offset"], value & 0xFFFFFFFF)
-    return _make(sections, False, 4)
+                form, mask = formats[r["r_info_type"]]
+                struct.pack_into(form, sections[table.name[12:]], r["r_offset"], value & mask)
+    return _make(sections, is_host, 8 if is_host else 4)
 
 
 def _macho_dwarf(data):
@@ -158,6 +167,8 @@ class Layouts:
             if parent.tag in ("DW_TAG_namespace", "DW_TAG_structure_type", "DW_TAG_class_type", "DW_TAG_union_type"):
                 name = (self._text(parent, "DW_AT_name") or "(anonymous)") + "::" + name
             parent = parent.get_parent()
+        if self.target == "linux":                               # there uint64_t is an unsigned long
+            name = re.sub(r"(?<!long )\blong\b(?! long| double)", "long long", name)
         return _library_name(name)
 
     def _type(self, die):

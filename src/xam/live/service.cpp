@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <arpa/inet.h>
+#include <sys/socket.h>
 #include <array>
 #include <atomic>
 #include <chrono>

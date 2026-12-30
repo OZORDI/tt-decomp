@@ -7,7 +7,7 @@
  * A pipeline state combines two shaders with the vertex format, the formats of the targets and the blending; it is made at
  * its first use.
  */
-#include "platform/apple/app_files.hpp"
+#include "platform/app_files.hpp"
 #include "platform/host_files.h"
 #include "platform/platform.h"
 

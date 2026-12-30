@@ -237,6 +237,12 @@ StoreContent ReadStoreLog(const std::string& folder) {
     return content;
 }
 
+uint64_t GetUnconfirmedSize(const std::string& folder) {
+    struct stat status;
+    const uint64_t size = stat((folder + "/store.bin").c_str(), &status) == 0 ? static_cast<uint64_t>(status.st_size) : 0;
+    return size - std::min(size, ReadStoreLog(folder).m_end);
+}
+
 void AssetStore::OpenLog() {
     const std::string path = m_folder + "/store.log";
     m_content = ReadStoreLog(m_folder);

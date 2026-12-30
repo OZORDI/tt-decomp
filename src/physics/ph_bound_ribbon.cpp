@@ -7,6 +7,7 @@
  */
 
 #include "ph_bound_ribbon.hpp"
+#include "platform/platform.h"
 
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_load.hpp"
@@ -128,14 +129,34 @@ void phBoundRibbon::SetMaterial(uint32_t materialId) {
 // ── Curves ──────────────────────────────────────────────────────────────────
 
 void phBoundRibbon::EvaluateCurve(int curve, phVec4* outPoint, int unused, float t, phVec4* outTangent) const {
+#if !TT_PLATFORM_XBOX360
+    // A Vector3 has a stricter alignment than the variables of the callers.
+    Vector3 point, tangent;
+    GetCurve(curve)->EvaluateDerivative(&point, unused, t, outTangent != nullptr ? &tangent : nullptr, nullptr);
+    std::memcpy(outPoint, &point, sizeof(*outPoint));
+    if (outTangent != nullptr) {
+        std::memcpy(outTangent, &tangent, sizeof(*outTangent));
+    }
+#else
     GetCurve(curve)->EvaluateDerivative(reinterpret_cast<Vector3*>(outPoint), unused, t,
                                         reinterpret_cast<Vector3*>(outTangent), nullptr);
+#endif
 }
 
 void phBoundRibbon::EvaluateCurves(phVec4* outEdges, float t, phVec4* outTangent) const {
     const cvCurve<Vector3>* const curves[2] = {GetCurve(0), GetCurve(1)};
+#if !TT_PLATFORM_XBOX360
+    Vector3 edges[2], tangent;
+    Vector3* const tangents[2] = {outTangent != nullptr ? &tangent : nullptr, nullptr};
+    GetCurve(0)->EvaluateMany(2, curves, edges, -1, t, tangents);
+    std::memcpy(outEdges, edges, sizeof(edges));
+    if (outTangent != nullptr) {
+        std::memcpy(outTangent, &tangent, sizeof(*outTangent));
+    }
+#else
     Vector3* const tangents[2] = {reinterpret_cast<Vector3*>(outTangent), nullptr};
     GetCurve(0)->EvaluateMany(2, curves, reinterpret_cast<Vector3*>(outEdges), -1, t, tangents);
+#endif
 }
 
 // ── Loading ─────────────────────────────────────────────────────────────────

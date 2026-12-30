@@ -38,6 +38,18 @@ if(NOT APPLE)
 endif()
 find_package(ZLIB REQUIRED)
 
+# The program has to be at a fixed low address, see include/platform/host_address.h
+if(UNIX AND NOT APPLE)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        message(FATAL_ERROR "The Linux build needs Clang and libc++: cmake -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++")
+    endif()
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fno-pie")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-pie -stdlib=libc++")    # libc++: see tools/assets/layout.py
+    # libc++ inside the program: the shared one frees texts of exceptions that it has allocated with the operator new of
+    # src/platform/host_new.cpp with its own operator delete, and an answer that is no JSON would end the program.
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -no-pie -static-libstdc++")
+endif()
+
 # Include directories
 if(NOT APPLE)
     include_directories(${SDL2_INCLUDE_DIRS} ${OPENGL_INCLUDE_DIRS} ${GLEW_INCLUDE_DIRS})
@@ -47,10 +59,12 @@ include_directories(include src)
 # Source files
 set(SOURCES
     # The host in place of the libraries of the console; nothing here is decompiled
+    src/platform/host_assets.cpp
     src/platform/host_clock.c
     src/platform/host_crash.c
     src/platform/host_frame_time.cpp
     src/platform/host_heap.c
+    src/platform/host_stack.c
     src/platform/host_text.c
     src/platform/host_thread.c
     src/platform/host_new.cpp
@@ -911,7 +925,6 @@ if(APPLE)
         src/platform/apple/graphics_page.cpp
         src/platform/apple/graphics_settings.mm
         src/platform/apple/host_achievements.mm
-        src/platform/apple/host_assets.cpp
         src/platform/apple/host_files.mm
         src/platform/apple/host_latency.cpp
         src/platform/apple/host_lights.cpp
@@ -970,28 +983,6 @@ if(APPLE)
     set_source_files_properties(src/platform/apple/metal_pipelines.mm PROPERTIES
         INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_HOST_SHADERS}.inc)
 
-    # The digests of the class layouts in this program, for the loader of the converted files (tools/assets).
-    set(TT_LAYOUTS ${CMAKE_BINARY_DIR}/generated/resource_layouts.inc)
-    file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
-    find_program(TT_PYTHON python3)
-    execute_process(COMMAND ${TT_PYTHON} -c "import elftools" RESULT_VARIABLE TT_NO_ELFTOOLS ERROR_QUIET)
-    # The same for the installer: the layouts of the classes on the disc and here, and what is done with each member.
-    set(TT_TABLES ${CMAKE_BINARY_DIR}/generated/class_tables.inc)
-    if(TT_NO_ELFTOOLS)
-        message(FATAL_ERROR "The installer needs the layouts of the classes: python3 -m pip install pyelftools")
-    endif()
-    add_custom_command(OUTPUT ${TT_LAYOUTS}
-        COMMAND ${TT_PYTHON} -m tools.assets.layout --table ${TT_APPLE_KIND} ${TT_LAYOUTS}
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        DEPENDS tools/assets/types.cpp tools/assets/layout.py
-        DEPFILE ${TT_LAYOUTS}.d)
-    add_custom_command(OUTPUT ${TT_TABLES}
-        COMMAND ${TT_PYTHON} -B -m tools.assets.export_tables ${TT_APPLE_KIND} ${TT_TABLES}
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        DEPENDS ${TT_LAYOUTS} tools/assets/export_tables.py tools/assets/rules.py tools/assets/convert.py)
-    set_source_files_properties(src/installer/class_tables.cpp PROPERTIES
-        INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_TABLES})
-
     # The fonts of the installer's screens.
     set(TT_FONTS ${CMAKE_BINARY_DIR}/generated/font_squada_one.inc ${CMAKE_BINARY_DIR}/generated/font_urbanist.inc)
     add_custom_command(OUTPUT ${TT_FONTS}
@@ -1001,38 +992,69 @@ if(APPLE)
         DEPENDS src/platform/apple/fonts/SquadaOne-Regular.ttf src/platform/apple/fonts/Urbanist.ttf)
     set_source_files_properties(src/platform/apple/installer_art.mm PROPERTIES
         INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS "${TT_FONTS}")
-
-    # The translator of the game's shaders, with the texts that it puts in front of them.
-    set(TT_SHADER_TEXTS ${CMAKE_BINARY_DIR}/generated/shader_common.inc ${CMAKE_BINARY_DIR}/generated/liberty_shadows.inc)
-    add_custom_command(OUTPUT ${TT_SHADER_TEXTS}
-        COMMAND xxd -i < tools/XenosRecomp/XenosRecomp/shader_common.h > ${CMAKE_BINARY_DIR}/generated/shader_common.inc
-        COMMAND xxd -i < tools/assets/liberty_shadows.metal > ${CMAKE_BINARY_DIR}/generated/liberty_shadows.inc
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        DEPENDS tools/XenosRecomp/XenosRecomp/shader_common.h tools/assets/liberty_shadows.metal)
-    set(TT_TRANSLATOR ${CMAKE_SOURCE_DIR}/tools/XenosRecomp/XenosRecomp)
-    set_source_files_properties(src/installer/shader_translator.cpp tools/XenosRecomp/XenosRecomp/shader_recompiler.cpp PROPERTIES
-        COMPILE_OPTIONS "-std=c++20;-include;${TT_TRANSLATOR}/pch.h;-fms-extensions;-Wno-switch;-Wno-unused-variable;-Wno-null-arithmetic"
-        COMPILE_DEFINITIONS "NDEBUG;XENOS_RECOMP_LIBRARY"
-        INCLUDE_DIRECTORIES "${CMAKE_BINARY_DIR}/generated;${TT_TRANSLATOR}"
-        OBJECT_DEPENDS "${TT_SHADER_TEXTS}")
-    set_source_files_properties(src/platform/apple/host_assets.cpp PROPERTIES
-        INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_LAYOUTS})
 else()
     list(APPEND SOURCES
         src/platform/desktop/host_achievements.c
-        src/platform/desktop/host_assets.c
+        src/platform/desktop/app_files.cpp
         src/platform/desktop/host_audio_sdl.c
         src/platform/desktop/host_files.c
         src/platform/desktop/host_http.c
-        src/platform/desktop/host_input_sdl.c
+        src/platform/desktop/host_input_sdl.cpp
         src/platform/desktop/host_installer.c
         src/platform/desktop/host_microphone_sdl.c
         src/platform/desktop/host_movies.cpp
-        src/platform/desktop/host_renderer.cpp
         src/platform/desktop/host_screens.c
         src/platform/desktop/host_window.cpp
+        src/platform/opengl/gl_renderer.cpp
+        src/platform/opengl/gl_textures.cpp
+        src/platform/opengl/glsl_translator.cpp
+        tools/XenosRecomp/XenosRecomp/shader_recompiler.cpp
     )
 endif()
+
+if(APPLE)
+    set(TT_LAYOUT_KIND ${TT_APPLE_KIND})
+else()
+    set(TT_LAYOUT_KIND linux)
+endif()
+# The digests of the class layouts in this program, for the loader of the converted files (tools/assets).
+set(TT_LAYOUTS ${CMAKE_BINARY_DIR}/generated/resource_layouts.inc)
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
+find_program(TT_PYTHON python3)
+execute_process(COMMAND ${TT_PYTHON} -c "import elftools" RESULT_VARIABLE TT_NO_ELFTOOLS ERROR_QUIET)
+# The same for the installer: the layouts of the classes on the disc and here, and what is done with each member.
+set(TT_TABLES ${CMAKE_BINARY_DIR}/generated/class_tables.inc)
+if(TT_NO_ELFTOOLS)
+    message(FATAL_ERROR "The installer needs the layouts of the classes: python3 -m pip install pyelftools")
+endif()
+add_custom_command(OUTPUT ${TT_LAYOUTS}
+    COMMAND ${TT_PYTHON} -m tools.assets.layout --table ${TT_LAYOUT_KIND} ${TT_LAYOUTS}
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    DEPENDS tools/assets/types.cpp tools/assets/layout.py
+    DEPFILE ${TT_LAYOUTS}.d)
+add_custom_command(OUTPUT ${TT_TABLES}
+    COMMAND ${TT_PYTHON} -B -m tools.assets.export_tables ${TT_LAYOUT_KIND} ${TT_TABLES}
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    DEPENDS ${TT_LAYOUTS} tools/assets/export_tables.py tools/assets/rules.py tools/assets/convert.py)
+set_source_files_properties(src/installer/class_tables.cpp PROPERTIES
+    INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_TABLES})
+
+# The translator of the game's shaders, with the texts that it puts in front of them.
+set(TT_SHADER_TEXTS ${CMAKE_BINARY_DIR}/generated/shader_common.inc ${CMAKE_BINARY_DIR}/generated/liberty_shadows.inc)
+add_custom_command(OUTPUT ${TT_SHADER_TEXTS}
+    COMMAND xxd -i < tools/XenosRecomp/XenosRecomp/shader_common.h > ${CMAKE_BINARY_DIR}/generated/shader_common.inc
+    COMMAND xxd -i < tools/assets/liberty_shadows.metal > ${CMAKE_BINARY_DIR}/generated/liberty_shadows.inc
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    DEPENDS tools/XenosRecomp/XenosRecomp/shader_common.h tools/assets/liberty_shadows.metal)
+set(TT_TRANSLATOR ${CMAKE_SOURCE_DIR}/tools/XenosRecomp/XenosRecomp)
+set_source_files_properties(src/installer/shader_translator.cpp src/platform/opengl/glsl_translator.cpp
+    tools/XenosRecomp/XenosRecomp/shader_recompiler.cpp PROPERTIES
+    COMPILE_OPTIONS "-std=c++20;-include;${TT_TRANSLATOR}/pch.h;-fms-extensions;-Wno-switch;-Wno-unused-variable;-Wno-null-arithmetic"
+    COMPILE_DEFINITIONS "NDEBUG;XENOS_RECOMP_LIBRARY"
+    INCLUDE_DIRECTORIES "${CMAKE_BINARY_DIR}/generated;${TT_TRANSLATOR}"
+    OBJECT_DEPENDS "${TT_SHADER_TEXTS}")
+set_source_files_properties(src/platform/host_assets.cpp PROPERTIES
+    INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_LAYOUTS})
 
 # The game's own code is built with -O2 in a release. The console's compiler joined a * b + c into one operation that rounds
 # once. At -O3 clang joins fewer places than it did, at -O2 nearly the same ones: 12 in the original of the shelving filter
@@ -1091,7 +1113,8 @@ elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
 endif()
 if(TT_HAS_FFMPEG)
     set_property(SOURCE src/platform/host_xma.c APPEND PROPERTY COMPILE_DEFINITIONS TT_HAS_LIBAVCODEC=1)
-    set_property(SOURCE src/platform/apple/movie_converter.mm APPEND PROPERTY COMPILE_DEFINITIONS TT_HAS_LIBAVFORMAT=1)
+    set_property(SOURCE src/platform/apple/movie_converter.mm src/platform/desktop/host_movies.cpp
+        APPEND PROPERTY COMPILE_DEFINITIONS TT_HAS_LIBAVFORMAT=1)
 else()
     message(WARNING "FFmpeg was not found: the sounds in XMA will be silent, and the installer cannot convert movies. "
                     "Run tools/assets/ffmpeg/build.sh")
@@ -1204,6 +1227,13 @@ if(APPLE)
             )
         endif()
     endif()
+endif()
+
+# Converts the archives of the disc where there is no installer with a window
+if(NOT APPLE)
+    find_package(Threads REQUIRED)
+    add_executable(convert_archives EXCLUDE_FROM_ALL tools/assets/convert_archives.cpp ${TT_INSTALLER_SOURCES})
+    target_link_libraries(convert_archives PRIVATE ZLIB::ZLIB Threads::Threads)
 endif()
 
 # Set output directory

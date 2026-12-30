@@ -2299,6 +2299,8 @@ uint32_t hostRenderer_GetPictureNumber() {
     return s_state.m_pictureCount;
 }
 
+void hostRenderer_ReleaseThread() {}    // Metal takes commands from every thread
+
 void hostRenderer_ForgetTexture(const D3DResource* pTexture) {
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
     ForgetTexture(pTexture);

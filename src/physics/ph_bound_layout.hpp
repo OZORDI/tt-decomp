@@ -16,6 +16,7 @@
 
 #include "platform/host_address.h"
 #include "platform/virtual_functions.hpp"
+#include "platform/platform.h"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/rounded_product.hpp"
@@ -55,6 +56,14 @@ struct phVec4 {
 struct phMat44 {
     phVec4 row[4];  // row 3 is the translation
 };
+
+/** For a matrix that is also read as a Matrix34. On the host the pointer to the vtable, with 8 bytes, moves it off its place.
+ *  Apple's processors read it there as well, and files that have been converted for them stay valid. */
+#if TT_PLATFORM_XBOX360 || TT_PLATFORM_APPLE
+constexpr size_t kMatrixAlignment = alignof(phMat44);
+#else
+constexpr size_t kMatrixAlignment = 16;
+#endif
 
 inline phVec4 operator+(const phVec4& a, const phVec4& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w};
