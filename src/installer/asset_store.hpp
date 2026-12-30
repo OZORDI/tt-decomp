@@ -45,6 +45,11 @@ struct StoreContent {
 };
 /** Changes nothing. Empty if there is no log, or if another version has written it. */
 StoreContent ReadStoreLog(const std::string& folder);
+/** Bytes in store.bin that the log does not confirm: AssetStore drops them. After an interruption these are the last files. More
+ *  means that the log is missing, damaged or of another version, and that everything would be converted again. */
+uint64_t GetUnconfirmedSize(const std::string& folder);
+/** An interruption alone does not leave more than this. */
+constexpr uint64_t kMostUnconfirmed = 500'000'000;
 
 /** Added to the place of a piece that is in the store of the mods and not in that of the game. */
 constexpr uint64_t kPlaceInMods = uint64_t{1} << 62;

@@ -26,6 +26,11 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "%s cannot be used (%d): %s\n", argv[1], static_cast<int>(check.m_result), check.m_detail.c_str());
             return 1;
         }
+        if (installer::GetUnconfirmedSize(argv[2]) > installer::kMostUnconfirmed) {
+            std::fprintf(stderr, "%s/store.bin has files that store.log does not name, so it cannot be continued. Nothing was changed.\n"
+                         "Move or delete that folder to convert everything again.\n", argv[2]);
+            return 1;
+        }
         installer::MakeFolders(argv[2]);
         installer::AssetStore store(argv[2]);
         size_t failed = 0;
